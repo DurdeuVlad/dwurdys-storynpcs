@@ -94,3 +94,44 @@ Evidence is in `verify/`.
   It loads and validates without a warning but never renders, because the renderer and the
   client view only read `marks`. Content here now uses `marks:`; the singular key should
   either be migrated on load or rejected.
+
+## Retakes on beta.4 final (5370fc6)
+
+Taken 2026-12-21 on commit `5370fc6` (branch `claude/fix-npc-render-sync`), same world,
+same staging as the earlier world shots (all reverted afterwards). These files replace the
+beta.3 versions, so for them the rows in the Shots table above describe the old image:
+sn_01_hero, sn_02_dialogue, sn_03_dialogue_choice, sn_04_graph_editor, sn_09_trade,
+sn_10_bank, sn_17b_reload_fixed, sn_21_dialogue_preview_fixed. New: sn_22_village_wide.
+
+| Check | Result | Evidence |
+|---|---|---|
+| (a) Graph editor edges are thin lines with an arrow at the target, labels fit their box, no green rectangles | PASS | `verify/beta4final_a_graph_edges.png`, sn_04 |
+| (b) Fresh trade listing reads `(12/12 left)` and counts down after a Buy | PASS (iron 12/12 → 11/12) | sn_09, `verify/beta4final_b_trade_after_buy.png` |
+| (c) Bank rows show item icons, Withdraw text not clipped | PASS | sn_10 |
+| (d) No nameplate drawn inside the dialogue portrait | PASS | sn_21, sn_02, sn_03 |
+| (e) Mark glyph yellow, name and [title] white | PASS | `verify/beta4final_e_mark_colour.png`, sn_01 |
+| (f) Singular `mark: {type: 1, color: 16776960, text: "!"}` renders after reload (then restored to `marks:`) | PASS | `verify/beta4final_f_singular_mark.png` |
+| (g) Wand tooltip reads "Sneak + right-click an NPC: edit it" | PASS | `verify/beta4final_g_wand_tooltip.png` |
+
+| File | Shows | How |
+|---|---|---|
+| sn_01_hero | Six NPCs, white names and titles, yellow `!` on Valerie and Tomas | same camera and positions as before |
+| sn_02_dialogue | Valerie greeting with her real skin | right-click Valerie, mouse parked over the portrait so she faces forward |
+| sn_03_dialogue_choice | bounty_info node, option 1 tagged `[Quest: Bounty: Forest Goblins]` | option 1 |
+| sn_04_graph_editor | Whole captain_dialogue graph, `greeting` selected in the Node Inspector | Zoom- x2, right-drag pan, dragged `accept_bounty` out from under the inspector |
+| sn_09_trade | Fresh stall, every limited listing at full stock | right-click Mira |
+| sn_10_bank | 3 stacks with icons | right-click Goran |
+| sn_17b_reload_fixed | Reload success message with the skinned NPCs behind it | `/storynpcs reload` |
+| sn_21_dialogue_preview_fixed | Tomas, real skin, no nameplate in the portrait | right-click Tomas |
+| sn_22_village_wide | Market square from above with the houses, well and farm, six NPCs with readable plates (at full resolution) | `/tp @s 215.0 77.0 290.0 -58 17` |
+
+Still seen on 5370fc6 (not part of this fix round):
+- Graph editor: long edge labels are cut to a few letters ("Sounds ..", "Just pa..", "I'll hand..").
+  The greeting↔bounty_info pair draws on one line with arrowheads at both ends and only one
+  label. On open, node headers still sit under the toolbar and the Dialogue Inspector still
+  covers the right-hand node; its "Availability" line overlaps "none — + adds a row". In the
+  Node Inspector the `x:`/`y:` labels overlap their fields and `44/2000` overlaps Set Entry.
+  An edge that enters a node from the top hides its arrowhead under the node.
+- Dialogue portrait: Valerie's shield is cut by the portrait edge; the head still tracks the mouse.
+- Trade column headers still read "Trader buys / Trader sells".
+- Valerie's GUARD stance still raises her shield when a player is close.
