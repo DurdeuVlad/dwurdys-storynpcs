@@ -127,8 +127,8 @@ public final class StoryNpcsGameTests {
                     "NPC should have reappeared once the authored respawn time elapsed");
             helper.assertFalse(npc.isInvisible(),
                     "Reappeared NPC should restore authored visibility (default: visible)");
-            helper.assertTrue(npc.isCurrentlyGlowing(),
-                    "Reappeared NPC should restore authored overlayGlowing (default: true)");
+            helper.assertFalse(npc.isCurrentlyGlowing(),
+                    "Reappeared NPC should not have an outline through walls");
             helper.assertTrue(npc.isCustomNameVisible(),
                     "Reappeared NPC should restore its authored nameplate");
             helper.assertTrue(npc.getHealth() == npc.getMaxHealth(),

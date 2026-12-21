@@ -62,22 +62,25 @@ class StoryNpcRenderModelTest {
     }
 
     @Test
-    @DisplayName("Should format name tag with name and optional title bracket")
+    @DisplayName("Name and title are separate lines")
     void testFormatNameTag() {
         NpcDefinition withTitle = createDefinition("Ronald", "Village Chief", true, null);
         Optional<Component> compWithTitle = StoryNpcRenderer.formatNameTag(Optional.of(withTitle));
         assertTrue(compWithTitle.isPresent());
-        assertEquals("Ronald [Village Chief]", compWithTitle.get().getString());
+        assertEquals("Ronald", compWithTitle.get().getString());
+        assertEquals("Village Chief",
+                StoryNpcRenderer.formatTitle(Optional.of(withTitle)).orElseThrow().getString());
 
         NpcDefinition withoutTitle = createDefinition("Ronald", "", true, null);
         Optional<Component> compWithout = StoryNpcRenderer.formatNameTag(Optional.of(withoutTitle));
         assertTrue(compWithout.isPresent());
         assertEquals("Ronald", compWithout.get().getString());
+        assertTrue(StoryNpcRenderer.formatTitle(Optional.of(withoutTitle)).isEmpty());
 
         NpcDefinition defaultName = createDefinition(null, "Wanderer", true, null);
         Optional<Component> compDefault = StoryNpcRenderer.formatNameTag(Optional.of(defaultName));
         assertTrue(compDefault.isPresent());
-        assertEquals("StoryNPC [Wanderer]", compDefault.get().getString());
+        assertEquals("StoryNPC", compDefault.get().getString());
     }
 
     @Test

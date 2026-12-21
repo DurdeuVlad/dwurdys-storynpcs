@@ -99,6 +99,7 @@ public class StoryNpcEntity extends PathfinderMob {
     private boolean deathDropsResolved = false;
     /** Set by /kill: an operator removing an NPC must not see it come back. */
     private boolean removalRequested = false;
+    private static final String OUTLINE_FIXED = "StoryNpcOutlineFixed";
     /** Whether the entity was already invulnerable before entering hidden defeat. */
     private boolean wasInvulnerableBeforeHide = false;
     /** Whether the entity already had noPhysics before entering hidden defeat. */
@@ -1161,13 +1162,9 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             var display = def.getDisplay();
             if (display != null) {
-                // Display flags are authoritative entity state: glowing outline
-                // and hidden visibility come from the projection contract.
-                // Neither may resurface a hidden-defeat statue mid-countdown —
-                // glowing renders on invisible entities, so both fields are
-                // skipped while hidden (the statue asserts its own posture).
+                // Hidden visibility is authoritative entity state, but must not
+                // resurface a hidden-defeat statue mid-countdown.
                 if (!isHiddenDefeat()) {
-                    this.setGlowingTag(display.isOverlayGlowing());
                     this.setInvisible(display.getVisibility() == 1);
                 }
             }
@@ -1823,9 +1820,6 @@ public class StoryNpcEntity extends PathfinderMob {
                 .map(d -> d.getDisplay() != null && d.getDisplay().getVisibility() == 1)
                 .orElse(false);
         this.setInvisible(authoredInvisible);
-        this.setGlowingTag(getDefinition()
-                .map(d -> d.getDisplay() != null && d.getDisplay().isOverlayGlowing())
-                .orElse(false));
         this.setInvulnerable(wasInvulnerableBeforeHide);
         this.noPhysics = wasNoPhysicsBeforeHide;
         // Re-apply the authored nameplate the same way applyDefinition does.
@@ -2377,6 +2371,7 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putBoolean(OUTLINE_FIXED, true);
         // ADR-007 ModRev-equivalent: the persisted data revision lets future
         // format changes distinguish pre-change saves during migration.
         EntityDataRevision.write(compound);
@@ -2428,6 +2423,10 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+            if (!compound.getBoolean(OUTLINE_FIXED)) {
+                // Up to 0.11 every NPC was saved with the glowing outline on.
+                this.setGlowingTag(false);
+            }
         loadingSavedData = true;
         loadedFromDisk = true;
         // Establish durable logical identity before definition binding. This prevents

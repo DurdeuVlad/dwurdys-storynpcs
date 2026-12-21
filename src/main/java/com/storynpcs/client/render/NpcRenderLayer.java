@@ -50,11 +50,12 @@ public class NpcRenderLayer extends RenderLayer<StoryNpcEntity, EntityModel<Stor
             poseStack.popPose();
         }
 
-        // Fullbright glow pass: the authored glow texture rendered additively —
-        // eyes/damageable details that ignore scene lighting.
+        // Overlay texture: eyes and other details on top of the skin. With
+        // "overlay glow" on it ignores scene lighting, otherwise it is lit normally.
         if (projection.glowTexture() != null) {
             ResourceLocation texture = ResourceLocation.parse(projection.glowTexture().toString());
-            VertexConsumer consumer = buffer.getBuffer(RenderType.eyes(texture));
+            VertexConsumer consumer = buffer.getBuffer(projection.overlayGlowing()
+                    ? RenderType.eyes(texture) : RenderType.entityTranslucent(texture));
             this.getParentModel().renderToBuffer(poseStack, consumer, packedLight,
                     LivingEntityRenderer.getOverlayCoords(entity, 0.0f), 0xFFFFFFFF);
         }
