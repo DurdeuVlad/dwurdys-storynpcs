@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: "storynpcs:elsie_dialogue"
+title: "Elsie the Baker"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Fresh loaves at dawn, if Tomas ever brings me wheat! Mira sells my bread at her stall."
+    options:
+      - text: "I'll look for Mira."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Tell her the rye is still rising."
+    options: []

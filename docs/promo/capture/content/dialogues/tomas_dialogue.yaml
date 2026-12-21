@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: "storynpcs:tomas_dialogue"
+title: "Old Tomas"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Ah, a fresh pair of hands! The harvest is in, but the garrison eats faster than I can reap."
+    options:
+      - text: "Can I help with the wheat?"
+        targetNodeId: "offer"
+      - text: "Good luck with the harvest."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Bring me twelve bundles of wheat and Elsie will bake for the night watch. I pay in emeralds."
+    options:
+      - text: "Consider it done."
+        targetNodeId: "accepted"
+        actions:
+          - type: "START_QUEST"
+            target: "storynpcs:bread_for_garrison"
+            value: ""
+      - text: "Maybe later."
+        targetNodeId: "bye"
+  accepted:
+    id: "accepted"
+    text: "Bless you. The fields are just past the well."
+    options: []
+  bye:
+    id: "bye"
+    text: "Mind the crops on your way out."
+    options: []

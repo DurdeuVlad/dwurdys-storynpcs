@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: "storynpcs:goran_banker"
+factionId: "storynpcs:merchants_guild"
+display:
+  name: "Goran the Banker"
+  title: "Keeper of the Iron Vault"
+  showName: true
+  skinSource: TEXTURE
+  skinTexture: "minecraft:textures/entity/player/wide/noor.png"
+stats:
+  maxHealth: 30.0
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  returnToStart: true
+banker:
+  bankName: "The Iron Vault"
+  maxTabs: 3
+  tabUpgradeCost: 16

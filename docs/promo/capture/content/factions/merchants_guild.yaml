@@ -1,0 +1,10 @@
+schemaVersion: 1
+id: "storynpcs:merchants_guild"
+name: "Merchants' Guild"
+defaultPoints: 1000
+hostileThreshold: 400
+friendlyThreshold: 1600
+color: 16766720
+relationships:
+  "storynpcs:town_guard": FRIENDLY
+  "storynpcs:river_bandits": HOSTILE

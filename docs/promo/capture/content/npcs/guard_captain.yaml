@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: "storynpcs:guard_captain"
+factionId: "storynpcs:town_guard"
+dialogueId: "storynpcs:captain_dialogue"
+display:
+  name: "Captain Valerie"
+  title: "Town Guard Commander"
+  showName: true
+  skinSource: TEXTURE
+  skinTexture: "minecraft:textures/entity/player/wide/zuri.png"
+stats:
+  maxHealth: 60.0
+  attackDamage: 9.0
+  movementSpeed: 0.28
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: GUARD
+  defendAllies: true
+  returnToStart: true
+mark:
+  type: 1
+  color: 16776960
+  text: "!"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }
+    CHESTPLATE: { itemId: "minecraft:iron_chestplate", count: 1 }
