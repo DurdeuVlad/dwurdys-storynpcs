@@ -1,4 +1,4 @@
-# Release notes — StoryNPCs v0.11.0-beta.3
+# Release notes — StoryNPCs v0.11.0-beta.4
 
 Status: `BETA` — the parity program's implementation work is merged;
 **parity with the target runtime is NOT certified**. Live-server evidence
@@ -23,6 +23,9 @@ exists so unsupported claims cannot slip into a release announcement.
   artifacts + three live-runtime benchmark artifacts, release-gate report.
 - Verified test base: **155 suites / 1,503 JUnit tests / 0 failures**
   plus the Python parity toolchain (162 tests).
+- New in beta.4: NPCs render with their authored skin, name, title and
+  quest mark on clients, including on dedicated servers (they all showed as
+  the default skin with no nameplate before).
 - New in beta.3: a single dangling reference (for example an NPC whose
   dialogue was deleted) no longer blocks every save in the world (#233);
   `dialogue delete` refuses while NPCs still use the dialogue; beta

@@ -4,6 +4,16 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are pre-1.0 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0-beta.4] — 2026-12-21
+
+### Fixed
+
+- **NPCs rendered as the default skin with no nameplate.** The client never
+  resolved an NPC's definition (its synced id was never copied into the
+  client state, and dedicated-server clients have no definitions at all), so
+  skins, names, titles and quest marks never drew. The server now syncs a
+  render-only view of each NPC (id, display, marks) through entity data.
+
 ## [0.11.0-beta.3] — 2026-12-21
 
 Third public beta: fixes the save lockout from #233.
