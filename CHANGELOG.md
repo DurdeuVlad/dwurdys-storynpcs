@@ -4,7 +4,9 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are pre-1.0 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.11.0-beta.3] — 2026-12-21
+
+Third public beta: fixes the save lockout from #233.
 
 ### Fixed
 

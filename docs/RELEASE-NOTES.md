@@ -1,4 +1,4 @@
-# Release notes — StoryNPCs v0.11.0-beta.2
+# Release notes — StoryNPCs v0.11.0-beta.3
 
 Status: `BETA` — the parity program's implementation work is merged;
 **parity with the target runtime is NOT certified**. Live-server evidence
@@ -23,6 +23,10 @@ exists so unsupported claims cannot slip into a release announcement.
   artifacts + three live-runtime benchmark artifacts, release-gate report.
 - Verified test base: **155 suites / 1,503 JUnit tests / 0 failures**
   plus the Python parity toolchain (162 tests).
+- New in beta.3: a single dangling reference (for example an NPC whose
+  dialogue was deleted) no longer blocks every save in the world (#233);
+  `dialogue delete` refuses while NPCs still use the dialogue; beta
+  reports list definition problems; missing tool item models added.
 - New in beta.2: the entire authoring/player UI migrated onto the shared
   `client/ui` kit (theme tokens, retained-mode widgets, deterministic
   layout engine, post-mutation refresh contract); CustomNPCs SNBT
