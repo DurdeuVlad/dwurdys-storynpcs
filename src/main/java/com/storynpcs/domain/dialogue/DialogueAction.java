@@ -10,6 +10,8 @@ public class DialogueAction {
         ADJUST_FACTION,
         GIVE_ITEM,
         EXECUTE_COMMAND,
+        /** Opens the NPC's service screen; target names it (trader, banker, ...), blank picks the first. */
+        OPEN_ROLE,
         CLOSE_DIALOGUE
     }
 

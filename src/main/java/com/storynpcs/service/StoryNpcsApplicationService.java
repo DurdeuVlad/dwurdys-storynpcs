@@ -1001,6 +1001,7 @@ public class StoryNpcsApplicationService {
         DialogueSession session = new DialogueSession(playerUuid, graph, npcEntityUuid, dimensionId, originX, originY, originZ);
         session.setNpcDisplayName(resolveNpcDisplayName(npcEntityUuid));
         activeSessions.put(playerUuid, session);
+        roleOpenRequests.remove(playerUuid);
 
         // Self-scoped "dialogue" request is always allowed; the visit record is
         // session bookkeeping and its result is intentionally not consulted.
@@ -1010,6 +1011,16 @@ public class StoryNpcsApplicationService {
 
         eventPublisher.publish(new DialogueOpenEvent(playerUuid, dialogueId, session.getCurrentNodeId()));
         return buildDialogueView(session, progression);
+    }
+
+    /** A dialogue choice asked for the speaker's service screen. */
+    public record RoleOpenRequest(UUID npcEntityUuid, com.storynpcs.domain.role.NpcRoleKind kind) {}
+
+    private final Map<UUID, RoleOpenRequest> roleOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Takes the pending service request left by the player's last choice. */
+    public Optional<RoleOpenRequest> consumeRoleOpenRequest(UUID playerUuid) {
+        return Optional.ofNullable(roleOpenRequests.remove(playerUuid));
     }
 
     public Optional<DialogueSession> getActiveSession(UUID playerUuid) {
@@ -3467,6 +3478,15 @@ public class StoryNpcsApplicationService {
                 case ADJUST_FACTION -> factionHint(action);
                 case GIVE_ITEM -> "Item: " + itemName(action.getTarget());
                 case EXECUTE_COMMAND -> "Command";
+                case OPEN_ROLE -> switch (com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
+                        .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
+                    case TRADER -> "Trade";
+                    case BANKER -> "Bank";
+                    case TRANSPORTER -> "Travel";
+                    case COMPANION -> "Hire";
+                    case POSTMAN -> "Mail";
+                    default -> null;
+                };
                 case CLOSE_DIALOGUE -> null;
             };
             if (label != null && !parts.contains(label)) {
@@ -3768,6 +3788,14 @@ public class StoryNpcsApplicationService {
                             minecraftServer.createCommandSourceStack().withSuppressedOutput().withMaximumPermission(4),
                             cmd
                     );
+                }
+                case OPEN_ROLE -> {
+                    DialogueSession session = activeSessions.get(playerUuid);
+                    if (session != null) {
+                        roleOpenRequests.put(playerUuid, new RoleOpenRequest(session.getNpcEntityUuid(),
+                                com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
+                                        .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)));
+                    }
                 }
                 case CLOSE_DIALOGUE -> closeDialogue(playerUuid);
                 default -> System.err.println("[StoryNPCs] Unhandled dialogue action type: " + action.getType());
@@ -5059,6 +5087,17 @@ public class StoryNpcsApplicationService {
                 return QuestMutationExecution.resultOnly(unchanged);
             }
         } else if (request.action() == QuestProgressionMutationRequest.Action.START) {
+            if (current != null && current.getStatus() == QuestProgressState.Status.IN_PROGRESS
+                    && !quest.getRepeatType().autoCompletes()) {
+                // Accepting a quest twice changes nothing and announces nothing.
+                ValidationResult diagnostics = ValidationResult.valid();
+                diagnostics.addWarning("QUEST_ALREADY_STARTED",
+                        "Quest " + request.questId() + " is already in progress");
+                CanonicalMutationResult unchanged = new CanonicalMutationResult(false, false, currentRevision,
+                        diagnostics, List.of(), "NO_CHANGE");
+                rememberQuestMutation(request, fingerprint, unchanged);
+                return QuestMutationExecution.resultOnly(unchanged);
+            }
             if (current != null && current.getStatus() == QuestProgressState.Status.COMPLETED) {
                 // Repeat-boundary enforcement: NORMAL/RESET stay closed until an
                 // explicit reset clears the state, DAILY/WEEKLY reopen on the
@@ -6397,6 +6436,36 @@ public class StoryNpcsApplicationService {
         return result;
     }
 
+    /**
+     * Hires a free follower for {@code request.playerUuid()}. The first wage
+     * must be affordable up front (unless the companion works for free or its
+     * profile keeps serving unpaid), so a player never hires someone who
+     * quits a second later.
+     */
+    public CanonicalMutationResult hireFollower(
+            FollowerStateMutationRequest request, com.storynpcs.domain.role.follower.FollowerRole role,
+            com.storynpcs.domain.companion.CompanionProfile profile) {
+        Objects.requireNonNull(request, "request");
+        if (request.action() != FollowerStateMutationRequest.Action.SET_OWNER
+                || !request.playerUuid().equals(request.ownerUuid())) {
+            return followerMutationFailure("FOLLOWER_NOT_OWNED", "Hiring only claims a follower for yourself");
+        }
+        if (role != null && role.getOwnerUuid() != null) {
+            return followerMutationFailure("FOLLOWER_ALREADY_HIRED", "This NPC already serves someone");
+        }
+        int wage = profile == null || profile.getInsufficientFundsPolicy()
+                == com.storynpcs.domain.companion.CompanionProfile.InsufficientFundsPolicy.KEEP_ANYWAY
+                ? 0 : profile.getWageAmount();
+        if (wage > 0 && minecraftServer != null) {
+            var player = minecraftServer.getPlayerList().getPlayer(request.playerUuid());
+            if (player == null || countHeldEmeralds(player) < wage) {
+                return followerMutationFailure("WAGE_UNAFFORDABLE",
+                        "The first wage of " + wage + " emerald(s) is not affordable");
+            }
+        }
+        return mutateFollowerState(request, role);
+    }
+
     private CanonicalMutationResult applyFollowerMutation(
             FollowerStateMutationRequest request, String fingerprint,
             com.storynpcs.domain.role.follower.FollowerRole role, List<StoryNpcsEvent> notifications) {
@@ -6418,7 +6487,12 @@ public class StoryNpcsApplicationService {
             return unavailable;
         }
         synchronized (role) {
-            if (!role.isOwnedBy(request.playerUuid())) {
+            // Hiring: a free follower may be claimed, but only by the claimant
+            // for themselves. Every other mutation needs existing ownership.
+            boolean claim = request.action() == FollowerStateMutationRequest.Action.SET_OWNER
+                    && role.getOwnerUuid() == null
+                    && request.playerUuid().equals(request.ownerUuid());
+            if (!claim && !role.isOwnedBy(request.playerUuid())) {
                 CanonicalMutationResult notOwned = followerMutationFailure("FOLLOWER_NOT_OWNED",
                         "Player " + request.playerUuid() + " does not own follower " + request.npcId());
                 rememberFollowerMutation(request, fingerprint, notOwned);
@@ -6432,8 +6506,18 @@ public class StoryNpcsApplicationService {
             } else if (request.action() == FollowerStateMutationRequest.Action.SET_OWNER) {
                 var oldOwner = role.getOwnerUuid();
                 role.setOwnerUuid(request.ownerUuid());
+                if (claim) {
+                    role.setState(com.storynpcs.domain.role.follower.FollowerRole.State.FOLLOWING);
+                    role.setFormationSlot(-1);
+                }
                 notifications.add(new com.storynpcs.api.event.FollowerOwnerChangeEvent(
                         request.playerUuid(), request.npcId(), oldOwner, request.ownerUuid()));
+            } else if (request.action() == FollowerStateMutationRequest.Action.RELEASE) {
+                var oldOwner = role.getOwnerUuid();
+                role.setOwnerUuid(null);
+                role.setState(com.storynpcs.domain.role.follower.FollowerRole.State.STAYING);
+                notifications.add(new com.storynpcs.api.event.FollowerOwnerChangeEvent(
+                        request.playerUuid(), request.npcId(), oldOwner, null));
             } else {
                 var oldFormation = role.getFormation();
                 role.setFormation(request.formation());
@@ -6447,7 +6531,7 @@ public class StoryNpcsApplicationService {
 
         String eventName = switch (request.action()) {
             case SET_STATE -> "FollowerStateChangeEvent";
-            case SET_OWNER -> "FollowerOwnerChangeEvent";
+            case SET_OWNER, RELEASE -> "FollowerOwnerChangeEvent";
             default -> "FollowerFormationChangeEvent";
         };
         CanonicalMutationResult applied = new CanonicalMutationResult(true, false, 0L,
@@ -6476,7 +6560,8 @@ public class StoryNpcsApplicationService {
                 request.playerUuid().toString(), request.npcId().toString(), request.action().name(),
                 request.state() == null ? "" : request.state().name(),
                 request.formation() == null ? "" : request.formation().name(),
-                Integer.toString(request.slotIndex()), Double.toString(request.spacing()));
+                Integer.toString(request.slotIndex()), Double.toString(request.spacing()),
+                request.ownerUuid() == null ? "" : request.ownerUuid().toString());
         return MutationPayloadFingerprint.of(request.operation(), payload);
     }
 
@@ -7912,6 +7997,25 @@ public class StoryNpcsApplicationService {
      */
     public TransportResult requestTransport(
             PlayerProgressionActionRequest request, NamespacedId locationId) {
+        return requestTransport(request, locationId, null);
+    }
+
+    /**
+     * True when at least one NPC sells trips to this destination. Such a
+     * destination is reached by visiting that NPC, not from the remote menu.
+     */
+    public boolean isSoldByTransporter(NamespacedId locationId) {
+        return registry.getAllNpcs().stream()
+                .anyMatch(n -> n.getTransporter() != null && n.getTransporter().offers(locationId));
+    }
+
+    /**
+     * {@code via} is the transporter NPC role the trip was bought from (its
+     * offer list and fee override apply), or null for a remote request.
+     */
+    public TransportResult requestTransport(
+            PlayerProgressionActionRequest request, NamespacedId locationId,
+            com.storynpcs.domain.role.transporter.TransporterRole via) {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(locationId, "locationId");
         Object requestLock = progressionActionLocks[request.requestId().hashCode()
@@ -7974,6 +8078,15 @@ public class StoryNpcsApplicationService {
                             "Request operation '" + request.operation()
                                     + "' does not match transport.request");
                 }
+                if (decision.allowed() && via != null && !via.offers(locationId)) {
+                    decision = AuthorizationDecision.deny("DESTINATION_NOT_OFFERED",
+                            "This transporter does not travel to " + locationId);
+                }
+                if (decision.allowed() && via == null && request.permissionLevel() < 2
+                        && isSoldByTransporter(locationId)) {
+                    decision = AuthorizationDecision.deny("TRANSPORTER_REQUIRED",
+                            "Visit a transporter NPC to travel to " + locationId);
+                }
                 if (!decision.allowed()) {
                     result = new TransportResult(false, null, 0,
                             decision.code() + ": " + decision.message());
@@ -7984,7 +8097,7 @@ public class StoryNpcsApplicationService {
                                 "transport.request", request.playerUuid() + "|" + locationId);
                         switch (began.status()) {
                             case STARTED -> {
-                                result = requestTransport(request.playerUuid(), locationId);
+                                result = requestTransport(request.playerUuid(), locationId, via);
                                 outcome = result.approved() ? "COMMITTED"
                                         : result.detail() == null ? "REJECTED_NO_SIDE_EFFECTS"
                                         : result.detail().split(":", 2)[0];
@@ -8197,7 +8310,8 @@ public class StoryNpcsApplicationService {
         }
     }
 
-    TransportResult requestTransport(UUID playerUuid, NamespacedId locationId) {
+    TransportResult requestTransport(UUID playerUuid, NamespacedId locationId,
+            com.storynpcs.domain.role.transporter.TransporterRole via) {
         if (minecraftServer == null) {
             return new TransportResult(false, null, 0, "SERVER_UNAVAILABLE");
         }
@@ -8210,10 +8324,14 @@ public class StoryNpcsApplicationService {
         boolean conditionsMet = location != null
                 && evalConditions(location.getUnlockConditions(), progression, null);
         var unlocked = unlockedTransportLocations(progression);
-        var facts = transportFacts(location, player);
+        boolean reachable = location != null
+                && (conditionsMet || unlocked.contains(location.getId()));
+        var facts = transportFacts(location, player, reachable);
+        int fee = location == null ? 0
+                : via == null ? location.getFee() : via.effectiveFee(location.getFee());
         var evaluation = new com.storynpcs.domain.transport.TransportEvaluator()
                 .evaluate(location, unlocked, conditionsMet,
-                        countHeldEmeralds(player), facts);
+                        countHeldEmeralds(player), facts, fee);
         if (evaluation instanceof com.storynpcs.domain.transport.TransportEvaluator.Evaluation.Rejected r) {
             return TransportResult.rejected(r.reason(), r.detail());
         }
@@ -8279,7 +8397,7 @@ public class StoryNpcsApplicationService {
 
     private com.storynpcs.domain.transport.TransportEvaluator.DestinationFacts transportFacts(
             com.storynpcs.domain.transport.TransportLocation location,
-            net.minecraft.server.level.ServerPlayer player) {
+            net.minecraft.server.level.ServerPlayer player, boolean loadDestination) {
         if (location == null || minecraftServer == null || player == null) {
             return new com.storynpcs.domain.transport.TransportEvaluator.DestinationFacts(
                     false, false, false);
@@ -8301,6 +8419,11 @@ public class StoryNpcsApplicationService {
         var border = level.getWorldBorder();
         boolean withinBorder = border.isWithinBounds(pos)
                 && border.isWithinBounds(head) && border.isWithinBounds(support);
+        if (withinBorder && loadDestination) {
+            // Fast travel goes to places nobody is standing at: load the
+            // landing chunk so the safety check can look at real blocks.
+            level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        }
         boolean loaded = withinBorder && level.hasChunkAt(pos)
                 && level.hasChunkAt(head) && level.hasChunkAt(support);
         if (!loaded) {

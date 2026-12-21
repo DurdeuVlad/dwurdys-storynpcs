@@ -68,6 +68,12 @@ public class StoryNpcs {
     private final com.storynpcs.runtime.orchestration.LinkedNpcRuntime linkedNpcRuntime;
     private final com.storynpcs.runtime.orchestration.SceneRuntime sceneRuntime;
     private final com.storynpcs.runtime.orchestration.NaturalSpawnRuntime naturalSpawnRuntime;
+    /** Counts kills, items, places and talks towards quests. */
+    private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
+            new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** Client side: what the on-screen quest tracker shows. */
+    private final com.storynpcs.runtime.quest.QuestHudState questHud =
+            new com.storynpcs.runtime.quest.QuestHudState();
     /** Bounded live runtime configuration (P9-4) — shared with the app service. */
     private final com.storynpcs.admin.RuntimeTunables runtimeTunables;
     /** Bounded script dispatch host (P9-2) — per-instance, never static. */
@@ -176,7 +182,7 @@ public class StoryNpcs {
         StoryNpcsAttachments.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            modEventBus.addListener(com.storynpcs.client.StoryNpcsClient::registerRenderers);
+            com.storynpcs.client.StoryNpcsClient.init(modEventBus, modContainer);
         }
 
         // Publish this instance onto every loaded level — server dimensions and
@@ -200,6 +206,10 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcHitboxHandler::onEntitySize);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcEntity::onLivingKnockback);
         NeoForge.EVENT_BUS.addListener(this::onServerTick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                questWorldTracker::onLivingDeath);
+        NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
+        eventPublisher.register(questWorldTracker::onStoryEvent);
     }
 
     /**
@@ -230,6 +240,7 @@ public class StoryNpcs {
         // against every loaded level rather than once per level.
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
+        questWorldTracker.onServerTick(server);
         var appService = getApplicationService();
         if (appService != null) {
             // P6-3: cross-dimension arrival verifications expire per authored
@@ -321,6 +332,14 @@ public class StoryNpcs {
         if (event.getLevel() instanceof net.neoforged.neoforge.attachment.IAttachmentHolder holder) {
             holder.setData(StoryNpcsAttachments.MOD_HANDLE, this);
         }
+    }
+
+    public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
+        return questWorldTracker;
+    }
+
+    public com.storynpcs.runtime.quest.QuestHudState getQuestHud() {
+        return questHud;
     }
 
     public DefinitionRegistry getRegistry() {
@@ -465,6 +484,7 @@ public class StoryNpcs {
         bankRepository = null;
         tradeStateRepository = null;
         spawnerRuntime.clear();
+        questWorldTracker.clear();
         squadCoordinators.clear();
         runtimeTunables.resetToDefaults();
         simulationScheduler.evaluate(java.util.List.of());

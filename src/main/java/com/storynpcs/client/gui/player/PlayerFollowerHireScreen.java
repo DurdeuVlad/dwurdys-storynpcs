@@ -36,7 +36,7 @@ public class PlayerFollowerHireScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerFollowerHireScreen(HireView view, UUID sessionId) {
-        super(Component.literal("Hire Follower"));
+        super(Component.translatable("gui.storynpcs.hire.title"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -47,25 +47,29 @@ public class PlayerFollowerHireScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " nearby candidates"));
+        setStatus(Component.translatable("gui.storynpcs.hire.count", rows().size()));
         list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), ROW_H,
                 HireRow::entityUuid,
                 r -> Component.literal("§f" + r.name()),
                 selection, scroll);
-        list.setDetailRenderer(r -> Component.literal(
-                "wage " + r.wageAmount() + " per " + (r.wageIntervalTicks() / 20) + "s"));
+        list.setDetailRenderer(r -> Component.translatable("gui.storynpcs.hire.wage",
+                WageText.of(r.wageAmount(), r.wageIntervalTicks())));
         list.setRows(rows());
+        if (selection.selected() == null && !rows().isEmpty()
+                && !selection.select(view.focusUuid())) {
+            selection.select(rows().getFirst().entityUuid());
+        }
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Hire"), b -> hire());
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.hire.button"), b -> hire());
+        addFooterAction(Component.translatable("gui.storynpcs.close"), b -> onClose());
     }
 
     private void hire() {
         HireRow row = list != null ? list.selectedRow() : null;
         if (row == null) {
-            echo(Component.literal("Select a candidate first."), 3000);
+            echo(Component.translatable("gui.storynpcs.companions.select"), 3000);
             return;
         }
         PacketDistributor.sendToServer(new ServerboundPanelActionPayload(
@@ -76,7 +80,7 @@ public class PlayerFollowerHireScreen extends UiScreen {
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "No hireable NPCs nearby.");
+            renderEmpty(graphics, Component.translatable("gui.storynpcs.hire.empty"));
         }
     }
 }

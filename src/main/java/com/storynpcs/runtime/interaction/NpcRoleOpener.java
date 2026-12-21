@@ -1,0 +1,97 @@
+package com.storynpcs.runtime.interaction;
+
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.job.JobType;
+import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.role.NpcRoleKind;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.service.PlayerPanelViews;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Opens the service an NPC offers. Shared by the plain right-click and by the
+ * {@code OPEN_ROLE} dialogue action so both paths run the same checks.
+ */
+public final class NpcRoleOpener {
+
+    private NpcRoleOpener() {}
+
+    /** Returns false when the NPC does not offer the requested service. */
+    public static boolean open(ServerPlayer player, StoryNpcEntity npc, NpcRoleKind kind) {
+        if (player == null || npc == null || !npc.isAlive() || npc.isHiddenDefeat()) {
+            return false;
+        }
+        NpcDefinition def = npc.getDefinition().orElse(null);
+        if (def == null) {
+            return false;
+        }
+        if (kind != null && kind != NpcRoleKind.AUTO) {
+            return openOne(player, npc, def, kind);
+        }
+        for (NpcRoleKind candidate : NpcRoleKind.values()) {
+            if (candidate != NpcRoleKind.AUTO && openOne(player, npc, def, candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean openOne(ServerPlayer player, StoryNpcEntity npc,
+                                   NpcDefinition def, NpcRoleKind kind) {
+        return switch (kind) {
+            case AUTO -> false;
+            case TRADER -> {
+                if (def.getTrader() == null) yield false;
+                StoryNpcsNetwork.sendTradeOpen(player, def);
+                yield true;
+            }
+            case BANKER -> {
+                if (def.getBanker() == null) yield false;
+                StoryNpcsNetwork.sendBankOpen(player, def);
+                yield true;
+            }
+            case TRANSPORTER -> {
+                if (def.getTransporter() == null) yield false;
+                StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_TRANSPORT, npc);
+                yield true;
+            }
+            case COMPANION -> openCompanion(player, npc);
+            case ITEM_GIVER -> {
+                if (def.getJob() == null || def.getJob().getType() != JobType.ITEM_GIVER
+                        || def.getJob().getItemId() == null) {
+                    yield false;
+                }
+                npc.giveJobItemTo(player, def);
+                yield true;
+            }
+            case POSTMAN -> {
+                if (def.getPostman() == null) yield false;
+                npc.deliverMailTo(player, def, StoryNpcsAccess.mod(npc));
+                yield true;
+            }
+        };
+    }
+
+    private static boolean openCompanion(ServerPlayer player, StoryNpcEntity npc) {
+        var role = npc.getFollowerRole();
+        if (role == null) {
+            return false;
+        }
+        if (role.isOwnedBy(player.getUUID())) {
+            StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_COMPANIONS, npc);
+            return true;
+        }
+        if (role.getOwnerUuid() != null) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.companion.serves_other", npc.getName()), true);
+            return true;
+        }
+        if (!npc.isHireable()) {
+            return false;
+        }
+        StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_FOLLOWER_HIRE, npc);
+        return true;
+    }
+}

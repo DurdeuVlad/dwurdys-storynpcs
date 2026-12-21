@@ -19,6 +19,42 @@ public final class StoryNpcsClient {
 
     private StoryNpcsClient() {}
 
+    /** Client-only wiring: renderers, quest tracker, keys, settings screen. */
+    public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        modBus.addListener(StoryNpcsClient::registerRenderers);
+        modBus.addListener(StoryNpcsKeys::register);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "quest_tracker"),
+                        new com.storynpcs.client.hud.QuestTrackerLayer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
+                    var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
+                    if (mod != null) mod.getQuestHud().set(java.util.List.of());
+                });
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                (net.neoforged.neoforge.client.gui.IConfigScreenFactory)
+                        net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+    }
+
+    public static void updateQuestTracker(com.storynpcs.network.ClientboundQuestTrackerPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getQuestHud().set(payload.entries());
+    }
+
+    public static void showQuestToast(com.storynpcs.network.ClientboundQuestToastPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!StoryNpcsClientConfig.SHOW_TOASTS.get()) return;
+        mc.getToasts().addToast(new com.storynpcs.client.hud.QuestToast(payload.completed(), payload.title()));
+        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                payload.completed() ? net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP
+                        : net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
+    }
+
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(StoryNpcRegistry.STORY_NPC.get(), StoryNpcRenderer::new);
         event.registerEntityRenderer(StoryNpcRegistry.NPC_PROJECTILE.get(),

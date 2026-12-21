@@ -1,0 +1,47 @@
+package com.storynpcs.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import org.lwjgl.glfw.GLFW;
+
+/** Player keys: quest log (K), companions and tracker toggle (unbound). */
+public final class StoryNpcsKeys {
+
+    private static final String CATEGORY = "key.categories.storynpcs";
+
+    private static final KeyMapping QUEST_LOG = key("quest_log", GLFW.GLFW_KEY_K);
+    private static final KeyMapping COMPANIONS = key("companions", GLFW.GLFW_KEY_UNKNOWN);
+    private static final KeyMapping TOGGLE_TRACKER = key("toggle_tracker", GLFW.GLFW_KEY_UNKNOWN);
+
+    private StoryNpcsKeys() {}
+
+    private static KeyMapping key(String name, int code) {
+        return new KeyMapping("key.storynpcs." + name, KeyConflictContext.IN_GAME,
+                InputConstants.Type.KEYSYM, code, CATEGORY);
+    }
+
+    public static void register(RegisterKeyMappingsEvent event) {
+        event.register(QUEST_LOG);
+        event.register(COMPANIONS);
+        event.register(TOGGLE_TRACKER);
+    }
+
+    public static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        while (QUEST_LOG.consumeClick()) {
+            mc.player.connection.sendCommand("storynpcs panel quests");
+        }
+        while (COMPANIONS.consumeClick()) {
+            mc.player.connection.sendCommand("storynpcs panel companions");
+        }
+        while (TOGGLE_TRACKER.consumeClick()) {
+            StoryNpcsClientConfig.SHOW_TRACKER.set(!StoryNpcsClientConfig.SHOW_TRACKER.get());
+            StoryNpcsClientConfig.SPEC.save();
+        }
+    }
+}

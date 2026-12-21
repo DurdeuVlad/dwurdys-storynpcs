@@ -31,8 +31,11 @@ public class NpcReturnToStartGoal extends Goal {
                 com.storynpcs.sim.SimulationScheduler.Capability.PATHING) < 0) {
             return false;
         }
-        if (npc.getFollowerRole() != null && npc.getFollowerRole().getState() == com.storynpcs.domain.role.follower.FollowerRole.State.FOLLOWING) {
-            return false;
+        if (npc.isHired()) {
+            // In service, "home" is the spot the owner ordered them to hold.
+            BlockPos post = npc.holdPost();
+            return post != null
+                    && npc.distanceToSqr(post.getX() + 0.5, post.getY(), post.getZ() + 0.5) > 9.0;
         }
         var defOpt = npc.getDefinition();
         if (defOpt.isEmpty()) return false;
@@ -51,6 +54,10 @@ public class NpcReturnToStartGoal extends Goal {
         return distSq > maxDistSq;
     }
 
+    private BlockPos anchor() {
+        return npc.isHired() ? npc.holdPost() : npc.getStartPosition();
+    }
+
     @Override
     public boolean canContinueToUse() {
         // A dormant-transition mid-return ends the goal — dormant NPCs stand
@@ -59,14 +66,14 @@ public class NpcReturnToStartGoal extends Goal {
                 com.storynpcs.sim.SimulationScheduler.Capability.PATHING) < 0) {
             return false;
         }
-        BlockPos start = npc.getStartPosition();
+        BlockPos start = anchor();
         if (start == null) return false;
         return !npc.getNavigation().isDone() && npc.distanceToSqr(start.getX(), start.getY(), start.getZ()) > 4.0;
     }
 
     @Override
     public void start() {
-        BlockPos start = npc.getStartPosition();
+        BlockPos start = anchor();
         if (start != null) {
             npc.getNavigation().moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, speedModifier);
         }

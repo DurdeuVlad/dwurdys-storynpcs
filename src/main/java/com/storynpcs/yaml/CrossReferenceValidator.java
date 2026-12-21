@@ -155,6 +155,15 @@ public class CrossReferenceValidator {
                                         QuestProgressState.MAX_OBJECTIVE_COUNT,
                                         obj.getRequiredCount()));
                     }
+                    if (obj.getType() == com.storynpcs.domain.quest.QuestObjective.Type.VISIT_LOCATION
+                            && obj.getTarget() != null && !obj.getTarget().isBlank()
+                            && com.storynpcs.domain.quest.QuestTargets.parsePlace(obj.getTarget()).isEmpty()) {
+                        result.addWarning("QUEST_VISIT_NOT_TRACKED",
+                                String.format("Quest '%s' objective '%s' target '%s' is a description, so only a"
+                                                + " dialogue, script, or command can complete it. Use a transport"
+                                                + " location id, x,y,z, biome:, structure:, or dimension: to track it",
+                                        quest.getId(), obj.getId(), obj.getTarget()));
+                    }
                 }
             }
 

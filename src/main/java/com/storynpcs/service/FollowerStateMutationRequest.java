@@ -23,7 +23,7 @@ public record FollowerStateMutationRequest(
         int permissionLevel,
         UUID ownerUuid) {
 
-    public enum Action { SET_STATE, SET_FORMATION, SET_OWNER }
+    public enum Action { SET_STATE, SET_FORMATION, SET_OWNER, RELEASE }
 
     private static final Set<String> ACTORS = Set.of("command", "dialogue", "player", "script", "system");
 
@@ -40,7 +40,7 @@ public record FollowerStateMutationRequest(
             Objects.requireNonNull(state, "state");
         } else if (action == Action.SET_OWNER) {
             Objects.requireNonNull(ownerUuid, "ownerUuid");
-        } else {
+        } else if (action == Action.SET_FORMATION) {
             Objects.requireNonNull(formation, "formation");
             if (slotIndex < -1 || slotIndex > 64) {
                 throw new IllegalArgumentException("slotIndex must be between -1 (auto) and 64");
@@ -73,11 +73,19 @@ public record FollowerStateMutationRequest(
                 Action.SET_OWNER, null, null, -1, 0.0, requestId, permissionLevel, ownerUuid);
     }
 
+    /** Dismisses a follower: the owner gives up ownership and the NPC goes home. */
+    public static FollowerStateMutationRequest release(
+            String actorType, UUID actorId, UUID playerUuid, NamespacedId npcId, UUID requestId) {
+        return new FollowerStateMutationRequest(actorType, actorId, playerUuid, npcId,
+                Action.RELEASE, null, null, -1, 0.0, requestId, -1, null);
+    }
+
     public String operation() {
         return switch (action) {
             case SET_STATE -> "follower.state.set";
             case SET_FORMATION -> "follower.formation.set";
             case SET_OWNER -> "follower.owner.set";
+            case RELEASE -> "follower.release";
         };
     }
 

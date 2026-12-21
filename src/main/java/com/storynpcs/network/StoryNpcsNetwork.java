@@ -228,6 +228,13 @@ public class StoryNpcsNetwork {
                 }
         );
 
+        registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateQuestTracker(payload)));
+        registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));
+
         // Authoring hub (P10-1): navigation shell — no state payload needed.
         registrar.playToClient(
                 ClientboundHubOpenPayload.TYPE,
@@ -419,6 +426,18 @@ public class StoryNpcsNetwork {
      * pushes pass {@code null}.
      */
     public static void sendPlayerPanel(ServerPlayer player, String panel, java.util.UUID requestId) {
+        sendPlayerPanel(player, panel, requestId, null);
+    }
+
+    /** Opens a panel at a live NPC: its offers, fees, and row are shown first. */
+    public static void sendNpcPanel(ServerPlayer player, String panel,
+                                    com.storynpcs.entity.StoryNpcEntity npc) {
+        sendPlayerPanel(player, panel, null, npc);
+    }
+
+    private static void sendPlayerPanel(ServerPlayer player, String panel, java.util.UUID requestId,
+                                        com.storynpcs.entity.StoryNpcEntity npc) {
+        String focus = npc == null ? "" : npc.getUUID().toString();
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
         if (mod == null || service == null
@@ -437,7 +456,8 @@ public class StoryNpcsNetwork {
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.questLog(
-                                    mod.getRegistry(), progression));
+                                    mod.getRegistry(), progression,
+                                    (quest, state) -> questDetails(mod, player, quest, state)));
             case com.storynpcs.service.PlayerPanelViews.PANEL_FACTIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.factionPanel(
@@ -447,22 +467,30 @@ public class StoryNpcsNetwork {
                             com.storynpcs.service.PlayerPanelViews.mail(
                                     service.getMailbox(player.getUUID())));
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> {
-                var visible = service.listTransports(player.getUUID());
+                var via = npc == null ? null : npc.getDefinition()
+                        .map(com.storynpcs.domain.npc.NpcDefinition::getTransporter).orElse(null);
+                // A transporter shows what it sells; the remote menu shows the
+                // destinations nobody sells (operators see everything).
+                var visible = service.listTransports(player.getUUID()).stream()
+                        .filter(l -> via != null ? via.offers(l.getId())
+                                : player.hasPermissions(2) || !service.isSoldByTransporter(l.getId()))
+                        .toList();
                 var unlocked = new java.util.HashSet<com.storynpcs.domain.common.NamespacedId>();
                 for (var l : service.listAvailableTransportLocations(player.getUUID())) {
                     unlocked.add(l.getId());
                 }
                 yield com.storynpcs.domain.role.RoleSerde.toJson(
-                        com.storynpcs.service.PlayerPanelViews.transport(visible, unlocked));
+                        com.storynpcs.service.PlayerPanelViews.transport(visible, unlocked,
+                                via == null ? f -> f : via::effectiveFee));
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.companions(
-                                    companionRows(player)));
+                                    companionRows(player), focus));
             case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.followerHire(
-                                    hireRows(player)));
+                                    hireRows(player), focus));
             case com.storynpcs.service.PlayerPanelViews.PANEL_ACHIEVEMENTS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.achievements(
@@ -478,9 +506,26 @@ public class StoryNpcsNetwork {
         if (viewJson == null) {
             return;
         }
-        var sessionId = sessions.openPanelSession(player.getUUID(), panel);
+        var sessionId = sessions.openPanelSession(player.getUUID(), panel,
+                npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
+    }
+
+    /** Readable objective and reward lines; sent as components so clients translate them. */
+    private static com.storynpcs.domain.panel.PlayerPanels.QuestDetails questDetails(
+            com.storynpcs.StoryNpcs mod, ServerPlayer player,
+            com.storynpcs.domain.quest.Quest quest,
+            com.storynpcs.domain.progression.QuestProgressState state) {
+        var registries = player.registryAccess();
+        return new com.storynpcs.domain.panel.PlayerPanels.QuestDetails(
+                quest.getDescription() == null ? "" : quest.getDescription(),
+                mod.getQuestWorldTracker().logLines(player, quest, state).stream()
+                        .map(l -> new com.storynpcs.domain.panel.PlayerPanels.QuestLine(
+                                Component.Serializer.toJson(l.text(), registries), l.current(), l.required()))
+                        .toList(),
+                com.storynpcs.runtime.quest.QuestText.rewards(quest, mod.getRegistry()).stream()
+                        .map(r -> Component.Serializer.toJson(r, registries)).toList());
     }
 
     private static void handleMailAction(ServerPlayer player, ServerboundMailActionPayload payload) {
@@ -589,7 +634,9 @@ public class StoryNpcsNetwork {
                     stage != null && stage.getId() != null ? stage.getId().toString() : "",
                     profile != null ? profile.getTalents().size() : 0,
                     npc.companionCarryCapacity(),
-                    npc.isCompanionPaused()));
+                    npc.isCompanionPaused(), role.getState().name(),
+                    profile != null ? profile.getWageAmount() : 0,
+                    profile != null ? profile.getWageIntervalTicks() : 0));
         }
         return rows;
     }
@@ -604,8 +651,7 @@ public class StoryNpcsNetwork {
         var box = player.getBoundingBox().inflate(32.0);
         for (var npc : player.serverLevel().getEntitiesOfClass(
                 com.storynpcs.entity.StoryNpcEntity.class, box)) {
-            var role = npc.getFollowerRole();
-            if (role == null || role.getOwnerUuid() != null) {
+            if (!npc.isHireable()) {
                 continue; // only unowned NPCs are hireable
             }
             var profile = npc.getCompanionProfile();
@@ -666,6 +712,8 @@ public class StoryNpcsNetwork {
                 }
                 handleFollowerHire(player, service, payload);
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
+                    handleCompanionOrder(player, service, payload);
             case com.storynpcs.service.PlayerPanelViews.PANEL_CARPENTRY -> {
                 if (!ServerboundPanelActionPayload.ACTION_CRAFT.equals(payload.action())) {
                     return;
@@ -693,17 +741,12 @@ public class StoryNpcsNetwork {
         }
         var entity = player.serverLevel().getEntity(entityUuid);
         if (!(entity instanceof com.storynpcs.entity.StoryNpcEntity npc) || !npc.isAlive()
-                || npc.distanceToSqr(player) > 32.0 * 32.0) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] That NPC is no longer hireable."), true);
+                || !npc.isHireable() || npc.distanceToSqr(player) > 32.0 * 32.0) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.companion.not_hireable").withStyle(net.minecraft.ChatFormatting.RED), true);
             return;
         }
         var role = npc.getFollowerRole();
-        if (role == null || role.getOwnerUuid() != null) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] That NPC already serves someone."), true);
-            return;
-        }
         com.storynpcs.domain.common.NamespacedId npcId;
         try {
             npcId = com.storynpcs.domain.common.NamespacedId.of(npc.getDefinitionId());
@@ -713,14 +756,71 @@ public class StoryNpcsNetwork {
         var request = com.storynpcs.service.FollowerStateMutationRequest.setOwner(
                 "player", player.getUUID(), player.getUUID(), npcId,
                 player.getUUID(), payload.requestId(), 0);
-        var result = service.mutateFollowerState(request, role);
-        if (result != null && result.applied()) {
-            player.sendSystemMessage(Component.literal(
-                    "§a" + npc.getName().getString() + " now serves you."), true);
-            sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE);
+        var profile = npc.getCompanionProfile();
+        var result = service.hireFollower(request, role, profile);
+        if (result.applied()) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.companion.hired", npc.getName())
+                    .withStyle(net.minecraft.ChatFormatting.GREEN), true);
+            sendNpcPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS, npc);
         } else {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Hire request rejected."), true);
+            boolean unaffordable = result.diagnostics().getErrors().stream()
+                    .anyMatch(e -> "WAGE_UNAFFORDABLE".equals(e.code()));
+            player.sendSystemMessage((unaffordable
+                    ? Component.translatable("message.storynpcs.companion.cannot_afford",
+                            npc.getName(), profile.getWageAmount())
+                    : Component.translatable("message.storynpcs.companion.not_hireable"))
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+        }
+    }
+
+    /** Follow / stay / guard / dismiss orders from the companions panel. */
+    private static void handleCompanionOrder(ServerPlayer player,
+                                             com.storynpcs.service.StoryNpcsApplicationService service,
+                                             ServerboundPanelActionPayload payload) {
+        com.storynpcs.domain.common.NamespacedId npcId;
+        if (!(resolveEntity(player, payload.target()) instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                || !npc.isAlive() || npc.getFollowerRole() == null) {
+            return;
+        }
+        try {
+            npcId = com.storynpcs.domain.common.NamespacedId.of(npc.getDefinitionId());
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        var id = player.getUUID();
+        var state = switch (payload.action()) {
+            case ServerboundPanelActionPayload.ACTION_FOLLOW ->
+                    com.storynpcs.domain.role.follower.FollowerRole.State.FOLLOWING;
+            case ServerboundPanelActionPayload.ACTION_STAY ->
+                    com.storynpcs.domain.role.follower.FollowerRole.State.STAYING;
+            case ServerboundPanelActionPayload.ACTION_GUARD ->
+                    com.storynpcs.domain.role.follower.FollowerRole.State.GUARDING;
+            default -> null;
+        };
+        boolean dismiss = ServerboundPanelActionPayload.ACTION_DISMISS.equals(payload.action());
+        if (state == null && !dismiss) {
+            return;
+        }
+        var request = dismiss
+                ? com.storynpcs.service.FollowerStateMutationRequest.release(
+                        "player", id, id, npcId, payload.requestId())
+                : com.storynpcs.service.FollowerStateMutationRequest.setState(
+                        "player", id, id, npcId, state, payload.requestId());
+        if (service.mutateFollowerState(request, npc.getFollowerRole()).applied()) {
+            player.sendSystemMessage(dismiss
+                    ? Component.translatable("message.storynpcs.companion.dismissed", npc.getName())
+                    : npc.orderMessage(state), true);
+        }
+        sendNpcPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS,
+                dismiss ? null : npc);
+    }
+
+    private static net.minecraft.world.entity.Entity resolveEntity(ServerPlayer player, String rawUuid) {
+        try {
+            return player.serverLevel().getEntity(java.util.UUID.fromString(rawUuid));
+        } catch (IllegalArgumentException malformed) {
+            return null;
         }
     }
 
@@ -833,7 +933,23 @@ public class StoryNpcsNetwork {
         var request = new com.storynpcs.service.PlayerProgressionActionRequest(
                 "transport.request", "player", player.getUUID(), player.getUUID(),
                 payload.requestId(), player.hasPermissions(2) ? 2 : 0);
-        var result = service.requestTransport(request, locationId);
+        // The trip is bought from the NPC the panel was opened at, so that NPC
+        // must still be there and still sell it.
+        var npcUuid = sessions.panelNpc(player.getUUID());
+        com.storynpcs.domain.role.transporter.TransporterRole via = null;
+        if (npcUuid != null) {
+            var seller = player.serverLevel().getEntity(npcUuid);
+            via = seller instanceof com.storynpcs.entity.StoryNpcEntity npc && npc.isAlive()
+                    && npc.distanceToSqr(player) <= 12.0 * 12.0
+                    ? npc.getDefinition().map(com.storynpcs.domain.npc.NpcDefinition::getTransporter).orElse(null)
+                    : null;
+            if (via == null) {
+                player.sendSystemMessage(Component.translatable("message.storynpcs.npc_too_far")
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
+                return;
+            }
+        }
+        var result = service.requestTransport(request, locationId, via);
         if (result == null) {
             return;
         }
@@ -1246,6 +1362,23 @@ public class StoryNpcsNetwork {
 
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
+                var roleRequest = service.consumeRoleOpenRequest(player.getUUID());
+                if (roleRequest.isPresent()) {
+                    // "Show me your wares": the conversation hands over to the
+                    // shop, bank, travel, or hiring screen of the same NPC.
+                    service.closeDialogue(player.getUUID());
+                    sendCloseDialogue(player);
+                    var npcUuid = roleRequest.get().npcEntityUuid();
+                    var speaker = npcUuid == null ? null : player.serverLevel().getEntity(npcUuid);
+                    if (!(speaker instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                            || !com.storynpcs.runtime.interaction.NpcRoleOpener.open(
+                                    player, npc, roleRequest.get().kind())) {
+                        player.sendSystemMessage(Component.translatable(
+                                "message.storynpcs.role_unavailable")
+                                .withStyle(net.minecraft.ChatFormatting.RED), true);
+                    }
+                    return;
+                }
                 if (view.isTerminal()) {
                     if (view.options().isEmpty()) {
                         if (view.nodeId().isEmpty()) {

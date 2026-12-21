@@ -19,7 +19,16 @@ public final class PlayerPanels {
 
     /** Quest log entry: definition title resolved server-side + durable status. */
     public record QuestRow(String questId, String title, String status,
-                           List<String> objectives, boolean pendingCompletion) {}
+                           List<String> objectives, boolean pendingCompletion,
+                           QuestDetails details) {}
+
+    /** One objective; {@code text} is a serialized chat component. */
+    public record QuestLine(String text, int current, int required) {}
+
+    /** What the quest log shows for a selected quest; rewards are serialized components. */
+    public record QuestDetails(String description, List<QuestLine> lines, List<String> rewards) {
+        public static final QuestDetails EMPTY = new QuestDetails("", List.of(), List.of());
+    }
 
     /** Pending-completion intent row (P5-5 recovered outcome surfacing). */
     public record PendingQuestRow(String questId, long stateRevision) {}
@@ -50,15 +59,18 @@ public final class PlayerPanels {
     public record CompanionRow(String entityUuid, String name,
                                double health, double maxHealth,
                                String stageId, int talentCount, int carryCapacity,
-                               boolean paused) {}
+                               boolean paused, String state,
+                               int wageAmount, int wageIntervalTicks) {}
 
-    public record CompanionView(List<CompanionRow> companions) {}
+    /** {@code focusUuid}: the companion the panel was opened at, may be empty. */
+    public record CompanionView(List<CompanionRow> companions, String focusUuid) {}
 
     /** Follower hire candidate (GuiNpcFollowerHire parity). */
     public record HireRow(String entityUuid, String name,
                           int wageAmount, int wageIntervalTicks) {}
 
-    public record HireView(List<HireRow> candidates) {}
+    /** {@code focusUuid}: the NPC the panel was opened at, may be empty. */
+    public record HireView(List<HireRow> candidates, String focusUuid) {}
 
     /**
      * Achievement row (GuiAchievement equivalent — the target's achievement

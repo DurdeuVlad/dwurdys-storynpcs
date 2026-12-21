@@ -56,6 +56,13 @@ public final class PlayerPanelViews {
      */
     public static QuestLogView questLog(DefinitionRegistry registry,
                                         PlayerProgression progression) {
+        return questLog(registry, progression, (quest, state) -> PlayerPanels.QuestDetails.EMPTY);
+    }
+
+    public static QuestLogView questLog(DefinitionRegistry registry,
+                                        PlayerProgression progression,
+                                        java.util.function.BiFunction<com.storynpcs.domain.quest.Quest,
+                                                QuestProgressState, PlayerPanels.QuestDetails> details) {
         Objects.requireNonNull(progression, "progression");
         // Snapshot every mutable field under the progression monitor —
         // getObjectiveCounts() returns the live inner map, so copying only the
@@ -64,6 +71,7 @@ public final class PlayerPanelViews {
         Map<NamespacedId, com.storynpcs.domain.progression.PendingQuestCompletion> pending;
         Map<NamespacedId, List<String>> objectiveLines = new java.util.HashMap<>();
         Map<NamespacedId, QuestProgressState.Status> statuses = new java.util.HashMap<>();
+        Map<NamespacedId, PlayerPanels.QuestDetails> questDetails = new java.util.HashMap<>();
         long questRevision;
         synchronized (progression) {
             states = Map.copyOf(progression.getQuests());
@@ -73,6 +81,10 @@ public final class PlayerPanelViews {
                 var state = e.getValue();
                 if (state == null) continue;
                 statuses.put(e.getKey(), state.getStatus());
+                if (registry != null) {
+                    registry.getQuest(e.getKey()).ifPresent(q ->
+                            questDetails.put(e.getKey(), details.apply(q, state)));
+                }
                 var counts = state.getObjectiveCounts();
                 objectiveLines.put(e.getKey(), counts == null ? List.of()
                         : counts.entrySet().stream()
@@ -92,7 +104,8 @@ public final class PlayerPanelViews {
                     : e.getKey().toString();
             rows.add(new QuestRow(e.getKey().toString(), title,
                     status.name(), objectiveLines.getOrDefault(e.getKey(), List.of()),
-                    pending.containsKey(e.getKey())));
+                    pending.containsKey(e.getKey()),
+                    questDetails.getOrDefault(e.getKey(), PlayerPanels.QuestDetails.EMPTY)));
         }
         rows.sort(Comparator.comparing(QuestRow::status).thenComparing(QuestRow::title));
         List<PendingQuestRow> pendingRows = pending.entrySet().stream()
@@ -143,11 +156,18 @@ public final class PlayerPanelViews {
     /** Transport picker (GuiTransportSelection parity): visible destinations with the unlocked flag resolved server-side. */
     public static TransportView transport(List<TransportLocation> visible,
                                           Set<NamespacedId> unlocked) {
+        return transport(visible, unlocked, java.util.function.IntUnaryOperator.identity());
+    }
+
+    /** {@code fee} maps a destination's base fee to what this transporter charges. */
+    public static TransportView transport(List<TransportLocation> visible,
+                                          Set<NamespacedId> unlocked,
+                                          java.util.function.IntUnaryOperator fee) {
         List<TransportRow> rows = (visible == null ? List.<TransportLocation>of() : visible)
                 .stream()
                 .map(l -> new TransportRow(l.getId().toString(), l.getName(),
                         l.getDimensionId() == null ? "" : l.getDimensionId().toString(),
-                        l.getX(), l.getY(), l.getZ(), l.getFee(),
+                        l.getX(), l.getY(), l.getZ(), fee.applyAsInt(l.getFee()),
                         unlocked != null && unlocked.contains(l.getId())))
                 .sorted(Comparator.comparing(TransportRow::name))
                 .toList();
@@ -161,23 +181,33 @@ public final class PlayerPanelViews {
      */
     public static PlayerPanels.CompanionView companions(
             List<PlayerPanels.CompanionRow> scanned) {
+        return companions(scanned, "");
+    }
+
+    public static PlayerPanels.CompanionView companions(
+            List<PlayerPanels.CompanionRow> scanned, String focusUuid) {
         List<PlayerPanels.CompanionRow> rows = (scanned == null
                 ? List.<PlayerPanels.CompanionRow>of() : scanned).stream()
                 .sorted(Comparator.comparing(PlayerPanels.CompanionRow::name,
                         Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
-        return new PlayerPanels.CompanionView(rows);
+        return new PlayerPanels.CompanionView(rows, focusUuid == null ? "" : focusUuid);
     }
 
     /** Follower-hire candidates near the player — caller performs the scan. */
     public static PlayerPanels.HireView followerHire(
             List<PlayerPanels.HireRow> candidates) {
+        return followerHire(candidates, "");
+    }
+
+    public static PlayerPanels.HireView followerHire(
+            List<PlayerPanels.HireRow> candidates, String focusUuid) {
         List<PlayerPanels.HireRow> rows = (candidates == null
                 ? List.<PlayerPanels.HireRow>of() : candidates).stream()
                 .sorted(Comparator.comparing(PlayerPanels.HireRow::name,
                         Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
-        return new PlayerPanels.HireView(rows);
+        return new PlayerPanels.HireView(rows, focusUuid == null ? "" : focusUuid);
     }
 
     /**

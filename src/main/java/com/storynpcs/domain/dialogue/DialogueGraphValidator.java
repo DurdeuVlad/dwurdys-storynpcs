@@ -195,6 +195,12 @@ public final class DialogueGraphValidator {
                             where + " EXECUTE_COMMAND without command target");
                 }
             }
+            case OPEN_ROLE -> {
+                if (com.storynpcs.domain.role.NpcRoleKind.parse(target).isEmpty()) {
+                    result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " opens unknown service '" + target
+                            + "' (use trader, banker, transporter, companion, item_giver, postman, or leave blank)");
+                }
+            }
             case CLOSE_DIALOGUE -> { /* no fields required */ }
         }
     }

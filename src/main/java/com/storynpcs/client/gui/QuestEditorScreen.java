@@ -64,6 +64,8 @@ public class QuestEditorScreen extends UiScreen {
     private String rowType;
     private String rowTarget = "";
     private String rowCount = "1";
+    private String rowDescription = "";
+    private boolean rowConsume;
     private int rowEditorFor = -2; // RowKind ordinal+index pair the drafts seed from
     private int rowEditorIdx = -2;
 
@@ -398,10 +400,11 @@ public class QuestEditorScreen extends UiScreen {
         addRenderableWidget(cycleBtn(() -> "Type: " + rowType,
                 x, y, w, () -> {
                     rowType = nextType(rowType, model.getRowKind());
+                    rebuildWidgets();
                 }));
         y += UiTheme.BUTTON_H + UiTheme.PAD_M;
 
-        y = row(x, y, w, labelW, "Target", "e.g. minecraft:zombie",
+        y = row(x, y, w, labelW, "Target", targetHint(rowType),
                 () -> rowTarget, v -> rowTarget = v,
                 FieldValidator.required("target"));
         y = row(x, y, w / 2, labelW, "Count", "1+",
@@ -416,6 +419,15 @@ public class QuestEditorScreen extends UiScreen {
                 });
 
         boolean isObjective = model.getRowKind() == RowKind.OBJECTIVE;
+        if (isObjective) {
+            y = row(x, y, w, labelW, "Wording", "optional, shown instead of the automatic text",
+                    () -> rowDescription, v -> rowDescription = v, v -> null);
+            if (QuestObjective.Type.COLLECT_ITEM.name().equals(rowType)) {
+                addRenderableWidget(cycleBtn(() -> rowConsume
+                                ? "Items: taken from the player" : "Items: player keeps them",
+                        x, y, w, () -> rowConsume = !rowConsume));
+            }
+        }
         addFooterAction(Component.literal("OK"), b -> {
             boolean invalid = false;
             for (FormRow r : fieldRows) {
@@ -435,7 +447,7 @@ public class QuestEditorScreen extends UiScreen {
             // Leaving the row editor: drafts must reseed on the next entry,
             // even for the same kind+index pair.
             rowEditorFor = -2;
-            model.applyRowEdit(rowType, rowTarget, count);
+            model.applyRowEdit(rowType, rowTarget, count, rowDescription, rowConsume);
             rebuildWidgets();
         });
         addFooterAction(Component.literal("Cancel"), b -> {
@@ -449,6 +461,20 @@ public class QuestEditorScreen extends UiScreen {
         syncStatus();
     }
 
+    /** What the target field accepts for the selected type. */
+    private static String targetHint(String type) {
+        return switch (type) {
+            case "KILL_ENTITY" -> "minecraft:zombie, #tag, NPC id, or faction:id";
+            case "COLLECT_ITEM", "ITEM" -> "minecraft:apple" + ("ITEM".equals(type) ? "" : " or #tag");
+            case "VISIT_LOCATION" -> "x,y,z or biome:id, structure:id, dimension:id";
+            case "TALK_TO_NPC" -> "NPC id, e.g. storynpcs:guard_captain";
+            case "FACTION_POINTS" -> "faction id";
+            case "EXPERIENCE" -> "xp";
+            case "COMMAND" -> "command without the slash";
+            default -> "any text; progress comes from dialogues or scripts";
+        };
+    }
+
     private void seedRowEditor(Quest q) {
         int kindOrd = model.getRowKind().ordinal();
         int idx = model.getRowIndex();
@@ -457,12 +483,16 @@ public class QuestEditorScreen extends UiScreen {
         rowEditorIdx = idx;
         rowTarget = "";
         rowCount = "1";
+        rowDescription = "";
+        rowConsume = false;
         if (model.getRowKind() == RowKind.OBJECTIVE) {
             if (idx >= 0 && idx < q.getObjectives().size()) {
                 QuestObjective o = q.getObjectives().get(idx);
                 rowType = o.getType().name();
                 rowTarget = o.getTarget() != null ? o.getTarget() : "";
                 rowCount = String.valueOf(o.getRequiredCount());
+                rowDescription = o.getDescription() != null ? o.getDescription() : "";
+                rowConsume = o.isConsume();
             } else {
                 rowType = QuestObjective.Type.KILL_ENTITY.name();
             }

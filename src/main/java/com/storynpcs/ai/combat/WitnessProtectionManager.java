@@ -35,6 +35,14 @@ public class WitnessProtectionManager {
             return;
         }
 
+        if (attackerEntity instanceof LivingEntity attacker) {
+            if (victim instanceof ServerPlayer owner) {
+                callCompanions(owner, attacker);
+            } else if (attacker instanceof ServerPlayer owner && victim instanceof Enemy) {
+                callCompanions(owner, victim); // fight what the owner fights
+            }
+        }
+
         if (!(attackerEntity instanceof ServerPlayer attackerPlayer)) {
             return;
         }
@@ -54,10 +62,8 @@ public class WitnessProtectionManager {
             return;
         }
 
-        // 2. Owner defense (B7 "defend owner"): a follower NPC retaliates
-        //    against attackers of its owner when the authored flag is on.
-        if (victim instanceof ServerPlayer ownerPlayer) {
-            handleOwnerDefense(ownerPlayer, attackerPlayer);
+        // 2. Player versus player: only the victim's own companions react.
+        if (victim instanceof ServerPlayer) {
             return;
         }
 
@@ -68,26 +74,36 @@ public class WitnessProtectionManager {
     }
 
     /**
-     * Scans follower NPCs owned by the hit player inside each NPC's authored
-     * ally-defense radius (bounded [0,64]) and applies threat toward the
-     * attacker. Never scans wider than the per-NPC authored bound.
+     * Sends the owner's companions within their authored ally-defense radius
+     * after {@code foe}. Creative and spectator players are never targeted,
+     * and companions of the same owner never fight each other.
      */
-    private static void handleOwnerDefense(ServerPlayer owner, ServerPlayer attacker) {
-        owner.level().getEntitiesOfClass(StoryNpcEntity.class,
-                owner.getBoundingBox().inflate(64.0)).forEach(npc -> {
-            var role = npc.getFollowerRole();
-            if (role == null || !role.isOwnedBy(owner.getUUID())) {
-                return;
-            }
+    private static void callCompanions(ServerPlayer owner, LivingEntity foe) {
+        if (foe == owner || foe instanceof ServerPlayer p && (p.isCreative() || p.isSpectator())
+                || foe instanceof StoryNpcEntity other && isOwnedBy(other, owner)
+                || foe instanceof net.minecraft.world.entity.OwnableEntity pet
+                        && owner.getUUID().equals(pet.getOwnerUUID())) {
+            return;
+        }
+        for (StoryNpcEntity npc : owner.level().getEntitiesOfClass(StoryNpcEntity.class,
+                owner.getBoundingBox().inflate(64.0), n -> isOwnedBy(n, owner))) {
             var ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);
-            if (ai == null || !ai.isDefendOwner()) {
-                return;
+            if (ai == null || !defendsOwner(npc, ai) || npc.isCompanionPaused() || npc.isHiddenDefeat()
+                    || owner.distanceToSqr(npc) > (double) ai.getAllyDefenseRadius() * ai.getAllyDefenseRadius()) {
+                continue;
             }
-            if (owner.distanceToSqr(npc) > (double) ai.getAllyDefenseRadius() * ai.getAllyDefenseRadius()) {
-                return;
-            }
-            npc.getThreatManager().addThreat(attacker.getUUID(), 100);
-        });
+            npc.getThreatManager().addThreat(foe.getUUID(), 100);
+        }
+    }
+
+    private static boolean isOwnedBy(StoryNpcEntity npc, ServerPlayer owner) {
+        return npc.getFollowerRole() != null && npc.getFollowerRole().isOwnedBy(owner.getUUID());
+    }
+
+    /** Either the authored AI flag, or a companion profile that is not passive. */
+    private static boolean defendsOwner(StoryNpcEntity npc, NpcAi ai) {
+        var profile = npc.getCompanionProfile();
+        return ai.isDefendOwner() || profile != null && profile.getStance() != TacticalStance.PASSIVE;
     }
 
     /**
@@ -115,8 +131,8 @@ public class WitnessProtectionManager {
         // A hidden-defeat statue is not provocable — bypass-invulnerability
         // hits reach this handler below the hurt() threat guard, so strikes,
         // rules, and threat bookkeeping must all be suppressed here too.
-        if (npc.isHiddenDefeat()) {
-            return;
+        if (npc.isHiddenDefeat() || isOwnedBy(npc, attacker)) {
+            return; // an employer's stray hit is not a declaration of war
         }
         var defOpt = npc.getDefinition();
         NpcAi ai = defOpt.map(d -> d.getAi()).orElse(null);

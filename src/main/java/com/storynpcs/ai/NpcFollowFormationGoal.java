@@ -55,7 +55,7 @@ public class NpcFollowFormationGoal extends Goal {
         }
 
         FollowerRole role = npc.getFollowerRole();
-        if (role == null || role.getState() != FollowerRole.State.FOLLOWING) {
+        if (role == null || npc.isCompanionPaused() || role.getState() != FollowerRole.State.FOLLOWING) {
             return false;
         }
 
@@ -79,7 +79,7 @@ public class NpcFollowFormationGoal extends Goal {
         }
 
         FollowerRole role = npc.getFollowerRole();
-        if (role == null || role.getState() != FollowerRole.State.FOLLOWING) {
+        if (role == null || npc.isCompanionPaused() || role.getState() != FollowerRole.State.FOLLOWING) {
             return false;
         }
         return npc.simulationCapabilityPeriod(

@@ -242,6 +242,11 @@ public final class QuestEditorScreenModel {
      * command-side behavior in {@code addQuestObjective}.
      */
     public void applyRowEdit(String typeRaw, String target, int count) {
+        applyRowEdit(typeRaw, target, count, null, null);
+    }
+
+    /** {@code description} and {@code consume} apply to objectives; null keeps the current value. */
+    public void applyRowEdit(String typeRaw, String target, int count, String description, Boolean consume) {
         if (editing == null || rowKind == RowKind.NONE) return;
         String t = target != null ? target.trim() : "";
         if (t.isEmpty()) {
@@ -256,14 +261,18 @@ public final class QuestEditorScreenModel {
                 setStatus("Invalid objective type '" + typeRaw + "'.", true);
                 return;
             }
+            QuestObjective o;
             if (rowIndex >= 0 && rowIndex < editing.getObjectives().size()) {
-                QuestObjective o = editing.getObjectives().get(rowIndex);
+                o = editing.getObjectives().get(rowIndex);
                 o.setType(type);
                 o.setTarget(t);
                 o.setRequiredCount(count);
             } else {
-                editing.getObjectives().add(new QuestObjective(nextObjectiveId(), type, t, count));
+                o = new QuestObjective(nextObjectiveId(), type, t, count);
+                editing.getObjectives().add(o);
             }
+            if (description != null) o.setDescription(description.trim());
+            if (consume != null) o.setConsume(consume && type == QuestObjective.Type.COLLECT_ITEM);
         } else {
             QuestReward.Type type;
             try {

@@ -72,6 +72,7 @@ public final class CapabilityRegistry {
             Map.entry("follower.state.set", Policy.PLAYER_SCOPED),
             Map.entry("follower.formation.set", Policy.PLAYER_SCOPED),
             Map.entry("follower.owner.set", Policy.PLAYER_SCOPED),
+            Map.entry("follower.release", Policy.PLAYER_SCOPED),
             // Player-scoped economy/runtime operations
             Map.entry("bank.deposit", Policy.PLAYER_SCOPED),
             Map.entry("bank.withdraw", Policy.PLAYER_SCOPED),
