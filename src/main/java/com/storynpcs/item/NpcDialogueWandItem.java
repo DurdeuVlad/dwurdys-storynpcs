@@ -51,7 +51,7 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
 
                 var defOpt = npc.getDefinition();
                 if (defOpt.isEmpty()) {
-                    serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] NPC definition is not loaded."));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.npc_definition_is_not_loaded"));
                     return InteractionResult.FAIL;
                 }
 
@@ -69,7 +69,7 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
                             "dialogue.create", "player:" + serverPlayer.getUUID(), "dialogue.mutate", dialogueId,
                             service.currentRevision("dialogue", dialogueId), java.util.UUID.randomUUID(), 2), title);
                     if (!result.applied() && mod.getRegistry().getDialogue(dialogueId).isEmpty()) {
-                        serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to create dialogue: " + result.formatReport(2)));
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.failed_to_create_dialogue", result.formatReport(2)));
                         return InteractionResult.FAIL;
                     }
                     boolean createdByThisAttempt = result.applied();
@@ -91,11 +91,10 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
                                             ? "The dialogue remains; safe cleanup was rejected: " + rollback.formatReport(2)
                                             : "The dialogue is already absent; no further cleanup was needed.";
                         }
-                        serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to assign dialogue: "
-                                + assignment.formatReport(2) + " " + compensation));
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.failed_to_assign_dialogue", assignment.formatReport(2), compensation));
                         return InteractionResult.FAIL;
                     }
-                    serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs] Created & assigned dialogue '§f" + dialogueId + "§a'."));
+                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.created_assigned_dialogue", dialogueId));
                 }
 
                 Optional<DialogueGraph> graphOpt = mod.getRegistry().getDialogue(dialogueId);
@@ -105,10 +104,10 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
                             DialogueGraphSerde.toJson(graphOpt.get()),
                             mod.getApplicationService().currentRevision("dialogue", dialogueId)
                     ));
-                    serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs] Opening visual dialogue editor for '§f" + dialogueId + "§a'."));
+                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.opening_visual_dialogue_editor_for", dialogueId));
                     return InteractionResult.SUCCESS;
                 } else {
-                    serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] Could not load dialogue graph: " + dialogueId));
+                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.could_not_load_dialogue_graph", dialogueId));
                     return InteractionResult.FAIL;
                 }
             }

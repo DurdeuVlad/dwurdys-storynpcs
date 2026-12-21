@@ -30,7 +30,7 @@ public class PlayerAchievementsScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerAchievementsScreen(AchievementView view, UUID sessionId) {
-        super(Component.literal("Achievements"));
+        super(Component.translatable("gui.storynpcs.player_achievements.achievements"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -41,7 +41,7 @@ public class PlayerAchievementsScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " earned"));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_achievements.earned", rows().size()));
         SelectableList<AchievementRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H + 2,
@@ -49,7 +49,7 @@ public class PlayerAchievementsScreen extends UiScreen {
                 selection, scroll);
         list.setRows(rows());
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.player_achievements.close"), b -> onClose());
     }
 
     @Override

@@ -58,7 +58,7 @@ public class PlayerMailScreen extends UiScreen {
     private boolean wasPending;
 
     public PlayerMailScreen(MailView view, UUID sessionId) {
-        super(Component.literal("Mailbox"));
+        super(Component.translatable("gui.storynpcs.player_mail.mailbox"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -86,7 +86,7 @@ public class PlayerMailScreen extends UiScreen {
         if (list != null && !composing) {
             list.setRows(rows());
         }
-        setStatus(Component.literal(rows().size() + " message(s)"));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_mail.message_s", rows().size()));
     }
 
     private List<MailRow> rows() {
@@ -147,7 +147,7 @@ public class PlayerMailScreen extends UiScreen {
             initCompose();
             return;
         }
-        setStatus(Component.literal(rows().size() + " message(s)"));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_mail.message_s", rows().size()));
         int listH = Math.max(UiTheme.ROW_H,
                 contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S);
         list = new SelectableList<>(
@@ -156,35 +156,35 @@ public class PlayerMailScreen extends UiScreen {
                 mailSelection, mailScroll);
         list.setRows(rows());
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Read"),
+        addFooterAction(Component.translatable("gui.storynpcs.player_mail.read"),
                 b -> { if (selectedRow() != null) markRead(); else echo("Select a message first."); });
-        addFooterAction(Component.literal("Delete"),
+        addFooterAction(Component.translatable("gui.storynpcs.player_mail.delete"),
                 b -> { if (selectedRow() != null) deleteSelected(); else echo("Select a message first."); });
-        addFooterAction(Component.literal("Compose"),
+        addFooterAction(Component.translatable("gui.storynpcs.player_mail.compose"),
                 b -> { composing = true; rebuildWidgets(); });
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.player_mail.close"), b -> onClose());
     }
 
     private void initCompose() {
         int cw = contentWidth();
         int fieldW = Math.min(cw, 240);
         recipientBox = new EditBox(this.font, contentLeft(), contentTop(), fieldW, 14,
-                Component.literal("To"));
-        recipientBox.setHint(Component.literal("Player name"));
+                Component.translatable("gui.storynpcs.player_mail.to"));
+        recipientBox.setHint(Component.translatable("gui.storynpcs.player_mail.player_name"));
         recipientBox.setMaxLength(64);
         subjectBox = new EditBox(this.font, contentLeft(), contentTop() + 18, fieldW, 14,
-                Component.literal("Subject"));
-        subjectBox.setHint(Component.literal("Subject"));
+                Component.translatable("gui.storynpcs.player_mail.subject"));
+        subjectBox.setHint(Component.translatable("gui.storynpcs.player_mail.subject"));
         subjectBox.setMaxLength(128);
         bodyBox = new EditBox(this.font, contentLeft(), contentTop() + 36, cw, 14,
-                Component.literal("Message"));
-        bodyBox.setHint(Component.literal("Message body"));
+                Component.translatable("gui.storynpcs.player_mail.message"));
+        bodyBox.setHint(Component.translatable("gui.storynpcs.player_mail.message_body"));
         bodyBox.setMaxLength(2048);
         addRenderableWidget(recipientBox);
         addRenderableWidget(subjectBox);
         addRenderableWidget(bodyBox);
-        addFooterAction(Component.literal("Send"), b -> sendMail());
-        addFooterAction(Component.literal("Back"),
+        addFooterAction(Component.translatable("gui.storynpcs.player_mail.send"), b -> sendMail());
+        addFooterAction(Component.translatable("gui.storynpcs.player_mail.back"),
                 b -> { composing = false; rebuildWidgets(); });
     }
 

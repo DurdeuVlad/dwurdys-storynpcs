@@ -90,7 +90,7 @@ public class QuestEditorScreen extends UiScreen {
 
     public QuestEditorScreen(List<Quest> quests, String selectId, long expectedRevision,
                              java.util.Map<String, Long> revisions) {
-        super(Component.literal("Quest Editor"));
+        super(Component.translatable("gui.storynpcs.quest_editor.quest_editor"));
         model.loadExpectedRevisions(revisions);
         if (selectId != null && !selectId.isBlank()) {
             model.recordRevisionHint(selectId, Math.max(0L, expectedRevision));
@@ -156,8 +156,8 @@ public class QuestEditorScreen extends UiScreen {
 
     private void initListMode() {
         filterField = new EditBox(this.font, contentRight() - 120, contentTop(), 120,
-                UiTheme.BUTTON_H, Component.literal("Filter"));
-        filterField.setHint(Component.literal("filter…"));
+                UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.quest_editor.filter"));
+        filterField.setHint(Component.translatable("gui.storynpcs.quest_editor.filter_2"));
         filterField.setMaxLength(48);
         filterField.setValue(model.getListFilter());
         if (filterHadFocus || !model.getListFilter().isEmpty()) {
@@ -192,7 +192,7 @@ public class QuestEditorScreen extends UiScreen {
         // New-quest bar: id + title fields on a row above the footer.
         int idW = Math.max(60, Math.min(170, contentWidth() / 2));
         newIdField = new EditBox(this.font, contentLeft(), barY, idW,
-                UiTheme.BUTTON_H, Component.literal("Quest id"));
+                UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.quest_editor.quest_id"));
         newIdField.setHint(Component.literal("storynpcs:quest_id"));
         newIdField.setMaxLength(64);
         addRenderableWidget(newIdField);
@@ -200,18 +200,18 @@ public class QuestEditorScreen extends UiScreen {
         int titleX = contentLeft() + idW + UiTheme.PAD_S;
         newTitleField = new EditBox(this.font, titleX, barY,
                 Math.max(60, contentRight() - titleX - 80), UiTheme.BUTTON_H,
-                Component.literal("Title"));
-        newTitleField.setHint(Component.literal("Title (optional)"));
+                Component.translatable("gui.storynpcs.quest_editor.title"));
+        newTitleField.setHint(Component.translatable("gui.storynpcs.quest_editor.title_optional"));
         newTitleField.setMaxLength(64);
         addRenderableWidget(newTitleField);
 
-        addFooterAction(Component.literal("+ New"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.new"), b -> {
             String raw = newIdField.getValue().trim();
             NamespacedId id;
             try {
                 id = NamespacedId.of(raw);
             } catch (Exception e) {
-                echo(Component.literal("Malformed quest id: '" + raw + "'")
+                echo(Component.translatableEscape("gui.storynpcs.quest_editor.malformed_quest_id", raw)
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
@@ -220,8 +220,8 @@ public class QuestEditorScreen extends UiScreen {
                 rebuildWidgets();
             }
         });
-        addFooterAction(Component.literal("Close"), b -> onClose());
-        setStatus(Component.literal("Enter or double-click a quest to edit — new quests start below.")
+        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.close"), b -> onClose());
+        setStatus(Component.translatable("gui.storynpcs.quest_editor.enter_or_double_click_a_quest")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -278,7 +278,7 @@ public class QuestEditorScreen extends UiScreen {
         addRenderableWidget(rowList);
         refreshRowList();
 
-        addFooterAction(Component.literal("Save"), b -> save());
+        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.save"), b -> save());
         addFooterAction(
                 Component.literal(model.isDeleteArmed() ? "Sure?" : "Delete"), b -> {
                     Quest cur = model.getEditing();
@@ -302,7 +302,7 @@ public class QuestEditorScreen extends UiScreen {
                     armedRow = null;
                     rebuildWidgets();
                 }
-                echo(Component.literal("Select an objective or reward row first.")
+                echo(Component.translatable("gui.storynpcs.quest_editor.select_an_objective_or_reward_row")
                         .withColor(UiTheme.TEXT_MUTED), 1600);
                 return;
             }
@@ -319,11 +319,11 @@ public class QuestEditorScreen extends UiScreen {
             }
             rebuildWidgets();
         });
-        addFooterAction(Component.literal("Back"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.back"), b -> {
             model.backToList();
             rebuildWidgets();
         });
-        setStatus(Component.literal("Select a row — Enter edits it; Remove row asks to confirm.")
+        setStatus(Component.translatable("gui.storynpcs.quest_editor.select_a_row_enter_edits_it")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -428,13 +428,13 @@ public class QuestEditorScreen extends UiScreen {
                         x, y, w, () -> rowConsume = !rowConsume));
             }
         }
-        addFooterAction(Component.literal("OK"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.ok"), b -> {
             boolean invalid = false;
             for (FormRow r : fieldRows) {
                 if (!r.validate()) invalid = true;
             }
             if (invalid) {
-                echo(Component.literal("Fix the highlighted field(s).")
+                echo(Component.translatable("gui.storynpcs.quest_editor.fix_the_highlighted_field_s")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
@@ -450,7 +450,7 @@ public class QuestEditorScreen extends UiScreen {
             model.applyRowEdit(rowType, rowTarget, count, rowDescription, rowConsume);
             rebuildWidgets();
         });
-        addFooterAction(Component.literal("Cancel"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.cancel"), b -> {
             rowEditorFor = -2;
             model.cancelRowEdit();
             rebuildWidgets();
@@ -523,7 +523,7 @@ public class QuestEditorScreen extends UiScreen {
             if (!row.validate()) invalid = true;
         }
         if (invalid) {
-            echo(Component.literal("Fix the highlighted field(s).")
+            echo(Component.translatable("gui.storynpcs.quest_editor.fix_the_highlighted_field_s")
                     .withColor(UiTheme.DANGER), 3000);
             return;
         }

@@ -37,7 +37,7 @@ public class PlayerTransportScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerTransportScreen(TransportView view, UUID sessionId) {
-        super(Component.literal("Transport"));
+        super(Component.translatable("gui.storynpcs.player_transport.transport"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -48,7 +48,7 @@ public class PlayerTransportScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " destination(s)"));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_transport.destination_s", rows().size()));
         SelectableList<TransportRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H,
@@ -58,7 +58,7 @@ public class PlayerTransportScreen extends UiScreen {
         // stray arrow press must never charge the player).
         list.setOnActivate(this::commit);
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.player_transport.close"), b -> onClose());
     }
 
     private static Component label(TransportRow row) {
@@ -72,7 +72,7 @@ public class PlayerTransportScreen extends UiScreen {
     private void commit(TransportRow row) {
         if (row == null) return;
         if (!row.unlocked()) {
-            echo(Component.literal("That destination is locked."), 2_000);
+            echo(Component.translatable("gui.storynpcs.player_transport.that_destination_is_locked"), 2_000);
             return;
         }
         PacketDistributor.sendToServer(new ServerboundTransportSelectPayload(

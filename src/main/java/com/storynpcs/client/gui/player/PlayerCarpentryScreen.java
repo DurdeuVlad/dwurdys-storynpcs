@@ -35,7 +35,7 @@ public class PlayerCarpentryScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerCarpentryScreen(CarpentryView view, UUID sessionId) {
-        super(Component.literal("Carpentry Bench"));
+        super(Component.translatable("gui.storynpcs.player_carpentry.carpentry_bench"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -46,7 +46,7 @@ public class PlayerCarpentryScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " recipes"));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_carpentry.recipes", rows().size()));
         list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), ROW_H,
@@ -59,14 +59,14 @@ public class PlayerCarpentryScreen extends UiScreen {
                 : Component.literal(String.join(", ", r.ingredientSummary())));
         list.setRows(rows());
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Craft"), b -> craft());
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.player_carpentry.craft"), b -> craft());
+        addFooterAction(Component.translatable("gui.storynpcs.player_carpentry.close"), b -> onClose());
     }
 
     private void craft() {
         CarpentryRow row = list != null ? list.selectedRow() : null;
         if (row == null) {
-            echo(Component.literal("Select a recipe first."), 3000);
+            echo(Component.translatable("gui.storynpcs.player_carpentry.select_a_recipe_first"), 3000);
             return;
         }
         PacketDistributor.sendToServer(new ServerboundPanelActionPayload(

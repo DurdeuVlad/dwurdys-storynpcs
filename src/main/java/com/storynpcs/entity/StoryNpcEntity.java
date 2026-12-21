@@ -1998,9 +1998,10 @@ public class StoryNpcEntity extends PathfinderMob {
                         return InteractionResult.SUCCESS;
                     }
                     if (serverPlayer.hasPermissions(2)) {
-                        serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs] NPC '" + this.getName().getString() + "' (" + getDefinitionId() + ") has no dialogue configured or loaded."));
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_has_no_dialogue_configured_or",
+                    this.getName().getString(), getDefinitionId()));
                     } else {
-                        serverPlayer.sendSystemMessage(Component.literal("§7[" + this.getName().getString() + "] §f*Has nothing to say.*"), true);
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.has_nothing_to_say", this.getName().getString()), true);
                     }
                     return InteractionResult.SUCCESS;
                 }

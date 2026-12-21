@@ -94,7 +94,7 @@ public class NpcTradeScreen extends UiScreen {
         selected = selectedKey == null ? -1
                 : RowKeys.indexOf(listings(), NpcTradeScreen::listingKey, selectedKey);
         applyPendingDisabled(isPending());
-        setStatus(Component.literal(listings().size() + " listing(s)"));
+        setStatus(Component.translatableEscape("gui.storynpcs.npc_trade.listing_s", listings().size()));
     }
 
     private List<TradeListing> listings() {
@@ -133,9 +133,9 @@ public class NpcTradeScreen extends UiScreen {
     protected void initContent() {
         int maxScroll = Math.max(0, listings().size() - maxVisibleRows());
         scrollOffset = Math.min(scrollOffset, maxScroll);
-        setStatus(Component.literal(listings().size() + " listing(s)"));
-        addFooterAction(Component.literal("Buy"), b -> buySelected());
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        setStatus(Component.translatableEscape("gui.storynpcs.npc_trade.listing_s", listings().size()));
+        addFooterAction(Component.translatable("gui.storynpcs.npc_trade.buy"), b -> buySelected());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_trade.close"), b -> onClose());
     }
 
     @Override

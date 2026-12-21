@@ -781,13 +781,10 @@ public final class StoryNpcsCommands {
         CommandSourceStack source = ctx.getSource();
         var names = com.storynpcs.domain.schematic.SchematicStore.list(source.getServer());
         if (names.isEmpty()) {
-            source.sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] No schematics available (bundled assets should ship in the mod"
-                            + " jar; creator files go in config/storynpcs/schematics/)."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.no_schematics_available_bundled_assets_should"), false);
             return 1;
         }
-        source.sendSuccess(() -> Component.literal(
-                "[StoryNPCs] " + names.size() + " schematic(s): " + String.join(", ", names)), false);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.schematic_s", names.size(), String.join(", ", names)), false);
         return names.size();
     }
 
@@ -799,22 +796,15 @@ public final class StoryNpcsCommands {
         var results = mod != null ? mod.getSchematicBuildService().recentResults()
                 : java.util.List.<com.storynpcs.service.SchematicBuildService.BuildResult>of();
         for (var s : status) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                    "[StoryNPCs] %s in %s — %d/%d placed, %d skipped (unloaded), %d unresolved",
-                    s.name(), s.dimension(), s.placed(), s.total(), s.skippedUnloaded(),
-                    s.unresolved())), false);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.in_placed_skipped_unloaded_unresolved",
+                    s.name(), s.dimension(), s.placed(), s.total(), s.skippedUnloaded(), s.unresolved()), false);
         }
         for (var r : results) {
-            source.sendSuccess(() -> Component.literal(String.format(
-                    "[StoryNPCs] done: %s in %s — %d/%d placed, %d skipped (unloaded),"
-                            + " %d unresolved, %d block-entity payload(s) applied,"
-                            + " %d block-entity payload(s) skipped",
-                    r.name(), r.dimension(), r.placed(), r.total(), r.skippedUnloaded(),
-                    r.unresolved(), r.blockEntitiesApplied(), r.blockEntitiesSkipped())), false);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.done_in_placed_skipped_unloaded_unresolved",
+                    r.name(), r.dimension(), r.placed(), r.total(), r.skippedUnloaded(), r.unresolved(), r.blockEntitiesApplied(), r.blockEntitiesSkipped()), false);
         }
         if (status.isEmpty() && results.isEmpty()) {
-            source.sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] No active or recent schematic builds."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.no_active_or_recent_schematic_builds"), false);
             return 1;
         }
         return status.size() + results.size();
@@ -825,8 +815,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = modOrNull(ctx);
         int stopped = mod != null ? mod.getSchematicBuildService().stop(source.getLevel()) : 0;
         int finalStopped = stopped;
-        source.sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Stopped " + finalStopped + " active build(s) in this dimension."), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.stopped_active_build_s_in_this", finalStopped), true);
         return stopped;
     }
 
@@ -834,13 +823,13 @@ public final class StoryNpcsCommands {
         CommandSourceStack source = ctx.getSource();
         StoryNpcs mod = modOrNull(ctx);
         if (mod == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] Mod services unavailable."));
+            source.sendFailure(Component.translatable("command.storynpcs.mod_services_unavailable"));
             return 0;
         }
         String name = StringArgumentType.getString(ctx, "name");
         var result = com.storynpcs.domain.schematic.SchematicStore.load(source.getServer(), name);
         if (result.schematic().isEmpty()) {
-            source.sendFailure(Component.literal("[StoryNPCs] " + result.error()));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.text", result.error()));
             return 0;
         }
         var schematic = result.schematic().get();
@@ -848,16 +837,14 @@ public final class StoryNpcsCommands {
         var rejection = mod.getSchematicBuildService().startBuild(
                 source.getLevel(), schematic, origin, quarterTurns);
         if (rejection.isPresent()) {
-            source.sendFailure(Component.literal("[StoryNPCs] " + rejection.get()));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.text", rejection.get()));
             return 0;
         }
         for (String diagnostic : schematic.diagnostics()) {
-            source.sendSuccess(() -> Component.literal("[StoryNPCs] §7" + diagnostic), false);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.text_2", diagnostic), false);
         }
-        source.sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Building '%s' (%dx%dx%d) at %s — budgeted per tick.",
-                schematic.name(), schematic.width(), schematic.height(), schematic.length(),
-                origin.toShortString())), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.building_xx_at_budgeted_per_tick",
+                    schematic.name(), schematic.width(), schematic.height(), schematic.length(), origin.toShortString()), true);
         return 1;
     }
 
@@ -890,7 +877,7 @@ public final class StoryNpcsCommands {
     private static int openHub(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] The hub opens for players only."));
+            source.sendFailure(Component.translatable("command.storynpcs.the_hub_opens_for_players_only"));
             return 0;
         }
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
@@ -901,7 +888,7 @@ public final class StoryNpcsCommands {
     private static int openPanel(CommandContext<CommandSourceStack> ctx, String panel) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Panels open for players only."));
+            source.sendFailure(Component.translatable("command.storynpcs.panels_open_for_players_only"));
             return 0;
         }
         com.storynpcs.network.StoryNpcsNetwork.sendPlayerPanel(player, panel);
@@ -1104,36 +1091,35 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
         var service = mod(ctx).getApplicationService();
         var mail = service.getMailbox(player.getUUID());
         if (mail.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("§7Mailbox is empty."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.mailbox_is_empty"), false);
             return 1;
         }
         for (int i = 0; i < mail.size(); i++) {
             var m = mail.get(i);
             int idx = i + 1;
             String prefix = m.isRead() ? "§7" : "§f§l";
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    prefix + "[" + idx + "] " + (m.isRead() ? "" : "§e(new) ") + "§bFrom " + m.getSender()
-                            + "§r: " + m.getSubject()), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.from",
+                    prefix, idx, (m.isRead() ? "" : "§e(new) "), m.getSender(), m.getSubject()), false);
         }
         return mail.size();
     }
 
     private static int readMail(CommandContext<CommandSourceStack> ctx, int index1Based) {
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal("Only a player can read their own mail"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_a_player_can_read_their"));
             return 0;
         }
         var service = mod(ctx).getApplicationService();
         var mail = service.getMailbox(player.getUUID());
         if (index1Based < 1 || index1Based > mail.size()) {
-            ctx.getSource().sendFailure(Component.literal("Mail index " + index1Based + " out of range (1-" + mail.size() + ")"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.mail_index_out_of_range_1", index1Based, mail.size()));
             return 0;
         }
         var message = mail.get(index1Based - 1);
@@ -1142,24 +1128,24 @@ public final class StoryNpcsCommands {
                 java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : -1),
                 message.getId());
         if (!readResult.applied() && !readResult.decision().allowed()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] " + readResult.decision().code() + ": " + readResult.decision().message()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text_3",
+                    readResult.decision().code(), readResult.decision().message()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§bFrom " + message.getSender() + "§r — §e" + message.getSubject() + "\n§f" + message.getBody()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.from_2",
+                    message.getSender(), message.getSubject(), message.getBody()), false);
         return 1;
     }
 
     private static int deleteMail(CommandContext<CommandSourceStack> ctx, int index1Based) {
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal("Only a player can delete their own mail"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_a_player_can_delete_their"));
             return 0;
         }
         var service = mod(ctx).getApplicationService();
         var mail = service.getMailbox(player.getUUID());
         if (index1Based < 1 || index1Based > mail.size()) {
-            ctx.getSource().sendFailure(Component.literal("Mail index " + index1Based + " out of range (1-" + mail.size() + ")"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.mail_index_out_of_range_1", index1Based, mail.size()));
             return 0;
         }
         var message = mail.get(index1Based - 1);
@@ -1168,11 +1154,11 @@ public final class StoryNpcsCommands {
                 java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : -1),
                 message.getId());
         if (!deleteResult.applied() && !deleteResult.decision().allowed()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] " + deleteResult.decision().code() + ": " + deleteResult.decision().message()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text_3",
+                    deleteResult.decision().code(), deleteResult.decision().message()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§7Deleted mail: " + message.getSubject()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_mail", message.getSubject()), false);
         return 1;
     }
 
@@ -1570,7 +1556,7 @@ public final class StoryNpcsCommands {
 
     private static int reload(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("[StoryNPCs] Reloading YAML definitions..."), true);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.reloading_yaml_definitions"), true);
 
         StoryNpcs mod = mod(ctx);
 
@@ -1580,15 +1566,14 @@ public final class StoryNpcsCommands {
                 // Surface diagnostics to online ops too — a reload run by one admin shouldn't
                 // leave the others blind to warnings.
                 mod.setLastLoadDiagnostics(result);
-                source.sendSuccess(() -> Component.literal("[StoryNPCs] Definitions reloaded successfully: " + result.formatReport(10)), true);
+                source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.definitions_reloaded_successfully", result.formatReport(10)), true);
                 return 1;
             } else {
                 mod.setLastLoadDiagnostics(result);
-                source.sendFailure(Component.literal("[StoryNPCs] Validation errors during reload (previous definitions retained):\n" + result.formatReport(10)));
+                source.sendFailure(Component.translatableEscape("command.storynpcs.validation_errors_during_reload_previous_definitions", result.formatReport(10)));
                 // Other online ops get a heads-up too — sendFailure only reaches the caller
-                Component summary = Component.literal("[StoryNPCs] Reload by " + source.getTextName()
-                        + " failed validation: " + result.getErrors().size()
-                        + " error(s) — previous definitions retained. Check the server log.");
+                Component summary = Component.translatableEscape("command.storynpcs.reload_by_failed_validation_error_s",
+                    source.getTextName(), result.getErrors().size());
                 for (var p : source.getServer().getPlayerList().getPlayers()) {
                     if (p.hasPermissions(2) && p != source.getEntity()) {
                         p.sendSystemMessage(summary);
@@ -1597,7 +1582,7 @@ public final class StoryNpcsCommands {
                 return 0;
             }
         } catch (Exception e) {
-            source.sendFailure(Component.literal("[StoryNPCs] Error during reload (previous definitions retained): " + e.getMessage()));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.error_during_reload_previous_definitions_retained", e.getMessage()));
             return 0;
         }
     }
@@ -1612,7 +1597,7 @@ public final class StoryNpcsCommands {
     private static int listNpcs(CommandContext<CommandSourceStack> ctx) {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         Collection<NpcDefinition> npcs = reg.getAllNpcs();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("--- StoryNPCs (%d loaded) ---", npcs.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.storynpcs_loaded", npcs.size()), false);
         for (NpcDefinition npc : npcs) {
             // One click on an entry opens its info + action buttons — no retyping the id
             MutableComponent line = clickable(
@@ -1630,19 +1615,18 @@ public final class StoryNpcsCommands {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         var npcOpt = reg.getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found", id));
             return 0;
         }
         NpcDefinition npc = npcOpt.get();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("=== NPC: %s ===", npc.getId())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Display: '%s' (Title: '%s', Skin: %s)",
-                npc.getDisplay().getName(), npc.getDisplay().getTitle(), npc.getDisplay().getSkinTexture())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Stats: Health=%.1f, Damage=%.1f, Speed=%.2f",
-                npc.getStats().getMaxHealth(), npc.getStats().getAttackDamage(), npc.getStats().getMovementSpeed())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" AI: %s (Range=%d, DoorInteract=%s)",
-                npc.getAi().getMovementType(), npc.getAi().getWalkingRange(), npc.getAi().isDoorInteract())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Dialogue: %s | Faction: %s",
-                npc.getDialogueId(), npc.getFactionId())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.npc", npc.getId()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.display_title_skin",
+                    npc.getDisplay().getName(), npc.getDisplay().getTitle(), npc.getDisplay().getSkinTexture()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.stats_health_damage_speed",
+                    String.format("%.1f", npc.getStats().getMaxHealth()), String.format("%.1f", npc.getStats().getAttackDamage()), String.format("%.2f", npc.getStats().getMovementSpeed())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.ai_range_doorinteract",
+                    npc.getAi().getMovementType(), npc.getAi().getWalkingRange(), npc.getAi().isDoorInteract()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.dialogue_faction", npc.getDialogueId(), npc.getFactionId()), false);
         // Action row — one click instead of retyping the id into spawn/set/despawn/delete
         if (ctx.getSource().hasPermission(2)) {
             MutableComponent actions = Component.literal(" §7[ ")
@@ -1683,16 +1667,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getDisplay().setName(value));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Set name of '" + npcId + "' to '" + value + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_name_of_to_persisted_to", npcId, value), true);
         return 1;
     }
 
@@ -1707,37 +1691,35 @@ public final class StoryNpcsCommands {
         var service = mod != null && server != null
                 ? mod.getNameGenerationService(server) : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Name generation is unavailable on this server."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.name_generation_is_unavailable_on_this"));
             return 0;
         }
         var cultureId = NamespacedId.of(ctx.getArgument("culture", net.minecraft.resources.ResourceLocation.class).toString());
         if (!service.cultures().contains(cultureId)) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Unknown name culture '" + cultureId
-                    + "' — available: " + service.cultures().stream()
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_name_culture_available",
+                    cultureId, service.cultures().stream()
                             .map(NamespacedId::asString).sorted()
                             .collect(java.util.stream.Collectors.joining(", "))));
             return 0;
         }
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var suggested = service.suggest(cultureId, ctx.getSource().getLevel().getGameTime());
         if (suggested.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Culture '" + cultureId
-                    + "' produced no name — check its dictionary."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.culture_produced_no_name_check_its", cultureId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                 def -> def.getDisplay().setName(suggested.get()));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Named '" + npcId
-                + "' '" + suggested.get() + "' (culture " + cultureId + ", persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.named_culture_persisted_to_yaml", npcId, suggested.get(), cultureId), true);
         return 1;
     }
 
@@ -1747,16 +1729,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getDisplay().setTitle(value));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Set title of '" + npcId + "' to '" + value + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_title_of_to_persisted_to", npcId, value), true);
         return 1;
     }
 
@@ -1766,16 +1748,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getDisplay().setSkinTexture(texture));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Set skin of '" + npcId + "' to '" + texture + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_skin_of_to_persisted_to", npcId, texture), true);
         return 1;
     }
 
@@ -1785,16 +1767,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getStats().setMaxHealth(value));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Set health of '%s' to %.1f (persisted to YAML).", npcId, value)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_health_of_to_persisted_to", npcId, String.format("%.1f", value)), true);
         return 1;
     }
 
@@ -1804,16 +1786,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getStats().setAttackDamage(value));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Set attack damage of '%s' to %.1f (persisted to YAML).", npcId, value)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_attack_damage_of_to_persisted", npcId, String.format("%.1f", value)), true);
         return 1;
     }
 
@@ -1823,16 +1805,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getStats().setMovementSpeed(value));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Set speed of '%s' to %.2f (persisted to YAML).", npcId, value)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_speed_of_to_persisted_to", npcId, String.format("%.2f", value)), true);
         return 1;
     }
 
@@ -1842,16 +1824,16 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getAi().setWalkingRange(value));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Set walking range of '%s' to %d (persisted to YAML).", npcId, value)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_walking_range_of_to_persisted", npcId, value), true);
         return 1;
     }
 
@@ -1862,22 +1844,22 @@ public final class StoryNpcsCommands {
         try {
             type = com.storynpcs.domain.npc.NpcAi.MovementType.valueOf(typeStr);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Invalid movement type: " + typeStr + ". Valid: STANDING, WANDERING, PATHING"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_movement_type_valid_standing_wandering", typeStr));
             return 0;
         }
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getAi().setMovementType(type));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Set movement of '%s' to %s (persisted to YAML).", npcId, type)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_movement_of_to_persisted_to", npcId, type), true);
         return 1;
     }
 
@@ -1888,22 +1870,22 @@ public final class StoryNpcsCommands {
         try {
             stance = com.storynpcs.domain.npc.TacticalStance.valueOf(stanceStr);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Invalid tactical stance: " + stanceStr + ". Valid: PASSIVE, NEUTRAL, GUARD, AGGRESSIVE, EVASIVE"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_tactical_stance_valid_passive_neutral", stanceStr));
             return 0;
         }
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getAi().setTacticalStance(stance));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Set tactical stance of '%s' to %s (persisted to YAML).", npcId, stance)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_tactical_stance_of_to_persisted", npcId, stance), true);
         return 1;
     }
 
@@ -1914,7 +1896,7 @@ public final class StoryNpcsCommands {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
         StoryNpcs mod = mod(ctx);
         if (mod.getRegistry().getNpc(npcId).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         List<com.storynpcs.domain.npc.NpcMark> marks;
@@ -1926,8 +1908,7 @@ public final class StoryNpcsCommands {
                 color = colorArg.startsWith("#") || colorArg.startsWith("0x")
                         ? Integer.decode(colorArg) : Integer.parseInt(colorArg);
             } catch (NumberFormatException bad) {
-                ctx.getSource().sendFailure(Component.literal(
-                        "[StoryNPCs] Invalid mark color '" + colorArg + "' — decimal, #hex, or 0xhex."));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_mark_color_decimal_hex_or", colorArg));
                 return 0;
             }
             marks = List.of(new com.storynpcs.domain.npc.NpcMark(0, color & 0xFFFFFF, ""));
@@ -1936,8 +1917,7 @@ public final class StoryNpcsCommands {
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                 def -> def.setMarks(finalMarks));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Mark update rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.mark_update_rejected", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
@@ -1954,19 +1934,17 @@ public final class StoryNpcsCommands {
         int mode = IntegerArgumentType.getInteger(ctx, "mode");
         StoryNpcs mod = mod(ctx);
         if (mod.getRegistry().getNpc(npcId).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                 def -> def.getDisplay().setVisibility(mode));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Visibility update rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.visibility_update_rejected", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Set visibility of " + npcId + " to " + mode), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_visibility_of_to", npcId, mode), true);
         return 1;
     }
 
@@ -1987,8 +1965,7 @@ public final class StoryNpcsCommands {
         var level = ctx.getSource().getLevel();
         var found = loadedNpcs(level, npcId);
         if (found.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] No loaded entity for " + npcId + " — spawn it first."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.no_loaded_entity_for_spawn_it", npcId));
             return 0;
         }
         int count = 0;
@@ -1997,8 +1974,7 @@ public final class StoryNpcsCommands {
             count++;
         }
         final int n = count;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Reset home position for " + n + " entity(ies) of " + npcId), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_home_position_for_entity_ies", n, npcId), true);
         return n;
     }
 
@@ -2006,8 +1982,7 @@ public final class StoryNpcsCommands {
     private static int respawnNpc(CommandContext<CommandSourceStack> ctx) {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
         if (mod(ctx).getRegistry().getNpc(npcId).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] NPC definition not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_definition_not_found", npcId));
             return 0;
         }
         var level = ctx.getSource().getLevel();
@@ -2019,7 +1994,7 @@ public final class StoryNpcsCommands {
         }
         var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
         if (entity == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Failed to create NPC entity"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
         }
         entity.setPos(position.x, position.y, position.z);
@@ -2027,8 +2002,7 @@ public final class StoryNpcsCommands {
         entity.setStartPosition(entity.blockPosition());
         level.addFreshEntity(entity);
         final int n = removed;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Respawned " + npcId + " (despawned " + n + " prior entity(ies))"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.respawned_despawned_prior_entity_ies", npcId, n), true);
         return 1;
     }
 
@@ -2039,7 +2013,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var templateId = NamespacedId.of(
@@ -2048,8 +2022,7 @@ public final class StoryNpcsCommands {
                 ResourceLocationArgument.getId(ctx, "npc_id").toString());
         var def = mod.getRegistry().getNpc(npcId).orElse(null);
         if (def == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] NPC definition not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_definition_not_found", npcId));
             return 0;
         }
         var template = new com.storynpcs.creator.template.NpcTemplate();
@@ -2059,20 +2032,17 @@ public final class StoryNpcsCommands {
         var detached = com.storynpcs.domain.npc.NpcDefinitionSerde.fromJson(
                 com.storynpcs.domain.npc.NpcDefinitionSerde.toJson(def)).orElse(null);
         if (detached == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] NPC definition failed to snapshot."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.npc_definition_failed_to_snapshot"));
             return 0;
         }
         template.setDefinition(detached);
         var result = service.saveTemplate(
                 commandMutationRequest(ctx, service, "template", "replace", templateId), template);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template capture rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_capture_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Captured " + npcId + " as template " + templateId), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.captured_as_template", npcId, templateId), true);
         return 1;
     }
 
@@ -2081,15 +2051,14 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var templateId = NamespacedId.of(
                 ResourceLocationArgument.getId(ctx, "template_id").toString());
         var template = mod.getRegistry().getTemplate(templateId).orElse(null);
         if (template == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template not found: " + templateId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
         }
         Vec3 spawnPos = pos != null ? pos : ctx.getSource().getPosition();
@@ -2103,8 +2072,7 @@ public final class StoryNpcsCommands {
         var create = service.createNpc(
                 commandMutationRequest(ctx, service, "npc", "create", npcId), definition);
         if (!create.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Clone spawn rejected:\n" + create.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.clone_spawn_rejected", create.formatReport(5)));
             return 0;
         }
         return spawnNpcEntity(ctx, mod, service, npcId, spawnPos);
@@ -2115,22 +2083,20 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         int length = IntegerArgumentType.getInteger(ctx, "length");
         int width = IntegerArgumentType.getInteger(ctx, "width");
         if ((long) length * width > 16) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Grid too large — length*width must be <= 16."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.grid_too_large_length_width_must"));
             return 0;
         }
         var templateId = NamespacedId.of(
                 ResourceLocationArgument.getId(ctx, "template_id").toString());
         var template = mod.getRegistry().getTemplate(templateId).orElse(null);
         if (template == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template not found: " + templateId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
         }
         Vec3 base = pos != null ? pos : ctx.getSource().getPosition();
@@ -2150,8 +2116,7 @@ public final class StoryNpcsCommands {
             }
         }
         final int n = spawned;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Spawned " + n + "/" + (length * width) + " clone(s) for " + templateId), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawned_clone_s_for", n, (length * width), templateId), true);
         return n;
     }
 
@@ -2161,7 +2126,7 @@ public final class StoryNpcsCommands {
         var level = ctx.getSource().getLevel();
         var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
         if (entity == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Failed to create NPC entity"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
         }
         entity.setPos(pos.x, pos.y, pos.z);
@@ -2183,12 +2148,11 @@ public final class StoryNpcsCommands {
     private static int configList(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var snapshot = mod.getRuntimeTunables().snapshot();
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Runtime tunables (rev " + mod.getRuntimeTunables().revision() + "):"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.runtime_tunables_rev", mod.getRuntimeTunables().revision()), false);
         snapshot.forEach((k, v) -> ctx.getSource().sendSuccess(
                 () -> Component.literal("  " + k + " = " + v), false));
         return snapshot.size();
@@ -2197,18 +2161,16 @@ public final class StoryNpcsCommands {
     private static int configGet(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         String key = StringArgumentType.getString(ctx, "key");
         var snapshot = mod.getRuntimeTunables().snapshot();
         if (!snapshot.containsKey(key)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Unknown tunable: " + key));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_tunable", key));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] " + key + " = " + snapshot.get(key)), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.text_4", key, snapshot.get(key)), false);
         return 1;
     }
 
@@ -2216,7 +2178,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         String key = StringArgumentType.getString(ctx, "key");
@@ -2228,12 +2190,10 @@ public final class StoryNpcsCommands {
                         ctx.getSource().hasPermission(2) ? 2 : 0),
                 java.util.Map.of(key, value));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Config set rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.config_set_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] " + key + " = " + value), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.text_4", key, value), true);
         return 1;
     }
 
@@ -2242,7 +2202,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var dialogueId = NamespacedId.of(
@@ -2251,7 +2211,7 @@ public final class StoryNpcsCommands {
         try {
             subject = EntityArgument.getPlayer(ctx, "player");
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Player not found."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_not_found"));
             return 0;
         }
         var actorUuid = ctx.getSource().getEntity() instanceof ServerPlayer actor ? actor.getUUID() : null;
@@ -2264,12 +2224,11 @@ public final class StoryNpcsCommands {
                 : service.clearDialogueReadMarkers(request, dialogueId);
         if (!result.applied()) {
             String reason = result.decision() != null ? result.decision().message() : "not applicable";
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + reason));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", reason));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] " + (mark ? "Marked" : "Cleared") + " read state on "
-                        + dialogueId + " for " + subject.getScoreboardName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.read_state_on_for",
+                    (mark ? "Marked" : "Cleared"), dialogueId, subject.getScoreboardName()), true);
         return 1;
     }
 
@@ -2281,7 +2240,7 @@ public final class StoryNpcsCommands {
         var mod = mod(ctx);
         var faction = mod.getRegistry().getFaction(id).orElse(null);
         if (faction == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Faction not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_not_found", id));
             return 0;
         }
         var service = mod.getApplicationService();
@@ -2292,14 +2251,12 @@ public final class StoryNpcsCommands {
                 ctx.getSource().hasPermission(2) ? 2 : 0);
         var result = service.mutateFactionProgression(request);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "Failed to reset faction standing: " + result.formatReport()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_reset_faction_standing", result.formatReport()));
             return 0;
         }
         var target = player;
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "Reset faction '%s' standing to default %d for %s",
-                id, faction.getDefaultPoints(), target.getScoreboardName())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_faction_standing_to_default_for",
+                    id, faction.getDefaultPoints(), target.getScoreboardName()), true);
         return 1;
     }
 
@@ -2316,21 +2273,18 @@ public final class StoryNpcsCommands {
                 ctx.getSource().hasPermission(2) ? 2 : 0);
         var result = service.mutateFactionProgression(request);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "Failed to remove faction entry: " + result.formatReport()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_remove_faction_entry", result.formatReport()));
             return 0;
         }
         var target = player;
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "Removed faction '%s' entry for %s", id, target.getScoreboardName())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_faction_entry_for", id, target.getScoreboardName()), true);
         return 1;
     }
 
     private static ServerPlayer resolvePlayer(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         if (target != null) return target;
         if (ctx.getSource().getEntity() instanceof ServerPlayer sp) return sp;
-        ctx.getSource().sendFailure(Component.literal(
-                "Player must be specified when executed from console"));
+        ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
         return null;
     }
 
@@ -2347,9 +2301,7 @@ public final class StoryNpcsCommands {
         var uuid = net.minecraft.commands.arguments.UuidArgument.getUuid(ctx, "entity_uuid");
         var entity = ctx.getSource().getLevel().getEntity(uuid);
         if (!(entity instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] REMOTE_TARGET_UNLOADED — no loaded StoryNPC entity "
-                            + uuid + " in this dimension."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.remote_target_unloaded_no_loaded_storynpc", uuid));
             return null;
         }
         return npc;
@@ -2372,8 +2324,8 @@ public final class StoryNpcsCommands {
         boolean frozen = !npc.isNoAi();
         npc.setNoAi(frozen);
         auditRemote(ctx, "remote.freeze", npc, frozen ? "frozen" : "unfrozen");
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] " + (frozen ? "Froze" : "Unfroze") + " " + npc.getDefinitionId()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.text_5",
+                    (frozen ? "Froze" : "Unfroze"), npc.getDefinitionId()), true);
         return 1;
     }
 
@@ -2384,8 +2336,7 @@ public final class StoryNpcsCommands {
         var label = npc.getDefinitionId();
         npc.discard();
         auditRemote(ctx, "remote.delete", npc, "discarded");
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Deleted remote NPC entity of " + label), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_remote_npc_entity_of", label), true);
         return 1;
     }
 
@@ -2398,7 +2349,7 @@ public final class StoryNpcsCommands {
         var defId = npc.getDefinitionId();
         var fresh = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
         if (fresh == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Failed to create NPC entity"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
         }
         npc.discard();
@@ -2407,8 +2358,7 @@ public final class StoryNpcsCommands {
         fresh.setStartPosition(start);
         level.addFreshEntity(fresh);
         auditRemote(ctx, "remote.reset", fresh, "respawned at start");
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Reset remote NPC " + defId + " to " + start.toShortString()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_remote_npc_to", defId, start.toShortString()), true);
         return 1;
     }
 
@@ -2419,8 +2369,7 @@ public final class StoryNpcsCommands {
         var pos = ctx.getSource().getPosition();
         npc.teleportTo(pos.x, pos.y, pos.z);
         auditRemote(ctx, "remote.tp", npc, "teleported to operator");
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Teleported " + npc.getDefinitionId() + " to the command source"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.teleported_to_the_command_source", npc.getDefinitionId()), true);
         return 1;
     }
 
@@ -2440,8 +2389,7 @@ public final class StoryNpcsCommands {
             found++;
         }
         final int n = found;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] " + n + " loaded NPC entity(ies) within " + radius + " blocks"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.loaded_npc_entity_ies_within_blocks", n, radius), false);
         return n;
     }
 
@@ -2462,17 +2410,12 @@ public final class StoryNpcsCommands {
         if (!result.applied()) {
             String reason = result.authorization().decision() != null
                     ? result.authorization().decision().message() : "read denied";
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + reason));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", reason));
             return 0;
         }
         var s = result.summary();
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Player data for " + subject.getScoreboardName()
-                        + ": factions=" + s.factionEntries()
-                        + " quests=" + s.questEntries()
-                        + " dialogueVisits=" + s.dialogueVisits()
-                        + " mail=" + s.pendingMail()
-                        + " (rev q=" + s.questRevision() + " f=" + s.factionRevision() + ")"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.player_data_for_factions_quests_dialoguevisits",
+                    subject.getScoreboardName(), s.factionEntries(), s.questEntries(), s.dialogueVisits(), s.pendingMail(), s.questRevision(), s.factionRevision()), false);
         return 1;
     }
 
@@ -2490,7 +2433,7 @@ public final class StoryNpcsCommands {
                         ctx.getSource().hasPermission(2) ? 2 : 0));
         if (!result.applied()) {
             String reason = result.decision() != null ? result.decision().message() : "clear denied";
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + reason));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", reason));
             return 0;
         }
         var mod = mod(ctx);
@@ -2498,16 +2441,14 @@ public final class StoryNpcsCommands {
             mod.getEventPublisher().publish(new com.storynpcs.api.event.RemoteAdminAuditEvent(
                     "playerdata.clear", actorUuid, subject.getUUID().toString(), "record deleted"));
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Cleared stored data for " + subject.getScoreboardName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cleared_stored_data_for", subject.getScoreboardName()), true);
         return 1;
     }
 
     /** {@code follower owner [npc_id]} — report loaded follower owners. */
     private static int followerOwnerReport(CommandContext<CommandSourceStack> ctx) {
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Only players can inspect followers."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_inspect_followers"));
             return 0;
         }
         NamespacedId filter = null;
@@ -2527,8 +2468,7 @@ public final class StoryNpcsCommands {
         }
         if (followers.isEmpty()) {
             var scope = filter != null ? " for " + filter : "";
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] No loaded followers" + scope + "."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.no_loaded_followers", scope), false);
             return 0;
         }
         for (var entity : followers) {
@@ -2536,8 +2476,7 @@ public final class StoryNpcsCommands {
             var owner = role != null && role.getOwnerUuid() != null
                     ? role.getOwnerUuid().toString() : "<none>";
             var label = entity.getDefinitionId() + " @ " + entity.blockPosition().toShortString();
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] " + label + " owner=" + owner), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.owner", label, owner), false);
         }
         return followers.size();
     }
@@ -2545,8 +2484,7 @@ public final class StoryNpcsCommands {
     /** {@code follower owner <npc_id> <player>} — reassign ownership via canonical op. */
     private static int followerOwnerSet(CommandContext<CommandSourceStack> ctx, ServerPlayer newOwner) {
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Only the current owner can reassign a follower."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_the_current_owner_can_reassign"));
             return 0;
         }
         var npcId = getNamespacedId(ctx, "npc_id");
@@ -2566,9 +2504,7 @@ public final class StoryNpcsCommands {
             if (result.applied()) changed++;
         }
         final int n = changed;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Reassigned " + n + " follower(s) of " + npcId
-                        + " to " + newOwner.getScoreboardName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reassigned_follower_s_of_to", n, npcId, newOwner.getScoreboardName()), true);
         return n;
     }
 
@@ -2580,14 +2516,14 @@ public final class StoryNpcsCommands {
             var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                     npc -> npc.setDialogueId(dialogueId));
             if (result.hasErrors()) {
-                ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Failed to assign dialogue:\n" + result.formatReport(5)));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_assign_dialogue", result.formatReport(5)));
                 return 0;
             }
             refreshLoadedEntities(ctx.getSource(), npcId);
-            ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Assigned dialogue '" + dialogueId + "' to NPC '" + npcId + "' (persisted to YAML)."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.assigned_dialogue_to_npc_persisted_to", dialogueId, npcId), true);
             return 1;
         } catch (NoSuchElementException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", e.getMessage()));
             return 0;
         }
     }
@@ -2600,14 +2536,14 @@ public final class StoryNpcsCommands {
             var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                     npc -> npc.setFactionId(factionId));
             if (result.hasErrors()) {
-                ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Failed to assign faction:\n" + result.formatReport(5)));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_assign_faction", result.formatReport(5)));
                 return 0;
             }
             refreshLoadedEntities(ctx.getSource(), npcId);
-            ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Assigned faction '" + factionId + "' to NPC '" + npcId + "' (persisted to YAML)."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.assigned_faction_to_npc_persisted_to", factionId, npcId), true);
             return 1;
         } catch (NoSuchElementException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", e.getMessage()));
             return 0;
         }
     }
@@ -2620,19 +2556,18 @@ public final class StoryNpcsCommands {
         try {
             variant = com.storynpcs.domain.npc.NpcVariant.fromWire(raw);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", e.getMessage()));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                 def -> def.getDisplay().setVariant(variant));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
         com.storynpcs.domain.npc.NpcVariant chosen = variant;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Set variant of '" + npcId + "' to '" + chosen.wire() + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_variant_of_to_persisted_to", npcId, chosen.wire()), true);
         return 1;
     }
 
@@ -2651,21 +2586,19 @@ public final class StoryNpcsCommands {
                     StringArgumentType.getString(ctx, "behavior"));
             spec = new com.storynpcs.domain.npc.NpcCosmeticPart(part, type, color, behavior);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", e.getMessage()));
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
                 def -> def.getDisplay().setPart(spec));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
         com.storynpcs.domain.npc.NpcCosmeticPart applied = spec;
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Set %s part of '%s' (type %d, #%06X, %s) — persisted to YAML.",
-                applied.part().wire(), npcId, applied.type(), applied.color(),
-                applied.behavior().wire())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_part_of_type_persisted_to",
+                    applied.part().wire(), npcId, applied.type(), String.format("%06X", applied.color()), applied.behavior().wire()), true);
         return 1;
     }
 
@@ -2680,13 +2613,12 @@ public final class StoryNpcsCommands {
                         def -> def.getDisplay().clearPart(
                                 com.storynpcs.domain.npc.NpcBodyPart.fromWire(raw)));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         refreshLoadedEntities(ctx.getSource(), npcId);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Cleared " + ("clear".equalsIgnoreCase(raw) ? "all parts" : "part '" + raw + "'")
-                        + " of '" + npcId + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cleared_of_persisted_to_yaml",
+                    ("clear".equalsIgnoreCase(raw) ? "all parts" : "part '" + raw + "'"), npcId), true);
         return 1;
     }
 
@@ -2705,7 +2637,7 @@ public final class StoryNpcsCommands {
         try {
             emote = com.storynpcs.domain.npc.NpcEmote.fromWire(raw);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", e.getMessage()));
             return 0;
         }
         CommandSourceStack source = ctx.getSource();
@@ -2720,14 +2652,12 @@ public final class StoryNpcsCommands {
             }
         }
         if (affected == 0) {
-            source.sendFailure(Component.literal(
-                    "[StoryNPCs] No live entities of '" + npcId + "' — spawn one first."));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.no_live_entities_of_spawn_one", npcId));
             return 0;
         }
         int count = affected;
         com.storynpcs.domain.npc.NpcEmote chosen = emote;
-        source.sendSuccess(() -> Component.literal("[StoryNPCs] Emote '" + chosen.wire()
-                + "' playing on " + count + " entit(ies) of '" + npcId + "'."), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.emote_playing_on_entit_ies_of", chosen.wire(), count, npcId), true);
         return 1;
     }
 
@@ -2737,7 +2667,7 @@ public final class StoryNpcsCommands {
 
         DefinitionRegistry reg = mod(ctx).getRegistry();
         if (reg.getNpc(id).isEmpty()) {
-            source.sendFailure(Component.literal("[StoryNPCs] NPC definition not found: " + id));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.npc_definition_not_found", id));
             return 0;
         }
 
@@ -2746,7 +2676,7 @@ public final class StoryNpcsCommands {
             if (source.getEntity() != null) {
                 spawnPos = source.getPosition();
             } else {
-                source.sendFailure(Component.literal("[StoryNPCs] Position must be specified when executed from console"));
+                source.sendFailure(Component.translatable("command.storynpcs.position_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -2754,7 +2684,7 @@ public final class StoryNpcsCommands {
         ServerLevel level = source.getLevel();
         com.storynpcs.entity.StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
         if (entity == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] Failed to create NPC entity"));
+            source.sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
         }
 
@@ -2764,8 +2694,8 @@ public final class StoryNpcsCommands {
         level.addFreshEntity(entity);
 
         final Vec3 finalPos = spawnPos;
-        source.sendSuccess(() -> Component.literal(String.format("[StoryNPCs] Spawned '%s' at (%.1f, %.1f, %.1f)",
-                id, finalPos.x, finalPos.y, finalPos.z)), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawned_at",
+                    id, String.format("%.1f", finalPos.x), String.format("%.1f", finalPos.y), String.format("%.1f", finalPos.z)), true);
         return 1;
     }
 
@@ -2777,14 +2707,13 @@ public final class StoryNpcsCommands {
     private static int spawnFakeLiving(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal(
-                    "[StoryNPCs] A fake-living puppet must be spawned by a player (owner binding)."));
+            source.sendFailure(Component.translatable("command.storynpcs.a_fake_living_puppet_must_be"));
             return 0;
         }
         ResourceLocation typeId = ResourceLocationArgument.getId(ctx, "entity_type");
         var typeOpt = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(typeId);
         if (typeOpt.isEmpty()) {
-            source.sendFailure(Component.literal("[StoryNPCs] Unknown entity type: " + typeId));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.unknown_entity_type", typeId));
             return 0;
         }
         ServerLevel level = source.getLevel();
@@ -2793,8 +2722,7 @@ public final class StoryNpcsCommands {
         // invulnerable, persistent ghosts behind.
         var probe = typeOpt.get().create(level);
         if (!(probe instanceof net.minecraft.world.entity.LivingEntity)) {
-            source.sendFailure(Component.literal(
-                    "[StoryNPCs] " + typeId + " is not a living entity type."));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.is_not_a_living_entity_type", typeId));
             return 0;
         }
         var fake = new com.storynpcs.entity.FakeLivingEntity(
@@ -2803,9 +2731,7 @@ public final class StoryNpcsCommands {
         fake.setOwnerUuid(player.getUUID());
         fake.setDisplayEntityType(typeOpt.get());
         level.addFreshEntity(fake);
-        source.sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Spawned fake living displaying '%s' (owner-bound; despawns when you leave).",
-                typeId)), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawned_fake_living_displaying_owner_bound", typeId), true);
         return 1;
     }
 
@@ -2815,10 +2741,10 @@ public final class StoryNpcsCommands {
         var result = mod.getApplicationService().deleteNpc(
                 commandMutationRequest(ctx, mod.getApplicationService(), "npc", "delete", id));
         if (result.applied()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Deleted NPC definition '" + id + "' from registry. To remove in-world entities, use '/storynpcs npc despawn " + id + "'."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_npc_definition_from_registry_to", id, id), true);
             return 1;
         } else {
-            ctx.getSource().sendFailure(Component.literal("NPC deletion rejected: " + result.diagnostics().formatReport(3)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_deletion_rejected", result.diagnostics().formatReport(3)));
             return 0;
         }
     }
@@ -2833,7 +2759,7 @@ public final class StoryNpcsCommands {
         NamespacedId id = getNamespacedId(ctx, "npc_id");
         StoryNpcs mod = mod(ctx);
         if (mod.getRegistry().getNpc(id).isPresent()) {
-            source.sendFailure(Component.literal("[StoryNPCs] NPC '" + id + "' already exists — use '/storynpcs npc info " + id + "'"));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.npc_already_exists_use_storynpcs_npc", id, id));
             return 0;
         }
 
@@ -2842,20 +2768,18 @@ public final class StoryNpcsCommands {
         var result = mod.getApplicationService().createNpc(
                 commandMutationRequest(ctx, mod.getApplicationService(), "npc", "create", id), def);
         if (!result.applied()) {
-            source.sendFailure(Component.literal("[StoryNPCs] NPC scaffold rejected (nothing written):\n" + result.formatReport(10)));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.npc_scaffold_rejected_nothing_written", result.formatReport(10)));
             return 0;
         }
 
         final String fileName = com.storynpcs.yaml.YamlDefinitionWriter.fileNameFor(id);
         // In-game: spawn it right where the admin stands — zero extra steps to a working NPC
         if (source.getEntity() != null) {
-            source.sendSuccess(() -> Component.literal("[StoryNPCs] Created NPC '" + displayName
-                    + "' (" + id + ") — saved to npcs/" + fileName + ".yaml"), true);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_npc_saved_to_npcs_yaml", displayName, id, fileName), true);
             return spawnNpc(ctx, null);
         }
         // Console: definition exists but no position — offer the one-click spawn path
-        MutableComponent line = Component.literal("[StoryNPCs] Created NPC '" + displayName
-                + "' (" + id + ") — saved to npcs/" + fileName + ".yaml  ")
+        MutableComponent line = Component.translatableEscape("command.storynpcs.created_npc_saved_to_npcs_yaml_2", displayName, id, fileName)
                 .append(clickable("§a[Spawn]", "/storynpcs npc spawn " + id + " ",
                         ClickEvent.Action.SUGGEST_COMMAND, "Spawn '" + id + "' (add coordinates)"))
                 .append(Component.literal(" "))
@@ -3057,7 +2981,7 @@ public final class StoryNpcsCommands {
     private static int listDialogues(CommandContext<CommandSourceStack> ctx) {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         Collection<DialogueGraph> dialogues = reg.getAllDialogues();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("--- Dialogues (%d loaded) ---", dialogues.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.dialogues_loaded", dialogues.size()), false);
         for (DialogueGraph d : dialogues) {
             MutableComponent line = clickable(
                     String.format(" - %s: '%s' (Entry: %s, Nodes: %d)",
@@ -3074,16 +2998,16 @@ public final class StoryNpcsCommands {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         var dOpt = reg.getDialogue(id);
         if (dOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("Dialogue not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.dialogue_not_found", id));
             return 0;
         }
         DialogueGraph d = dOpt.get();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("=== Dialogue: %s ('%s') ===", d.getId(), d.getTitle())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Entry Node: %s", d.getEntryNodeId())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Total Nodes: %d", d.getNodes().size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.dialogue", d.getId(), d.getTitle()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.entry_node", d.getEntryNodeId()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.total_nodes", d.getNodes().size()), false);
         var referencingNpcs = mod(ctx).getApplicationService().findNpcsReferencingDialogue(id);
         if (!referencingNpcs.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Referenced by NPCs: %s", referencingNpcs)), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.referenced_by_npcs", referencingNpcs), false);
         }
         if (ctx.getSource().hasPermission(2)) {
             MutableComponent actions = Component.literal(" §7[ ")
@@ -3106,7 +3030,7 @@ public final class StoryNpcsCommands {
         NamespacedId id = getNamespacedId(ctx, "dialogue_id");
         StoryNpcs mod = mod(ctx);
         if (mod.getRegistry().getDialogue(id).isPresent()) {
-            source.sendFailure(Component.literal("[StoryNPCs] Dialogue '" + id + "' already exists — use '/storynpcs dialogue edit " + id + "'"));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.dialogue_already_exists_use_storynpcs_dialogue", id, id));
             return 0;
         }
 
@@ -3114,7 +3038,7 @@ public final class StoryNpcsCommands {
         var result = mod.getApplicationService().createDialogue(
                 commandMutationRequest(ctx, mod.getApplicationService(), "dialogue", "create", id), dialogueTitle);
         if (!result.applied()) {
-            source.sendFailure(Component.literal("[StoryNPCs] Dialogue scaffold rejected:\n" + result.formatReport(10)));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.dialogue_scaffold_rejected", result.formatReport(10)));
             return 0;
         }
 
@@ -3129,14 +3053,12 @@ public final class StoryNpcsCommands {
                                 com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(dialogueOpt.get()),
                                 mod.getApplicationService().currentRevision("dialogue", id)));
             }
-            source.sendSuccess(() -> Component.literal("[StoryNPCs] Created dialogue '" + dialogueTitle
-                    + "' (" + id + ") — saved to dialogues/" + fileName + ".yaml and opened editor."), true);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_dialogue_saved_to_dialogues_yaml", dialogueTitle, id, fileName), true);
             return 1;
         }
 
         // Console:
-        MutableComponent line = Component.literal("[StoryNPCs] Created dialogue '" + dialogueTitle
-                + "' (" + id + ") — saved to dialogues/" + fileName + ".yaml  ")
+        MutableComponent line = Component.translatableEscape("command.storynpcs.created_dialogue_saved_to_dialogues_yaml_2", dialogueTitle, id, fileName)
                 .append(clickable("§b[Info]", "/storynpcs dialogue info " + id,
                         ClickEvent.Action.RUN_COMMAND, "View '" + id + "' details"));
         source.sendSuccess(() -> line, true);
@@ -3150,19 +3072,16 @@ public final class StoryNpcsCommands {
         // blocked every save in the world. Refuse instead, and say how to unblock it.
         var referencingNpcs = mod.getApplicationService().findNpcsReferencingDialogue(id);
         if (!referencingNpcs.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Dialogue '" + id
-                    + "' is still referenced by NPC(s): " + referencingNpcs
-                    + ". Assign them another dialogue with '/storynpcs npc set dialogue <npc> <dialogue>'"
-                    + " (or delete those NPCs) first, then delete it."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.dialogue_is_still_referenced_by_npc", id, referencingNpcs));
             return 0;
         }
         var result = mod.getApplicationService().deleteUnreferencedDialogue(
                 commandMutationRequest(ctx, mod.getApplicationService(), "dialogue", "delete", id));
         if (result.applied()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Deleted dialogue definition '" + id + "' from registry and disk."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_dialogue_definition_from_registry_and", id), true);
             return 1;
         } else {
-            ctx.getSource().sendFailure(Component.literal("Dialogue deletion rejected: " + result.diagnostics().formatReport(3)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.dialogue_deletion_rejected", result.diagnostics().formatReport(3)));
             return 0;
         }
     }
@@ -3173,7 +3092,7 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -3186,10 +3105,10 @@ public final class StoryNpcsCommands {
             );
             StoryNpcsNetwork.sendOpenDialogue(player, view);
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format("Started dialogue '%s' for %s", id, finalPlayer.getScoreboardName())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.started_dialogue_for", id, finalPlayer.getScoreboardName()), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to start dialogue: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_start_dialogue", e.getMessage()));
             return 0;
         }
     }
@@ -3200,14 +3119,14 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var dialogueOpt = mod.getRegistry().getDialogue(id);
         if (dialogueOpt.isEmpty()) {
-            MutableComponent failMsg = Component.literal("[StoryNPCs] Dialogue not found: '" + id + "'  ")
+            MutableComponent failMsg = Component.translatableEscape("command.storynpcs.dialogue_not_found_2", id)
                     .append(clickable("§a[Create & Edit]", "/storynpcs dialogue create " + id,
                             ClickEvent.Action.RUN_COMMAND, "Scaffold '" + id + "' and open visual editor immediately"));
             ctx.getSource().sendFailure(failMsg);
             return 0;
         }
         if (!(ctx.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] The dialogue editor can only be opened by a player, not the console."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.the_dialogue_editor_can_only_be"));
             return 0;
         }
         // VULN-49: send the editor-open packet so the client actually opens DialogueEditorScreen.
@@ -3218,14 +3137,14 @@ public final class StoryNpcsCommands {
                         id.toString(),
                         com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(dialogueOpt.get()),
                         mod.getApplicationService().currentRevision("dialogue", id)));
-        ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Opening visual dialogue editor for '" + id + "'."), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.opening_visual_dialogue_editor_for", id), false);
         return 1;
     }
 
     private static int listQuests(CommandContext<CommandSourceStack> ctx) {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         Collection<Quest> quests = reg.getAllQuests();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("--- Quests (%d loaded) ---", quests.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.quests_loaded", quests.size()), false);
         for (Quest q : quests) {
             MutableComponent line = clickable(
                     String.format(" - %s: '%s' (%s, Objectives: %d)",
@@ -3242,25 +3161,25 @@ public final class StoryNpcsCommands {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         var qOpt = reg.getQuest(id);
         if (qOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found", id));
             return 0;
         }
         Quest q = qOpt.get();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("=== Quest: %s ('%s') ===", q.getId(), q.getTitle())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Category: %s | Repeat: %s", q.getCategory(), q.getRepeatType())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.quest", q.getId(), q.getTitle()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.category_repeat", q.getCategory(), q.getRepeatType()), false);
         if (q.getPrerequisites() != null && !q.getPrerequisites().isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Prerequisites: %s", q.getPrerequisites())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.prerequisites", q.getPrerequisites()), false);
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Objectives (%d):", q.getObjectives().size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.objectives", q.getObjectives().size()), false);
         for (var obj : q.getObjectives()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format("  - [%s] %s (Target: %s, Required: %d)",
-                    obj.getType(), obj.getId(), obj.getTarget(), obj.getRequiredCount())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.target_required",
+                    obj.getType(), obj.getId(), obj.getTarget(), obj.getRequiredCount()), false);
         }
         if (q.getRewards() != null && !q.getRewards().isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Rewards (%d):", q.getRewards().size())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.rewards", q.getRewards().size()), false);
             for (var rew : q.getRewards()) {
-                ctx.getSource().sendSuccess(() -> Component.literal(String.format("  - %s: %s (amount: %d)",
-                        rew.getType(), rew.getTarget(), rew.getAmount())), false);
+                ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.amount",
+                    rew.getType(), rew.getTarget(), rew.getAmount()), false);
             }
         }
         if (ctx.getSource().hasPermission(2)) {
@@ -3282,7 +3201,7 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -3298,7 +3217,7 @@ public final class StoryNpcsCommands {
                     ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (result.hasErrors()) {
-                ctx.getSource().sendFailure(Component.literal("Failed to start quest: " + result.formatReport()));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_start_quest", result.formatReport()));
                 return 0;
             }
             if (!result.applied()) {
@@ -3306,10 +3225,10 @@ public final class StoryNpcsCommands {
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format("Started quest '%s' for %s", id, finalPlayer.getScoreboardName())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.started_quest_for", id, finalPlayer.getScoreboardName()), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to start quest: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_start_quest", e.getMessage()));
             return 0;
         }
     }
@@ -3333,7 +3252,7 @@ public final class StoryNpcsCommands {
         if (!result.applied()) {
             String reason = result.decision() != null && !result.decision().allowed()
                     ? result.decision().message() : "not applicable";
-            ctx.getSource().sendFailure(Component.literal("Team action failed: " + reason));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.team_action_failed", reason));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal(success), true);
@@ -3343,20 +3262,20 @@ public final class StoryNpcsCommands {
     private static int teamStatus(CommandContext<CommandSourceStack> ctx) {
         ServerPlayer player = teamActor(ctx);
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         var service = mod(ctx).getApplicationService();
         var store = service.getTeamProgressionStore();
         var prog = mod(ctx).getProgressionRepository().getOrCreate(player.getUUID());
         if (prog == null || prog.getTeamId() == null || store == null) {
-            ctx.getSource().sendSuccess(() -> Component.literal("Not in a team"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.not_in_a_team"), false);
             return 1;
         }
         try {
             var team = store.get(prog.getTeamId());
             if (team.isEmpty()) {
-                ctx.getSource().sendSuccess(() -> Component.literal("Not in a team"), false);
+                ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.not_in_a_team"), false);
                 return 1;
             }
             var t = team.get();
@@ -3368,7 +3287,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Team state unavailable: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.team_state_unavailable", e.getMessage()));
             return 0;
         }
     }
@@ -3376,7 +3295,7 @@ public final class StoryNpcsCommands {
     private static int teamCreate(CommandContext<CommandSourceStack> ctx) {
         ServerPlayer player = teamActor(ctx);
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         var result = mod(ctx).getApplicationService()
@@ -3388,7 +3307,7 @@ public final class StoryNpcsCommands {
         ServerPlayer player = teamActor(ctx);
         ServerPlayer invitee = EntityArgument.getPlayer(ctx, "player");
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         var result = mod(ctx).getApplicationService()
@@ -3400,7 +3319,7 @@ public final class StoryNpcsCommands {
         ServerPlayer player = teamActor(ctx);
         ServerPlayer owner = EntityArgument.getPlayer(ctx, "owner");
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         var result = mod(ctx).getApplicationService()
@@ -3411,7 +3330,7 @@ public final class StoryNpcsCommands {
     private static int teamLeave(CommandContext<CommandSourceStack> ctx) {
         ServerPlayer player = teamActor(ctx);
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         var result = mod(ctx).getApplicationService()
@@ -3423,7 +3342,7 @@ public final class StoryNpcsCommands {
         ServerPlayer player = teamActor(ctx);
         ServerPlayer newOwner = EntityArgument.getPlayer(ctx, "player");
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         var result = mod(ctx).getApplicationService()
@@ -3434,7 +3353,7 @@ public final class StoryNpcsCommands {
     private static int teamShare(CommandContext<CommandSourceStack> ctx) {
         ServerPlayer player = teamActor(ctx);
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("Team commands require a player"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
             return 0;
         }
         boolean share = BoolArgumentType.getBool(ctx, "faction_points");
@@ -3450,7 +3369,7 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -3465,7 +3384,7 @@ public final class StoryNpcsCommands {
                     ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (result.hasErrors()) {
-                ctx.getSource().sendFailure(Component.literal("Failed to reset quest: " + result.formatReport()));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_reset_quest", result.formatReport()));
                 return 0;
             }
             if (!result.applied()) {
@@ -3473,11 +3392,10 @@ public final class StoryNpcsCommands {
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    String.format("Reset quest '%s' for %s — it can be taken again", id, finalPlayer.getScoreboardName())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_quest_for_it_can_be", id, finalPlayer.getScoreboardName()), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to reset quest: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_reset_quest", e.getMessage()));
             return 0;
         }
     }
@@ -3490,7 +3408,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var quest = mod.getRegistry().getQuest(id).orElse(null);
         if (quest == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
         var repo = mod.getProgressionRepository();
@@ -3498,13 +3416,11 @@ public final class StoryNpcsCommands {
         var state = prog.peekQuestState(id);
         var objectives = quest.getObjectives();
         if (objectives.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] Quest " + id + " defines no objectives."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.quest_defines_no_objectives", id), false);
             return 0;
         }
         var finalPlayer = player;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Objectives for " + id + " (" + finalPlayer.getScoreboardName() + "):"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.objectives_for", id, finalPlayer.getScoreboardName()), false);
         for (var objective : objectives) {
             int count = state.getCount(objective.getId());
             int required = objective.getRequiredCount();
@@ -3530,17 +3446,15 @@ public final class StoryNpcsCommands {
                     service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID());
             var result = service.mutateQuestProgression(request);
             if (!result.applied()) {
-                ctx.getSource().sendFailure(Component.literal(
-                        "Failed to set quest progress: " + result.formatReport()));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_quest_progress", result.formatReport()));
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "Set objective '%s' progress to %d on quest '%s' for %s",
-                    objectiveId, amount, id, finalPlayer.getScoreboardName())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_objective_progress_to_on_quest",
+                    objectiveId, amount, id, finalPlayer.getScoreboardName()), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to set quest progress: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_quest_progress", e.getMessage()));
             return 0;
         }
     }
@@ -3551,7 +3465,7 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -3574,7 +3488,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.literal(feedback.message()));
             return 0;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to complete quest: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_complete_quest", e.getMessage()));
             return 0;
         }
     }
@@ -3606,13 +3520,11 @@ public final class StoryNpcsCommands {
         var result = mod.getApplicationService().createQuest(
                 commandMutationRequest(ctx, mod.getApplicationService(), "quest", "create", id), title);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest creation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_creation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Created quest '" + id + "'" + (title != null ? " ('" + title + "')" : "")
-                        + " — persisted to YAML. Add real objectives via /storynpcs quest objective add "
-                        + id + " <type> <target> <count>."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_quest_persisted_to_yaml_add",
+                    id, (title != null ? " ('" + title + "')" : ""), id), true);
         return 1;
     }
 
@@ -3626,7 +3538,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var questOpt = mod.getRegistry().getQuest(id);
         if (questOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
         Quest.RepeatType repeatType = null;
@@ -3634,12 +3546,11 @@ public final class StoryNpcsCommands {
             try {
                 repeatType = Quest.RepeatType.fromString(value.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
-                ctx.getSource().sendFailure(Component.literal(
-                        "[StoryNPCs] Invalid repeatType '" + value + "' — expected NORMAL, REPEATABLE, DAILY, WEEKLY, RESET, or INSTANT (legacy: ONCE)."));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_repeattype_expected_normal_repeatable_daily", value));
                 return 0;
             }
         } else if (!field.equals("description") && !field.equals("category")) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Unknown quest field: " + field));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_quest_field", field));
             return 0;
         }
         Quest.RepeatType finalRepeatType = repeatType;
@@ -3652,11 +3563,10 @@ public final class StoryNpcsCommands {
             }
         });
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Set " + field + " of '" + id + "' to '" + value + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_of_to_persisted_to_yaml", field, id, value), true);
         return 1;
     }
 
@@ -3675,30 +3585,26 @@ public final class StoryNpcsCommands {
         try {
             type = QuestObjective.Type.valueOf(typeRaw.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Invalid objective type '" + typeRaw
-                            + "' — expected KILL_ENTITY, COLLECT_ITEM, VISIT_LOCATION, TALK_TO_NPC, or CUSTOM."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_objective_type_expected_kill_entity", typeRaw));
             return 0;
         }
         if (target.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Objective target must not be blank."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.objective_target_must_not_be_blank"));
             return 0;
         }
         var questOpt = mod.getRegistry().getQuest(id);
         if (questOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
         String objId = nextObjectiveId(questOpt.get());
         var result = mutateQuest(ctx, mod.getApplicationService(), id,
                 quest -> quest.getObjectives().add(new QuestObjective(objId, type, target, count)));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Added objective '%s' (%s %s x%d) to quest '%s' (persisted to YAML).",
-                objId, type, target, count, id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_objective_x_to_quest_persisted", objId, type, target, count, id), true);
         return 1;
     }
 
@@ -3708,12 +3614,12 @@ public final class StoryNpcsCommands {
      */
     private static int openQuestGui(CommandContext<CommandSourceStack> ctx, NamespacedId questId) {
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] The quest editor can only be opened by a player, not the console."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.the_quest_editor_can_only_be"));
             return 0;
         }
         StoryNpcs mod = mod(ctx);
         if (questId != null && mod.getRegistry().getQuest(questId).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + questId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", questId));
             return 0;
         }
         String questsJson = com.storynpcs.domain.quest.QuestSerde.toJsonList(
@@ -3745,7 +3651,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var questOpt = mod.getRegistry().getQuest(id);
         if (questOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
         Quest quest = questOpt.get();
@@ -3754,19 +3660,16 @@ public final class StoryNpcsCommands {
             if (o.getId().equals(objectiveId)) { removed = o; break; }
         }
         if (removed == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Quest '" + id + "' has no objective '" + objectiveId + "'."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_has_no_objective", id, objectiveId));
             return 0;
         }
         var result = mutateQuest(ctx, mod.getApplicationService(), id,
                 updated -> updated.getObjectives().removeIf(o -> o.getId().equals(objectiveId)));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Validation failed (a quest needs at least one objective):\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed_a_quest_needs_at", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Removed objective '" + objectiveId + "' from quest '" + id + "' (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_objective_from_quest_persisted_to", objectiveId, id), true);
         return 1;
     }
 
@@ -3784,29 +3687,26 @@ public final class StoryNpcsCommands {
         try {
             type = QuestReward.Type.valueOf(typeRaw.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Invalid reward type '" + typeRaw
-                            + "' — expected EXPERIENCE, ITEM, FACTION_POINTS, or COMMAND."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_reward_type_expected_experience_item", typeRaw));
             return 0;
         }
         if (target.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Reward target must not be blank."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.reward_target_must_not_be_blank"));
             return 0;
         }
         var questOpt = mod.getRegistry().getQuest(id);
         if (questOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
         var result = mutateQuest(ctx, mod.getApplicationService(), id,
                 quest -> quest.getRewards().add(new QuestReward(type, target, amount)));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Added reward #%d (%s %s x%d) to quest '%s' (persisted to YAML).",
-                 questOpt.get().getRewards().size() + 1, type, target, amount, id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_reward_x_to_quest_persisted",
+                    questOpt.get().getRewards().size() + 1, type, target, amount, id), true);
         return 1;
     }
 
@@ -3817,26 +3717,23 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var questOpt = mod.getRegistry().getQuest(id);
         if (questOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
         Quest quest = questOpt.get();
         if (index > quest.getRewards().size()) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] Quest '%s' only has %d reward(s) — index %d out of range.",
-                    id, quest.getRewards().size(), index)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_only_has_reward_s_index", id, quest.getRewards().size(), index));
             return 0;
         }
         QuestReward removed = quest.getRewards().get(index - 1);
         var result = mutateQuest(ctx, mod.getApplicationService(), id,
                 updated -> updated.getRewards().remove(index - 1));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Removed reward #%d (%s %s) from quest '%s' (persisted to YAML).",
-                index, removed.getType(), removed.getTarget(), id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_reward_from_quest_persisted_to",
+                    index, removed.getType(), removed.getTarget(), id), true);
         return 1;
     }
 
@@ -3852,16 +3749,13 @@ public final class StoryNpcsCommands {
         List<NamespacedId> referencing = service.findDialoguesStartingQuest(id);
         var result = service.deleteQuest(commandMutationRequest(ctx, service, "quest", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Quest deletion rejected: " + result.diagnostics().formatReport(3)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_deletion_rejected", result.diagnostics().formatReport(3)));
             return 0;
         }
         if (!referencing.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] WARNING: " + referencing.size() + " dialogue(s) still START_QUEST '" + id
-                            + "' — those actions are now dangling: " + referencing + "."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.warning_dialogue_s_still_start_quest", referencing.size(), id, referencing), true);
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Deleted quest '" + id + "' (removed from registry and YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_quest_removed_from_registry_and", id), true);
         return 1;
     }
 
@@ -3872,13 +3766,11 @@ public final class StoryNpcsCommands {
         var result = mod.getApplicationService().createFaction(
                 commandMutationRequest(ctx, mod.getApplicationService(), "faction", "create", id), name);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Faction creation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_creation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Created faction '" + id + "'" + (name != null ? " ('" + name + "')" : "")
-                        + " — persisted to YAML. Tune thresholds via /storynpcs faction configure "
-                        + id + " defaultPoints|hostileThreshold|friendlyThreshold <value>."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_faction_persisted_to_yaml_tune",
+                    id, (name != null ? " ('" + name + "')" : ""), id), true);
         return 1;
     }
 
@@ -3893,11 +3785,11 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var factionOpt = mod.getRegistry().getFaction(id);
         if (factionOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Faction not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_not_found", id));
             return 0;
         }
         if (!field.equals("defaultPoints") && !field.equals("hostileThreshold") && !field.equals("friendlyThreshold")) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Unknown faction field: " + field));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_faction_field", field));
             return 0;
         }
         var result = mutateFaction(ctx, mod.getApplicationService(), id, faction -> {
@@ -3909,11 +3801,10 @@ public final class StoryNpcsCommands {
             }
         });
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Set " + field + " of '" + id + "' to " + value + " (persisted to YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_of_to_persisted_to_yaml_2", field, id, value), true);
         return 1;
     }
 
@@ -3923,12 +3814,12 @@ public final class StoryNpcsCommands {
      */
     private static int openFactionGui(CommandContext<CommandSourceStack> ctx, NamespacedId factionId) {
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] The faction editor can only be opened by a player, not the console."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.the_faction_editor_can_only_be"));
             return 0;
         }
         StoryNpcs mod = mod(ctx);
         if (factionId != null && mod.getRegistry().getFaction(factionId).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Faction not found: " + factionId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_not_found", factionId));
             return 0;
         }
         String factionsJson = com.storynpcs.domain.faction.FactionSerde.toJsonList(
@@ -3970,25 +3861,20 @@ public final class StoryNpcsCommands {
                 new java.util.ArrayList<>(registry.getAllQuests()),
                 new java.util.ArrayList<>(registry.getAllTransportLocations()), fallback);
         if (!plan.viable()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Faction deletion blocked:\n " + String.join("\n ", plan.diagnostics())));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_deletion_blocked", String.join("\n ", plan.diagnostics())));
             return 0;
         }
         var result = service.deleteFactionWithRepairs(
                 commandMutationRequest(ctx, service, "faction", "delete", id),
                 plan.fallbackFactionId());
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Faction deletion rejected: " + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_deletion_rejected", result.formatReport(5)));
             return 0;
         }
         if (plan.hasReferences()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] Repaired " + plan.references().size()
-                            + " faction reference(s) before deletion."), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.repaired_faction_reference_s_before_deletion", plan.references().size()), true);
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "[StoryNPCs] Deleted faction '" + id + "' (removed from registry and YAML)."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_faction_removed_from_registry_and", id), true);
         return 1;
     }
 
@@ -4005,26 +3891,23 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
         List<com.storynpcs.domain.rule.BehaviorRule> rules = npcOpt.get().getRules();
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                String.format("=== Rules on '%s' (%d) ===", id, rules.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.rules_on", id, rules.size()), false);
         for (int i = 0; i < rules.size(); i++) {
             var rule = rules.get(i);
             final int idx = i + 1;
-            MutableComponent line = Component.literal(String.format(
-                    " §7[%d] §f%s §7if §b%s §7→ §a%s", idx,
-                    rule.getTrigger(), describeRuleConditions(rule), describeRuleActions(rule)))
+            MutableComponent line = Component.translatableEscape("command.storynpcs.if",
+                    idx, rule.getTrigger(), describeRuleConditions(rule), describeRuleActions(rule))
                     .append(clickable(" §c[Remove]",
                             "/storynpcs npc rule remove " + id + " " + idx,
                             ClickEvent.Action.SUGGEST_COMMAND, "Remove rule #" + idx + " from '" + id + "'"));
             ctx.getSource().sendSuccess(() -> line, false);
         }
         if (rules.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    " §7(none — add one via /storynpcs npc rule add)"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.none_add_one_via_storynpcs_npc"), false);
         }
         return rules.size();
     }
@@ -4036,27 +3919,24 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
         NpcDefinition npc = npcOpt.get();
         List<com.storynpcs.domain.rule.BehaviorRule> rules = npc.getRules();
         if (index < 1 || index > rules.size()) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] NPC '%s' only has %d rule(s) — index %d out of range.",
-                    id, rules.size(), index)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_only_has_rule_s_index", id, rules.size(), index));
             return 0;
         }
         var removed = rules.get(index - 1);
         var result = mutateNpc(ctx, mod.getApplicationService(), id,
                 updated -> updated.getRules().remove(index - 1));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Removed rule #%d (%s → %s) from NPC '%s' (persisted to YAML).",
-                index, describeRuleConditions(removed), describeRuleActions(removed), id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_rule_from_npc_persisted_to",
+                    index, describeRuleConditions(removed), describeRuleActions(removed), id), true);
         return 1;
     }
 
@@ -4066,7 +3946,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
 
@@ -4075,9 +3955,7 @@ public final class StoryNpcsCommands {
         try {
             trigger = com.storynpcs.domain.rule.TriggerType.valueOf(triggerRaw.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Unknown trigger '" + triggerRaw + "'. Valid: on_damaged, on_witness_assault, "
-                            + "on_interact, on_health_percent_drop, on_target_lost, on_tick, on_yield"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_trigger_valid_on_damaged_on", triggerRaw));
             return 0;
         }
 
@@ -4087,11 +3965,11 @@ public final class StoryNpcsCommands {
             condition = buildRuleCondition(ctx, cond, condOp);
             action = buildRuleAction(ctx, act);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()
-                    + " Conditions: " + RULE_CONDITION_TYPES + " Actions: " + RULE_ACTION_TYPES));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.conditions_actions",
+                    e.getMessage(), RULE_CONDITION_TYPES, RULE_ACTION_TYPES));
             return 0;
         } catch (CommandSyntaxException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Bad rule argument: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.bad_rule_argument", e.getMessage()));
             return 0;
         }
 
@@ -4105,12 +3983,11 @@ public final class StoryNpcsCommands {
         var result = mutateNpc(ctx, mod.getApplicationService(), id,
                 updated -> updated.getRules().add(rule));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Added rule '%s' to '%s': on %s if %s → %s (persisted to YAML).",
-                rule.getId(), id, trigger, describeRuleConditions(rule), describeRuleActions(rule))), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_rule_to_on_if_persisted",
+                    rule.getId(), id, trigger, describeRuleConditions(rule), describeRuleActions(rule)), true);
         return 1;
     }
 
@@ -4145,7 +4022,7 @@ public final class StoryNpcsCommands {
         NamespacedId id = getNamespacedId(ctx, "npc_id");
         StoryNpcs mod = mod(ctx);
         if (mod.getRegistry().getNpc(id).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
 
@@ -4154,8 +4031,7 @@ public final class StoryNpcsCommands {
             type = com.storynpcs.domain.ability.AbilityType.valueOf(
                     StringArgumentType.getString(ctx, "type").trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Unknown ability type. Valid: block, pull, push, smash, snare, teleport"));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.unknown_ability_type_valid_block_pull"));
             return 0;
         }
 
@@ -4163,7 +4039,7 @@ public final class StoryNpcsCommands {
         try {
             trigger = parseTrigger(type, ctx);
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", e.getMessage()));
             return 0;
         }
 
@@ -4187,14 +4063,13 @@ public final class StoryNpcsCommands {
         var result = mutateNpc(ctx, mod.getApplicationService(), id,
                 updated -> updated.getAbilities().add(ability));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         long finalCooldown = cooldown;
         double finalChance = chance;
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Added %s ability (on %s, cooldown %dt, chance %.2f) to '%s' (persisted to YAML).",
-                type, trigger, finalCooldown, finalChance, id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_ability_on_cooldown_t_chance",
+                    type, trigger, finalCooldown, String.format("%.2f", finalChance), id), true);
         return 1;
     }
 
@@ -4203,15 +4078,13 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
         int index = IntegerArgumentType.getInteger(ctx, "index") - 1;
         var abilities = npcOpt.get().getAbilities();
         if (index < 0 || index >= abilities.size()) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] Ability index out of range — '%s' has %d abilities.",
-                    id, abilities.size())));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.ability_index_out_of_range_has", id, abilities.size()));
             return 0;
         }
         String param = StringArgumentType.getString(ctx, "param").trim().toLowerCase();
@@ -4230,22 +4103,17 @@ public final class StoryNpcsCommands {
                     default -> null;
                 };
         if (setter == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Unknown param '" + param + "'. Valid: range, strength, "
-                            + "damage_multiplier, duration_ticks, amplifier, bonus_damage, "
-                            + "cooldown_ticks, chance"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_param_valid_range_strength_damage", param));
             return 0;
         }
 
         var result = mutateNpc(ctx, mod.getApplicationService(), id,
                 updated -> setter.accept(updated.getAbilities().get(index)));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Set %s=%s on ability #%d of '%s' (persisted to YAML).",
-                param, value, index + 1, id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_on_ability_of_persisted_to", param, value, index + 1, id), true);
         return 1;
     }
 
@@ -4254,27 +4122,23 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
         int index = IntegerArgumentType.getInteger(ctx, "index") - 1;
         var abilities = npcOpt.get().getAbilities();
         if (index < 0 || index >= abilities.size()) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] Ability index out of range — '%s' has %d abilities.",
-                    id, abilities.size())));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.ability_index_out_of_range_has", id, abilities.size()));
             return 0;
         }
         var removed = abilities.get(index);
         var result = mutateNpc(ctx, mod.getApplicationService(), id,
                 updated -> updated.getAbilities().remove(index));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Removed %s ability #%d from '%s' (persisted to YAML).",
-                removed.getType(), index + 1, id)), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_ability_from_persisted_to_yaml", removed.getType(), index + 1, id), true);
         return 1;
     }
 
@@ -4283,14 +4147,12 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return 0;
         }
         var abilities = npcOpt.get().getAbilities();
         if (abilities.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] '" + id + "' has no abilities — add one via "
-                            + "/storynpcs npc ability add"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.has_no_abilities_add_one_via", id), false);
             return 1;
         }
         StringBuilder sb = new StringBuilder("[StoryNPCs] Abilities of '" + id + "':");
@@ -4315,9 +4177,8 @@ public final class StoryNpcsCommands {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
         if (npc.getTrader() != null) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] NPC '%s' is already a trader ('%s') — use 'npc trade disable' first.",
-                    npc.getId(), npc.getTrader().getMarketName())));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_already_a_trader_use",
+                    npc.getId(), npc.getTrader().getMarketName()));
             return 0;
         }
         var trader = marketName != null
@@ -4326,7 +4187,7 @@ public final class StoryNpcsCommands {
         var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npc.getId(), updated ->
                 updated.setTrader(trader));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal(formatTraderEnabledReceipt(npc.getId(), trader)), true);
@@ -4344,18 +4205,16 @@ public final class StoryNpcsCommands {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
         if (npc.getTrader() == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC '" + npc.getId() + "' is not a trader."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_not_a_trader", npc.getId()));
             return 0;
         }
         var removed = npc.getTrader();
         var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npc.getId(), updated -> updated.setTrader(null));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Removed trader role ('%s') from NPC '%s' (persisted to YAML).",
-                removed.getMarketName(), npc.getId())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_trader_role_from_npc_persisted", removed.getMarketName(), npc.getId()), true);
         return 1;
     }
 
@@ -4364,13 +4223,12 @@ public final class StoryNpcsCommands {
         if (npc == null) return 0;
         var trader = npc.getTrader();
         if (trader == null) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] NPC '%s' is not a trader — enable via 'npc trade enable'.", npc.getId())));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_not_a_trader_enable", npc.getId()));
             return 0;
         }
         var listings = trader.getListings();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "=== Trades on '%s' — %s (%d) ===", npc.getId(), trader.getMarketName(), listings.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.trades_on",
+                    npc.getId(), trader.getMarketName(), listings.size()), false);
         for (int i = 0; i < listings.size(); i++) {
             final int idx = i + 1;
             MutableComponent line = Component.literal(String.format(
@@ -4381,9 +4239,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> line, false);
         }
         if (listings.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    " §7(none — add one via /storynpcs npc trade add " + npc.getId()
-                            + " <offer_item> <offer_count> <price_item> <price_count>)"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.none_add_one_via_storynpcs_npc_trade", npc.getId()), false);
         }
         return listings.size();
     }
@@ -4397,11 +4253,11 @@ public final class StoryNpcsCommands {
         int priceCount = IntegerArgumentType.getInteger(ctx, "price_count");
 
         if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(offerItem).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Unknown offer item: " + offerItem));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_offer_item", offerItem));
             return 0;
         }
         if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceItem).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Unknown price item: " + priceItem));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_price_item", priceItem));
             return 0;
         }
 
@@ -4417,12 +4273,11 @@ public final class StoryNpcsCommands {
             trader.addListing(listing);
         });
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Added trade to NPC '%s': %s (persisted to YAML).",
-                npc.getId(), com.storynpcs.domain.role.trader.TradeSummaries.describe(listing))), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_trade_to_npc_persisted_to",
+                    npc.getId(), com.storynpcs.domain.role.trader.TradeSummaries.describe(listing)), true);
         return 1;
     }
 
@@ -4432,26 +4287,23 @@ public final class StoryNpcsCommands {
         int index = IntegerArgumentType.getInteger(ctx, "index");
         var trader = npc.getTrader();
         if (trader == null || trader.getListings().isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC '" + npc.getId() + "' has no trade listings."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_has_no_trade_listings", npc.getId()));
             return 0;
         }
         var listings = trader.getListings();
         if (index > listings.size()) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] NPC '%s' only has %d listing(s) — index %d out of range.",
-                    npc.getId(), listings.size(), index)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_only_has_listing_s_index", npc.getId(), listings.size(), index));
             return 0;
         }
         var removed = listings.get(index - 1);
         var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npc.getId(), updated ->
                 updated.getTrader().removeListing(index - 1));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Removed listing #%d (%s) from NPC '%s' (persisted to YAML).",
-                index, com.storynpcs.domain.role.trader.TradeSummaries.describe(removed), npc.getId())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_listing_from_npc_persisted_to",
+                    index, com.storynpcs.domain.role.trader.TradeSummaries.describe(removed), npc.getId()), true);
         return 1;
     }
 
@@ -4459,9 +4311,8 @@ public final class StoryNpcsCommands {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
         if (npc.getBanker() != null) {
-            ctx.getSource().sendFailure(Component.literal(String.format(
-                    "[StoryNPCs] NPC '%s' is already a banker ('%s') — use 'npc bank disable' first.",
-                    npc.getId(), npc.getBanker().getBankName())));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_already_a_banker_use",
+                    npc.getId(), npc.getBanker().getBankName()));
             return 0;
         }
         var banker = bankName != null
@@ -4470,7 +4321,7 @@ public final class StoryNpcsCommands {
         var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npc.getId(), updated ->
                 updated.setBanker(banker));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.literal(formatBankerEnabledReceipt(npc.getId(), banker)), true);
@@ -4488,18 +4339,16 @@ public final class StoryNpcsCommands {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
         if (npc.getBanker() == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC '" + npc.getId() + "' is not a banker."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_not_a_banker", npc.getId()));
             return 0;
         }
         var removed = npc.getBanker();
         var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npc.getId(), updated -> updated.setBanker(null));
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Validation failed:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Removed banker role ('%s') from NPC '%s' (persisted to YAML).",
-                removed.getBankName(), npc.getId())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.removed_banker_role_from_npc_persisted", removed.getBankName(), npc.getId()), true);
         return 1;
     }
 
@@ -4511,8 +4360,7 @@ public final class StoryNpcsCommands {
             try {
                 policy = com.storynpcs.domain.role.banker.BankVault.AccessPolicy.valueOf(policyRaw);
             } catch (IllegalArgumentException invalid) {
-                ctx.getSource().sendFailure(Component.literal(
-                        "[StoryNPCs] Invalid access policy '" + policyRaw + "' — expected PRIVATE or SHARED."));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_access_policy_expected_private_or", policyRaw));
                 return 0;
             }
             java.util.Set<UUID> members = new java.util.LinkedHashSet<>();
@@ -4522,8 +4370,7 @@ public final class StoryNpcsCommands {
                     try {
                         members.add(UUID.fromString(token));
                     } catch (IllegalArgumentException invalid) {
-                        ctx.getSource().sendFailure(Component.literal(
-                                "[StoryNPCs] Invalid member UUID: '" + token + "'."));
+                        ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_member_uuid", token));
                         return 0;
                     }
                 }
@@ -4531,7 +4378,7 @@ public final class StoryNpcsCommands {
             var mod = mod(ctx);
             var bankRepo = mod.getBankRepository();
             if (bankRepo == null) {
-                ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Banking is unavailable right now."));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.banking_is_unavailable_right_now"));
                 return 0;
             }
             long revision = bankRepo.getOrCreate(owner.getUUID()).getRevision();
@@ -4542,18 +4389,17 @@ public final class StoryNpcsCommands {
                     revision, UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = mod.getApplicationService().configureBankAccess(request, bankRepo);
             if (result.hasErrors() || !result.applied()) {
-                ctx.getSource().sendFailure(Component.literal(
-                        "[StoryNPCs] Vault sharing update rejected: " + result.formatReport()));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.vault_sharing_update_rejected", result.formatReport()));
                 return 0;
             }
             String memberText = policy == com.storynpcs.domain.role.banker.BankVault.AccessPolicy.SHARED
                     ? " — members: " + (members.isEmpty() ? "(none)" : members.size() + " listed")
                     : "";
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "[StoryNPCs] Vault of %s set to %s%s.", owner.getScoreboardName(), policy, memberText)), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.vault_of_set_to",
+                    owner.getScoreboardName(), policy, memberText), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Failed to update vault sharing: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_update_vault_sharing", e.getMessage()));
             return 0;
         }
     }
@@ -4563,12 +4409,12 @@ public final class StoryNpcsCommands {
     private static int listScripts(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var statuses = mod.getScriptRuntime().statuses();
         if (statuses.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("§e[StoryNPCs] No scripts registered."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_scripts_registered"), false);
             return 1;
         }
         StringBuilder sb = new StringBuilder("§a[StoryNPCs] Registered scripts (").append(statuses.size()).append("):");
@@ -4583,13 +4429,13 @@ public final class StoryNpcsCommands {
     private static int scriptInfo(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
         var definition = mod.getRegistry().getScript(id).orElse(null);
         if (definition == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Script not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.script_not_found", id));
             return 0;
         }
         var handle = mod.getScriptRuntime().handleOf(id.toString());
@@ -4610,33 +4456,31 @@ public final class StoryNpcsCommands {
     private static int reloadScripts(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         int count = mod.getScriptRuntime().reload(mod.getRegistry().getAllScripts());
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] Scripts reloaded — " + count + " enabled."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.scripts_reloaded_enabled", count), true);
         return 1;
     }
 
     private static int triggerScript(CommandContext<CommandSourceStack> ctx, String args) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
         var hook = com.storynpcs.script.ScriptHook.fromName(
                 StringArgumentType.getString(ctx, "hook"));
         if (hook == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Unknown hook — expected one of "
-                            + java.util.Arrays.stream(com.storynpcs.script.ScriptHook.values())
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_hook_expected_one_of",
+                    java.util.Arrays.stream(com.storynpcs.script.ScriptHook.values())
                                     .map(com.storynpcs.script.ScriptHook::jsName).toList()));
             return 0;
         }
         if (mod.getRegistry().getScript(id).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Script not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.script_not_found", id));
             return 0;
         }
         var source = ctx.getSource();
@@ -4645,8 +4489,7 @@ public final class StoryNpcsCommands {
         var outcome = mod.getScriptRuntime().dispatchScript(id.toString(), hook,
                 com.storynpcs.script.ScriptRuntime.triggerContext(hook, id.toString(), playerUuid, args));
         if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Completed) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§a[StoryNPCs] Triggered " + hook.jsName() + " on " + id), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
         }
         String reason = switch (outcome) {
@@ -4654,25 +4497,22 @@ public final class StoryNpcsCommands {
             case com.storynpcs.script.ScriptScheduler.DispatchOutcome.OverBudget o -> "over budget: " + o.metric();
             default -> "unknown";
         };
-        ctx.getSource().sendFailure(Component.literal(
-                "[StoryNPCs] Script " + id + " did not run: " + reason));
+        ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.script_did_not_run", id, reason));
         return 0;
     }
 
     private static int unquarantineScript(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
         if (!mod.getScriptRuntime().unquarantine(id.toString())) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Script is not quarantined (or not registered): " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.script_is_not_quarantined_or_not", id));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] Script unquarantined: " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.script_unquarantined", id), true);
         return 1;
     }
 
@@ -4732,7 +4572,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", id));
             return null;
         }
         return npcOpt.get();
@@ -4847,7 +4687,7 @@ public final class StoryNpcsCommands {
     private static int listFactions(CommandContext<CommandSourceStack> ctx) {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         Collection<Faction> factions = reg.getAllFactions();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("--- Factions (%d loaded) ---", factions.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.factions_loaded", factions.size()), false);
         for (Faction f : factions) {
             MutableComponent line = clickable(
                     String.format(" - %s: '%s' (Default: %d, Hostile: <%d, Friendly: >=%d)",
@@ -4864,14 +4704,14 @@ public final class StoryNpcsCommands {
         DefinitionRegistry reg = mod(ctx).getRegistry();
         var fOpt = reg.getFaction(id);
         if (fOpt.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("Faction not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_not_found_2", id));
             return 0;
         }
         Faction f = fOpt.get();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format("=== Faction: %s ('%s') ===", f.getId(), f.getName())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Default Points: %d", f.getDefaultPoints())), false);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(" Standing Thresholds: Hostile < %d, Neutral %d-%d, Friendly >= %d",
-                f.getHostileThreshold(), f.getHostileThreshold(), f.getFriendlyThreshold() - 1, f.getFriendlyThreshold())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.faction", f.getId(), f.getName()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.default_points", f.getDefaultPoints()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.standing_thresholds_hostile_neutral_friendly",
+                    f.getHostileThreshold(), f.getHostileThreshold(), f.getFriendlyThreshold() - 1, f.getFriendlyThreshold()), false);
         if (ctx.getSource().hasPermission(2)) {
             MutableComponent actions = Component.literal(" §7[ ")
                     .append(clickable("§bSet Points", "/storynpcs faction set " + id + " ",
@@ -4894,7 +4734,7 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -4911,14 +4751,15 @@ public final class StoryNpcsCommands {
                     ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = service.mutateFactionProgression(request);
             if (result.hasErrors() || !result.applied()) {
-                ctx.getSource().sendFailure(Component.literal("Failed to set faction points: " + result.formatReport()));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_faction_points", result.formatReport()));
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format("Set faction '%s' points to %d for %s", id, points, finalPlayer.getScoreboardName())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_faction_points_to_for",
+                    id, points, finalPlayer.getScoreboardName()), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to set faction points: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_faction_points", e.getMessage()));
             return 0;
         }
     }
@@ -4929,7 +4770,7 @@ public final class StoryNpcsCommands {
             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                ctx.getSource().sendFailure(Component.literal("Player must be specified when executed from console"));
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
                 return 0;
             }
         }
@@ -4946,14 +4787,14 @@ public final class StoryNpcsCommands {
                     ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = service.mutateFactionProgression(request);
             if (result.hasErrors() || !result.applied()) {
-                ctx.getSource().sendFailure(Component.literal("Failed to adjust faction points: " + result.formatReport()));
+                ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_adjust_faction_points", result.formatReport()));
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format("Adjusted faction '%s' points by %+d for %s", id, delta, finalPlayer.getScoreboardName())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.adjusted_faction_points_by_d_for", id, delta), true);
             return 1;
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Failed to adjust faction points: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_adjust_faction_points", e.getMessage()));
             return 0;
         }
     }
@@ -4961,7 +4802,7 @@ public final class StoryNpcsCommands {
     private static int setFollowerFormationCmd(CommandContext<CommandSourceStack> ctx, int slot, double spacing) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Command must be executed by a player."));
+            source.sendFailure(Component.translatable("command.storynpcs.command_must_be_executed_by_a"));
             return 0;
         }
 
@@ -4977,7 +4818,7 @@ public final class StoryNpcsCommands {
 
         var appService = mod(ctx).getApplicationService();
         if (appService == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] Canonical application service is unavailable."));
+            source.sendFailure(Component.translatable("command.storynpcs.canonical_application_service_is_unavailable"));
             return 0;
         }
         int entityIdx = 0;
@@ -4994,14 +4835,15 @@ public final class StoryNpcsCommands {
         }
 
         final int count = updated;
-        source.sendSuccess(() -> Component.literal("[StoryNPCs] Updated " + count + " followers to " + type.name() + " formation (slot: " + (slot < 0 ? "auto" : slot) + ", spacing: " + spacing + "m)."), false);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.updated_followers_to_formation_slot_spacing",
+                    count, type.name(), (slot < 0 ? "auto" : slot), spacing), false);
         return updated;
     }
 
     private static int setFollowerStateCmd(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Command must be executed by a player."));
+            source.sendFailure(Component.translatable("command.storynpcs.command_must_be_executed_by_a"));
             return 0;
         }
 
@@ -5010,7 +4852,7 @@ public final class StoryNpcsCommands {
         try {
             state = FollowerRole.State.valueOf(stateStr);
         } catch (IllegalArgumentException e) {
-            source.sendFailure(Component.literal("[StoryNPCs] Invalid state: " + stateStr + ". Valid states: FOLLOWING, STAYING, GUARDING"));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.invalid_state_valid_states_following_staying", stateStr));
             return 0;
         }
 
@@ -5023,7 +4865,7 @@ public final class StoryNpcsCommands {
 
         var appService = mod(ctx).getApplicationService();
         if (appService == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] Canonical application service is unavailable."));
+            source.sendFailure(Component.translatable("command.storynpcs.canonical_application_service_is_unavailable"));
             return 0;
         }
         for (StoryNpcEntity npc : entities) {
@@ -5037,7 +4879,7 @@ public final class StoryNpcsCommands {
         }
 
         final int count = updated;
-        source.sendSuccess(() -> Component.literal("[StoryNPCs] Updated " + count + " followers to state " + state.name() + "."), false);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.updated_followers_to_state", count, state.name()), false);
         return updated;
     }
 
@@ -5058,7 +4900,8 @@ public final class StoryNpcsCommands {
         }
         final int removedCount = count;
         String targetName = targetNpcId != null ? targetNpcId.toString() : "all";
-        source.sendSuccess(() -> Component.literal(String.format("§a[StoryNPCs] Despawned %d in-world '%s' entity(ies) within %.0f blocks.", removedCount, targetName, radius)), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.despawned_in_world_entity_ies_within",
+                    removedCount, targetName, String.format("%.0f", radius)), true);
         return removedCount;
     }
 
@@ -5075,8 +4918,7 @@ public final class StoryNpcsCommands {
                         source.getPosition().x + 512, level.getMaxBuildHeight(), source.getPosition().z + 512),
                 npc -> targetNpcId.toString().equals(npc.getDefinitionId()) && npc.isAlive());
         if (entities.isEmpty()) {
-            source.sendFailure(Component.literal(
-                    "[StoryNPCs] No live '" + targetNpcId + "' entity found within 512 blocks."));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.no_live_entity_found_within_512", targetNpcId));
             return 0;
         }
         StoryNpcs mod = mod(ctx);
@@ -5089,9 +4931,8 @@ public final class StoryNpcsCommands {
                         npc.getName().getString(), "applied");
             }
         }
-        source.sendSuccess(() -> Component.literal(String.format(
-                "§a[StoryNPCs] Teleported %d '%s' entity(ies) to (%d, %d, %d).",
-                entities.size(), targetNpcId, pos.getX(), pos.getY(), pos.getZ())), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.teleported_entity_ies_to",
+                    entities.size(), targetNpcId, pos.getX(), pos.getY(), pos.getZ()), true);
         return entities.size();
     }
 
@@ -5103,14 +4944,11 @@ public final class StoryNpcsCommands {
         }
         var path = def.getAi() != null ? def.getAi().getWaypointPath() : null;
         if (path == null || path.size() == 0) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] '" + targetNpcId + "' has no waypoints."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.has_no_waypoints", targetNpcId), false);
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "§a[StoryNPCs] '%s' path: mode=%s, %d/%d waypoints:",
-                targetNpcId, path.getMode(), path.size(),
-                com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS)), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.path_mode_waypoints",
+                    targetNpcId, path.getMode(), path.size(), com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS), false);
         for (int i = 0; i < path.size(); i++) {
             var wp = path.getWaypoint(i);
             int idx = i;
@@ -5144,8 +4982,7 @@ public final class StoryNpcsCommands {
             case CLEAR -> null;
         };
         if (rejection != null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "§c[StoryNPCs] Path " + op.name().toLowerCase() + " rejected for '" + id + "': " + rejection));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.path_rejected_for", op.name().toLowerCase(), id, rejection));
             return 0;
         }
         var result = mutateNpc(ctx, service, id, d -> {
@@ -5167,8 +5004,7 @@ public final class StoryNpcsCommands {
             }
         });
         if (result.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "§c[StoryNPCs] Failed to persist path for '" + id + "': " + result.formatReport(2)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_persist_path_for", id, result.formatReport(2)));
             return 0;
         }
         refreshLiveNpcs(ctx, id);
@@ -5176,8 +5012,7 @@ public final class StoryNpcsCommands {
             com.storynpcs.item.CreatorToolAudit.publish(mod, sp, "path",
                     "waypoint." + op.name().toLowerCase(), id.toString(), "applied");
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] Path " + op.name().toLowerCase() + " applied to '" + id + "'."), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.path_applied_to", op.name().toLowerCase(), id), true);
         return 1;
     }
 
@@ -5211,7 +5046,7 @@ public final class StoryNpcsCommands {
     private static int recallFollowers(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("§c[StoryNPCs] Only players can recall followers."));
+            source.sendFailure(Component.translatable("command.storynpcs.only_players_can_recall_followers"));
             return 0;
         }
         List<StoryNpcEntity> followers = player.serverLevel().getEntitiesOfClass(
@@ -5239,9 +5074,9 @@ public final class StoryNpcsCommands {
         }
         final int recalled = count;
         if (recalled == 0) {
-            player.sendSystemMessage(Component.literal("§e[StoryNPCs] Recalled 0 followers. Followers must be in loaded chunks within 256 blocks."));
+            player.sendSystemMessage(Component.translatable("command.storynpcs.recalled_0_followers_followers_must_be"));
         } else {
-            player.sendSystemMessage(Component.literal(String.format("§a[StoryNPCs] Recalled %d follower(s) to your position.", recalled)));
+            player.sendSystemMessage(Component.translatableEscape("command.storynpcs.recalled_follower_s_to_your_position", recalled));
         }
         return recalled;
     }
@@ -5258,7 +5093,7 @@ public final class StoryNpcsCommands {
             if (source.getEntity() instanceof ServerPlayer sp) {
                 player = sp;
             } else {
-                source.sendFailure(Component.literal("[StoryNPCs] Specify a player when run from the console."));
+                source.sendFailure(Component.translatable("command.storynpcs.specify_a_player_when_run_from"));
                 return 0;
             }
         }
@@ -5266,7 +5101,7 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
         var repo = mod != null ? mod.getProgressionRepository() : null;
         if (repo == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] Progression store is not available."));
+            source.sendFailure(Component.translatable("command.storynpcs.progression_store_is_not_available"));
             return 0;
         }
         PlayerProgression prog = repo.getOrCreate(player.getUUID());
@@ -5307,19 +5142,18 @@ public final class StoryNpcsCommands {
         }
         final int fActive = active;
         final int fCompleted = completed;
-        source.sendSuccess(() -> Component.literal(
-                String.format("§eQuests: %d active, %d completed", fActive, fCompleted)), false);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.quests_active_completed", fActive, fCompleted), false);
         for (String line : questLines) {
             source.sendSuccess(() -> Component.literal(line), false);
         }
         if (questLines.isEmpty()) {
-            source.sendSuccess(() -> Component.literal(" §7No quests in progress — talk to an NPC."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.no_quests_in_progress_talk_to"), false);
         }
 
         // Factions — every registered faction with the player's points + standing color
         var factions = reg != null ? reg.getAllFactions() : java.util.List.<Faction>of();
         if (!factions.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("§eFactions:"), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.factions"), false);
             for (Faction f : factions) {
                 int pts = prog.getFactionScore(f.getId(), f.getDefaultPoints());
                 var standing = f.getStandingForPoints(pts);
@@ -5416,15 +5250,12 @@ public final class StoryNpcsCommands {
         try {
             Path saved = com.storynpcs.beta.BetaSupport.writeReport(
                     betaDir, com.storynpcs.beta.BetaSupport.reportFileName(now, reporter), content);
-            source.sendSuccess(() -> Component.literal("§a[StoryNPCs] Beta report saved:"), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.beta_report_saved"), false);
             source.sendSuccess(() -> Component.literal(" §7" + saved), false);
-            source.sendSuccess(() -> Component.literal(
-                    "§7Send this file to your server owner or attach it to a bug report."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.send_this_file_to_your_server"), false);
             return 1;
         } catch (java.io.IOException e) {
-            source.sendFailure(Component.literal("[StoryNPCs] Could not write the beta report ("
-                    + e.getMessage() + "). Tell the server owner what happened — include mod version "
-                    + modVersion + "."));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.could_not_write_the_beta_report", e.getMessage(), modVersion));
             return 0;
         }
     }
@@ -5445,118 +5276,47 @@ public final class StoryNpcsCommands {
                 .resolve("storynpcs").resolve(com.storynpcs.beta.BetaSupport.BETA_DIR);
         try {
             com.storynpcs.beta.BetaSupport.appendFeedback(betaDir, line);
-            source.sendSuccess(() -> Component.literal(
-                    "§a[StoryNPCs] Thank you — your feedback was recorded."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.thank_you_your_feedback_was_recorded"), false);
             return 1;
         } catch (java.io.IOException e) {
-            source.sendFailure(Component.literal("[StoryNPCs] Could not save feedback "
-                    + "(" + e.getMessage() + "). Please screenshot or copy this line: " + line));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.could_not_save_feedback_please_screenshot", e.getMessage(), line));
             return 0;
         }
     }
 
     private static int sendHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("§6--- Dwurdy's StoryNPCs Help ---§r\n" +
-                "§e/storynpcs quickstart §7- One-command demo: NPC + all wands\n" +
-                "§e/storynpcs beta <report|feedback> §7- Beta testing: snapshot a problem or leave a note\n" +
-                "§e/storynpcs me [player] §7- Your quests & faction standing\n" +
-                "§e/storynpcs reload §7- Reload YAML definitions\n" +
-                "§e/storynpcs npc <create|list|info|set|spawn|despawn|delete|rule|trade|bank> §7- Manage NPCs\n" +
-                "§e/storynpcs dialogue <create|list|info|edit|delete|start> §7- Manage Dialogues\n" +
-                "§e/storynpcs quest <list|info|create|set|objective|reward|gui|start|complete> §7- Manage Quests\n" +
-                "§e/storynpcs faction <list|info|create|configure|gui|set|adjust> §7- Manage Factions\n" +
-                "§e/storynpcs follower <recall|formation|state> §7- Command Followers\n" +
-                "§7Every system has three paths: YAML in world/storynpcs/definitions/, the commands above, and GUIs (wand for NPCs, edit/gui subcommands for the rest).\n" +
-                "§7Alias: /sn · IDs tab-complete · list entries are clickable"), false);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.dwurdys_storynpcs_help_storynpcs_quickstart_one"), false);
         return 1;
     }
 
     private static int sendNpcHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("§6--- StoryNPCs NPC Commands ---§r\n" +
-                "  §e/storynpcs npc create <npc_id> [name]  §7- Scaffold a new NPC (writes YAML, spawns it)\n" +
-                "  §e/storynpcs npc list  §7- List all registered NPC definitions\n" +
-                "  §e/storynpcs npc info <npc_id>  §7- View details & action buttons for an NPC\n" +
-                "  §e/storynpcs npc set name <npc_id> <name>  §7- Set NPC display name\n" +
-                "  §e/storynpcs npc set title <npc_id> <title>  §7- Set NPC title / role\n" +
-                "  §e/storynpcs npc set skin <npc_id> <skin_texture>  §7- Set NPC skin texture\n" +
-                "  §e/storynpcs npc set health <npc_id> <health>  §7- Set NPC max health\n" +
-                "  §e/storynpcs npc set damage <npc_id> <damage>  §7- Set NPC attack damage\n" +
-                "  §e/storynpcs npc set speed <npc_id> <speed>  §7- Set NPC movement speed\n" +
-                "  §e/storynpcs npc set range <npc_id> <range>  §7- Set NPC wander range\n" +
-                "  §e/storynpcs npc set movement <npc_id> <standing|wandering|pathing>  §7- Set AI movement\n" +
-                "  §e/storynpcs npc set stance <npc_id> <guard|passive|neutral|aggressive|evasive>  §7- Set combat stance\n" +
-                "  §e/storynpcs npc set dialogue <npc_id> <dialogue_id>  §7- Assign dialogue to an NPC\n" +
-                "  §e/storynpcs npc set faction <npc_id> <faction_id>  §7- Assign faction to an NPC\n" +
-                "  §e/storynpcs npc spawn <npc_id> [pos]  §7- Spawn an NPC into the world\n" +
-                "  §e/storynpcs npc despawn [npc_id] [radius]  §7- Remove spawned NPCs from the world\n" +
-                "  §e/storynpcs npc delete <npc_id>  §7- Delete NPC definition from registry & disk\n" +
-                "  §e/storynpcs npc rule list <npc_id>  §7- List behavior rules on an NPC\n" +
-                "  §e/storynpcs npc rule add <npc_id> <trigger> <condition> <action>  §7- Add a behavior rule\n" +
-                "  §e/storynpcs npc rule remove <npc_id> <index>  §7- Remove a behavior rule\n" +
-                "  §e/storynpcs npc trade enable <npc_id> [name]  §7- Make an NPC a trader\n" +
-                "  §e/storynpcs npc trade add <npc_id> <offer_item> <offer_count> <price_item> <price_count> [max_uses]  §7- Add a trade listing\n" +
-                "  §e/storynpcs npc trade list <npc_id>  §7- List trade listings\n" +
-                "  §e/storynpcs npc trade remove <npc_id> <index>  §7- Remove a trade listing\n" +
-                "  §e/storynpcs npc trade disable <npc_id>  §7- Remove the trader role\n" +
-                "  §e/storynpcs npc bank enable <npc_id> [name]  §7- Make an NPC a banker\n" +
-                "  §e/storynpcs npc bank disable <npc_id>  §7- Remove the banker role\n" +
-                "  §7GUI: give @s storynpcs:npc_wand then Shift+Right-click an NPC (also hosts the Rules editor)\n" +
-                "  §7YAML: world/storynpcs/definitions/npcs/<file>.yaml"), false);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.storynpcs_npc_commands_storynpcs_npc_create"), false);
         return 1;
     }
 
     private static int sendDialogueHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("§6--- StoryNPCs Dialogue Commands ---§r\n" +
-                "§e/storynpcs dialogue create <dialogue_id> [title] §7- Scaffold starter dialogue & open editor\n" +
-                "§e/storynpcs dialogue list §7- List loaded dialogue graphs\n" +
-                "§e/storynpcs dialogue info <dialogue_id> §7- View dialogue graph structure & referencing NPCs\n" +
-                "§e/storynpcs dialogue edit <dialogue_id> §7- Open visual graph editor GUI\n" +
-                "§e/storynpcs dialogue delete <dialogue_id> §7- Delete dialogue definition from registry & disk\n" +
-                "§e/storynpcs dialogue start <dialogue_id> [player] §7- Initiate dialogue session\n" +
-                "§7YAML: world/storynpcs/definitions/dialogues/<file>.yaml"), false);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.storynpcs_dialogue_commands_storynpcs_dialogue_create"), false);
         return 1;
     }
 
     private static int sendQuestHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("§6--- StoryNPCs Quest Commands ---§r\n" +
-                "§e/storynpcs quest list §7- List all registered quests\n" +
-                "§e/storynpcs quest info <quest_id> §7- View quest objectives, rewards & details\n" +
-                "§e/storynpcs quest start <quest_id> [player] §7- Start a quest for a player\n" +
-                "§e/storynpcs quest complete <quest_id> [player] §7- Complete a quest for a player\n" +
-                "§e/storynpcs quest create <quest_id> [title] §7- Scaffold a new quest definition\n" +
-                "§e/storynpcs quest set <quest_id> <description|category|repeatType> <value> §7- Edit quest fields\n" +
-                "§e/storynpcs quest objective|reward add|remove <quest_id> ... §7- Edit objectives/rewards\n" +
-                "§e/storynpcs quest gui [quest_id] §7- Open the quest editor GUI\n" +
-                "§e/storynpcs quest delete <quest_id> §7- Delete a quest definition (warns about dangling START_QUEST actions)\n" +
-                "§7YAML: world/storynpcs/definitions/quests/<file>.yaml"), false);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.storynpcs_quest_commands_storynpcs_quest_list"), false);
         return 1;
     }
 
     private static int sendFactionHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("§6--- StoryNPCs Faction Commands ---§r\n" +
-                "§e/storynpcs faction list §7- List all factions\n" +
-                "§e/storynpcs faction info <faction_id> §7- View faction thresholds & standing\n" +
-                "§e/storynpcs faction set <faction_id> <points> [player] §7- Set player faction reputation\n" +
-                "§e/storynpcs faction adjust <faction_id> <delta> [player] §7- Adjust player faction reputation\n" +
-                "§e/storynpcs faction create <faction_id> [name] §7- Scaffold a new faction definition\n" +
-                "§e/storynpcs faction configure <faction_id> <field> <value> §7- Tune thresholds\n" +
-                "§e/storynpcs faction gui [faction_id] §7- Open the faction editor GUI\n" +
-                "§e/storynpcs faction delete <faction_id> §7- Delete a faction definition (warns about dangling NPC bindings)\n" +
-                "§7YAML: world/storynpcs/definitions/factions/<file>.yaml"), false);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.storynpcs_faction_commands_storynpcs_faction_list"), false);
         return 1;
     }
 
     private static int sendFollowerHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.literal("§6--- StoryNPCs Follower Commands ---§r\n" +
-                "§e/storynpcs follower recall §7- Summon owned followers to your position\n" +
-                "§e/storynpcs follower formation <COLUMN|WEDGE|ROW|CIRCLE> [slot] [spacing] §7- Change formation pattern\n" +
-                "§e/storynpcs follower state <FOLLOWING|STAYING|GUARDING> §7- Change follower tactical state"), false);
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.storynpcs_follower_commands_storynpcs_follower_recall"), false);
         return 1;
     }
 
@@ -5566,23 +5326,20 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         UUID playerUuid = ctx.getSource().getEntity() instanceof ServerPlayer player
                 ? player.getUUID() : null;
         var locations = service.listTransports(playerUuid);
         if (locations.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] No transport destinations unlocked. YAML: definitions/transports/"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_transport_destinations_unlocked_yaml_definitions"), false);
             return 1;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                String.format("--- StoryNPCs Transports (%d) ---", locations.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.storynpcs_transports", locations.size()), false);
         for (var loc : locations) {
-            final var line = Component.literal(String.format(" §e%s§r — %s (%.0f, %.0f, %.0f) fee=%d",
-                    loc.getId(), loc.getName(),
-                    loc.getX(), loc.getY(), loc.getZ(), loc.getFee()));
+            final var line = Component.translatableEscape("command.storynpcs.fee",
+                    loc.getId(), loc.getName(), String.format("%.0f", loc.getX()), String.format("%.0f", loc.getY()), String.format("%.0f", loc.getZ()), loc.getFee());
             ctx.getSource().sendSuccess(() -> line, false);
         }
         return 1;
@@ -5592,14 +5349,14 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         net.minecraft.server.level.ServerPlayer player;
         try {
             player = ctx.getSource().getPlayerOrException();
         } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Only players can use transport."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_use_transport"));
             return 0;
         }
         var locationId = NamespacedId.of(
@@ -5609,8 +5366,7 @@ public final class StoryNpcsCommands {
                 java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : -1),
                 locationId);
         if (!result.approved()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Transport refused: " + result.detail()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transport_refused", result.detail()));
             return 0;
         }
         final String msg = result.feeCharged() > 0
@@ -5625,17 +5381,15 @@ public final class StoryNpcsCommands {
     private static int listTemplates(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var templates = mod.getRegistry().getAllTemplates();
         if (templates.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] No templates loaded. YAML: definitions/templates/"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_templates_loaded_yaml_definitions_templates"), false);
             return 1;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                String.format("--- StoryNPCs Templates (%d) ---", templates.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.storynpcs_templates", templates.size()), false);
         for (var t : templates) {
             final var line = Component.literal(String.format(" §e%s§r v%d — %s %s",
                     t.getId(), t.getSchemaVersion(), t.getDescription(),
@@ -5649,7 +5403,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var templateId = NamespacedId.of(
@@ -5658,8 +5412,7 @@ public final class StoryNpcsCommands {
                 ResourceLocationArgument.getId(ctx, "npc_id").toString());
         var template = mod.getRegistry().getTemplate(templateId).orElse(null);
         if (template == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template not found: " + templateId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
         }
         // instantiate() deep-copies — the cloned definition never shares state
@@ -5668,12 +5421,10 @@ public final class StoryNpcsCommands {
         var result = service.createNpc(
                 commandMutationRequest(ctx, service, "npc", "create", npcId), definition);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template apply rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_apply_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aCreated NPC " + npcId + " from template " + templateId), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_npc_from_template", npcId, templateId), true);
         return 1;
     }
 
@@ -5682,26 +5433,22 @@ public final class StoryNpcsCommands {
     private static int listSpawners(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var rules = mod.getRegistry().getAllSpawnerRules();
         if (rules.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "[StoryNPCs] No spawners loaded. YAML: definitions/spawners/"), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_spawners_loaded_yaml_definitions_spawners"), false);
             return 1;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                String.format("--- StoryNPCs Spawners (%d) ---", rules.size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.storynpcs_spawners", rules.size()), false);
         for (var r : rules) {
             String anchor = r.isAnchored()
                     ? String.format("%s @ (%d,%d,%d)", r.getDimension(),
                             r.getAnchorX(), r.getAnchorY(), r.getAnchorZ())
                     : "unanchored";
-            final var line = Component.literal(String.format(
-                    " §e%s§r → %s | quota %d every %dt | %s%s",
-                    r.getId(), r.getTemplateId(), r.getQuota(), r.getSpawnIntervalTicks(),
-                    anchor, r.isEnabled() ? "" : " [disabled]"));
+            final var line = Component.translatableEscape("command.storynpcs.quota_every_t",
+                    r.getId(), r.getTemplateId(), r.getQuota(), r.getSpawnIntervalTicks(), anchor, r.isEnabled() ? "" : " [disabled]");
             ctx.getSource().sendSuccess(() -> line, false);
         }
         return 1;
@@ -5710,28 +5457,22 @@ public final class StoryNpcsCommands {
     private static int spawnerInfo(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         var id = NamespacedId.of(
                 ResourceLocationArgument.getId(ctx, "spawner_id").toString());
         var rule = mod.getRegistry().getSpawnerRule(id).orElse(null);
         if (rule == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Spawner not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.spawner_not_found", id));
             return 0;
         }
         String templateState = mod.getRegistry().getTemplate(rule.getTemplateId()).isPresent()
                 ? "loaded" : "MISSING — spawner inert";
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "--- Spawner %s ---%n template: %s (%s)%n quota: %d  interval: %dt  radius: %.1f%n"
-                        + " cleanupOnChunkUnload: %s  respawnOnDeath: %s  enabled: %s%n anchor: %s",
-                rule.getId(), rule.getTemplateId(), templateState,
-                rule.getQuota(), rule.getSpawnIntervalTicks(), rule.getPlacementRadiusBlocks(),
-                rule.isCleanupOnChunkUnload(), rule.isRespawnOnDeath(), rule.isEnabled(),
-                rule.isAnchored() ? String.format("%s @ (%d,%d,%d)", rule.getDimension(),
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawner_template_quota_interval_t_radius",
+                    rule.getId(), rule.getTemplateId(), templateState, rule.getQuota(), rule.getSpawnIntervalTicks(), String.format("%.1f", rule.getPlacementRadiusBlocks()), rule.isCleanupOnChunkUnload(), rule.isRespawnOnDeath(), rule.isEnabled(), rule.isAnchored() ? String.format("%s @ (%d,%d,%d)", rule.getDimension(),
                         rule.getAnchorX(), rule.getAnchorY(), rule.getAnchorZ())
-                        : "unanchored (inert)")), false);
+                        : "unanchored (inert)"), false);
         return 1;
     }
 
@@ -5744,7 +5485,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var spawnerId = NamespacedId.of(
@@ -5752,8 +5493,7 @@ public final class StoryNpcsCommands {
         var templateId = NamespacedId.of(
                 ResourceLocationArgument.getId(ctx, "template_id").toString());
         if (mod.getRegistry().getTemplate(templateId).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template not found: " + templateId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
         }
         // Service detaches the payload internally — a fresh bean is safe here.
@@ -5768,15 +5508,11 @@ public final class StoryNpcsCommands {
         var result = service.saveSpawner(
                 commandMutationRequest(ctx, service, "spawner", "replace", spawnerId), rule);
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Spawner save rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.spawner_save_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aPlaced spawner " + spawnerId + " → template " + templateId
-                        + " at " + rule.getDimension()
-                        + " (" + rule.getAnchorX() + "," + rule.getAnchorY() + ","
-                        + rule.getAnchorZ() + ")"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.placed_spawner_template_at",
+                    spawnerId, templateId, rule.getDimension(), rule.getAnchorX(), rule.getAnchorY(), rule.getAnchorZ()), true);
         return 1;
     }
 
@@ -5784,7 +5520,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(
@@ -5792,12 +5528,10 @@ public final class StoryNpcsCommands {
         var result = service.deleteSpawner(
                 commandMutationRequest(ctx, service, "spawner", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Spawner delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.spawner_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aDeleted spawner " + id + " (owned actors remain in-world)"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_spawner_owned_actors_remain_in", id), true);
         return 1;
     }
 
@@ -5806,7 +5540,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(
@@ -5814,12 +5548,10 @@ public final class StoryNpcsCommands {
         var result = service.deleteTemplate(
                 commandMutationRequest(ctx, service, "template", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Template delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aDeleted template " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_template", id), true);
         return 1;
     }
 
@@ -5828,23 +5560,18 @@ public final class StoryNpcsCommands {
     private static int listWorldTools(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var tools = mod.getRegistry().getAllWorldTools();
         if (tools.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No world tools loaded (worldtools/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_world_tools_loaded_worldtools_yaml"), false);
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] " + tools.size() + " world tool(s):"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.world_tool_s", tools.size()), false);
         for (var tool : tools) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s — family=%s, block=%s, budget=%d, hooks=%d",
-                    tool.getId(), tool.getFamily(),
-                    tool.getBlockId() == null ? "none" : tool.getBlockId(),
-                    tool.getMaxBlocksPerActivation(), tool.getHooks().size())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.family_block_budget_hooks",
+                    tool.getId(), tool.getFamily(), tool.getBlockId() == null ? "none" : tool.getBlockId(), tool.getMaxBlocksPerActivation(), tool.getHooks().size()), false);
         }
         return tools.size();
     }
@@ -5853,28 +5580,23 @@ public final class StoryNpcsCommands {
     private static int showWorldTool(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "tool_id").toString());
         var tool = mod.getRegistry().getWorldTool(id).orElse(null);
         if (tool == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] World tool not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.world_tool_not_found", id));
             return 0;
         }
         var ops = com.storynpcs.creator.world.WorldToolOpsCatalog.opsFor(tool.getFamily());
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "§a[StoryNPCs] %s — family=%s, dimension=%s, budget=%d",
-                tool.getId(), tool.getFamily(),
-                tool.getDimensionId() == null ? "any" : tool.getDimensionId(),
-                tool.getMaxBlocksPerActivation())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.family_dimension_budget",
+                    tool.getId(), tool.getFamily(), tool.getDimensionId() == null ? "any" : tool.getDimensionId(), tool.getMaxBlocksPerActivation()), false);
         for (var op : ops.reversible()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "  §areversible: §7" + op.opId() + " — " + op.description()), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reversible", op.opId(), op.description()), false);
         }
         for (var op : ops.irreversible()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "  §clogged-only: §7" + op.opId() + " — " + op.description()), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.logged_only", op.opId(), op.description()), false);
         }
         return ops.reversible().size() + ops.irreversible().size();
     }
@@ -5889,13 +5611,13 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var source = ctx.getSource();
         if (mod == null || !(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Only players can activate world tools."));
+            source.sendFailure(Component.translatable("command.storynpcs.only_players_can_activate_world_tools"));
             return 0;
         }
         var id = NamespacedId.of(toolLoc.toString());
         var tool = mod.getRegistry().getWorldTool(id).orElse(null);
         if (tool == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] World tool not found: " + id));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.world_tool_not_found", id));
             return 0;
         }
         var level = source.getLevel();
@@ -5907,15 +5629,13 @@ public final class StoryNpcsCommands {
             // Preview pass — show the plan; arm the confirm.
             var executor = mod.getWorldToolExecutor(source.getServer());
             sessions.armPosConfirmation(player.getUUID(), confirmTool, pos.asLong(), 15_000);
-            source.sendSuccess(() -> Component.literal(String.format(
-                    "§e[StoryNPCs] Preview: '%s' (%s) at (%d,%d,%d) would run:",
-                    id, tool.getFamily(), pos.getX(), pos.getY(), pos.getZ())), false);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.preview_at_would_run",
+                    id, tool.getFamily(), pos.getX(), pos.getY(), pos.getZ()), false);
             for (var leg : executor.preview(tool)) {
                 source.sendSuccess(() -> Component.literal(String.format(
                         "  %s%s§7", leg.reversible() ? "§a" : "§c", leg.opId())), false);
             }
-            source.sendSuccess(() -> Component.literal(
-                    "§eRun the same command within 15 seconds to apply. Irreversible legs are logged, not rolled back."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.run_the_same_command_within_15"), false);
             return 1;
         }
         var executor = mod.getWorldToolExecutor(source.getServer());
@@ -5932,12 +5652,10 @@ public final class StoryNpcsCommands {
                     leg.detail() == null ? "" : "— " + leg.detail())), false);
         }
         if (!report.fullyApplied()) {
-            source.sendFailure(Component.literal(
-                    "§c[StoryNPCs] '" + id + "' partially failed — see leg report above."));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.partially_failed_see_leg_report_above", id));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] '" + id + "' activated at (" + pos.toShortString() + ")."), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.activated_at", id, pos.toShortString()), true);
         return 1;
     }
 
@@ -5946,23 +5664,18 @@ public final class StoryNpcsCommands {
     private static int listRecipes(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var recipes = mod.getRegistry().getAllRecipes();
         if (recipes.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No recipes loaded (recipes/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_recipes_loaded_recipes_yaml"), false);
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] " + recipes.size() + " recipe(s):"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.recipe_s", recipes.size()), false);
         for (var recipe : recipes) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s — group=%s, %s, out=%s x%d",
-                    recipe.getId(), recipe.getGroupId(),
-                    recipe.isShapeless() ? "shapeless" : "shaped",
-                    recipe.getOutputItemId(), recipe.getOutputCount())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.group_out_x",
+                    recipe.getId(), recipe.getGroupId(), recipe.isShapeless() ? "shapeless" : "shaped", recipe.getOutputItemId(), recipe.getOutputCount()), false);
         }
         return recipes.size();
     }
@@ -5970,21 +5683,18 @@ public final class StoryNpcsCommands {
     private static int recipeInfo(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(
                 ResourceLocationArgument.getId(ctx, "recipe_id").toString());
         var recipe = mod.getRegistry().getRecipe(id).orElse(null);
         if (recipe == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Recipe not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.recipe_not_found", id));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "§a[StoryNPCs] %s — group=%s, %s, out=%s x%d",
-                recipe.getId(), recipe.getGroupId(),
-                recipe.isShapeless() ? "shapeless" : "shaped",
-                recipe.getOutputItemId(), recipe.getOutputCount())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.group_out_x_2",
+                    recipe.getId(), recipe.getGroupId(), recipe.isShapeless() ? "shapeless" : "shaped", recipe.getOutputItemId(), recipe.getOutputCount()), false);
         for (int row = 0; row < 3; row++) {
             String line = String.format("  §7| %s | %s | %s |",
                     cell(recipe.getGrid(), row * 3),
@@ -6004,7 +5714,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(
@@ -6012,12 +5722,10 @@ public final class StoryNpcsCommands {
         var result = service.deleteRecipe(
                 commandMutationRequest(ctx, service, "recipe", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Recipe delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.recipe_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aDeleted recipe " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_recipe", id), true);
         return 1;
     }
 
@@ -6026,22 +5734,17 @@ public final class StoryNpcsCommands {
     private static int listScenes(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var scenes = mod.getRegistry().getAllScenes();
         if (scenes.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No scenes loaded (scenes/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_scenes_loaded_scenes_yaml"), false);
             return 0;
         }
         for (var scene : scenes) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s — participants=%d, entities≤%d, duration≤%dt, stages=%d, recovery=%s%s",
-                    scene.getId(), scene.getParticipantTemplateIds().size(),
-                    scene.getMaxEntities(), scene.getMaxDurationTicks(),
-                    scene.getStages().size(), scene.getCancelRecovery(),
-                    mod.getSceneRuntime().isRunning(scene.getId()) ? " §a[RUNNING]" : "")), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.participants_entities_duration_t_stages_recovery",
+                    scene.getId(), scene.getParticipantTemplateIds().size(), scene.getMaxEntities(), scene.getMaxDurationTicks(), scene.getStages().size(), scene.getCancelRecovery(), mod.getSceneRuntime().isRunning(scene.getId()) ? " §a[RUNNING]" : ""), false);
         }
         return scenes.size();
     }
@@ -6049,22 +5752,20 @@ public final class StoryNpcsCommands {
     private static int sceneInfo(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
         var scene = mod.getRegistry().getScene(id).orElse(null);
         if (scene == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Scene not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_not_found", id));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "§a[StoryNPCs] %s — %d stage(s), recovery=%s",
-                scene.getId(), scene.getStages().size(), scene.getCancelRecovery())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.stage_s_recovery",
+                    scene.getId(), scene.getStages().size(), scene.getCancelRecovery()), false);
         for (var stage : scene.getStages()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7stage '%s' — %dt %s", stage.name(), stage.durationTicks(),
-                    stage.cueText() == null ? "" : "— " + stage.cueText())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.stage_t",
+                    stage.name(), stage.durationTicks(), stage.cueText() == null ? "" : "— " + stage.cueText()), false);
         }
         return scene.getStages().size();
     }
@@ -6072,45 +5773,40 @@ public final class StoryNpcsCommands {
     private static int startScene(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null || !(ctx.getSource().getEntity() instanceof ServerPlayer)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Only players can start scenes."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_start_scenes"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
         var scene = mod.getRegistry().getScene(id).orElse(null);
         if (scene == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Scene not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_not_found", id));
             return 0;
         }
         var result = mod.getSceneRuntime().start(scene, ctx.getSource().getLevel(),
                 ctx.getSource().getEntity().blockPosition(),
                 ctx.getSource().getLevel().getGameTime());
         if (!result.started()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Scene '" + id + "' did not start: " + result.outcome()
-                            + (result.missingTemplate() != null
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_did_not_start",
+                    id, result.outcome(), (result.missingTemplate() != null
                                     ? " (" + result.missingTemplate() + ")" : "")));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aStarted scene " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.started_scene", id), true);
         return 1;
     }
 
     private static int cancelScene(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
         if (!mod.getSceneRuntime().cancel(id, "cancelled by " + ctx.getSource().getTextName())) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Scene '" + id + "' is not running."));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_is_not_running", id));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aCancelled scene " + id + " (recovery applied)"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cancelled_scene_recovery_applied", id), true);
         return 1;
     }
 
@@ -6118,13 +5814,12 @@ public final class StoryNpcsCommands {
     private static int cancelAllScenes(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         int cancelled = mod.getSceneRuntime().cancelAll(ctx.getSource().getLevel());
         final int n = cancelled;
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aCancelled " + n + " active scene(s)"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cancelled_active_scene_s", n), true);
         return n;
     }
 
@@ -6132,7 +5827,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
@@ -6140,31 +5835,27 @@ public final class StoryNpcsCommands {
         var result = service.deleteScene(
                 commandMutationRequest(ctx, service, "scene", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Scene delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§aDeleted scene " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_scene", id), true);
         return 1;
     }
 
     private static int listTransforms(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var rules = mod.getRegistry().getAllTransforms();
         if (rules.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No transform rules loaded (transforms/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_transform_rules_loaded_transforms_yaml"), false);
             return 0;
         }
         for (var rule : rules) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s → %s — policy=%s, trigger=%s, facets=%s",
-                    rule.getId(), rule.getTargetTemplateId(), rule.getIdentityPolicy(),
-                    rule.getTrigger(), rule.getReplacedFacets())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.policy_trigger_facets",
+                    rule.getId(), rule.getTargetTemplateId(), rule.getIdentityPolicy(), rule.getTrigger(), rule.getReplacedFacets()), false);
         }
         return rules.size();
     }
@@ -6179,25 +5870,24 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var ruleId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "rule_id").toString());
         var npcId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "npc_id").toString());
         var rule = mod.getRegistry().getTransform(ruleId).orElse(null);
         if (rule == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Transform not found: " + ruleId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transform_not_found", ruleId));
             return 0;
         }
         var template = mod.getRegistry().getTemplate(rule.getTargetTemplateId()).orElse(null);
         if (template == null || template.getDefinition() == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Transform target template missing: " + rule.getTargetTemplateId()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transform_target_template_missing", rule.getTargetTemplateId()));
             return 0;
         }
         var source = mod.getRegistry().getNpc(npcId).orElse(null);
         if (source == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] NPC not found: " + npcId));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
         var staged = template.instantiate(npcId);
@@ -6207,8 +5897,7 @@ public final class StoryNpcsCommands {
                         commandMutationRequest(ctx, service, "npc", "mutate", npcId),
                         npc -> applyTransformFacets(npc, staged, rule));
                 if (!result.applied()) {
-                    ctx.getSource().sendFailure(Component.literal(
-                            "[StoryNPCs] Transform rejected:\n" + result.formatReport(5)));
+                    ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transform_rejected", result.formatReport(5)));
                     return 0;
                 }
             }
@@ -6223,17 +5912,13 @@ public final class StoryNpcsCommands {
                         commandMutationRequest(ctx, service, "npc", "create", derivedId),
                         stagedReplace);
                 if (!created.applied() && !created.duplicate()) {
-                    ctx.getSource().sendFailure(Component.literal(
-                            "[StoryNPCs] Transform rejected:\n" + created.formatReport(5)));
+                    ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transform_rejected", created.formatReport(5)));
                     return 0;
                 }
                 var retired = service.deleteNpc(
                         commandMutationRequest(ctx, service, "npc", "delete", npcId));
                 if (!retired.applied() && !retired.duplicate()) {
-                    ctx.getSource().sendSuccess(() -> Component.literal(
-                            "§eTransformed " + npcId + " → " + derivedId
-                                    + " but source retire was rejected (actor duplicated):\n"
-                                    + retired.formatReport(5)), true);
+                    ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.transformed_but_source_retire_was_rejected", npcId, derivedId, retired.formatReport(5)), true);
                     return 0;
                 }
             }
@@ -6242,9 +5927,7 @@ public final class StoryNpcsCommands {
                 new com.storynpcs.api.event.P85OrchestrationEvents.NpcTransformEvent(
                         null, ruleId, rule.getIdentityPolicy().name(),
                         "applied to " + npcId));
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aTransformed " + npcId + " via " + ruleId
-                        + " (" + rule.getIdentityPolicy() + ")"), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.transformed_via", npcId, ruleId, rule.getIdentityPolicy()), true);
         return 1;
     }
 
@@ -6269,40 +5952,34 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "rule_id").toString());
         var result = service.deleteTransform(
                 commandMutationRequest(ctx, service, "transform", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Transform delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transform_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§aDeleted transform " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_transform", id), true);
         return 1;
     }
 
     private static int listNaturalSpawns(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var rules = mod.getRegistry().getAllNaturalSpawns();
         if (rules.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No natural-spawn rules loaded (naturalspawns/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_natural_spawn_rules_loaded_naturalspawns"), false);
             return 0;
         }
         for (var rule : rules) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s → %s — weight=%d, cap=%d/dim, minDist=%.0f%s%s",
-                    rule.getId(), rule.getTemplateId(), rule.getWeight(),
-                    rule.getMaxPerDimension(), rule.getMinPlayerDistanceBlocks(),
-                    rule.getDimensionId() == null ? "" : ", dim=" + rule.getDimensionId(),
-                    rule.isEnabled() ? "" : " §c[disabled]")), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.weight_cap_dim_mindist",
+                    rule.getId(), rule.getTemplateId(), rule.getWeight(), rule.getMaxPerDimension(), String.format("%.0f", rule.getMinPlayerDistanceBlocks()), rule.getDimensionId() == null ? "" : ", dim=" + rule.getDimensionId(), rule.isEnabled() ? "" : " §c[disabled]"), false);
         }
         return rules.size();
     }
@@ -6311,19 +5988,17 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "rule_id").toString());
         var result = service.deleteNaturalSpawn(
                 commandMutationRequest(ctx, service, "naturalspawn", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Natural-spawn delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.natural_spawn_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aDeleted natural-spawn rule " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_natural_spawn_rule", id), true);
         return 1;
     }
 
@@ -6332,19 +6007,17 @@ public final class StoryNpcsCommands {
     private static int listGuiLayouts(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var layouts = mod.getRegistry().getAllGuiLayouts();
         if (layouts.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No GUI layouts loaded (guilayouts/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_gui_layouts_loaded_guilayouts_yaml"), false);
             return 0;
         }
         for (var layout : layouts) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "  §7" + layout.getId() + " — root="
-                            + (layout.getRoot() == null ? "none" : layout.getRoot().getName())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.root",
+                    layout.getId(), (layout.getRoot() == null ? "none" : layout.getRoot().getName())), false);
         }
         return layouts.size();
     }
@@ -6352,13 +6025,13 @@ public final class StoryNpcsCommands {
     private static int showGuiLayout(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
         var layout = mod.getRegistry().getGuiLayout(id).orElse(null);
         if (layout == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Layout not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", id));
             return 0;
         }
         printGuiElement(ctx, layout.getRoot(), "root", 0);
@@ -6386,21 +6059,20 @@ public final class StoryNpcsCommands {
     private static int previewGuiLayout(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
         var layout = mod.getRegistry().getGuiLayout(id).orElse(null);
         if (layout == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Layout not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", id));
             return 0;
         }
         var diagnostics = layout.validate();
         int[] stats = {0, 0}; // count, maxDepth
         measureGuiElement(layout.getRoot(), 1, stats);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "§e[StoryNPCs] Preview %s — %d element(s), depth %d, diagnostics %d error(s)",
-                id, stats[0], stats[1], diagnostics.getErrors().size())), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.preview_element_s_depth_diagnostics_error",
+                    id, stats[0], stats[1], diagnostics.getErrors().size()), false);
         if (diagnostics.hasErrors()) {
             ctx.getSource().sendFailure(Component.literal(
                     diagnostics.formatReport(5)));
@@ -6412,7 +6084,7 @@ public final class StoryNpcsCommands {
     private static int openGuiLayout(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         if (!(source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Custom GUIs open for players only."));
+            source.sendFailure(Component.translatable("command.storynpcs.custom_guis_open_for_players_only"));
             return 0;
         }
         return openGuiLayoutFor(ctx, player);
@@ -6434,25 +6106,22 @@ public final class StoryNpcsCommands {
                                         net.minecraft.server.level.ServerPlayer target) {
         var mod = modOrNull(ctx);
         if (mod == null || mod.getRegistry() == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
         var layout = mod.getRegistry().getGuiLayout(id).orElse(null);
         if (layout == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Layout not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", id));
             return 0;
         }
         var diagnostics = layout.validate();
         if (diagnostics.hasErrors()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Layout fails validation — refusing to open:\n"
-                            + diagnostics.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_fails_validation_refusing_to_open", diagnostics.formatReport(5)));
             return 0;
         }
         com.storynpcs.network.StoryNpcsNetwork.sendCustomGuiOpen(target, layout);
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§a[StoryNPCs] Opened GUI " + id + " for " + target.getGameProfile().getName()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.opened_gui_for", id, target.getGameProfile().getName()), false);
         return 1;
     }
 
@@ -6472,39 +6141,34 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
         var result = service.deleteGuiLayout(
                 commandMutationRequest(ctx, service, "guilayout", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Layout delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§aDeleted GUI layout " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_gui_layout", id), true);
         return 1;
     }
 
     private static int listModelPresets(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var presets = mod.getRegistry().getAllModelPresets();
         if (presets.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No model presets loaded (presets/*.yaml)."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_model_presets_loaded_presets_yaml"), false);
             return 0;
         }
         for (var preset : presets) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s → %s — %d layer(s), %d texture(s)%s",
-                    preset.getId(), preset.getModelRef(), preset.getLayers().size(),
-                    preset.getTextureRefs().size(),
-                    preset.getDisplayName().isBlank() ? "" : " \"" + preset.getDisplayName() + "\"")),
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.layer_s_texture_s",
+                    preset.getId(), preset.getModelRef(), preset.getLayers().size(), preset.getTextureRefs().size(), preset.getDisplayName().isBlank() ? "" : " \"" + preset.getDisplayName() + "\""),
                     false);
         }
         return presets.size();
@@ -6513,20 +6177,19 @@ public final class StoryNpcsCommands {
     private static int showModelPreset(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "preset_id").toString());
         var preset = mod.getRegistry().getModelPreset(id).orElse(null);
         if (preset == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Preset not found: " + id));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.preset_not_found", id));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§7Preset " + preset.getId() + " → " + preset.getModelRef()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.preset", preset.getId(), preset.getModelRef()), false);
         for (var layer : preset.getLayers()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7layer %s = #%06x", layer.getName(), layer.getRgb())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.layer",
+                    layer.getName(), String.format("%06x", layer.getRgb())), false);
         }
         for (var tex : preset.getTextureRefs()) {
             ctx.getSource().sendSuccess(() -> Component.literal("  §7texture " + tex), false);
@@ -6538,18 +6201,17 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "preset_id").toString());
         var result = service.deleteModelPreset(
                 commandMutationRequest(ctx, service, "modelpreset", "delete", id));
         if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Preset delete rejected:\n" + result.formatReport(5)));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.preset_delete_rejected", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§aDeleted model preset " + id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.deleted_model_preset", id), true);
         return 1;
     }
 
@@ -6557,19 +6219,18 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var source = ctx.getSource();
         if (mod == null || !(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Player context required."));
+            source.sendFailure(Component.translatable("command.storynpcs.player_context_required"));
             return 0;
         }
         int nowTick = (int) (source.getLevel().getGameTime() & 0x7FFFFFFF);
         var active = mod.getOverlaySessions(source.getServer()).active(player.getUUID(), nowTick);
         if (active.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("§e[StoryNPCs] No active overlays."), false);
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.no_active_overlays"), false);
             return 0;
         }
         for (var overlay : active) {
-            source.sendSuccess(() -> Component.literal(
-                    "  §7" + overlay.overlayId() + " — " + overlay.elementId()
-                            + " expires@" + overlay.expiryTick()), false);
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.expires",
+                    overlay.overlayId(), overlay.elementId(), overlay.expiryTick()), false);
         }
         return active.size();
     }
@@ -6578,14 +6239,14 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var source = ctx.getSource();
         if (mod == null || !(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("[StoryNPCs] Player context required."));
+            source.sendFailure(Component.translatable("command.storynpcs.player_context_required"));
             return 0;
         }
         var layoutId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
         var elementName = StringArgumentType.getString(ctx, "element_name");
         int duration = IntegerArgumentType.getInteger(ctx, "duration_ticks");
         if (mod.getRegistry().getGuiLayout(layoutId).isEmpty()) {
-            source.sendFailure(Component.literal("[StoryNPCs] Layout not found: " + layoutId));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", layoutId));
             return 0;
         }
         int nowTick = (int) (source.getLevel().getGameTime() & 0x7FFFFFFF);
@@ -6597,26 +6258,22 @@ public final class StoryNpcsCommands {
         }
         var overlay = session.show(player.getUUID(), elementName, duration, nowTick);
         if (overlay == null) {
-            source.sendFailure(Component.literal(
-                    "[StoryNPCs] Overlay rejected — session full (max "
-                            + com.storynpcs.creator.gui.OverlaySession.MAX_OVERLAYS_PER_SESSION
-                            + ") or bad duration."));
+            source.sendFailure(Component.translatableEscape("command.storynpcs.overlay_rejected_session_full_max_or",
+                    com.storynpcs.creator.gui.OverlaySession.MAX_OVERLAYS_PER_SESSION));
             return 0;
         }
         mod.getEventPublisher().publish(
                 new com.storynpcs.api.event.P86GuiEvents.OverlayShownEvent(
                         layoutId, elementName, player.getUUID(), overlay.overlayId(),
                         overlay.expiryTick()));
-        source.sendSuccess(() -> Component.literal(
-                "§aOverlay " + overlay.overlayId() + " shown (" + elementName
-                        + ", " + duration + "t)"), true);
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.overlay_shown_t", overlay.overlayId(), elementName, duration), true);
         return 1;
     }
 
     private static int linkNpc(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         UUID actor = parseUuid(ctx, "actor_uuid");
@@ -6635,19 +6292,17 @@ public final class StoryNpcsCommands {
         }
         var reject = mod.getLinkedNpcRuntime().link(actor, target, known);
         if (reject != null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Link rejected: " + reject));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.link_rejected", reject));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "§aLinked " + actor + " → " + target), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.linked", actor, target), true);
         return 1;
     }
 
     private static int unlinkNpc(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         UUID actor = parseUuid(ctx, "actor_uuid");
@@ -6655,30 +6310,27 @@ public final class StoryNpcsCommands {
             return 0;
         }
         if (!mod.getLinkedNpcRuntime().unlink(actor)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] No link on " + actor));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.no_link_on", actor));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§aUnlinked " + actor), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.unlinked", actor), true);
         return 1;
     }
 
     private static int listTimers(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var timers = mod.getTimerRuntime().timers();
         if (timers.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§e[StoryNPCs] No scheduled timers."), false);
+            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_scheduled_timers"), false);
             return 0;
         }
         for (var t : timers.values()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "  §7%s — actor=%s, event=%s, next=%d, period=%dt",
-                    t.timerId(), t.actorId(), t.eventId(), t.nextFireTick(), t.periodTicks())), false);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.actor_event_next_period_t",
+                    t.timerId(), t.actorId(), t.eventId(), t.nextFireTick(), t.periodTicks()), false);
         }
         return timers.size();
     }
@@ -6686,7 +6338,7 @@ public final class StoryNpcsCommands {
     private static int scheduleTimer(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         UUID actor = parseUuid(ctx, "actor_uuid");
@@ -6699,12 +6351,10 @@ public final class StoryNpcsCommands {
             var entry = mod.getTimerRuntime().schedule(actor, first,
                     IntegerArgumentType.getInteger(ctx, "period_ticks"),
                     StringArgumentType.getString(ctx, "event_id"));
-            ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§aScheduled timer " + entry.timerId() + " → " + entry.eventId()), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.scheduled_timer", entry.timerId(), entry.eventId()), true);
             return 1;
         } catch (java.io.IOException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Timer persist failed: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.timer_persist_failed", e.getMessage()));
             return 0;
         }
     }
@@ -6712,7 +6362,7 @@ public final class StoryNpcsCommands {
     private static int cancelTimer(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         UUID timer = parseUuid(ctx, "timer_id");
@@ -6720,11 +6370,10 @@ public final class StoryNpcsCommands {
             return 0;
         }
         if (!mod.getTimerRuntime().cancel(timer)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] No such timer: " + timer));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.no_such_timer", timer));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal("§aCancelled timer " + timer), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cancelled_timer", timer), true);
         return 1;
     }
 
@@ -6732,9 +6381,7 @@ public final class StoryNpcsCommands {
         try {
             return UUID.fromString(StringArgumentType.getString(ctx, arg));
         } catch (IllegalArgumentException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] '" + StringArgumentType.getString(ctx, arg)
-                            + "' is not a valid UUID"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.is_not_a_valid_uuid", StringArgumentType.getString(ctx, arg)));
             return null;
         }
     }
@@ -6749,7 +6396,7 @@ public final class StoryNpcsCommands {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
         if (service == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Service unavailable."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var policy = switch (policyName.toLowerCase(java.util.Locale.ROOT)) {
@@ -6760,22 +6407,19 @@ public final class StoryNpcsCommands {
             default -> null;
         };
         if (policy == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Unknown policy '" + policyName + "' (skip|fail|replace|rename)"));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_policy_skip_fail_replace_rename", policyName));
             return 0;
         }
         String packageName = StringArgumentType.getString(ctx, "package");
         if (!packageName.matches("[a-zA-Z0-9_.-]+") || packageName.contains("..")) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Invalid package name — a single safe directory segment is required."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.invalid_package_name_a_single_safe"));
             return 0;
         }
         var server = ctx.getSource().getServer();
         var importDir = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
                 .resolve("storynpcs").resolve("import").resolve(packageName);
         if (!java.nio.file.Files.isDirectory(importDir)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Import package not found: " + importDir));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.import_package_not_found", importDir));
             return 0;
         }
         java.util.Map<String, java.util.Map<String, String>> documents = new java.util.TreeMap<>();
@@ -6796,19 +6440,16 @@ public final class StoryNpcsCommands {
                         .put(file.getFileName().toString(), java.nio.file.Files.readString(file));
             }
         } catch (java.io.IOException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Could not read import package: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.could_not_read_import_package", e.getMessage()));
             return 0;
         }
         if (documents.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Package contains no YAML documents: " + importDir));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.package_contains_no_yaml_documents", importDir));
             return 0;
         }
         var definitionsRoot = mod.getLoader().getLastLoadedRootPath();
         if (definitionsRoot == null) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Definitions root unknown — world not fully loaded."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.definitions_root_unknown_world_not_fully"));
             return 0;
         }
         var sink = new com.storynpcs.migration.RegistryImportSink(
@@ -6833,11 +6474,8 @@ public final class StoryNpcsCommands {
         long quarantined = report.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.QUARANTINED);
         long failed = report.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.FAILED);
         long skipped = report.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.SKIPPED);
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Import %s '%s' (policy=%s): %d apply, %d skip, %d quarantine, %d failed — rollback=%s",
-                wasDryRun ? "dry-run" : "apply", packageName, policyName,
-                wasDryRun ? wouldApply : applied, skipped, quarantined, failed,
-                report.rollbackOutcome())), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.import_policy_apply_skip_quarantine_failed",
+                    wasDryRun ? "dry-run" : "apply", packageName, policyName, wasDryRun ? wouldApply : applied, skipped, quarantined, failed, report.rollbackOutcome()), true);
         for (var r : report.steps()) {
             String resSuffix = r.referencedResources().isEmpty() ? ""
                     : " §8res[" + String.join(", ", r.referencedResources()) + "]";
@@ -6849,7 +6487,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> line, false);
         }
         if (!report.failureReason().isBlank()) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] " + report.failureReason()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", report.failureReason()));
         }
         return report.steps().isEmpty() ? 0 : 1;
     }
@@ -6857,12 +6495,10 @@ public final class StoryNpcsCommands {
     // ── P2-2 persistence store manifest ─────────────────────────────────────
 
     private static int listStores(CommandContext<CommandSourceStack> ctx) {
-        ctx.getSource().sendSuccess(() -> Component.literal(
-                "--- StoryNPCs Persistence Stores (18-store manifest) ---"), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.storynpcs_persistence_stores_18_store_manifest"), false);
         for (var entry : com.storynpcs.persistence.PersistenceStoreMap.all()) {
-            final var line = Component.literal(String.format(
-                    " §7%s§r [%s/%s] → %s §8(issue %s)",
-                    entry.targetSymbol(), entry.ownership(), entry.status(), entry.store(), entry.ownerIssue()));
+            final var line = Component.translatableEscape("command.storynpcs.issue",
+                    entry.targetSymbol(), entry.ownership(), entry.status(), entry.store(), entry.ownerIssue());
             ctx.getSource().sendSuccess(() -> line, false);
         }
         return 1;
@@ -6873,21 +6509,19 @@ public final class StoryNpcsCommands {
     private static int validatePatchPlan(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         String planName = StringArgumentType.getString(ctx, "plan");
         if (!planName.matches("[a-zA-Z0-9_.-]+") || planName.contains("..")) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Invalid plan name — a single safe filename stem is required."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.invalid_plan_name_a_single_safe"));
             return 0;
         }
         var server = ctx.getSource().getServer();
         var planFile = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
                 .resolve("storynpcs").resolve("patches").resolve(planName + ".yaml");
         if (!java.nio.file.Files.isRegularFile(planFile)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Patch plan not found: " + planFile));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.patch_plan_not_found", planFile));
             return 0;
         }
         com.storynpcs.authoring.ai.PatchPlan plan;
@@ -6896,8 +6530,7 @@ public final class StoryNpcsCommands {
                     new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
             plan = mapper.readValue(planFile.toFile(), com.storynpcs.authoring.ai.PatchPlan.class);
         } catch (java.io.IOException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Patch plan could not be parsed: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.patch_plan_could_not_be_parsed", e.getMessage()));
             return 0;
         }
         var existingIds = new java.util.HashSet<String>();
@@ -6909,10 +6542,8 @@ public final class StoryNpcsCommands {
                 plan, com.storynpcs.authoring.ai.SchemaBundle.current(),
                 existingIds, mod.getRegistry().revision());
         var diagnostics = report.diagnostics();
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                "[StoryNPCs] Patch plan '%s': %d ops, %d dependencies — %s",
-                planName, plan.deduplicated().ops().size(), report.dependencies().size(),
-                diagnostics.hasErrors() ? "REJECTED" : "valid")), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.patch_plan_ops_dependencies",
+                    planName, plan.deduplicated().ops().size(), report.dependencies().size(), diagnostics.hasErrors() ? "REJECTED" : "valid"), true);
         if (!diagnostics.getDiagnostics().isEmpty()) {
             final var issues = Component.literal(diagnostics.formatReport(10));
             ctx.getSource().sendSuccess(() -> issues, false);
@@ -6934,21 +6565,19 @@ public final class StoryNpcsCommands {
     private static int applyPatchPlan(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
-            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Mod not initialized."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
         String planName = StringArgumentType.getString(ctx, "plan");
         if (!planName.matches("[a-zA-Z0-9_.-]+") || planName.contains("..")) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Invalid plan name — a single safe filename stem is required."));
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.invalid_plan_name_a_single_safe"));
             return 0;
         }
         var server = ctx.getSource().getServer();
         var planFile = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
                 .resolve("storynpcs").resolve("patches").resolve(planName + ".yaml");
         if (!java.nio.file.Files.isRegularFile(planFile)) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Patch plan not found: " + planFile));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.patch_plan_not_found", planFile));
             return 0;
         }
         com.storynpcs.authoring.ai.PatchPlan plan;
@@ -6957,8 +6586,7 @@ public final class StoryNpcsCommands {
                     new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
             plan = mapper.readValue(planFile.toFile(), com.storynpcs.authoring.ai.PatchPlan.class);
         } catch (java.io.IOException e) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "[StoryNPCs] Patch plan could not be parsed: " + e.getMessage()));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.patch_plan_could_not_be_parsed", e.getMessage()));
             return 0;
         }
         var existingIds = new java.util.HashSet<String>();
@@ -6972,14 +6600,10 @@ public final class StoryNpcsCommands {
                 .apply(plan, com.storynpcs.authoring.ai.SchemaBundle.current(),
                         existingIds, mod.getRegistry().revision(), permission);
         if (report.committed()) {
-            ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-                    "[StoryNPCs] Patch plan '%s' applied: %d ops committed.",
-                    planName, report.appliedOps().size())), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.patch_plan_applied_ops_committed", planName, report.appliedOps().size()), true);
             return 1;
         }
-        ctx.getSource().sendFailure(Component.literal(String.format(
-                "[StoryNPCs] Patch plan '%s' rejected — %d ops applied then rolled back.",
-                planName, report.rolledBackOps().size())));
+        ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.patch_plan_rejected_ops_applied_then", planName, report.rolledBackOps().size()));
         if (!report.diagnostics().getDiagnostics().isEmpty()) {
             final var issues = Component.literal(report.diagnostics().formatReport(10));
             ctx.getSource().sendSuccess(() -> issues, false);

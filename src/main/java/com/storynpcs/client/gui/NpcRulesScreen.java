@@ -55,7 +55,8 @@ public class NpcRulesScreen extends UiScreen {
     }
 
     public NpcRulesScreen(NpcDefinition npc, long expectedRevision) {
-        super(Component.literal("Rules — " + (npc.getId() != null ? npc.getId().toString() : "?")));
+        super(Component.translatableEscape("gui.storynpcs.npc_rules.rules",
+                    (npc.getId() != null ? npc.getId().toString() : "?")));
         this.model = new NpcRulesScreenModel(npc);
         this.expectedRevision = Math.max(0L, expectedRevision);
     }
@@ -106,8 +107,8 @@ public class NpcRulesScreen extends UiScreen {
     private void initListWidgets() {
         int filterW = Math.min(110, contentWidth() / 3);
         filterField = new EditBox(this.font, contentRight() - filterW, contentTop() - 2,
-                filterW, UiTheme.BUTTON_H, Component.literal("Filter"));
-        filterField.setHint(Component.literal("filter…"));
+                filterW, UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.npc_rules.filter"));
+        filterField.setHint(Component.translatable("gui.storynpcs.npc_rules.filter_2"));
         filterField.setMaxLength(48);
         filterField.setValue(model.getListFilter());
         if (filterHadFocus || !model.getListFilter().isEmpty()) {
@@ -133,7 +134,7 @@ public class NpcRulesScreen extends UiScreen {
         addRenderableWidget(ruleList);
         refreshRules();
 
-        addFooterAction(Component.literal("+ Add Rule"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_rules.add_rule"), b -> {
             model.beginAdd();
             armedRule = -1;
             rebuildWidgets();
@@ -146,7 +147,7 @@ public class NpcRulesScreen extends UiScreen {
                     armedRule = -1;
                     rebuildWidgets();
                 }
-                echo(Component.literal("Select a rule first."), 1600);
+                echo(Component.translatable("gui.storynpcs.npc_rules.select_a_rule_first"), 1600);
                 return;
             }
             if (armedRule != row.ruleIndex()) {
@@ -166,9 +167,9 @@ public class NpcRulesScreen extends UiScreen {
             rebuildWidgets();
             syncStatus();
         });
-        addFooterAction(Component.literal("Back"), b ->
+        addFooterAction(Component.translatable("gui.storynpcs.npc_rules.back"), b ->
                 minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
-        setStatus(Component.literal("Click a rule to select — Remove asks to confirm.")
+        setStatus(Component.translatable("gui.storynpcs.npc_rules.click_a_rule_to_select_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -272,13 +273,13 @@ public class NpcRulesScreen extends UiScreen {
                     model::getActDelta, model::setActDelta, number(true, true)));
         }
 
-        addFooterAction(Component.literal("Add & Save"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_rules.add_save"), b -> {
             boolean invalid = false;
             for (FormRow row : argRows) {
                 if (!row.validate()) invalid = true;
             }
             if (invalid) {
-                echo(Component.literal("Fix the highlighted field(s).").withColor(UiTheme.DANGER), 3000);
+                echo(Component.translatable("gui.storynpcs.npc_rules.fix_the_highlighted_field_s").withColor(UiTheme.DANGER), 3000);
                 return;
             }
             String err = model.commitAdd();
@@ -290,11 +291,11 @@ public class NpcRulesScreen extends UiScreen {
             rebuildWidgets();
             syncStatus();
         });
-        addFooterAction(Component.literal("Cancel"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_rules.cancel"), b -> {
             model.cancelAdd();
             rebuildWidgets();
         });
-        setStatus(Component.literal("Pick trigger / if / do — fill the arg fields inline.")
+        setStatus(Component.translatable("gui.storynpcs.npc_rules.pick_trigger_if_do_fill_the")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }

@@ -776,9 +776,7 @@ public class WorldLifecycleHandler {
             return;
         }
         int errorCount = result.getErrors().size();
-        sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "§c[StoryNPCs] Definition load failed: " + errorCount
-                        + " error(s) — previous definitions retained. Fix the files below, then run §e/storynpcs reload"));
+        sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.definition_load_failed_error_s_previous", errorCount));
         result.getErrors().stream().limit(MAX_DIAGNOSTIC_LINES)
                 .forEach(d -> {
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§7  - " + d));
@@ -787,8 +785,7 @@ public class WorldLifecycleHandler {
                 });
         int extra = errorCount - MAX_DIAGNOSTIC_LINES;
         if (extra > 0) {
-            sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "§7  …and " + extra + " more — see the server log for the full report"));
+            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.and_more_see_the_server_log", extra));
         }
     }
 

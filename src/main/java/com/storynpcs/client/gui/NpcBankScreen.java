@@ -123,7 +123,7 @@ public class NpcBankScreen extends UiScreen {
             int y = rowsTop() + i * ROW_H;
             int tab = currentTab;
             int slot = item.getSlot();
-            Button withdraw = Button.builder(Component.literal("Withdraw"),
+            Button withdraw = Button.builder(Component.translatable("gui.storynpcs.npc_bank.withdraw"),
                             b -> act("withdraw", tab, slot))
                     .bounds(contentRight() - WD_W, y + 1, WD_W, 16)
                     .build();
@@ -131,10 +131,10 @@ public class NpcBankScreen extends UiScreen {
             addRenderableWidget(withdraw);
         }
 
-        setStatus(Component.literal("Tab " + (currentTab + 1) + "/" + unlockedTabs()
-                + " — " + items.size() + " item(s)"));
+        setStatus(Component.translatableEscape("gui.storynpcs.npc_bank.tab_item_s",
+                    (currentTab + 1), unlockedTabs(), items.size()));
 
-        addFooterAction(Component.literal("Deposit held"),
+        addFooterAction(Component.translatable("gui.storynpcs.npc_bank.deposit_held"),
                 b -> act("deposit_held", currentTab, 0));
         if (banker != null && unlockedTabs() < Math.max(1, banker.getMaxTabs())) {
             int cost = Math.max(0, banker.getTabUpgradeCost());
@@ -142,7 +142,7 @@ public class NpcBankScreen extends UiScreen {
                     cost > 0 ? "Unlock tab (" + cost + " emeralds)" : "Unlock tab (free)"),
                     b -> act("unlock_tab", 0, 0));
         }
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_bank.close"), b -> onClose());
     }
 
     @Override
@@ -182,7 +182,7 @@ public class NpcBankScreen extends UiScreen {
             overrideStatus(Component.literal("§e" + label));
         }
         if (wasPending && !nowPending) {
-            echo(Component.literal("No response from server — try again."), ECHO_MS);
+            echo(Component.translatable("gui.storynpcs.npc_bank.no_response_from_server_try_again"), ECHO_MS);
         }
         wasPending = nowPending;
         applyPendingDisabled(nowPending);

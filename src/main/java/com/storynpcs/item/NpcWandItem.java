@@ -57,14 +57,14 @@ public class NpcWandItem extends Item implements CreatorToolItem {
 
         if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
             if (player != null) {
-                player.sendSystemMessage(Component.literal("§c[StoryNPCs] You must have operator level 2 to use the NPC Wand."));
+                player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use_the"));
             }
             return InteractionResult.FAIL;
         }
 
         StoryNpcs mod = StoryNpcsAccess.mod(player);
         if (mod == null) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] Mod instance not initialized."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.mod_instance_not_initialized"));
             return InteractionResult.FAIL;
         }
 
@@ -83,13 +83,13 @@ public class NpcWandItem extends Item implements CreatorToolItem {
                 "npc.create", "player:" + serverPlayer.getUUID(), "npc.mutate", id,
                 service.currentRevision("npc", id), java.util.UUID.randomUUID(), 2), def);
         if (!result.applied()) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to scaffold NPC: " + result.formatReport(3)));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.failed_to_scaffold_npc", result.formatReport(3)));
             return InteractionResult.FAIL;
         }
 
         StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.serverLevel());
         if (entity == null) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to instantiate NPC entity."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_instantiate_npc_entity"));
             return InteractionResult.FAIL;
         }
 
@@ -105,7 +105,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
                 mod.getApplicationService().currentRevision("npc", id)
         ));
 
-        serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs] Created and spawned '" + defaultName + "' (" + id + ")! Opened editor."));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.created_and_spawned_opened_editor", defaultName, id));
         return InteractionResult.SUCCESS;
     }
 
@@ -120,7 +120,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
                 StoryNpcs mod = StoryNpcsAccess.mod(player);
                 if (mod == null) return InteractionResult.FAIL;
                 if (!serverPlayer.hasPermissions(2)) {
-                    serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs] You must have operator level 2 to edit NPCs."));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_edit"));
                     return InteractionResult.FAIL;
                 }
 
@@ -133,7 +133,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
                     ));
                     return InteractionResult.SUCCESS;
                 } else {
-                    serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs] NPC definition '" + npc.getDefinitionId() + "' is not loaded."));
+                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_definition_is_not_loaded_2", npc.getDefinitionId()));
                     return InteractionResult.FAIL;
                 }
             }
@@ -145,7 +145,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         if (entity instanceof StoryNpcEntity npc && player.hasPermissions(2) && !player.level().isClientSide()) {
             npc.discard();
-            player.sendSystemMessage(Component.literal("§e[StoryNPCs] Despawned NPC '" + npc.getName().getString() + "'."));
+            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.despawned_npc", npc.getName().getString()));
             return true;
         }
         return super.onLeftClickEntity(stack, player, entity);

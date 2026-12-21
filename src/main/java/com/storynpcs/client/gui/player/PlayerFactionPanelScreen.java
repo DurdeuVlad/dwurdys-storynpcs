@@ -30,7 +30,7 @@ public class PlayerFactionPanelScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerFactionPanelScreen(FactionPanelView view, UUID sessionId) {
-        super(Component.literal("Faction Standing"));
+        super(Component.translatable("gui.storynpcs.player_faction_panel.faction_standing"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -41,7 +41,7 @@ public class PlayerFactionPanelScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " factions — rev " + view.revision()));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_faction_panel.factions_rev", rows().size(), view.revision()));
         SelectableList<FactionRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H,
@@ -49,7 +49,7 @@ public class PlayerFactionPanelScreen extends UiScreen {
                 selection, scroll);
         list.setRows(rows());
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.player_faction_panel.close"), b -> onClose());
     }
 
     private static Component label(FactionRow row) {

@@ -42,7 +42,8 @@ public class NpcDisplayScreen extends UiScreen {
     }
 
     public NpcDisplayScreen(NpcDefinition npc, long expectedRevision) {
-        super(Component.literal("Display — " + (npc.getId() != null ? npc.getId().toString() : "?")));
+        super(Component.translatableEscape("gui.storynpcs.npc_display.display",
+                    (npc.getId() != null ? npc.getId().toString() : "?")));
         this.model = new NpcDisplayScreenModel(npc);
         this.expectedRevision = Math.max(0L, expectedRevision);
     }
@@ -105,7 +106,7 @@ public class NpcDisplayScreen extends UiScreen {
             case 2 -> { initIdentity(contentLeft(), y, colW, rightX); }
         }
 
-        addFooterAction(Component.literal("Save"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_display.save"), b -> {
             if (model.apply() != null) {
                 syncStatus();
                 return; // error status already set by apply()
@@ -113,7 +114,7 @@ public class NpcDisplayScreen extends UiScreen {
             sendSave("Saving display definition...");
             syncStatus();
         });
-        addFooterAction(Component.literal("Back"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_display.back"), b -> {
             // apply() is atomic — a validation failure commits nothing, so on
             // error we stay and surface it instead of silently losing edits.
             if (model.apply() != null) {

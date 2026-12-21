@@ -56,8 +56,8 @@ public class NpcEditorScreen extends UiScreen {
     }
 
     public NpcEditorScreen(NpcDefinition definition, long expectedRevision) {
-        super(Component.literal("NPC Editor — "
-                + (definition.getId() != null ? definition.getId().toString() : "New")));
+        super(Component.translatableEscape("gui.storynpcs.npc_editor.npc_editor",
+                    (definition.getId() != null ? definition.getId().toString() : "New")));
         this.definition = definition;
         this.expectedRevision = Math.max(0L, expectedRevision);
         this.currentMovement = definition.getAi() != null ? definition.getAi().getMovementType() : NpcAi.MovementType.STANDING;
@@ -98,11 +98,11 @@ public class NpcEditorScreen extends UiScreen {
             saveCurrentState();
             String npcId = npcId();
             if (npcId == null) {
-                echo(Component.literal("Cannot save — NPC has no id.")
+                echo(Component.translatable("gui.storynpcs.npc_editor.cannot_save_npc_has_no_id")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
-            overrideStatus(Component.literal("Randomizing name...").withColor(UiTheme.ACCENT));
+            overrideStatus(Component.translatable("gui.storynpcs.npc_editor.randomizing_name").withColor(UiTheme.ACCENT));
             String submittedJson = NpcDefinitionSerde.toJson(definition);
             UUID requestId = saveRequestId.forPayload(submittedJson);
             PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
@@ -154,36 +154,36 @@ public class NpcEditorScreen extends UiScreen {
                 String.valueOf(definition.getAi() != null ? definition.getAi().getWalkingRange() : 10), 16);
 
         y += FIELD_PITCH;
-        addRenderableWidget(Button.builder(Component.literal("Move: " + currentMovement.name()), b -> {
+        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.move", currentMovement.name()), b -> {
             NpcAi.MovementType[] vals = NpcAi.MovementType.values();
             currentMovement = vals[(currentMovement.ordinal() + 1) % vals.length];
-            b.setMessage(Component.literal("Move: " + currentMovement.name()));
+            b.setMessage(Component.translatableEscape("gui.storynpcs.npc_editor.move", currentMovement.name()));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         y += UiTheme.BUTTON_H + UiTheme.PAD_S;
-        addRenderableWidget(Button.builder(Component.literal("Stance: " + currentStance.name()), b -> {
+        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.stance", currentStance.name()), b -> {
             TacticalStance[] vals = TacticalStance.values();
             currentStance = vals[(currentStance.ordinal() + 1) % vals.length];
-            b.setMessage(Component.literal("Stance: " + currentStance.name()));
+            b.setMessage(Component.translatableEscape("gui.storynpcs.npc_editor.stance", currentStance.name()));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         // Sub-screens — the whole form is applied to the definition first, so
         // navigation never loses un-saved edits.
         y += UiTheme.BUTTON_H + UiTheme.PAD_M;
-        addRenderableWidget(Button.builder(Component.literal("§bDisplay & Render"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.display_render"), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new NpcDisplayScreen(definition, expectedRevision));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
         int ruleCount = definition.getRules() != null ? definition.getRules().size() : 0;
-        addRenderableWidget(Button.builder(Component.literal("§bRules (" + ruleCount + ")"), b -> {
+        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.rules", ruleCount), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new NpcRulesScreen(definition, expectedRevision));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
-        addRenderableWidget(Button.builder(Component.literal("§bTrade & Bank"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.trade_bank"), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new TraderBankerAdminScreen(definition, expectedRevision));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
@@ -208,31 +208,31 @@ public class NpcEditorScreen extends UiScreen {
         rightColumnBottomY = y + UiTheme.BUTTON_H;
 
         // ── Footer actions (D4: adaptive right-aligned row, no fixed crowding)
-        addFooterAction(Component.literal("Save Changes"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.save_changes"), b -> {
             String warning = saveCurrentState();
             String npcId = npcId();
             if (npcId == null) {
-                echo(Component.literal("Cannot save — NPC has no id.")
+                echo(Component.translatable("gui.storynpcs.npc_editor.cannot_save_npc_has_no_id")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
             if (warning != null) {
                 echo(Component.literal(warning).withColor(UiTheme.DANGER), 4000);
             } else {
-                overrideStatus(Component.literal("Saving...").withColor(UiTheme.ACCENT));
+                overrideStatus(Component.translatable("gui.storynpcs.npc_editor.saving").withColor(UiTheme.ACCENT));
             }
             String submittedJson = NpcDefinitionSerde.toJson(definition);
             UUID requestId = saveRequestId.forPayload(submittedJson);
             PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
                     npcId, submittedJson, expectedRevision, requestId));
         });
-        addFooterAction(Component.literal("Despawn NPC"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.despawn_npc"), b -> {
             if (Minecraft.getInstance().player != null && definition.getId() != null) {
                 Minecraft.getInstance().player.connection.sendCommand("storynpcs npc despawn " + definition.getId());
                 this.onClose();
             }
         });
-        addFooterAction(Component.literal("Close"), b -> this.onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.close"), b -> this.onClose());
     }
 
     private String npcId() {

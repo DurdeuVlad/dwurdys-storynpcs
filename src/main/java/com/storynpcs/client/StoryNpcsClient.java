@@ -155,7 +155,7 @@ public final class StoryNpcsClient {
                 mc.setScreen(new NpcEditorScreen(defOpt.get(), payload.revision()));
             } else {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to parse NPC data for editor."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_npc_data_for"));
                 }
             }
         });
@@ -230,7 +230,7 @@ public final class StoryNpcsClient {
             var scores = com.storynpcs.domain.role.RoleSerde.scoresFromJson(payload.factionScoresJson());
             if (trader == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to parse trader data."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_trader_data"));
                 }
                 return;
             }
@@ -328,8 +328,7 @@ public final class StoryNpcsClient {
             };
             if (screen == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal(
-                            "§c[StoryNPCs] Panel data could not be read."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.panel_data_could_not_be_read"));
                 }
                 return;
             }
@@ -351,8 +350,7 @@ public final class StoryNpcsClient {
                     .orElse(null);
             if (layout == null || layout.getRoot() == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal(
-                            "§c[StoryNPCs] Custom GUI layout could not be read."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.custom_gui_layout_could_not_be"));
                 }
                 return;
             }
@@ -369,7 +367,7 @@ public final class StoryNpcsClient {
             var vault = com.storynpcs.domain.role.RoleSerde.vaultFromJson(payload.vaultJson()).orElse(null);
             if (banker == null || vault == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to parse bank data."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_bank_data"));
                 }
                 return;
             }

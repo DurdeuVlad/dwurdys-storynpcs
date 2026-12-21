@@ -43,9 +43,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
         var mod = StoryNpcsAccess.mod(serverPlayer);
         mod.getRuntimeSessions(serverPlayer.getServer())
                 .selectTeleportEntity(serverPlayer.getUUID(), target.getId());
-        serverPlayer.sendSystemMessage(Component.literal(String.format(
-                "§a[StoryNPCs Teleporter] Selected '§f%s§a' — right-click a block to teleport it there.",
-                target.getName().getString())));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_teleporter_selected_right_click_a", target.getName().getString()));
         return InteractionResult.SUCCESS;
     }
 
@@ -68,24 +66,21 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
         var sessions = mod.getRuntimeSessions(serverPlayer.getServer());
         Integer entityId = sessions.selectedTeleportEntity(serverPlayer.getUUID());
         if (entityId == null) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§e[StoryNPCs Teleporter] Right-click an NPC first to select it."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_right_click_an_npc"));
             return InteractionResult.FAIL;
         }
         Entity entity = serverLevel.getEntity(entityId);
         if (!(entity instanceof StoryNpcEntity npc) || !npc.isAlive()) {
             sessions.clearSelectedTeleportEntity(serverPlayer.getUUID());
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs Teleporter] The selected NPC is no longer available — selection cleared."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_the_selected_npc_is"));
             return InteractionResult.FAIL;
         }
         var targetPos = context.getClickedPos().relative(context.getClickedFace());
         npc.teleportTo(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5);
         CreatorToolAudit.publish(mod, serverPlayer, "teleporter", "teleport",
                 npc.getName().getString(), "applied");
-        serverPlayer.sendSystemMessage(Component.literal(String.format(
-                "§a[StoryNPCs Teleporter] Teleported '§f%s§a' to (%d, %d, %d).",
-                npc.getName().getString(), targetPos.getX(), targetPos.getY(), targetPos.getZ())));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_teleporter_teleported_to",
+                    npc.getName().getString(), targetPos.getX(), targetPos.getY(), targetPos.getZ()));
         return InteractionResult.SUCCESS;
     }
 
@@ -96,8 +91,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
                 && player.isShiftKeyDown()) {
             StoryNpcsAccess.mod(serverPlayer).getRuntimeSessions(serverPlayer.getServer())
                     .clearSelectedTeleportEntity(serverPlayer.getUUID());
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§e[StoryNPCs Teleporter] Selection cleared."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_selection_cleared"));
             return InteractionResultHolder.success(player.getItemInHand(hand));
         }
         return InteractionResultHolder.pass(player.getItemInHand(hand));

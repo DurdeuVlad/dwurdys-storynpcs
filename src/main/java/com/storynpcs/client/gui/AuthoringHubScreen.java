@@ -43,14 +43,14 @@ public class AuthoringHubScreen extends UiScreen {
     private boolean searchHadFocus;
 
     public AuthoringHubScreen() {
-        super(Component.literal("StoryNPCs — Authoring Hub"));
+        super(Component.translatable("gui.storynpcs.authoring_hub.storynpcs_authoring_hub"));
     }
 
     @Override
     protected void initContent() {
         searchBox = new EditBox(this.font, contentLeft(), contentTop(), LIST_W,
-                UiTheme.BUTTON_H, Component.literal("Search"));
-        searchBox.setHint(Component.literal("Search panels..."));
+                UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.authoring_hub.search"));
+        searchBox.setHint(Component.translatable("gui.storynpcs.authoring_hub.search_panels"));
         // Seed before the responder attaches — init() rebuilds (resize) must
         // not silently reset a live filter.
         searchBox.setValue(lastQuery);
@@ -88,8 +88,8 @@ public class AuthoringHubScreen extends UiScreen {
         nextBtn.active = page < pageCount() - 1;
         addRenderableWidget(nextBtn);
 
-        addFooterAction(Component.literal("Close"), b -> onClose());
-        setStatus(Component.literal("Enter opens the first command route — arrows cycle.")
+        addFooterAction(Component.translatable("gui.storynpcs.authoring_hub.close"), b -> onClose());
+        setStatus(Component.translatable("gui.storynpcs.authoring_hub.enter_opens_the_first_command_route")
                 .withColor(UiTheme.TEXT_MUTED));
         refilter();
     }
@@ -231,12 +231,12 @@ public class AuthoringHubScreen extends UiScreen {
                 if (this.minecraft != null && this.minecraft.player != null) {
                     // sendCommand expects the full root command without '/'.
                     this.minecraft.player.connection.sendCommand(cmd);
-                    echo(Component.literal("Sent: /" + cmd).withColor(UiTheme.ACCENT), 3000);
+                    echo(Component.translatableEscape("gui.storynpcs.authoring_hub.sent", cmd).withColor(UiTheme.ACCENT), 3000);
                 }
                 return;
             }
         }
-        echo(Component.literal("No direct command — follow the route hint.")
+        echo(Component.translatable("gui.storynpcs.authoring_hub.no_direct_command_follow_the_route")
                 .withColor(UiTheme.TEXT_MUTED), 3000);
     }
 

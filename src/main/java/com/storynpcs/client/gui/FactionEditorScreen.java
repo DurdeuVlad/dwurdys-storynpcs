@@ -77,7 +77,7 @@ public class FactionEditorScreen extends UiScreen {
 
     public FactionEditorScreen(List<Faction> factions, String selectId, long expectedRevision,
                                java.util.Map<String, Long> revisions) {
-        super(Component.literal("Faction Editor"));
+        super(Component.translatable("gui.storynpcs.faction_editor.faction_editor"));
         model.loadExpectedRevisions(revisions);
         if (selectId != null && !selectId.isBlank()) {
             model.recordRevisionHint(selectId, Math.max(0L, expectedRevision));
@@ -140,8 +140,8 @@ public class FactionEditorScreen extends UiScreen {
 
     private void initListMode() {
         filterField = new EditBox(this.font, contentRight() - 120, contentTop(), 120,
-                UiTheme.BUTTON_H, Component.literal("Filter"));
-        filterField.setHint(Component.literal("filter…"));
+                UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.faction_editor.filter"));
+        filterField.setHint(Component.translatable("gui.storynpcs.faction_editor.filter_2"));
         filterField.setMaxLength(48);
         filterField.setValue(model.getListFilter());
         if (filterHadFocus || !model.getListFilter().isEmpty()) {
@@ -174,7 +174,7 @@ public class FactionEditorScreen extends UiScreen {
         // New-faction bar: id + name fields on a row above the footer.
         int idW = Math.max(60, Math.min(170, contentWidth() / 2));
         newIdField = new EditBox(this.font, contentLeft(), barY, idW,
-                UiTheme.BUTTON_H, Component.literal("Faction id"));
+                UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.faction_editor.faction_id"));
         newIdField.setHint(Component.literal("storynpcs:faction_id"));
         newIdField.setMaxLength(64);
         addRenderableWidget(newIdField);
@@ -182,18 +182,18 @@ public class FactionEditorScreen extends UiScreen {
         int nameX = contentLeft() + idW + UiTheme.PAD_S;
         newNameField = new EditBox(this.font, nameX, barY,
                 Math.max(60, contentRight() - nameX - 80), UiTheme.BUTTON_H,
-                Component.literal("Name"));
-        newNameField.setHint(Component.literal("Name (optional)"));
+                Component.translatable("gui.storynpcs.faction_editor.name"));
+        newNameField.setHint(Component.translatable("gui.storynpcs.faction_editor.name_optional"));
         newNameField.setMaxLength(64);
         addRenderableWidget(newNameField);
 
-        addFooterAction(Component.literal("+ New"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.faction_editor.new"), b -> {
             String raw = newIdField.getValue().trim();
             NamespacedId id;
             try {
                 id = NamespacedId.of(raw);
             } catch (Exception e) {
-                echo(Component.literal("Malformed faction id: '" + raw + "'")
+                echo(Component.translatableEscape("gui.storynpcs.faction_editor.malformed_faction_id", raw)
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
@@ -202,8 +202,8 @@ public class FactionEditorScreen extends UiScreen {
                 rebuildWidgets();
             }
         });
-        addFooterAction(Component.literal("Close"), b -> onClose());
-        setStatus(Component.literal("Enter or double-click a faction to edit — new factions start below.")
+        addFooterAction(Component.translatable("gui.storynpcs.faction_editor.close"), b -> onClose());
+        setStatus(Component.translatable("gui.storynpcs.faction_editor.enter_or_double_click_a_faction")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -249,7 +249,7 @@ public class FactionEditorScreen extends UiScreen {
                 v -> { draftFriendly = v; applyInt(v, model::setFriendlyThreshold); },
                 intValidator(Integer.MIN_VALUE, Integer.MAX_VALUE));
 
-        addFooterAction(Component.literal("Save"), b -> save());
+        addFooterAction(Component.translatable("gui.storynpcs.faction_editor.save"), b -> save());
         addFooterAction(
                 Component.literal(model.isDeleteArmed() ? "Sure?" : "Delete"), b -> {
                     Faction cur = model.getEditing();
@@ -266,11 +266,11 @@ public class FactionEditorScreen extends UiScreen {
                     rebuildWidgets();
                     syncStatus();
                 });
-        addFooterAction(Component.literal("Back"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.faction_editor.back"), b -> {
             model.backToList();
             rebuildWidgets();
         });
-        setStatus(Component.literal("Below Hostile → attacked on sight; at/above Friendly → allied perks.")
+        setStatus(Component.translatable("gui.storynpcs.faction_editor.below_hostile_attacked_on_sight_at")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -323,7 +323,7 @@ public class FactionEditorScreen extends UiScreen {
             if (!row.validate()) invalid = true;
         }
         if (invalid) {
-            echo(Component.literal("Fix the highlighted field(s).")
+            echo(Component.translatable("gui.storynpcs.faction_editor.fix_the_highlighted_field_s")
                     .withColor(UiTheme.DANGER), 3000);
             return;
         }
