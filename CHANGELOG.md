@@ -4,6 +4,16 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are pre-1.0 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0-beta.5] — 2026-12-21
+
+### Changed
+
+- **The NPC tools looked like vanilla items.** All nine (wand, dialogue wand,
+  cloner, moving path, mounter, NBT book, teleporter, remover, soulstone)
+  borrowed vanilla textures such as the blaze rod, barrier and ender pearl.
+  Each now has its own icon in one purple-and-gold family (#237).
+- The NeoForge mod list now shows a StoryNPCs logo.
+
 ## [0.11.0-beta.4] — 2026-12-21
 
 ### Fixed

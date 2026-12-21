@@ -1,4 +1,4 @@
-# Beta testing — v0.11.0-beta.4
+# Beta testing — v0.11.0-beta.5
 
 This build is a **beta**: everything is implemented and headlessly tested
 (1,500+ JUnit cases), but live-server and CustomNPCs-runtime parity are
@@ -26,7 +26,7 @@ A screenshot of the problem plus the report file is a perfect bug report.
 
 ## For server owners
 
-Install the `storynpcs-0.11.0-beta.4` jar on a NeoForge 21.1.x / Minecraft
+Install the `storynpcs-0.11.0-beta.5` jar on a NeoForge 21.1.x / Minecraft
 1.21.1 server. Definitions live under `world/storynpcs/definitions/` as
 YAML — editable live, `/storynpcs reload` re-reads them.
 
