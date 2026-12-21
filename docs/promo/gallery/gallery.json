@@ -1,0 +1,77 @@
+[
+ {
+  "file": "01-village.jpg",
+  "title": "A whole town of characters",
+  "description": "Guards, traders, a banker, a farmer, a baker and a chronicler, each with a name, a job and something to say."
+ },
+ {
+  "file": "02-npcs.jpg",
+  "title": "Named NPCs, not villagers",
+  "description": "Each NPC has its own skin, name, title and a quest mark over its head that shows when it has something for you."
+ },
+ {
+  "file": "03-dialogue.jpg",
+  "title": "Branching dialogue",
+  "description": "Every option leads to another node. Options can be gated by conditions and can run actions when picked."
+ },
+ {
+  "file": "04-quest-offer.jpg",
+  "title": "Quests start in conversation",
+  "description": "An option tagged [Quest: ...] starts that quest when the player picks it."
+ },
+ {
+  "file": "05-graph.jpg",
+  "title": "See the whole conversation",
+  "description": "The in-game graph editor shows every node and link. Add nodes, link options, validate, undo and save back to YAML."
+ },
+ {
+  "file": "06-quest-editor.jpg",
+  "title": "Quests with objectives and rewards",
+  "description": "Kill, collect, visit or talk-to objectives. Rewards in XP, items, faction points or commands. One-time, daily or weekly."
+ },
+ {
+  "file": "07-factions.jpg",
+  "title": "Factions remember you",
+  "description": "Each player has a standing with every faction. Below the hostile line, that faction's NPCs attack on sight. Set the lines per faction."
+ },
+ {
+  "file": "08-trade.jpg",
+  "title": "Traders with limited stock",
+  "description": "Each listing costs one or two items. Limited listings count down as players buy, so stock can run out."
+ },
+ {
+  "file": "09-bank.jpg",
+  "title": "A vault at the banker",
+  "description": "Players deposit and withdraw items at a banker NPC. Extra vault tabs cost what you set, here 16 emeralds."
+ },
+ {
+  "file": "10-npc-editor.jpg",
+  "title": "Edit an NPC in game",
+  "description": "Sneak and right-click with the NPC Wand: name, title, skin, health, damage, movement, stance and dialogue in one screen."
+ },
+ {
+  "file": "11-rules.jpg",
+  "title": "Behaviour rules without code",
+  "description": "When damaged, on interact, at low health, on a timer: pick a trigger, a condition and an action."
+ },
+ {
+  "file": "12-hub.jpg",
+  "title": "One hub for every tool",
+  "description": "The Authoring Hub lists 17 panels, from identity and display to jobs, quests and factions, with the command for each."
+ },
+ {
+  "file": "13-mail.jpg",
+  "title": "NPC mail",
+  "description": "Quests and NPCs can send players letters. Players read, delete and write their own from the mailbox."
+ },
+ {
+  "file": "14-tools.jpg",
+  "title": "Nine creator tools",
+  "description": "Wand, cloner, path tool, mounter, dialogue wand, teleporter, remover, soulstone and NBT book, in their own creative tab."
+ },
+ {
+  "file": "15-reload.jpg",
+  "title": "Change it live",
+  "description": "Edit YAML while the server runs. /storynpcs reload checks every file first and only swaps in content that passes."
+ }
+]
