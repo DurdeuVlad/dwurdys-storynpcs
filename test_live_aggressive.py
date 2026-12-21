@@ -122,14 +122,12 @@ check("missing faction handled cleanly", "not found" in resp.lower())
 # SECTION 4: Dialogue Deletion Safeguards (UX-11, VULN-57)
 # ==============================================================================
 print("\n--- Section 4: Deletion Safeguards & File Cleanup ---")
-# Deleting a dialogue that is referenced by adv_npc should warn about the reference
+# Deleting a dialogue that adv_npc still uses is refused (#233: a dangling reference
+# used to block every later save in the world).
 resp = rcon.command("storynpcs dialogue delete storynpcs:adv_dialogue")
-check("dialogue delete warns about referencing NPC", "adv_npc" in resp or "referenced" in resp.lower())
+check("dialogue delete refuses while an NPC references it", "adv_npc" in resp and "referenced" in resp.lower())
 time.sleep(0.3)
-check("dialogue file deleted from disk", not os.path.exists(DIAL_FILE))
-
-resp = rcon.command("storynpcs dialogue list")
-check("deleted dialogue gone from list", "adv_dialogue" not in resp)
+check("referenced dialogue file kept on disk", os.path.exists(DIAL_FILE))
 
 # Delete NPC
 resp = rcon.command("storynpcs npc delete storynpcs:adv_npc")
@@ -139,6 +137,15 @@ check("NPC file deleted from disk", not os.path.exists(NPC_FILE))
 
 resp = rcon.command("storynpcs npc list")
 check("deleted NPC gone from list", "adv_npc" not in resp)
+
+# Now unreferenced, the dialogue can be deleted
+resp = rcon.command("storynpcs dialogue delete storynpcs:adv_dialogue")
+check("unreferenced dialogue delete succeeds", "Deleted" in resp)
+time.sleep(0.3)
+check("dialogue file deleted from disk", not os.path.exists(DIAL_FILE))
+
+resp = rcon.command("storynpcs dialogue list")
+check("deleted dialogue gone from list", "adv_dialogue" not in resp)
 
 # ==============================================================================
 # SECTION 5: Adversarial Inputs & Fuzzing (Zero-Crash Guarantee)

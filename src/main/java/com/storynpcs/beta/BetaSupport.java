@@ -63,6 +63,18 @@ public final class BetaSupport {
     public static String buildReport(String modVersion, String minecraftVersion,
             String loaderVersion, Instant timestamp, String reporter,
             Map<String, Integer> contentCounts, List<String> playerContext, String note) {
+        return buildReport(modVersion, minecraftVersion, loaderVersion, timestamp, reporter,
+                contentCounts, null, playerContext, note);
+    }
+
+    /**
+     * Same as above, plus the cross-reference problems in the loaded definitions, so a report
+     * names the broken NPC/dialogue/quest instead of only counting them (#233).
+     */
+    public static String buildReport(String modVersion, String minecraftVersion,
+            String loaderVersion, Instant timestamp, String reporter,
+            Map<String, Integer> contentCounts, List<String> definitionProblems,
+            List<String> playerContext, String note) {
         StringBuilder sb = new StringBuilder();
         sb.append("# StoryNPCs beta report\n\n");
         sb.append("- generated: ").append(timestamp).append('\n');
@@ -84,6 +96,15 @@ public final class BetaSupport {
         } else {
             for (var entry : contentCounts.entrySet()) {
                 sb.append("- ").append(entry.getKey()).append(": ").append(entry.getValue()).append('\n');
+            }
+        }
+
+        if (definitionProblems != null) {
+            sb.append("\n## Definition problems\n\n");
+            if (definitionProblems.isEmpty()) {
+                sb.append("none\n");
+            } else {
+                for (String line : definitionProblems) sb.append("- ").append(line).append('\n');
             }
         }
 

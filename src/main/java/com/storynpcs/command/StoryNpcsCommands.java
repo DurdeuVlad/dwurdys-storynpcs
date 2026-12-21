@@ -3049,15 +3049,20 @@ public final class StoryNpcsCommands {
     private static int deleteDialogue(CommandContext<CommandSourceStack> ctx) {
         NamespacedId id = getNamespacedId(ctx, "dialogue_id");
         StoryNpcs mod = mod(ctx);
+        // #233: deleting a dialogue an NPC still uses left a dangling reference that then
+        // blocked every save in the world. Refuse instead, and say how to unblock it.
         var referencingNpcs = mod.getApplicationService().findNpcsReferencingDialogue(id);
-        var result = mod.getApplicationService().deleteDialogue(
+        if (!referencingNpcs.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("[StoryNPCs] Dialogue '" + id
+                    + "' is still referenced by NPC(s): " + referencingNpcs
+                    + ". Assign them another dialogue with '/storynpcs npc set dialogue <npc> <dialogue>'"
+                    + " (or delete those NPCs) first, then delete it."));
+            return 0;
+        }
+        var result = mod.getApplicationService().deleteUnreferencedDialogue(
                 commandMutationRequest(ctx, mod.getApplicationService(), "dialogue", "delete", id));
         if (result.applied()) {
-            if (!referencingNpcs.isEmpty()) {
-                ctx.getSource().sendSuccess(() -> Component.literal("§e[StoryNPCs] Warning: Deleted dialogue '" + id + "' was referenced by NPC(s): " + referencingNpcs + ". Assign them a new dialogue with '/storynpcs npc set dialogue <npc> <dialogue>'."), true);
-            } else {
-                ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Deleted dialogue definition '" + id + "' from registry and disk."), true);
-            }
+            ctx.getSource().sendSuccess(() -> Component.literal("[StoryNPCs] Deleted dialogue definition '" + id + "' from registry and disk."), true);
             return 1;
         } else {
             ctx.getSource().sendFailure(Component.literal("Dialogue deletion rejected: " + result.diagnostics().formatReport(3)));
@@ -5302,8 +5307,15 @@ public final class StoryNpcsCommands {
         Path betaDir = source.getServer()
                 .getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
                 .resolve("storynpcs").resolve(com.storynpcs.beta.BetaSupport.BETA_DIR);
+        java.util.List<String> problems = null;
+        if (mod != null && mod.getRegistry() != null) {
+            problems = new java.util.ArrayList<>();
+            for (var d : com.storynpcs.yaml.CrossReferenceValidator.validate(mod.getRegistry()).getDiagnostics()) {
+                problems.add(d.toString());
+            }
+        }
         String content = com.storynpcs.beta.BetaSupport.buildReport(
-                modVersion, mcVersion, loaderVersion, now, reporter, counts, playerContext, note);
+                modVersion, mcVersion, loaderVersion, now, reporter, counts, problems, playerContext, note);
         try {
             Path saved = com.storynpcs.beta.BetaSupport.writeReport(
                     betaDir, com.storynpcs.beta.BetaSupport.reportFileName(now, reporter), content);

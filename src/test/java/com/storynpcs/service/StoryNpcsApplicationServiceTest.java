@@ -773,6 +773,35 @@ class StoryNpcsApplicationServiceTest {
     }
 
     @Test
+    void unrelatedBrokenNpcDoesNotBlockOtherSaves_issue233() {
+        // A world where one NPC already points at a dialogue that no longer exists.
+        NamespacedId brokenId = NamespacedId.of("storynpcs:quickstart_demo");
+        NpcDefinition broken = new NpcDefinition(brokenId, "Demo NPC");
+        broken.setDialogueId(NamespacedId.of("storynpcs:quickstart_dialogue"));
+        registry.registerNpc(broken);
+
+        NamespacedId otherId = NamespacedId.of("storynpcs:repro_npc");
+        var created = service.saveNpc(new NpcDefinition(otherId, "Repro"));
+        assertThat(created.hasErrors()).as(created.formatReport()).isFalse();
+        assertThat(created.formatReport()).contains("REF_NPC_DIALOGUE_MISSING").contains("not blocking");
+        assertThat(registry.getNpc(otherId)).isPresent();
+
+        NpcDefinition edited = new NpcDefinition(otherId, "Repro");
+        edited.getDisplay().setTitle("Test2");
+        var saved = service.saveNpc(edited);
+        assertThat(saved.hasErrors()).as(saved.formatReport()).isFalse();
+        assertThat(registry.getNpc(otherId).get().getDisplay().getTitle()).isEqualTo("Test2");
+
+        // A save that introduces a new dangling reference is still rejected.
+        NpcDefinition newlyBroken = new NpcDefinition(otherId, "Repro");
+        newlyBroken.setDialogueId(NamespacedId.of("storynpcs:ghost_dialogue"));
+        var rejected = service.saveNpc(newlyBroken);
+        assertThat(rejected.hasErrors()).isTrue();
+        assertThat(rejected.formatReport()).contains("ghost_dialogue");
+        assertThat(registry.getNpc(otherId).get().getDialogueId()).isNull();
+    }
+
+    @Test
     void saveNpcShouldRejectMissingIdAndDanglingReferences() {
         var noId = service.saveNpc(new NpcDefinition(null, "No Id"));
         assertThat(noId.hasErrors()).isTrue();
