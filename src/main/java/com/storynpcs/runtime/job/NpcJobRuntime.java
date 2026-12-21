@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -41,6 +40,8 @@ public final class NpcJobRuntime {
      */
     private static final int GUARD_SIGHT_THREAT = 200;
     private static final int SPAWNER_MAX_OFFSET_TRIES = 8;
+    /** Persistent-data key naming the SPAWNER-job NPC that created an entity. */
+    public static final String JOB_SPAWNER_KEY = "JobSpawner";
 
     private NpcJobRuntime() {}
 
@@ -303,8 +304,8 @@ public final class NpcJobRuntime {
 
     /**
      * SPAWNER job: spawn up to {@code spawnCount} NPC entities per cycle, never
-     * exceeding {@code maxSpawnedAlive} — ownership is stamped into each
-     * spawned entity's persistent data so the bound survives reloads.
+     * exceeding {@code maxSpawnedAlive}. Ownership is stamped into each
+     * spawned entity's persistent data.
      */
     private static void runSpawner(StoryNpcEntity npc, ServerLevel level,
                                    com.storynpcs.domain.job.JobConfig config) {
@@ -320,10 +321,12 @@ public final class NpcJobRuntime {
             return;
         }
         double radius = Math.max(2.0, Math.min(config.getWorkRadiusBlocks(), 32.0));
-        var box = npc.getBoundingBox().inflate(radius * 2);
+        // Counted level-wide: spawned NPCs that wandered off still use a slot.
         int alive = 0;
-        for (var e : level.getEntitiesOfClass(StoryNpcEntity.class, box, Entity::isAlive)) {
-            if (npc.getUUID().equals(e.getPersistentData().getUUID("JobSpawner"))) {
+        for (var e : level.getAllEntities()) {
+            if (e instanceof StoryNpcEntity && e.isAlive()
+                    && e.getPersistentData().hasUUID(JOB_SPAWNER_KEY)
+                    && npc.getUUID().equals(e.getPersistentData().getUUID(JOB_SPAWNER_KEY))) {
                 alive++;
             }
         }
@@ -355,7 +358,10 @@ public final class NpcJobRuntime {
             spawned.setDefinitionId(config.getSpawnDefinitionId().toString());
             spawned.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                     level.random.nextFloat() * 360.0f, 0.0f);
-            spawned.getPersistentData().putUUID("JobSpawner", npc.getUUID());
+            spawned.getPersistentData().putUUID(JOB_SPAWNER_KEY, npc.getUUID());
+            // Not saved with the chunk: the job refills them, so an unloaded
+            // copy can never come back on top of its replacement.
+            spawned.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
             level.addFreshEntity(spawned);
         }
     }

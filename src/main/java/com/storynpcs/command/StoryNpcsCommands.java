@@ -1554,6 +1554,15 @@ public final class StoryNpcsCommands {
                 // vanished/broken/now-unavailable dialogues close; survivors rebind.
                 mod.getApplicationService().notifyDialogueDefinitionsReloaded();
                 mod.getApplicationService().notifyRecipesLoaded("reload");
+                // Edited YAML reaches the scripts and the NPCs already standing in the world.
+                mod.getScriptRuntime().reload(mod.getRegistry().getAllScripts());
+                for (ServerLevel level : source.getServer().getAllLevels()) {
+                    for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) {
+                        if (entity instanceof StoryNpcEntity npc) {
+                            npc.applyDefinition();
+                        }
+                    }
+                }
                 // Surface diagnostics to online ops too — a reload run by one admin shouldn't
                 // leave the others blind to warnings.
                 mod.setLastLoadDiagnostics(result);
@@ -1947,20 +1956,22 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
+    /** Every loaded NPC of one definition, as a snapshot that is safe to edit while iterating. */
+    private static List<StoryNpcEntity> loadedNpcs(ServerLevel level, NamespacedId npcId) {
+        List<StoryNpcEntity> found = new java.util.ArrayList<>();
+        for (var entity : level.getAllEntities()) {
+            if (entity instanceof StoryNpcEntity npc && npcId.toString().equals(npc.getDefinitionId())) {
+                found.add(npc);
+            }
+        }
+        return found;
+    }
+
     /** {@code npc home <npc_id>} — reset start/home position to current entity spot. */
     private static int setNpcHome(CommandContext<CommandSourceStack> ctx) {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
         var level = ctx.getSource().getLevel();
-        var found = new java.util.ArrayList<com.storynpcs.entity.StoryNpcEntity>();
-        for (var entity : level.getEntitiesOfClass(com.storynpcs.entity.StoryNpcEntity.class,
-                ctx.getSource().getPosition() != null
-                        ? new net.minecraft.world.phys.AABB(
-                                level.getWorldBorder().getMinX(), level.getMinBuildHeight(),
-                                level.getWorldBorder().getMinZ(), level.getWorldBorder().getMaxX(),
-                                level.getMaxBuildHeight(), level.getWorldBorder().getMaxZ())
-                        : new net.minecraft.world.phys.AABB(0, 0, 0, 0, 0, 0))) {
-            if (npcId.toString().equals(entity.getDefinitionId())) found.add(entity);
-        }
+        var found = loadedNpcs(level, npcId);
         if (found.isEmpty()) {
             ctx.getSource().sendFailure(Component.literal(
                     "[StoryNPCs] No loaded entity for " + npcId + " — spawn it first."));
@@ -1988,15 +1999,9 @@ public final class StoryNpcsCommands {
         var level = ctx.getSource().getLevel();
         var position = ctx.getSource().getPosition();
         int removed = 0;
-        for (var entity : level.getEntitiesOfClass(com.storynpcs.entity.StoryNpcEntity.class,
-                new net.minecraft.world.phys.AABB(
-                        level.getWorldBorder().getMinX(), level.getMinBuildHeight(),
-                        level.getWorldBorder().getMinZ(), level.getWorldBorder().getMaxX(),
-                        level.getMaxBuildHeight(), level.getWorldBorder().getMaxZ()))) {
-            if (npcId.toString().equals(entity.getDefinitionId())) {
-                entity.discard();
-                removed++;
-            }
+        for (var live : loadedNpcs(level, npcId)) {
+            live.discard();
+            removed++;
         }
         var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
         if (entity == null) {
