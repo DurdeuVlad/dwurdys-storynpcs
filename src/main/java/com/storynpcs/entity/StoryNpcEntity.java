@@ -63,7 +63,21 @@ public class StoryNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> EMOTE_TICKS_TOTAL =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
 
+    /**
+     * Synced render view of the definition: id, display and marks as JSON. Clients have no
+     * definition registry of their own (dedicated servers never send one, and the client entity's
+     * state never learns its id), so without this every NPC rendered as the default skin with no
+     * nameplate. Written by the server, read only by rendering and display projection.
+     */
+    private static final EntityDataAccessor<String> CLIENT_VIEW =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.STRING);
+
     private final StoryNpcState state = new StoryNpcState();
+    /** Server: the definition object last projected into CLIENT_VIEW (identity changes on save/reload). */
+    private NpcDefinition clientViewSource;
+    /** Client: parse cache for CLIENT_VIEW. */
+    private String clientViewJson;
+    private Optional<NpcDefinition> clientView = Optional.empty();
     private final com.storynpcs.ai.combat.ThreatManager threatManager = new com.storynpcs.ai.combat.ThreatManager();
     private final com.storynpcs.ai.combat.NpcAbilityController abilityController =
             new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble);
@@ -228,6 +242,9 @@ public class StoryNpcEntity extends PathfinderMob {
 
     @Override
     public void aiStep() {
+        if (!this.level().isClientSide && this.tickCount % 20 == 0) {
+            syncClientView();
+        }
         // Hidden-defeat statues freeze: no super tick, no goals, no drift,
         // no portal progress — only the respawn countdown advances
         // (negative = hidden indefinitely).
@@ -703,6 +720,7 @@ public class StoryNpcEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DEFINITION_ID, "");
+        builder.define(CLIENT_VIEW, "");
         builder.define(ANIMATION_STANCE, com.storynpcs.domain.npc.NpcAi.AnimationStance.NORMAL.ordinal());
         builder.define(EMOTE, com.storynpcs.domain.npc.NpcEmote.NONE.ordinal());
         builder.define(EMOTE_ELAPSED, 0);
@@ -849,6 +867,33 @@ public class StoryNpcEntity extends PathfinderMob {
         return mod != null ? state.resolveDefinition(mod.getRegistry()) : Optional.empty();
     }
 
+    /**
+     * The definition as rendering should see it. On the server this is {@link #getDefinition()};
+     * on the client it is the synced render view (display + marks only), falling back to a local
+     * registry lookup when no view has arrived yet.
+     */
+    public Optional<NpcDefinition> getRenderDefinition() {
+        if (!this.level().isClientSide) return getDefinition();
+        String json = this.entityData.get(CLIENT_VIEW);
+        if (!json.equals(clientViewJson)) {
+            clientViewJson = json;
+            clientView = com.storynpcs.domain.npc.NpcClientView.fromJson(json);
+        }
+        return clientView.isPresent() ? clientView : getDefinition();
+    }
+
+    /** Server: re-projects the render view when the resolved definition object changed. */
+    public void syncClientView() {
+        if (this.level().isClientSide) return;
+        NpcDefinition def = getDefinition().orElse(null);
+        if (def == clientViewSource && def != null) return;
+        clientViewSource = def;
+        String json = def == null ? "" : com.storynpcs.domain.npc.NpcClientView.toJson(def);
+        if (!json.equals(this.entityData.get(CLIENT_VIEW))) {
+            this.entityData.set(CLIENT_VIEW, json);
+        }
+    }
+
     /** One-shot init-hook latch — scripts init on the first live server tick. */
     private boolean scriptInitFired = false;
 
@@ -893,7 +938,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * edits re-resolve while identical frames reuse the cached projection.
      */
     public com.storynpcs.domain.npc.DisplayProjection displayProjection() {
-        Optional<NpcDefinition> def = getDefinition();
+        Optional<NpcDefinition> def = getRenderDefinition();
         if (def.isEmpty() || def.get().getDisplay() == null) return null;
         return displayProjectionCache.projectionFor(getUUID(), def.get().getDisplay());
     }
@@ -933,6 +978,9 @@ public class StoryNpcEntity extends PathfinderMob {
     public void applyDefinition() {
         var mod = StoryNpcsAccess.mod(this);
         if (mod == null) return;
+        // Push the new display/marks to tracking clients right away.
+        clientViewSource = null;
+        syncClientView();
 
         // The whole nameplate projection is hidden-guarded: re-writing
         // customName while hidden would re-arm the crosshair-pick plate

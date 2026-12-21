@@ -31,8 +31,9 @@ import java.util.UUID;
  */
 public class NpcBankScreen extends UiScreen {
 
-    private static final int ROW_H = 12;
-    private static final int WD_W = 56;
+    // 18 px rows fit a 16 px item icon, matching the trade screen.
+    private static final int ROW_H = 18;
+    private static final int WD_W = 60;
     private static final int ECHO_MS = 3_000;
 
     private final String npcId;
@@ -124,7 +125,7 @@ public class NpcBankScreen extends UiScreen {
             int slot = item.getSlot();
             Button withdraw = Button.builder(Component.literal("Withdraw"),
                             b -> act("withdraw", tab, slot))
-                    .bounds(contentRight() - WD_W, y, WD_W, 11)
+                    .bounds(contentRight() - WD_W, y + 1, WD_W, 16)
                     .build();
             rowButtons.add(withdraw);
             addRenderableWidget(withdraw);
@@ -202,11 +203,20 @@ public class NpcBankScreen extends UiScreen {
         for (int i = 0; i < visible; i++) {
             var item = items.get(scrollOffset + i);
             int y = rowsTop() + i * ROW_H;
-            String label = item.getCount() + "x " + itemName(item.getItemId());
-            if (this.font.width(label) > textW) {
-                label = this.font.plainSubstrByWidth(label, textW);
+            int x = contentLeft();
+            var rl = net.minecraft.resources.ResourceLocation.tryParse(item.getItemId());
+            var icon = rl == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getOptional(rl).map(net.minecraft.world.item.ItemStack::new).orElse(null);
+            if (icon != null) {
+                graphics.renderItem(icon, x, y + 1);
+                x += 18;
             }
-            graphics.drawString(this.font, label, contentLeft(), y + 2, UiTheme.TEXT);
+            String label = item.getCount() + "x " + itemName(item.getItemId());
+            int labelW = textW - (x - contentLeft());
+            if (this.font.width(label) > labelW) {
+                label = this.font.plainSubstrByWidth(label, Math.max(0, labelW));
+            }
+            graphics.drawString(this.font, label, x, y + 5, UiTheme.TEXT);
         }
         graphics.disableScissor();
 

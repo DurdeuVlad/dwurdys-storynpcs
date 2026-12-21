@@ -245,7 +245,9 @@ public class NpcTradeScreen extends UiScreen {
             }
             String offerLabel = Math.max(1, listing.getOfferCount()) + "x " + itemName(listing.getOfferItemId());
             if (listing.getMaxUses() > 0) {
-                offerLabel += " §7(" + listing.getUses() + "/" + listing.getMaxUses() + " left)";
+                int usesLeft = Math.max(0, listing.getMaxUses() - listing.getUses());
+                // getUses() counts purchases made; show what is still for sale.
+                offerLabel += " §7(" + usesLeft + "/" + listing.getMaxUses() + " left)";
             }
             offerLabel = this.font.plainSubstrByWidth(offerLabel,
                     Math.max(0, sellColX + sellColW - reasonW - sx));

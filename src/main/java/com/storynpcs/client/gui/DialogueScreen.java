@@ -46,6 +46,12 @@ public class DialogueScreen extends UiScreen {
     private final DialogueScreenModel model;
     private final UUID sessionId;
     private final LivingEntity portrait;
+    /** True only while the portrait entity is being drawn; read by the NPC renderer. */
+    private boolean drawingPortrait;
+
+    public boolean isDrawingPortrait() {
+        return drawingPortrait;
+    }
     private boolean soundPlayed = false;
 
     public DialogueScreen(DialogueScreenModel model, UUID sessionId, LivingEntity portrait) {
@@ -223,10 +229,15 @@ public class DialogueScreen extends UiScreen {
             int railBottom = Math.max(contentTop() + 1, optionsTop() - UiTheme.PAD_S);
             int railRight = contentLeft() + PORTRAIT_W;
             graphics.fill(contentLeft(), contentTop(), railRight, railBottom, UiTheme.FIELD_BG);
-            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
-                    contentLeft(), contentTop(), railRight, railBottom,
-                    Math.max(10, (railBottom - contentTop()) / 4), 0.0625f,
-                    mouseX, mouseY, portrait);
+            drawingPortrait = true;
+            try {
+                InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
+                        contentLeft(), contentTop(), railRight, railBottom,
+                        Math.max(10, (railBottom - contentTop()) / 4), 0.0625f,
+                        mouseX, mouseY, portrait);
+            } finally {
+                drawingPortrait = false;
+            }
             textLeft = railRight + UiTheme.PAD_M;
             textWidth = Math.max(1, contentRight() - textLeft);
         }

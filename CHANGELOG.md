@@ -4,6 +4,34 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are pre-1.0 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0-beta.4] — 2026-12-21
+
+### Fixed
+
+- **NPCs rendered as the default skin with no nameplate.** The client never
+  resolved an NPC's definition (its synced id was never copied into the
+  client state, and dedicated-server clients have no definitions at all), so
+  skins, names, titles and quest marks never drew. The server now syncs a
+  render-only view of each NPC (id, display, marks) through entity data.
+- **Quest marks written with the singular `mark:` key never showed.** The key
+  loads and validates, but the renderer only read `marks:`. Both now render
+  (`marks:` wins when both are set).
+- **A quest mark turned the whole nameplate its colour.** Only the mark glyph
+  takes the mark colour now; name and title keep theirs.
+- **Dialogue editor edges drew as solid rectangles.** Edges are now 2 px
+  elbow lines with an arrow at the target node; long edge labels are
+  shortened to fit their box instead of spilling over nodes.
+- **Trade listings showed purchases as "left".** A fresh stall read
+  `(0/12 left)`; it now reads `(12/12 left)` and counts down.
+- **The dialogue portrait drew the NPC's world nameplate inside its box**,
+  cut off at both edges. The portrait no longer draws nameplates.
+- **The bank screen showed no item icons and clipped its Withdraw buttons.**
+  Rows now show each item's icon (like the trade screen) and the buttons are
+  tall enough for their text.
+- **The NPC Wand tooltip said right-click edits an NPC.** The editor opens on
+  sneak + right-click (plain right-click talks to the NPC); the tooltip now
+  says so.
+
 ## [0.11.0-beta.3] — 2026-12-21
 
 Third public beta: fixes the save lockout from #233.
