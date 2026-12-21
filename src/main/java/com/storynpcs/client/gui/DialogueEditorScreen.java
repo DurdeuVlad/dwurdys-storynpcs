@@ -773,18 +773,35 @@ public class DialogueEditorScreen extends Screen {
                 int y2 = (int) DialogueGraphLayout.canvasToScreenY(dst.getCenterY(), panY, zoom);
 
                 int color = edge.isCyclic() ? EDGE_CYCLIC : EDGE_NORMAL;
-                graphics.fill(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2) + 2, Math.max(y1, y2) + 2, color);
-
-                // Draw edge label
+                // Orthogonal elbow connector (horizontal, vertical, horizontal), the
+                // way flowchart tools route edges when only axis-aligned fills exist.
+                // The old code filled the bounding box of both centres, which drew a
+                // solid rectangle instead of a line.
                 int midX = (x1 + x2) / 2;
                 int midY = (y1 + y2) / 2;
+                hLine2(graphics, x1, midX, y1, color);
+                vLine2(graphics, midX, y1, y2, color);
+                hLine2(graphics, midX, x2, y2, color);
+                int dstLeft = (int) DialogueGraphLayout.canvasToScreenX(dst.getX(), panX, zoom);
+                int dstRight = dstLeft + (int) (dst.getWidth() * zoom);
+                if (midX < dstLeft) {
+                    drawArrowHead(graphics, dstLeft, y2, true, color);
+                } else if (midX > dstRight) {
+                    drawArrowHead(graphics, dstRight, y2, false, color);
+                }
+
+                // Draw edge label
                 boolean edgeSelected = edge == model.getEditorState().getSelectedEdge();
                 graphics.fill(midX - 25, midY - 6, midX + 25, midY + 6,
                         edgeSelected ? EDGE_LABEL_BG_SELECTED : EDGE_LABEL_BG);
                 if (edgeSelected) {
                     graphics.renderOutline(midX - 25, midY - 6, 50, 12, CANVAS_SELECTED);
                 }
-                graphics.drawString(this.font, edge.getText(), midX - 20, midY - 4, color, false);
+                String label = edge.getText() == null ? "" : edge.getText();
+                if (this.font.width(label) > 44) {
+                    label = this.font.plainSubstrByWidth(label, 44 - this.font.width("..")) + "..";
+                }
+                graphics.drawString(this.font, label, midX - this.font.width(label) / 2, midY - 4, color, false);
             }
         }
 
@@ -845,6 +862,24 @@ public class DialogueEditorScreen extends Screen {
 
         // Overlay panes draw above widgets
         renderPane(graphics);
+    }
+
+    /** 2 px horizontal line between two x positions (either order). */
+    private static void hLine2(GuiGraphics g, int xa, int xb, int y, int color) {
+        g.fill(Math.min(xa, xb), y - 1, Math.max(xa, xb) + 1, y + 1, color);
+    }
+
+    /** 2 px vertical line between two y positions (either order). */
+    private static void vLine2(GuiGraphics g, int x, int ya, int yb, int color) {
+        g.fill(x - 1, Math.min(ya, yb), x + 1, Math.max(ya, yb) + 1, color);
+    }
+
+    /** Small arrow head whose tip touches (tipX, y); points right when pointsRight. */
+    private static void drawArrowHead(GuiGraphics g, int tipX, int y, boolean pointsRight, int color) {
+        for (int i = 0; i < 5; i++) {
+            int x = pointsRight ? tipX - 1 - i : tipX + i;
+            g.fill(x, y - i, x + 1, y + i + 1, color);
+        }
     }
 
     private void renderGrid(GuiGraphics graphics, double panX, double panY, double zoom) {

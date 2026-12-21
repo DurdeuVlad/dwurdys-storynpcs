@@ -25,7 +25,10 @@ exists so unsupported claims cannot slip into a release announcement.
   plus the Python parity toolchain (162 tests).
 - New in beta.4: NPCs render with their authored skin, name, title and
   quest mark on clients, including on dedicated servers (they all showed as
-  the default skin with no nameplate before).
+  the default skin with no nameplate before). Also: `mark:` quest marks
+  render, marks no longer tint the whole nameplate, dialogue-editor edges
+  draw as lines, trade stock counts down, the bank shows item icons, and the dialogue portrait no
+  longer shows a clipped nameplate.
 - New in beta.3: a single dangling reference (for example an NPC whose
   dialogue was deleted) no longer blocks every save in the world (#233);
   `dialogue delete` refuses while NPCs still use the dialogue; beta

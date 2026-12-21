@@ -107,6 +107,17 @@ public class NpcDefinition {
     public void setMark(NpcMark mark) { this.mark = mark; }
 
     public List<NpcMark> getMarks() { return marks; }
+
+    /**
+     * Marks to show: the {@code marks} list when it has entries, otherwise the
+     * single legacy {@code mark} key. Content written with {@code mark:} loads
+     * and validates, so it must render too.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public List<NpcMark> getEffectiveMarks() {
+        if (marks != null && !marks.isEmpty()) return marks;
+        return mark != null ? List.of(mark) : List.of();
+    }
     public void setMarks(List<NpcMark> marks) {
         this.marks = new ArrayList<>();
         if (marks == null) return;

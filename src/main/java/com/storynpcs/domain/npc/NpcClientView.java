@@ -21,7 +21,7 @@ public final class NpcClientView {
         NpcDefinition view = new NpcDefinition();
         view.setId(definition.getId());
         view.setDisplay(definition.getDisplay());
-        view.setMarks(definition.getMarks());
+        view.setMarks(definition.getEffectiveMarks());
         try {
             String json = NpcDefinitionSerde.toJson(view);
             return json.length() < MAX_JSON_LENGTH ? json : "";

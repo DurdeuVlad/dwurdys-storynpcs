@@ -261,7 +261,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         // Marks (P3-4): the first available mark projects a tinted glyph onto
         // the nameplate — visibility resynchronizes with the definition, and
         // the glyph still shows when the authored nameplate itself is hidden.
-        var mark = defOpt.get().getMarks().stream()
+        var mark = defOpt.get().getEffectiveMarks().stream()
                 .filter(com.storynpcs.domain.npc.NpcMark::isAvailable)
                 .findFirst().orElse(null);
         String markGlyph = mark != null ? mark.displayGlyph() : "";
@@ -283,10 +283,11 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             component = component.copy().withStyle(s -> s.withColor(rgb));
         }
         if (!markGlyph.isEmpty()) {
-            var withMark = Component.literal(markGlyph + " ")
+            // Siblings inherit their parent's style, so the glyph and the name are
+            // appended to an unstyled root: only the glyph takes the mark colour.
+            var glyph = Component.literal(markGlyph + " ")
                     .withStyle(s -> s.withColor(mark.getColor() & 0xFFFFFF));
-            withMark.append(component);
-            return Optional.of(withMark);
+            return Optional.of(Component.empty().append(glyph).append(component));
         }
         return Optional.of(component);
     }
@@ -300,6 +301,13 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             int packedLight,
             float partialTick
     ) {
+        // The dialogue screen draws this same entity as its portrait; the world
+        // nameplate would be drawn inside (and clipped by) the portrait box.
+        if (net.minecraft.client.Minecraft.getInstance().screen
+                instanceof com.storynpcs.client.gui.DialogueScreen dialogue
+                && dialogue.isDrawingPortrait()) {
+            return;
+        }
         Optional<NpcDefinition> definition = entity.getRenderDefinition();
         Optional<Component> formattedName = formatNameTag(definition, entity.isAggressive());
         if (formattedName.isPresent()) {
