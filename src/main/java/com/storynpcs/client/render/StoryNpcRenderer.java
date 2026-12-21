@@ -111,7 +111,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
 
     @Override
     public ResourceLocation getTextureLocation(StoryNpcEntity entity) {
-        return resolveTexture(entity.getDefinition());
+        return resolveTexture(entity.getRenderDefinition());
     }
 
     /**
@@ -300,9 +300,14 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             int packedLight,
             float partialTick
     ) {
-        Optional<Component> formattedName = formatNameTag(entity.getDefinition(), entity.isAggressive());
+        Optional<NpcDefinition> definition = entity.getRenderDefinition();
+        Optional<Component> formattedName = formatNameTag(definition, entity.isAggressive());
         if (formattedName.isPresent()) {
             super.renderNameTag(entity, formattedName.get(), poseStack, buffer, packedLight, partialTick);
+        } else if (definition.isEmpty() && entity.hasCustomName()) {
+            // No render view yet (old server, oversized view): show the vanilla custom name the
+            // server sets from the definition rather than nothing.
+            super.renderNameTag(entity, displayName, poseStack, buffer, packedLight, partialTick);
         }
     }
 }
