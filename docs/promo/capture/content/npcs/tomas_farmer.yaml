@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: "storynpcs:tomas_farmer"
+dialogueId: "storynpcs:tomas_dialogue"
+display:
+  name: "Old Tomas"
+  title: "Wheat Farmer"
+  showName: true
+  skinSource: TEXTURE
+  skinTexture: "minecraft:textures/entity/player/wide/efe.png"
+stats:
+  maxHealth: 20.0
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  returnToStart: true
+marks:
+  - type: 1
+    color: 16776960
+    text: "!"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_hoe", count: 1 }

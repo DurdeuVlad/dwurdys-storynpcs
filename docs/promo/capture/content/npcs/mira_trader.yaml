@@ -1,0 +1,65 @@
+schemaVersion: 1
+id: "storynpcs:mira_trader"
+factionId: "storynpcs:merchants_guild"
+display:
+  name: "Mira the Trader"
+  title: "Goods from the Riverlands"
+  showName: true
+  skinSource: TEXTURE
+  skinTexture: "minecraft:textures/entity/player/wide/alex.png"
+stats:
+  maxHealth: 30.0
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  returnToStart: true
+trader:
+  marketName: "Mira's Market Stall"
+  restockIntervalTicks: 24000
+  listings:
+    - listingId: "fresh_bread"
+      offerItemId: "minecraft:bread"
+      offerCount: 6
+      priceItemId: "minecraft:emerald"
+      priceCount: 1
+      maxUses: 0
+      page: 0
+    - listingId: "iron_ingots"
+      offerItemId: "minecraft:iron_ingot"
+      offerCount: 4
+      priceItemId: "minecraft:emerald"
+      priceCount: 3
+      maxUses: 12
+      page: 0
+    - listingId: "arrow_bundle"
+      offerItemId: "minecraft:arrow"
+      offerCount: 16
+      priceItemId: "minecraft:emerald"
+      priceCount: 2
+      secondaryPriceItemId: "minecraft:flint"
+      secondaryPriceCount: 2
+      maxUses: 8
+      page: 0
+    - listingId: "buy_wheat"
+      offerItemId: "minecraft:emerald"
+      offerCount: 1
+      priceItemId: "minecraft:wheat"
+      priceCount: 20
+      maxUses: 16
+      page: 0
+    - listingId: "travel_rations"
+      offerItemId: "minecraft:cooked_beef"
+      offerCount: 8
+      priceItemId: "minecraft:emerald"
+      priceCount: 2
+      maxUses: 0
+      page: 0
+    - listingId: "sturdy_shield"
+      offerItemId: "minecraft:shield"
+      offerCount: 1
+      priceItemId: "minecraft:emerald"
+      priceCount: 5
+      secondaryPriceItemId: "minecraft:iron_ingot"
+      secondaryPriceCount: 1
+      maxUses: 3
+      page: 0

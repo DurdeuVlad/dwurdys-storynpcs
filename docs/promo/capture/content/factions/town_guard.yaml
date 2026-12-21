@@ -1,0 +1,10 @@
+schemaVersion: 1
+id: "storynpcs:town_guard"
+name: "Town Guard"
+defaultPoints: 1000
+hostileThreshold: 400
+friendlyThreshold: 1600
+color: 5592575
+relationships:
+  "storynpcs:merchants_guild": FRIENDLY
+  "storynpcs:river_bandits": HOSTILE

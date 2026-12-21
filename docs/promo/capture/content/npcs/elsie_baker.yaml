@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: "storynpcs:elsie_baker"
+dialogueId: "storynpcs:elsie_dialogue"
+display:
+  name: "Elsie"
+  title: "Village Baker"
+  showName: true
+  skinSource: TEXTURE
+  skinTexture: "minecraft:textures/entity/player/wide/sunny.png"
+stats:
+  maxHealth: 20.0
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  returnToStart: true
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bread", count: 1 }

@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: "storynpcs:aldric_chronicler"
+dialogueId: "storynpcs:aldric_dialogue"
+display:
+  name: "Brother Aldric"
+  title: "Town Chronicler"
+  showName: true
+  skinSource: TEXTURE
+  skinTexture: "minecraft:textures/entity/player/wide/makena.png"
+stats:
+  maxHealth: 20.0
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  returnToStart: true
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:writable_book", count: 1 }

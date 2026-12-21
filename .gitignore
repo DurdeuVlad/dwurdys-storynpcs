@@ -15,3 +15,5 @@ run/
 *.tmp
 *.log
 __pycache__/
+
+!docs/promo/out/

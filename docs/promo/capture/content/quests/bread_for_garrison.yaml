@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: "storynpcs:bread_for_garrison"
+title: "Bread for the Garrison"
+description: "The night watch is hungry. Bring Old Tomas wheat so Elsie can bake for the guards."
+category: "trade"
+repeatType: "DAILY"
+objectives:
+  - id: "bring_wheat"
+    type: COLLECT_ITEM
+    target: "minecraft:wheat"
+    requiredCount: 12
+rewards:
+  - type: EXPERIENCE
+    target: "experience"
+    amount: 80
+  - type: ITEM
+    target: "minecraft:emerald"
+    amount: 3
+  - type: FACTION_POINTS
+    target: "storynpcs:town_guard"
+    amount: 50

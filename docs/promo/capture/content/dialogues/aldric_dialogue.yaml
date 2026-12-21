@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: "storynpcs:aldric_dialogue"
+title: "Brother Aldric"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Every name in this village is in my ledger. Captain Valerie posts the bounties, Goran keeps the coin, Mira sells everything else."
+    options:
+      - text: "Tell me about the river bandits."
+        targetNodeId: "bandits"
+      - text: "Thank you, Brother."
+        targetNodeId: "bye"
+  bandits:
+    id: "bandits"
+    text: "They raid the caravans on the east road. The Guard and the Guild both want them gone."
+    options:
+      - text: "Thank you, Brother."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Walk in peace."
+    options: []

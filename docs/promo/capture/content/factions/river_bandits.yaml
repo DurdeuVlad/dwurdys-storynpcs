@@ -1,0 +1,10 @@
+schemaVersion: 1
+id: "storynpcs:river_bandits"
+name: "River Bandits"
+defaultPoints: 300
+hostileThreshold: 400
+friendlyThreshold: 1600
+color: 11141120
+relationships:
+  "storynpcs:town_guard": HOSTILE
+  "storynpcs:merchants_guild": HOSTILE
