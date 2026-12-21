@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "minecraft:item/compass_16"
+    "layer0": "storynpcs:item/npc_path"
   }
 }
