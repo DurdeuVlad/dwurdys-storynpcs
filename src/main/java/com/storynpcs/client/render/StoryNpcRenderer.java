@@ -95,7 +95,8 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         DisplayProjection projection = entity.displayProjection();
         NpcVariant variant = projection != null ? projection.variant() : NpcVariant.HUMANOID;
         return switch (variant.modelFamily()) {
-            case HUMANOID_WIDE, HUMANOID_FLYING -> wideModel;
+            case HUMANOID_WIDE, HUMANOID_FLYING ->
+                    NpcSkins.of(projection).slim() ? slimModel : wideModel;
             case HUMANOID_SLIM -> slimModel;
             case GENERIC -> variantModels.getOrDefault(variant, wideModel);
         };
@@ -111,7 +112,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
 
     @Override
     public ResourceLocation getTextureLocation(StoryNpcEntity entity) {
-        return resolveTexture(entity.getRenderDefinition());
+        return NpcSkins.of(entity.displayProjection()).texture();
     }
 
     /**

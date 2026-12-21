@@ -1,0 +1,53 @@
+# OPEN_ROLE opens the shop of the NPC the player is talking to.
+schemaVersion: 1
+id: "storynpcs:merchant_dialogue"
+title: "Barnaby's Cart"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Ah, a customer! Bread, torches, a decent sword. What will it be?"
+    sound: "minecraft:entity.villager.ambient"
+    options:
+      - text: "Show me your wares."
+        targetNodeId: "farewell"
+        actions:
+          - type: "OPEN_ROLE"
+            target: "TRADER"
+      - text: "Do you need a hand with anything?"
+        targetNodeId: "errand"
+        conditions:
+          - type: "QUEST_STATUS"
+            target: "storynpcs:firewood"
+            value: "NOT_STARTED"
+      - text: "Does the stove need more wood?"
+        targetNodeId: "errand"
+        conditions:
+          - type: "QUEST_STATUS"
+            target: "storynpcs:firewood"
+            value: "COMPLETED"
+      - text: "I am still gathering your firewood."
+        targetNodeId: "waiting"
+        conditions:
+          - type: "QUEST_STATUS"
+            target: "storynpcs:firewood"
+            value: "IN_PROGRESS"
+      - text: "Nothing today."
+        targetNodeId: "farewell"
+  errand:
+    id: "errand"
+    text: "My stove is cold and my back is old. Eight logs, any wood you like, and I will pay two emeralds."
+    options:
+      - text: "Consider it done."
+        targetNodeId: "waiting"
+        actions:
+          - type: "START_QUEST"
+            target: "storynpcs:firewood"
+      - text: "Maybe later."
+        targetNodeId: "farewell"
+  waiting:
+    id: "waiting"
+    text: "Eight logs, any kind. Just bring them here and talk to me."
+  farewell:
+    id: "farewell"
+    text: "Safe roads, friend!"

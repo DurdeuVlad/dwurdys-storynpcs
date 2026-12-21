@@ -4,3 +4,5 @@ name: "Town Guard"
 defaultPoints: 1000
 hostileThreshold: 400
 friendlyThreshold: 1600
+relationships:
+  "storynpcs:goblins": "HOSTILE"

@@ -15,6 +15,8 @@ public final class StoryNpcsClientConfig {
     public static final ModConfigSpec.DoubleValue TRACKER_SCALE;
     public static final ModConfigSpec.BooleanValue SHOW_TOASTS;
 
+    public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
+
     static {
         var b = new ModConfigSpec.Builder();
         b.translation("storynpcs.configuration.quests").push("quests");
@@ -30,6 +32,11 @@ public final class StoryNpcsClientConfig {
                 .translation("storynpcs.configuration.trackerMaxQuests").defineInRange("trackerMaxQuests", 3, 1, 3);
         SHOW_TOASTS = b.comment("Show a pop-up when a quest starts or is completed.")
                 .translation("storynpcs.configuration.showToasts").define("showToasts", true);
+        b.pop();
+        b.translation("storynpcs.configuration.npcs").push("npcs");
+        DOWNLOAD_SKINS = b.comment("Download NPC skins that a server or map links from the web.",
+                        "Turn off to show the default skin instead and contact no other sites.")
+                .translation("storynpcs.configuration.downloadSkins").define("downloadSkins", true);
         b.pop();
         SPEC = b.build();
     }

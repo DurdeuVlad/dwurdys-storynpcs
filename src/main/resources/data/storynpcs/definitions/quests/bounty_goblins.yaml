@@ -1,15 +1,26 @@
 schemaVersion: 1
 id: "storynpcs:bounty_goblins"
-title: "Bounty: Forest Goblins"
-description: "Eliminate 5 goblins prowling outside the village gate."
+title: "Goblin Bounty"
+description: "Goblins are raiding the caravans. Thin them out, then report back to Captain Valerie."
 category: "combat"
-repeatType: "DAILY"
+repeatType: "REPEATABLE"
 objectives:
   - id: "kill_goblins"
     type: "KILL_ENTITY"
-    target: "minecraft:zombie"
-    requiredCount: 5
+    target: "storynpcs:goblin_raider"
+    requiredCount: 3
+  - id: "report"
+    type: "TALK_TO_NPC"
+    target: "storynpcs:guard_captain"
+    requiredCount: 1
+    description: "Report back to Captain Valerie"
 rewards:
+  - type: "ITEM"
+    target: "minecraft:emerald"
+    amount: 4
+  - type: "EXPERIENCE"
+    target: "xp"
+    amount: 30
   - type: "FACTION_POINTS"
     target: "storynpcs:town_guard"
-    amount: 300
+    amount: 100

@@ -1,0 +1,26 @@
+# A delivery: "consume" takes the items when the player talks to Barnaby.
+schemaVersion: 1
+id: "storynpcs:firewood"
+title: "Firewood for Barnaby"
+description: "Old Barnaby's stove has gone cold. Any kind of logs will do."
+category: "errands"
+repeatType: "REPEATABLE"
+objectives:
+  - id: "logs"
+    type: "COLLECT_ITEM"
+    target: "#minecraft:logs"
+    requiredCount: 8
+    description: "Gather logs of any kind"
+    consume: true
+  - id: "deliver"
+    type: "TALK_TO_NPC"
+    target: "storynpcs:merchant"
+    requiredCount: 1
+    description: "Bring them to Old Barnaby"
+rewards:
+  - type: "ITEM"
+    target: "minecraft:emerald"
+    amount: 2
+  - type: "EXPERIENCE"
+    target: "xp"
+    amount: 10

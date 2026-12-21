@@ -105,5 +105,17 @@
   "storynpcs.configuration.trackerHeight": "Tracker height",
   "storynpcs.configuration.trackerScale": "Tracker size",
   "storynpcs.configuration.trackerMaxQuests": "Quests in tracker",
-  "storynpcs.configuration.showToasts": "Show quest pop-ups"
+  "storynpcs.configuration.showToasts": "Show quest pop-ups",
+  "storynpcs.configuration.npcs": "NPCs",
+  "storynpcs.configuration.downloadSkins": "Download skins from the web",
+  "message.storynpcs.starter.ready": "[StoryNPCs] Starter content is ready. Click %s for a demo village scene.",
+  "command.storynpcs.quickstart.player_only": "[StoryNPCs] Run this command as a player in the world.",
+  "command.storynpcs.quickstart.no_definitions": "[StoryNPCs] The demo definitions could not be loaded. Run /storynpcs reload to see what is wrong in world/storynpcs/definitions.",
+  "command.storynpcs.quickstart.ready": "[StoryNPCs] The demo is ready. Try this:",
+  "command.storynpcs.quickstart.bounty": "Talk to %s and take the goblin bounty. The goblins are straight ahead, so grab a weapon.",
+  "command.storynpcs.quickstart.talk": "Talk to %s: right-click to start a conversation.",
+  "command.storynpcs.quickstart.services": "Bring Old Barnaby some logs, spend the emeralds in his shop, or hire Kestrel to fight for you.",
+  "command.storynpcs.quickstart.edit": "Make it yours: use the %s on an NPC to edit what it says, and the %s to edit everything else.",
+  "command.storynpcs.quickstart.cleanup": "[Remove the demo NPCs]",
+  "command.storynpcs.quickstart.removed": "[StoryNPCs] Removed %s demo NPCs."
 }

@@ -284,6 +284,47 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    // ---- the first minute ----
+
+    /** Runs in its own batch: installing the demo reloads every definition from disk. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "quickstart")
+    public static void quickstartBuildsAndRemovesTheDemoScene(GameTestHelper helper) {
+        withPlayer(helper, player -> {
+            // Alone in the sky, so the scene does not touch the other tests.
+            var level = helper.getLevel();
+            BlockPos floor = helper.absolutePos(BlockPos.ZERO).offset(-600, 120, 0);
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 4; z++) {
+                    level.setChunkForced((floor.getX() >> 4) + x, (floor.getZ() >> 4) + z, true);
+                }
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-6, 0, -6), floor.offset(6, 0, 32))) {
+                level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+            player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
+            var commands = level.getServer().getCommands();
+            var source = player.createCommandSourceStack().withPermission(2);
+            helper.runAfterDelay(20, () -> {
+                player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
+                commands.performPrefixedCommand(source, "storynpcs quickstart");
+                // Running it again reuses the scene and never duplicates it.
+                commands.performPrefixedCommand(source, "storynpcs quickstart");
+                var area = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(
+                        floor.offset(-20, -10, -20), floor.offset(20, 10, 45));
+                var names = level.getEntitiesOfClass(StoryNpcEntity.class, area).stream()
+                        .map(StoryNpcEntity::getDefinitionId).sorted().toList();
+                helper.assertTrue(names.equals(List.of("storynpcs:goblin_raider", "storynpcs:goblin_raider",
+                        "storynpcs:goblin_raider", "storynpcs:guard_captain", "storynpcs:mercenary",
+                        "storynpcs:merchant")), "unexpected demo scene: " + names);
+                commands.performPrefixedCommand(source, "storynpcs quickstart remove");
+                helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, area).isEmpty(),
+                        "the demo scene should be gone");
+                leave(player);
+                helper.succeed();
+            });
+        });
+    }
+
     // ---- fixtures ----
 
     private static StoryNpcEntity npc(GameTestHelper helper, String name, Consumer<NpcDefinition> setup) {

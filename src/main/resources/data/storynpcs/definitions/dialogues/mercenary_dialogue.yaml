@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: "storynpcs:mercenary_dialogue"
+title: "Kestrel's Terms"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Two emeralds a day buys my sword. I follow, I guard, and I do not ask questions."
+    options:
+      - text: "Let's talk terms."
+        targetNodeId: "farewell"
+        actions:
+          - type: "OPEN_ROLE"
+            target: "COMPANION"
+      - text: "What can you do for me?"
+        targetNodeId: "about"
+      - text: "Not now."
+        targetNodeId: "farewell"
+  about:
+    id: "about"
+    text: "Fight what you fight. Hold a gate while you sleep. Miss a payment and I sit down until you find one."
+    options:
+      - text: "Good enough. Let's talk terms."
+        targetNodeId: "farewell"
+        actions:
+          - type: "OPEN_ROLE"
+            target: "COMPANION"
+      - text: "I will think about it."
+        targetNodeId: "farewell"
+  farewell:
+    id: "farewell"
+    text: "You know where to find me."

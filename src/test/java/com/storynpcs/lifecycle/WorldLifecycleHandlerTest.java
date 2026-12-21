@@ -442,4 +442,28 @@ class WorldLifecycleHandlerTest {
         assertTrue(raw.contains("storynpcs:actor/env"));
         assertTrue(raw.contains("\"actors\""));
     }
+
+    @Test
+    @DisplayName("The demo installs next to existing content and loads without complaints")
+    void starterDefinitionsInstallNextToExistingContent(@TempDir Path worldDir) throws IOException {
+        Path definitions = worldDir.resolve("storynpcs").resolve("definitions");
+        Path captain = definitions.resolve("npcs").resolve("guard_captain.yaml");
+        Files.createDirectories(captain.getParent());
+        String mine = "schemaVersion: 1\nid: \"storynpcs:guard_captain\"\ndisplay:\n  name: \"Mine\"\n";
+        Files.writeString(captain, mine);
+        WorldLifecycleHandler handler = new WorldLifecycleHandler(mod);
+        handler.initializeWorld(worldDir);
+
+        assertEquals(12, handler.installMissingStarterDefinitions(definitions));
+        assertEquals(mine, Files.readString(captain), "an existing file is never replaced");
+        assertEquals(0, handler.installMissingStarterDefinitions(definitions));
+
+        Files.delete(captain);
+        Files.copy(Path.of("src/main/resources/data/storynpcs/definitions/npcs/guard_captain.yaml"), captain,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        var result = new com.storynpcs.yaml.YamlDefinitionLoader(registry).loadDirectory(definitions);
+        assertTrue(!result.hasErrors() && !result.hasWarnings(), result.formatReport(20));
+        assertEquals(5, registry.getAllNpcs().size());
+    }
 }

@@ -23,6 +23,9 @@ public final class StoryNpcsClient {
     public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
         modBus.addListener(StoryNpcsClient::registerRenderers);
         modBus.addListener(StoryNpcsKeys::register);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+                        manager -> com.storynpcs.client.render.NpcSkins.clear()));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
                 event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
@@ -33,6 +36,7 @@ public final class StoryNpcsClient {
                 (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) mod.getQuestHud().set(java.util.List.of());
+                    com.storynpcs.client.render.NpcSkins.clear();
                 });
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,

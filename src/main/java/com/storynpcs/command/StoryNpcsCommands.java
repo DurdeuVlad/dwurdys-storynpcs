@@ -31,6 +31,7 @@ import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.StoryNpcsItems;
 import java.util.ArrayList;
 import java.util.NoSuchElementException;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -130,7 +131,8 @@ public final class StoryNpcsCommands {
                         .executes(StoryNpcsCommands::reload))
                 .then(Commands.literal("quickstart")
                         .requires(source -> source.hasPermission(2))
-                        .executes(StoryNpcsCommands::quickstart))
+                        .executes(StoryNpcsCommands::quickstart)
+                        .then(Commands.literal("remove").executes(StoryNpcsCommands::removeQuickstart)))
                 // Beta tester surface: orientation, one-command diagnostic bundle,
                 // and in-game feedback capture — no permission required.
                 .then(Commands.literal("beta")
@@ -1533,6 +1535,39 @@ public final class StoryNpcsCommands {
         leaf.then(adjustFaction);
     }
 
+    private static Path definitionsDir(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("storynpcs").resolve("definitions");
+    }
+
+    /**
+     * Loads the YAML into a staging registry and swaps it in only when it is
+     * valid, so a typo never costs the definitions that are already running.
+     */
+    private static com.storynpcs.domain.common.ValidationResult reloadDefinitions(
+            net.minecraft.server.MinecraftServer server, StoryNpcs mod) throws java.io.IOException {
+        DefinitionRegistry staging = new DefinitionRegistry();
+        var result = new com.storynpcs.yaml.YamlDefinitionLoader(staging).loadDirectory(definitionsDir(server));
+        if (!result.isValid()) {
+            return result;
+        }
+        mod.getRegistry().copyFrom(staging);
+        // Sessions pinned to reloaded dialogue definitions are re-evaluated:
+        // vanished/broken/now-unavailable dialogues close; survivors rebind.
+        mod.getApplicationService().notifyDialogueDefinitionsReloaded();
+        mod.getApplicationService().notifyRecipesLoaded("reload");
+        // Edited YAML reaches the scripts and the NPCs already standing in the world.
+        mod.getScriptRuntime().reload(mod.getRegistry().getAllScripts());
+        for (ServerLevel level : server.getAllLevels()) {
+            for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) {
+                if (entity instanceof StoryNpcEntity npc) {
+                    npc.applyDefinition();
+                }
+            }
+        }
+        return result;
+    }
+
     private static int reload(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         source.sendSuccess(() -> Component.literal("[StoryNPCs] Reloading YAML definitions..."), true);
@@ -1540,29 +1575,8 @@ public final class StoryNpcsCommands {
         StoryNpcs mod = mod(ctx);
 
         try {
-            Path worldDir = source.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
-            Path definitionsDir = worldDir.resolve("storynpcs").resolve("definitions");
-
-            // Atomic reload: Load into staging registry to ensure zero-data-loss on syntax/validation errors
-            DefinitionRegistry staging = new DefinitionRegistry();
-            com.storynpcs.yaml.YamlDefinitionLoader stagingLoader = new com.storynpcs.yaml.YamlDefinitionLoader(staging);
-            var result = stagingLoader.loadDirectory(definitionsDir);
-
+            var result = reloadDefinitions(source.getServer(), mod);
             if (result.isValid()) {
-                mod.getRegistry().copyFrom(staging);
-                // Sessions pinned to reloaded dialogue definitions are re-evaluated:
-                // vanished/broken/now-unavailable dialogues close; survivors rebind.
-                mod.getApplicationService().notifyDialogueDefinitionsReloaded();
-                mod.getApplicationService().notifyRecipesLoaded("reload");
-                // Edited YAML reaches the scripts and the NPCs already standing in the world.
-                mod.getScriptRuntime().reload(mod.getRegistry().getAllScripts());
-                for (ServerLevel level : source.getServer().getAllLevels()) {
-                    for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) {
-                        if (entity instanceof StoryNpcEntity npc) {
-                            npc.applyDefinition();
-                        }
-                    }
-                }
                 // Surface diagnostics to online ops too — a reload run by one admin shouldn't
                 // leave the others blind to warnings.
                 mod.setLastLoadDiagnostics(result);
@@ -2895,70 +2909,148 @@ public final class StoryNpcsCommands {
                 .isPresent();
     }
 
+    /** Marks the demo cast, so it can be removed again with one command. */
+    static final String QUICKSTART_TAG = "storynpcs_quickstart";
+    private static final List<NamespacedId> QUICKSTART_CAST = List.of(QUICKSTART_SEEDED_NPC,
+            NamespacedId.of("storynpcs:merchant"), NamespacedId.of("storynpcs:mercenary"));
+    private static final NamespacedId QUICKSTART_ENEMY = NamespacedId.of("storynpcs:goblin_raider");
+    private static final int QUICKSTART_ENEMIES = 3;
+    private static final double QUICKSTART_ENEMY_DISTANCE = 24.0;
+
     private static int quickstart(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         ServerPlayer player;
         try {
             player = source.getPlayerOrException();
         } catch (CommandSyntaxException e) {
-            source.sendFailure(Component.literal("[StoryNPCs] /storynpcs quickstart must be run by a player in-game"));
+            source.sendFailure(Component.translatable("command.storynpcs.quickstart.player_only"));
             return 0;
         }
         StoryNpcs mod = mod(ctx);
         DefinitionRegistry reg = mod.getRegistry();
 
-        // 1. Demo definition: bundled starter content only — quickstart resolves
-        // loaded YAML definitions and never constructs or persists them from Java.
+        // 1. Definitions come from the bundled YAML only. A world that already had
+        // its own content gets the missing starter files added next to it.
+        if (QUICKSTART_CAST.stream().anyMatch(id -> !isTalkableDemo(reg, id))
+                || reg.getNpc(QUICKSTART_ENEMY).isEmpty()) {
+            Path definitionsDir = definitionsDir(source.getServer());
+            if (mod.getLifecycleHandler().installMissingStarterDefinitions(definitionsDir) > 0) {
+                try {
+                    reloadDefinitions(source.getServer(), mod);
+                } catch (Exception e) {
+                    StoryNpcs.LOGGER.error("Could not load the quickstart definitions", e);
+                }
+            }
+        }
         NamespacedId demoId = resolveDemoNpcId(reg);
         if (demoId == null) {
-            source.sendFailure(Component.literal("[StoryNPCs] No talkable demo definition is loaded. Expected bundled"
-                    + " YAML for " + QUICKSTART_SEEDED_NPC + " or " + QUICKSTART_DEMO_NPC
-                    + " under world/storynpcs/definitions/ — check the startup loader diagnostics,"
-                    + " then /storynpcs definitions reload."));
+            source.sendFailure(Component.translatable("command.storynpcs.quickstart.no_definitions"));
             return 0;
         }
 
-        // 2. Spawn-or-reuse: a living quickstart NPC within radius is reused, never duplicated
-        final NamespacedId finalDemoId = demoId;
-        boolean alreadyNearby = !source.getLevel().getEntitiesOfClass(StoryNpcEntity.class,
-                player.getBoundingBox().inflate(QUICKSTART_REUSE_RADIUS),
-                e -> finalDemoId.toString().equals(e.getDefinitionId())).isEmpty();
-        if (!alreadyNearby) {
-            StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(source.getLevel());
-            if (entity == null) {
-                source.sendFailure(Component.literal("[StoryNPCs] Failed to create NPC entity"));
-                return 0;
+        // 2. The cast stands in a row facing the player, with goblins further out.
+        // NPCs already nearby are reused, never duplicated.
+        Vec3 look = Vec3.directionFromRotation(0.0F, player.getYRot());
+        Vec3 side = new Vec3(-look.z, 0.0, look.x);
+        List<NamespacedId> cast = demoId.equals(QUICKSTART_SEEDED_NPC) ? QUICKSTART_CAST : List.of(demoId);
+        int spawned = 0;
+        for (int i = 0; i < cast.size(); i++) {
+            if (!isTalkableDemo(reg, cast.get(i)) || isNearby(player, cast.get(i))) continue;
+            double offset = (i - (cast.size() - 1) / 2.0) * 2.5;
+            Vec3 at = player.position().add(look.scale(QUICKSTART_SPAWN_OFFSET + 1.5)).add(side.scale(offset));
+            Vec3 ground = findStandingRoom(player.serverLevel(), at);
+            if (spawnDemoNpc(player, cast.get(i), ground != null ? ground : player.position())) spawned++;
+        }
+        boolean enemies = isNearby(player, QUICKSTART_ENEMY);
+        if (!enemies && reg.getNpc(QUICKSTART_ENEMY).isPresent()) {
+            for (int i = 0; i < QUICKSTART_ENEMIES; i++) {
+                Vec3 ground = findStandingRoom(player.serverLevel(), player.position()
+                        .add(look.scale(QUICKSTART_ENEMY_DISTANCE + (i % 2) * 2.0)).add(side.scale((i - 1) * 3.0)));
+                enemies |= ground != null && spawnDemoNpc(player, QUICKSTART_ENEMY, ground);
             }
-            Vec3 look = player.getLookAngle();
-            Vec3 pos = player.position().add(look.x * QUICKSTART_SPAWN_OFFSET, 0.0, look.z * QUICKSTART_SPAWN_OFFSET);
-            entity.setPos(pos.x, pos.y, pos.z);
-            entity.setDefinitionId(demoId.toString());
-            entity.setStartPosition(entity.blockPosition());
-            source.getLevel().addFreshEntity(entity);
         }
 
-        // 3. One of each wand — skip what the sender already carries (offhand included)
-        int wandsGiven = 0;
-        for (var wand : List.of(StoryNpcsItems.NPC_WAND, StoryNpcsItems.NPC_CLONER, StoryNpcsItems.NPC_PATH,
-                StoryNpcsItems.NPC_MOUNTER, StoryNpcsItems.NPC_DIALOGUE_WAND)) {
+        // 3. One of each wand, skipping what the sender already carries (offhand included)
+        for (var wand : List.of(StoryNpcsItems.NPC_WAND, StoryNpcsItems.NPC_DIALOGUE_WAND, StoryNpcsItems.NPC_PATH,
+                StoryNpcsItems.NPC_CLONER, StoryNpcsItems.NPC_REMOVER)) {
             if (player.getInventory().hasAnyMatching(s -> s.is(wand.get()))) continue;
             ItemStack stack = new ItemStack(wand.get());
             if (!player.getInventory().add(stack)) player.drop(stack, false);
-            wandsGiven++;
         }
 
-        // 4. Fixed three-step guide — sender only
+        // 4. What to try first, for the sender only
         String npcName = reg.getNpc(demoId).map(n -> n.getDisplay().getName()).orElse(demoId.toString());
-        String status = alreadyNearby
-                ? "reused the '" + npcName + "' already nearby"
-                : "spawned '" + npcName + "' next to you";
-        final String header = "§6[StoryNPCs] Quickstart ready — " + status + "."
-                + (wandsGiven == 0 ? " Wands already in your inventory." : "");
-        source.sendSuccess(() -> Component.literal(header), false);
-        source.sendSuccess(() -> Component.literal("§e 1. §fRight-click the NPC to talk — its dialogue is live."), false);
-        source.sendSuccess(() -> Component.literal("§e 2. §fRight-click it with the §bDialogue Wand§f to open the graph editor."), false);
-        source.sendSuccess(() -> Component.literal("§e 3. §f/storynpcs help lists every command."), false);
-        return 1;
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.quickstart.ready")
+                .withStyle(ChatFormatting.GOLD), false);
+        String talk = enemies ? "command.storynpcs.quickstart.bounty" : "command.storynpcs.quickstart.talk";
+        source.sendSuccess(() -> guideLine(1, talk, npcName), false);
+        if (cast.size() > 1) {
+            source.sendSuccess(() -> guideLine(2, "command.storynpcs.quickstart.services"), false);
+        }
+        source.sendSuccess(() -> guideLine(cast.size() > 1 ? 3 : 2, "command.storynpcs.quickstart.edit",
+                StoryNpcsItems.NPC_DIALOGUE_WAND.get().getDescription(),
+                StoryNpcsItems.NPC_WAND.get().getDescription()), false);
+        source.sendSuccess(() -> clickable("", "/storynpcs quickstart remove", ClickEvent.Action.RUN_COMMAND,
+                "/storynpcs quickstart remove").append(Component.translatable("command.storynpcs.quickstart.cleanup"))
+                .withStyle(ChatFormatting.GRAY), false);
+        return Math.max(1, spawned);
+    }
+
+    private static Component guideLine(int step, String key, Object... args) {
+        return Component.literal(" " + step + ". ").withStyle(ChatFormatting.YELLOW)
+                .append(Component.translatable(key, args).withStyle(ChatFormatting.WHITE));
+    }
+
+    private static boolean isNearby(ServerPlayer player, NamespacedId id) {
+        return !player.serverLevel().getEntitiesOfClass(StoryNpcEntity.class,
+                player.getBoundingBox().inflate(QUICKSTART_REUSE_RADIUS),
+                e -> id.toString().equals(e.getDefinitionId())).isEmpty();
+    }
+
+    private static boolean spawnDemoNpc(ServerPlayer player, NamespacedId id, Vec3 pos) {
+        StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(player.serverLevel());
+        if (entity == null) return false;
+        float yaw = (float) Math.toDegrees(Math.atan2(player.getZ() - pos.z, player.getX() - pos.x)) - 90.0F;
+        entity.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
+        entity.setYHeadRot(yaw);
+        entity.setYBodyRot(yaw);
+        entity.setDefinitionId(id.toString());
+        entity.setStartPosition(entity.blockPosition());
+        entity.addTag(QUICKSTART_TAG);
+        return player.serverLevel().addFreshEntity(entity);
+    }
+
+    /** The closest height where an NPC fits: solid ground below two free blocks. */
+    private static Vec3 findStandingRoom(ServerLevel level, Vec3 near) {
+        var column = net.minecraft.core.BlockPos.containing(near);
+        for (int step = 0; step <= 16; step++) {
+            // 0, 1, -1, 2, -2, ...
+            var pos = column.above((step + 1) / 2 * (step % 2 == 0 ? -1 : 1));
+            if (level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
+                    && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                    && level.getFluidState(pos).isEmpty()) {
+                return Vec3.atBottomCenterOf(pos);
+            }
+        }
+        return null;
+    }
+
+    /** Removes the demo NPCs in loaded chunks. Their definitions stay available. */
+    private static int removeQuickstart(CommandContext<CommandSourceStack> ctx) {
+        int removed = 0;
+        for (ServerLevel level : ctx.getSource().getServer().getAllLevels()) {
+            for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) {
+                if (entity instanceof StoryNpcEntity && entity.getTags().contains(QUICKSTART_TAG)) {
+                    entity.discard();
+                    removed++;
+                }
+            }
+        }
+        int count = removed;
+        ctx.getSource().sendSuccess(() -> Component.translatable(
+                "command.storynpcs.quickstart.removed", count), true);
+        return removed;
     }
 
     // Dialogue Handlers

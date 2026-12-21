@@ -21,5 +21,6 @@ mark:
   color: 16776960
   text: "!"
 inventory:
-  - "minecraft:iron_sword"
-  - "minecraft:shield"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }
