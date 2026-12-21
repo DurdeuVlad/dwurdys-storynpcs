@@ -2532,6 +2532,9 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         String actorId = getActorId();
         if (actorId == null || actorId.isBlank()) {
+            if (getDefinitionId() == null || getDefinitionId().isBlank()) {
+                return; // nothing to bind: no definition was ever assigned
+            }
             try {
                 NamespacedId definitionId = NamespacedId.of(getDefinitionId());
                 var result = mod.getActorLifecycleService(server).bindLegacyProjection(definitionId, this.getUUID());

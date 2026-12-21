@@ -1,0 +1,360 @@
+package com.storynpcs.gametest;
+
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.companion.CompanionProfile;
+import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.quest.QuestObjective;
+import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.role.follower.FollowerRole;
+import com.storynpcs.domain.role.transporter.TransporterRole;
+import com.storynpcs.domain.transport.TransportLocation;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.service.FollowerStateMutationRequest;
+import com.storynpcs.service.PlayerProgressionActionRequest;
+import com.storynpcs.service.QuestProgressionMutationRequest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * What a player actually experiences: NPCs that stay and come back, companions
+ * that work for you, transporters that take you places, and quests that notice
+ * what you do. Each test uses a real server player in the live world.
+ */
+@GameTestHolder(StoryNpcs.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class StoryNpcsGameplayGameTests {
+
+    private static final String TEMPLATE = "gametest/empty_3x3x3";
+
+    private StoryNpcsGameplayGameTests() {}
+
+    // ---- staying in the world ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void defeatedNpcComesBackToItsPost(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "respawning", def -> def.getStats().setRespawnTimeSeconds(1));
+        npc.hurt(npc.damageSources().generic(), Float.MAX_VALUE);
+        helper.assertFalse(npc.isAlive(), "the NPC should die first");
+        helper.runAfterDelay(60, () -> helper.succeedWhen(() -> {
+            helper.assertFalse(npc.isRemoved(), "a respawning NPC must not be deleted with its corpse");
+            helper.assertTrue(npc.isAlive() && !npc.isHiddenDefeat(), "the NPC should be back");
+            helper.assertTrue(npc.getHealth() == npc.getMaxHealth(), "it should return at full health");
+            helper.assertTrue(npc.deathTime == 0, "it must not stay in the death pose");
+        }));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void npcWithoutRespawnTimeStaysDead(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "mortal", def -> def.getStats().setRespawnTimeSeconds(0));
+        npc.hurt(npc.damageSources().generic(), Float.MAX_VALUE);
+        helper.succeedWhen(() -> helper.assertTrue(npc.isRemoved(), "a final death removes the NPC"));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void placedNpcSurvivesPlayersWalkingAway(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "settled", def -> { });
+        withPlayer(helper, player -> {
+            player.teleportTo(npc.getX() + 400, npc.getY(), npc.getZ());
+            for (int i = 0; i < 2000; i++) {
+                npc.checkDespawn();
+            }
+            helper.assertFalse(npc.isRemoved(), "a placed NPC must never despawn");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    // ---- companions ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void companionIsHiredOrderedAndDismissed(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "mercenary", def -> def.setCompanion(new CompanionProfile()));
+        var service = StoryNpcsAccess.mod(npc).getApplicationService();
+        withPlayer(helper, player -> {
+            UUID id = player.getUUID();
+            NamespacedId npcId = NamespacedId.of(npc.getDefinitionId());
+            helper.assertTrue(npc.isHireable(), "a companion NPC should be for hire");
+            hire(helper, npc, player);
+            helper.assertFalse(npc.isHireable(), "a hired companion is taken");
+            helper.assertTrue(npc.getFollowerRole().getState() == FollowerRole.State.FOLLOWING,
+                    "a new companion follows");
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(npc.holdPost() == null, "a following companion has no post");
+                service.mutateFollowerState(FollowerStateMutationRequest.setState("player", id, id, npcId,
+                        FollowerRole.State.STAYING, UUID.randomUUID()), npc.getFollowerRole());
+            });
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(npc.holdPost() != null, "stay pins the current spot");
+                helper.assertTrue(service.mutateFollowerState(FollowerStateMutationRequest.release(
+                        "player", id, id, npcId, UUID.randomUUID()), npc.getFollowerRole()).applied(),
+                        "the owner can dismiss");
+            });
+            helper.runAfterDelay(15, () -> {
+                helper.assertTrue(npc.isHireable(), "a dismissed companion is for hire again");
+                leave(player);
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void companionAttacksWhatItsOwnerFights(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "bodyguard", def -> def.setCompanion(new CompanionProfile()));
+        withPlayer(helper, player -> {
+            hire(helper, npc, player);
+            var husk = helper.spawn(EntityType.HUSK, new BlockPos(2, 1, 2));
+            husk.setNoAi(true);
+            husk.hurt(player.damageSources().playerAttack(player), 1.0f);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(npc.getTarget() == husk || husk.getHealth() < husk.getMaxHealth() - 1.5f,
+                        "the companion should join the fight");
+                husk.discard();
+                leave(player);
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void companionStateSurvivesSaving(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "loyal", def -> def.setCompanion(new CompanionProfile()));
+        withPlayer(helper, player -> {
+            hire(helper, npc, player);
+            helper.runAfterDelay(5, () -> {
+                npc.getFollowerRole().setState(FollowerRole.State.GUARDING);
+                helper.runAfterDelay(5, () -> {
+                    var saved = npc.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    StoryNpcEntity loaded = StoryNpcRegistry.STORY_NPC.get().create(helper.getLevel());
+                    loaded.load(saved);
+                    helper.assertTrue(loaded.getFollowerRole() != null
+                            && loaded.getFollowerRole().isOwnedBy(player.getUUID()), "the owner is saved");
+                    helper.assertTrue(loaded.getFollowerRole().getState() == FollowerRole.State.GUARDING,
+                            "the order is saved");
+                    helper.assertTrue(npc.holdPost().equals(loaded.holdPost()), "the guard post is saved");
+                    leave(player);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    // ---- transporters ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void transporterTakesPlayersToAnUnloadedPlace(GameTestHelper helper) {
+        NamespacedId harbor = NamespacedId.of("storynpcs:test/far_harbor");
+        NamespacedId notOffered = NamespacedId.of("storynpcs:test/not_offered");
+        BlockPos far = helper.absolutePos(BlockPos.ZERO).offset(3000, 0, 3000);
+        var level = helper.getLevel();
+        StoryNpcs mod = StoryNpcsAccess.mod(level);
+        var service = mod.getApplicationService();
+        // A solid landing spot; its chunk may unload again before the trip.
+        level.setBlockAndUpdate(far.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(far, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(far.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        for (NamespacedId id : List.of(harbor, notOffered)) {
+            mod.getRegistry().registerTransportLocation(new TransportLocation(id, "Far Harbor",
+                    level.dimension().location().toString(), far.getX() + 0.5, far.getY(), far.getZ() + 0.5));
+        }
+        StoryNpcEntity npc = npc(helper, "ferryman",
+                def -> def.setTransporter(new TransporterRole(Set.of(harbor), 0)));
+        withPlayer(helper, player -> {
+            var role = npc.getDefinition().orElseThrow().getTransporter();
+            var refused = service.requestTransport(trip(player), notOffered, role);
+            helper.assertFalse(refused.approved(), "an NPC only sells its own destinations");
+            var remote = service.requestTransport(trip(player), harbor);
+            helper.assertTrue(remote.approved() == player.hasPermissions(2),
+                    "without the NPC only operators may travel: " + remote.detail());
+            player.teleportTo(npc.getX(), npc.getY(), npc.getZ());
+            var result = service.requestTransport(trip(player), harbor, role);
+            helper.assertTrue(result.approved(), "the trip should succeed: " + result.detail());
+            helper.assertTrue(player.blockPosition().distManhattan(far) <= 2,
+                    "the player should arrive, is at " + player.blockPosition());
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    // ---- quests that notice what you do ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void killQuestCountsMatchingKills(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        NamespacedId quest = quest(helper, mod, "kill", objective("kill",
+                QuestObjective.Type.KILL_ENTITY, "minecraft:husk", 2));
+        withPlayer(helper, player -> {
+            start(helper, mod, player, quest);
+            var pig = helper.spawn(EntityType.PIG, new BlockPos(1, 1, 1));
+            pig.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+            helper.assertTrue(count(mod, player, quest, "kill") == 0, "a pig is not a husk");
+            for (int i = 0; i < 2; i++) {
+                var husk = helper.spawn(EntityType.HUSK, new BlockPos(1, 1, 1));
+                husk.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+            }
+            helper.assertTrue(completed(mod, player, quest), "two husks finish the quest");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void companionKillsCountForTheOwner(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "slayer", def -> def.setCompanion(new CompanionProfile()));
+        StoryNpcs mod = StoryNpcsAccess.mod(npc);
+        NamespacedId quest = quest(helper, mod, "companion_kill", objective("kill",
+                QuestObjective.Type.KILL_ENTITY, "minecraft:husk", 1));
+        withPlayer(helper, player -> {
+            hire(helper, npc, player);
+            start(helper, mod, player, quest);
+            var husk = helper.spawn(EntityType.HUSK, new BlockPos(2, 1, 1));
+            husk.hurt(npc.damageSources().mobAttack(npc), Float.MAX_VALUE);
+            helper.assertTrue(completed(mod, player, quest), "your companion's kill is your kill");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void deliveryQuestTakesItemsWhenTalking(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "baker", def -> { });
+        StoryNpcs mod = StoryNpcsAccess.mod(npc);
+        QuestObjective wheat = objective("wheat", QuestObjective.Type.COLLECT_ITEM, "minecraft:wheat", 3);
+        wheat.setConsume(true);
+        NamespacedId quest = quest(helper, mod, "delivery", wheat,
+                objective("report", QuestObjective.Type.TALK_TO_NPC, npc.getDefinitionId(), 1));
+        withPlayer(helper, player -> {
+            start(helper, mod, player, quest);
+            player.moveTo(npc.getX(), npc.getY(), npc.getZ());
+            npc.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(count(mod, player, quest, "report") == 0,
+                    "reporting back does not count before the work is done");
+            player.getInventory().add(new ItemStack(Items.WHEAT, 5));
+            helper.runAfterDelay(45, () -> {
+                helper.assertTrue(player.getInventory().countItem(Items.WHEAT) == 5,
+                        "items stay with the player until the hand-over");
+                npc.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(completed(mod, player, quest), "handing over finishes the quest");
+                helper.assertTrue(player.getInventory().countItem(Items.WHEAT) == 2,
+                        "exactly three wheat are taken");
+                leave(player);
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public static void gatherAndVisitQuestTracksOnItsOwn(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        BlockPos spot = helper.absolutePos(new BlockPos(1, 1, 1));
+        NamespacedId quest = quest(helper, mod, "errand",
+                objective("apples", QuestObjective.Type.COLLECT_ITEM, "minecraft:apple", 2),
+                objective("spot", QuestObjective.Type.VISIT_LOCATION,
+                        spot.getX() + "," + spot.getY() + "," + spot.getZ() + ",4", 1));
+        withPlayer(helper, player -> {
+            player.setNoGravity(true);
+            player.moveTo(spot.getX() + 60, spot.getY(), spot.getZ());
+            start(helper, mod, player, quest);
+            player.getInventory().add(new ItemStack(Items.APPLE, 2));
+            helper.runAfterDelay(45, () -> {
+                helper.assertTrue(count(mod, player, quest, "apples") == 2, "carried apples count");
+                helper.assertTrue(count(mod, player, quest, "spot") == 0, "not there yet");
+                player.moveTo(spot.getX(), spot.getY(), spot.getZ());
+                helper.succeedWhen(() -> {
+                    helper.assertTrue(completed(mod, player, quest), "arriving finishes the quest");
+                    helper.assertTrue(player.getInventory().countItem(Items.APPLE) == 2, "apples are kept");
+                    leave(player);
+                });
+            });
+        });
+    }
+
+    // ---- fixtures ----
+
+    private static StoryNpcEntity npc(GameTestHelper helper, String name, Consumer<NpcDefinition> setup) {
+        NamespacedId id = NamespacedId.of("storynpcs:test/play_" + name);
+        NpcDefinition definition = new NpcDefinition(id, name);
+        setup.accept(definition);
+        StoryNpcEntity npc = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(1, 1, 1));
+        StoryNpcs mod = StoryNpcsAccess.mod(npc);
+        // The test world is kept between runs; start from a clean definition.
+        mod.getApplicationService().deleteNpc(id);
+        mod.getApplicationService().createNpc(definition);
+        npc.setDefinitionId(id.toString());
+        helper.assertTrue(npc.getDefinition().isPresent(), "definition " + id + " should be created");
+        return npc;
+    }
+
+    @SuppressWarnings("removal")
+    private static void withPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        body.accept(player);
+    }
+
+    private static void leave(ServerPlayer player) {
+        player.getServer().getPlayerList().remove(player);
+    }
+
+    private static void hire(GameTestHelper helper, StoryNpcEntity npc, ServerPlayer player) {
+        var result = StoryNpcsAccess.mod(npc).getApplicationService().hireFollower(
+                FollowerStateMutationRequest.setOwner("player", player.getUUID(), player.getUUID(),
+                        NamespacedId.of(npc.getDefinitionId()), player.getUUID(), UUID.randomUUID(), 0),
+                npc.getFollowerRole(), npc.getCompanionProfile());
+        helper.assertTrue(result.applied(), "hiring should work: " + result.diagnostics().getErrors());
+    }
+
+    private static PlayerProgressionActionRequest trip(ServerPlayer player) {
+        return new PlayerProgressionActionRequest("transport.request", "player",
+                player.getUUID(), player.getUUID(), UUID.randomUUID(), -1);
+    }
+
+    private static QuestObjective objective(String id, QuestObjective.Type type, String target, int count) {
+        return new QuestObjective(id, type, target, count);
+    }
+
+    private static NamespacedId quest(GameTestHelper helper, StoryNpcs mod, String name,
+                                      QuestObjective... objectives) {
+        NamespacedId id = NamespacedId.of("storynpcs:test/play_" + name);
+        Quest quest = new Quest(id, name);
+        quest.setObjectives(List.of(objectives));
+        var saved = mod.getApplicationService().saveQuest(quest);
+        helper.assertFalse(saved.hasErrors(), "quest should save: " + saved.getErrors());
+        return id;
+    }
+
+    private static void start(GameTestHelper helper, StoryNpcs mod, ServerPlayer player, NamespacedId quest) {
+        var service = mod.getApplicationService();
+        UUID id = player.getUUID();
+        var result = service.mutateQuestProgression(QuestProgressionMutationRequest.start("system", null, id,
+                quest, service.currentQuestProgressionRevision(id), UUID.randomUUID()));
+        helper.assertTrue(result.applied(), "quest should start: " + result.diagnostics().getErrors());
+    }
+
+    private static QuestProgressState state(StoryNpcs mod, ServerPlayer player, NamespacedId quest) {
+        return mod.getProgressionRepository().getOrCreate(player.getUUID()).getQuests().get(quest);
+    }
+
+    private static int count(StoryNpcs mod, ServerPlayer player, NamespacedId quest, String objective) {
+        return state(mod, player, quest).getObjectiveCounts().getOrDefault(objective, 0);
+    }
+
+    private static boolean completed(StoryNpcs mod, ServerPlayer player, NamespacedId quest) {
+        return state(mod, player, quest).getStatus() == QuestProgressState.Status.COMPLETED;
+    }
+}
