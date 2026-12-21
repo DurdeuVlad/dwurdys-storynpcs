@@ -7,6 +7,8 @@ issueTrackerURL="https://github.com/DurdeuVlad/dwurdys-storynpcs/issues"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+logoFile="storynpcs_logo.png"
+logoBlur=false
 authors="${mod_authors}"
 description='''${mod_description}'''
 
