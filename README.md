@@ -26,7 +26,7 @@ Dwurdy's StoryNPCs is a modern, clean-room reimagining of the storytelling capab
 
 ## Current truth gate
 
-The full CustomNPCs-parity program is **implemented** in v0.11.0-beta.4 — but parity with the target runtime is **not certified**: no CustomNPCs runtime probe exists, so behavioral rows are `UNVERIFIED_TARGET_RUNTIME` and the release gate remains `BLOCKED` on target-runtime evidence by design. Live-server MSPT is now *recorded* — two benchmark scenarios missed their thresholds on the dev box, so the gate honestly reports `LIVE_RUNTIME_FAIL`; real beta servers are how that gets resolved. The exact inventory, evidence states, intentional deviations, and unsupported claims are tracked in the [parity roadmap](docs/CUSTOMNPCS_PARITY_ROADMAP.md) and [release notes](docs/RELEASE-NOTES.md). Static target inventory and passing unit tests do not prove runtime parity.
+The full CustomNPCs-parity program is **implemented** in v0.11.0-beta.5 — but parity with the target runtime is **not certified**: no CustomNPCs runtime probe exists, so behavioral rows are `UNVERIFIED_TARGET_RUNTIME` and the release gate remains `BLOCKED` on target-runtime evidence by design. Live-server MSPT is now *recorded* — two benchmark scenarios missed their thresholds on the dev box, so the gate honestly reports `LIVE_RUNTIME_FAIL`; real beta servers are how that gets resolved. The exact inventory, evidence states, intentional deviations, and unsupported claims are tracked in the [parity roadmap](docs/CUSTOMNPCS_PARITY_ROADMAP.md) and [release notes](docs/RELEASE-NOTES.md). Static target inventory and passing unit tests do not prove runtime parity.
 
 ## Architecture
 
