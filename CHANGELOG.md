@@ -4,6 +4,23 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are pre-1.0 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0-beta.3] — 2026-12-21
+
+Third public beta: fixes the save lockout from #233.
+
+### Fixed
+
+- **One broken reference blocked every save in the world (#233).** Every
+  save path validated the whole registry, so a single NPC pointing at a
+  missing dialogue made all NPC edits, `npc create` and wand-spawns fail
+  with `REF_NPC_DIALOGUE_MISSING`. Saves now only reject problems they
+  introduce; problems that already existed are reported as warnings.
+- **`/storynpcs dialogue delete` could create that broken state.** It now
+  refuses to delete a dialogue that NPCs still use and names them.
+- **Beta reports now list definition problems** (the broken NPC and the
+  missing id), not just content counts.
+- Missing item models for the NPC Remover, Soulstone and Teleporter.
+
 ## [0.11.0-beta.2] — 2026-10-09
 
 **Second public beta.** Everything since beta.1: the whole authoring and

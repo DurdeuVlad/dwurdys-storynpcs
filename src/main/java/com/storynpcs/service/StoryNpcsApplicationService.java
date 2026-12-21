@@ -309,7 +309,7 @@ public class StoryNpcsApplicationService {
                 DefinitionRegistry snapshot = new DefinitionRegistry();
                 snapshot.copyFrom(registry);
                 snapshot.registerNpc(definition);
-                ValidationResult validation = CrossReferenceValidator.validate(snapshot);
+                ValidationResult validation = CrossReferenceValidator.validateChange(registry, snapshot);
                 if (validation.hasErrors()) {
                     throw new IllegalArgumentException(validation.formatReport());
                 }
@@ -401,7 +401,7 @@ public class StoryNpcsApplicationService {
         DefinitionRegistry snapshot = new DefinitionRegistry();
         snapshot.copyFrom(registry);
         snapshot.registerNpc(definition);
-        result.merge(CrossReferenceValidator.validate(snapshot));
+        result.merge(CrossReferenceValidator.validateChange(registry, snapshot));
         if (result.hasErrors()) {
             return result;
         }
@@ -1480,7 +1480,7 @@ public class StoryNpcsApplicationService {
         DefinitionRegistry snapshot = new DefinitionRegistry();
         snapshot.copyFrom(registry);
         snapshot.registerDialogue(graph);
-        result.merge(CrossReferenceValidator.validate(snapshot));
+        result.merge(CrossReferenceValidator.validateChange(registry, snapshot));
         if (result.hasErrors()) {
             return result;
         }
@@ -1585,7 +1585,7 @@ public class StoryNpcsApplicationService {
         DefinitionRegistry snapshot = new DefinitionRegistry();
         snapshot.copyFrom(registry);
         snapshot.registerQuest(quest);
-        result.merge(CrossReferenceValidator.validate(snapshot));
+        result.merge(CrossReferenceValidator.validateChange(registry, snapshot));
         // Load-path parity: the loader fails quest-graph dependency cycles /
         // dangling prerequisites — the write path must not admit them either.
         result.merge(new com.storynpcs.domain.quest.QuestDependencyValidator()
@@ -1724,7 +1724,7 @@ public class StoryNpcsApplicationService {
         DefinitionRegistry snapshot = new DefinitionRegistry();
         snapshot.copyFrom(registry);
         snapshot.registerFaction(faction);
-        result.merge(CrossReferenceValidator.validate(snapshot));
+        result.merge(CrossReferenceValidator.validateChange(registry, snapshot));
         if (result.hasErrors()) {
             return result;
         }

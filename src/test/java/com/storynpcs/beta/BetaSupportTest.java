@@ -79,6 +79,24 @@ class BetaSupportTest {
     }
 
     @Test
+    @DisplayName("Report names the definition problems so a dangling reference is findable (#233)")
+    void reportListsDefinitionProblems() {
+        String report = BetaSupport.buildReport("0.11.0-beta.3", "1.21.1", "21.1.248",
+                Instant.parse("2026-12-21T10:00:00Z"), "Dev", Map.of("npcs", 4),
+                List.of("[ERROR] NPC 'storynpcs:quickstart_demo' references unknown dialogue "
+                        + "'storynpcs:quickstart_dialogue' (REF_NPC_DIALOGUE_MISSING)"),
+                List.of(), null);
+        assertTrue(report.contains("## Definition problems"));
+        assertTrue(report.contains("storynpcs:quickstart_demo"));
+        assertTrue(report.contains("REF_NPC_DIALOGUE_MISSING"));
+
+        String clean = BetaSupport.buildReport("0.11.0-beta.3", "1.21.1", "21.1.248",
+                Instant.parse("2026-12-21T10:00:00Z"), "Dev", Map.of("npcs", 4),
+                List.of(), List.of(), null);
+        assertTrue(clean.contains("## Definition problems\n\nnone"));
+    }
+
+    @Test
     @DisplayName("Report degrades honestly with no registry and no player")
     void reportDegradesGracefully() {
         String report = BetaSupport.buildReport("dev", "1.21.1", "unknown",

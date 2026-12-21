@@ -1,5 +1,6 @@
 package com.storynpcs.yaml;
 
+import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
@@ -19,6 +20,34 @@ import java.util.Set;
  * - Transporter role destination references.
  */
 public class CrossReferenceValidator {
+
+    /**
+     * Validates a proposed registry state for one save. Only problems the change introduces are
+     * errors: an error that already exists in {@code before} (same code and message) is reported
+     * as a warning, so one broken definition elsewhere in the world cannot block every other save
+     * (#233). A save that fixes nothing still cannot make things worse.
+     */
+    public static ValidationResult validateChange(DefinitionRegistry before, DefinitionRegistry after) {
+        java.util.Set<String> existing = new HashSet<>();
+        for (DiagnosticError e : validate(before).getErrors()) {
+            existing.add(e.code() + "\u0000" + e.message());
+        }
+        ValidationResult proposed = validate(after);
+        ValidationResult result = ValidationResult.valid();
+        for (DiagnosticError d : proposed.getDiagnostics()) {
+            boolean preExisting = d.severity() == DiagnosticError.Severity.ERROR
+                    && existing.contains(d.code() + "\u0000" + d.message());
+            if (d.severity() == DiagnosticError.Severity.ERROR && !preExisting) {
+                result.addError(d.file(), d.line(), d.column(), d.code(), d.message());
+            } else if (preExisting) {
+                result.addWarning(d.file(), d.line(), d.column(), d.code(),
+                        "Already broken before this save (not blocking): " + d.message());
+            } else if (d.severity() == DiagnosticError.Severity.WARNING) {
+                result.addWarning(d.file(), d.line(), d.column(), d.code(), d.message());
+            }
+        }
+        return result;
+    }
 
     public static ValidationResult validate(DefinitionRegistry registry) {
         ValidationResult result = ValidationResult.valid();
