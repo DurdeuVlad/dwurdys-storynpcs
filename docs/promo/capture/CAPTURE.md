@@ -7,14 +7,25 @@ Captured 2026-12-21 on main `20578a7` (0.11.0-beta.3), NeoForge 21.1.248, MC 1.2
 The scene content is in `content/` (copy into `<world>/storynpcs/definitions/` and run
 `/storynpcs reload`). NPCs were placed with `/storynpcs npc spawn <id>` east of the bell.
 
-**World shots are not in this batch.** On beta.3 every NPC renders as a default Steve
-with no nameplate, title or quest mark (client never learns the definition id). They
-will be retaken on the fix build that ships as 0.11.0-beta.4.
+**World shots (sn_01, sn_20, sn_21) were taken on the fix build that ships as
+0.11.0-beta.4** (branch `claude/fix-npc-render-sync`, `fad3abb` + release commit `da0c49e`).
+On beta.3 every NPC renders as a default Steve with no nameplate, title or quest mark.
+The GUI shots below are from beta.3; nothing in them depends on the render fix except
+the NPC preview in the dialogue screens (sn_02, sn_02c, sn_03, sn_03b show Steve).
+
+How the world shots were staged: creative, invisibility (hides the hand), a throwaway
+resource pack that blanks the crosshair and hotbar (F1 would also hide nameplates), NPCs
+set to `NoAI:1b` and turned with `/tp @e[tag=..] x y z facing <camera>` so they face the
+camera, villagers moved out of frame. All of that was reverted afterwards (NoAI back to 0,
+pack deleted, effect cleared).
 
 ## Shots
 
 | File | Shows | Opened with | Problems seen |
 |---|---|---|---|
+| sn_01_hero | Six NPCs at the market square with skins, names, titles and yellow `!` quest marks | camera `/tp @s 215.2 75.9 294.4 -88 14`, NPCs at Valerie 220.3 72 294.7, Mira 221.9 71.94 291.6, Goran 223.5 71.94 296.9, Tomas 223.6 73 293.3, Elsie 225.2 73 294.4, Aldric 224.6 72 291.2 | Glow outline on every NPC. A mark tints the whole nameplate yellow, title included. Goran's plate is clipped by a torch post. Plates are long (name + title) and overlap easily in groups. |
+| sn_20_valerie_closeup | Captain Valerie close-up, `! Captain Valerie [Town Guard Commander]` | `/tp @s 217.4 72.4 295.4 -103 4` | Her GUARD stance raises the shield whenever a player is near, which hides her face in most angles. |
+| sn_21_dialogue_preview_fixed | Old Tomas dialogue with his real skin in the preview | right-click Tomas | The NPC nameplate is drawn inside the preview box and clipped ("mas [Wheat F"). |
 | sn_02_dialogue | Captain Valerie greeting, 2 options, NPC preview | right-click Valerie, empty hand | Preview is a default Steve (render bug). Big empty area right of the text; the panel is mostly empty. |
 | sn_02c_dialogue_aldric | Brother Aldric, longer text, 2 options | right-click Aldric | Same Steve preview. |
 | sn_03_dialogue_choice | Bounty node, option tagged `[Quest: Bounty: Forest Goblins]` | pick option 1 | Preview head follows the mouse and twists sideways. |
@@ -46,12 +57,13 @@ will be retaken on the fix build that ships as 0.11.0-beta.4.
 | sn_17b_reload_fixed | "Definitions reloaded successfully: Validation PASSED (0 diagnostics)." | restore file, reload | |
 
 Not kept: transport, companions and achievements panels (all empty for a fresh player,
-nothing to sell); quickstart (world shot, retaken on the fix build).
+nothing to sell), quickstart and a group-at-the-bell shot (the bell sits inside a well
+structure; nothing usable).
 
 ## Other problems found while authoring
 
 - NPCs render as unnamed default Steves on beta.3 (no skin, nameplate, title or mark);
-  the dialogue preview and editor have no preview either. Fix tracked for 0.11.0-beta.4.
+  the dialogue preview shows Steve too. Fixed in 0.11.0-beta.4 (verified below).
 - Every NPC has a white glow outline that shows through walls (`overlayGlowing` defaults
   to true), which looks like a debug view in a village.
 - `docs/creator/examples/shopkeeper_quest.yaml` has an `EXPERIENCE` reward with no
@@ -63,3 +75,22 @@ nothing to sell); quickstart (world shot, retaken on the fix build).
   do not exist in the jar; the content here uses vanilla player skins instead.
 - `/storynpcs npc delete` removes the definition but leaves the entity; it tells you to
   run `npc despawn` separately.
+
+## Render fix verification (fad3abb / 0.11.0-beta.4)
+
+Evidence is in `verify/`.
+
+- **Singleplayer (Promo):** every NPC shows its authored skin, name and `[title]`
+  nameplate (`fix_singleplayer_nameplates.png`). Editing a title in the NPC editor and
+  pressing Save updates the nameplate at once, no relog (`fix_singleplayer_live_title_edit.png`).
+  The dialogue preview shows the real skin (sn_21). PASS.
+- **Dedicated server:** `gradlew runServer` (flat world, offline mode), client joined
+  `localhost`, Promo definitions copied to `run/world/storynpcs/definitions`, loaded with
+  "Validation PASSED (0 diagnostics)". Spawned guard_captain and mira_trader. On the remote
+  client both render with their skins (zuri, alex), names, titles and Valerie's `!` mark
+  (`fix_dedicated_remote_client.png`). Changed Mira's title to "Spice Merchant" in the
+  editor; the remote nameplate updated right after Save (`fix_dedicated_live_title_edit.png`). PASS.
+- **Quest marks need `marks:` (a list).** My first content used the singular `mark:` key.
+  It loads and validates without a warning but never renders, because the renderer and the
+  client view only read `marks`. Content here now uses `marks:`; the singular key should
+  either be migrated on load or rejected.

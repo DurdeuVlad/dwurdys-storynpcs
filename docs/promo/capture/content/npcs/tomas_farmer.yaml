@@ -13,10 +13,10 @@ stats:
 ai:
   movementType: "STANDING"
   returnToStart: true
-mark:
-  type: 1
-  color: 16776960
-  text: "!"
+marks:
+  - type: 1
+    color: 16776960
+    text: "!"
 inventory:
   equipment:
     RIGHT_HAND: { itemId: "minecraft:iron_hoe", count: 1 }
