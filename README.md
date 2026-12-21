@@ -31,3 +31,9 @@ The full CustomNPCs-parity program is **implemented** in v0.11.0-beta.5 — but 
 ## Architecture
 
 See [Business.md](Business.md) for domain architecture, [Decision.md](Decision.md) for architectural decision records, and [Milestones.md](Milestones.md) for roadmap progress.
+
+## License
+
+StoryNPCs is MIT licensed: see [LICENSE](LICENSE). You may include it in any modpack, public or private, without asking.
+
+One exception: the 28 building schematics in `src/main/resources/data/storynpcs/schematics/` are ported from CustomNPCs by Noppes and stay under CC BY-NC (attribution, non-commercial). See [ATTRIBUTION.txt](src/main/resources/data/storynpcs/schematics/ATTRIBUTION.txt).
