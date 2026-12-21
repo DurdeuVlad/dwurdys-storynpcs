@@ -39,14 +39,15 @@ import java.util.function.Supplier;
  *
  * <p>Semantics:
  * <ul>
- *   <li>{@code cleanupOnChunkUnload=true} — an owned actor leaving the level
- *       via chunk unload is discarded (not persisted) and its slot freed; an
+ *   <li>{@code cleanupOnChunkUnload=true} — an owned actor is never written
+ *       to chunk data, so a chunk unload removes it and frees its slot; an
  *       owned actor still loaded while the spawner's own anchor chunk is
  *       unloaded is also discarded.</li>
  *   <li>{@code respawnOnDeath=false} — each confirmed death permanently
  *       consumes one quota slot.</li>
- *   <li>An owned entity unresolvable for {@value #MISSING_GRACE_TICKS} ticks is
- *       released — a dead-in-unloaded-chunk actor cannot pin its slot forever.</li>
+ *   <li>An owned entity whose chunk is unloaded still exists on disk and keeps
+ *       its slot. Only when the chunk it was last seen in has been loaded for
+ *       {@value #MISSING_GRACE_TICKS} ticks without it is the slot released.</li>
  *   <li>Spawn definitions are instantiated lazily once per rule under
  *       {@code storynpcs:spawned/<path>} via the canonical create path —
  *       clone-spawns share one definition instead of polluting the registry
@@ -112,15 +113,52 @@ public final class NpcSpawnerRuntime {
         }
     }
 
+    /** Forgets cached ledgers — they belong to the world that was open. */
+    public void clear() {
+        states.clear();
+        pruneCountdown = 0;
+    }
+
+    /** Entity-join hook: an owned actor coming back from disk reclaims its slot. */
+    public void onEntityJoinLevel(
+            net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()
+                || !(event.getEntity() instanceof StoryNpcEntity npc)) {
+            return;
+        }
+        String ownerId = npc.getPersistentData().getString(OWNER_KEY);
+        if (ownerId.isEmpty() || store.get() == null) {
+            return;
+        }
+        NamespacedId spawnerId;
+        try {
+            spawnerId = NamespacedId.of(ownerId);
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (registry.get().getSpawnerRule(spawnerId).isEmpty()) {
+            return;
+        }
+        var state = stateFor(spawnerId);
+        String uuid = npc.getUUID().toString();
+        boolean changed = state.getOwnedUuids().add(uuid);
+        changed |= state.getUnloadedChunks().remove(uuid) != null;
+        changed |= state.getMissingSince().remove(uuid) != null;
+        if (changed) {
+            save(state);
+        }
+    }
+
     /**
      * Entity-leave hook: resolves the owned-actor ledger for deaths, chunk
      * unloads, and despawns. Deaths free a slot (or permanently consume it
      * under {@code respawnOnDeath=false}); an unload under the cleanup policy
-     * discards the actor so it never persists into the chunk data.
+     * frees it too, because such an actor is not saved with its chunk.
      */
     public void onEntityLeaveLevel(
             net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
-        if (!(event.getEntity() instanceof StoryNpcEntity npc)) {
+        if (event.getLevel().isClientSide()
+                || !(event.getEntity() instanceof StoryNpcEntity npc)) {
             return;
         }
         String ownerId = npc.getPersistentData().getString(OWNER_KEY);
@@ -140,29 +178,26 @@ public final class NpcSpawnerRuntime {
             return;
         }
         Entity.RemovalReason reason = npc.getRemovalReason();
-        boolean changed = true;
         if (reason == Entity.RemovalReason.KILLED) {
-            state.getOwnedUuids().remove(uuid);
+            state.release(uuid);
             if (rule == null || !rule.isRespawnOnDeath()) {
                 state.setDeaths(state.getDeaths() + 1);
             }
             publish(spawnerId, npc.getUUID(), NpcSpawnerLifecycleEvent.Kind.RELEASED_DEATH);
         } else if (reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-            if (rule != null && rule.isCleanupOnChunkUnload()) {
-                npc.discard(); // prevents chunk-data persistence — true despawn
-                state.getOwnedUuids().remove(uuid);
+            if (npc.getPersistentData().getBoolean(StoryNpcEntity.TRANSIENT_KEY)) {
+                state.release(uuid);
                 publish(spawnerId, npc.getUUID(),
                         NpcSpawnerLifecycleEvent.Kind.RELEASED_UNLOAD_CLEANUP);
             } else {
-                changed = false; // kept — the actor persists and rebinds on reload
+                // Kept: the actor is on disk and rebinds when its chunk loads.
+                state.getUnloadedChunks().put(uuid, npc.chunkPosition().toLong());
             }
         } else {
-            state.getOwnedUuids().remove(uuid);
+            state.release(uuid);
             publish(spawnerId, npc.getUUID(), NpcSpawnerLifecycleEvent.Kind.RELEASED_DESPAWNED);
         }
-        if (changed) {
-            save(state);
-        }
+        save(state);
     }
 
     private void evaluate(SpawnerRule rule, ServerLevel level, long now) {
@@ -218,6 +253,8 @@ public final class NpcSpawnerRuntime {
         spawned.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                 level.random.nextFloat() * 360.0f, 0.0f);
         spawned.getPersistentData().putString(OWNER_KEY, rule.getId().toString());
+        spawned.getPersistentData().putBoolean(
+                StoryNpcEntity.TRANSIENT_KEY, rule.isCleanupOnChunkUnload());
         if (!level.addFreshEntity(spawned)) {
             LOGGER.warn("Spawner {} spawn rejected by the level", rule.getId());
             if (changed) {
@@ -235,9 +272,9 @@ public final class NpcSpawnerRuntime {
     }
 
     /**
-     * Ledger reconciliation: living actors reconfirm; unresolvable UUIDs accrue
-     * missing-time and are released after the grace bound; anything else frees
-     * its slot. Returns whether the state changed.
+     * Ledger reconciliation: living actors reconfirm; actors in unloaded chunks
+     * keep their slot; actors missing from a loaded chunk accrue missing-time
+     * and are released after the grace bound. Returns whether the state changed.
      */
     private boolean reconcile(SpawnerRule rule, SpawnerRuntimeState state,
                               ServerLevel level, long now) {
@@ -253,6 +290,9 @@ public final class NpcSpawnerRuntime {
                 continue;
             }
             if (entity != null && !entity.isRemoved()) {
+                // Follow live edits of the rule's unload policy.
+                entity.getPersistentData().putBoolean(
+                        StoryNpcEntity.TRANSIENT_KEY, rule.isCleanupOnChunkUnload());
                 if (state.getMissingSince().remove(uuid) != null) {
                     changed = true;
                 }
@@ -260,14 +300,22 @@ public final class NpcSpawnerRuntime {
             }
             if (entity != null) { // found but removed — slot frees immediately
                 it.remove();
-                state.getMissingSince().remove(uuid);
+                state.release(uuid);
                 changed = true;
+                continue;
+            }
+            Long lastChunk = state.getUnloadedChunks().get(uuid);
+            long homeChunk = lastChunk != null ? lastChunk
+                    : net.minecraft.world.level.ChunkPos.asLong(
+                            rule.getAnchorX() >> 4, rule.getAnchorZ() >> 4);
+            if (!level.areEntitiesLoaded(homeChunk)) {
+                state.getMissingSince().remove(uuid);
                 continue;
             }
             long since = state.getMissingSince().computeIfAbsent(uuid, k -> now);
             if (now - since > MISSING_GRACE_TICKS) {
                 it.remove();
-                state.getMissingSince().remove(uuid);
+                state.release(uuid);
                 publish(rule.getId(), UUID.fromString(uuid),
                         NpcSpawnerLifecycleEvent.Kind.RELEASED_MISSING_GRACE);
                 changed = true;
@@ -280,8 +328,8 @@ public final class NpcSpawnerRuntime {
     private boolean discardLoadedOwned(NamespacedId spawnerId,
                                        SpawnerRuntimeState state, ServerLevel level) {
         boolean changed = false;
-        for (Iterator<String> it = state.getOwnedUuids().iterator(); it.hasNext();) {
-            String uuid = it.next();
+        // Snapshot: discarding fires the leave hook, which edits the ledger.
+        for (String uuid : java.util.List.copyOf(state.getOwnedUuids())) {
             Entity entity;
             try {
                 entity = level.getEntity(UUID.fromString(uuid));
@@ -290,10 +338,7 @@ public final class NpcSpawnerRuntime {
             }
             if (entity != null) {
                 entity.discard();
-                it.remove();
-                state.getMissingSince().remove(uuid);
-                publish(spawnerId, entity.getUUID(),
-                        NpcSpawnerLifecycleEvent.Kind.RELEASED_UNLOAD_CLEANUP);
+                state.release(uuid);
                 changed = true;
             }
         }

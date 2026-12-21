@@ -249,6 +249,7 @@ public class WorldLifecycleHandler {
         // P9-4: durable runtime tunables — committed config survives restarts.
         // Restore is validated (corrupt records keep defaults); the service
         // persists every committed ConfigTransaction through this store.
+        StoryNpcsApplicationService.RuntimeTunablesPersister tunablesPersister = null;
         Path adminDir = storyNpcsDir.resolve("admin");
         try {
             var tunablesStore = new com.storynpcs.persistence.RuntimeTunablesStore(
@@ -264,9 +265,7 @@ public class WorldLifecycleHandler {
                             restore.formatReport(3));
                 }
             }
-            if (mod.getApplicationService() != null) {
-                mod.getApplicationService().setRuntimeTunablesPersister(tunablesStore::save);
-            }
+            tunablesPersister = tunablesStore::save;
         } catch (Exception tunablesFailure) {
             LOGGER.error("Runtime tunables store could not be opened at {}: {}",
                     adminDir, tunablesFailure.getMessage());
@@ -388,10 +387,15 @@ public class WorldLifecycleHandler {
         appService.setTradeStateRepository(mod.getTradeStateRepository());
         appService.setQuestMailStore(mod.getQuestMailStore());
         appService.setTeamProgressionStore(mod.getTeamProgressionStore());
+        if (tunablesPersister != null) {
+            appService.setRuntimeTunablesPersister(tunablesPersister);
+        }
         mod.setApplicationService(appService);
 
         // Load definitions
         try {
+            // A definition set belongs to one world; never merge two saves.
+            mod.getRegistry().clear();
             ValidationResult result = mod.getLoader().loadDirectory(definitionsDir);
             // Stored so operators logging in can be told about load errors in-game
             // instead of having to hunt through the console log.
@@ -534,6 +538,15 @@ public class WorldLifecycleHandler {
 
     public void onServerStopping(ServerStoppingEvent event) {
         handleServerStop(event.getServer());
+    }
+
+    /**
+     * Runs after the last level has been saved and closed, when nothing can
+     * reach world state any more.
+     */
+    public void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        mod.resetWorldScope();
+        worldDir = null;
     }
 
     public void handleServerStop() {
