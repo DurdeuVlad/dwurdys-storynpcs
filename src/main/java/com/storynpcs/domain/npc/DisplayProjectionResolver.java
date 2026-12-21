@@ -35,7 +35,7 @@ public final class DisplayProjectionResolver {
         if (diagnostics == null) diagnostics = ValidationResult.valid();
         if (display == null) {
             diagnostics.addError("DISPLAY_MISSING",
-                    "NPC definition has no display block — rendering with the default projection");
+                    "NPC definition has no display block - rendering with the default projection");
             return new Resolution(defaultProjection(), diagnostics);
         }
 
@@ -48,7 +48,7 @@ public final class DisplayProjectionResolver {
                 if (!MINECRAFT_USERNAME.matcher(skinPlayer).matches()) {
                     diagnostics.addError("SKIN_PLAYER_INVALID",
                             "skinPlayer '" + skinPlayer + "' is not a valid Minecraft username "
-                                    + "(3-16 letters, digits, underscores) — falling back to the default skin");
+                                    + "(3-16 letters, digits, underscores) - falling back to the default skin");
                     skinPlayer = "";
                     skinTexture = DEFAULT_SKIN;
                 } else {
@@ -62,7 +62,7 @@ public final class DisplayProjectionResolver {
                 if (!isValidAssetUrl(skinUrl)) {
                     diagnostics.addError("SKIN_URL_INVALID",
                             "skinUrl '" + skinUrl + "' is not a well-formed http(s) URL "
-                                    + "— falling back to the default skin");
+                                    + "- falling back to the default skin");
                     skinUrl = "";
                     skinTexture = DEFAULT_SKIN;
                 } else {
@@ -95,7 +95,7 @@ public final class DisplayProjectionResolver {
         if (!parts.isEmpty() && !variant.isHumanoid()) {
             diagnostics.addError("PARTS_VARIANT_INCOMPATIBLE",
                     parts.size() + " cosmetic part(s) configured on variant '" + variant.wire()
-                            + "' — parts only render on humanoid-family variants");
+                            + "' - parts only render on humanoid-family variants");
         }
 
         float sizeScale = display.getModelSize() / BASE_MODEL_SIZE;
@@ -154,14 +154,14 @@ public final class DisplayProjectionResolver {
         String value = raw == null ? "" : raw.trim();
         if (value.isEmpty()) {
             diagnostics.addError("SKIN_TEXTURE_EMPTY",
-                    "skinTexture is blank — falling back to the default skin");
+                    "skinTexture is blank - falling back to the default skin");
             return fallback;
         }
         try {
             return NamespacedId.of(value);
         } catch (IllegalArgumentException invalid) {
             diagnostics.addError(code,
-                    "'" + value + "' is not a valid namespaced asset id — falling back to the default");
+                    "'" + value + "' is not a valid namespaced asset id - falling back to the default");
             return fallback;
         }
     }
@@ -173,7 +173,7 @@ public final class DisplayProjectionResolver {
             return NamespacedId.of(value);
         } catch (IllegalArgumentException invalid) {
             diagnostics.addError(code,
-                    "'" + value + "' is not a valid namespaced asset id — the layer is disabled");
+                    "'" + value + "' is not a valid namespaced asset id - the layer is disabled");
             return null;
         }
     }

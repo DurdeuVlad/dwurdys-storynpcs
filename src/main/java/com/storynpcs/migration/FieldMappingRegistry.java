@@ -60,7 +60,7 @@ public final class FieldMappingRegistry {
     private static final Map<String, String> VALUE_MIGRATIONS = Map.of(
             "inventory", "legacy string-array form migrates onto visible drop slots at 100% chance",
             "repeatType", "value ONCE loads as NORMAL",
-            "scripts", "legacy script file paths bind as namespaced script ids — dangling references error at load"
+            "scripts", "legacy script file paths bind as namespaced script ids - dangling references error at load"
     );
 
     private FieldMappingRegistry() {}
@@ -76,14 +76,14 @@ public final class FieldMappingRegistry {
                 out.add(new FieldMapping(field, Action.ENVELOPE, "version envelope consumed before binding", "P0-1/data"));
             } else if (UNSUPPORTED_KEYS.contains(field)) {
                 out.add(new FieldMapping(field, Action.UNSUPPORTED,
-                        "recognized but has no StoryNPCs equivalent — reported, not dropped silently", "P0-1/" + family));
+                        "recognized but has no StoryNPCs equivalent - reported, not dropped silently", "P0-1/" + family));
             } else if (KNOWN_KEYS.getOrDefault(family, Set.of()).contains(field)) {
                 String note = VALUE_MIGRATIONS.getOrDefault(field, "");
                 out.add(new FieldMapping(field, note.isEmpty() ? Action.DIRECT : Action.MIGRATED,
                         note, "P0-1/" + family));
             } else {
                 out.add(new FieldMapping(field, Action.UNKNOWN,
-                        "field not in the mapping registry — document fails closed", "P0-1/" + family));
+                        "field not in the mapping registry - document fails closed", "P0-1/" + family));
             }
         }
         return List.copyOf(out);

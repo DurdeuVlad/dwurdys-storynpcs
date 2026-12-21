@@ -3280,7 +3280,7 @@ public final class StoryNpcsCommands {
             }
             var t = team.get();
             StringBuilder sb = new StringBuilder("Team " + t.getTeamId()
-                    + " — " + t.getMemberUuids().size() + " member(s)");
+                    + " - " + t.getMemberUuids().size() + " member(s)");
             if (player.getUUID().equals(t.getOwnerUuid())) sb.append(" (you own it)");
             t.getQuests().forEach((qid, state) -> sb.append("\n  ").append(qid)
                     .append(": ").append(state.getStatus()));
@@ -3300,7 +3300,7 @@ public final class StoryNpcsCommands {
         }
         var result = mod(ctx).getApplicationService()
                 .teamCreate(teamRequest(ctx, "team.create", player));
-        return teamResult(ctx, result, "Team created — invite members with /storynpcs team invite <player>");
+        return teamResult(ctx, result, "Team created - invite members with /storynpcs team invite <player>");
     }
 
     private static int teamInvite(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -4013,7 +4013,7 @@ public final class StoryNpcsCommands {
         var trigger = com.storynpcs.domain.ability.AbilityTrigger.valueOf(raw.trim().toUpperCase());
         if (!type.allows(trigger)) {
             throw new IllegalArgumentException("'" + type + "' cannot use trigger '" + trigger
-                    + "' — allowed: " + type.allowedTriggers());
+                    + "' - allowed: " + type.allowedTriggers());
         }
         return trigger;
     }
@@ -4393,7 +4393,7 @@ public final class StoryNpcsCommands {
                 return 0;
             }
             String memberText = policy == com.storynpcs.domain.role.banker.BankVault.AccessPolicy.SHARED
-                    ? " — members: " + (members.isEmpty() ? "(none)" : members.size() + " listed")
+                    ? " - members: " + (members.isEmpty() ? "(none)" : members.size() + " listed")
                     : "";
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.vault_of_set_to",
                     owner.getScoreboardName(), policy, memberText), true);
@@ -4420,7 +4420,7 @@ public final class StoryNpcsCommands {
         StringBuilder sb = new StringBuilder("§a[StoryNPCs] Registered scripts (").append(statuses.size()).append("):");
         for (var entry : statuses.entrySet()) {
             sb.append("\n  §f").append(entry.getKey())
-                    .append(" §7— ").append(entry.getValue() == null ? "unknown" : entry.getValue());
+                    .append(" §7- ").append(entry.getValue() == null ? "unknown" : entry.getValue());
         }
         ctx.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
         return 1;
@@ -4592,7 +4592,7 @@ public final class StoryNpcsCommands {
                     standing = com.storynpcs.domain.rule.condition.FactionStandingCondition.Standing
                             .valueOf(raw.trim().toUpperCase());
                 } catch (IllegalArgumentException e) {
-                    throw new IllegalArgumentException("Unknown standing '" + raw + "' — use hostile, neutral or friendly.");
+                    throw new IllegalArgumentException("Unknown standing '" + raw + "' - use hostile, neutral or friendly.");
                 }
                 return new com.storynpcs.domain.rule.condition.FactionStandingCondition(faction, standing);
             }
@@ -4637,7 +4637,7 @@ public final class StoryNpcsCommands {
                             com.storynpcs.domain.npc.TacticalStance.valueOf(raw.trim().toUpperCase()));
                 } catch (IllegalArgumentException e) {
                     throw new IllegalArgumentException("Unknown stance '" + raw
-                            + "' — use passive, retaliate_only, defensive, guard or aggressive.");
+                            + "' - use passive, retaliate_only, defensive, guard or aggressive.");
                 }
             }
             case "adjust_faction":
@@ -4791,7 +4791,8 @@ public final class StoryNpcsCommands {
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.adjusted_faction_points_by_d_for", id, delta), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.adjusted_faction_points_by_d_for", id,
+                    (delta > 0 ? "+" : "") + delta, finalPlayer.getScoreboardName()), true);
             return 1;
         } catch (Exception e) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_adjust_faction_points", e.getMessage()));
@@ -5391,7 +5392,7 @@ public final class StoryNpcsCommands {
         }
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.storynpcs_templates", templates.size()), false);
         for (var t : templates) {
-            final var line = Component.literal(String.format(" §e%s§r v%d — %s %s",
+            final var line = Component.literal(String.format(" §e%s§r v%d - %s %s",
                     t.getId(), t.getSchemaVersion(), t.getDescription(),
                     t.getTags().isEmpty() ? "" : t.getTags()));
             ctx.getSource().sendSuccess(() -> line, false);
@@ -5468,7 +5469,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         String templateState = mod.getRegistry().getTemplate(rule.getTemplateId()).isPresent()
-                ? "loaded" : "MISSING — spawner inert";
+                ? "loaded" : "MISSING - spawner inert";
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawner_template_quota_interval_t_radius",
                     rule.getId(), rule.getTemplateId(), templateState, rule.getQuota(), rule.getSpawnIntervalTicks(), String.format("%.1f", rule.getPlacementRadiusBlocks()), rule.isCleanupOnChunkUnload(), rule.isRespawnOnDeath(), rule.isEnabled(), rule.isAnchored() ? String.format("%s @ (%d,%d,%d)", rule.getDimension(),
                         rule.getAnchorX(), rule.getAnchorY(), rule.getAnchorZ())
@@ -5649,7 +5650,7 @@ public final class StoryNpcsCommands {
                             ? "§e" : "§c",
                     leg.opId(), leg.status() == com.storynpcs.runtime.worldtool.WorldToolExecutor.LegStatus.APPLIED
                             ? "" : " [" + leg.status() + "]",
-                    leg.detail() == null ? "" : "— " + leg.detail())), false);
+                    leg.detail() == null ? "" : "- " + leg.detail())), false);
         }
         if (!report.fullyApplied()) {
             source.sendFailure(Component.translatableEscape("command.storynpcs.partially_failed_see_leg_report_above", id));
@@ -5765,7 +5766,7 @@ public final class StoryNpcsCommands {
                     scene.getId(), scene.getStages().size(), scene.getCancelRecovery()), false);
         for (var stage : scene.getStages()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.stage_t",
-                    stage.name(), stage.durationTicks(), stage.cueText() == null ? "" : "— " + stage.cueText()), false);
+                    stage.name(), stage.durationTicks(), stage.cueText() == null ? "" : "- " + stage.cueText()), false);
         }
         return scene.getStages().size();
     }
@@ -6479,7 +6480,7 @@ public final class StoryNpcsCommands {
         for (var r : report.steps()) {
             String resSuffix = r.referencedResources().isEmpty() ? ""
                     : " §8res[" + String.join(", ", r.referencedResources()) + "]";
-            final var line = Component.literal(String.format("  §7[%s] %s/%s%s — %s%s",
+            final var line = Component.literal(String.format("  §7[%s] %s/%s%s - %s%s",
                     r.outcome(), r.family(), r.sourceName(),
                     r.resolvedId() != null && !r.resolvedId().equals(r.definitionId())
                             ? "→" + r.resolvedId() : "",

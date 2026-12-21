@@ -105,7 +105,7 @@ public final class GuiParityCatalog {
         row("GuiNpcBard", Status.SCREEN, "NpcEditorScreen", "identity/stats/AI/inventory/role fields");
         row("GuiNpcCarpentryBench", Status.SCREEN, "PlayerCarpentryScreen", "authored recipes + craft commit (#150)");
         row("GuiNpcCompanion", Status.SCREEN, "PlayerCompanionScreen", "hired companions: health/stage/paused (#150)");
-        row("GuiNpcCompanionInv", Status.EQUIVALENT, "companions panel — carry capacity read; per-slot item editing unsupported", "slot grid not authored");
+        row("GuiNpcCompanionInv", Status.EQUIVALENT, "companions panel - carry capacity read; per-slot item editing unsupported", "slot grid not authored");
         row("GuiNpcCompanionStats", Status.SCREEN, "PlayerCompanionScreen", "health + carry capacity (#150)");
         row("GuiNpcCompanionTalents", Status.SCREEN, "PlayerCompanionScreen", "talent count + active stage (#150)");
         row("GuiNpcConversation", Status.SCREEN, "DialogueEditorScreen", "graph editor nodes/edges/conditions/actions/availability");
@@ -113,7 +113,7 @@ public final class GuiParityCatalog {
         row("GuiNpcDisplay", Status.SCREEN, "NpcDisplayScreen", "display/variants/parts/model presets (P8-6)");
         row("GuiNpcFollower", Status.SCREEN, "PlayerCompanionScreen", "hired list; state cycle via entity interact (#150)");
         row("GuiNpcFollowerHire", Status.SCREEN, "PlayerFollowerHireScreen", "hire flow w/ wage preview + session commit (#150)");
-        row("GuiNpcFollowerJob", Status.EQUIVALENT, "storynpcs follower interact — job field unsupported", "no job assignment surface");
+        row("GuiNpcFollowerJob", Status.EQUIVALENT, "storynpcs follower interact - job field unsupported", "no job assignment surface");
         row("GuiNpcFollowerSetup", Status.EQUIVALENT, "companions panel read view + entity interact state cycle", "dedicated setup GUI not authored");
         row("GuiNpcGuard", Status.SCREEN, "NpcEditorScreen", "identity/stats/AI/inventory/role fields");
         row("GuiNpcHealer", Status.SCREEN, "NpcEditorScreen", "identity/stats/AI/inventory/role fields");

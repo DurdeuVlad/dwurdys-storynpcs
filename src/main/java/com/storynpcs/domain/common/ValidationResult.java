@@ -82,7 +82,7 @@ public final class ValidationResult {
                 .append("      hint: ").append(DiagnosticHints.hintFor(d)).append("\n"));
         int hidden = diagnostics.size() - Math.min(diagnostics.size(), max);
         if (hidden > 0) {
-            sb.append("  …and ").append(hidden).append(" more — see server log for the full report\n");
+            sb.append("  …and ").append(hidden).append(" more - see server log for the full report\n");
         }
         return sb.toString();
     }

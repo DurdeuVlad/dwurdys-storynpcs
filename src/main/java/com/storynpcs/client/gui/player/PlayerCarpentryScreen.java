@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui.player;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
@@ -77,7 +79,7 @@ public class PlayerCarpentryScreen extends UiScreen {
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "No carpentry recipes authored.");
+            renderEmpty(graphics, tr("gui.storynpcs.player_carpentry.no_carpentry_recipes_authored"));
         }
     }
 }

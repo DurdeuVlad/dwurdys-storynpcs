@@ -98,7 +98,7 @@ class RefreshContractTest {
     // ---- AttemptIds (#204: request id lifetime vs server replay journal) ----
 
     @Test
-    @DisplayName("attempt id: same key reuses id until ack — a lost-response retry replays the journal record")
+    @DisplayName("attempt id: same key reuses id until ack - a lost-response retry replays the journal record")
     void attemptIdReusedBeforeAck() {
         AttemptIds ids = new AttemptIds();
         UUID first = ids.idFor("0");
@@ -107,7 +107,7 @@ class RefreshContractTest {
     }
 
     @Test
-    @DisplayName("attempt id: ack clears — a post-refresh action on the same target mints a fresh id")
+    @DisplayName("attempt id: ack clears - a post-refresh action on the same target mints a fresh id")
     void attemptIdFreshAfterAck() {
         AttemptIds ids = new AttemptIds();
         UUID first = ids.idFor("0");
@@ -158,7 +158,7 @@ class RefreshContractTest {
     }
 
     @Test
-    @DisplayName("attempt id: echo-ack clears only the echoed attempt — in-flight siblings keep their id")
+    @DisplayName("attempt id: echo-ack clears only the echoed attempt - in-flight siblings keep their id")
     void attemptIdAckByEchoedIdOnly() {
         AttemptIds ids = new AttemptIds();
         UUID a = ids.idFor("0");

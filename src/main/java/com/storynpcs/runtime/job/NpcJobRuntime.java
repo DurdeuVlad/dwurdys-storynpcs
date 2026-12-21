@@ -352,7 +352,7 @@ public final class NpcJobRuntime {
     private static void logUnsupportedOnce(StoryNpcEntity npc, JobType type) {
         if (npc.markUnsupportedJobLogged(type)) {
             StoryNpcs.LOGGER.info(
-                    "Job type {} on actor {} has no implemented handler — configured job is inert",
+                    "Job type {} on actor {} has no implemented handler - configured job is inert",
                     type, npc.getUUID());
         }
     }

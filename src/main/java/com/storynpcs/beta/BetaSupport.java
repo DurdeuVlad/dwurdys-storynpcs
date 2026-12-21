@@ -33,11 +33,11 @@ public final class BetaSupport {
     public static List<String> orientationLines() {
         return List.of(
                 "§6--- StoryNPCs Beta ---",
-                "§fYou are testing a beta build — thank you!",
+                "§fYou are testing a beta build - thank you!",
                 "§e/storynpcs beta report [note] §7- Save a diagnostic snapshot for the devs (gathers everything for you)",
                 "§e/storynpcs beta feedback <text> §7- Leave a quick note for the devs",
                 "§e/storynpcs quickstart §7- Spawn the demo NPC and all wands",
-                "§7Reports land in world/storynpcs/beta/ — your server owner can forward them.");
+                "§7Reports land in world/storynpcs/beta/ - your server owner can forward them.");
     }
 
     /** Deterministic, filesystem-safe report filename: {@code beta-report-<stamp>-<reporter>.md}. */
@@ -109,7 +109,7 @@ public final class BetaSupport {
         }
 
         sb.append("\n## Tester note\n\n");
-        sb.append(note == null || note.isBlank() ? "—" : note.strip()).append('\n');
+        sb.append(note == null || note.isBlank() ? "-" : note.strip()).append('\n');
 
         sb.append("\n## Attach\n\n");
         sb.append("Send this file plus a screenshot of the problem, if you have one.\n");

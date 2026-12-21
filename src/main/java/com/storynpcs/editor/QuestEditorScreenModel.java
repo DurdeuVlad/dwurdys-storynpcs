@@ -169,7 +169,7 @@ public final class QuestEditorScreenModel {
         }
         for (Quest q : quests) {
             if (id.equals(q.getId())) {
-                setStatus("Quest '" + id + "' already exists — pick another id or edit it from the list.", true);
+                setStatus("Quest '" + id + "' already exists - pick another id or edit it from the list.", true);
                 return false;
             }
         }

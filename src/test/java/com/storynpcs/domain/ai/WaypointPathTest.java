@@ -81,7 +81,7 @@ class WaypointPathTest {
     }
 
     @Test
-    @DisplayName("P8-2: adds are bounded at 64 — the 65th is a diagnostic, not silent growth")
+    @DisplayName("P8-2: adds are bounded at 64 - the 65th is a diagnostic, not silent growth")
     void testWaypointCap() {
         WaypointPath path = new WaypointPath();
         for (int i = 0; i < WaypointPath.MAX_WAYPOINTS; i++) {

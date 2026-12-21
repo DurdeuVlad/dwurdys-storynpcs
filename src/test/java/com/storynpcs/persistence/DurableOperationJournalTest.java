@@ -180,7 +180,7 @@ class DurableOperationJournalTest {
     }
 
     @Test
-    @DisplayName("Pruning never deletes a corrupt record — it may be recovery evidence")
+    @DisplayName("Pruning never deletes a corrupt record - it may be recovery evidence")
     void pruneKeepsCorruptRecords(@TempDir Path tempDir) throws IOException {
         Path journalDir = tempDir.resolve("journal");
         Files.createDirectories(journalDir);

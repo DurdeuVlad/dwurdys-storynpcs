@@ -83,7 +83,7 @@ public final class PersistenceStoreMap {
                     com.storynpcs.creator.template.NpcTemplate.class,
                     IndexedRecordStore.class),
             e("scripts", Ownership.DEFINITION, Status.DEFERRED,
-                    "script source file storage — pending; bounded ScriptScheduler exists", "P9-2"),
+                    "script source file storage - pending; bounded ScriptScheduler exists", "P9-2"),
             e("database", Ownership.WORLD, Status.COVERED,
                     "dedicated per-record JSON repositories (relational H2 intentionally not adopted)", "P2-2",
                     DurableJsonStore.class),
@@ -98,11 +98,11 @@ public final class PersistenceStoreMap {
                     "worldtools/*.yaml defs + WorldToolBindingStore inert hook bindings (IndexedRecordStore); script execution deferred to P9-2", "P8-3",
                     IndexedRecordStore.class),
             e("schematics", Ownership.WORLD, Status.DEFERRED,
-                    "schematic/blueprint files — pending world tools", "P8-2"),
+                    "schematic/blueprint files - pending world tools", "P8-2"),
             e("config", Ownership.WORLD, Status.DEFERRED,
-                    "mod configuration file — pending config parity", "P9-4"),
+                    "mod configuration file - pending config parity", "P9-4"),
             e("client_presets", Ownership.CLIENT, Status.COVERED,
-                    "server-authoritative ModelPreset YAML under definitions/presets/ + guilayouts/ GUI schema + session-scoped OverlaySession — no dedicated store needed (authored definitions + ephemeral sessions); client-side PresetController rendering/caching stays deferred to the P10-1 screen wave", "P8-6")
+                    "server-authoritative ModelPreset YAML under definitions/presets/ + guilayouts/ GUI schema + session-scoped OverlaySession - no dedicated store needed (authored definitions + ephemeral sessions); client-side PresetController rendering/caching stays deferred to the P10-1 screen wave", "P8-6")
     );
 
     private PersistenceStoreMap() {}

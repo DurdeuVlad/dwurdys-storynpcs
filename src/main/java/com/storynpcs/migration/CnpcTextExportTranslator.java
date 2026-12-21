@@ -52,21 +52,21 @@ public final class CnpcTextExportTranslator {
 
     /** Recognized CNPC surfaces intentionally re-scoped for a later mapping pass. */
     private static final Map<String, String> RESCOPED = Map.ofEntries(
-            Map.entry("TraderSold", "trade stock — item stack mapping not yet defined"),
-            Map.entry("TraderCurrency", "trade currency — item stack mapping not yet defined"),
-            Map.entry("TraderMarket", "trade market link — not yet defined"),
-            Map.entry("TraderIgnoreDamage", "trade compare rule — not yet defined"),
-            Map.entry("TraderIgnoreNBT", "trade compare rule — not yet defined"),
-            Map.entry("NPCDialogOptions", "dialogue links — CNPC dialog corpus mapping not yet defined"),
-            Map.entry("Role", "CNPC role id — role model differs; explicit mapping required"),
-            Map.entry("RoleDialog", "role dialogue link — not yet defined"),
-            Map.entry("RoleOptions", "role options — not yet defined"),
-            Map.entry("RoleOptionTexts", "role options — not yet defined"),
-            Map.entry("RoleQuestId", "role quest link — not yet defined"),
-            Map.entry("NpcJob", "CNPC job id — job model differs; explicit mapping required"),
-            Map.entry("Scripts", "CNPC script hooks — StoryNPCs scripts are namespaced ids"),
-            Map.entry("ScriptEnabled", "CNPC script hooks — not yet defined"),
-            Map.entry("ScriptLanguage", "CNPC script hooks — not yet defined"));
+            Map.entry("TraderSold", "trade stock - item stack mapping not yet defined"),
+            Map.entry("TraderCurrency", "trade currency - item stack mapping not yet defined"),
+            Map.entry("TraderMarket", "trade market link - not yet defined"),
+            Map.entry("TraderIgnoreDamage", "trade compare rule - not yet defined"),
+            Map.entry("TraderIgnoreNBT", "trade compare rule - not yet defined"),
+            Map.entry("NPCDialogOptions", "dialogue links - CNPC dialog corpus mapping not yet defined"),
+            Map.entry("Role", "CNPC role id - role model differs; explicit mapping required"),
+            Map.entry("RoleDialog", "role dialogue link - not yet defined"),
+            Map.entry("RoleOptions", "role options - not yet defined"),
+            Map.entry("RoleOptionTexts", "role options - not yet defined"),
+            Map.entry("RoleQuestId", "role quest link - not yet defined"),
+            Map.entry("NpcJob", "CNPC job id - job model differs; explicit mapping required"),
+            Map.entry("Scripts", "CNPC script hooks - StoryNPCs scripts are namespaced ids"),
+            Map.entry("ScriptEnabled", "CNPC script hooks - not yet defined"),
+            Map.entry("ScriptLanguage", "CNPC script hooks - not yet defined"));
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
@@ -135,11 +135,11 @@ public final class CnpcTextExportTranslator {
                     stats.put("movementSpeed",
                             Math.min(tag.getFloat(key) / 20.0f, 5.0f));
                     mapped(mappings, key,
-                            "stats.movementSpeed — CNPC scale normalized /20 (5 → 0.25)");
+                            "stats.movementSpeed - CNPC scale normalized /20 (5 → 0.25)");
                 }
                 case "AttackStrenght" -> {
                     stats.put("attackDamage", tag.getFloat(key));
-                    mapped(mappings, key, "stats.attackDamage — CNPC key spelling preserved");
+                    mapped(mappings, key, "stats.attackDamage - CNPC key spelling preserved");
                 }
                 case "AttackRange" -> {
                     melee.put("attackRange", tag.getFloat(key));
@@ -147,7 +147,7 @@ public final class CnpcTextExportTranslator {
                 }
                 case "AttackSpeed" -> {
                     melee.put("attackDelayTicks", tag.getInt(key));
-                    mapped(mappings, key, "stats.melee.attackDelayTicks — CNPC tick interval");
+                    mapped(mappings, key, "stats.melee.attackDelayTicks - CNPC tick interval");
                 }
                 case "AggroRange" -> {
                     stats.put("aggroRange", tag.getInt(key));
@@ -155,28 +155,28 @@ public final class CnpcTextExportTranslator {
                 }
                 case "HealthRegen" -> {
                     stats.put("healthRegenPerSecond", tag.getFloat(key));
-                    mapped(mappings, key, "stats.healthRegenPerSecond — CNPC rate preserved raw");
+                    mapped(mappings, key, "stats.healthRegenPerSecond - CNPC rate preserved raw");
                 }
                 case "CombatRegen" -> {
                     stats.put("combatRegenPerSecond", tag.getFloat(key));
-                    mapped(mappings, key, "stats.combatRegenPerSecond — CNPC rate preserved raw");
+                    mapped(mappings, key, "stats.combatRegenPerSecond - CNPC rate preserved raw");
                 }
                 case "RespawnTime" -> {
                     stats.put("respawnTimeSeconds", tag.getInt(key));
-                    mapped(mappings, key, "stats.respawnTimeSeconds — CNPC units preserved raw");
+                    mapped(mappings, key, "stats.respawnTimeSeconds - CNPC units preserved raw");
                 }
                 case "FactionID" -> {
                     doc.put("factionId", "cnpc:faction_" + tag.getInt(key));
-                    mapped(mappings, key, "factionId — numeric CNPC faction id namespaced");
+                    mapped(mappings, key, "factionId - numeric CNPC faction id namespaced");
                 }
                 default -> {
                     if (TRANSIENT.contains(key)) {
-                        unsupported(mappings, key, "transient entity runtime state — never imported");
+                        unsupported(mappings, key, "transient entity runtime state - never imported");
                     } else if (RESCOPED.containsKey(key)) {
                         unsupported(mappings, key, RESCOPED.get(key));
                     } else {
                         unsupported(mappings, key,
-                                "no verified StoryNPCs equivalent — reported, not dropped");
+                                "no verified StoryNPCs equivalent - reported, not dropped");
                     }
                 }
             }

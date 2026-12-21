@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.UiScreen;
@@ -48,7 +50,7 @@ public class NpcBankScreen extends UiScreen {
     private int scrollOffset = 0;
 
     public NpcBankScreen(String npcId, BankerRole banker, BankVault vault, UUID sessionId) {
-        super(Component.literal(banker == null ? "Bank" : banker.getBankName()));
+        super(Component.literal(banker == null ? tr("gui.storynpcs.npc_bank.bank") : banker.getBankName()));
         this.npcId = npcId != null ? npcId : "";
         this.banker = banker;
         this.vault = vault;
@@ -139,7 +141,7 @@ public class NpcBankScreen extends UiScreen {
         if (banker != null && unlockedTabs() < Math.max(1, banker.getMaxTabs())) {
             int cost = Math.max(0, banker.getTabUpgradeCost());
             addFooterAction(Component.literal(
-                    cost > 0 ? "Unlock tab (" + cost + " emeralds)" : "Unlock tab (free)"),
+                    cost > 0 ? tr("gui.storynpcs.npc_bank.unlock_tab_emeralds", cost) : tr("gui.storynpcs.npc_bank.unlock_tab_free")),
                     b -> act("unlock_tab", 0, 0));
         }
         addFooterAction(Component.translatable("gui.storynpcs.npc_bank.close"), b -> onClose());
@@ -154,9 +156,9 @@ public class NpcBankScreen extends UiScreen {
         if (isPending()) return;
         UUID requestId = requestIds.idFor(action + ":" + tab + ":" + slot);
         pending.begin(switch (action) {
-            case "deposit_held" -> "Depositing…";
-            case "unlock_tab" -> "Unlocking…";
-            default -> "Working…";
+            case "deposit_held" -> tr("gui.storynpcs.npc_bank.depositing");
+            case "unlock_tab" -> tr("gui.storynpcs.npc_bank.unlocking");
+            default -> tr("gui.storynpcs.npc_bank.working");
         }, System.currentTimeMillis(), requestId);
         PacketDistributor.sendToServer(new ServerboundBankActionPayload(npcId, action, tab, slot,
                 sessionId, requestId));
@@ -190,7 +192,7 @@ public class NpcBankScreen extends UiScreen {
 
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        String tabLabel = "Tab " + (currentTab + 1) + "/" + unlockedTabs();
+        String tabLabel = tr("gui.storynpcs.npc_bank.tab", (currentTab + 1), unlockedTabs());
         graphics.drawString(this.font, tabLabel,
                 unlockedTabs() > 1 ? contentLeft() + 22 : contentLeft(),
                 contentTop() + 3, UiTheme.TEXT_MUTED);
@@ -221,9 +223,9 @@ public class NpcBankScreen extends UiScreen {
         graphics.disableScissor();
 
         if (items.isEmpty()) {
-            renderEmpty(graphics, "Empty — hold an item and press Deposit held.");
+            renderEmpty(graphics, tr("gui.storynpcs.npc_bank.empty_hold_an_item_and_press"));
         } else if (items.size() > maxVisibleRows()) {
-            graphics.drawString(this.font, "§7scroll for more",
+            graphics.drawString(this.font, tr("gui.storynpcs.npc_bank.scroll_for_more"),
                     contentLeft(), contentBottom() - 9, UiTheme.TEXT_MUTED);
         }
     }

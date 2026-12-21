@@ -951,7 +951,7 @@ public class StoryNpcsNetwork {
 
     private static void handleFactionSave(ServerPlayer player, ServerboundFactionSavePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendFactionSaveResult(player, false, "Insufficient permissions — faction editing requires operator level 2.",
+            sendFactionSaveResult(player, false, "Insufficient permissions - faction editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -963,7 +963,7 @@ public class StoryNpcsNetwork {
         }
         var factionOpt = com.storynpcs.domain.faction.FactionSerde.fromJson(payload.factionJson());
         if (factionOpt.isEmpty() || factionOpt.get().getId() == null) {
-            sendFactionSaveResult(player, false, "Malformed faction data — save rejected.",
+            sendFactionSaveResult(player, false, "Malformed faction data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -974,7 +974,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendFactionSaveResult(player, false, "Save rejected: " + first + (result.getErrors().size() > 1
                     ? " (+" + (result.getErrors().size() - 1) + " more)" : ""),
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
@@ -986,7 +986,7 @@ public class StoryNpcsNetwork {
 
     private static void handleFactionDelete(ServerPlayer player, ServerboundFactionDeletePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendFactionSaveResult(player, false, "Insufficient permissions — faction deletion requires operator level 2.",
+            sendFactionSaveResult(player, false, "Insufficient permissions - faction deletion requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1010,7 +1010,7 @@ public class StoryNpcsNetwork {
                 payload.expectedRevision(), payload.requestId(), 2));
         if (deleteResult.applied()) {
             String msg = "Faction '" + id + "' deleted from registry and disk."
-                    + (referencing.isEmpty() ? "" : " Warning: NPC(s) " + referencing + " were bound to it — reassign with /storynpcs npc set faction.");
+                    + (referencing.isEmpty() ? "" : " Warning: NPC(s) " + referencing + " were bound to it - reassign with /storynpcs npc set faction.");
             sendFactionSaveResult(player, true, msg, payload.requestId(), "APPLIED", deleteResult.revision());
         } else {
             sendFactionSaveResult(player, false, "Faction deletion rejected: " + deleteResult.diagnostics().formatReport(3),
@@ -1031,7 +1031,7 @@ public class StoryNpcsNetwork {
 
     private static void handleQuestSave(ServerPlayer player, ServerboundQuestSavePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendQuestSaveResult(player, false, "Insufficient permissions — quest editing requires operator level 2.",
+            sendQuestSaveResult(player, false, "Insufficient permissions - quest editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1043,7 +1043,7 @@ public class StoryNpcsNetwork {
         }
         var questOpt = com.storynpcs.domain.quest.QuestSerde.fromJson(payload.questJson());
         if (questOpt.isEmpty() || questOpt.get().getId() == null) {
-            sendQuestSaveResult(player, false, "Malformed quest data — save rejected.",
+            sendQuestSaveResult(player, false, "Malformed quest data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -1054,7 +1054,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendQuestSaveResult(player, false, "Save rejected: " + first + (result.getErrors().size() > 1
                     ? " (+" + (result.getErrors().size() - 1) + " more)" : ""),
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
@@ -1066,7 +1066,7 @@ public class StoryNpcsNetwork {
 
     private static void handleQuestDelete(ServerPlayer player, ServerboundQuestDeletePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendQuestSaveResult(player, false, "Insufficient permissions — quest deletion requires operator level 2.",
+            sendQuestSaveResult(player, false, "Insufficient permissions - quest deletion requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1112,7 +1112,7 @@ public class StoryNpcsNetwork {
     private static void handleDialogueSave(ServerPlayer player, ServerboundDialogueSavePayload payload) {
         // Editor saves are an admin operation — same gate as /storynpcs dialogue edit.
         if (!player.hasPermissions(2)) {
-            sendSaveResult(player, false, "Insufficient permissions — dialogue editing requires operator level 2.",
+            sendSaveResult(player, false, "Insufficient permissions - dialogue editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1132,7 +1132,7 @@ public class StoryNpcsNetwork {
         }
         var graphOpt = com.storynpcs.domain.dialogue.DialogueGraphSerde.fromJson(payload.graphJson());
         if (graphOpt.isEmpty()) {
-            sendSaveResult(player, false, "Malformed graph data — save rejected.",
+            sendSaveResult(player, false, "Malformed graph data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -1143,7 +1143,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendSaveResult(player, false, "Save rejected: " + first + (result.getErrors().size() > 1
                     ? " (+" + (result.getErrors().size() - 1) + " more)" : ""),
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
@@ -1162,7 +1162,7 @@ public class StoryNpcsNetwork {
 
     private static void handleNpcSave(ServerPlayer player, ServerboundNpcSavePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendNpcSaveResult(player, false, "Insufficient permissions — NPC editing requires operator level 2.",
+            sendNpcSaveResult(player, false, "Insufficient permissions - NPC editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1182,7 +1182,7 @@ public class StoryNpcsNetwork {
         }
         var npcOpt = com.storynpcs.domain.npc.NpcDefinitionSerde.fromJson(payload.npcJson());
         if (npcOpt.isEmpty()) {
-            sendNpcSaveResult(player, false, "Malformed NPC data — save rejected.",
+            sendNpcSaveResult(player, false, "Malformed NPC data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -1205,7 +1205,7 @@ public class StoryNpcsNetwork {
                         : java.util.List.<com.storynpcs.domain.common.NamespacedId>of();
                 if (cultures.isEmpty()) {
                     sendNpcSaveResult(player, false,
-                            "No name dictionaries loaded — save rejected.",
+                            "No name dictionaries loaded - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1213,7 +1213,7 @@ public class StoryNpcsNetwork {
                 var suggested = nameService.suggest(picked, seed);
                 if (suggested.isEmpty()) {
                     sendNpcSaveResult(player, false,
-                            "Name generation produced no name — save rejected.",
+                            "Name generation produced no name - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1224,7 +1224,7 @@ public class StoryNpcsNetwork {
                     cultureId = com.storynpcs.domain.common.NamespacedId.of(payload.randomizeNameCulture());
                 } catch (Exception e) {
                     sendNpcSaveResult(player, false,
-                            "Malformed name culture '" + payload.randomizeNameCulture() + "' — save rejected.",
+                            "Malformed name culture '" + payload.randomizeNameCulture() + "' - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1233,7 +1233,7 @@ public class StoryNpcsNetwork {
                         : java.util.Optional.<String>empty();
                 if (suggested.isEmpty()) {
                     sendNpcSaveResult(player, false,
-                            "Unknown or empty name culture '" + payload.randomizeNameCulture() + "' — save rejected.",
+                            "Unknown or empty name culture '" + payload.randomizeNameCulture() + "' - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1250,7 +1250,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendNpcSaveResult(player, false, "Save rejected: " + first,
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
         } else {

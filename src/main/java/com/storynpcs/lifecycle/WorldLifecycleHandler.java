@@ -268,7 +268,7 @@ public class WorldLifecycleHandler {
                 var restore = tunables.restore(
                         persisted.get().values(), persisted.get().revision());
                 if (restore.hasErrors()) {
-                    LOGGER.warn("Persisted runtime tunables rejected — keeping defaults: {}",
+                    LOGGER.warn("Persisted runtime tunables rejected - keeping defaults: {}",
                             restore.formatReport(3));
                 }
             }

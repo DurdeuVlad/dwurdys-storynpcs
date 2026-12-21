@@ -1,5 +1,7 @@
 package com.storynpcs.client;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.gui.DialogueEditorScreen;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
@@ -127,7 +129,7 @@ public final class StoryNpcsClient {
                                         submittedJson, expectedRevision[0], requestId));
                     });
             if (graph == null) {
-                model.setStatusMessage("Warning: server sent no graph data — opened empty editor.");
+                model.setStatusMessage(tr("gui.storynpcs.story_npcs_client.warning_server_sent_no_graph_data"));
             }
             mc.setScreen(new DialogueEditorScreen(model, expectedRevision, requestIds));
         });

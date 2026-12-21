@@ -100,7 +100,7 @@ class SimulationTunablesTest {
         var tunables = new SimulationTunables(live.readOnlyView());
         TierBudgets first = tunables.budgets();
         assertSame(first, tunables.budgets(),
-                "unchanged revision returns the cached instance — no per-tick re-parse");
+                "unchanged revision returns the cached instance - no per-tick re-parse");
         live.applyChanges(Map.of(RuntimeTunables.SIM_BAND_ACTIVE, "32"), live.revision());
         assertNotSame(first, tunables.budgets(), "commit rebuilds the resolved object");
     }

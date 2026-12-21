@@ -58,7 +58,7 @@ class BundledSchematicTest {
         assertThat(url).as("bundled schematics resource dir").isNotNull();
         assertThat(url.getProtocol())
                 .as("Gradle test classpath must expose resources as files (documented "
-                        + "Gradle-only assumption, #158 — jar runners need jar-aware enumeration)")
+                        + "Gradle-only assumption, #158 - jar runners need jar-aware enumeration)")
                 .isEqualTo("file");
         var names = new TreeSet<String>();
         try (var stream = java.nio.file.Files.list(

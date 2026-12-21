@@ -128,7 +128,7 @@ public final class NbtBookService {
     /** Human-facing rejection/acceptance message for a raw edit request. */
     public static EditResult describeEdit(String path, String rawValue) {
         if (!EDITABLE_KEYS.containsKey(path)) {
-            return EditResult.rejected("'" + path + "' is read-only — only these keys are editable: "
+            return EditResult.rejected("'" + path + "' is read-only - only these keys are editable: "
                     + String.join(", ", EDITABLE_KEYS.keySet()));
         }
         return planEdit(path, rawValue)

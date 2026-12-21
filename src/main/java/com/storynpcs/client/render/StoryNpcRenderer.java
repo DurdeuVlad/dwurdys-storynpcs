@@ -105,6 +105,10 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
     @Override
     public void render(StoryNpcEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (viewer != null && entity.isInvisibleTo(viewer)) {
+            return; // vanilla still draws the held items and the name of an invisible body
+        }
         this.model = selectModel(entity);
         this.shadowRadius = this.model == wideModel || this.model == slimModel ? 0.5F : 0.7F;
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);

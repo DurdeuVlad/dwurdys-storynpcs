@@ -101,7 +101,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
                     case CYCLE -> "That would create a mount cycle!";
                     case STACK_TOO_DEEP -> "Mount stack would exceed depth "
                             + com.storynpcs.creator.tools.MountPolicy.MAX_STACK_DEPTH + "!";
-                    case PASSENGER_ALREADY_MOUNTED -> "Passenger is already mounted — dismount it first.";
+                    case PASSENGER_ALREADY_MOUNTED -> "Passenger is already mounted - dismount it first.";
                 };
                 CreatorToolAudit.publish(mod, serverPlayer, "mounter", "mount", target.getName().getString(),
                         "rejected:" + reject);

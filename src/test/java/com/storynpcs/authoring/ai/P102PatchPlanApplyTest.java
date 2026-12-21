@@ -106,7 +106,7 @@ class P102PatchPlanApplyTest {
     }
 
     @Test
-    @DisplayName("a failing op rolls back everything the plan applied — prior revision intact")
+    @DisplayName("a failing op rolls back everything the plan applied - prior revision intact")
     void failingOpRollsBack() {
         // create storynpcs:aaa_guard (sorts first), then update of an absent
         // npc — the second op fails and the first must be undone.
@@ -149,7 +149,7 @@ class P102PatchPlanApplyTest {
     }
 
     @Test
-    @DisplayName("duplicate ops collapse — replaying a plan cannot double-apply")
+    @DisplayName("duplicate ops collapse - replaying a plan cannot double-apply")
     void dedupedOpsApplyOnce() {
         PatchPlan.PatchOp create = op("create", "npc", NPC_A.toString(), "",
                 npcJson(NPC_A, "Guard A"), "gen:7");

@@ -262,7 +262,7 @@ public final class StoryNpcsLiveBenchmark {
         tree.put("runtime_kind", "storynpcs-live-neoforge-gametest");
         tree.put("honesty_note", "Real NeoForge dedicated-server GameTest runtime. "
                 + "Tick times are ServerTickEvent.Pre->Post wall clock for the whole "
-                + "server tick (all worlds + mod work) — live MSPT, not a scheduler model.");
+                + "server tick (all worlds + mod work) - live MSPT, not a scheduler model.");
         tree.putPOJO("environment", env);
         tree.putPOJO("workload", workload);
         tree.putPOJO("metrics", metrics);

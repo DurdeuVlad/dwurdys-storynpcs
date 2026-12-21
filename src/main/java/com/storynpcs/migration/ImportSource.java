@@ -52,7 +52,7 @@ public record ImportSource(Kind kind, String sourceId, int formatVersion, String
 
     public static String unsupportedReason(Kind kind) {
         return switch (kind) {
-            case TARGET_WORLD_NBT -> "Target world NBT format is unverified — register records the source as needs-input until an export sample exists";
+            case TARGET_WORLD_NBT -> "Target world NBT format is unverified - register records the source as needs-input until an export sample exists";
             default -> "supported";
         };
     }

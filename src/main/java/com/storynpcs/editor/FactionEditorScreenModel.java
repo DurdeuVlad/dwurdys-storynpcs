@@ -148,7 +148,7 @@ public final class FactionEditorScreenModel {
         }
         for (Faction f : factions) {
             if (id.equals(f.getId())) {
-                setStatus("Faction '" + id + "' already exists — pick another id or edit it from the list.", true);
+                setStatus("Faction '" + id + "' already exists - pick another id or edit it from the list.", true);
                 return false;
             }
         }

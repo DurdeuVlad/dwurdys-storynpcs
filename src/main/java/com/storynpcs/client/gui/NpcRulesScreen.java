@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FieldValidator;
@@ -139,7 +141,7 @@ public class NpcRulesScreen extends UiScreen {
             armedRule = -1;
             rebuildWidgets();
         });
-        addFooterAction(Component.literal(armedRule >= 0 ? "Sure?" : "Remove"), b -> {
+        addFooterAction(Component.literal(armedRule >= 0 ? tr("gui.storynpcs.npc_rules.sure") : tr("gui.storynpcs.npc_rules.remove")), b -> {
             RuleRow row = ruleList.selectedRow();
             if (row == null) {
                 if (armedRule >= 0) {
@@ -158,7 +160,7 @@ public class NpcRulesScreen extends UiScreen {
             armedRule = -1;
             String err = model.removeRule(row.ruleIndex());
             if (err == null) {
-                sendSave("Removing rule...");
+                sendSave(tr("gui.storynpcs.npc_rules.removing_rule"));
             } else {
                 model.setStatus(err, true);
             }
@@ -193,7 +195,7 @@ public class NpcRulesScreen extends UiScreen {
         int argW = Math.max(40, contentRight() - argX);
 
         addRenderableWidget(cycleBtn(
-                () -> "Trigger: " + NpcRulesScreenModel.TRIGGERS[model.getTriggerIdx()],
+                () -> tr("gui.storynpcs.npc_rules.trigger", NpcRulesScreenModel.TRIGGERS[model.getTriggerIdx()]),
                 contentLeft(), y, pickW, () -> model.cycleTrigger(1)));
         y += UiTheme.BUTTON_H + 4;
 
@@ -214,9 +216,9 @@ public class NpcRulesScreen extends UiScreen {
             argFieldW = Math.max(20, argW - standingW - UiTheme.PAD_XS);
         }
         if (model.condNeedsFaction()) {
-            argRows.add(argRow(argFieldX, y, argFieldW, "faction id",
+            argRows.add(argRow(argFieldX, y, argFieldW, tr("gui.storynpcs.npc_rules.faction_id"),
                     model::getCondFaction, model::setCondFaction,
-                    FieldValidator.all(FieldValidator.required("faction id"),
+                    FieldValidator.all(FieldValidator.required(tr("gui.storynpcs.npc_rules.faction_id")),
                             FieldValidator.namespacedOrBare())));
         }
         if (model.condNeedsThreshold()) {
@@ -235,9 +237,9 @@ public class NpcRulesScreen extends UiScreen {
                 contentLeft(), y, pickW, () -> { model.cycleAction(1); rebuildWidgets(); }));
 
         if (model.actNeedsText()) {
-            argRows.add(argRow(argX, y, argW, "message text",
+            argRows.add(argRow(argX, y, argW, tr("gui.storynpcs.npc_rules.message_text"),
                     model::getActText, model::setActText,
-                    FieldValidator.required("message text")));
+                    FieldValidator.required(tr("gui.storynpcs.npc_rules.message_text"))));
         }
         if (model.actNeedsAmount()) {
             argRows.add(argRow(argX, y, argW, "amount (def 100)",
@@ -247,15 +249,15 @@ public class NpcRulesScreen extends UiScreen {
             int half = (argW - UiTheme.PAD_S) / 2;
             argRows.add(argRow(argX, y, half, "radius",
                     model::getActRadius, model::setActRadius, number(false, false)));
-            argRows.add(argRow(argX + half + UiTheme.PAD_S, y, half, "alert message",
+            argRows.add(argRow(argX + half + UiTheme.PAD_S, y, half, tr("gui.storynpcs.npc_rules.alert_message"),
                     model::getActMessage, model::setActMessage,
-                    FieldValidator.required("alert message")));
+                    FieldValidator.required(tr("gui.storynpcs.npc_rules.alert_message"))));
         }
         if (model.actNeedsFractionDialogue()) {
             int half = (argW - UiTheme.PAD_S) / 2;
-            argRows.add(argRow(argX, y, half, "heal frac (0.5)",
+            argRows.add(argRow(argX, y, half, tr("gui.storynpcs.npc_rules.heal_frac_0_5"),
                     model::getActFraction, model::setActFraction, number(false, false)));
-            argRows.add(argRow(argX + half + UiTheme.PAD_S, y, half, "yield line",
+            argRows.add(argRow(argX + half + UiTheme.PAD_S, y, half, tr("gui.storynpcs.npc_rules.yield_line"),
                     model::getActDialogue, model::setActDialogue));
         }
         if (model.actNeedsStance()) {
@@ -265,9 +267,9 @@ public class NpcRulesScreen extends UiScreen {
         }
         if (model.actNeedsFactionDelta()) {
             int half = (argW - UiTheme.PAD_S) / 2;
-            argRows.add(argRow(argX, y, half, "faction id",
+            argRows.add(argRow(argX, y, half, tr("gui.storynpcs.npc_rules.faction_id"),
                     model::getActFaction, model::setActFaction,
-                    FieldValidator.all(FieldValidator.required("faction id"),
+                    FieldValidator.all(FieldValidator.required(tr("gui.storynpcs.npc_rules.faction_id")),
                             FieldValidator.namespacedOrBare())));
             argRows.add(argRow(argX + half + UiTheme.PAD_S, y, half, "delta",
                     model::getActDelta, model::setActDelta, number(true, true)));
@@ -284,7 +286,7 @@ public class NpcRulesScreen extends UiScreen {
             }
             String err = model.commitAdd();
             if (err == null) {
-                sendSave("Adding rule...");
+                sendSave(tr("gui.storynpcs.npc_rules.adding_rule"));
             }
             // Rebuild first — init() clears the status slot; the post-rebuild
             // syncStatus lands the echo (success or commit error) visibly.
@@ -329,17 +331,17 @@ public class NpcRulesScreen extends UiScreen {
     private static FieldValidator number(boolean required, boolean whole) {
         return v -> {
             if (v == null || v.isBlank()) {
-                return required ? "Number required" : null;
+                return required ? tr("gui.storynpcs.npc_rules.number_required") : null;
             }
             try {
                 if (whole) {
                     Integer.parseInt(v.trim());
                 } else if (!Double.isFinite(Double.parseDouble(v.trim()))) {
-                    return "Not a finite number";
+                    return tr("gui.storynpcs.npc_rules.not_a_finite_number");
                 }
                 return null;
             } catch (NumberFormatException e) {
-                return whole ? "Not a whole number" : "Not a number";
+                return whole ? tr("gui.storynpcs.npc_rules.not_a_whole_number") : tr("gui.storynpcs.npc_rules.not_a_number");
             }
         };
     }
@@ -349,7 +351,7 @@ public class NpcRulesScreen extends UiScreen {
     private void sendSave(String pendingMessage) {
         NpcDefinition def = model.getNpc();
         if (def.getId() == null) {
-            model.setStatus("Cannot save — NPC has no id.", true);
+            model.setStatus(tr("gui.storynpcs.npc_rules.cannot_save_npc_has_no_id"), true);
             return;
         }
         model.setStatus(pendingMessage, false);
@@ -371,9 +373,9 @@ public class NpcRulesScreen extends UiScreen {
         }
         var rules = model.getRules();
         if (rules.isEmpty()) {
-            renderEmpty(g, "No behavior rules — add one below.");
+            renderEmpty(g, tr("gui.storynpcs.npc_rules.no_behavior_rules_add_one_below"));
         } else if (model.filteredRuleIndices().isEmpty()) {
-            renderEmpty(g, "No rules match the filter.");
+            renderEmpty(g, tr("gui.storynpcs.npc_rules.no_rules_match_the_filter"));
         }
         if (ruleList != null && ruleList.scroll().maxOffset() > 0) {
             g.drawString(this.font, "§7" + model.filteredRuleIndices().size() + " rules",

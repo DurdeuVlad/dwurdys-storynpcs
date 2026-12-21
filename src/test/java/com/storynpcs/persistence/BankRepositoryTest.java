@@ -466,7 +466,7 @@ class BankRepositoryTest {
     }
 
     @Test
-    @DisplayName("Crash before the vault commit aborts the prepared unlock — nothing was paid or unlocked")
+    @DisplayName("Crash before the vault commit aborts the prepared unlock - nothing was paid or unlocked")
     void testPreparedUnlockWithoutMarkerIsAborted(@TempDir Path tempDir) throws IOException {
         UUID playerUuid = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
@@ -537,7 +537,7 @@ class BankRepositoryTest {
     }
 
     @Test
-    @DisplayName("Paid unlock owed to an offline player stays pending — never double-charges, never free-grants")
+    @DisplayName("Paid unlock owed to an offline player stays pending - never double-charges, never free-grants")
     void testPaidUnlockWithDeferredPaymentStaysPending(@TempDir Path tempDir) throws IOException {
         UUID playerUuid = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
@@ -1134,7 +1134,7 @@ class BankRepositoryTest {
     }
 
     @Test
-    @DisplayName("A vault commit binds the mutated instance — mid-flight cache eviction cannot drop the write")
+    @DisplayName("A vault commit binds the mutated instance - mid-flight cache eviction cannot drop the write")
     void testVaultCommitSurvivesMidMutationCacheEviction(@TempDir Path tempDir) {
         UUID playerUuid = UUID.randomUUID();
         BankRepository repo = new BankRepository(tempDir.resolve("banks_evict_mid")) {
@@ -1159,7 +1159,7 @@ class BankRepositoryTest {
     }
 
     @Test
-    @DisplayName("Committed unlock replay cross-checks the vault — a restored backup cannot erase a paid unlock")
+    @DisplayName("Committed unlock replay cross-checks the vault - a restored backup cannot erase a paid unlock")
     void testCommittedUnlockReplayWithRolledBackVaultStaysPending(@TempDir Path tempDir) throws IOException {
         UUID playerUuid = UUID.randomUUID();
         UUID requestId = UUID.randomUUID();
@@ -1202,7 +1202,7 @@ class BankRepositoryTest {
         });
         assertTrue(applied.committed());
         assertNull(repo.getOrCreate(playerUuid).getOperationMarker(requestId),
-                "The marker was cleaned before the crash — the replay must still resolve");
+                "The marker was cleaned before the crash - the replay must still resolve");
 
         var banker = new com.storynpcs.domain.role.banker.BankerRole("Intact Bank");
         banker.setMaxTabs(4);

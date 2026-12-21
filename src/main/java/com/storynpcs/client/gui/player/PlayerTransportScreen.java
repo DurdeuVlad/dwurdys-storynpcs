@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui.player;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.SelectableList;
@@ -85,7 +87,7 @@ public class PlayerTransportScreen extends UiScreen {
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "No transport destinations available.");
+            renderEmpty(graphics, tr("gui.storynpcs.player_transport.no_transport_destinations_available"));
         }
     }
 }

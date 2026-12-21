@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.ScrollState;
@@ -137,7 +139,7 @@ public class AuthoringHubScreen extends UiScreen {
         int detailX = contentLeft() + LIST_W + UiTheme.PAD_L;
         int detailW = Math.max(40, contentRight() - detailX);
         if (filtered.isEmpty()) {
-            renderEmpty(g, "No panels match the search.");
+            renderEmpty(g, tr("gui.storynpcs.authoring_hub.no_panels_match_the_search"));
             return;
         }
         AuthoringHub.Panel sel = hub.state().panel();
@@ -165,7 +167,7 @@ public class AuthoringHubScreen extends UiScreen {
             g.drawString(this.font,
                     this.font.plainSubstrByWidth(
                             "⚠ " + err.schemaPath() + ": " + err.message()
-                                    + " — " + err.repairHint(),
+                                    + " - " + err.repairHint(),
                             detailW),
                     detailX, dy, UiTheme.DANGER);
             dy += 11;

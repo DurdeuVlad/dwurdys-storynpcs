@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -56,7 +58,7 @@ public class DialogueScreen extends UiScreen {
 
     public DialogueScreen(DialogueScreenModel model, UUID sessionId, LivingEntity portrait) {
         super(Component.literal(
-                model.getNpcName().isEmpty() ? "Dialogue" : model.getNpcName()));
+                model.getNpcName().isEmpty() ? tr("gui.storynpcs.dialogue.dialogue") : model.getNpcName()));
         this.model = model;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
         this.portrait = portrait;
@@ -203,7 +205,7 @@ public class DialogueScreen extends UiScreen {
 
         // Esc always closes; the footer keeps the affordance visible on every
         // node (terminal nodes included) rather than only at the end.
-        addFooterAction(Component.literal(model.isTerminal() ? "Close (Esc)" : "Close"),
+        addFooterAction(Component.literal(model.isTerminal() ? tr("gui.storynpcs.dialogue.close_esc") : tr("gui.storynpcs.dialogue.close")),
                 b -> { model.close(); onClose(); });
     }
 

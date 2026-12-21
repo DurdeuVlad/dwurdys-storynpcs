@@ -53,7 +53,7 @@ class AuthoringHubTest {
     }
 
     @Test
-    @DisplayName("Pagination is bounded and never clips — min-res viewport contract")
+    @DisplayName("Pagination is bounded and never clips - min-res viewport contract")
     void pagination() {
         List<Integer> items = java.util.stream.IntStream.range(0, 17).boxed().toList();
         // 854x480 physical at GUI scale 2 → 427x240 logical; hub fits 9 rows.

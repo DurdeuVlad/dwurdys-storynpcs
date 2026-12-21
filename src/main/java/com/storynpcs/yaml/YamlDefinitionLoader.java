@@ -395,7 +395,7 @@ public class YamlDefinitionLoader {
             }
             if (rule.hasPartialAnchor()) {
                 result.addError(sourceName, 1, 1, "SPAWNER_PARTIAL_ANCHOR",
-                        "Spawner anchor is all-or-none — set 'dimension', 'anchorX',"
+                        "Spawner anchor is all-or-none - set 'dimension', 'anchorX',"
                                 + " 'anchorY' and 'anchorZ' together or none");
                 return null;
             }
@@ -408,7 +408,7 @@ public class YamlDefinitionLoader {
             if (registry.getTemplate(rule.getTemplateId()).isEmpty()) {
                 result.addWarning(sourceName, 1, 1, "SPAWNER_TEMPLATE_UNKNOWN",
                         "Spawner '" + rule.getId() + "' references template '" + rule.getTemplateId()
-                                + "' which is not loaded — it stays inert until the template registers");
+                                + "' which is not loaded - it stays inert until the template registers");
             }
             return rule;
         } catch (JsonParseException e) {
@@ -656,7 +656,7 @@ public class YamlDefinitionLoader {
                 ? "" : script.getLanguage().trim())) {
             result.addError(sourceName, 1, 1, "SCRIPT_UNSUPPORTED_LANGUAGE",
                     "Script '" + script.getId() + "' language '" + script.getLanguage()
-                            + "' is not supported — only 'javascript' executes on Rhino.");
+                            + "' is not supported - only 'javascript' executes on Rhino.");
         }
         String source = script.getSource() == null ? "" : script.getSource();
         if (source.getBytes(java.nio.charset.StandardCharsets.UTF_8).length

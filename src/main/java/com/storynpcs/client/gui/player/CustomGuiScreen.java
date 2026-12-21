@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui.player;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.gui.model.CustomGuiScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -45,7 +47,7 @@ public class CustomGuiScreen extends UiScreen {
 
     public CustomGuiScreen(CustomGuiLayout layout, UUID sessionId) {
         super(Component.literal(
-                layout != null && layout.getId() != null ? layout.getId().getPath() : "Custom GUI"));
+                layout != null && layout.getId() != null ? layout.getId().getPath() : tr("gui.storynpcs.custom_gui.custom_gui")));
         this.layout = layout;
         this.model = new CustomGuiScreenModel(layout);
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);

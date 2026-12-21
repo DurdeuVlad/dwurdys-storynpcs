@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui.player;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.SelectableList;
@@ -55,7 +57,7 @@ public class PlayerAchievementsScreen extends UiScreen {
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "Nothing earned yet — complete a quest or earn standing.");
+            renderEmpty(graphics, tr("gui.storynpcs.player_achievements.nothing_earned_yet_complete_a_quest"));
         }
     }
 }

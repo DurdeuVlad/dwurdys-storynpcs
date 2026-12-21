@@ -147,7 +147,7 @@ public final class AuthoringHub {
                     Route.wand("Shift+right-click an NPC, then Display"));
             case AI -> List.of(
                     Route.navigate("NpcEditorScreen", "movement/stance controls in the NPC editor"),
-                    Route.navigate("NpcRulesScreen", "Rules button — AI behaviour rules"));
+                    Route.navigate("NpcRulesScreen", "Rules button - AI behaviour rules"));
             case COMBAT -> List.of(
                     Route.navigate("NpcEditorScreen", "health/damage/range + stats fields"),
                     Route.command("storynpcs npc set health|damage|range <id> <value>",
@@ -231,16 +231,16 @@ public final class AuthoringHub {
      */
     public static List<String> npcWorkflow() {
         return List.of(
-                "NPC_IDENTITY — create the NPC and set id/name/role",
-                "DISPLAY — skin, variants, parts, model preset, scale",
-                "AI — movement type, stance, rules, pathing",
-                "COMBAT — stats, resistances, immunities, projectiles",
-                "EQUIPMENT — held items, armor, drop table",
-                "DIALOGUE — graph nodes/options/conditions/actions",
-                "QUEST — objectives, rewards, repeat modes",
-                "FACTION — standing effects and faction-scoped behaviour",
-                "SCRIPT — optional scripted hooks within sandbox budgets",
-                "TEMPLATE — spawn/natural-spawn/scene integration");
+                "NPC_IDENTITY - create the NPC and set id/name/role",
+                "DISPLAY - skin, variants, parts, model preset, scale",
+                "AI - movement type, stance, rules, pathing",
+                "COMBAT - stats, resistances, immunities, projectiles",
+                "EQUIPMENT - held items, armor, drop table",
+                "DIALOGUE - graph nodes/options/conditions/actions",
+                "QUEST - objectives, rewards, repeat modes",
+                "FACTION - standing effects and faction-scoped behaviour",
+                "SCRIPT - optional scripted hooks within sandbox budgets",
+                "TEMPLATE - spawn/natural-spawn/scene integration");
     }
 
     /** Keyboard navigation over the filtered panel list (wraps at both ends). */

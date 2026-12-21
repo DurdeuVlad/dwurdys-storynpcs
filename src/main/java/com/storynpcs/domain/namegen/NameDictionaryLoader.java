@@ -40,7 +40,7 @@ public final class NameDictionaryLoader {
         if (dict.getSchemaVersion() != NameDictionary.SCHEMA_VERSION) {
             throw new IllegalArgumentException("name dictionary " + source
                     + " declares schemaVersion " + dict.getSchemaVersion()
-                    + " — expected " + NameDictionary.SCHEMA_VERSION
+                    + " - expected " + NameDictionary.SCHEMA_VERSION
                     + " (future versions refuse to load)");
         }
         if (dict.getId() == null || dict.getId().isBlank()) {

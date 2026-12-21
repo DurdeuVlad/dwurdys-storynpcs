@@ -154,14 +154,14 @@ class WorldLifecycleHandlerTest {
     }
 
     @Test
-    @DisplayName("Announcement is consumed exactly once — first op gets it, later joins do not")
+    @DisplayName("Announcement is consumed exactly once - first op gets it, later joins do not")
     void testAnnouncementConsumedExactlyOnce(@TempDir Path worldDir) {
         handler.initializeWorld(worldDir);
 
         assertTrue(handler.consumePendingSeedAnnouncement().isPresent(),
                 "first operator join must claim the pending announcement");
         assertTrue(handler.consumePendingSeedAnnouncement().isEmpty(),
-                "marker is gone after first delivery — no repeat announcements");
+                "marker is gone after first delivery - no repeat announcements");
         assertTrue(handler.consumePendingSeedAnnouncement().isEmpty(),
                 "still quiet on the third join");
     }

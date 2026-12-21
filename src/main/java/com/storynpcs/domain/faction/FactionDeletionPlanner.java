@@ -133,7 +133,7 @@ public final class FactionDeletionPlanner {
                     .filter(r -> r.kind().equals("npc-faction"))
                     .map(Reference::holderId).sorted().toList().toString();
             diagnostics.add(npcRefs + " NPC definition(s) reference faction '" + factionId
-                    + "' " + blockers + " — provide a fallback faction or re-point them first");
+                    + "' " + blockers + " - provide a fallback faction or re-point them first");
         }
         List<Reference> nonRepairable = refs.stream()
                 .filter(reference -> !reference.kind().equals("npc-faction")

@@ -187,7 +187,7 @@ class NpcDisplayScreenModelTest {
     }
 
     @Test
-    @DisplayName("invalid input fails the whole apply atomically — domain keeps every prior value")
+    @DisplayName("invalid input fails the whole apply atomically - domain keeps every prior value")
     void testValidationErrorsBlockApply() {
         NpcDisplayScreenModel m = newModel();
         // Set fields that would commit BEFORE the failing one — atomic staging

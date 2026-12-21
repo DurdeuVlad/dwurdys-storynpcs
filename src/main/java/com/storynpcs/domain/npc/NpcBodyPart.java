@@ -47,7 +47,7 @@ public enum NpcBodyPart {
             return NpcBodyPart.valueOf(normalized);
         } catch (IllegalArgumentException unknown) {
             throw new IllegalArgumentException(
-                    "unknown body part '" + value + "' — expected one of: "
+                    "unknown body part '" + value + "' - expected one of: "
                             + "beard, ears, horns, snout, tail, wings, fin, skirt, eyes");
         }
     }

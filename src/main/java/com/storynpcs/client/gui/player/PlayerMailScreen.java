@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui.player;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.UiScreen;
@@ -114,7 +116,7 @@ public class PlayerMailScreen extends UiScreen {
             overrideStatus(Component.literal("§e" + pendingLabel));
         }
         if (wasPending && !nowPending) {
-            echo("No response from server — try again.");
+            echo(tr("gui.storynpcs.player_mail.no_response_from_server_try_again"));
         }
         wasPending = nowPending;
         applyPendingDisabled(nowPending);
@@ -157,9 +159,9 @@ public class PlayerMailScreen extends UiScreen {
         list.setRows(rows());
         addRenderableWidget(list);
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.read"),
-                b -> { if (selectedRow() != null) markRead(); else echo("Select a message first."); });
+                b -> { if (selectedRow() != null) markRead(); else echo(tr("gui.storynpcs.player_mail.select_a_message_first")); });
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.delete"),
-                b -> { if (selectedRow() != null) deleteSelected(); else echo("Select a message first."); });
+                b -> { if (selectedRow() != null) deleteSelected(); else echo(tr("gui.storynpcs.player_mail.select_a_message_first")); });
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.compose"),
                 b -> { composing = true; rebuildWidgets(); });
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.close"), b -> onClose());
@@ -196,7 +198,7 @@ public class PlayerMailScreen extends UiScreen {
         MailRow row = selectedRow();
         if (row == null || row.id() == null) return;
         UUID requestId = requestIds.idFor("read:" + row.id());
-        pending.begin("Marking read…", System.currentTimeMillis(), requestId);
+        pending.begin(tr("gui.storynpcs.player_mail.marking_read"), System.currentTimeMillis(), requestId);
         PacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_MARK_READ, row.id(), "", ""));
     }
@@ -205,14 +207,14 @@ public class PlayerMailScreen extends UiScreen {
         MailRow row = selectedRow();
         if (row == null || row.id() == null) return;
         UUID requestId = requestIds.idFor("delete:" + row.id());
-        pending.begin("Deleting…", System.currentTimeMillis(), requestId);
+        pending.begin(tr("gui.storynpcs.player_mail.deleting"), System.currentTimeMillis(), requestId);
         PacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_DELETE, row.id(), "", ""));
     }
 
     private void sendMail() {
         if (recipientBox.getValue().trim().isEmpty()) {
-            echo("Recipient name is required.");
+            echo(tr("gui.storynpcs.player_mail.recipient_name_is_required"));
             return;
         }
         // The attempt key carries the content: a verbatim retry replays the
@@ -220,7 +222,7 @@ public class PlayerMailScreen extends UiScreen {
         // attempt and must not be classified as a replay of the lost one.
         UUID requestId = requestIds.idFor("send:" + recipientBox.getValue().trim()
                 + "|" + subjectBox.getValue() + "|" + bodyBox.getValue());
-        pending.begin("Sending…", System.currentTimeMillis(), requestId);
+        pending.begin(tr("gui.storynpcs.player_mail.sending"), System.currentTimeMillis(), requestId);
         PacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_SEND,
                 recipientBox.getValue().trim(), subjectBox.getValue(), bodyBox.getValue()));
@@ -230,14 +232,14 @@ public class PlayerMailScreen extends UiScreen {
 
     private static Component label(MailRow row) {
         return Component.literal((row.read() ? "§7" : "§f") + row.sender()
-                + " §8— " + row.subject());
+                + " §8- " + row.subject());
     }
 
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (composing) return;
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "Your mailbox is empty.");
+            renderEmpty(graphics, tr("gui.storynpcs.player_mail.your_mailbox_is_empty"));
             return;
         }
         // Reading pane for the selected message in the reserved detail strip.
@@ -245,13 +247,12 @@ public class PlayerMailScreen extends UiScreen {
                 contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S) + UiTheme.PAD_S;
         MailRow row = selectedRow();
         if (row == null) {
-            graphics.drawString(this.font, "§8Select a message to read.",
+            graphics.drawString(this.font, tr("gui.storynpcs.player_mail.select_a_message_to_read"),
                     contentLeft(), detailTop, UiTheme.TEXT_MUTED);
             return;
         }
         graphics.enableScissor(contentLeft(), detailTop, contentRight(), contentBottom());
-        graphics.drawString(this.font, "§9From: §f" + row.sender()
-                + "   §9Subject: §f" + row.subject(), contentLeft(), detailTop, UiTheme.TEXT);
+        graphics.drawString(this.font, tr("gui.storynpcs.player_mail.from_subject", row.sender(), row.subject()), contentLeft(), detailTop, UiTheme.TEXT);
         int ry = detailTop + 11;
         for (String line : wrap(String.valueOf(row.body()), 62)) {
             graphics.drawString(this.font, "§7" + line, contentLeft(), ry, UiTheme.TEXT_MUTED);

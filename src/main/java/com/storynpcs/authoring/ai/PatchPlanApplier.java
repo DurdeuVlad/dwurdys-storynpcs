@@ -107,13 +107,13 @@ public final class PatchPlanApplier {
             if (!APPLY_FAMILIES.contains(op.family())) {
                 diagnostics.addError("PATCH_APPLY_SCOPE",
                         "family '" + op.family() + "' is outside the apply scope at " + loc
-                                + " — use the canonical " + op.family() + " commands");
+                                + " - use the canonical " + op.family() + " commands");
                 return rollback(plan, applied, snapshots, diagnostics, permissionLevel);
             }
             if (!APPLY_OPS.contains(op.op())) {
                 diagnostics.addError("PATCH_APPLY_OP",
                         "op '" + op.op() + "' cannot apply at " + loc
-                                + " — apply supports create|update|set|delete only");
+                                + " - apply supports create|update|set|delete only");
                 return rollback(plan, applied, snapshots, diagnostics, permissionLevel);
             }
             NamespacedId id;
@@ -255,7 +255,7 @@ public final class PatchPlanApplier {
     private static final class UnsettableFieldException extends RuntimeException {
         UnsettableFieldException(String family, String field) {
             super("field '" + field + "' has no scalar set path in family '" + family
-                    + "' — apply it via a whole-definition update");
+                    + "' - apply it via a whole-definition update");
         }
     }
 

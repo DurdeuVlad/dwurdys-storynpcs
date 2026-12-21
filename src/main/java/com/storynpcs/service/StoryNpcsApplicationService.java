@@ -1950,7 +1950,7 @@ public class StoryNpcsApplicationService {
         }
         if (rule.hasPartialAnchor()) {
             result.addError("SPAWNER_PARTIAL_ANCHOR",
-                    "Spawner anchor is all-or-none — set 'dimension', 'anchorX',"
+                    "Spawner anchor is all-or-none - set 'dimension', 'anchorX',"
                             + " 'anchorY' and 'anchorZ' together or none");
             return result;
         }
@@ -1972,7 +1972,7 @@ public class StoryNpcsApplicationService {
         if (registry.getTemplate(rule.getTemplateId()).isEmpty()) {
             result.addWarning("SPAWNER_TEMPLATE_UNKNOWN",
                     "Spawner '" + rule.getId() + "' references template '" + rule.getTemplateId()
-                            + "' which is not loaded — it stays inert until the template registers");
+                            + "' which is not loaded - it stays inert until the template registers");
         }
         definitionRevisions.merge(revisionKey("spawner", rule.getId()), 1L, Long::sum);
         return result;
@@ -2597,7 +2597,7 @@ public class StoryNpcsApplicationService {
         ValidationResult result = ValidationResult.valid();
         if (!"javascript".equalsIgnoreCase(s.getLanguage() == null ? "" : s.getLanguage().trim())) {
             result.addError("SCRIPT_UNSUPPORTED_LANGUAGE",
-                    "Script language '" + s.getLanguage() + "' is not supported — only 'javascript'.");
+                    "Script language '" + s.getLanguage() + "' is not supported - only 'javascript'.");
         }
         String src = s.getSource() == null ? "" : s.getSource();
         if (src.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
@@ -3626,7 +3626,7 @@ public class StoryNpcsApplicationService {
                 case HAS_ITEM -> {
                     // VULN-45: Check live player inventory for the required item and count
                     if (minecraftServer == null) {
-                        System.err.println("[StoryNPCs] HAS_ITEM condition cannot be evaluated — server reference not available");
+                        System.err.println("[StoryNPCs] HAS_ITEM condition cannot be evaluated - server reference not available");
                         return false; // fail closed
                     }
                     net.minecraft.server.level.ServerPlayer player = minecraftServer.getPlayerList()
@@ -3649,7 +3649,7 @@ public class StoryNpcsApplicationService {
                 case HAS_PERMISSION -> {
                     // VULN-45: Check player permission level (op level 2+) or NeoForge permission node
                     if (minecraftServer == null) {
-                        System.err.println("[StoryNPCs] HAS_PERMISSION condition cannot be evaluated — server reference not available");
+                        System.err.println("[StoryNPCs] HAS_PERMISSION condition cannot be evaluated - server reference not available");
                         return false; // fail closed
                     }
                     net.minecraft.server.level.ServerPlayer player = minecraftServer.getPlayerList()
@@ -3679,7 +3679,7 @@ public class StoryNpcsApplicationService {
                 }
                 default -> {
                     // VULN-45: unknown condition types default to false (fail closed) to prevent bypass
-                    System.err.println("[StoryNPCs] Unknown dialogue condition type: " + cond.getType() + " — defaulting to false");
+                    System.err.println("[StoryNPCs] Unknown dialogue condition type: " + cond.getType() + " - defaulting to false");
                     return false;
                 }
             }
@@ -3749,7 +3749,7 @@ public class StoryNpcsApplicationService {
                 case GIVE_ITEM -> {
                     // VULN-47: give item to player inventory; drop at feet if inventory full
                     if (minecraftServer == null) {
-                        System.err.println("[StoryNPCs] GIVE_ITEM cannot execute — server reference not available");
+                        System.err.println("[StoryNPCs] GIVE_ITEM cannot execute - server reference not available");
                         break;
                     }
                     net.minecraft.server.level.ServerPlayer player = minecraftServer.getPlayerList().getPlayer(playerUuid);
@@ -3770,7 +3770,7 @@ public class StoryNpcsApplicationService {
                 case EXECUTE_COMMAND -> {
                     // VULN-47: execute server command; sanitize %player% to prevent injection
                     if (minecraftServer == null) {
-                        System.err.println("[StoryNPCs] EXECUTE_COMMAND cannot execute — server reference not available");
+                        System.err.println("[StoryNPCs] EXECUTE_COMMAND cannot execute - server reference not available");
                         break;
                     }
                     net.minecraft.server.level.ServerPlayer player = minecraftServer.getPlayerList().getPlayer(playerUuid);
@@ -5106,9 +5106,9 @@ public class StoryNpcsApplicationService {
                 if (!QUEST_REPEAT_SCHEDULE.canRepeat(quest.getRepeatType(), lastCompleted, Instant.now())) {
                     ValidationResult diagnostics = ValidationResult.valid();
                     diagnostics.addWarning("QUEST_ALREADY_COMPLETED", switch (quest.getRepeatType()) {
-                        case DAILY -> "This daily quest is already complete — it reopens at the next day boundary";
-                        case WEEKLY -> "This weekly quest is already complete — it reopens at the next week boundary";
-                        case RESET -> "This quest is already complete — it requires an explicit reset to reopen";
+                        case DAILY -> "This daily quest is already complete - it reopens at the next day boundary";
+                        case WEEKLY -> "This weekly quest is already complete - it reopens at the next week boundary";
+                        case RESET -> "This quest is already complete - it requires an explicit reset to reopen";
                         default -> "This quest is non-repeatable and is already complete";
                     });
                     CanonicalMutationResult unchanged = new CanonicalMutationResult(false, false, currentRevision,
@@ -5762,7 +5762,7 @@ public class StoryNpcsApplicationService {
                 remainderItems.addAll(remainderMailItems(
                         mailItem.itemId(), mailItem.count(), mailItem.components()));
                 itemSummary.add(mailItem.itemId() + " x" + mailItem.count()
-                        + " (unknown item — returned to mail)");
+                        + " (unknown item - returned to mail)");
                 continue;
             }
             var stack = new net.minecraft.world.item.ItemStack(item, mailItem.count());
@@ -5783,7 +5783,7 @@ public class StoryNpcsApplicationService {
                     remainderItems.addAll(remainderMailItems(
                             pendingItem.itemId(), pendingItem.count(), pendingItem.components()));
                 }
-                itemSummary.add("(item grant interrupted — ungranted items returned to mail)");
+                itemSummary.add("(item grant interrupted - ungranted items returned to mail)");
                 com.storynpcs.StoryNpcs.LOGGER.warn(
                         "Quest mail {} item grant failed mid-delivery; ungranted items were "
                                 + "re-queued instead of replaying the whole mail",
@@ -5823,7 +5823,7 @@ public class StoryNpcsApplicationService {
                                 remainderMcItem, remainderItem.count()), false);
                     }
                 }
-                itemSummary.add("(mail overflow could not be persisted — remainder dropped at your feet)");
+                itemSummary.add("(mail overflow could not be persisted - remainder dropped at your feet)");
             }
         }
         if (mail.experience() > 0) {
@@ -6376,7 +6376,7 @@ public class StoryNpcsApplicationService {
                         // so the exchange stays side-effect-free.
                         if (questMailStore == null) {
                             throw new IllegalStateException(
-                                    "mail store unavailable — cannot queue trade overflow");
+                                    "mail store unavailable - cannot queue trade overflow");
                         }
                         try {
                             enqueueItemRemainderMail(playerUuid, npcId,
@@ -7561,7 +7561,7 @@ public class StoryNpcsApplicationService {
         boolean stale = "STALE_VAULT".equals(result.value());
         ValidationResult failure = ValidationResult.valid();
         failure.addError(stale ? "STALE_VAULT" : "DURABLE_COMMIT_FAILED",
-                stale ? "Vault revision moved past the expected revision — re-read and retry"
+                stale ? "Vault revision moved past the expected revision - re-read and retry"
                         : "Vault sharing update could not be committed: " + result.failureReason());
         eventPublisher.publish(new CanonicalMutationEvent(request.operation(), request.actorType(),
                 null, request.requestId(), false, 0L, stale ? "STALE_VAULT" : "DURABLE_COMMIT_FAILED",
@@ -7904,7 +7904,7 @@ public class StoryNpcsApplicationService {
             // Quarantined/corrupt owner data: the wage period cannot be
             // verified or durably marked, so the charge must not run.
             System.err.println("[StoryNPCs] companion wage for " + companionId
-                    + " blocked — owner progression unreadable: " + unreadable.getMessage());
+                    + " blocked - owner progression unreadable: " + unreadable.getMessage());
             return CompanionWageOutcome.PROGRESSION_UNAVAILABLE;
         }
         long durablePeriod = ownerProgression.chargedWagePeriod(companionId);
@@ -8296,7 +8296,7 @@ public class StoryNpcsApplicationService {
             }
             System.err.println("[StoryNPCs] cross-dimension transport to '"
                     + v.locationId() + "' for " + v.playerUuid()
-                    + " did not arrive within the transfer timeout — recovery "
+                    + " did not arrive within the transfer timeout - recovery "
                     + v.recovery());
             if (v.recovery()
                     == com.storynpcs.domain.transport.TransportEvaluator

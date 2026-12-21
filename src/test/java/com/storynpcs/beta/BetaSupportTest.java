@@ -104,7 +104,7 @@ class BetaSupportTest {
                 Map.of(), List.of(), null);
         assertTrue(report.contains("registry unavailable"));
         assertTrue(report.contains("none (run from console or before world load)"));
-        assertTrue(report.contains("—"), "missing note renders as an em dash");
+        assertTrue(report.contains("-"), "missing note renders as an em dash");
     }
 
     @Test

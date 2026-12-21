@@ -1190,7 +1190,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     publishJobTransition(this.jobInstance, null);
                 } catch (RuntimeException jobFailure) {
                     com.storynpcs.StoryNpcs.LOGGER.warn(
-                            "NPC {} carries an invalid job config — job disabled: {}",
+                            "NPC {} carries an invalid job config - job disabled: {}",
                             def.getId(), jobFailure.getMessage());
                 }
             }
@@ -1300,7 +1300,7 @@ public class StoryNpcEntity extends PathfinderMob {
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
             if (unresolvableEquipmentItems.add(context + "=" + authored.itemId())) {
                 com.storynpcs.StoryNpcs.LOGGER.warn(
-                        "NPC {} {}: unknown item '{}' — skipped",
+                        "NPC {} {}: unknown item '{}' - skipped",
                         this.getUUID(), context, authored.itemId());
             }
             return null;

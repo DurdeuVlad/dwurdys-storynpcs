@@ -166,7 +166,7 @@ class DialogueEditorScreenModelTest {
     }
 
     @Test
-    @DisplayName("Deleting an edge removes only that edge — endpoints and other edges intact")
+    @DisplayName("Deleting an edge removes only that edge - endpoints and other edges intact")
     void testRemoveSelectedEdge() {
         AtomicReference<DialogueGraph> saved = new AtomicReference<>();
         DialogueEditorScreenModel model = new DialogueEditorScreenModel(null, saved::set);
@@ -308,7 +308,7 @@ class DialogueEditorScreenModelTest {
     }
 
     @Test
-    @DisplayName("Undo snapshots are deep copies — post-snapshot mutation of live lists cannot corrupt them")
+    @DisplayName("Undo snapshots are deep copies - post-snapshot mutation of live lists cannot corrupt them")
     void testUndoSnapshotIsolation() {
         DialogueEditorScreenModel model = new DialogueEditorScreenModel(null, null);
         model.addNode("a", "A", 0, 0);
@@ -483,7 +483,7 @@ class DialogueEditorScreenModelTest {
     }
 
     @Test
-    @DisplayName("validate() runs the server validator — a dangling edge reports a diagnostic")
+    @DisplayName("validate() runs the server validator - a dangling edge reports a diagnostic")
     void testValidate() {
         DialogueEditorScreenModel model = new DialogueEditorScreenModel(null, null);
         model.addNode("a", "A", 0, 0);
