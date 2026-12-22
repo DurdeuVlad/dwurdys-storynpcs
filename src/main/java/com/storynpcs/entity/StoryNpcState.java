@@ -14,6 +14,8 @@ import java.util.UUID;
 public class StoryNpcState {
 
     private String definitionId;
+    private String parsedFrom;
+    private NamespacedId parsedId;
     /** Durable logical actor identity; entity UUIDs are only runtime projections. */
     private String actorId;
 
@@ -72,15 +74,28 @@ public class StoryNpcState {
     }
 
     public Optional<NpcDefinition> resolveDefinition(DefinitionRegistry registry) {
-        if (definitionId == null || definitionId.trim().isEmpty() || registry == null) {
+        if (registry == null) {
             return Optional.empty();
         }
-        try {
-            NamespacedId id = NamespacedId.of(definitionId);
-            return registry.getNpc(id);
-        } catch (Exception e) {
-            return Optional.empty();
+        NamespacedId id = parsedDefinitionId();
+        return id == null ? Optional.empty() : registry.getNpc(id);
+    }
+
+    /** Looked up several times per tick, so the id is only parsed when it changes. */
+    private NamespacedId parsedDefinitionId() {
+        if (!java.util.Objects.equals(parsedFrom, definitionId)) {
+            NamespacedId parsed = null;
+            try {
+                if (definitionId != null && !definitionId.isBlank()) {
+                    parsed = NamespacedId.of(definitionId);
+                }
+            } catch (IllegalArgumentException invalid) {
+                // An unreadable id behaves like a missing definition.
+            }
+            parsedId = parsed;
+            parsedFrom = definitionId;
         }
+        return parsedId;
     }
 
     public Optional<String> getDisplayName(DefinitionRegistry registry) {

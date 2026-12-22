@@ -81,6 +81,26 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Reaching the end of a path in the tick a newer one is queued used to crash the server. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void pathMayEndWhileANewOneIsQueued(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "runner", def -> { });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(npc.onGround(), "the NPC should stand on the floor");
+            var navigation = npc.getNavigation();
+            var here = npc.blockPosition();
+            var lastNode = new net.minecraft.world.level.pathfinder.Node(here.getX(), here.getY(), here.getZ());
+            navigation.moveTo(new net.minecraft.world.level.pathfinder.Path(
+                    java.util.List.of(lastNode), here, true), 1.0);
+            navigation.moveTo(npc.getX() + 1, npc.getY(), npc.getZ(), 1.0);
+            navigation.tick();
+            helper.assertTrue(navigation.getPath() != null && navigation.getPath().isDone(),
+                    "the first path should have ended in this tick");
+            helper.assertFalse(navigation.isDone(), "the queued request still counts as under way");
+            helper.succeed();
+        });
+    }
+
     // ---- companions ----
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
