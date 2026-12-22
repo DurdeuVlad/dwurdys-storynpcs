@@ -1636,7 +1636,10 @@ public class StoryNpcEntity extends PathfinderMob {
                 new java.util.ArrayList<>(roll.drops().size());
         for (var rolled : roll.drops()) {
             var stack = resolveDropStack(rolled.item());
-            if (stack == null) continue;
+            if (stack == null || stack.isEmpty()) continue;
+            // Counted before the item enters the world: other mods may merge or
+            // collect it there at once, which empties this stack.
+            int rolledCount = Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT);
             if (autoPickup && killer instanceof Player player) {
                 // Faithful port of the target's AUTO_PICKUP branch: the item
                 // entity exists in the world with a short pickup delay, the
@@ -1666,12 +1669,12 @@ public class StoryNpcEntity extends PathfinderMob {
                     entity.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
                 }
                 dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
-                        rolled.item().itemId(), before, rolled.item().components()));
+                        rolled.item().itemId(), rolledCount, rolled.item().components()));
                 continue;
             }
             spawnWorldDrop(stack);
             dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
-                    rolled.item().itemId(), stack.getCount(), rolled.item().components()));
+                    rolled.item().itemId(), rolledCount, rolled.item().components()));
         }
         int exp = roll.experience();
         while (exp > 0) {

@@ -81,6 +81,35 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Item-merging and vacuum mods empty a dropped stack the moment it enters the world. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void dropsSurviveModsThatCollectItemsAtOnce(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "looted", def -> {
+            var inventory = new com.storynpcs.domain.npc.NpcInventory();
+            inventory.setDrops(List.of(new com.storynpcs.domain.npc.NpcInventory.DropEntry(
+                    com.storynpcs.domain.npc.NpcItemStack.of(NamespacedId.of("minecraft:gold_nugget"), 2, ""), 100)));
+            def.setInventory(inventory);
+        });
+        var area = npc.getBoundingBox().inflate(3);
+        int[] collected = {0};
+        Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> vacuum = event -> {
+            if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
+                    && area.contains(item.position())) {
+                collected[0] += item.getItem().getCount();
+                item.getItem().setCount(0);
+            }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, vacuum);
+        try {
+            npc.hurt(npc.damageSources().generic(), Float.MAX_VALUE);
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(vacuum);
+        }
+        helper.assertTrue(collected[0] == 2, "the drop should have been collected once, got " + collected[0]);
+        helper.succeed();
+    }
+
     /** Reaching the end of a path in the tick a newer one is queued used to crash the server. */
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void pathMayEndWhileANewOneIsQueued(GameTestHelper helper) {
