@@ -76,41 +76,38 @@
   "live_benchmark_artifacts": {
    "detail": {
     "population": {
-     "certification_state": "LIVE_RUNTIME_FAIL",
-     "hardware": "live-neoforge-gametest: Windows 11/amd64",
+     "certification_state": "LIVE_RUNTIME_PASS",
+     "hardware": "live-neoforge-gametest: Linux/amd64",
      "minecraft": "1.21.1",
-     "mspt_p50": 4.7419,
-     "mspt_p95": 9.7515,
-     "mspt_p99": 50.9224,
+     "mspt_p50": 2.523745,
+     "mspt_p95": 4.465252,
+     "mspt_p99": 5.749512,
      "neoforge": "neoforge-21.1.248",
      "npc_count": 500
     },
     "siege": {
      "certification_state": "LIVE_RUNTIME_PASS",
-     "hardware": "live-neoforge-gametest: Windows 11/amd64",
+     "hardware": "live-neoforge-gametest: Linux/amd64",
      "minecraft": "1.21.1",
-     "mspt_p50": 0.5175,
-     "mspt_p95": 2.3854,
-     "mspt_p99": 43.5123,
+     "mspt_p50": 0.642296,
+     "mspt_p95": 0.984703,
+     "mspt_p99": 1.373221,
      "neoforge": "neoforge-21.1.248",
      "npc_count": 50
     },
     "stress": {
-     "certification_state": "LIVE_RUNTIME_FAIL",
-     "hardware": "live-neoforge-gametest: Windows 11/amd64",
+     "certification_state": "LIVE_RUNTIME_PASS",
+     "hardware": "live-neoforge-gametest: Linux/amd64",
      "minecraft": "1.21.1",
-     "mspt_p50": 53.0233,
-     "mspt_p95": 86.8054,
-     "mspt_p99": 95.5564,
+     "mspt_p50": 31.646869,
+     "mspt_p95": 36.206186,
+     "mspt_p99": 49.1315,
      "neoforge": "neoforge-21.1.248",
      "npc_count": 2500
     }
    },
-   "findings": [
-    "population: 1 live threshold check(s) failed (certification_state=LIVE_RUNTIME_FAIL)",
-    "stress: 2 live threshold check(s) failed (certification_state=LIVE_RUNTIME_FAIL)"
-   ],
-   "pass": false
+   "findings": [],
+   "pass": true
   },
   "p11_3_status": {
    "blocked": true,
@@ -121,7 +118,7 @@
   "storynpcs_fixture_execution": {
    "blocked": false,
    "detail": {
-    "junit_test_case_count": 1503,
+    "junit_test_case_count": 1540,
     "source_fingerprint_matches": true,
     "storynpcs_fixture_counts": {
      "blocked": 0,
@@ -157,9 +154,7 @@
    "pass": true
   }
  },
- "failed_checks": [
-  "live_benchmark_artifacts"
- ],
- "gate_status": "FAIL",
+ "failed_checks": [],
+ "gate_status": "BLOCKED",
  "honesty": "BLOCKED means required evidence is unavailable; target-runtime parity cannot be certified by JVM tests or headless GameTests."
 }

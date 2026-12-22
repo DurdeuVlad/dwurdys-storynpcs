@@ -96,3 +96,19 @@ state: siege `LIVE_RUNTIME_PASS` (p99 43.5 ms); population `LIVE_RUNTIME_FAIL`
 (p99 50.9 ms); stress `LIVE_RUNTIME_FAIL` (p50 53.0 ms) — the gate reports
 FAIL on this check because the live evidence is present and records those
 misses, alongside the still-BLOCKED target-parity checks.
+
+## Update for 1.0.0 (2026-12-22)
+
+The three artifacts were recorded again on the 1.0.0 code, on a Linux machine
+with NeoForge 21.1.248. They replace the 2026-10 Windows runs above, so the two
+sets are not a like-for-like comparison.
+
+| Scenario | NPCs | p50 | p95 | p99 | Result |
+|---|---|---|---|---|---|
+| siege | 50 | 0.6 ms | 1.0 ms | 1.4 ms | LIVE_RUNTIME_PASS |
+| population | 500 | 2.5 ms | 4.5 ms | 5.7 ms | LIVE_RUNTIME_PASS |
+| stress | 2,500 | 31.6 ms | 36.2 ms | 49.1 ms | LIVE_RUNTIME_PASS, without margin |
+
+A stress run earlier the same day, before the final commits, measured
+p95 48.3 ms and p99 59.6 ms and would have failed. Treat that scenario as
+borderline. The release gate stays `BLOCKED` on target-runtime evidence.
