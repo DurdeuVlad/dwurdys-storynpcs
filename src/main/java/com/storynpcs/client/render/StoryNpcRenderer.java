@@ -275,7 +275,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
     public static Optional<Component> formatTitle(Optional<NpcDefinition> defOpt) {
         return defOpt.map(NpcDefinition::getDisplay).map(NpcDisplay::getTitle)
                 .map(String::trim).filter(title -> !title.isEmpty())
-                .map(title -> Component.literal(title).withStyle(net.minecraft.ChatFormatting.GRAY));
+                .map(title -> Component.literal(title).withStyle(net.minecraft.ChatFormatting.GOLD));
     }
 
     /** The first available mark; it also shows while the name itself is hidden. */
@@ -340,10 +340,18 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         poseStack.pushPose();
         poseStack.translate(0.0F, y + height, 0.0F);
         poseStack.scale(scale, -scale, scale);
-        int shade = background ? (int) (net.minecraft.client.Minecraft.getInstance().options
-                .getBackgroundOpacity(0.25F) * 255.0F) << 24 : 0;
-        this.getFont().drawInBatch(text, -this.getFont().width(text) / 2.0F, 0.0F, -1, false,
-                poseStack.last().pose(), buffer, net.minecraft.client.gui.Font.DisplayMode.NORMAL, shade, light);
+        float x = -this.getFont().width(text) / 2.0F;
+        if (background) {
+            // The game draws the box slightly in front of its text, so the text
+            // is drawn again one step closer to the viewer.
+            int shade = (int) (net.minecraft.client.Minecraft.getInstance().options
+                    .getBackgroundOpacity(0.25F) * 255.0F) << 24;
+            this.getFont().drawInBatch(text, x, 0.0F, 0x20FFFFFF, false, poseStack.last().pose(), buffer,
+                    net.minecraft.client.gui.Font.DisplayMode.NORMAL, shade, light);
+            poseStack.translate(0.0F, 0.0F, 0.5F);
+        }
+        this.getFont().drawInBatch(text, x, 0.0F, -1, false, poseStack.last().pose(), buffer,
+                net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
         poseStack.popPose();
         return y + height;
     }

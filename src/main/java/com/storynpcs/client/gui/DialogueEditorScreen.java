@@ -32,6 +32,11 @@ public class DialogueEditorScreen extends Screen {
     /** Second toolbar row drops the inspector start below both rows. */
     private static final int TOOLBAR_H = 62;
     private static final int INSPECTOR_Y = TOOLBAR_H + 6;
+    /** Condition and action lists of the inspector: where they start, rows shown, height with the "more" line. */
+    private static final int DIALOGUE_LIST_Y = 72;
+    private static final int EDGE_LIST_Y = 52;
+    private static final int LIST_ROWS = 4;
+    private static final int LIST_H = LIST_ROWS * 11 + 11;
     /** How long a delete button stays in its "Confirm?" state before reverting. */
     private static final long DELETE_CONFIRM_MS = 4000;
 
@@ -395,13 +400,13 @@ public class DialogueEditorScreen extends Screen {
         // Row editors sit on their own pages: type+target share one line, then
         // op/value (conditions) or value+buttons (actions) on the next. Compact
         // "+"/"−" buttons leave room on the second line at 140px min width.
-        condTypeBox = smallBox(panelX + 8, INSPECTOR_Y + 88, 96, "type", 40,
+        condTypeBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, 96, "type", 40,
                 v -> applyConditionEdit());
-        condTargetBox = smallBox(panelX + 108, INSPECTOR_Y + 88, INSPECTOR_W - 116, "target", 160,
+        condTargetBox = smallBox(panelX + 108, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, INSPECTOR_W - 116, "target", 160,
                 v -> applyConditionEdit());
-        condOperatorBox = smallBox(panelX + 8, INSPECTOR_Y + 104, 40, "op", 8,
+        condOperatorBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 40, "op", 8,
                 v -> applyConditionEdit());
-        condValueBox = smallBox(panelX + 52, INSPECTOR_Y + 104, INSPECTOR_W - 140, "value", 160,
+        condValueBox = smallBox(panelX + 52, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, INSPECTOR_W - 140, "value", 160,
                 v -> applyConditionEdit());
         condAddButton = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             DialogueCondition fresh = new DialogueCondition(
@@ -414,7 +419,7 @@ public class DialogueEditorScreen extends Screen {
                 selectedConditionIndex = model.getAvailability().size() - 1;
             }
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
         condRemoveButton = this.addRenderableWidget(Button.builder(Component.literal("−"), b -> {
             if (model.getEditorState().getSelectedEdge() != null) {
                 model.removeSelectedEdgeCondition(selectedConditionIndex);
@@ -423,25 +428,25 @@ public class DialogueEditorScreen extends Screen {
             }
             selectedConditionIndex = -1;
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
 
-        actTypeBox = smallBox(panelX + 8, INSPECTOR_Y + 88, 96, "type", 40,
+        actTypeBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, 96, "type", 40,
                 v -> applyActionEdit());
-        actTargetBox = smallBox(panelX + 108, INSPECTOR_Y + 88, INSPECTOR_W - 116, "target", 160,
+        actTargetBox = smallBox(panelX + 108, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, INSPECTOR_W - 116, "target", 160,
                 v -> applyActionEdit());
-        actValueBox = smallBox(panelX + 8, INSPECTOR_Y + 104, INSPECTOR_W - 96, "value", 160,
+        actValueBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, INSPECTOR_W - 96, "value", 160,
                 v -> applyActionEdit());
         actAddButton = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             model.addSelectedEdgeAction(new DialogueAction(
                     DialogueAction.Type.CLOSE_DIALOGUE, "", ""));
             selectedActionIndex = model.getSelectedEdgeActions().size() - 1;
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
         actRemoveButton = this.addRenderableWidget(Button.builder(Component.literal("−"), b -> {
             model.removeSelectedEdgeAction(selectedActionIndex);
             selectedActionIndex = -1;
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
 
         // Dialogue-level inspector (nothing selected): title localization key.
         // Availability conditions reuse the cond* row widgets — the same page
@@ -600,8 +605,8 @@ public class DialogueEditorScreen extends Screen {
             if (dialogueInspector) {
                 // The same condition widgets serve the dialogue page, sitting
                 // lower to clear the title-key field.
-                int dTop = INSPECTOR_Y + 112;
-                int dBottom = INSPECTOR_Y + 128;
+                int dTop = INSPECTOR_Y + DIALOGUE_LIST_Y + LIST_H;
+                int dBottom = dTop + 16;
                 condTypeBox.setY(dTop); condTargetBox.setY(dTop);
                 condOperatorBox.setY(dBottom); condValueBox.setY(dBottom);
                 condAddButton.setY(dBottom); condRemoveButton.setY(dBottom);
@@ -636,8 +641,8 @@ public class DialogueEditorScreen extends Screen {
                 selectedActionIndex = -1;
             } else {
                 // Edge pages use the compact row-editor positions.
-                int eTop = INSPECTOR_Y + 88;
-                int eBottom = INSPECTOR_Y + 104;
+                int eTop = INSPECTOR_Y + EDGE_LIST_Y + LIST_H;
+                int eBottom = eTop + 16;
                 condTypeBox.setY(eTop); condTargetBox.setY(eTop);
                 condOperatorBox.setY(eBottom); condValueBox.setY(eBottom);
                 condAddButton.setY(eBottom); condRemoveButton.setY(eBottom);
@@ -918,8 +923,9 @@ public class DialogueEditorScreen extends Screen {
             graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.availability_all_must_hold"), panelX + 10, panelY + 60,
                     UiTheme.TEXT_MUTED, false);
             List<DialogueCondition> conds = model.getAvailability();
-            int rowY = panelY + 66;
-            for (int i = 0; i < Math.min(conds.size(), 4); i++) {
+            int rowY = panelY + DIALOGUE_LIST_Y;
+            int first = firstListRow(selectedConditionIndex, conds.size());
+            for (int i = first; i < Math.min(conds.size(), first + LIST_ROWS); i++) {
                 DialogueCondition c = conds.get(i);
                 boolean sel = i == selectedConditionIndex;
                 if (sel) {
@@ -934,8 +940,8 @@ public class DialogueEditorScreen extends Screen {
             }
             if (conds.isEmpty()) {
                 graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.none_adds_a_row"), panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
-            } else if (conds.size() > 4) {
-                graphics.drawString(this.font, "+" + (conds.size() - 4) + " more",
+            } else if (conds.size() > LIST_ROWS) {
+                graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.rows_total", conds.size()),
                         panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
             }
             return;
@@ -979,6 +985,11 @@ public class DialogueEditorScreen extends Screen {
         graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.text"), panelX + 10, panelY + 106, UiTheme.TEXT_MUTED, false);
     }
 
+    /** First row to show, so that the rows around the selected one stay reachable in a long list. */
+    static int firstListRow(int selected, int size) {
+        return Math.max(0, Math.min(selected - 1, size - LIST_ROWS));
+    }
+
     /** Renders the condition/action row list for the active edge-inspector page. */
     private void renderEdgeRows(GuiGraphics graphics, VisualEdge edge, int panelX, int panelY) {
         List<String> rows = new java.util.ArrayList<>();
@@ -992,8 +1003,9 @@ public class DialogueEditorScreen extends Screen {
             }
         }
         int selected = edgePage == 1 ? selectedConditionIndex : selectedActionIndex;
-        int rowY = panelY + 46;
-        for (int i = 0; i < Math.min(rows.size(), 4); i++) {
+        int rowY = panelY + EDGE_LIST_Y;
+        int first = firstListRow(selected, rows.size());
+        for (int i = first; i < Math.min(rows.size(), first + LIST_ROWS); i++) {
             boolean sel = i == selected;
             if (sel) {
                 graphics.fill(panelX + 6, rowY - 1, panelX + INSPECTOR_W - 6, rowY + 10, UiTheme.ROW_SELECTED);
@@ -1003,8 +1015,8 @@ public class DialogueEditorScreen extends Screen {
                     panelX + 10, rowY, sel ? UiTheme.ACCENT : UiTheme.TEXT, false);
             rowY += 11;
         }
-        if (rows.size() > 4) {
-            graphics.drawString(this.font, "+" + (rows.size() - 4) + " more",
+        if (rows.size() > LIST_ROWS) {
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.rows_total", rows.size()),
                     panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
         }
         if (rows.isEmpty()) {
@@ -1138,14 +1150,15 @@ public class DialogueEditorScreen extends Screen {
         boolean dialogueRows = model.getEditorState().getSelectedNodeId() == null && selEdge == null;
         if ((dialogueRows || (selEdge != null && edgePage > 0)) && insideInspector(mouseX, mouseY)) {
             int panelX = width - INSPECTOR_W - 10;
-            double listTop = dialogueRows ? 66 : 44;
+            double listTop = dialogueRows ? DIALOGUE_LIST_Y : EDGE_LIST_Y;
             double relY = mouseY - INSPECTOR_Y;
             if (mouseX >= panelX + 6 && mouseX <= panelX + INSPECTOR_W - 6
-                    && relY >= listTop && relY < listTop + 4 * 11) {
-                int idx = (int) ((relY - listTop) / 11);
+                    && relY >= listTop && relY < listTop + LIST_ROWS * 11) {
                 int size = dialogueRows ? model.getAvailability().size()
                         : edgePage == 1 ? model.getSelectedEdgeConditions().size()
                         : model.getSelectedEdgeActions().size();
+                int idx = (int) ((relY - listTop) / 11) + firstListRow(
+                        dialogueRows || edgePage == 1 ? selectedConditionIndex : selectedActionIndex, size);
                 if (idx < size) {
                     if (dialogueRows || edgePage == 1) {
                         selectedConditionIndex = idx;

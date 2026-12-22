@@ -123,16 +123,18 @@ public class NpcEditorScreen extends UiScreen {
                         : "minecraft:textures/entity/player/wide/steve.png", 128);
 
         y += FIELD_PITCH;
-        int presetW = Math.max(30, (colW - 4 * UiTheme.PAD_XS) / 5);
+        int presetW = (colW - 2 * UiTheme.PAD_XS) / 3;
         String[] presets = {"default", "captain", "merchant", "mercenary", "goblin"};
         for (int i = 0; i < presets.length; i++) {
             final String skin = "storynpcs:textures/entity/" + presets[i] + ".png";
             addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.skin." + presets[i]),
                     b -> skinField.setValue(skin))
-                    .bounds(leftX + i * (presetW + UiTheme.PAD_XS), y, presetW, UiTheme.BUTTON_H).build());
+                    .bounds(leftX + (i % 3) * (presetW + UiTheme.PAD_XS),
+                            y + (i / 3) * (UiTheme.BUTTON_H + UiTheme.PAD_XS), presetW, UiTheme.BUTTON_H).build());
         }
 
-        y += UiTheme.BUTTON_H + UiTheme.PAD_S;
+        // Two rows of three: five in one row cut the labels off.
+        y += 2 * UiTheme.BUTTON_H + UiTheme.PAD_XS + UiTheme.PAD_S;
         factionField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.faction_id"),
                 definition.getFactionId() != null ? definition.getFactionId().toString() : "", 64);
 
@@ -310,7 +312,7 @@ public class NpcEditorScreen extends UiScreen {
         label(g, leftX, y, tr("gui.storynpcs.npc_editor.display_name"));
         y += FIELD_PITCH; label(g, leftX, y, tr("gui.storynpcs.npc_editor.title_role"));
         y += FIELD_PITCH; label(g, leftX, y, tr("gui.storynpcs.npc_editor.skin_texture_path"));
-        y += FIELD_PITCH + UiTheme.BUTTON_H + UiTheme.PAD_S;
+        y += FIELD_PITCH + 2 * UiTheme.BUTTON_H + UiTheme.PAD_XS + UiTheme.PAD_S;
         label(g, leftX, y, tr("gui.storynpcs.npc_editor.faction_id"));
 
         y = contentTop();
