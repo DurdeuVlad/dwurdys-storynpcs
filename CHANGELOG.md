@@ -4,6 +4,30 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are pre-1.0 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0-beta.6] — 2026-12-22
+
+Update from beta.5: it can crash a server.
+
+### Fixed
+
+- **Server crash while NPCs walk or fight.** An NPC that reached the end of
+  its path in the same tick a newer path was requested read past the path's
+  end (`IndexOutOfBoundsException` in `Path.getEntityPosAtNode`).
+- **Server crash when an NPC dies next to item-collecting mods.** If another
+  mod merged or picked up the drop the moment it appeared, the server stopped
+  with `count must be between 1 and 99`.
+- **Placed NPCs disappeared** once every player had walked far enough away.
+- **NPCs with a respawn time did not come back.** They now return to their
+  post when the time is up.
+- **A lag spike every second** from a search across the whole world, which
+  also filled the log with errors next to Create Aeronautics (Sable).
+- Spawners no longer add duplicates of NPCs they already own after a restart.
+- Links between NPCs survive one of them being in an unloaded chunk.
+- Opening a second world in the same session no longer carries over state
+  from the first one.
+- `/storynpcs reload` applies changed definitions and scripts to NPCs that are
+  already in the world.
+
 ## [0.11.0-beta.5] — 2026-12-21
 
 ### Changed
