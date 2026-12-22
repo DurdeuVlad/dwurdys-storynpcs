@@ -4,7 +4,9 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-22
+
+A small update. Worlds and definition files from 1.0.0 load as they are.
 
 ### Changed
 
@@ -16,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Hostile NPCs such as the Goblin Raider no longer warn you like a town guard
   when you hit them. They fight back at once.
 - The warnings of peaceful NPCs and guards can be translated.
+- The server no longer stops for about a second when a transporter NPC sends a
+  player to another dimension.
 
 ## [1.0.0] - 2026-12-22
 

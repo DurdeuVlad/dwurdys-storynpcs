@@ -286,6 +286,36 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Otherwise the server stops to generate the old position in the new dimension. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 400)
+    public static void tripToAnotherDimensionForgetsTheOldFloor(GameTestHelper helper) {
+        var nether = helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        helper.assertTrue(nether != null, "the test server should have a Nether");
+        BlockPos landing = new BlockPos(0, 100, 0);
+        nether.setBlockAndUpdate(landing.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        nether.setBlockAndUpdate(landing, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        nether.setBlockAndUpdate(landing.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        NamespacedId id = NamespacedId.of("storynpcs:test/nether_camp");
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        mod.getRegistry().registerTransportLocation(new TransportLocation(id, "Nether Camp",
+                nether.dimension().location().toString(), 0.5, landing.getY(), 0.5));
+        StoryNpcEntity npc = npc(helper, "nether_guide",
+                def -> def.setTransporter(new TransporterRole(Set.of(id), 0)));
+        withPlayer(helper, player -> {
+            BlockPos oldFloor = player.blockPosition().below();
+            player.mainSupportingBlockPos = java.util.Optional.of(oldFloor);
+            var result = mod.getApplicationService().requestTransport(trip(player), id,
+                    npc.getDefinition().orElseThrow().getTransporter());
+            helper.assertTrue(result.approved() && player.serverLevel() == nether,
+                    "the trip should succeed: " + result.detail());
+            BlockPos floor = player.getOnPos();
+            leave(player);
+            helper.assertTrue(floor.distManhattan(landing) <= 2,
+                    "the player should stand at the landing, not at " + floor);
+            helper.succeed();
+        });
+    }
+
     // ---- quests that notice what you do ----
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
