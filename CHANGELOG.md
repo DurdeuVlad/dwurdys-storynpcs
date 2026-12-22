@@ -16,6 +16,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Hostile NPCs such as the Goblin Raider no longer warn you like a town guard
   when you hit them. They fight back at once.
 - The warnings of peaceful NPCs and guards can be translated.
+- The server no longer stops for about a second when a transporter NPC sends a
+  player to another dimension.
 
 ## [1.0.0] - 2026-12-22
 

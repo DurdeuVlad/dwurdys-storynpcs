@@ -8327,11 +8327,21 @@ public class StoryNpcsApplicationService {
                             .DimensionPolicy.Recovery.RETURN_TO_ORIGIN) {
                 var origin = server.getLevel(v.originLevel());
                 if (origin != null) {
-                    player.teleportTo(origin, v.originX(), v.originY(), v.originZ(),
-                            java.util.Set.of(), v.originYaw(), player.getXRot());
+                    sendPlayer(player, origin, v.originX(), v.originY(), v.originZ(), v.originYaw());
                 }
             }
         }
+    }
+
+    /**
+     * Teleports the player, also between dimensions. Minecraft remembers the block a
+     * player stands on and would look it up in the new dimension on the next tick,
+     * which stops the server while it generates the terrain there. So forget it first.
+     */
+    private static boolean sendPlayer(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.server.level.ServerLevel level, double x, double y, double z, float yaw) {
+        player.mainSupportingBlockPos = java.util.Optional.empty();
+        return player.teleportTo(level, x, y, z, java.util.Set.of(), yaw, player.getXRot());
     }
 
     TransportResult requestTransport(UUID playerUuid, NamespacedId locationId,
@@ -8382,8 +8392,7 @@ public class StoryNpcsApplicationService {
         }
         boolean transferred;
         try {
-            transferred = player.teleportTo(targetLevel, dest.getX(), dest.getY(), dest.getZ(),
-                    java.util.Set.of(), dest.getYaw(), player.getXRot());
+            transferred = sendPlayer(player, targetLevel, dest.getX(), dest.getY(), dest.getZ(), dest.getYaw());
         } catch (RuntimeException teleportFailure) {
             transferred = false;
         }
@@ -8400,8 +8409,7 @@ public class StoryNpcsApplicationService {
                     && !player.serverLevel().dimension().equals(originLevel)) {
                 var origin = minecraftServer.getLevel(originLevel);
                 if (origin != null) {
-                    player.teleportTo(origin, ox, oy, oz,
-                            java.util.Set.of(), originYaw, player.getXRot());
+                    sendPlayer(player, origin, ox, oy, oz, originYaw);
                 }
             }
             return new TransportResult(false, dest.getName(), 0, "TRANSFER_FAILED");
