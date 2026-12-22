@@ -1,4 +1,4 @@
-![StoryNPCs](https://media.forgecdn.net/attachments/2450/485/banner-png.png)
+![StoryNPCs](https://media.forgecdn.net/attachments/2459/601/storynpcs-banner-1-png.png)
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
@@ -46,9 +46,10 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Crowds:** hundreds of NPCs are fine. Thousands in one place will slow a server down. Measured numbers are in the release notes on GitHub.
 - **Coming from CustomNPCs?** StoryNPCs covers most of what it does, but it is not a verified drop-in replacement, because the two were never compared side by side. The import reads NPC clone text exports only.
 - **Translations:** in-game text is in one language file. A few technical editor messages are English only.
-- **License:** MIT. Put it in any modpack without asking.
 
 Source, changelog and issues: [https://github.com/DurdeuVlad/dwurdys-storynpcs](https://github.com/DurdeuVlad/dwurdys-storynpcs)
+
+License: MIT. Free to use in any modpack, public or private, no permission needed. The bundled building schematics ported from CustomNPCs stay CC BY-NC (credit Noppes, non-commercial).
 
 ***
 
