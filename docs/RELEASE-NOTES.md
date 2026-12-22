@@ -1,4 +1,4 @@
-# Release notes — StoryNPCs v0.11.0-beta.5
+# Release notes — StoryNPCs v0.11.0-beta.6
 
 Status: `BETA` — the parity program's implementation work is merged;
 **parity with the target runtime is NOT certified**. Live-server evidence
@@ -23,6 +23,8 @@ exists so unsupported claims cannot slip into a release announcement.
   artifacts + three live-runtime benchmark artifacts, release-gate report.
 - Verified test base: **155 suites / 1,503 JUnit tests / 0 failures**
   plus the Python parity toolchain (162 tests).
+- New in beta.6: fixes two bugs that could crash the whole server, and NPCs
+  that disappeared or never came back. Please update from beta.5.
 - New in beta.5: all nine NPC tools have their own icons (they reused vanilla
   textures such as the blaze rod and barrier), and the mod list shows a
   StoryNPCs logo. No gameplay changes.
