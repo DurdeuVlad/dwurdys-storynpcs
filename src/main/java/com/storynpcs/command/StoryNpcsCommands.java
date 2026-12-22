@@ -133,18 +133,15 @@ public final class StoryNpcsCommands {
                         .requires(source -> source.hasPermission(2))
                         .executes(StoryNpcsCommands::quickstart)
                         .then(Commands.literal("remove").executes(StoryNpcsCommands::removeQuickstart)))
-                // Beta tester surface: orientation, one-command diagnostic bundle,
-                // and in-game feedback capture — no permission required.
+                // Problem reports: one-command diagnostic bundle and in-game
+                // feedback capture, no permission required.
+                .then(reportCommand())
+                .then(feedbackCommand())
+                // The pre-1.0 spelling keeps working.
                 .then(Commands.literal("beta")
                         .executes(StoryNpcsCommands::betaInfo)
-                        .then(Commands.literal("report")
-                                .executes(ctx -> betaReport(ctx, null))
-                                .then(Commands.argument("note", StringArgumentType.greedyString())
-                                        .executes(ctx -> betaReport(ctx,
-                                                StringArgumentType.getString(ctx, "note")))))
-                        .then(Commands.literal("feedback")
-                                .then(Commands.argument("text", StringArgumentType.greedyString())
-                                        .executes(StoryNpcsCommands::betaFeedback))))
+                        .then(reportCommand())
+                        .then(feedbackCommand()))
                 // P6-3 transport: player-facing list + server-evaluated transfer
                 .then(Commands.literal("transport")
                         .executes(StoryNpcsCommands::listTransports)
@@ -5178,18 +5175,30 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> reportCommand() {
+        return Commands.literal("report")
+                .executes(ctx -> betaReport(ctx, null))
+                .then(Commands.argument("note", StringArgumentType.greedyString())
+                        .executes(ctx -> betaReport(ctx, StringArgumentType.getString(ctx, "note"))));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> feedbackCommand() {
+        return Commands.literal("feedback")
+                .executes(StoryNpcsCommands::betaInfo)
+                .then(Commands.argument("text", StringArgumentType.greedyString())
+                        .executes(StoryNpcsCommands::betaFeedback));
+    }
+
     private static int betaInfo(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        for (String line : com.storynpcs.beta.BetaSupport.orientationLines()) {
-            source.sendSuccess(() -> Component.literal(line), false);
-        }
+        source.sendSuccess(() -> Component.translatable("command.storynpcs.report_help"), false);
         return 1;
     }
 
     /**
-     * {@code /storynpcs beta report [note]} — gathers everything a bug report
+     * {@code /storynpcs report [note]}: gathers everything a bug report
      * needs (versions, loaded content inventory, player context) into one file
-     * under {@code world/storynpcs/beta/reports/} so testers never collect it
+     * under {@code world/storynpcs/support/reports/} so players never collect it
      * by hand.
      */
     private static int betaReport(CommandContext<CommandSourceStack> ctx, String note) {
@@ -5270,8 +5279,8 @@ public final class StoryNpcsCommands {
     }
 
     /**
-     * {@code /storynpcs beta feedback <text>} — one line into
-     * {@code world/storynpcs/beta/feedback.log}. On write failure the feedback
+     * {@code /storynpcs feedback <text>}: one line into
+     * {@code world/storynpcs/support/feedback.log}. On write failure the feedback
      * is echoed back in chat so it can be screenshotted, never silently lost.
      */
     private static int betaFeedback(CommandContext<CommandSourceStack> ctx) {

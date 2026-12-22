@@ -20,29 +20,17 @@ class BetaSupportTest {
     Path tempDir;
 
     @Test
-    @DisplayName("Orientation lines mention both tester actions and the quickstart")
-    void orientationCoversActions() {
-        List<String> lines = BetaSupport.orientationLines();
-        String joined = String.join("\n", lines);
-        assertTrue(joined.contains("beta report"), "orientation must teach the report action");
-        assertTrue(joined.contains("beta feedback"), "orientation must teach the feedback action");
-        assertTrue(joined.contains("quickstart"), "orientation should point testers at the demo");
-        assertTrue(joined.contains("world/storynpcs/beta/"),
-                "orientation must say where reports land");
-    }
-
-    @Test
     @DisplayName("Report filenames are deterministic, timestamped, and filesystem-safe")
     void reportFileNameSafe() {
         Instant t = Instant.parse("2026-10-06T12:34:56Z");
-        assertEquals("beta-report-20261006-123456-Alex.md",
+        assertEquals("report-20261006-123456-Alex.md",
                 BetaSupport.reportFileName(t, "Alex"));
         String safe = BetaSupport.reportFileName(t, "we/ird: name?");
-        assertTrue(safe.matches("beta-report-20261006-123456-[\\w-]+\\.md"),
+        assertTrue(safe.matches("report-20261006-123456-[\\w-]+\\.md"),
                 "hostile reporter names must be sanitized, got: " + safe);
-        assertEquals("beta-report-20261006-123456-unknown.md",
+        assertEquals("report-20261006-123456-unknown.md",
                 BetaSupport.reportFileName(t, "   "));
-        assertEquals("beta-report-20261006-123456-unknown.md",
+        assertEquals("report-20261006-123456-unknown.md",
                 BetaSupport.reportFileName(t, null));
     }
 
@@ -110,13 +98,13 @@ class BetaSupportTest {
     @Test
     @DisplayName("writeReport creates reports/, writes content, and never overwrites")
     void writeReportRoundTrip() throws IOException {
-        Path first = BetaSupport.writeReport(tempDir, "beta-report-20261006-120000-Alex.md", "one");
-        assertEquals(tempDir.resolve("reports/beta-report-20261006-120000-Alex.md"), first);
+        Path first = BetaSupport.writeReport(tempDir, "report-20261006-120000-Alex.md", "one");
+        assertEquals(tempDir.resolve("reports/report-20261006-120000-Alex.md"), first);
         assertEquals("one", Files.readString(first));
-        assertFalse(Files.exists(tempDir.resolve("reports/beta-report-20261006-120000-Alex.md.tmp")),
+        assertFalse(Files.exists(tempDir.resolve("reports/report-20261006-120000-Alex.md.tmp")),
                 "no .tmp residue after atomic write");
 
-        Path second = BetaSupport.writeReport(tempDir, "beta-report-20261006-120000-Alex.md", "two");
+        Path second = BetaSupport.writeReport(tempDir, "report-20261006-120000-Alex.md", "two");
         assertNotEquals(first, second, "same-timestamp reports must not overwrite each other");
         assertEquals("two", Files.readString(second));
         assertEquals("one", Files.readString(first));
@@ -129,5 +117,16 @@ class BetaSupportTest {
         BetaSupport.appendFeedback(tempDir, "[t2] Sam: second");
         List<String> lines = Files.readAllLines(tempDir.resolve("feedback.log"));
         assertEquals(List.of("[t1] Alex: first", "[t2] Sam: second"), lines);
+    }
+
+    @Test
+    @DisplayName("Players cannot fill the disk with reports or feedback")
+    void reportsAndFeedbackAreCapped() throws IOException {
+        Path reports = Files.createDirectories(tempDir.resolve("reports"));
+        for (int i = 0; i < BetaSupport.MAX_REPORTS; i++) Files.createFile(reports.resolve(i + ".md"));
+        assertThrows(IOException.class, () -> BetaSupport.writeReport(tempDir, "one-more.md", "x"));
+
+        Files.write(tempDir.resolve("feedback.log"), new byte[(int) BetaSupport.MAX_FEEDBACK_BYTES]);
+        assertThrows(IOException.class, () -> BetaSupport.appendFeedback(tempDir, "x"));
     }
 }

@@ -71,7 +71,12 @@ class StoryNpcsCommandsTest {
         assertNotNull(storynpcs.getChild("me"), "Subcommand 'me' must exist");
         assertNotNull(storynpcs.getChild("quickstart"), "Subcommand 'quickstart' must exist");
 
-        // Beta tester surface — player-facing (no permission gate), so a
+        for (String open : java.util.List.of("report", "feedback")) {
+            assertNotNull(storynpcs.getChild(open), open + " must exist at the top level");
+            assertTrue(storynpcs.getChild(open).getRequirement().test(null), open + " must be open to every player");
+        }
+
+        // The pre-1.0 spelling — player-facing (no permission gate), so a
         // non-op tester can run /storynpcs beta report and beta feedback.
         CommandNode<CommandSourceStack> beta = storynpcs.getChild("beta");
         assertNotNull(beta, "Subcommand 'beta' must exist");

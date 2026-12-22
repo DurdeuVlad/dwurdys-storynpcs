@@ -175,17 +175,23 @@ public class NpcEditorScreen extends UiScreen {
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
+        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.equipment"), b -> {
+            saveCurrentState();
+            Minecraft.getInstance().setScreen(new NpcEquipmentScreen(definition, expectedRevision));
+        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+
+        // Rules and trade share a row, so the column still fits a 240 px high window.
+        y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
         int ruleCount = definition.getRules() != null ? definition.getRules().size() : 0;
         addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.rules", ruleCount), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new NpcRulesScreen(definition, expectedRevision));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+        }).bounds(rightX, y, half, UiTheme.BUTTON_H).build());
 
-        y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
         addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.trade_bank"), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new TraderBankerAdminScreen(definition, expectedRevision));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+        }).bounds(rightX + half + UiTheme.PAD_S, y, half, UiTheme.BUTTON_H).build());
 
         // Dialogue editor shortcut
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;

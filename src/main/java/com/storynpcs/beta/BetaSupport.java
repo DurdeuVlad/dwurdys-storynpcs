@@ -13,41 +13,33 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Beta-tester support surface behind {@code /storynpcs beta}: orientation
- * text, diagnostic report assembly, and feedback capture. Pure formatting
- * and filesystem mechanics only — the command adapter supplies the data.
+ * Problem reports behind {@code /storynpcs report} and {@code /storynpcs feedback}:
+ * diagnostic report assembly and feedback capture. Pure formatting
+ * and filesystem mechanics only; the command adapter supplies the data.
  */
 public final class BetaSupport {
 
-    /** Directory under {@code world/storynpcs/} holding beta reports and feedback. */
-    public static final String BETA_DIR = "beta";
+    /** Directory under {@code world/storynpcs/} holding reports and feedback. */
+    public static final String BETA_DIR = "support";
     public static final String REPORTS_DIR = "reports";
     public static final String FEEDBACK_FILE = "feedback.log";
+    /** Any player may write reports, so the folder must not be able to fill the disk. */
+    public static final int MAX_REPORTS = 200;
+    public static final long MAX_FEEDBACK_BYTES = 1024 * 1024;
 
     private static final DateTimeFormatter FILE_STAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
     private BetaSupport() {}
 
-    /** Orientation lines for the bare {@code /storynpcs beta} command. */
-    public static List<String> orientationLines() {
-        return List.of(
-                "§6--- StoryNPCs Beta ---",
-                "§fYou are testing a beta build - thank you!",
-                "§e/storynpcs beta report [note] §7- Save a diagnostic snapshot for the devs (gathers everything for you)",
-                "§e/storynpcs beta feedback <text> §7- Leave a quick note for the devs",
-                "§e/storynpcs quickstart §7- Spawn the demo NPC and all wands",
-                "§7Reports land in world/storynpcs/beta/ - your server owner can forward them.");
-    }
-
-    /** Deterministic, filesystem-safe report filename: {@code beta-report-<stamp>-<reporter>.md}. */
+    /** Deterministic, filesystem-safe report filename: {@code report-<stamp>-<reporter>.md}. */
     public static String reportFileName(Instant timestamp, String reporter) {
         String safe = reporter == null ? ""
                 : reporter.replaceAll("[^\\w-]", "_")
                         .replaceAll("_+", "_")
                         .replaceAll("^_|_$", "");
         if (safe.isBlank()) safe = "unknown";
-        return "beta-report-" + FILE_STAMP.format(timestamp) + "-" + safe + ".md";
+        return "report-" + FILE_STAMP.format(timestamp) + "-" + safe + ".md";
     }
 
     /** Single-line feedback entry; newlines are flattened so the log stays one-entry-per-line. */
@@ -57,8 +49,8 @@ public final class BetaSupport {
     }
 
     /**
-     * Assemble the diagnostic bundle a tester sends back with a bug report.
-     * Everything a dev needs to reproduce — no chores left for the tester.
+     * Assemble the diagnostic bundle a player sends back with a bug report.
+     * Everything a dev needs to reproduce — no chores left for the reporter.
      */
     public static String buildReport(String modVersion, String minecraftVersion,
             String loaderVersion, Instant timestamp, String reporter,
@@ -76,7 +68,7 @@ public final class BetaSupport {
             Map<String, Integer> contentCounts, List<String> definitionProblems,
             List<String> playerContext, String note) {
         StringBuilder sb = new StringBuilder();
-        sb.append("# StoryNPCs beta report\n\n");
+        sb.append("# StoryNPCs problem report\n\n");
         sb.append("- generated: ").append(timestamp).append('\n');
         sb.append("- reporter: ").append(reporter).append('\n');
         sb.append("- storynpcs: ").append(modVersion).append('\n');
@@ -108,7 +100,7 @@ public final class BetaSupport {
             }
         }
 
-        sb.append("\n## Tester note\n\n");
+        sb.append("\n## Note\n\n");
         sb.append(note == null || note.isBlank() ? "-" : note.strip()).append('\n');
 
         sb.append("\n## Attach\n\n");
@@ -123,6 +115,11 @@ public final class BetaSupport {
     public static Path writeReport(Path betaDir, String fileName, String content) throws IOException {
         Path dir = betaDir.resolve(REPORTS_DIR);
         Files.createDirectories(dir);
+        try (var existing = Files.list(dir)) {
+            if (existing.count() >= MAX_REPORTS) {
+                throw new IOException("the reports folder is full (" + MAX_REPORTS + " files)");
+            }
+        }
         Path target = dir.resolve(fileName);
         for (int i = 2; Files.exists(target); i++) {
             target = dir.resolve(fileName.replace(".md", "-" + i + ".md"));
@@ -135,6 +132,9 @@ public final class BetaSupport {
     public static Path appendFeedback(Path betaDir, String line) throws IOException {
         Files.createDirectories(betaDir);
         Path file = betaDir.resolve(FEEDBACK_FILE);
+        if (Files.exists(file) && Files.size(file) >= MAX_FEEDBACK_BYTES) {
+            throw new IOException(FEEDBACK_FILE + " is full");
+        }
         Files.writeString(file, line + "\n", StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         return file;
