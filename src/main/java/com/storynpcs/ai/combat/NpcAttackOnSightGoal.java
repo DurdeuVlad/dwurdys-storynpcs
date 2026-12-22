@@ -294,6 +294,20 @@ public class NpcAttackOnSightGoal extends Goal {
         return entry != null ? entry : 0;
     }
 
+    /** Whether this NPC attacks the player on sight because of faction standing. */
+    static boolean isEnemy(StoryNpcEntity npc, Player player) {
+        var mod = StoryNpcsAccess.mod(npc);
+        var registry = mod != null ? mod.getRegistry() : null;
+        NpcAi ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);
+        if (registry == null || ai == null || !ai.isAttackOnSight()) {
+            return false;
+        }
+        NamespacedId faction = npc.getState().getFactionId(registry).orElse(null);
+        boolean passive = faction != null && registry.getFaction(faction)
+                .map(com.storynpcs.domain.faction.Faction::isPassive).orElse(false);
+        return !passive && playerHostileStanding(player.getUUID(), faction, ai, registry, mod);
+    }
+
     /**
      * A player is a hostile-standing target when their points against the NPC's
      * own faction — or any authored target faction — fall below that faction's

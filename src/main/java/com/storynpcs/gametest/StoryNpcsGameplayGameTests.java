@@ -45,6 +45,52 @@ public final class StoryNpcsGameplayGameTests {
 
     private StoryNpcsGameplayGameTests() {}
 
+    // ---- fighting and placing ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void onlyNpcsThatAreNotEnemiesTolerateAStrayHit(GameTestHelper helper) {
+        StoryNpcEntity goblin = npc(helper, "goblin", def -> {
+            def.getAi().setAttackOnSight(true);
+            def.setFactionId(NamespacedId.of("storynpcs:goblins"));
+        });
+        StoryNpcEntity villager = npc(helper, "peaceful", def -> { });
+        withPlayer(helper, player -> {
+            long now = helper.getLevel().getGameTime();
+            com.storynpcs.ai.combat.WitnessProtectionManager.handleDirectNpcHit(goblin, player, now);
+            com.storynpcs.ai.combat.WitnessProtectionManager.handleDirectNpcHit(villager, player, now);
+            helper.assertTrue(goblin.getThreatManager().getCurrentTarget().isPresent(),
+                    "an enemy fights back on the first hit");
+            helper.assertTrue(villager.getThreatManager().getCurrentTarget().isEmpty(),
+                    "a peaceful NPC forgives the first hit");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void spawnedNpcStandsInFrontOfThePlayerAndFacesThem(GameTestHelper helper) {
+        StoryNpcEntity template = npc(helper, "placed", def -> { });
+        String id = template.getDefinitionId();
+        template.discard();
+        withPlayer(helper, player -> {
+            player.moveTo(player.getX(), player.getY() + 20, player.getZ(), 90.0F, 0.0F);
+            player.getServer().getCommands().performPrefixedCommand(
+                    player.createCommandSourceStack().withPermission(2), "storynpcs npc spawn " + id);
+            var found = helper.getLevel().getEntitiesOfClass(StoryNpcEntity.class,
+                    player.getBoundingBox().inflate(4), e -> id.equals(e.getDefinitionId()));
+            helper.assertTrue(found.size() == 1, "one NPC should appear, got " + found.size());
+            StoryNpcEntity npc = found.get(0);
+            var offset = npc.position().subtract(player.position());
+            float yaw = net.minecraft.util.Mth.wrapDegrees(npc.getYRot());
+            npc.discard();
+            leave(player);
+            helper.assertTrue(Math.abs(offset.x + 2) < 0.01 && Math.abs(offset.z) < 0.01,
+                    "it should stand two blocks ahead, got " + offset);
+            helper.assertTrue(Math.abs(yaw + 90) < 1, "it should face the player, got " + yaw);
+            helper.succeed();
+        });
+    }
+
     // ---- staying in the world ----
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)

@@ -245,22 +245,27 @@ public class WitnessProtectionManager {
             }
         }
 
-        // Default stance-based tolerance logic
+        // Default stance-based tolerance logic. An NPC that attacks this player on
+        // sight takes no hit for an accident: it fights back at once, without a word.
+        boolean enemy = NpcAttackOnSightGoal.isEnemy(npc, attacker);
         ThreatManager.CombatReaction reaction = npc.getThreatManager().evaluateHit(
                 attacker.getUUID(),
                 gameTime,
-                ai.getStrikeTolerance(),
+                enemy ? 0 : ai.getStrikeTolerance(),
                 ai.getToleranceWindowTicks()
         );
 
         if (reaction == ThreatManager.CombatReaction.TOLERATED_WARN) {
             int strikes = npc.getThreatManager().getStrikes(attacker.getUUID());
-            attacker.sendSystemMessage(Component.literal("§e[" + npcName + "]§6 Watch your weapon, citizen! (" + strikes + "/" + (ai.getStrikeTolerance() + 1) + " warnings)"), true);
+            attacker.sendSystemMessage(Component.translatable("message.storynpcs.combat.warning",
+                    npc.getName(), strikes, ai.getStrikeTolerance() + 1), true);
             if (StoryNpcsAccess.mod(attacker) != null && npcId != null) {
                 StoryNpcsAccess.mod(attacker).getEventPublisher().publish(new NpcToleranceWarnEvent(npcId, attacker.getUUID(), strikes, ai.getStrikeTolerance()));
             }
         } else {
-            attacker.sendSystemMessage(Component.literal("§e[" + npcName + "]§4 That is enough! Defend yourself!"), true);
+            if (!enemy) {
+                attacker.sendSystemMessage(Component.translatable("message.storynpcs.combat.retaliation", npc.getName()), true);
+            }
             if (StoryNpcsAccess.mod(attacker) != null && npcId != null) {
                 StoryNpcsAccess.mod(attacker).getEventPublisher().publish(new NpcAggroChangeEvent(npcId, attacker.getUUID(), true, "RETALIATION_THRESHOLD_EXCEEDED"));
             }
@@ -346,7 +351,7 @@ public class WitnessProtectionManager {
 
                 guard.getThreatManager().addThreat(attacker.getUUID(), 150);
 
-                attacker.sendSystemMessage(Component.literal("§e[" + guardName + "]§4 Halt! Unlawful assault witnessed in town!"), true);
+                attacker.sendSystemMessage(Component.translatable("message.storynpcs.combat.assault_witnessed", guard.getName()), true);
 
                 if (StoryNpcsAccess.mod(attacker) != null && guardId != null) {
                     StoryNpcsAccess.mod(attacker).getEventPublisher().publish(new AssaultWitnessedEvent(guardId, attacker.getUUID(), victim.getUUID()));
