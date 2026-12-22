@@ -27,6 +27,10 @@ public record ServerboundPanelActionPayload(
 
     public static final String ACTION_HIRE = "hire";
     public static final String ACTION_CRAFT = "craft";
+    public static final String ACTION_FOLLOW = "follow";
+    public static final String ACTION_STAY = "stay";
+    public static final String ACTION_GUARD = "guard";
+    public static final String ACTION_DISMISS = "dismiss";
 
     public ServerboundPanelActionPayload {
         sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);

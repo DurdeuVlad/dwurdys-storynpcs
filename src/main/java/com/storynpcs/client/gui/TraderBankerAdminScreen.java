@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FieldValidator;
@@ -56,8 +58,8 @@ public class TraderBankerAdminScreen extends UiScreen {
     }
 
     public TraderBankerAdminScreen(NpcDefinition npc, long expectedRevision) {
-        super(Component.literal("Trade & Bank Admin — "
-                + (npc.getId() != null ? npc.getId().toString() : "?")));
+        super(Component.translatableEscape("gui.storynpcs.trader_banker_admin.trade_bank_admin",
+                    (npc.getId() != null ? npc.getId().toString() : "?")));
         this.model = new TraderBankerAdminScreenModel(npc);
         this.expectedRevision = Math.max(0L, expectedRevision);
     }
@@ -106,14 +108,14 @@ public class TraderBankerAdminScreen extends UiScreen {
     private void initTabBar() {
         boolean trader = model.getTab() == TraderBankerAdminScreenModel.Tab.TRADER;
         int tabW = 90;
-        Button traderBtn = Button.builder(Component.literal("Trader"), b -> {
+        Button traderBtn = Button.builder(Component.translatable("gui.storynpcs.trader_banker_admin.trader"), b -> {
             armedListing = -1; // armed-remove must not survive a tab switch
             model.setTab(TraderBankerAdminScreenModel.Tab.TRADER);
             rebuildWidgets();
         }).bounds(contentLeft(), contentTop(), tabW, UiTheme.BUTTON_H).build();
         traderBtn.active = !trader;
         addRenderableWidget(traderBtn);
-        Button bankerBtn = Button.builder(Component.literal("Banker"), b -> {
+        Button bankerBtn = Button.builder(Component.translatable("gui.storynpcs.trader_banker_admin.banker"), b -> {
             armedListing = -1;
             model.setTab(TraderBankerAdminScreenModel.Tab.BANKER);
             rebuildWidgets();
@@ -135,29 +137,29 @@ public class TraderBankerAdminScreen extends UiScreen {
         addRenderableWidget(listingList);
         refreshListings();
 
-        addFooterAction(Component.literal("+ Add Listing"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.add_listing"), b -> {
             model.beginAddListing();
             armedListing = -1;
             rebuildWidgets();
         });
-        addFooterAction(Component.literal("Edit"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.edit"), b -> {
             ListingRow row = listingList.selectedRow();
             if (row == null) {
-                echo(Component.literal("Select a listing first."), 1600);
+                echo(Component.translatable("gui.storynpcs.trader_banker_admin.select_a_listing_first"), 1600);
                 return;
             }
             armedListing = -1;
             model.beginEditListing(row.index());
             rebuildWidgets();
         });
-        addFooterAction(Component.literal(armedListing >= 0 ? "Sure?" : "Remove"), b -> {
+        addFooterAction(Component.literal(armedListing >= 0 ? tr("gui.storynpcs.trader_banker_admin.sure") : tr("gui.storynpcs.trader_banker_admin.remove")), b -> {
             ListingRow row = listingList.selectedRow();
             if (row == null) {
                 if (armedListing >= 0) {
                     armedListing = -1;
                     rebuildWidgets();
                 }
-                echo(Component.literal("Select a listing first."), 1600);
+                echo(Component.translatable("gui.storynpcs.trader_banker_admin.select_a_listing_first"), 1600);
                 return;
             }
             if (armedListing != row.index()) {
@@ -168,15 +170,15 @@ public class TraderBankerAdminScreen extends UiScreen {
             armedListing = -1;
             String err = model.removeListing(row.index());
             if (err == null) {
-                sendSave("Removing listing...");
+                sendSave(tr("gui.storynpcs.trader_banker_admin.removing_listing"));
             }
             // Rebuild first — init() clears the status slot before the echo.
             rebuildWidgets();
             syncStatus();
         });
-        addFooterAction(Component.literal("Back"), b ->
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
                 minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
-        setStatus(Component.literal("Select a listing — Edit or Remove (asks to confirm).")
+        setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.select_a_listing_edit_or_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -203,68 +205,68 @@ public class TraderBankerAdminScreen extends UiScreen {
         // inline errors match what a commit would accept or reject.
         FieldValidator nsId = FieldValidator.namespacedOrBare();
         FieldValidator optionalNsId = v -> v == null || v.isBlank() ? null : nsId.validate(v);
-        FieldValidator requiredNsId = FieldValidator.all(FieldValidator.required("item id"), nsId);
+        FieldValidator requiredNsId = FieldValidator.all(FieldValidator.required(tr("gui.storynpcs.trader_banker_admin.item_id")), nsId);
 
         // Left column
-        y = argRow(leftX, y, colW, labelW, "Listing ID", "optional",
+        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.listing_id"), "optional",
                 model::getListingIdField, model::setListingIdField, null);
-        y = argRow(leftX, y, colW, labelW, "Offer item", "e.g. minecraft:emerald",
+        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.offer_item"), "e.g. minecraft:emerald",
                 model::getOfferItemIdField, model::setOfferItemIdField, requiredNsId);
-        y = argRow(leftX, y, colW, labelW, "Offer count", "1-64",
+        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.offer_count"), "1-64",
                 model::getOfferCountField, model::setOfferCountField,
                 wholeNumber(1, 64));
-        y = argRow(leftX, y, colW, labelW, "Price item", "e.g. minecraft:diamond",
+        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.price_item"), "e.g. minecraft:diamond",
                 model::getPriceItemIdField, model::setPriceItemIdField, requiredNsId);
-        y = argRow(leftX, y, colW, labelW, "Price count", "1-64",
+        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.price_count"), "1-64",
                 model::getPriceCountField, model::setPriceCountField,
                 wholeNumber(1, 64));
-        argRow(leftX, y, colW, labelW, "Max uses", "0 = unlimited",
+        argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.max_uses"), "0 = unlimited",
                 model::getMaxUsesField, model::setMaxUsesField,
                 wholeNumber(0, 1_000_000));
 
         // Right column
         y = contentTop();
-        y = argRow(rightX, y, colW, labelW, "2nd item", "optional second input",
+        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.2nd_item"), tr("gui.storynpcs.trader_banker_admin.optional_second_input"),
                 model::getSecondaryPriceItemIdField, model::setSecondaryPriceItemIdField,
                 optionalNsId);
-        y = argRow(rightX, y, colW, labelW, "2nd count", "0",
+        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.2nd_count"), "0",
                 model::getSecondaryPriceCountField, model::setSecondaryPriceCountField,
                 wholeNumber(0, 64));
-        y = argRow(rightX, y, colW, labelW, "Page", "0-99",
+        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.page"), "0-99",
                 model::getPageField, model::setPageField, wholeNumber(0, 99));
-        y = argRow(rightX, y, colW, labelW, "Restock ticks", "0 = role default",
+        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.restock_ticks"), tr("gui.storynpcs.trader_banker_admin.0_role_default"),
                 model::getRestockIntervalField, model::setRestockIntervalField,
                 wholeNumber(0, 1_000_000_000L));
-        y = argRow(rightX, y, colW, labelW, "Req. faction", "optional",
+        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.req_faction"), "optional",
                 model::getRequiredFactionField, model::setRequiredFactionField, optionalNsId);
-        argRow(rightX, y, colW, labelW, "Req. points", "min points",
+        argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.req_points"), tr("gui.storynpcs.trader_banker_admin.min_points"),
                 model::getRequiredFactionPointsField, model::setRequiredFactionPointsField,
                 wholeNumber(-100_000, 100_000));
 
-        addFooterAction(Component.literal("Save Listing"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.save_listing"), b -> {
             boolean invalid = false;
             for (FormRow row : fieldRows) {
                 if (!row.validate()) invalid = true;
             }
             if (invalid) {
-                echo(Component.literal("Fix the highlighted field(s).")
+                echo(Component.translatable("gui.storynpcs.trader_banker_admin.fix_the_highlighted_field_s")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
             String err = model.commitListing();
             if (err == null) {
-                sendSave("Saving listing...");
+                sendSave(tr("gui.storynpcs.trader_banker_admin.saving_listing"));
             }
             rebuildWidgets();
             syncStatus();
         });
-        addFooterAction(Component.literal("Cancel"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.cancel"), b -> {
             model.cancelEditListing();
             rebuildWidgets();
         });
         setStatus(Component.literal(model.isAddingListing()
-                        ? "New listing — offer on the left is what you give, price is what you pay."
-                        : "Editing listing — uses counter is preserved.")
+                        ? tr("gui.storynpcs.trader_banker_admin.new_listing_offer_on_the_left")
+                        : tr("gui.storynpcs.trader_banker_admin.editing_listing_uses_counter_is_preserved"))
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -289,13 +291,13 @@ public class TraderBankerAdminScreen extends UiScreen {
     private static FieldValidator wholeNumber(long min, long max) {
         return v -> {
             if (v == null || v.isBlank()) {
-                return "Number required";
+                return tr("gui.storynpcs.trader_banker_admin.number_required");
             }
             try {
                 long n = Long.parseLong(v.trim());
-                return n < min || n > max ? "Must be " + min + ".." + max : null;
+                return n < min || n > max ? tr("gui.storynpcs.trader_banker_admin.must_be", min, max) : null;
             } catch (NumberFormatException e) {
-                return "Not a whole number";
+                return tr("gui.storynpcs.trader_banker_admin.not_a_whole_number");
             }
         };
     }
@@ -307,37 +309,37 @@ public class TraderBankerAdminScreen extends UiScreen {
         int w = Math.min(280, contentWidth());
         int y = contentTop() + UiTheme.BUTTON_H + UiTheme.PAD_M;
 
-        y = argRow(contentLeft(), y, w, labelW, "Bank name", "bank name",
+        y = argRow(contentLeft(), y, w, labelW, tr("gui.storynpcs.trader_banker_admin.bank_name"), tr("gui.storynpcs.trader_banker_admin.bank_name_2"),
                 model::getBankNameField, model::setBankNameField,
-                FieldValidator.required("bank name"));
-        y = argRow(contentLeft(), y, w, labelW, "Max tabs",
+                FieldValidator.required(tr("gui.storynpcs.trader_banker_admin.bank_name_2")));
+        y = argRow(contentLeft(), y, w, labelW, tr("gui.storynpcs.trader_banker_admin.max_tabs"),
                 "1-" + TraderBankerAdminScreenModel.MAX_TABS,
                 model::getMaxTabsField, model::setMaxTabsField,
                 wholeNumber(BankerRole.MIN_TABS, TraderBankerAdminScreenModel.MAX_TABS));
-        argRow(contentLeft(), y, w, labelW, "Tab upgrade cost", "0+",
+        argRow(contentLeft(), y, w, labelW, tr("gui.storynpcs.trader_banker_admin.tab_upgrade_cost"), "0+",
                 model::getTabUpgradeCostField, model::setTabUpgradeCostField,
                 wholeNumber(0, 1_000_000));
 
-        addFooterAction(Component.literal("Save"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.save"), b -> {
             boolean invalid = false;
             for (FormRow row : fieldRows) {
                 if (!row.validate()) invalid = true;
             }
             if (invalid) {
-                echo(Component.literal("Fix the highlighted field(s).")
+                echo(Component.translatable("gui.storynpcs.trader_banker_admin.fix_the_highlighted_field_s")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
             String err = model.commitBankerConfig();
             if (err == null) {
-                sendSave("Saving bank config...");
+                sendSave(tr("gui.storynpcs.trader_banker_admin.saving_bank_config"));
             }
             rebuildWidgets();
             syncStatus();
         });
-        addFooterAction(Component.literal("Back"), b ->
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
                 minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
-        setStatus(Component.literal("Bank tab config — Save persists via the NPC definition.")
+        setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.bank_tab_config_save_persists_via")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
     }
@@ -347,7 +349,7 @@ public class TraderBankerAdminScreen extends UiScreen {
     private void sendSave(String pendingMessage) {
         NpcDefinition def = model.getNpc();
         if (def.getId() == null) {
-            model.setStatus("Cannot save — NPC has no id.", true);
+            model.setStatus(tr("gui.storynpcs.trader_banker_admin.cannot_save_npc_has_no_id"), true);
             return;
         }
         model.setStatus(pendingMessage, false);
@@ -368,14 +370,14 @@ public class TraderBankerAdminScreen extends UiScreen {
         }
         if (model.isEditingListing()) {
             if (!model.isAddingListing()) {
-                g.drawString(this.font, "§7Uses (read-only): " + model.currentUsesForEditingListing(),
+                g.drawString(this.font, tr("gui.storynpcs.trader_banker_admin.uses_read_only", model.currentUsesForEditingListing()),
                         contentLeft(), contentBottom() - 8, UiTheme.TEXT_MUTED);
             }
             return;
         }
         if (model.getTab() == TraderBankerAdminScreenModel.Tab.TRADER
                 && model.getListings().isEmpty()) {
-            renderEmpty(g, "No trade listings — add one below.");
+            renderEmpty(g, tr("gui.storynpcs.trader_banker_admin.no_trade_listings_add_one_below"));
         }
     }
 

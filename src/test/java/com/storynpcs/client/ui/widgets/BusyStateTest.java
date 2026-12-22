@@ -1,5 +1,6 @@
 package com.storynpcs.client.ui.widgets;
 
+import com.storynpcs.client.ui.UiText;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,9 +31,9 @@ class BusyStateTest {
                 FieldValidator.required("Name"),
                 FieldValidator.maxLength(3),
                 FieldValidator.namespacedId());
-        assertEquals("Name is required", v.validate("  "));
-        assertEquals("Must be at most 3 characters", v.validate("a:bcd"));
-        assertEquals("Expected namespace:id, e.g. storynpcs:my_quest", v.validate("abc"));
+        assertEquals(UiText.tr("gui.storynpcs.field_validator.is_required", "Name"), v.validate("  "));
+        assertEquals(UiText.tr("gui.storynpcs.field_validator.must_be_at_most_characters", 3), v.validate("a:bcd"));
+        assertEquals(UiText.tr("gui.storynpcs.field_validator.expected_namespace_id_e_g_storynpcs"), v.validate("abc"));
         assertNull(v.validate("a:b"));
         assertNull(FieldValidator.namespacedId().validate(null));
     }

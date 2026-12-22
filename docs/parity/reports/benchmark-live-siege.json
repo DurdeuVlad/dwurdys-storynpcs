@@ -2,12 +2,12 @@
   "artifact_kind" : "benchmark-evidence",
   "scenario" : "siege",
   "runtime_kind" : "storynpcs-live-neoforge-gametest",
-  "honesty_note" : "Real NeoForge dedicated-server GameTest runtime. Tick times are ServerTickEvent.Pre->Post wall clock for the whole server tick (all worlds + mod work) — live MSPT, not a scheduler model.",
+  "honesty_note" : "Real NeoForge dedicated-server GameTest runtime. Tick times are ServerTickEvent.Pre->Post wall clock for the whole server tick (all worlds + mod work) - live MSPT, not a scheduler model.",
   "environment" : {
-    "javaVersion" : "21.0.12",
+    "javaVersion" : "21.0.13.1",
     "neoforgeVersion" : "neoforge-21.1.248",
     "minecraftVersion" : "1.21.1",
-    "hardwareProfile" : "live-neoforge-gametest: Windows 11/amd64",
+    "hardwareProfile" : "live-neoforge-gametest: Linux/amd64",
     "simulationDistance" : 0,
     "viewDistance" : 0,
     "modpackAssumptions" : "real dedicated-server GameTest runtime; ServerTickEvent wall-clock",
@@ -22,12 +22,12 @@
     "description" : "50 near/0 far (force-loaded dormant), 400 measured ticks after 100 warmup"
   },
   "metrics" : {
-    "msptP50" : 0.5175,
-    "msptP95" : 2.3854,
-    "msptP99" : 43.5123,
-    "heapAfterGcBytes" : 219459904,
+    "msptP50" : 0.642296,
+    "msptP95" : 0.984703,
+    "msptP99" : 1.373221,
+    "heapAfterGcBytes" : 236826136,
     "dormantIncrementalBytes" : 43,
-    "pathQueueMaxDepth" : 23,
+    "pathQueueMaxDepth" : 9,
     "pathQueueDropped" : 0,
     "packetCount" : 0,
     "correctnessFailures" : 0,
@@ -44,12 +44,12 @@
   "threshold_results" : [ {
     "metric" : "msptP95",
     "limit" : "≤35.0",
-    "actual" : 2.3854,
+    "actual" : 0.984703,
     "pass" : true
   }, {
     "metric" : "msptP99",
     "limit" : "≤45.0",
-    "actual" : 43.5123,
+    "actual" : 1.373221,
     "pass" : true
   }, {
     "metric" : "dormantIncremental",
@@ -59,7 +59,7 @@
   }, {
     "metric" : "pathQueueMaxDepth",
     "limit" : "≤1024",
-    "actual" : 23.0,
+    "actual" : 9.0,
     "pass" : true
   }, {
     "metric" : "correctnessFailures",

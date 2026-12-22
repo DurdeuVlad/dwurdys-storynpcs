@@ -215,7 +215,7 @@ class P23ExactlyOnceTest {
         var retried = flakyService.unlockTransportLocation(request, LOCATION_ID);
         assertThat(retried.applied()).isTrue();
         assertThat(retried.duplicate()).isFalse()
-                .as("commit failures are not memoized — the retry must re-execute");
+                .as("commit failures are not memoized - the retry must re-execute");
 
         // A permanently failing store keeps denying and never poisons the id.
         ProgressionRepository deadRepository = new ProgressionRepository(tempDir.resolve("dead")) {

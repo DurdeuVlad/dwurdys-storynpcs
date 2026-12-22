@@ -613,20 +613,14 @@ class YamlDefinitionLoaderTest {
             @org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
         // Every bundled starter resource ships versioned and loads cleanly —
         // the same documents copied into a fresh world's definitions dir.
-        java.nio.file.Path npcs = tempDir.resolve("npcs");
-        java.nio.file.Path dialogues = tempDir.resolve("dialogues");
-        java.nio.file.Files.createDirectories(npcs);
-        java.nio.file.Files.createDirectories(dialogues);
-        copyBundled("npcs/guard_captain.yaml", npcs.resolve("guard_captain.yaml"));
-        copyBundled("npcs/quickstart_demo.yaml", npcs.resolve("quickstart_demo.yaml"));
-        copyBundled("dialogues/captain_dialogue.yaml", dialogues.resolve("captain_dialogue.yaml"));
-        copyBundled("dialogues/quickstart_dialogue.yaml", dialogues.resolve("quickstart_dialogue.yaml"));
-        java.nio.file.Path factions = tempDir.resolve("factions");
-        java.nio.file.Path quests = tempDir.resolve("quests");
-        java.nio.file.Files.createDirectories(factions);
-        java.nio.file.Files.createDirectories(quests);
-        copyBundled("factions/town_guard.yaml", factions.resolve("town_guard.yaml"));
-        copyBundled("quests/bounty_goblins.yaml", quests.resolve("bounty_goblins.yaml"));
+        java.nio.file.Path bundled = java.nio.file.Path.of("src/main/resources/data/storynpcs/definitions");
+        try (var files = java.nio.file.Files.walk(bundled)) {
+            for (java.nio.file.Path file : files.filter(java.nio.file.Files::isRegularFile).toList()) {
+                java.nio.file.Path target = tempDir.resolve(bundled.relativize(file).toString());
+                java.nio.file.Files.createDirectories(target.getParent());
+                java.nio.file.Files.copy(file, target);
+            }
+        }
 
         ValidationResult result = loader.loadDirectory(tempDir);
 
@@ -635,13 +629,5 @@ class YamlDefinitionLoaderTest {
         assertThat(registry.getNpc(NamespacedId.of("storynpcs:guard_captain"))).isPresent();
         assertThat(registry.getNpc(NamespacedId.of("storynpcs:quickstart_demo"))).isPresent();
         assertThat(registry.getDialogue(NamespacedId.of("storynpcs:quickstart_dialogue"))).isPresent();
-    }
-
-    private static void copyBundled(String relative, java.nio.file.Path target) throws Exception {
-        try (var in = YamlDefinitionLoaderTest.class.getClassLoader()
-                .getResourceAsStream("data/storynpcs/definitions/" + relative)) {
-            assertThat(in).as("bundled starter resource %s", relative).isNotNull();
-            java.nio.file.Files.write(target, in.readAllBytes());
-        }
     }
 }

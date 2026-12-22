@@ -136,7 +136,7 @@ public class NpcAbility {
         }
         if (!type.allows(trigger)) {
             throw new IllegalStateException("ability '" + type + "' cannot use trigger '" + trigger
-                    + "' — allowed: " + type.allowedTriggers());
+                    + "' - allowed: " + type.allowedTriggers());
         }
         if (cooldownTicks < 0 || cooldownTicks > MAX_COOLDOWN_TICKS) {
             throw new IllegalStateException("ability '" + type + "' cooldownTicks must be in [0, "

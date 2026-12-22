@@ -67,7 +67,7 @@ class DefeatResolutionTest {
     }
 
     @Test
-    @DisplayName("null stats/defeat resolve to plain death — never silently fakes survival")
+    @DisplayName("null stats/defeat resolve to plain death - never silently fakes survival")
     void testDefaultsDie() {
         var d = DefeatResolution.resolve(null);
         assertTrue(d.performsDeath());

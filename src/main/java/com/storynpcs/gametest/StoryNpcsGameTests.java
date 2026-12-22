@@ -92,11 +92,11 @@ public final class StoryNpcsGameTests {
                 "Lethal damage on a HIDE-mode NPC should enter hidden defeat");
         helper.assertTrue(npc.isInvisible(), "Hidden-defeat statue should be invisible");
         helper.assertFalse(npc.isCurrentlyGlowing(),
-                "Hidden-defeat statue must suppress its glow outline — it renders through invisibility");
+                "Hidden-defeat statue must suppress its glow outline - it renders through invisibility");
         helper.assertFalse(npc.isCustomNameVisible(),
-                "Hidden-defeat statue must suppress its nameplate — it renders through invisibility");
+                "Hidden-defeat statue must suppress its nameplate - it renders through invisibility");
         helper.assertFalse(npc.hasCustomName(),
-                "Hidden-defeat statue must drop its synced name — crosshair-pick plates render on invisible entities");
+                "Hidden-defeat statue must drop its synced name - crosshair-pick plates render on invisible entities");
         helper.assertFalse(npc.isRemoved(), "Hidden-defeat statue must not be removed");
         helper.assertTrue(npc.getHealth() > 0.0F,
                 "Hidden-defeat statue must never sit at 0 HP (vanilla tickDeath would remove it)");
@@ -127,8 +127,8 @@ public final class StoryNpcsGameTests {
                     "NPC should have reappeared once the authored respawn time elapsed");
             helper.assertFalse(npc.isInvisible(),
                     "Reappeared NPC should restore authored visibility (default: visible)");
-            helper.assertTrue(npc.isCurrentlyGlowing(),
-                    "Reappeared NPC should restore authored overlayGlowing (default: true)");
+            helper.assertFalse(npc.isCurrentlyGlowing(),
+                    "Reappeared NPC should not have an outline through walls");
             helper.assertTrue(npc.isCustomNameVisible(),
                     "Reappeared NPC should restore its authored nameplate");
             helper.assertTrue(npc.getHealth() == npc.getMaxHealth(),
@@ -271,10 +271,10 @@ public final class StoryNpcsGameTests {
 
         helper.assertTrue(npc.simulationCapabilityPeriod(
                         com.storynpcs.sim.SimulationScheduler.Capability.SENSING) < 0,
-                "DORMANT sensing must be disabled — no sight scans");
+                "DORMANT sensing must be disabled - no sight scans");
         helper.assertTrue(npc.simulationCapabilityPeriod(
                         com.storynpcs.sim.SimulationScheduler.Capability.PATHING) < 0,
-                "DORMANT pathing must be disabled — dormant NPCs stand still");
+                "DORMANT pathing must be disabled - dormant NPCs stand still");
         helper.assertTrue(npc.simulationCapabilityPeriod(
                         com.storynpcs.sim.SimulationScheduler.Capability.COMBAT) < 0,
                 "DORMANT combat must be disabled");

@@ -146,7 +146,7 @@ class DialogueGraphLayoutTest {
     }
 
     @Test
-    @DisplayName("deepCopy copies mutable lists — mutating the copy leaves the source untouched")
+    @DisplayName("deepCopy copies mutable lists - mutating the copy leaves the source untouched")
     void testDeepCopyIsolation() {
         DialogueGraphLayout layout = new DialogueGraphLayout();
         VisualNode a = new VisualNode("a", "A", 0, 0);

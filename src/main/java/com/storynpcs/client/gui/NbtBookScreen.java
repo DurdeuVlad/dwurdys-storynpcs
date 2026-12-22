@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.ScrollState;
@@ -46,7 +48,7 @@ public class NbtBookScreen extends UiScreen {
 
     public NbtBookScreen(int entityId, String displayName, String entriesJson,
                          boolean canEdit, UUID sessionId) {
-        super(Component.literal("NBT Book — " + displayName));
+        super(Component.translatableEscape("gui.storynpcs.nbt_book.nbt_book", displayName));
         this.entityId = entityId;
         this.displayName = displayName;
         this.canEdit = canEdit;
@@ -69,7 +71,7 @@ public class NbtBookScreen extends UiScreen {
             editingPath = null;
         }
         refreshRows();
-        echo(Component.literal("View refreshed.").withColor(UiTheme.ACCENT), 2000);
+        echo(Component.translatable("gui.storynpcs.nbt_book.view_refreshed").withColor(UiTheme.ACCENT), 2000);
     }
 
     @Override
@@ -101,21 +103,21 @@ public class NbtBookScreen extends UiScreen {
         if (canEdit) {
             editField = new EditBox(this.font, contentLeft(), editY,
                     Math.max(60, contentWidth() - 84), UiTheme.BUTTON_H,
-                    Component.literal("edit value"));
+                    Component.literal(tr("gui.storynpcs.nbt_book.edit_value")));
             editField.setMaxLength(256);
-            editField.setHint(Component.literal("select a highlighted row"));
+            editField.setHint(Component.literal(tr("gui.storynpcs.nbt_book.select_a_highlighted_row")));
             editField.setVisible(editingPath != null);
             if (editingPath != null) {
                 editField.setValue(currentValueOf(editingPath));
             }
             addRenderableWidget(editField);
 
-            addFooterAction(Component.literal("Apply"), b -> applyEdit());
+            addFooterAction(Component.translatable("gui.storynpcs.nbt_book.apply"), b -> applyEdit());
         }
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.nbt_book.close"), b -> onClose());
         setStatus(Component.literal(canEdit
-                        ? "Click a highlighted row to edit — Enter applies."
-                        : "Read-only view (edits require operator level 2).")
+                        ? tr("gui.storynpcs.nbt_book.click_a_highlighted_row_to_edit")
+                        : tr("gui.storynpcs.nbt_book.read_only_view_edits_require_operator"))
                 .withColor(UiTheme.TEXT_MUTED));
         refreshRows();
     }
@@ -143,7 +145,7 @@ public class NbtBookScreen extends UiScreen {
         if (editingPath == null || editField == null) return;
         PacketDistributor.sendToServer(new ServerboundNbtBookEditPayload(
                 sessionId, entityId, editingPath, this.editField.getValue()));
-        echo(Component.literal("Sent " + editingPath + " edit…")
+        echo(Component.translatableEscape("gui.storynpcs.nbt_book.sent_edit", editingPath)
                 .withColor(UiTheme.TEXT_MUTED), 2000);
     }
 
@@ -155,7 +157,7 @@ public class NbtBookScreen extends UiScreen {
     @Override
     protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
         if (entries.isEmpty()) {
-            renderEmpty(g, "No NBT data for this entity.");
+            renderEmpty(g, tr("gui.storynpcs.nbt_book.no_nbt_data_for_this_entity"));
         }
     }
 

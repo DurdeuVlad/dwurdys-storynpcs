@@ -127,7 +127,7 @@ class ThreatManagerTest {
     }
 
     @Test
-    @DisplayName("Skipped sensing pulses consume the whole elapsed span — the authored window does not stretch")
+    @DisplayName("Skipped sensing pulses consume the whole elapsed span - the authored window does not stretch")
     void testSkippedPulseElapsedAccounting() {
         UUID player = UUID.randomUUID();
         threatManager.setAggroDurationTicks(100);
@@ -141,7 +141,7 @@ class ThreatManagerTest {
     }
 
     @Test
-    @DisplayName("Non-positive elapsed ticks floor to one — the timer can never stall")
+    @DisplayName("Non-positive elapsed ticks floor to one - the timer can never stall")
     void testElapsedFloor() {
         UUID player = UUID.randomUUID();
         threatManager.setAggroDurationTicks(40);

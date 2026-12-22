@@ -50,7 +50,7 @@ public final class ScriptEnginePin {
             throw new IllegalStateException(
                     "Pinned script engine unavailable: no Rhino JSR-223 factory on the classpath. "
                             + "Expected Rhino " + ENGINE_VERSION
-                            + " (org.mozilla:rhino + rhino-engine) — check build.gradle "
+                            + " (org.mozilla:rhino + rhino-engine) - check build.gradle "
                             + "packaging (implementation + additionalRuntimeClasspath + jarJar). "
                             + "Note: Nashorn may still shadow '.js' resolution; callers must "
                             + "obtain the engine via ScriptEnginePin.pinnedEngine().");

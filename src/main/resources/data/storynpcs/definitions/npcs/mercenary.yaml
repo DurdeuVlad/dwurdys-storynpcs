@@ -1,0 +1,26 @@
+# A companion for hire: the first wage is due on hiring, then once per day.
+schemaVersion: 1
+id: "storynpcs:mercenary"
+display:
+  name: "Kestrel"
+  title: "Sword for Hire"
+  skinTexture: "storynpcs:textures/entity/mercenary.png"
+stats:
+  maxHealth: 40.0
+  attackDamage: 6.0
+  movementSpeed: 0.3
+  healthRegenPerSecond: 0.5
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  defendOwner: true
+dialogueId: "storynpcs:mercenary_dialogue"
+factionId: "storynpcs:town_guard"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+companion:
+  wageAmount: 2
+  wageIntervalTicks: 24000
+  insufficientFundsPolicy: "PAUSE_SERVICE"
+  stance: "GUARD"

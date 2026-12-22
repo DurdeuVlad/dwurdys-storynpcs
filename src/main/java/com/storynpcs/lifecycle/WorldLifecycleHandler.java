@@ -39,11 +39,18 @@ public class WorldLifecycleHandler {
     /** Starter definitions shipped inside the mod jar at data/storynpcs/definitions/. */
     private static final List<String> STARTER_DEFINITIONS = List.of(
             "dialogues/captain_dialogue.yaml",
+            "dialogues/mercenary_dialogue.yaml",
+            "dialogues/merchant_dialogue.yaml",
             "dialogues/quickstart_dialogue.yaml",
+            "factions/goblins.yaml",
             "factions/town_guard.yaml",
+            "npcs/goblin_raider.yaml",
             "npcs/guard_captain.yaml",
+            "npcs/mercenary.yaml",
+            "npcs/merchant.yaml",
             "npcs/quickstart_demo.yaml",
-            "quests/bounty_goblins.yaml"
+            "quests/bounty_goblins.yaml",
+            "quests/firewood.yaml"
     );
 
     /** Namespaced id of the seeded example NPC, named in the admin announcement. */
@@ -261,7 +268,7 @@ public class WorldLifecycleHandler {
                 var restore = tunables.restore(
                         persisted.get().values(), persisted.get().revision());
                 if (restore.hasErrors()) {
-                    LOGGER.warn("Persisted runtime tunables rejected — keeping defaults: {}",
+                    LOGGER.warn("Persisted runtime tunables rejected - keeping defaults: {}",
                             restore.formatReport(3));
                 }
             }
@@ -437,8 +444,39 @@ public class WorldLifecycleHandler {
             return false;
         }
 
+        int seeded = copyStarterDefinitions(definitionsDir, STARTER_DEFINITIONS);
+        if (seeded > 0) {
+            LOGGER.info("Seeded {} starter definitions into {}. Try /storynpcs quickstart",
+                    seeded, definitionsDir);
+        }
+        return seeded > 0;
+    }
+
+    /**
+     * Adds the starter definitions this world does not have yet, so the demo
+     * also works in worlds that already have their own NPCs. A definition that
+     * is loaded, or a file that exists, is never touched.
+     *
+     * @return how many files were added
+     */
+    public int installMissingStarterDefinitions(Path definitionsDir) {
+        var registry = mod.getRegistry();
+        return copyStarterDefinitions(definitionsDir, STARTER_DEFINITIONS.stream().filter(rel -> {
+            String[] kindAndName = rel.replace(".yaml", "").split("/");
+            var id = com.storynpcs.domain.common.NamespacedId.of("storynpcs:" + kindAndName[1]);
+            boolean loaded = switch (kindAndName[0]) {
+                case "npcs" -> registry.getNpc(id).isPresent();
+                case "dialogues" -> registry.getDialogue(id).isPresent();
+                case "factions" -> registry.getFaction(id).isPresent();
+                default -> registry.getQuest(id).isPresent();
+            };
+            return !loaded && Files.notExists(definitionsDir.resolve(rel));
+        }).toList());
+    }
+
+    private int copyStarterDefinitions(Path definitionsDir, List<String> files) {
         int seeded = 0;
-        for (String rel : STARTER_DEFINITIONS) {
+        for (String rel : files) {
             String resource = "data/storynpcs/definitions/" + rel;
             try (InputStream in = getClass().getClassLoader().getResourceAsStream(resource)) {
                 if (in == null) {
@@ -453,11 +491,7 @@ public class WorldLifecycleHandler {
                 LOGGER.warn("Failed to seed starter definition {}: {}", rel, e.getMessage());
             }
         }
-        if (seeded > 0) {
-            LOGGER.info("Seeded {} starter definitions into {} — try /storynpcs npc spawn {}",
-                    seeded, definitionsDir, STARTER_NPC_ID);
-        }
-        return seeded > 0;
+        return seeded;
     }
 
     /**
@@ -480,10 +514,13 @@ public class WorldLifecycleHandler {
     }
 
     private void sendStarterAnnouncement(ServerPlayer player, String npcId) {
-        player.sendSystemMessage(Component.literal(
-                "§a[StoryNPCs] Starter content installed — example NPC ready: §e" + npcId
-                        + "§a. Run §e/storynpcs npc spawn " + npcId
-                        + "§a to meet them, or §e/storynpcs help§a for all commands."));
+        player.sendSystemMessage(Component.translatable("message.storynpcs.starter.ready",
+                Component.literal("/storynpcs quickstart").withStyle(style -> style
+                        .withColor(net.minecraft.ChatFormatting.YELLOW).withUnderlined(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
+                                "/storynpcs quickstart"))))
+                .withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
     private Path pendingSeedMarkerPath() {
@@ -739,9 +776,7 @@ public class WorldLifecycleHandler {
             return;
         }
         int errorCount = result.getErrors().size();
-        sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "§c[StoryNPCs] Definition load failed: " + errorCount
-                        + " error(s) — previous definitions retained. Fix the files below, then run §e/storynpcs reload"));
+        sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.definition_load_failed_error_s_previous", errorCount));
         result.getErrors().stream().limit(MAX_DIAGNOSTIC_LINES)
                 .forEach(d -> {
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§7  - " + d));
@@ -750,8 +785,7 @@ public class WorldLifecycleHandler {
                 });
         int extra = errorCount - MAX_DIAGNOSTIC_LINES;
         if (extra > 0) {
-            sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "§7  …and " + extra + " more — see the server log for the full report"));
+            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.and_more_see_the_server_log", extra));
         }
     }
 

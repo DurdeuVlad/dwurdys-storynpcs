@@ -62,6 +62,13 @@ public class CrossReferenceValidator {
                 result.addError("REF_NPC_FACTION_MISSING",
                         String.format("NPC '%s' references unknown faction '%s'", npc.getId(), npc.getFactionId()));
             }
+            for (var mark : npc.getEffectiveMarks()) {
+                if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
+                    result.addWarning("REF_NPC_MARK_QUEST_MISSING",
+                            String.format("NPC '%s' has a mark for unknown quest '%s', so the mark never shows",
+                                    npc.getId(), mark.getQuest()));
+                }
+            }
             for (NamespacedId scriptId : npc.getScripts()) {
                 if (scriptId != null && registry.getScript(scriptId).isEmpty()) {
                     result.addError("REF_NPC_SCRIPT_MISSING",
@@ -154,6 +161,15 @@ public class CrossReferenceValidator {
                                         quest.getId(), obj.getId(),
                                         QuestProgressState.MAX_OBJECTIVE_COUNT,
                                         obj.getRequiredCount()));
+                    }
+                    if (obj.getType() == com.storynpcs.domain.quest.QuestObjective.Type.VISIT_LOCATION
+                            && obj.getTarget() != null && !obj.getTarget().isBlank()
+                            && com.storynpcs.domain.quest.QuestTargets.parsePlace(obj.getTarget()).isEmpty()) {
+                        result.addWarning("QUEST_VISIT_NOT_TRACKED",
+                                String.format("Quest '%s' objective '%s' target '%s' is a description, so only a"
+                                                + " dialogue, script, or command can complete it. Use a transport"
+                                                + " location id, x,y,z, biome:, structure:, or dimension: to track it",
+                                        quest.getId(), obj.getId(), obj.getTarget()));
                     }
                 }
             }

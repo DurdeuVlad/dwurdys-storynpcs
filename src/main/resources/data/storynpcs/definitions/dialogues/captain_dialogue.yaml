@@ -1,3 +1,4 @@
+# Options with a QUEST_STATUS condition appear only in that state of the quest.
 schemaVersion: 1
 id: "storynpcs:captain_dialogue"
 title: "Captain Valerie's Orders"
@@ -10,25 +11,60 @@ nodes:
     options:
       - text: "Looking for work. Any bounties available?"
         targetNodeId: "bounty_info"
+        conditions:
+          - type: "QUEST_STATUS"
+            target: "storynpcs:bounty_goblins"
+            value: "NOT_STARTED"
+      - text: "About those goblins..."
+        targetNodeId: "reminder"
+        conditions:
+          - type: "QUEST_STATUS"
+            target: "storynpcs:bounty_goblins"
+            value: "IN_PROGRESS"
+      - text: "The goblins are dealt with."
+        targetNodeId: "thanks"
+        conditions:
+          - type: "QUEST_STATUS"
+            target: "storynpcs:bounty_goblins"
+            value: "COMPLETED"
+      - text: "Where can I find supplies or a good sword arm?"
+        targetNodeId: "directions"
       - text: "Just passing through."
         targetNodeId: "dismissed"
   bounty_info:
     id: "bounty_info"
-    text: "Goblins have been raiding our caravans. Take the bounty on the board."
+    text: "Goblins have been raiding our caravans. Bring down three of them and come back to me. I pay in emeralds."
     options:
       - text: "I'll handle it right away."
         targetNodeId: "accept_bounty"
         actions:
           - type: "START_QUEST"
             target: "storynpcs:bounty_goblins"
-            value: ""
       - text: "Sounds dangerous. Let me ask something else."
         targetNodeId: "greeting"
   accept_bounty:
     id: "accept_bounty"
     text: "Good hunting! Return when the beasts are slain."
-    options: []
+  reminder:
+    id: "reminder"
+    text: "Still breathing, are they? Three goblins, then report back to me."
+  thanks:
+    id: "thanks"
+    text: "Fine work. The road is quieter already, but goblins never stay gone for long."
+    options:
+      - text: "Then I will hunt some more."
+        targetNodeId: "accept_bounty"
+        actions:
+          - type: "START_QUEST"
+            target: "storynpcs:bounty_goblins"
+      - text: "Let someone else have the glory."
+        targetNodeId: "dismissed"
+  directions:
+    id: "directions"
+    text: "Old Barnaby sells bread, torches and blades from his cart. Kestrel fights for anyone with two emeralds a day."
+    options:
+      - text: "Thank you, Captain."
+        targetNodeId: "dismissed"
   dismissed:
     id: "dismissed"
     text: "Keep your hands where I can see them."
-    options: []

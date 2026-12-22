@@ -280,11 +280,11 @@ public final class SchematicReader {
         // (minecarts, ...) that builds do not place.
         if (root.get("Entities") instanceof ListTag entities && !entities.isEmpty()) {
             diagnostics.add("legacy Entities section carries " + entities.size()
-                    + " entit(ies) — not placed (builds place blocks and block entities only)");
+                    + " entit(ies) - not placed (builds place blocks and block entities only)");
         }
         if (root.get("TileTicks") instanceof ListTag tileTicks && !tileTicks.isEmpty()) {
             diagnostics.add("legacy TileTicks section carries " + tileTicks.size()
-                    + " scheduled tick(s) — dropped (block update scheduling is not modeled)");
+                    + " scheduled tick(s) - dropped (block update scheduling is not modeled)");
         }
 
         return new Schematic(source, width, height, length, palette, blocks,

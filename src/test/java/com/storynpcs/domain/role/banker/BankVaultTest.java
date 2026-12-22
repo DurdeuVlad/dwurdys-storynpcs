@@ -20,7 +20,7 @@ class BankVaultTest {
                     "tab " + badIndex + " should read empty");
         }
         assertEquals(keysBefore, vault.getTabs().size(),
-                "Reads must not create tab entries — client-supplied indexes could otherwise "
+                "Reads must not create tab entries - client-supplied indexes could otherwise "
                         + "pollute the persisted vault map");
     }
 

@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui.player;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.SelectableList;
@@ -30,7 +32,7 @@ public class PlayerAchievementsScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerAchievementsScreen(AchievementView view, UUID sessionId) {
-        super(Component.literal("Achievements"));
+        super(Component.translatable("gui.storynpcs.player_achievements.achievements"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
@@ -41,7 +43,7 @@ public class PlayerAchievementsScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " earned"));
+        setStatus(Component.translatableEscape("gui.storynpcs.player_achievements.earned", rows().size()));
         SelectableList<AchievementRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H + 2,
@@ -49,13 +51,13 @@ public class PlayerAchievementsScreen extends UiScreen {
                 selection, scroll);
         list.setRows(rows());
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.player_achievements.close"), b -> onClose());
     }
 
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "Nothing earned yet — complete a quest or earn standing.");
+            renderEmpty(graphics, tr("gui.storynpcs.player_achievements.nothing_earned_yet_complete_a_quest"));
         }
     }
 }

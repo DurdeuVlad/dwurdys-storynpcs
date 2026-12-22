@@ -95,7 +95,8 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         DisplayProjection projection = entity.displayProjection();
         NpcVariant variant = projection != null ? projection.variant() : NpcVariant.HUMANOID;
         return switch (variant.modelFamily()) {
-            case HUMANOID_WIDE, HUMANOID_FLYING -> wideModel;
+            case HUMANOID_WIDE, HUMANOID_FLYING ->
+                    NpcSkins.of(projection).slim() ? slimModel : wideModel;
             case HUMANOID_SLIM -> slimModel;
             case GENERIC -> variantModels.getOrDefault(variant, wideModel);
         };
@@ -104,6 +105,10 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
     @Override
     public void render(StoryNpcEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (viewer != null && entity.isInvisibleTo(viewer)) {
+            return; // vanilla still draws the held items and the name of an invisible body
+        }
         this.model = selectModel(entity);
         this.shadowRadius = this.model == wideModel || this.model == slimModel ? 0.5F : 0.7F;
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
@@ -111,7 +116,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
 
     @Override
     public ResourceLocation getTextureLocation(StoryNpcEntity entity) {
-        return resolveTexture(entity.getRenderDefinition());
+        return NpcSkins.of(entity.displayProjection()).texture();
     }
 
     /**
@@ -242,8 +247,8 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
     }
 
     /**
-     * Nameplate projection: visibility comes from the projection's resolved
-     * name mode, and the authored tint colors the text.
+     * The name line: visibility comes from the projection's resolved name mode,
+     * and the authored tint colors the text.
      */
     public static Optional<Component> formatNameTag(Optional<NpcDefinition> defOpt, boolean attacking) {
         if (defOpt.isEmpty()) {
@@ -258,38 +263,43 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             return Optional.empty();
         }
 
-        // Marks (P3-4): the first available mark projects a tinted glyph onto
-        // the nameplate — visibility resynchronizes with the definition, and
-        // the glyph still shows when the authored nameplate itself is hidden.
-        var mark = defOpt.get().getEffectiveMarks().stream()
-                .filter(com.storynpcs.domain.npc.NpcMark::isAvailable)
-                .findFirst().orElse(null);
-        String markGlyph = mark != null ? mark.displayGlyph() : "";
         if (!projection.nameVisible(attacking)) {
-            if (markGlyph.isEmpty()) {
-                return Optional.empty();
-            }
-            return Optional.of(Component.literal(markGlyph)
-                    .withStyle(s -> s.withColor(mark.getColor() & 0xFFFFFF)));
+            return Optional.empty();
         }
-
         String name = projection.name() != null ? projection.name() : "StoryNPC";
-        String title = projection.title();
-        String text = title != null && !title.trim().isEmpty()
-                ? name + " [" + title.trim() + "]" : name;
         int rgb = projection.tint() & 0xFFFFFF;
-        var component = Component.literal(text);
-        if (rgb != 0xFFFFFF) {
-            component = component.copy().withStyle(s -> s.withColor(rgb));
+        return Optional.of(Component.literal(name).withStyle(s -> rgb == 0xFFFFFF ? s : s.withColor(rgb)));
+    }
+
+    /** The title, shown on its own smaller line below the name. */
+    public static Optional<Component> formatTitle(Optional<NpcDefinition> defOpt) {
+        return defOpt.map(NpcDefinition::getDisplay).map(NpcDisplay::getTitle)
+                .map(String::trim).filter(title -> !title.isEmpty())
+                .map(title -> Component.literal(title).withStyle(net.minecraft.ChatFormatting.GOLD));
+    }
+
+    /**
+     * The mark above the name; it also shows while the name itself is hidden.
+     * "?" where this player should go next in a quest, otherwise the first
+     * available mark whose quest the player can still accept.
+     */
+    public static Optional<Component> formatMark(Optional<NpcDefinition> defOpt,
+                                                 com.storynpcs.runtime.quest.QuestHudState.Marks player) {
+        if (defOpt.map(NpcDefinition::getId).filter(id -> player.turnIns().contains(id.toString())).isPresent()) {
+            return Optional.of(Component.literal("?")
+                    .withStyle(s -> s.withBold(true).withColor(net.minecraft.ChatFormatting.YELLOW)));
         }
-        if (!markGlyph.isEmpty()) {
-            // Siblings inherit their parent's style, so the glyph and the name are
-            // appended to an unstyled root: only the glyph takes the mark colour.
-            var glyph = Component.literal(markGlyph + " ")
-                    .withStyle(s -> s.withColor(mark.getColor() & 0xFFFFFF));
-            return Optional.of(Component.empty().append(glyph).append(component));
-        }
-        return Optional.of(component);
+        return defOpt.flatMap(def -> def.getEffectiveMarks().stream()
+                .filter(mark -> mark.isAvailable() && !mark.displayGlyph().isEmpty())
+                .filter(mark -> mark.getQuest() == null
+                        || !player.closedQuests().contains(mark.getQuest().toString())).findFirst())
+                .map(mark -> Component.literal(mark.displayGlyph())
+                        .withStyle(s -> s.withBold(true).withColor(mark.getColor() & 0xFFFFFF)));
+    }
+
+    private static com.storynpcs.runtime.quest.QuestHudState.Marks playerMarks(StoryNpcEntity entity) {
+        var mod = com.storynpcs.StoryNpcsAccess.mod(entity);
+        return mod == null ? com.storynpcs.runtime.quest.QuestHudState.Marks.NONE : mod.getQuestHud().marks();
     }
 
     @Override
@@ -309,13 +319,56 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             return;
         }
         Optional<NpcDefinition> definition = entity.getRenderDefinition();
-        Optional<Component> formattedName = formatNameTag(definition, entity.isAggressive());
-        if (formattedName.isPresent()) {
-            super.renderNameTag(entity, formattedName.get(), poseStack, buffer, packedLight, partialTick);
-        } else if (definition.isEmpty() && entity.hasCustomName()) {
+        if (definition.isEmpty()) {
             // No render view yet (old server, oversized view): show the vanilla custom name the
             // server sets from the definition rather than nothing.
-            super.renderNameTag(entity, displayName, poseStack, buffer, packedLight, partialTick);
+            if (entity.hasCustomName()) {
+                super.renderNameTag(entity, displayName, poseStack, buffer, packedLight, partialTick);
+            }
+            return;
         }
+        Component name = formatNameTag(definition, entity.isAggressive()).orElse(null);
+        Component title = name == null ? null : formatTitle(definition).orElse(null);
+        Component mark = formatMark(definition, playerMarks(entity)).orElse(null);
+        var anchor = entity.getAttachments().getNullable(net.minecraft.world.entity.EntityAttachment.NAME_TAG,
+                0, entity.getViewYRot(partialTick));
+        if (anchor == null || !net.neoforged.neoforge.client.ClientHooks.isNameplateInRenderDistance(
+                entity, this.entityRenderDispatcher.distanceToSqr(entity))) {
+            return;
+        }
+        poseStack.pushPose();
+        poseStack.translate(anchor.x, anchor.y + 0.4, anchor.z);
+        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        // Lines stack upwards: title, name, mark.
+        float y = 0.0F;
+        if (title != null) y = drawPlateLine(title, y, 0.7F, true, poseStack, buffer, packedLight);
+        if (name != null) y = drawPlateLine(name, y, 1.0F, true, poseStack, buffer, packedLight);
+        if (mark != null) drawPlateLine(mark, y, 3.0F, false, poseStack, buffer,
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        poseStack.popPose();
+    }
+
+    /** Draws one centred line above {@code y} (in blocks) and returns the height above it. */
+    private float drawPlateLine(Component text, float y, float size, boolean background,
+                                PoseStack poseStack, MultiBufferSource buffer, int light) {
+        float scale = 0.025F * size;
+        float height = (this.getFont().lineHeight + 1) * scale;
+        poseStack.pushPose();
+        poseStack.translate(0.0F, y + height, 0.0F);
+        poseStack.scale(scale, -scale, scale);
+        float x = -this.getFont().width(text) / 2.0F;
+        if (background) {
+            // The game draws the box slightly in front of its text, so the text
+            // is drawn again one step closer to the viewer.
+            int shade = (int) (net.minecraft.client.Minecraft.getInstance().options
+                    .getBackgroundOpacity(0.25F) * 255.0F) << 24;
+            this.getFont().drawInBatch(text, x, 0.0F, 0x20FFFFFF, false, poseStack.last().pose(), buffer,
+                    net.minecraft.client.gui.Font.DisplayMode.NORMAL, shade, light);
+            poseStack.translate(0.0F, 0.0F, 0.5F);
+        }
+        this.getFont().drawInBatch(text, x, 0.0F, -1, false, poseStack.last().pose(), buffer,
+                net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        poseStack.popPose();
+        return y + height;
     }
 }

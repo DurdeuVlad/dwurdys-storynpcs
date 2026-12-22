@@ -59,10 +59,10 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
                     }
                     mod.getRuntimeSessions(serverPlayer.getServer()).selectCloneTemplate(serverPlayer.getUUID(), def.getId());
                     String name = def.getDisplay() != null ? def.getDisplay().getName() : def.getId().toString();
-                    serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs Cloner] Captured template: '§f" + name + "§a' (" + def.getId() + ")! Right-click ground to spawn clones."));
+                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_captured_template_right_click", name, def.getId()));
                     return InteractionResult.SUCCESS;
                 } else {
-                    serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs Cloner] Target NPC has no valid loaded definition."));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_target_npc_has_no"));
                     return InteractionResult.FAIL;
                 }
             }
@@ -81,7 +81,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
 
         if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
             if (player != null) {
-                player.sendSystemMessage(Component.literal("§c[StoryNPCs] You must have operator level 2 to use the Cloner."));
+                player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2"));
             }
             return InteractionResult.FAIL;
         }
@@ -92,12 +92,12 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         }
         NamespacedId templateId = mod.getRuntimeSessions(serverPlayer.getServer()).cloneTemplate(serverPlayer.getUUID());
         if (templateId == null) {
-            serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs Cloner] Cloner is empty! Right-click an existing NPC to capture its template first."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_cloner_is_empty_right"));
             return InteractionResult.FAIL;
         }
 
         if (mod.getRegistry().getNpc(templateId).isEmpty()) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Cloner] Captured template '" + templateId + "' is no longer registered."));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_captured_template_is_no", templateId));
             return InteractionResult.FAIL;
         }
 
@@ -107,7 +107,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
 
         StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.serverLevel());
         if (entity == null) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Cloner] Failed to instantiate NPC entity."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_failed_to_instantiate_npc"));
             return InteractionResult.FAIL;
         }
 
@@ -116,7 +116,8 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         entity.setStartPosition(entity.blockPosition());
         serverPlayer.serverLevel().addFreshEntity(entity);
 
-        serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs Cloner] Spawned clone of '" + templateId + "' at (" + spawnPos.getX() + ", " + spawnPos.getY() + ", " + spawnPos.getZ() + ")!"));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_spawned_clone_of_at",
+                    templateId, spawnPos.getX(), spawnPos.getY(), spawnPos.getZ()));
         return InteractionResult.SUCCESS;
     }
 }

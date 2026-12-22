@@ -67,7 +67,7 @@ public final class NpcJobRuntime {
             case PUPPET -> runPuppet(npc, config);
             case ITEM_GIVER -> { /* interact-driven — handled in mobInteract */ }
             case BUILDER -> runBuilder(npc, level, job);
-            case FOLLOWER -> runFollower(npc);
+            case FOLLOWER -> { } // marks the NPC as hireable; NpcFollowFormationGoal does the walking
             default -> logUnsupportedOnce(npc, config.getType());
         }
     }
@@ -119,23 +119,6 @@ public final class NpcJobRuntime {
                         npc.getUUID(), msg);
             }
         });
-    }
-
-    /**
-     * FOLLOWER job: assert the follower state machine while an owner exists —
-     * the actual formation/navigation runs in {@code NpcFollowFormationGoal}.
-     * An NPC with no owner has nothing to follow; the handler is a bounded
-     * no-op rather than an error.
-     */
-    private static void runFollower(StoryNpcEntity npc) {
-        var role = npc.getFollowerRole();
-        if (role == null || role.getOwnerUuid() == null) {
-            return;
-        }
-        if (role.getState()
-                != com.storynpcs.domain.role.follower.FollowerRole.State.FOLLOWING) {
-            role.setState(com.storynpcs.domain.role.follower.FollowerRole.State.FOLLOWING);
-        }
     }
 
     /**
@@ -202,7 +185,7 @@ public final class NpcJobRuntime {
      * vanilla {@code Mob.target} field would be a dead write — no goal consumes
      * it.
      */
-    private static void runGuard(StoryNpcEntity npc, ServerLevel level, double radius) {
+    public static void runGuard(StoryNpcEntity npc, ServerLevel level, double radius) {
         if (npc.getThreatManager().getCurrentTarget().isPresent()) {
             return;
         }
@@ -369,7 +352,7 @@ public final class NpcJobRuntime {
     private static void logUnsupportedOnce(StoryNpcEntity npc, JobType type) {
         if (npc.markUnsupportedJobLogged(type)) {
             StoryNpcs.LOGGER.info(
-                    "Job type {} on actor {} has no implemented handler — configured job is inert",
+                    "Job type {} on actor {} has no implemented handler - configured job is inert",
                     type, npc.getUUID());
         }
     }

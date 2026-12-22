@@ -2,7 +2,64 @@
 
 All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
-versions are pre-1.0 [Semantic Versioning](https://semver.org/).
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-22
+
+The first stable release. Worlds and definition files from the 0.11 betas load
+as they are.
+
+### Added
+
+- **A demo you can play.** `/storynpcs quickstart` builds a small scene: a
+  captain with a goblin bounty, a merchant with a shop and a firewood errand, a
+  sword for hire, and the goblins. `/storynpcs quickstart remove` cleans it up.
+- **Companions for hire.** Players hire them through conversation for a daily
+  wage. They follow, stay or guard, fight beside their owner, and their kills
+  count for the owner's quests.
+- **Services inside conversations.** A dialogue option can open the NPC's shop,
+  bank, travel desk, hiring screen, gifts or mail (`OPEN_ROLE`).
+- **Travel desks.** Transporter NPCs sell their own destinations with their own
+  fees, including places in unloaded chunks.
+- **Quests that follow themselves.** Kills, gathered items, visits and talks
+  count on their own. Players get an on-screen tracker, pop-ups and a readable
+  quest log. Side, height, size and pop-ups are in the mod's config screen.
+- **Deliveries.** `consume: true` on a gather objective takes the items when
+  the player hands them in. Item tags such as `#minecraft:logs` work as targets.
+- **Marks for each player.** A mark with a `quest` shows only while that player
+  can start the quest. A yellow `?` shows where a running quest leads next.
+- **Equipment & Drops screen** in the NPC editor. Click an item in your own
+  inventory to copy it to the NPC, with its enchantments. Weapons, armour and
+  drops could only be set in YAML before.
+- **Skins**: five bundled NPC skins, skins by player name, and skins from a web
+  link. Players can turn web downloads off.
+- `/storynpcs report <what happened>` and `/storynpcs feedback <text>`, open to
+  every player. The older `/storynpcs beta ...` spelling still works. Files now
+  go to `world/storynpcs/support/`, with a size limit.
+
+### Changed
+
+- About a thousand in-game texts moved to the language file and can be
+  translated.
+- Name, title and mark above an NPC are separate, readable lines.
+- NPCs no longer show a glowing outline through walls.
+- Shop columns say what you pay and what you get.
+- Starter goblins hit softer, so a new player survives the first fight.
+
+### Fixed
+
+- **Memory and save size grew with every NPC that died for good.** Their
+  records are now removed.
+- NPCs with a missing texture showed the pink and black pattern. They now fall
+  back to a default skin.
+- Marks set with `/storynpcs npc set marks` drew nothing.
+- Defeated or hidden NPCs left their held items floating in the air.
+- Labels in the editors were cut off or overlapped.
+
+### Performance
+
+- Large crowds cost less: looking up an NPC's definition no longer parses its
+  id again on every use. Numbers are in the [release notes](docs/RELEASE-NOTES.md).
 
 ## [0.11.0-beta.6] — 2026-12-22
 

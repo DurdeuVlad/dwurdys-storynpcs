@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
@@ -30,6 +32,11 @@ public class DialogueEditorScreen extends Screen {
     /** Second toolbar row drops the inspector start below both rows. */
     private static final int TOOLBAR_H = 62;
     private static final int INSPECTOR_Y = TOOLBAR_H + 6;
+    /** Condition and action lists of the inspector: where they start, rows shown, height with the "more" line. */
+    private static final int DIALOGUE_LIST_Y = 72;
+    private static final int EDGE_LIST_Y = 52;
+    private static final int LIST_ROWS = 4;
+    private static final int LIST_H = LIST_ROWS * 11 + 11;
     /** How long a delete button stays in its "Confirm?" state before reverting. */
     private static final long DELETE_CONFIRM_MS = 4000;
 
@@ -128,7 +135,7 @@ public class DialogueEditorScreen extends Screen {
 
     public DialogueEditorScreen(DialogueEditorScreenModel model, long[] expectedRevision,
                                 PayloadBoundRequestId requestIds) {
-        super(Component.literal("Dialogue Editor: " + model.getTitle()));
+        super(Component.translatableEscape("gui.storynpcs.dialogue_editor.dialogue_editor", model.getTitle()));
         this.model = model;
         this.expectedRevision = expectedRevision;
         this.requestIds = requestIds;
@@ -152,37 +159,37 @@ public class DialogueEditorScreen extends Screen {
         super.init();
 
         // Top Toolbar
-        this.addRenderableWidget(Button.builder(Component.literal("+ Node"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.node"), b -> {
             double cx = DialogueGraphLayout.screenToCanvasX(width / 2.0, model.getEditorState().getPanX(), model.getEditorState().getZoom());
             double cy = DialogueGraphLayout.screenToCanvasY(height / 2.0, model.getEditorState().getPanY(), model.getEditorState().getZoom());
             model.addNode(null, "New node content", cx - 80, cy - 40);
             syncInspectorWidgets();
         }).bounds(10, 10, 60, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Zoom +"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.zoom"), b -> {
             model.getEditorState().zoomIn();
         }).bounds(75, 10, 55, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Zoom -"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.zoom_2"), b -> {
             model.getEditorState().zoomOut();
         }).bounds(135, 10, 55, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Reset"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.reset"), b -> {
             model.getEditorState().resetView();
         }).bounds(195, 10, 50, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.save"), b -> {
             model.save();
         }).bounds(width - 130, 10, 55, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.close"), b -> {
             this.onClose();
         }).bounds(width - 70, 10, 60, 20).build());
 
         // ── Second toolbar row (P5-3): search, validate, preview, history, IO ──
         int row2 = 36;
-        searchBox = new EditBox(this.font, 10, row2, 120, 16, Component.literal("Search"));
-        searchBox.setHint(Component.literal("Search nodes/edges"));
+        searchBox = new EditBox(this.font, 10, row2, 120, 16, Component.translatable("gui.storynpcs.dialogue_editor.search"));
+        searchBox.setHint(Component.translatable("gui.storynpcs.dialogue_editor.search_nodes_edges"));
         searchBox.setMaxLength(80);
         searchBox.setResponder(v -> {
             model.search(v);
@@ -194,38 +201,38 @@ public class DialogueEditorScreen extends Screen {
         });
         this.addRenderableWidget(searchBox);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Match+"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.match"), b -> {
             model.nextSearchMatch(true); centerOnSelection(); syncInspectorWidgets();
         }).bounds(134, row2 - 1, 48, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Match-"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.match_2"), b -> {
             model.nextSearchMatch(false); centerOnSelection(); syncInspectorWidgets();
         }).bounds(184, row2 - 1, 48, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Validate"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.validate"), b -> {
             diagnostics = model.validate();
             diagnosticsOpen = !diagnostics.isEmpty();
             model.setStatusMessage(diagnostics.isEmpty()
-                    ? "Validation passed — no diagnostics"
-                    : diagnostics.size() + " diagnostic(s) — see pane");
+                    ? tr("gui.storynpcs.dialogue_editor.validation_passed_no_diagnostics")
+                    : tr("gui.storynpcs.dialogue_editor.diagnostic_s_see_pane", diagnostics.size()));
         }).bounds(236, row2 - 1, 56, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal(previewOpen ? "Preview ▾" : "Preview ▸"), b -> {
+        this.addRenderableWidget(Button.builder(Component.literal(previewOpen ? tr("gui.storynpcs.dialogue_editor.preview") : tr("gui.storynpcs.dialogue_editor.preview_2")), b -> {
             previewOpen = !previewOpen;
         }).bounds(296, row2 - 1, 60, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Undo"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.undo"), b -> {
             model.undo(); syncInspectorWidgets();
         }).bounds(360, row2 - 1, 44, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Redo"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.redo"), b -> {
             model.redo(); syncInspectorWidgets();
         }).bounds(406, row2 - 1, 44, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Export"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.export"), b -> {
             String json = model.exportJson();
             this.minecraft.keyboardHandler.setClipboard(json);
-            model.setStatusMessage("Exported " + json.length() + " chars to clipboard");
+            model.setStatusMessage(tr("gui.storynpcs.dialogue_editor.exported_chars_to_clipboard", json.length()));
         }).bounds(454, row2 - 1, 48, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Import"), b -> {
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.import"), b -> {
             model.importJson(this.minecraft.keyboardHandler.getClipboard());
             syncInspectorWidgets();
         }).bounds(504, row2 - 1, 48, 18).build());
@@ -238,9 +245,9 @@ public class DialogueEditorScreen extends Screen {
 
         // Speaker + sound — single-line fields, live-commit like the text box
         speakerBox = new EditBox(this.font, panelX + 58, INSPECTOR_Y + 52,
-                INSPECTOR_W - 68, 14, Component.literal("Speaker"));
+                INSPECTOR_W - 68, 14, Component.translatable("gui.storynpcs.dialogue_editor.speaker"));
         speakerBox.setMaxLength(60);
-        speakerBox.setHint(Component.literal("blank = NPC name"));
+        speakerBox.setHint(Component.translatable("gui.storynpcs.dialogue_editor.blank_npc_name"));
         speakerBox.setResponder(v -> {
             if (!syncingInspector) model.updateSelectedNodeSpeaker(v);
         });
@@ -248,9 +255,9 @@ public class DialogueEditorScreen extends Screen {
         this.addRenderableWidget(speakerBox);
 
         soundBox = new EditBox(this.font, panelX + 58, INSPECTOR_Y + 68,
-                INSPECTOR_W - 68, 14, Component.literal("Sound"));
+                INSPECTOR_W - 68, 14, Component.translatable("gui.storynpcs.dialogue_editor.sound"));
         soundBox.setMaxLength(160);
-        soundBox.setHint(Component.literal("sound event id"));
+        soundBox.setHint(Component.literal(tr("gui.storynpcs.dialogue_editor.sound_event_id")));
         soundBox.setResponder(v -> {
             if (!syncingInspector) {
                 model.updateSelectedNodeSound(v);
@@ -262,7 +269,7 @@ public class DialogueEditorScreen extends Screen {
 
         nodeTextBox = new MultiLineEditBox(this.font, panelX + 8, INSPECTOR_Y + 112,
                 INSPECTOR_W - 16, Math.max(10, panelH - 144),
-                Component.literal("Node text…"), Component.literal("Node text"));
+                Component.translatable("gui.storynpcs.dialogue_editor.node_text"), Component.translatable("gui.storynpcs.dialogue_editor.node_text_2"));
         nodeTextBox.setCharacterLimit(2000);
         nodeTextBox.setValueListener(v -> {
             if (!syncingInspector) {
@@ -276,12 +283,12 @@ public class DialogueEditorScreen extends Screen {
         // short window) on top of the existing save-gate, so a misclick can't
         // silently drop a node or edge.
         deleteNodeButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Delete Node"), b -> onDeleteNodePressed())
+                Component.translatable("gui.storynpcs.dialogue_editor.delete_node"), b -> onDeleteNodePressed())
                 .bounds(panelX + 8, INSPECTOR_Y + panelH - 28, 90, 20).build());
         deleteNodeButton.visible = false;
 
         setEntryButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Set Entry"), b -> {
+                Component.translatable("gui.storynpcs.dialogue_editor.set_entry"), b -> {
                     String sel = model.getEditorState().getSelectedNodeId();
                     if (sel != null) {
                         model.setAsEntryNode(sel);
@@ -291,16 +298,16 @@ public class DialogueEditorScreen extends Screen {
         setEntryButton.visible = false;
 
         deleteEdgeButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Delete Edge"), b -> onDeleteEdgePressed())
+                Component.translatable("gui.storynpcs.dialogue_editor.delete_edge"), b -> onDeleteEdgePressed())
                 .bounds(panelX + 8, INSPECTOR_Y + panelH - 28, 90, 20).build());
         deleteEdgeButton.visible = false;
 
         // Edge actions — START_QUEST target. Blank clears the action; unknown
         // quest ids are rejected by the server's save validation with a message.
         questActionBox = new EditBox(this.font, panelX + 10, INSPECTOR_Y + 92,
-                INSPECTOR_W - 20, 14, Component.literal("Quest id"));
+                INSPECTOR_W - 20, 14, Component.translatable("gui.storynpcs.dialogue_editor.quest_id"));
         questActionBox.setMaxLength(160);
-        questActionBox.setHint(Component.literal("namespace:quest_id (blank = none)"));
+        questActionBox.setHint(Component.translatable("gui.storynpcs.dialogue_editor.namespace_quest_id_blank_none"));
         questActionBox.setResponder(v -> {
             if (!syncingInspector) {
                 model.setSelectedEdgeStartQuest(v);
@@ -312,13 +319,13 @@ public class DialogueEditorScreen extends Screen {
 
         // Page tabs sit above every edge-inspector page.
         edgePageFieldsButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Fields"), b -> { edgePage = 0; syncInspectorWidgets(); })
+                Component.translatable("gui.storynpcs.dialogue_editor.fields"), b -> { edgePage = 0; syncInspectorWidgets(); })
                 .bounds(panelX + 8, INSPECTOR_Y + 24, 58, 14).build());
         edgePageCondsButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Conds"), b -> { edgePage = 1; syncInspectorWidgets(); })
+                Component.translatable("gui.storynpcs.dialogue_editor.conds"), b -> { edgePage = 1; syncInspectorWidgets(); })
                 .bounds(panelX + 68, INSPECTOR_Y + 24, 56, 14).build());
         edgePageActsButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Acts"), b -> { edgePage = 2; syncInspectorWidgets(); })
+                Component.translatable("gui.storynpcs.dialogue_editor.acts"), b -> { edgePage = 2; syncInspectorWidgets(); })
                 .bounds(panelX + 126, INSPECTOR_Y + 24, 56, 14).build());
         edgePageFieldsButton.visible = false;
         edgePageCondsButton.visible = false;
@@ -326,16 +333,16 @@ public class DialogueEditorScreen extends Screen {
 
         // ── Node inspector additions (P5-3): id rename + localization key ──
         nodeIdBox = new EditBox(this.font, panelX + 34, INSPECTOR_Y + 22,
-                INSPECTOR_W - 44, 14, Component.literal("Node id"));
+                INSPECTOR_W - 44, 14, Component.translatable("gui.storynpcs.dialogue_editor.node_id"));
         nodeIdBox.setMaxLength(64);
         nodeIdBox.setResponder(v -> { if (!syncingInspector) model.renameSelectedNode(v); });
         nodeIdBox.visible = false;
         this.addRenderableWidget(nodeIdBox);
 
         nodeTextKeyBox = new EditBox(this.font, panelX + 40, INSPECTOR_Y + 88,
-                INSPECTOR_W - 50, 14, Component.literal("Text key"));
+                INSPECTOR_W - 50, 14, Component.translatable("gui.storynpcs.dialogue_editor.text_key"));
         nodeTextKeyBox.setMaxLength(160);
-        nodeTextKeyBox.setHint(Component.literal("localization key"));
+        nodeTextKeyBox.setHint(Component.literal(tr("gui.storynpcs.dialogue_editor.localization_key")));
         nodeTextKeyBox.setResponder(v -> { if (!syncingInspector) model.updateSelectedNodeTextKey(v); });
         nodeTextKeyBox.visible = false;
         this.addRenderableWidget(nodeTextKeyBox);
@@ -361,21 +368,21 @@ public class DialogueEditorScreen extends Screen {
         // reachable at the minimum 240px-high viewport. Page tabs at +24; the
         // fields/conditions/actions content occupies +40..+118 of the panel. ──
         edgeTextBox = new EditBox(this.font, panelX + 10, INSPECTOR_Y + 44,
-                INSPECTOR_W - 20, 14, Component.literal("Option text"));
+                INSPECTOR_W - 20, 14, Component.translatable("gui.storynpcs.dialogue_editor.option_text"));
         edgeTextBox.setMaxLength(400);
         edgeTextBox.setResponder(v -> { if (!syncingInspector) model.updateSelectedEdgeText(v); });
         edgeTextBox.visible = false;
         this.addRenderableWidget(edgeTextBox);
 
         edgeOnceOnlyButton = this.addRenderableWidget(Button.builder(
-                Component.literal("Once-only: off"), b -> {
+                Component.translatable("gui.storynpcs.dialogue_editor.once_only_off"), b -> {
                     model.setSelectedEdgeOnceOnly(!model.getEditorState().getSelectedEdge().isOnceOnly());
                     syncInspectorWidgets();
                 }).bounds(panelX + 10, INSPECTOR_Y + 60, 90, 14).build());
         edgeOnceOnlyButton.visible = false;
 
         edgeTextKeyBox = new EditBox(this.font, panelX + 104, INSPECTOR_Y + 60,
-                INSPECTOR_W - 114, 14, Component.literal("Text key"));
+                INSPECTOR_W - 114, 14, Component.translatable("gui.storynpcs.dialogue_editor.text_key"));
         edgeTextKeyBox.setMaxLength(160);
         edgeTextKeyBox.setHint(Component.literal("key"));
         edgeTextKeyBox.setResponder(v -> { if (!syncingInspector) model.updateSelectedEdgeTextKey(v); });
@@ -383,9 +390,9 @@ public class DialogueEditorScreen extends Screen {
         this.addRenderableWidget(edgeTextKeyBox);
 
         edgeTargetBox = new EditBox(this.font, panelX + 10, INSPECTOR_Y + 76,
-                INSPECTOR_W - 20, 14, Component.literal("Target node"));
+                INSPECTOR_W - 20, 14, Component.translatable("gui.storynpcs.dialogue_editor.target_node"));
         edgeTargetBox.setMaxLength(64);
-        edgeTargetBox.setHint(Component.literal("target node id"));
+        edgeTargetBox.setHint(Component.literal(tr("gui.storynpcs.dialogue_editor.target_node_id")));
         edgeTargetBox.setResponder(v -> { if (!syncingInspector) model.retargetSelectedEdge(v); });
         edgeTargetBox.visible = false;
         this.addRenderableWidget(edgeTargetBox);
@@ -393,13 +400,13 @@ public class DialogueEditorScreen extends Screen {
         // Row editors sit on their own pages: type+target share one line, then
         // op/value (conditions) or value+buttons (actions) on the next. Compact
         // "+"/"−" buttons leave room on the second line at 140px min width.
-        condTypeBox = smallBox(panelX + 8, INSPECTOR_Y + 88, 96, "type", 40,
+        condTypeBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, 96, "type", 40,
                 v -> applyConditionEdit());
-        condTargetBox = smallBox(panelX + 108, INSPECTOR_Y + 88, INSPECTOR_W - 116, "target", 160,
+        condTargetBox = smallBox(panelX + 108, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, INSPECTOR_W - 116, "target", 160,
                 v -> applyConditionEdit());
-        condOperatorBox = smallBox(panelX + 8, INSPECTOR_Y + 104, 40, "op", 8,
+        condOperatorBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 40, "op", 8,
                 v -> applyConditionEdit());
-        condValueBox = smallBox(panelX + 52, INSPECTOR_Y + 104, INSPECTOR_W - 140, "value", 160,
+        condValueBox = smallBox(panelX + 52, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, INSPECTOR_W - 140, "value", 160,
                 v -> applyConditionEdit());
         condAddButton = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             DialogueCondition fresh = new DialogueCondition(
@@ -412,7 +419,7 @@ public class DialogueEditorScreen extends Screen {
                 selectedConditionIndex = model.getAvailability().size() - 1;
             }
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
         condRemoveButton = this.addRenderableWidget(Button.builder(Component.literal("−"), b -> {
             if (model.getEditorState().getSelectedEdge() != null) {
                 model.removeSelectedEdgeCondition(selectedConditionIndex);
@@ -421,33 +428,33 @@ public class DialogueEditorScreen extends Screen {
             }
             selectedConditionIndex = -1;
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
 
-        actTypeBox = smallBox(panelX + 8, INSPECTOR_Y + 88, 96, "type", 40,
+        actTypeBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, 96, "type", 40,
                 v -> applyActionEdit());
-        actTargetBox = smallBox(panelX + 108, INSPECTOR_Y + 88, INSPECTOR_W - 116, "target", 160,
+        actTargetBox = smallBox(panelX + 108, INSPECTOR_Y + EDGE_LIST_Y + LIST_H, INSPECTOR_W - 116, "target", 160,
                 v -> applyActionEdit());
-        actValueBox = smallBox(panelX + 8, INSPECTOR_Y + 104, INSPECTOR_W - 96, "value", 160,
+        actValueBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, INSPECTOR_W - 96, "value", 160,
                 v -> applyActionEdit());
         actAddButton = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             model.addSelectedEdgeAction(new DialogueAction(
                     DialogueAction.Type.CLOSE_DIALOGUE, "", ""));
             selectedActionIndex = model.getSelectedEdgeActions().size() - 1;
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
         actRemoveButton = this.addRenderableWidget(Button.builder(Component.literal("−"), b -> {
             model.removeSelectedEdgeAction(selectedActionIndex);
             selectedActionIndex = -1;
             syncInspectorWidgets();
-        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + 104, 20, 14).build());
+        }).bounds(panelX + INSPECTOR_W - 56, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
 
         // Dialogue-level inspector (nothing selected): title localization key.
         // Availability conditions reuse the cond* row widgets — the same page
         // layout serves both the edge inspector's conditions page and this one.
         dialogueTitleKeyBox = new EditBox(this.font, panelX + 52, INSPECTOR_Y + 44,
-                INSPECTOR_W - 62, 14, Component.literal("Title key"));
+                INSPECTOR_W - 62, 14, Component.translatable("gui.storynpcs.dialogue_editor.title_key"));
         dialogueTitleKeyBox.setMaxLength(160);
-        dialogueTitleKeyBox.setHint(Component.literal("title localization key"));
+        dialogueTitleKeyBox.setHint(Component.literal(tr("gui.storynpcs.dialogue_editor.title_localization_key")));
         dialogueTitleKeyBox.setResponder(v -> { if (!syncingInspector) model.setTitleKey(v); });
         dialogueTitleKeyBox.visible = false;
         this.addRenderableWidget(dialogueTitleKeyBox);
@@ -598,8 +605,8 @@ public class DialogueEditorScreen extends Screen {
             if (dialogueInspector) {
                 // The same condition widgets serve the dialogue page, sitting
                 // lower to clear the title-key field.
-                int dTop = INSPECTOR_Y + 112;
-                int dBottom = INSPECTOR_Y + 128;
+                int dTop = INSPECTOR_Y + DIALOGUE_LIST_Y + LIST_H;
+                int dBottom = dTop + 16;
                 condTypeBox.setY(dTop); condTargetBox.setY(dTop);
                 condOperatorBox.setY(dBottom); condValueBox.setY(dBottom);
                 condAddButton.setY(dBottom); condRemoveButton.setY(dBottom);
@@ -634,8 +641,8 @@ public class DialogueEditorScreen extends Screen {
                 selectedActionIndex = -1;
             } else {
                 // Edge pages use the compact row-editor positions.
-                int eTop = INSPECTOR_Y + 88;
-                int eBottom = INSPECTOR_Y + 104;
+                int eTop = INSPECTOR_Y + EDGE_LIST_Y + LIST_H;
+                int eBottom = eTop + 16;
                 condTypeBox.setY(eTop); condTargetBox.setY(eTop);
                 condOperatorBox.setY(eBottom); condValueBox.setY(eBottom);
                 condAddButton.setY(eBottom); condRemoveButton.setY(eBottom);
@@ -645,8 +652,7 @@ public class DialogueEditorScreen extends Screen {
                     edgeTextBox.setValue(edge.getText() != null ? edge.getText() : "");
                     edgeTextKeyBox.setValue(edge.getTextKey() != null ? edge.getTextKey() : "");
                     edgeTargetBox.setValue(edge.getTargetNodeId() != null ? edge.getTargetNodeId() : "");
-                    edgeOnceOnlyButton.setMessage(Component.literal(
-                            "Once-only: " + (edge.isOnceOnly() ? "on" : "off")));
+                    edgeOnceOnlyButton.setMessage(Component.translatableEscape("gui.storynpcs.dialogue_editor.once_only", (edge.isOnceOnly() ? "on" : "off")));
                     var conds = model.getSelectedEdgeConditions();
                     if (selectedConditionIndex >= conds.size()) selectedConditionIndex = conds.isEmpty() ? -1 : 0;
                     if (selectedConditionIndex >= 0) {
@@ -701,7 +707,7 @@ public class DialogueEditorScreen extends Screen {
         if (sel == null) return;
         VisualNode node = model.getLayout().getNodes().get(sel);
         if (node != null && node.isEntryNode()) {
-            model.setStatusMessage("Cannot delete the entry node — set another node as entry first");
+            model.setStatusMessage(tr("gui.storynpcs.dialogue_editor.cannot_delete_the_entry_node_set"));
             return;
         }
         if (armedDelete("node")) {
@@ -732,16 +738,16 @@ public class DialogueEditorScreen extends Screen {
         deleteArmed = what;
         deleteArmUntil = System.currentTimeMillis() + DELETE_CONFIRM_MS;
         if (deleteNodeButton != null) {
-            deleteNodeButton.setMessage(Component.literal("node".equals(what) ? "Confirm?" : "Delete Node"));
-            deleteEdgeButton.setMessage(Component.literal("edge".equals(what) ? "Confirm?" : "Delete Edge"));
+            deleteNodeButton.setMessage(Component.literal("node".equals(what) ? tr("gui.storynpcs.dialogue_editor.confirm") : tr("gui.storynpcs.dialogue_editor.delete_node")));
+            deleteEdgeButton.setMessage(Component.literal("edge".equals(what) ? tr("gui.storynpcs.dialogue_editor.confirm") : tr("gui.storynpcs.dialogue_editor.delete_edge")));
         }
     }
 
     private void disarmDelete() {
         deleteArmed = null;
         if (deleteNodeButton != null) {
-            deleteNodeButton.setMessage(Component.literal("Delete Node"));
-            deleteEdgeButton.setMessage(Component.literal("Delete Edge"));
+            deleteNodeButton.setMessage(Component.translatable("gui.storynpcs.dialogue_editor.delete_node"));
+            deleteEdgeButton.setMessage(Component.translatable("gui.storynpcs.dialogue_editor.delete_edge"));
         }
     }
 
@@ -837,7 +843,7 @@ public class DialogueEditorScreen extends Screen {
         if (titleMaxW > 10) {
             graphics.drawString(this.font,
                     this.font.plainSubstrByWidth(
-                            String.format("Dialogue: %s (%s)", model.getDialogueId(), model.getTitle()), titleMaxW),
+                            tr("gui.storynpcs.dialogue_editor.dialogue_s_s", model.getDialogueId(), model.getTitle()), titleMaxW),
                     250, 16, UiTheme.TEXT, false);
         }
 
@@ -912,13 +918,14 @@ public class DialogueEditorScreen extends Screen {
 
         if (selectedId == null && selEdge == null) {
             // Dialogue-level inspector — title key + availability conditions.
-            graphics.drawString(this.font, "Dialogue Inspector", panelX + 10, panelY + 10, UiTheme.ACCENT, false);
-            graphics.drawString(this.font, "title key:", panelX + 10, panelY + 48, UiTheme.TEXT_DISABLED, false);
-            graphics.drawString(this.font, "Availability (all must hold):", panelX + 10, panelY + 60,
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.dialogue_inspector"), panelX + 10, panelY + 10, UiTheme.ACCENT, false);
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.title_key_2"), panelX + 10, panelY + 48, UiTheme.TEXT_DISABLED, false);
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.availability_all_must_hold"), panelX + 10, panelY + 60,
                     UiTheme.TEXT_MUTED, false);
             List<DialogueCondition> conds = model.getAvailability();
-            int rowY = panelY + 66;
-            for (int i = 0; i < Math.min(conds.size(), 4); i++) {
+            int rowY = panelY + DIALOGUE_LIST_Y;
+            int first = firstListRow(selectedConditionIndex, conds.size());
+            for (int i = first; i < Math.min(conds.size(), first + LIST_ROWS); i++) {
                 DialogueCondition c = conds.get(i);
                 boolean sel = i == selectedConditionIndex;
                 if (sel) {
@@ -932,26 +939,26 @@ public class DialogueEditorScreen extends Screen {
                 rowY += 11;
             }
             if (conds.isEmpty()) {
-                graphics.drawString(this.font, "none — + adds a row", panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
-            } else if (conds.size() > 4) {
-                graphics.drawString(this.font, "+" + (conds.size() - 4) + " more",
+                graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.none_adds_a_row"), panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
+            } else if (conds.size() > LIST_ROWS) {
+                graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.rows_total", conds.size()),
                         panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
             }
             return;
         }
 
         if (selEdge != null) {
-            graphics.drawString(this.font, "Edge Inspector", panelX + 10, panelY + 10, UiTheme.ACCENT, false);
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.edge_inspector"), panelX + 10, panelY + 10, UiTheme.ACCENT, false);
             if (edgePage == 0) {
-                graphics.drawString(this.font, "Option text / flags:", panelX + 10, panelY + 40,
+                graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.option_text_flags"), panelX + 10, panelY + 40,
                         UiTheme.TEXT_MUTED, false);
-                graphics.drawString(this.font, "Quest (START_QUEST):", panelX + 10, panelY + 98,
+                graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.quest_start_quest"), panelX + 10, panelY + 98,
                         UiTheme.TEXT_MUTED, false);
                 if (questWarning != null) {
                     graphics.drawString(this.font, questWarning, panelX + 10, panelY + 116, UiTheme.WARNING, false);
                 }
             } else {
-                String label = edgePage == 1 ? "Conditions (all must hold):" : "Actions (run on choice):";
+                String label = edgePage == 1 ? tr("gui.storynpcs.dialogue_editor.conditions_all_must_hold") : tr("gui.storynpcs.dialogue_editor.actions_run_on_choice");
                 graphics.drawString(this.font, label, panelX + 10, panelY + 40, UiTheme.TEXT_MUTED, false);
                 renderEdgeRows(graphics, selEdge, panelX, panelY);
             }
@@ -961,7 +968,7 @@ public class DialogueEditorScreen extends Screen {
         VisualNode node = model.getLayout().getNodes().get(selectedId);
         if (node == null) return;
 
-        graphics.drawString(this.font, "Node Inspector", panelX + 10, panelY + 10, UiTheme.ACCENT, false);
+        graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.node_inspector"), panelX + 10, panelY + 10, UiTheme.ACCENT, false);
         graphics.drawString(this.font, "id:", panelX + 10, panelY + 26, UiTheme.TEXT_DISABLED, false);
         graphics.drawString(this.font, "x:", panelX + 10, panelY + 42, UiTheme.TEXT_DISABLED, false);
         graphics.drawString(this.font, "y:", panelX + 106, panelY + 42, UiTheme.TEXT_DISABLED, false);
@@ -969,13 +976,18 @@ public class DialogueEditorScreen extends Screen {
             graphics.drawString(this.font, "entry", panelX + INSPECTOR_W - 34, panelY + 26,
                     UiTheme.SUCCESS, false);
         }
-        graphics.drawString(this.font, "Speaker:", panelX + 10, panelY + 56, UiTheme.TEXT_MUTED, false);
-        graphics.drawString(this.font, "Sound:", panelX + 10, panelY + 72, UiTheme.TEXT_MUTED, false);
+        graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.speaker_2"), panelX + 10, panelY + 56, UiTheme.TEXT_MUTED, false);
+        graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.sound_2"), panelX + 10, panelY + 72, UiTheme.TEXT_MUTED, false);
         if (soundWarning != null) {
             graphics.drawString(this.font, soundWarning, panelX + 10, panelY + 84, UiTheme.WARNING, false);
         }
         graphics.drawString(this.font, "key:", panelX + 10, panelY + 92, UiTheme.TEXT_DISABLED, false);
-        graphics.drawString(this.font, "Text:", panelX + 10, panelY + 106, UiTheme.TEXT_MUTED, false);
+        graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.text"), panelX + 10, panelY + 106, UiTheme.TEXT_MUTED, false);
+    }
+
+    /** First row to show, so that the rows around the selected one stay reachable in a long list. */
+    static int firstListRow(int selected, int size) {
+        return Math.max(0, Math.min(selected - 1, size - LIST_ROWS));
     }
 
     /** Renders the condition/action row list for the active edge-inspector page. */
@@ -991,8 +1003,9 @@ public class DialogueEditorScreen extends Screen {
             }
         }
         int selected = edgePage == 1 ? selectedConditionIndex : selectedActionIndex;
-        int rowY = panelY + 46;
-        for (int i = 0; i < Math.min(rows.size(), 4); i++) {
+        int rowY = panelY + EDGE_LIST_Y;
+        int first = firstListRow(selected, rows.size());
+        for (int i = first; i < Math.min(rows.size(), first + LIST_ROWS); i++) {
             boolean sel = i == selected;
             if (sel) {
                 graphics.fill(panelX + 6, rowY - 1, panelX + INSPECTOR_W - 6, rowY + 10, UiTheme.ROW_SELECTED);
@@ -1002,12 +1015,12 @@ public class DialogueEditorScreen extends Screen {
                     panelX + 10, rowY, sel ? UiTheme.ACCENT : UiTheme.TEXT, false);
             rowY += 11;
         }
-        if (rows.size() > 4) {
-            graphics.drawString(this.font, "+" + (rows.size() - 4) + " more",
+        if (rows.size() > LIST_ROWS) {
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.rows_total", rows.size()),
                     panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
         }
         if (rows.isEmpty()) {
-            graphics.drawString(this.font, "none — + adds a row", panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.none_adds_a_row"), panelX + 10, rowY, UiTheme.TEXT_DISABLED, false);
         }
     }
 
@@ -1026,11 +1039,11 @@ public class DialogueEditorScreen extends Screen {
         diagRowHitY.clear();
         diagRowHitNode.clear();
         if (diagnosticsOpen) {
-            graphics.drawString(this.font, "Diagnostics (click a row to select; Esc closes)",
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.diagnostics_click_a_row_to_select"),
                     x + 8, y + 8, UiTheme.ACCENT, false);
             int rowY = y + 24;
             if (diagnostics.isEmpty()) {
-                graphics.drawString(this.font, "No problems detected.", x + 8, rowY, UiTheme.SUCCESS, false);
+                graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.no_problems_detected"), x + 8, rowY, UiTheme.SUCCESS, false);
             }
             for (DiagnosticError d : diagnostics) {
                 if (rowY > y + paneH - 14) break;
@@ -1045,14 +1058,14 @@ public class DialogueEditorScreen extends Screen {
                 rowY += 11;
             }
         } else {
-            graphics.drawString(this.font, "Preview (entry-first walkthrough; Esc closes)",
+            graphics.drawString(this.font, tr("gui.storynpcs.dialogue_editor.preview_entry_first_walkthrough_esc_closes"),
                     x + 8, y + 8, UiTheme.ACCENT, false);
             var prev = model.preview();
             int rowY = y + 24;
             if (prev.lines().isEmpty()) {
                 graphics.drawString(this.font, prev.valid()
-                                ? "Empty graph or no entry node."
-                                : "Validation failed — see Diagnostics.",
+                                ? tr("gui.storynpcs.dialogue_editor.empty_graph_or_no_entry_node")
+                                : tr("gui.storynpcs.dialogue_editor.validation_failed_see_diagnostics"),
                         x + 8, rowY, UiTheme.TEXT_MUTED, false);
             }
             for (var line : prev.lines()) {
@@ -1089,9 +1102,9 @@ public class DialogueEditorScreen extends Screen {
      */
     private String soundWarningFor(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        if (ResourceLocation.tryParse(raw) == null) return "! not a valid id (namespace:path)";
+        if (ResourceLocation.tryParse(raw) == null) return tr("gui.storynpcs.dialogue_editor.not_a_valid_id_namespace_path");
         if (!BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.parse(raw))) {
-            return "! unknown sound event — won't play";
+            return tr("gui.storynpcs.dialogue_editor.unknown_sound_event_wont_play");
         }
         return null;
     }
@@ -1103,7 +1116,7 @@ public class DialogueEditorScreen extends Screen {
      */
     private String questWarningFor(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        if (ResourceLocation.tryParse(raw) == null) return "! not a valid id (namespace:path)";
+        if (ResourceLocation.tryParse(raw) == null) return tr("gui.storynpcs.dialogue_editor.not_a_valid_id_namespace_path");
         return null;
     }
 
@@ -1137,14 +1150,15 @@ public class DialogueEditorScreen extends Screen {
         boolean dialogueRows = model.getEditorState().getSelectedNodeId() == null && selEdge == null;
         if ((dialogueRows || (selEdge != null && edgePage > 0)) && insideInspector(mouseX, mouseY)) {
             int panelX = width - INSPECTOR_W - 10;
-            double listTop = dialogueRows ? 66 : 44;
+            double listTop = dialogueRows ? DIALOGUE_LIST_Y : EDGE_LIST_Y;
             double relY = mouseY - INSPECTOR_Y;
             if (mouseX >= panelX + 6 && mouseX <= panelX + INSPECTOR_W - 6
-                    && relY >= listTop && relY < listTop + 4 * 11) {
-                int idx = (int) ((relY - listTop) / 11);
+                    && relY >= listTop && relY < listTop + LIST_ROWS * 11) {
                 int size = dialogueRows ? model.getAvailability().size()
                         : edgePage == 1 ? model.getSelectedEdgeConditions().size()
                         : model.getSelectedEdgeActions().size();
+                int idx = (int) ((relY - listTop) / 11) + firstListRow(
+                        dialogueRows || edgePage == 1 ? selectedConditionIndex : selectedActionIndex, size);
                 if (idx < size) {
                     if (dialogueRows || edgePage == 1) {
                         selectedConditionIndex = idx;
@@ -1252,7 +1266,7 @@ public class DialogueEditorScreen extends Screen {
         if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_E && !textFocused) {
             String json = model.exportJson();
             this.minecraft.keyboardHandler.setClipboard(json);
-            model.setStatusMessage("Exported " + json.length() + " chars to clipboard");
+            model.setStatusMessage(tr("gui.storynpcs.dialogue_editor.exported_chars_to_clipboard", json.length()));
             return true;
         }
         if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_Z && !textFocused) {

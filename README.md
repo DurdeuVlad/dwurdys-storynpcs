@@ -1,39 +1,54 @@
 # Dwurdy's StoryNPCs (`storynpcs`)
 
-> Next-generation Minecraft NPC and narrative orchestration framework for NeoForge 1.21.1+.
+**Put real characters in your Minecraft world: NPCs with a name, a skin, branching conversations, quests, shops, factions and jobs.** Build them in game with editors and wands, or write them as YAML files that live in the world folder. Both ways produce the same files, so a whole town can ship with your server or modpack.
 
-Dwurdy's StoryNPCs is a modern, clean-room reimagining of the storytelling capabilities traditionally found in CustomNPCs.
+Minecraft 1.21.1, NeoForge 21.1.x, Java 21. Install it on the server and on every client. It needs no other mod.
 
-**[v0.11.0-beta.6 is out](https://github.com/DurdeuVlad/dwurdys-storynpcs/releases/tag/v0.11.0-beta.6)** — public beta. New here? [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [Beta testing guide](docs/beta-testing.md)
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/storynpcs) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [Report a problem](docs/reporting-problems.md)
 
-## Key Features
+## Try it in a minute
 
-- 📜 **YAML-First Content**: NPCs, dialogues, quests, and factions defined in clean, readable, versioned YAML files.
-- 🧭 **Canonical Mutation Path**: Every mutation — commands, GUI payloads, Java API, scripted calls — routes through one application-service boundary with capability checks, per-definition revision guards, and idempotent request ids. See the [issue register](docs/CUSTOMNPCS_PARITY_ISSUE_REGISTER.md).
-- 🕸️ **Directed-Graph Dialogue Engine**: True narrative graphs with branching, deliberate cycles, conditional option gating, and side-effect actions — authored in the graph editor or YAML.
-- 🛡️ **Separated Progression**: Definitions are immutable at runtime; progression lives in dedicated transactional stores with atomic writes.
-- 🔌 **Event-Driven Extensibility**: Built-in NeoForge domain events for other mods to intercept and extend quests, dialogues, and NPC behavior.
+As an operator, on dry open ground:
 
-## Building and Testing
-
-```bash
-# Run automated unit and integration tests
-./gradlew test
-
-# Build production mod jar
-./gradlew build
+```
+/storynpcs quickstart
 ```
 
-## Current truth gate
+You get a small scene to play: a guard captain with a goblin bounty, a merchant with a shop and an errand, a sword for hire who follows you once paid, and the goblins. You also get the wands to edit all of them. `/storynpcs quickstart remove` cleans the scene up again.
 
-The full CustomNPCs-parity program is **implemented** in v0.11.0-beta.6 — but parity with the target runtime is **not certified**: no CustomNPCs runtime probe exists, so behavioral rows are `UNVERIFIED_TARGET_RUNTIME` and the release gate remains `BLOCKED` on target-runtime evidence by design. Live-server MSPT is now *recorded* — two benchmark scenarios missed their thresholds on the dev box, so the gate honestly reports `LIVE_RUNTIME_FAIL`; real beta servers are how that gets resolved. The exact inventory, evidence states, intentional deviations, and unsupported claims are tracked in the [parity roadmap](docs/CUSTOMNPCS_PARITY_ROADMAP.md) and [release notes](docs/RELEASE-NOTES.md). Static target inventory and passing unit tests do not prove runtime parity.
+## What you can build
 
-## Architecture
+- **Conversations** that branch, remember, and react to quests, faction standing and items. Options can start quests, open the shop, give items or run commands. Edit them as a graph in game.
+- **Quests**: kill, gather, deliver, visit and talk-to objectives, with item, XP, faction, command and mail rewards. One-time, repeatable, daily or weekly. A tracker on the player's screen follows progress, and the mark over an NPC's head shows each player their own next step.
+- **Shops, banks, travel points and mail**, opened by talking to an NPC.
+- **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.
+- **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
+- **Jobs and behaviour rules** for guards, bards, healers, farmers, spawners and more, with no code.
+- **Looks**: any texture from a resource pack, a Minecraft player's skin, or a skin linked from the web.
 
-See [Business.md](Business.md) for domain architecture, [Decision.md](Decision.md) for architectural decision records, and [Milestones.md](Milestones.md) for roadmap progress.
+## For server owners and pack makers
+
+- Everything is a file in `world/storynpcs/definitions/`. Edit it while the server runs, then `/storynpcs reload`. Files are checked first, and a broken file is reported by name instead of being loaded.
+- All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
+- MIT licensed: put it in any modpack, public or private, without asking.
+- `/storynpcs import` reads CustomNPCs clone exports (SNBT text). It does a dry run first.
+
+## For mod developers
+
+NeoForge events for quests, dialogue and NPCs, a typed Java API (`StoryNpcsApi`) and bounded scripting hooks. Every change, from a command, a screen, the API or a script, goes through one service that checks permissions and revisions. See [Business.md](Business.md) for the domain, [Decision.md](Decision.md) for the design decisions and [Milestones.md](Milestones.md) for progress.
+
+```bash
+./gradlew test               # unit and integration tests
+./gradlew runGameTestServer  # tests in a live server world
+./gradlew build              # the mod jar, in build/libs
+```
+
+## What is not claimed
+
+StoryNPCs covers most of what CustomNPCs does, but it is **not a verified drop-in replacement**. Its behaviour has not been compared side by side with CustomNPCs, so the project's own parity gate stays `BLOCKED` and the rows stay `UNVERIFIED_TARGET_RUNTIME`. Measured server performance, known limits and intentional differences are in the [release notes](docs/RELEASE-NOTES.md) and the [parity roadmap](docs/CUSTOMNPCS_PARITY_ROADMAP.md).
 
 ## License
 
-StoryNPCs is MIT licensed: see [LICENSE](LICENSE). You may include it in any modpack, public or private, without asking.
+StoryNPCs is MIT licensed: see [LICENSE](LICENSE).
 
 One exception: the 28 building schematics in `src/main/resources/data/storynpcs/schematics/` are ported from CustomNPCs by Noppes and stay under CC BY-NC (attribution, non-commercial). See [ATTRIBUTION.txt](src/main/resources/data/storynpcs/schematics/ATTRIBUTION.txt).

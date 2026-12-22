@@ -49,7 +49,49 @@ One NPC = one file. No Java required.
 `FACTION_POINTS` rewards. Repeat modes: `normal`, `repeatable`, `daily`,
 `weekly`, `reset`, `instant` (`ONCE` loads as `NORMAL`).
 
-## 5. Load & verify
+To take the gathered items from the player on hand-in, put `consume: true` on
+the `COLLECT_ITEM` objective and end with a `TALK_TO_NPC` objective. A target
+that starts with `#` is an item tag, such as `#minecraft:logs`. The starter file
+`definitions/quests/firewood.yaml` is a complete delivery quest.
+
+## 5. Marks, services and companions
+
+The starter files in your world's `definitions/` folder show each of these in a
+working NPC.
+
+**A quest mark that follows the player** (`npcs/guard_captain.yaml`):
+
+```yaml
+mark:
+  type: 1
+  color: 16776960
+  text: "!"
+  quest: "storynpcs:bounty_goblins"
+```
+
+With `quest` set, a player sees the mark only while they can start that quest.
+An NPC that a player's running quest sends them to shows a yellow `?` to that
+player instead. In game:
+`/storynpcs npc set marks <npc> <color> [quest_id]`.
+
+**A shop, bank or travel desk inside a conversation**
+(`dialogues/merchant_dialogue.yaml`): a dialogue option with this action opens
+the service of the NPC the player is talking to.
+
+```yaml
+actions:
+  - type: "OPEN_ROLE"
+    target: "TRADER" # BANKER, TRANSPORTER, COMPANION, ITEM_GIVER, POSTMAN or AUTO
+```
+
+**A companion for hire** (`npcs/mercenary.yaml`): `wageAmount` emeralds are due
+on hiring and then every `wageIntervalTicks` (24000 is one day).
+
+**Skins** in `display`: set one of `skinTexture` (a texture from the mod or a
+resource pack), `skinPlayer` (a Minecraft player's name) or `skinUrl` (an image
+on the web). Players can turn off web skins in their own config.
+
+## 6. Load & verify
 
 Reload picks up changed files; invalid files are rejected with
 file/line/field diagnostics (e.g. `YAML_MAPPING_ERROR`,
@@ -57,13 +99,13 @@ file/line/field diagnostics (e.g. `YAML_MAPPING_ERROR`,
 applied. Legacy `inventory:` string arrays still load — see
 `MIGRATION_GUIDE.md` for accepted inputs and known gaps.
 
-## 6. The authoring hub & AI patch plans
+## 7. The authoring hub & AI patch plans
 
 - `/storynpcs hub` (op level 2) opens the unified authoring hub — a
   searchable, paginated panel list that routes to every domain's editor
   surface or its documented YAML/command path. Identity, display, AI, combat
-  scalars, dialogue, quest, and faction are fully GUI/command-driven;
-  equipment, jobs, scripts, and templates name their YAML families.
+  scalars, equipment, drops, dialogue, quest, and faction are fully
+  GUI/command-driven; jobs, scripts, and templates name their YAML families.
 - AI patch plans live at `storynpcs/patches/*.yaml` —
   `/storynpcs author validate <name>` dry-runs without writing;
   `/storynpcs author apply <name>` applies through the canonical boundary

@@ -147,17 +147,17 @@ public final class AuthoringHub {
                     Route.wand("Shift+right-click an NPC, then Display"));
             case AI -> List.of(
                     Route.navigate("NpcEditorScreen", "movement/stance controls in the NPC editor"),
-                    Route.navigate("NpcRulesScreen", "Rules button — AI behaviour rules"));
+                    Route.navigate("NpcRulesScreen", "Rules button - AI behaviour rules"));
             case COMBAT -> List.of(
                     Route.navigate("NpcEditorScreen", "health/damage/range + stats fields"),
                     Route.command("storynpcs npc set health|damage|range <id> <value>",
                             "scalar stat commands"),
                     Route.yaml("npcs/", "resistances/immunities/creatureType fields"));
             case EQUIPMENT -> List.of(
-                    Route.navigate("NpcEditorScreen", "inventory/equipment section"),
+                    Route.navigate("NpcEquipmentScreen", "Equipment & Drops button"),
                     Route.yaml("npcs/", "held items, armor, and drop-table fields"));
             case INVENTORY -> List.of(
-                    Route.navigate("NpcEditorScreen", "inventory section"),
+                    Route.navigate("NpcEquipmentScreen", "Equipment & Drops button"),
                     Route.yaml("npcs/", "drops/equipment definition fields"));
             case DIALOGUE -> List.of(
                     Route.command("storynpcs dialogue create <id>", "scaffold + open graph editor"),
@@ -224,23 +224,23 @@ public final class AuthoringHub {
     /**
      * The canonical single-NPC authoring workflow: the ordered panels a creator
      * walks to build one NPC. The spine — identity, display, AI, combat
-     * scalars, dialogue, quest, faction — is fully GUI/command-driven with no
-     * raw YAML. Equipment, inventory, job, script, and template enrichments
+     * scalars, equipment, drops, dialogue, quest, faction — is fully GUI/command-driven
+     * with no raw YAML. Job, script, and template enrichments
      * route to their YAML families plus canonical commands; the hub names the
      * family path rather than fabricating an editor that does not exist.
      */
     public static List<String> npcWorkflow() {
         return List.of(
-                "NPC_IDENTITY — create the NPC and set id/name/role",
-                "DISPLAY — skin, variants, parts, model preset, scale",
-                "AI — movement type, stance, rules, pathing",
-                "COMBAT — stats, resistances, immunities, projectiles",
-                "EQUIPMENT — held items, armor, drop table",
-                "DIALOGUE — graph nodes/options/conditions/actions",
-                "QUEST — objectives, rewards, repeat modes",
-                "FACTION — standing effects and faction-scoped behaviour",
-                "SCRIPT — optional scripted hooks within sandbox budgets",
-                "TEMPLATE — spawn/natural-spawn/scene integration");
+                "NPC_IDENTITY - create the NPC and set id/name/role",
+                "DISPLAY - skin, variants, parts, model preset, scale",
+                "AI - movement type, stance, rules, pathing",
+                "COMBAT - stats, resistances, immunities, projectiles",
+                "EQUIPMENT - held items, armor, drop table",
+                "DIALOGUE - graph nodes/options/conditions/actions",
+                "QUEST - objectives, rewards, repeat modes",
+                "FACTION - standing effects and faction-scoped behaviour",
+                "SCRIPT - optional scripted hooks within sandbox budgets",
+                "TEMPLATE - spawn/natural-spawn/scene integration");
     }
 
     /** Keyboard navigation over the filtered panel list (wraps at both ends). */

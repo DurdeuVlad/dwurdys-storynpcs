@@ -51,7 +51,7 @@ public final class WorldToolOpsCatalog {
                                 "Place the emitter block, restoring the prior block on rollback")),
                 List.of(
                         new WorldToolDefinition.IrreversibleOp("signal.pulse",
-                                "Redstone pulses propagate to neighbors and cannot be recalled — they are logged, not rolled back"))));
+                                "Redstone pulses propagate to neighbors and cannot be recalled - they are logged, not rolled back"))));
         ops.put(WorldToolDefinition.Family.BANNER, new FamilyOps(
                 List.of(
                         new WorldToolDefinition.ReversibleOp("block.place",
@@ -65,14 +65,14 @@ public final class WorldToolOpsCatalog {
                                 "Place the mailbox block, restoring the prior block on rollback")),
                 List.of(
                         new WorldToolDefinition.IrreversibleOp("mail.interact",
-                                "Mail deliveries/views through the P5-5 mail path are business transactions — they are journaled, not rolled back"))));
+                                "Mail deliveries/views through the P5-5 mail path are business transactions - they are journaled, not rolled back"))));
         ops.put(WorldToolDefinition.Family.SCENE, new FamilyOps(
                 List.of(
                         new WorldToolDefinition.ReversibleOp("binding.register",
                                 "Register the bounded scene activation, evicted on unload")),
                 List.of(
                         new WorldToolDefinition.IrreversibleOp("scene.play",
-                                "Scene playback mutates actors over time (P8-5) — the registration is reversible, the performance is not"))));
+                                "Scene playback mutates actors over time (P8-5) - the registration is reversible, the performance is not"))));
         ops.put(WorldToolDefinition.Family.SCRIPTER, new FamilyOps(
                 List.of(
                         new WorldToolDefinition.ReversibleOp("hooks.bind",

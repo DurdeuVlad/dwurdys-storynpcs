@@ -169,4 +169,17 @@ class RuntimeSessionRegistryTest {
         registry.clearPlayer(PLAYER);
         assertNull(registry.selectedTeleportEntity(PLAYER));
     }
+
+    @Test
+    void panelRemembersTheNpcItWasOpenedAt() {
+        RuntimeSessionRegistry registry = new RuntimeSessionRegistry();
+        UUID ferryman = UUID.randomUUID();
+        UUID session = registry.openPanelSession(PLAYER, "transport", ferryman);
+        assertEquals(ferryman, registry.panelNpc(PLAYER));
+        assertEquals(session, registry.openPanelSession(PLAYER, "transport", null));
+        assertNull(registry.panelNpc(PLAYER), "the remote menu is not bound to an NPC");
+        registry.openPanelSession(PLAYER, "transport", ferryman);
+        registry.openRoleSession(PLAYER, "trade", NPC);
+        assertNull(registry.panelNpc(PLAYER), "another screen ends the binding");
+    }
 }

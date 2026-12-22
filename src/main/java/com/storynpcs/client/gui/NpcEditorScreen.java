@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.common.NamespacedId;
@@ -56,8 +58,8 @@ public class NpcEditorScreen extends UiScreen {
     }
 
     public NpcEditorScreen(NpcDefinition definition, long expectedRevision) {
-        super(Component.literal("NPC Editor — "
-                + (definition.getId() != null ? definition.getId().toString() : "New")));
+        super(Component.translatableEscape("gui.storynpcs.npc_editor.npc_editor",
+                    (definition.getId() != null ? definition.getId().toString() : tr("gui.storynpcs.npc_editor.new"))));
         this.definition = definition;
         this.expectedRevision = Math.max(0L, expectedRevision);
         this.currentMovement = definition.getAi() != null ? definition.getAi().getMovementType() : NpcAi.MovementType.STANDING;
@@ -87,7 +89,7 @@ public class NpcEditorScreen extends UiScreen {
 
         // ── Left column: identity & appearance ─────────────────────────────
         int y = contentTop();
-        nameField = field(leftX, y, colW - 50, "Display Name",
+        nameField = field(leftX, y, colW - 50, tr("gui.storynpcs.npc_editor.display_name"),
                 definition.getDisplay() != null ? definition.getDisplay().getName() : "StoryNPC", 64);
 
         // #123: server-authoritative name randomize — the server generates
@@ -98,11 +100,11 @@ public class NpcEditorScreen extends UiScreen {
             saveCurrentState();
             String npcId = npcId();
             if (npcId == null) {
-                echo(Component.literal("Cannot save — NPC has no id.")
+                echo(Component.translatable("gui.storynpcs.npc_editor.cannot_save_npc_has_no_id")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
-            overrideStatus(Component.literal("Randomizing name...").withColor(UiTheme.ACCENT));
+            overrideStatus(Component.translatable("gui.storynpcs.npc_editor.randomizing_name").withColor(UiTheme.ACCENT));
             String submittedJson = NpcDefinitionSerde.toJson(definition);
             UUID requestId = saveRequestId.forPayload(submittedJson);
             PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
@@ -110,89 +112,92 @@ public class NpcEditorScreen extends UiScreen {
         }).bounds(leftX + colW - 44, y + LABEL_H + 1, 44, UiTheme.BUTTON_H).build());
 
         y += FIELD_PITCH;
-        titleField = field(leftX, y, colW, "Title / Role",
+        titleField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.title_role"),
                 definition.getDisplay() != null && definition.getDisplay().getTitle() != null
                         ? definition.getDisplay().getTitle() : "", 64);
 
         y += FIELD_PITCH;
-        skinField = field(leftX, y, colW, "Skin Texture Path",
+        skinField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.skin_texture_path"),
                 definition.getDisplay() != null && definition.getDisplay().getSkinTexture() != null
                         ? definition.getDisplay().getSkinTexture()
                         : "minecraft:textures/entity/player/wide/steve.png", 128);
 
         y += FIELD_PITCH;
-        int presetW = Math.max(30, (colW - 3 * UiTheme.PAD_XS) / 4);
-        String[][] presets = {
-                {"Steve", "minecraft:textures/entity/player/wide/steve.png"},
-                {"Alex", "minecraft:textures/entity/player/wide/alex.png"},
-                {"Guard", "storynpcs:textures/entity/guard.png"},
-                {"Villager", "minecraft:textures/entity/villager/villager.png"},
-        };
+        int presetW = (colW - 2 * UiTheme.PAD_XS) / 3;
+        String[] presets = {"default", "captain", "merchant", "mercenary", "goblin"};
         for (int i = 0; i < presets.length; i++) {
-            final String skin = presets[i][1];
-            addRenderableWidget(Button.builder(Component.literal(presets[i][0]),
+            final String skin = "storynpcs:textures/entity/" + presets[i] + ".png";
+            addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.skin." + presets[i]),
                     b -> skinField.setValue(skin))
-                    .bounds(leftX + i * (presetW + UiTheme.PAD_XS), y, presetW, UiTheme.BUTTON_H).build());
+                    .bounds(leftX + (i % 3) * (presetW + UiTheme.PAD_XS),
+                            y + (i / 3) * (UiTheme.BUTTON_H + UiTheme.PAD_XS), presetW, UiTheme.BUTTON_H).build());
         }
 
-        y += UiTheme.BUTTON_H + UiTheme.PAD_S;
-        factionField = field(leftX, y, colW, "Faction ID",
+        // Two rows of three: five in one row cut the labels off.
+        y += 2 * UiTheme.BUTTON_H + UiTheme.PAD_XS + UiTheme.PAD_S;
+        factionField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.faction_id"),
                 definition.getFactionId() != null ? definition.getFactionId().toString() : "", 64);
 
         // ── Right column: stats, AI, navigation ────────────────────────────
         y = contentTop();
         int half = (colW - UiTheme.PAD_S) / 2;
-        healthField = field(rightX, y, half, "Health",
+        healthField = field(rightX, y, half, tr("gui.storynpcs.npc_editor.health"),
                 String.format("%.1f", definition.getStats() != null ? definition.getStats().getMaxHealth() : 20.0), 16);
-        damageField = field(rightX + half + UiTheme.PAD_S, y, half, "Damage",
+        damageField = field(rightX + half + UiTheme.PAD_S, y, half, tr("gui.storynpcs.npc_editor.damage"),
                 String.format("%.1f", definition.getStats() != null ? definition.getStats().getAttackDamage() : 5.0), 16);
 
         y += FIELD_PITCH;
-        speedField = field(rightX, y, half, "Speed",
+        speedField = field(rightX, y, half, tr("gui.storynpcs.npc_editor.speed"),
                 String.format("%.2f", definition.getStats() != null ? definition.getStats().getMovementSpeed() : 0.25), 16);
-        rangeField = field(rightX + half + UiTheme.PAD_S, y, half, "Range",
+        rangeField = field(rightX + half + UiTheme.PAD_S, y, half, tr("gui.storynpcs.npc_editor.range"),
                 String.valueOf(definition.getAi() != null ? definition.getAi().getWalkingRange() : 10), 16);
 
         y += FIELD_PITCH;
-        addRenderableWidget(Button.builder(Component.literal("Move: " + currentMovement.name()), b -> {
+        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.move", currentMovement.name()), b -> {
             NpcAi.MovementType[] vals = NpcAi.MovementType.values();
             currentMovement = vals[(currentMovement.ordinal() + 1) % vals.length];
-            b.setMessage(Component.literal("Move: " + currentMovement.name()));
+            b.setMessage(Component.translatableEscape("gui.storynpcs.npc_editor.move", currentMovement.name()));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         y += UiTheme.BUTTON_H + UiTheme.PAD_S;
-        addRenderableWidget(Button.builder(Component.literal("Stance: " + currentStance.name()), b -> {
+        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.stance", currentStance.name()), b -> {
             TacticalStance[] vals = TacticalStance.values();
             currentStance = vals[(currentStance.ordinal() + 1) % vals.length];
-            b.setMessage(Component.literal("Stance: " + currentStance.name()));
+            b.setMessage(Component.translatableEscape("gui.storynpcs.npc_editor.stance", currentStance.name()));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         // Sub-screens — the whole form is applied to the definition first, so
         // navigation never loses un-saved edits.
         y += UiTheme.BUTTON_H + UiTheme.PAD_M;
-        addRenderableWidget(Button.builder(Component.literal("§bDisplay & Render"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.display_render"), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new NpcDisplayScreen(definition, expectedRevision));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
-        int ruleCount = definition.getRules() != null ? definition.getRules().size() : 0;
-        addRenderableWidget(Button.builder(Component.literal("§bRules (" + ruleCount + ")"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.equipment"), b -> {
             saveCurrentState();
-            Minecraft.getInstance().setScreen(new NpcRulesScreen(definition, expectedRevision));
+            Minecraft.getInstance().setScreen(new NpcEquipmentScreen(definition, expectedRevision));
         }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
 
+        // Rules and trade share a row, so the column still fits a 240 px high window.
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
-        addRenderableWidget(Button.builder(Component.literal("§bTrade & Bank"), b -> {
+        int ruleCount = definition.getRules() != null ? definition.getRules().size() : 0;
+        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.rules", ruleCount), b -> {
+            saveCurrentState();
+            Minecraft.getInstance().setScreen(new NpcRulesScreen(definition, expectedRevision));
+        }).bounds(rightX, y, half, UiTheme.BUTTON_H).build());
+
+        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.trade_bank"), b -> {
             saveCurrentState();
             Minecraft.getInstance().setScreen(new TraderBankerAdminScreen(definition, expectedRevision));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+        }).bounds(rightX + half + UiTheme.PAD_S, y, half, UiTheme.BUTTON_H).build());
 
         // Dialogue editor shortcut
         y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
         String dialogueId = definition.getDialogueId() != null ? definition.getDialogueId().toString() : "";
         String dialogueBtnText = dialogueId.isEmpty()
-                ? "§e+ Create Dialogue Graph" : "§aEdit Dialogue: §f" + dialogueId;
+                ? tr("gui.storynpcs.npc_editor.create_dialogue_graph") : tr("gui.storynpcs.npc_editor.edit_dialogue", dialogueId);
         addRenderableWidget(Button.builder(Component.literal(dialogueBtnText), b -> {
             saveCurrentState();
             if (Minecraft.getInstance().player != null) {
@@ -208,31 +213,31 @@ public class NpcEditorScreen extends UiScreen {
         rightColumnBottomY = y + UiTheme.BUTTON_H;
 
         // ── Footer actions (D4: adaptive right-aligned row, no fixed crowding)
-        addFooterAction(Component.literal("Save Changes"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.save_changes"), b -> {
             String warning = saveCurrentState();
             String npcId = npcId();
             if (npcId == null) {
-                echo(Component.literal("Cannot save — NPC has no id.")
+                echo(Component.translatable("gui.storynpcs.npc_editor.cannot_save_npc_has_no_id")
                         .withColor(UiTheme.DANGER), 3000);
                 return;
             }
             if (warning != null) {
                 echo(Component.literal(warning).withColor(UiTheme.DANGER), 4000);
             } else {
-                overrideStatus(Component.literal("Saving...").withColor(UiTheme.ACCENT));
+                overrideStatus(Component.translatable("gui.storynpcs.npc_editor.saving").withColor(UiTheme.ACCENT));
             }
             String submittedJson = NpcDefinitionSerde.toJson(definition);
             UUID requestId = saveRequestId.forPayload(submittedJson);
             PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
                     npcId, submittedJson, expectedRevision, requestId));
         });
-        addFooterAction(Component.literal("Despawn NPC"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.despawn_npc"), b -> {
             if (Minecraft.getInstance().player != null && definition.getId() != null) {
                 Minecraft.getInstance().player.connection.sendCommand("storynpcs npc despawn " + definition.getId());
                 this.onClose();
             }
         });
-        addFooterAction(Component.literal("Close"), b -> this.onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.close"), b -> this.onClose());
     }
 
     private String npcId() {
@@ -267,7 +272,7 @@ public class NpcEditorScreen extends UiScreen {
             try {
                 definition.setFactionId(NamespacedId.of(fac));
             } catch (Exception e) {
-                warning = "Ignored invalid Faction ID — kept previous value.";
+                warning = tr("gui.storynpcs.npc_editor.ignored_invalid_faction_id_kept_previous");
             }
         } else {
             definition.setFactionId(null);
@@ -276,25 +281,25 @@ public class NpcEditorScreen extends UiScreen {
         try {
             definition.getStats().setMaxHealth(Math.max(1.0, Double.parseDouble(healthField.getValue().trim())));
         } catch (Exception e) {
-            if (warning == null) warning = "Ignored invalid Health — kept previous value.";
+            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_health_kept_previous_value");
         }
 
         try {
             definition.getStats().setAttackDamage(Math.max(0.0, Double.parseDouble(damageField.getValue().trim())));
         } catch (Exception e) {
-            if (warning == null) warning = "Ignored invalid Damage — kept previous value.";
+            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_damage_kept_previous_value");
         }
 
         try {
             definition.getStats().setMovementSpeed(Math.max(0.01, Double.parseDouble(speedField.getValue().trim())));
         } catch (Exception e) {
-            if (warning == null) warning = "Ignored invalid Speed — kept previous value.";
+            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_speed_kept_previous_value");
         }
 
         try {
             definition.getAi().setWalkingRange(Math.max(0, Integer.parseInt(rangeField.getValue().trim())));
         } catch (Exception e) {
-            if (warning == null) warning = "Ignored invalid Range — kept previous value.";
+            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_range_kept_previous_value");
         }
 
         definition.getAi().setMovementType(currentMovement);
@@ -310,21 +315,21 @@ public class NpcEditorScreen extends UiScreen {
         int rightX = contentLeft() + colW + gap;
 
         int y = contentTop();
-        label(g, leftX, y, "Display Name");
-        y += FIELD_PITCH; label(g, leftX, y, "Title / Role");
-        y += FIELD_PITCH; label(g, leftX, y, "Skin Texture Path");
-        y += FIELD_PITCH + UiTheme.BUTTON_H + UiTheme.PAD_S;
-        label(g, leftX, y, "Faction ID");
+        label(g, leftX, y, tr("gui.storynpcs.npc_editor.display_name"));
+        y += FIELD_PITCH; label(g, leftX, y, tr("gui.storynpcs.npc_editor.title_role"));
+        y += FIELD_PITCH; label(g, leftX, y, tr("gui.storynpcs.npc_editor.skin_texture_path"));
+        y += FIELD_PITCH + 2 * UiTheme.BUTTON_H + UiTheme.PAD_XS + UiTheme.PAD_S;
+        label(g, leftX, y, tr("gui.storynpcs.npc_editor.faction_id"));
 
         y = contentTop();
-        label(g, rightX, y, "Health / Damage");
-        y += FIELD_PITCH; label(g, rightX, y, "Speed / Range");
+        label(g, rightX, y, tr("gui.storynpcs.npc_editor.health_damage"));
+        y += FIELD_PITCH; label(g, rightX, y, tr("gui.storynpcs.npc_editor.speed_range"));
 
         // Authored combat abilities (#147) — read-only summary; editing is
         // via /storynpcs npc ability add|set|remove or the YAML definition.
         var abilities = definition.getAbilities();
         String abilityLine = abilities.isEmpty()
-                ? "none — /storynpcs npc ability add"
+                ? tr("gui.storynpcs.npc_editor.none_storynpcs_npc_ability_add")
                 : abilities.stream()
                         .map(a -> a.getType() != null ? a.getType().name() : "?")
                         .collect(java.util.stream.Collectors.joining(", "));
@@ -334,7 +339,7 @@ public class NpcEditorScreen extends UiScreen {
         if (abilitiesY < rightColumnBottomY + UiTheme.PAD_S) {
             return;
         }
-        label(g, rightX, abilitiesY, "Abilities");
+        label(g, rightX, abilitiesY, tr("gui.storynpcs.npc_editor.abilities"));
         g.drawString(this.font, this.font.plainSubstrByWidth("§f" + abilityLine, colW),
                 rightX, abilitiesY + LABEL_H + 2, UiTheme.TEXT);
     }

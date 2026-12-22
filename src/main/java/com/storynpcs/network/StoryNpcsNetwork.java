@@ -228,6 +228,13 @@ public class StoryNpcsNetwork {
                 }
         );
 
+        registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateQuestTracker(payload)));
+        registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));
+
         // Authoring hub (P10-1): navigation shell — no state payload needed.
         registrar.playToClient(
                 ClientboundHubOpenPayload.TYPE,
@@ -330,8 +337,7 @@ public class StoryNpcsNetwork {
             return;
         }
         if (target instanceof net.minecraft.world.entity.player.Player && !player.hasPermissions(2)) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Reading a player's NBT requires operator level 2."));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.reading_a_players_nbt_requires_operator"));
             return;
         }
         CompoundTag tag = target.saveWithoutId(new CompoundTag());
@@ -368,8 +374,7 @@ public class StoryNpcsNetwork {
             return;
         }
         if (!player.hasPermissions(2)) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] NBT book edits require operator level 2."));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.nbt_book_edits_require_operator_level"));
             return;
         }
         if (!player.isAlive() || player.isSpectator()) {
@@ -377,27 +382,24 @@ public class StoryNpcsNetwork {
         }
         if (!mod.getRuntimeSessions(player.getServer()).isEntitySession(player.getUUID(),
                 com.storynpcs.item.NbtBookItem.SESSION_KIND, payload.entityId(), payload.sessionId())) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] NBT book session is stale — reopen the book on the target."));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.nbt_book_session_is_stale_reopen"));
             return;
         }
         net.minecraft.world.entity.Entity target = player.level().getEntity(payload.entityId());
         if (target == null || !target.isAlive()
                 || target.distanceToSqr(player) > 64.0 * 64.0) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Target entity is no longer available or is out of reach."));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.target_entity_is_no_longer_available"));
             return;
         }
         var edit = com.storynpcs.domain.support.NbtBookService.planEdit(payload.path(), payload.value());
         if (edit.isEmpty()) {
             var result = com.storynpcs.domain.support.NbtBookService.describeEdit(
                     payload.path(), payload.value());
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] " + result.message()));
+            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.text", result.message()));
             return;
         }
         com.storynpcs.domain.support.NbtBookService.applyEdit(target, edit.get());
-        player.sendSystemMessage(Component.literal(
-                "§a[StoryNPCs] Applied " + payload.path() + " <- " + payload.value().strip()));
+        player.sendSystemMessage(Component.translatableEscape("message.storynpcs.applied", payload.path(), payload.value().strip()));
         sendNbtBookOpen(player, target, false); // refresh the open view (unthrottled)
     }
 
@@ -419,6 +421,18 @@ public class StoryNpcsNetwork {
      * pushes pass {@code null}.
      */
     public static void sendPlayerPanel(ServerPlayer player, String panel, java.util.UUID requestId) {
+        sendPlayerPanel(player, panel, requestId, null);
+    }
+
+    /** Opens a panel at a live NPC: its offers, fees, and row are shown first. */
+    public static void sendNpcPanel(ServerPlayer player, String panel,
+                                    com.storynpcs.entity.StoryNpcEntity npc) {
+        sendPlayerPanel(player, panel, null, npc);
+    }
+
+    private static void sendPlayerPanel(ServerPlayer player, String panel, java.util.UUID requestId,
+                                        com.storynpcs.entity.StoryNpcEntity npc) {
+        String focus = npc == null ? "" : npc.getUUID().toString();
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
         if (mod == null || service == null
@@ -429,15 +443,15 @@ public class StoryNpcsNetwork {
         var progression = mod.getProgressionRepository() != null
                 ? mod.getProgressionRepository().getOrCreate(player.getUUID()) : null;
         if (progression == null) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Player data is unavailable right now."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.player_data_is_unavailable_right_now"), true);
             return;
         }
         String viewJson = switch (panel) {
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.questLog(
-                                    mod.getRegistry(), progression));
+                                    mod.getRegistry(), progression,
+                                    (quest, state) -> questDetails(mod, player, quest, state)));
             case com.storynpcs.service.PlayerPanelViews.PANEL_FACTIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.factionPanel(
@@ -447,22 +461,30 @@ public class StoryNpcsNetwork {
                             com.storynpcs.service.PlayerPanelViews.mail(
                                     service.getMailbox(player.getUUID())));
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> {
-                var visible = service.listTransports(player.getUUID());
+                var via = npc == null ? null : npc.getDefinition()
+                        .map(com.storynpcs.domain.npc.NpcDefinition::getTransporter).orElse(null);
+                // A transporter shows what it sells; the remote menu shows the
+                // destinations nobody sells (operators see everything).
+                var visible = service.listTransports(player.getUUID()).stream()
+                        .filter(l -> via != null ? via.offers(l.getId())
+                                : player.hasPermissions(2) || !service.isSoldByTransporter(l.getId()))
+                        .toList();
                 var unlocked = new java.util.HashSet<com.storynpcs.domain.common.NamespacedId>();
                 for (var l : service.listAvailableTransportLocations(player.getUUID())) {
                     unlocked.add(l.getId());
                 }
                 yield com.storynpcs.domain.role.RoleSerde.toJson(
-                        com.storynpcs.service.PlayerPanelViews.transport(visible, unlocked));
+                        com.storynpcs.service.PlayerPanelViews.transport(visible, unlocked,
+                                via == null ? f -> f : via::effectiveFee));
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.companions(
-                                    companionRows(player)));
+                                    companionRows(player), focus));
             case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.followerHire(
-                                    hireRows(player)));
+                                    hireRows(player), focus));
             case com.storynpcs.service.PlayerPanelViews.PANEL_ACHIEVEMENTS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.achievements(
@@ -478,9 +500,26 @@ public class StoryNpcsNetwork {
         if (viewJson == null) {
             return;
         }
-        var sessionId = sessions.openPanelSession(player.getUUID(), panel);
+        var sessionId = sessions.openPanelSession(player.getUUID(), panel,
+                npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
+    }
+
+    /** Readable objective and reward lines; sent as components so clients translate them. */
+    private static com.storynpcs.domain.panel.PlayerPanels.QuestDetails questDetails(
+            com.storynpcs.StoryNpcs mod, ServerPlayer player,
+            com.storynpcs.domain.quest.Quest quest,
+            com.storynpcs.domain.progression.QuestProgressState state) {
+        var registries = player.registryAccess();
+        return new com.storynpcs.domain.panel.PlayerPanels.QuestDetails(
+                quest.getDescription() == null ? "" : quest.getDescription(),
+                mod.getQuestWorldTracker().logLines(player, quest, state).stream()
+                        .map(l -> new com.storynpcs.domain.panel.PlayerPanels.QuestLine(
+                                Component.Serializer.toJson(l.text(), registries), l.current(), l.required()))
+                        .toList(),
+                com.storynpcs.runtime.quest.QuestText.rewards(quest, mod.getRegistry()).stream()
+                        .map(r -> Component.Serializer.toJson(r, registries)).toList());
     }
 
     private static void handleMailAction(ServerPlayer player, ServerboundMailActionPayload payload) {
@@ -535,8 +574,7 @@ public class StoryNpcsNetwork {
                         : java.util.Optional.<com.mojang.authlib.GameProfile>empty();
                 java.util.UUID recipient = profile.map(p -> p.getId()).orElse(null);
                 if (recipient == null) {
-                    player.sendSystemMessage(Component.literal(
-                            "§c[StoryNPCs] Mail could not be delivered."), true);
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.mail_could_not_be_delivered"), true);
                     return;
                 }
                 result = service.sendMail(request, recipient,
@@ -552,13 +590,11 @@ public class StoryNpcsNetwork {
                 // payload is the client's pending-action ack (issue #201).
                 // Like mark_read/delete, a screen closed mid-flight reopens —
                 // the refresh payload carries no open/refresh discriminator.
-                player.sendSystemMessage(Component.literal(
-                        "§a[StoryNPCs] Mail sent."), true);
+                player.sendSystemMessage(Component.translatable("message.storynpcs.mail_sent"), true);
             }
             sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_MAIL, payload.requestId());
         } else if (result != null && result.decision() != null && !result.decision().allowed()) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Mail action rejected: " + result.decision().code()), true);
+            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.mail_action_rejected", result.decision().code()), true);
         }
     }
 
@@ -589,7 +625,9 @@ public class StoryNpcsNetwork {
                     stage != null && stage.getId() != null ? stage.getId().toString() : "",
                     profile != null ? profile.getTalents().size() : 0,
                     npc.companionCarryCapacity(),
-                    npc.isCompanionPaused()));
+                    npc.isCompanionPaused(), role.getState().name(),
+                    profile != null ? profile.getWageAmount() : 0,
+                    profile != null ? profile.getWageIntervalTicks() : 0));
         }
         return rows;
     }
@@ -604,8 +642,7 @@ public class StoryNpcsNetwork {
         var box = player.getBoundingBox().inflate(32.0);
         for (var npc : player.serverLevel().getEntitiesOfClass(
                 com.storynpcs.entity.StoryNpcEntity.class, box)) {
-            var role = npc.getFollowerRole();
-            if (role == null || role.getOwnerUuid() != null) {
+            if (!npc.isHireable()) {
                 continue; // only unowned NPCs are hireable
             }
             var profile = npc.getCompanionProfile();
@@ -666,6 +703,8 @@ public class StoryNpcsNetwork {
                 }
                 handleFollowerHire(player, service, payload);
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
+                    handleCompanionOrder(player, service, payload);
             case com.storynpcs.service.PlayerPanelViews.PANEL_CARPENTRY -> {
                 if (!ServerboundPanelActionPayload.ACTION_CRAFT.equals(payload.action())) {
                     return;
@@ -693,17 +732,12 @@ public class StoryNpcsNetwork {
         }
         var entity = player.serverLevel().getEntity(entityUuid);
         if (!(entity instanceof com.storynpcs.entity.StoryNpcEntity npc) || !npc.isAlive()
-                || npc.distanceToSqr(player) > 32.0 * 32.0) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] That NPC is no longer hireable."), true);
+                || !npc.isHireable() || npc.distanceToSqr(player) > 32.0 * 32.0) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.companion.not_hireable").withStyle(net.minecraft.ChatFormatting.RED), true);
             return;
         }
         var role = npc.getFollowerRole();
-        if (role == null || role.getOwnerUuid() != null) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] That NPC already serves someone."), true);
-            return;
-        }
         com.storynpcs.domain.common.NamespacedId npcId;
         try {
             npcId = com.storynpcs.domain.common.NamespacedId.of(npc.getDefinitionId());
@@ -713,14 +747,71 @@ public class StoryNpcsNetwork {
         var request = com.storynpcs.service.FollowerStateMutationRequest.setOwner(
                 "player", player.getUUID(), player.getUUID(), npcId,
                 player.getUUID(), payload.requestId(), 0);
-        var result = service.mutateFollowerState(request, role);
-        if (result != null && result.applied()) {
-            player.sendSystemMessage(Component.literal(
-                    "§a" + npc.getName().getString() + " now serves you."), true);
-            sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE);
+        var profile = npc.getCompanionProfile();
+        var result = service.hireFollower(request, role, profile);
+        if (result.applied()) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.companion.hired", npc.getName())
+                    .withStyle(net.minecraft.ChatFormatting.GREEN), true);
+            sendNpcPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS, npc);
         } else {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Hire request rejected."), true);
+            boolean unaffordable = result.diagnostics().getErrors().stream()
+                    .anyMatch(e -> "WAGE_UNAFFORDABLE".equals(e.code()));
+            player.sendSystemMessage((unaffordable
+                    ? Component.translatable("message.storynpcs.companion.cannot_afford",
+                            npc.getName(), profile.getWageAmount())
+                    : Component.translatable("message.storynpcs.companion.not_hireable"))
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+        }
+    }
+
+    /** Follow / stay / guard / dismiss orders from the companions panel. */
+    private static void handleCompanionOrder(ServerPlayer player,
+                                             com.storynpcs.service.StoryNpcsApplicationService service,
+                                             ServerboundPanelActionPayload payload) {
+        com.storynpcs.domain.common.NamespacedId npcId;
+        if (!(resolveEntity(player, payload.target()) instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                || !npc.isAlive() || npc.getFollowerRole() == null) {
+            return;
+        }
+        try {
+            npcId = com.storynpcs.domain.common.NamespacedId.of(npc.getDefinitionId());
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        var id = player.getUUID();
+        var state = switch (payload.action()) {
+            case ServerboundPanelActionPayload.ACTION_FOLLOW ->
+                    com.storynpcs.domain.role.follower.FollowerRole.State.FOLLOWING;
+            case ServerboundPanelActionPayload.ACTION_STAY ->
+                    com.storynpcs.domain.role.follower.FollowerRole.State.STAYING;
+            case ServerboundPanelActionPayload.ACTION_GUARD ->
+                    com.storynpcs.domain.role.follower.FollowerRole.State.GUARDING;
+            default -> null;
+        };
+        boolean dismiss = ServerboundPanelActionPayload.ACTION_DISMISS.equals(payload.action());
+        if (state == null && !dismiss) {
+            return;
+        }
+        var request = dismiss
+                ? com.storynpcs.service.FollowerStateMutationRequest.release(
+                        "player", id, id, npcId, payload.requestId())
+                : com.storynpcs.service.FollowerStateMutationRequest.setState(
+                        "player", id, id, npcId, state, payload.requestId());
+        if (service.mutateFollowerState(request, npc.getFollowerRole()).applied()) {
+            player.sendSystemMessage(dismiss
+                    ? Component.translatable("message.storynpcs.companion.dismissed", npc.getName())
+                    : npc.orderMessage(state), true);
+        }
+        sendNpcPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS,
+                dismiss ? null : npc);
+    }
+
+    private static net.minecraft.world.entity.Entity resolveEntity(ServerPlayer player, String rawUuid) {
+        try {
+            return player.serverLevel().getEntity(java.util.UUID.fromString(rawUuid));
+        } catch (IllegalArgumentException malformed) {
+            return null;
         }
     }
 
@@ -738,15 +829,12 @@ public class StoryNpcsNetwork {
         var outcome = com.storynpcs.creator.recipe.CarpentryBench.craft(player, recipe);
         switch (outcome) {
             case CRAFTED -> {
-                player.sendSystemMessage(Component.literal("§a[StoryNPCs] Crafted."), true);
+                player.sendSystemMessage(Component.translatable("message.storynpcs.crafted"), true);
                 sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_CARPENTRY);
             }
-            case MISSING_INGREDIENTS -> player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Missing ingredients for that recipe."), true);
-            case INVENTORY_FULL -> player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] No room for the crafted result."), true);
-            default -> player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Unknown carpentry recipe."), true);
+            case MISSING_INGREDIENTS -> player.sendSystemMessage(Component.translatable("message.storynpcs.missing_ingredients_for_that_recipe"), true);
+            case INVENTORY_FULL -> player.sendSystemMessage(Component.translatable("message.storynpcs.no_room_for_the_crafted_result"), true);
+            default -> player.sendSystemMessage(Component.translatable("message.storynpcs.unknown_carpentry_recipe"), true);
         }
     }
 
@@ -833,23 +921,37 @@ public class StoryNpcsNetwork {
         var request = new com.storynpcs.service.PlayerProgressionActionRequest(
                 "transport.request", "player", player.getUUID(), player.getUUID(),
                 payload.requestId(), player.hasPermissions(2) ? 2 : 0);
-        var result = service.requestTransport(request, locationId);
+        // The trip is bought from the NPC the panel was opened at, so that NPC
+        // must still be there and still sell it.
+        var npcUuid = sessions.panelNpc(player.getUUID());
+        com.storynpcs.domain.role.transporter.TransporterRole via = null;
+        if (npcUuid != null) {
+            var seller = player.serverLevel().getEntity(npcUuid);
+            via = seller instanceof com.storynpcs.entity.StoryNpcEntity npc && npc.isAlive()
+                    && npc.distanceToSqr(player) <= 12.0 * 12.0
+                    ? npc.getDefinition().map(com.storynpcs.domain.npc.NpcDefinition::getTransporter).orElse(null)
+                    : null;
+            if (via == null) {
+                player.sendSystemMessage(Component.translatable("message.storynpcs.npc_too_far")
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
+                return;
+            }
+        }
+        var result = service.requestTransport(request, locationId, via);
         if (result == null) {
             return;
         }
         if (result.approved()) {
-            player.sendSystemMessage(Component.literal(
-                    "§a[StoryNPCs] Transporting to " + result.destinationName()
-                            + (result.feeCharged() > 0 ? " (fee " + result.feeCharged() + ")" : "")), true);
+            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.transporting_to",
+                    result.destinationName(), (result.feeCharged() > 0 ? " (fee " + result.feeCharged() + ")" : "")), true);
         } else {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] Transport denied: " + result.detail()), true);
+            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.transport_denied", result.detail()), true);
         }
     }
 
     private static void handleFactionSave(ServerPlayer player, ServerboundFactionSavePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendFactionSaveResult(player, false, "Insufficient permissions — faction editing requires operator level 2.",
+            sendFactionSaveResult(player, false, "Insufficient permissions - faction editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -861,7 +963,7 @@ public class StoryNpcsNetwork {
         }
         var factionOpt = com.storynpcs.domain.faction.FactionSerde.fromJson(payload.factionJson());
         if (factionOpt.isEmpty() || factionOpt.get().getId() == null) {
-            sendFactionSaveResult(player, false, "Malformed faction data — save rejected.",
+            sendFactionSaveResult(player, false, "Malformed faction data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -872,7 +974,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendFactionSaveResult(player, false, "Save rejected: " + first + (result.getErrors().size() > 1
                     ? " (+" + (result.getErrors().size() - 1) + " more)" : ""),
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
@@ -884,7 +986,7 @@ public class StoryNpcsNetwork {
 
     private static void handleFactionDelete(ServerPlayer player, ServerboundFactionDeletePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendFactionSaveResult(player, false, "Insufficient permissions — faction deletion requires operator level 2.",
+            sendFactionSaveResult(player, false, "Insufficient permissions - faction deletion requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -908,7 +1010,7 @@ public class StoryNpcsNetwork {
                 payload.expectedRevision(), payload.requestId(), 2));
         if (deleteResult.applied()) {
             String msg = "Faction '" + id + "' deleted from registry and disk."
-                    + (referencing.isEmpty() ? "" : " Warning: NPC(s) " + referencing + " were bound to it — reassign with /storynpcs npc set faction.");
+                    + (referencing.isEmpty() ? "" : " Warning: NPC(s) " + referencing + " were bound to it - reassign with /storynpcs npc set faction.");
             sendFactionSaveResult(player, true, msg, payload.requestId(), "APPLIED", deleteResult.revision());
         } else {
             sendFactionSaveResult(player, false, "Faction deletion rejected: " + deleteResult.diagnostics().formatReport(3),
@@ -929,7 +1031,7 @@ public class StoryNpcsNetwork {
 
     private static void handleQuestSave(ServerPlayer player, ServerboundQuestSavePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendQuestSaveResult(player, false, "Insufficient permissions — quest editing requires operator level 2.",
+            sendQuestSaveResult(player, false, "Insufficient permissions - quest editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -941,7 +1043,7 @@ public class StoryNpcsNetwork {
         }
         var questOpt = com.storynpcs.domain.quest.QuestSerde.fromJson(payload.questJson());
         if (questOpt.isEmpty() || questOpt.get().getId() == null) {
-            sendQuestSaveResult(player, false, "Malformed quest data — save rejected.",
+            sendQuestSaveResult(player, false, "Malformed quest data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -952,7 +1054,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendQuestSaveResult(player, false, "Save rejected: " + first + (result.getErrors().size() > 1
                     ? " (+" + (result.getErrors().size() - 1) + " more)" : ""),
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
@@ -964,7 +1066,7 @@ public class StoryNpcsNetwork {
 
     private static void handleQuestDelete(ServerPlayer player, ServerboundQuestDeletePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendQuestSaveResult(player, false, "Insufficient permissions — quest deletion requires operator level 2.",
+            sendQuestSaveResult(player, false, "Insufficient permissions - quest deletion requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1010,7 +1112,7 @@ public class StoryNpcsNetwork {
     private static void handleDialogueSave(ServerPlayer player, ServerboundDialogueSavePayload payload) {
         // Editor saves are an admin operation — same gate as /storynpcs dialogue edit.
         if (!player.hasPermissions(2)) {
-            sendSaveResult(player, false, "Insufficient permissions — dialogue editing requires operator level 2.",
+            sendSaveResult(player, false, "Insufficient permissions - dialogue editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1030,7 +1132,7 @@ public class StoryNpcsNetwork {
         }
         var graphOpt = com.storynpcs.domain.dialogue.DialogueGraphSerde.fromJson(payload.graphJson());
         if (graphOpt.isEmpty()) {
-            sendSaveResult(player, false, "Malformed graph data — save rejected.",
+            sendSaveResult(player, false, "Malformed graph data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -1041,7 +1143,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendSaveResult(player, false, "Save rejected: " + first + (result.getErrors().size() > 1
                     ? " (+" + (result.getErrors().size() - 1) + " more)" : ""),
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
@@ -1060,7 +1162,7 @@ public class StoryNpcsNetwork {
 
     private static void handleNpcSave(ServerPlayer player, ServerboundNpcSavePayload payload) {
         if (!player.hasPermissions(2)) {
-            sendNpcSaveResult(player, false, "Insufficient permissions — NPC editing requires operator level 2.",
+            sendNpcSaveResult(player, false, "Insufficient permissions - NPC editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1080,7 +1182,7 @@ public class StoryNpcsNetwork {
         }
         var npcOpt = com.storynpcs.domain.npc.NpcDefinitionSerde.fromJson(payload.npcJson());
         if (npcOpt.isEmpty()) {
-            sendNpcSaveResult(player, false, "Malformed NPC data — save rejected.",
+            sendNpcSaveResult(player, false, "Malformed NPC data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
             return;
         }
@@ -1103,7 +1205,7 @@ public class StoryNpcsNetwork {
                         : java.util.List.<com.storynpcs.domain.common.NamespacedId>of();
                 if (cultures.isEmpty()) {
                     sendNpcSaveResult(player, false,
-                            "No name dictionaries loaded — save rejected.",
+                            "No name dictionaries loaded - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1111,7 +1213,7 @@ public class StoryNpcsNetwork {
                 var suggested = nameService.suggest(picked, seed);
                 if (suggested.isEmpty()) {
                     sendNpcSaveResult(player, false,
-                            "Name generation produced no name — save rejected.",
+                            "Name generation produced no name - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1122,7 +1224,7 @@ public class StoryNpcsNetwork {
                     cultureId = com.storynpcs.domain.common.NamespacedId.of(payload.randomizeNameCulture());
                 } catch (Exception e) {
                     sendNpcSaveResult(player, false,
-                            "Malformed name culture '" + payload.randomizeNameCulture() + "' — save rejected.",
+                            "Malformed name culture '" + payload.randomizeNameCulture() + "' - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1131,7 +1233,7 @@ public class StoryNpcsNetwork {
                         : java.util.Optional.<String>empty();
                 if (suggested.isEmpty()) {
                     sendNpcSaveResult(player, false,
-                            "Unknown or empty name culture '" + payload.randomizeNameCulture() + "' — save rejected.",
+                            "Unknown or empty name culture '" + payload.randomizeNameCulture() + "' - save rejected.",
                             payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
                     return;
                 }
@@ -1148,7 +1250,7 @@ public class StoryNpcsNetwork {
         var result = mutation.diagnostics();
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
-                    : result.getErrors().get(0).toString() + " — " + DiagnosticHints.hintFor(result.getErrors().get(0));
+                    : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
             sendNpcSaveResult(player, false, "Save rejected: " + first,
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
         } else {
@@ -1231,14 +1333,14 @@ public class StoryNpcsNetwork {
                         if (!currentDim.equals(session.getDimensionId())) {
                             service.closeDialogue(player.getUUID());
                             sendCloseDialogue(player);
-                            player.sendSystemMessage(Component.literal("§c[StoryNPCs] You cannot continue dialogue across dimensions."), true);
+                            player.sendSystemMessage(Component.translatable("message.storynpcs.you_cannot_continue_dialogue_across_dimensions"), true);
                             return;
                         }
                         double distSq = player.distanceToSqr(session.getOriginX(), session.getOriginY(), session.getOriginZ());
                         if (distSq > 144.0) { // 12 block interaction leash
                             service.closeDialogue(player.getUUID());
                             sendCloseDialogue(player);
-                            player.sendSystemMessage(Component.literal("§c[StoryNPCs] You walked too far away from the conversation."), true);
+                            player.sendSystemMessage(Component.translatable("message.storynpcs.you_walked_too_far_away_from"), true);
                             return;
                         }
                     }
@@ -1246,6 +1348,23 @@ public class StoryNpcsNetwork {
 
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
+                var roleRequest = service.consumeRoleOpenRequest(player.getUUID());
+                if (roleRequest.isPresent()) {
+                    // "Show me your wares": the conversation hands over to the
+                    // shop, bank, travel, or hiring screen of the same NPC.
+                    service.closeDialogue(player.getUUID());
+                    sendCloseDialogue(player);
+                    var npcUuid = roleRequest.get().npcEntityUuid();
+                    var speaker = npcUuid == null ? null : player.serverLevel().getEntity(npcUuid);
+                    if (!(speaker instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                            || !com.storynpcs.runtime.interaction.NpcRoleOpener.open(
+                                    player, npc, roleRequest.get().kind())) {
+                        player.sendSystemMessage(Component.translatable(
+                                "message.storynpcs.role_unavailable")
+                                .withStyle(net.minecraft.ChatFormatting.RED), true);
+                    }
+                    return;
+                }
                 if (view.isTerminal()) {
                     if (view.options().isEmpty()) {
                         if (view.nodeId().isEmpty()) {
@@ -1264,7 +1383,7 @@ public class StoryNpcsNetwork {
         } catch (Throwable t) {
             System.err.println("Error processing dialogue option for player " + player.getName().getString() + ": " + t.getMessage());
             sendCloseDialogue(player);
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] A dialogue error occurred. Dialogue closed."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.a_dialogue_error_occurred_dialogue_closed"), true);
         }
     }
 
@@ -1380,8 +1499,7 @@ public class StoryNpcsNetwork {
         if (!vaultOwner.equals(player.getUUID())
                 && !vault.canAccess(player.getUUID())
                 && !player.hasPermissions(2)) {
-            player.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs] You are not a member of this shared vault."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.you_are_not_a_member_of"), true);
             return;
         }
         var sessionId = mod.getRuntimeSessions(player.getServer()).openRoleSession(
@@ -1423,11 +1541,11 @@ public class StoryNpcsNetwork {
         }
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] NPC not found: " + npcIdRaw));
+            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_not_found", npcIdRaw));
             return null;
         }
         if (!isNpcNearby(player, npcId)) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] That NPC is too far away."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.that_npc_is_too_far_away"), true);
             return null;
         }
         return npcOpt.get();
@@ -1454,13 +1572,13 @@ public class StoryNpcsNetwork {
         if (npc == null) return;
         var trader = npc.getTrader();
         if (trader == null) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] That NPC is not a trader."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.that_npc_is_not_a_trader"), true);
             return;
         }
         var listings = trader.getListings();
         int idx = payload.listingIndex();
         if (idx < 0 || idx >= listings.size()) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] That listing no longer exists."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.that_listing_no_longer_exists"), true);
             sendTradeOpen(player, npc, payload.requestId());
             return;
         }
@@ -1473,11 +1591,10 @@ public class StoryNpcsNetwork {
                             payload.requestId(), -1), listing)
                     .applied();
             if (ok) {
-                player.sendSystemMessage(Component.literal("§aTraded: "
-                        + com.storynpcs.domain.role.trader.TradeSummaries.describe(listing)), true);
+                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.traded",
+                    com.storynpcs.domain.role.trader.TradeSummaries.describe(listing)), true);
             } else {
-                player.sendSystemMessage(Component.literal(
-                        "§cTrade failed — sold out, insufficient payment, full inventory, or faction requirement not met."), true);
+                player.sendSystemMessage(Component.translatable("message.storynpcs.trade_failed_sold_out_insufficient_payment"), true);
             }
             sendTradeOpen(player, npc, payload.requestId()); // refresh listing availability/uses
         } catch (RuntimeException failure) {
@@ -1485,7 +1602,7 @@ public class StoryNpcsNetwork {
             // throw escapes enqueueWork onto the server thread.
             System.err.println("Error processing trade for player " + player.getName().getString()
                     + ": " + failure.getMessage());
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] Trade request could not be processed."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.trade_request_could_not_be_processed"), true);
         }
     }
 
@@ -1520,12 +1637,12 @@ public class StoryNpcsNetwork {
         if (npc == null) return;
         var banker = npc.getBanker();
         if (banker == null) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] That NPC is not a banker."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.that_npc_is_not_a_banker"), true);
             return;
         }
         var bankRepo = mod.getBankRepository();
         if (bankRepo == null) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] Banking is unavailable right now."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.banking_is_unavailable_right_now"), true);
             return;
         }
         // Bound client-controlled indices before constructing canonical
@@ -1536,7 +1653,7 @@ public class StoryNpcsNetwork {
         int slot = payload.slot();
         if (!com.storynpcs.service.BankOperationRequest.isValidTab(tab)
                 || !com.storynpcs.service.BankOperationRequest.isValidSlot(slot)) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] Malformed bank action — rejected."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.malformed_bank_action_rejected"), true);
             return;
         }
         var service = mod.getApplicationService();
@@ -1553,11 +1670,11 @@ public class StoryNpcsNetwork {
                         com.storynpcs.service.BankOperationRequest.Action.DEPOSIT_HELD,
                         payload.tab(), -1, null, 0, payload.requestId(), -1, vaultOwner), bankRepo, null);
                 if (!deposit.accepted()) {
-                    player.sendSystemMessage(Component.literal("§c[StoryNPCs] Deposit failed — " + deposit.code() + "."), true);
+                    player.sendSystemMessage(Component.translatableEscape("message.storynpcs.deposit_failed", deposit.code()), true);
                     break;
                 }
-                player.sendSystemMessage(Component.literal("§aDeposit " + deposit.outcome().name().toLowerCase()
-                        + " in " + banker.getBankName() + " (tab " + (payload.tab() + 1) + ")."), true);
+                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.deposit_in_tab",
+                    deposit.outcome().name().toLowerCase(), banker.getBankName(), (payload.tab() + 1)), true);
             }
             case "withdraw" -> {
                 var withdrawal = service.withdrawFromBank(new com.storynpcs.service.BankOperationRequest(
@@ -1565,16 +1682,15 @@ public class StoryNpcsNetwork {
                         com.storynpcs.service.BankOperationRequest.Action.WITHDRAW_STACK,
                         payload.tab(), payload.slot(), null, 0, payload.requestId(), -1, vaultOwner), bankRepo);
                 if ("REPLAYED".equals(withdrawal.code())) {
-                    player.sendSystemMessage(Component.literal("§e[StoryNPCs] Withdrawal already applied; no duplicate item was created."), true);
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.withdrawal_already_applied_no_duplicate_item"), true);
                     break;
                 }
                 if (!withdrawal.accepted() || withdrawal.item() == null) {
-                    player.sendSystemMessage(Component.literal("§c[StoryNPCs] Withdrawal failed — "
-                            + withdrawal.code() + "."), true);
+                    player.sendSystemMessage(Component.translatableEscape("message.storynpcs.withdrawal_failed", withdrawal.code()), true);
                     break;
                 }
-                player.sendSystemMessage(Component.literal("§aWithdrew " + withdrawal.item().getCount()
-                        + "x " + withdrawal.item().getItemId() + "."), true);
+                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.withdrew_x",
+                    withdrawal.item().getCount(), withdrawal.item().getItemId()), true);
             }
             case "unlock_tab" -> {
                 boolean ok = service.unlockBankTab(new com.storynpcs.service.BankOperationRequest(
@@ -1583,12 +1699,12 @@ public class StoryNpcsNetwork {
                         payload.tab(), -1, null, 0, payload.requestId(), -1, vaultOwner), bankRepo, banker)
                         .applied();
                 if (!ok) {
-                    player.sendSystemMessage(Component.literal("§c[StoryNPCs] Tab unlock failed — max tabs reached or not enough emeralds."), true);
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.tab_unlock_failed_max_tabs_reached"), true);
                     break;
                 }
-                player.sendSystemMessage(Component.literal("§aUnlocked a new vault tab in " + banker.getBankName() + "."), true);
+                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.unlocked_a_new_vault_tab_in", banker.getBankName()), true);
             }
-            default -> player.sendSystemMessage(Component.literal("§c[StoryNPCs] Unknown bank action."), true);
+            default -> player.sendSystemMessage(Component.translatable("message.storynpcs.unknown_bank_action"), true);
             }
             sendBankOpen(player, npc, payload.requestId()); // refresh vault view
         } catch (RuntimeException failure) {
@@ -1596,7 +1712,7 @@ public class StoryNpcsNetwork {
             // stale packet must never escape onto the server thread.
             System.err.println("Error processing bank action for player " + player.getName().getString()
                     + ": " + failure.getMessage());
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] Bank action could not be processed."), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.bank_action_could_not_be_processed"), true);
         }
     }
 

@@ -98,7 +98,7 @@ public final class DefinitionImporter {
                     if (!"clones".equals(family)) {
                         steps.add(new Step(seq++, family, file, null, Step.Resolution.QUARANTINE,
                                 null, List.of(), List.of(),
-                                "CustomNPCs '" + family + "' text export not mapped — "
+                                "CustomNPCs '" + family + "' text export not mapped - "
                                         + "clone files only (#194 scope)"));
                         continue;
                     }
@@ -124,7 +124,7 @@ public final class DefinitionImporter {
                         ? planDocument(seq, family, file, documents.get(family).get(file),
                                 probeLoader, sourceDocuments)
                         : new Step(seq, family, file, null, Step.Resolution.QUARANTINE, null,
-                                List.of(), "unknown definition family — nothing applied from this document");
+                                List.of(), "unknown definition family - nothing applied from this document");
                 List<FieldMappingRegistry.FieldMapping> cnpc = cnpcFields.get(file);
                 if (cnpc != null && step.fieldMappings() != null) {
                     List<FieldMappingRegistry.FieldMapping> merged = new ArrayList<>(cnpc);
@@ -139,7 +139,7 @@ public final class DefinitionImporter {
         }
         boolean abort = steps.stream().anyMatch(s -> s.resolution() == Step.Resolution.ABORT);
         return new ImportPlan(source, policy, List.copyOf(steps), true,
-                abort ? "conflict under FAIL policy — import aborted before any write" : "",
+                abort ? "conflict under FAIL policy - import aborted before any write" : "",
                 sourceDocuments);
     }
 
@@ -196,11 +196,11 @@ public final class DefinitionImporter {
                     "definition id already exists and policy is FAIL");
             case SKIP -> new Step(s.sequence(), s.family(), s.sourceName(), s.definitionId(),
                     Step.Resolution.SKIP_CONFLICT, null, s.fieldMappings(), s.referencedResources(),
-                    "definition id already exists — existing content kept");
+                    "definition id already exists - existing content kept");
             case REPLACE -> new Step(s.sequence(), s.family(), s.sourceName(), s.definitionId(),
                     Step.Resolution.APPLY_REPLACE, s.definitionId(), s.fieldMappings(),
                     s.referencedResources(),
-                    "definition id already exists — will overwrite with rollback snapshot");
+                    "definition id already exists - will overwrite with rollback snapshot");
             case RENAME -> {
                 NamespacedId renamed = nextFreeName(s.family(), s.definitionId(), sink, claimed);
                 claimed.add(s.family() + "|" + renamed);
@@ -257,7 +257,7 @@ public final class DefinitionImporter {
                 results.set(i, new ImportReport.StepResult(s.family(), s.sourceName(),
                         s.definitionId(), s.resolvedId(), outcome, s.fieldMappings(),
                         s.referencedResources(),
-                        s.resolution() == Step.Resolution.ABORT ? s.detail() : "import aborted — no writes"));
+                        s.resolution() == Step.Resolution.ABORT ? s.detail() : "import aborted - no writes"));
             }
             return new ImportReport(plan.source(), plan.policy(), false, List.copyOf(results),
                     "NOT_NEEDED", plan.abortReason().isBlank()
@@ -315,7 +315,7 @@ public final class DefinitionImporter {
                                     rest.definitionId(), rest.resolvedId(),
                                     ImportReport.StepResult.Outcome.SKIPPED, rest.fieldMappings(),
                                     rest.referencedResources(),
-                                    "not attempted — earlier step failed"));
+                                    "not attempted - earlier step failed"));
                         }
                         return new ImportReport(plan.source(), plan.policy(), false,
                                 List.copyOf(results), restored ? "RESTORED" : "ROLLBACK_INCOMPLETE",

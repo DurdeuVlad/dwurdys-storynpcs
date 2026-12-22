@@ -1,5 +1,7 @@
 package com.storynpcs.client.ui.widgets;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 /**
  * Pure validation contract for {@link FormRow} (issue #199): returns null (or
  * throws nothing) when the value is acceptable, otherwise a short error
@@ -25,18 +27,18 @@ public interface FieldValidator {
     }
 
     static FieldValidator required(String label) {
-        return value -> value == null || value.isBlank() ? label + " is required" : null;
+        return value -> value == null || value.isBlank() ? tr("gui.storynpcs.field_validator.is_required", label) : null;
     }
 
     static FieldValidator maxLength(int max) {
         return value -> value != null && value.length() > max
-                ? "Must be at most " + max + " characters" : null;
+                ? tr("gui.storynpcs.field_validator.must_be_at_most_characters", max) : null;
     }
 
     /** Namespaced-id shape ([a-z0-9_.-]+:[a-z0-9_/.-]+) — the repo's id convention. */
     static FieldValidator namespacedId() {
         return value -> value == null || value.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+")
-                ? null : "Expected namespace:id, e.g. storynpcs:my_quest";
+                ? null : tr("gui.storynpcs.field_validator.expected_namespace_id_e_g_storynpcs");
     }
 
     /**
@@ -47,6 +49,6 @@ public interface FieldValidator {
      */
     static FieldValidator namespacedOrBare() {
         return value -> value == null || value.matches("([a-z0-9_.-]+:)?[a-z0-9_/.-]+")
-                ? null : "Expected id, e.g. emerald or minecraft:emerald";
+                ? null : tr("gui.storynpcs.field_validator.expected_id_e_g_emerald_or");
     }
 }

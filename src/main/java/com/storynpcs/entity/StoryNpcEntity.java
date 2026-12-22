@@ -99,6 +99,7 @@ public class StoryNpcEntity extends PathfinderMob {
     private boolean deathDropsResolved = false;
     /** Set by /kill: an operator removing an NPC must not see it come back. */
     private boolean removalRequested = false;
+    private static final String OUTLINE_FIXED = "StoryNpcOutlineFixed";
     /** Whether the entity was already invulnerable before entering hidden defeat. */
     private boolean wasInvulnerableBeforeHide = false;
     /** Whether the entity already had noPhysics before entering hidden defeat. */
@@ -180,6 +181,81 @@ public class StoryNpcEntity extends PathfinderMob {
         return followerRole != null && followerRole.getOwnerUuid() != null;
     }
 
+    /** Whether a player could hire this NPC right now. */
+    public boolean isHireable() {
+        return followerRole != null && followerRole.getOwnerUuid() == null && isAlive()
+                && hiddenDefeatTicksLeft == 0
+                && getDefinition().map(StoryNpcEntity::offersService).orElse(false);
+    }
+
+    /** A companion profile or a FOLLOWER job makes an NPC available for hire. */
+    private static boolean offersService(NpcDefinition def) {
+        return def.getCompanion() != null || (def.getJob() != null
+                && def.getJob().getType() == com.storynpcs.domain.job.JobType.FOLLOWER);
+    }
+
+    /** The spot a hired NPC was ordered to hold, or null while it follows. */
+    @org.jetbrains.annotations.Nullable
+    public BlockPos holdPost() {
+        return holdPost;
+    }
+
+    private BlockPos holdPost;
+    private java.util.UUID observedOwner;
+
+    /**
+     * Reacts to every change of employer and order, whichever path made it
+     * (panel, command, unpaid wage): a new employer owes wages from now on, a
+     * dismissed NPC walks home, and a "stay" order pins the current spot.
+     */
+    private void tickEmployment(long now) {
+        java.util.UUID owner = followerRole == null ? null : followerRole.getOwnerUuid();
+        if (!java.util.Objects.equals(owner, observedOwner)) {
+            var mod = StoryNpcsAccess.mod(this);
+            if (observedOwner != null && mod != null) {
+                mod.getFollowerGroup(this.level().getServer()).unregister(observedOwner, getUUID());
+            }
+            observedOwner = owner;
+            holdPost = null;
+            companionPaused = false;
+            lastWageOutcome = null;
+            companionWageLedger.setLastChargedPeriod(-1);
+            this.getNavigation().stop();
+            if (owner == null) {
+                followerRole.setState(FollowerRole.State.STAYING);
+                returnHome();
+            }
+        }
+        if (owner == null) {
+            return;
+        }
+        if (followerRole.getState() == FollowerRole.State.FOLLOWING) {
+            holdPost = null;
+        } else if (holdPost == null) {
+            holdPost = this.blockPosition();
+        }
+        if (followerRole.getState() == FollowerRole.State.GUARDING && !companionPaused
+                && this.tickCount % 20 == 0
+                && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.storynpcs.runtime.job.NpcJobRuntime.runGuard(this, serverLevel, GUARD_ORDER_RADIUS);
+        }
+    }
+
+    /** How far a companion told to guard looks for monsters. */
+    private static final double GUARD_ORDER_RADIUS = 12.0;
+
+    /** Walks home when it is close, otherwise appears there. */
+    private void returnHome() {
+        BlockPos home = getStartPosition();
+        if (home == null || home.getY() < this.level().getMinBuildHeight()) {
+            return;
+        }
+        double x = home.getX() + 0.5, y = home.getY(), z = home.getZ() + 0.5;
+        if (this.distanceToSqr(x, y, z) > 24.0 * 24.0 || !this.getNavigation().moveTo(x, y, z, 1.0)) {
+            this.teleportTo(x, y, z);
+        }
+    }
+
     /** Whether a spawner created this NPC and is responsible for replacing it after death. */
     public boolean isSpawnerManaged() {
         CompoundTag data = getPersistentData();
@@ -232,7 +308,7 @@ public class StoryNpcEntity extends PathfinderMob {
         public boolean canUse() {
             // P4-1: pathing-disabled tiers never start a stroll — dormant
             // wanderers stand still instead of spending path finds.
-            if (npc.simulationCapabilityPeriod(
+            if (npc.isHired() || npc.simulationCapabilityPeriod(
                     com.storynpcs.sim.SimulationScheduler.Capability.PATHING) < 0) {
                 return false;
             }
@@ -370,6 +446,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // cooldowns, so the per-tick cost is a map lookup when nothing is due.
         tickAbilities(now);
 
+        tickEmployment(now);
         if (this.tickCount % 20 == 0) {
             if (animationDue) {
                 updateBossBar();
@@ -654,35 +731,35 @@ public class StoryNpcEntity extends PathfinderMob {
                 ? this.level().getServer().getPlayerList().getPlayer(followerRole.getOwnerUuid())
                 : null;
         switch (outcome) {
+            case ALREADY_CHARGED -> companionPaused = false;
             case CHARGED -> {
                 companionPaused = false;
                 if (previous == com.storynpcs.service.StoryNpcsApplicationService
                         .CompanionWageOutcome.INSUFFICIENT_PAUSED && owner != null) {
-                    owner.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "§a" + getName().getString() + " has resumed service — wage paid."), true);
+                    owner.sendSystemMessage(Component.translatable(
+                            "message.storynpcs.companion.resumed", getName()), true);
                 }
             }
             case INSUFFICIENT_PAUSED -> {
                 companionPaused = true;
                 if (owner != null) {
-                    owner.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "§e" + getName().getString() + " paused service — cannot pay the "
-                                    + companionProfile.getWageAmount() + "-emerald wage."), true);
+                    owner.sendSystemMessage(Component.translatable(
+                            "message.storynpcs.companion.unpaid_paused", getName(), companionProfile.getWageAmount()), true);
                 }
             }
             case INSUFFICIENT_DISMISSED -> {
                 companionPaused = false;
                 followerRole.setOwnerUuid(null);
                 if (owner != null) {
-                    owner.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "§c" + getName().getString() + " left your service — wages unpaid."), true);
+                    owner.sendSystemMessage(Component.translatable(
+                            "message.storynpcs.companion.unpaid_left", getName()), true);
                 }
             }
             case INSUFFICIENT_KEPT -> {
                 companionPaused = false;
                 if (owner != null) {
-                    owner.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "§e" + getName().getString() + " could not be paid but stays by your side."), true);
+                    owner.sendSystemMessage(Component.translatable(
+                            "message.storynpcs.companion.unpaid_kept", getName()), true);
                 }
             }
             case OWNER_OFFLINE_DESPAWN -> {
@@ -693,8 +770,8 @@ public class StoryNpcEntity extends PathfinderMob {
             case PROGRESSION_UNAVAILABLE -> {
                 companionPaused = true;
                 if (owner != null) {
-                    owner.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "§c" + getName().getString() + " paused service — your progression data is unreadable."), true);
+                    owner.sendSystemMessage(Component.translatable(
+                            "message.storynpcs.companion.data_unreadable", getName()), true);
                 }
             }
             default -> { }
@@ -1085,13 +1162,9 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             var display = def.getDisplay();
             if (display != null) {
-                // Display flags are authoritative entity state: glowing outline
-                // and hidden visibility come from the projection contract.
-                // Neither may resurface a hidden-defeat statue mid-countdown —
-                // glowing renders on invisible entities, so both fields are
-                // skipped while hidden (the statue asserts its own posture).
+                // Hidden visibility is authoritative entity state, but must not
+                // resurface a hidden-defeat statue mid-countdown.
                 if (!isHiddenDefeat()) {
-                    this.setGlowingTag(display.isOverlayGlowing());
                     this.setInvisible(display.getVisibility() == 1);
                 }
             }
@@ -1117,7 +1190,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     publishJobTransition(this.jobInstance, null);
                 } catch (RuntimeException jobFailure) {
                     com.storynpcs.StoryNpcs.LOGGER.warn(
-                            "NPC {} carries an invalid job config — job disabled: {}",
+                            "NPC {} carries an invalid job config - job disabled: {}",
                             def.getId(), jobFailure.getMessage());
                 }
             }
@@ -1134,6 +1207,13 @@ public class StoryNpcEntity extends PathfinderMob {
             this.bardRole = def.getBard();
             this.healerRole = def.getHealer();
             this.postmanRole = def.getPostman();
+            if (offersService(def)) {
+                if (this.followerRole == null) {
+                    this.followerRole = new FollowerRole(); // free for hire
+                }
+            } else if (this.followerRole != null && this.followerRole.getOwnerUuid() == null) {
+                this.followerRole = null;
+            }
             if (this.companionProfile == null) {
                 this.companionPaused = false;
                 this.lastWageOutcome = null;
@@ -1220,7 +1300,7 @@ public class StoryNpcEntity extends PathfinderMob {
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
             if (unresolvableEquipmentItems.add(context + "=" + authored.itemId())) {
                 com.storynpcs.StoryNpcs.LOGGER.warn(
-                        "NPC {} {}: unknown item '{}' — skipped",
+                        "NPC {} {}: unknown item '{}' - skipped",
                         this.getUUID(), context, authored.itemId());
             }
             return null;
@@ -1411,6 +1491,8 @@ public class StoryNpcEntity extends PathfinderMob {
                             default -> { }
                         }
                         publishDefeatedEvent(mod, stats);
+                        // No LivingDeathEvent fires for these outcomes.
+                        mod.getQuestWorldTracker().onDefeated(this, source);
                         return;
                     }
                     publishDefeatedEvent(mod, stats);
@@ -1741,9 +1823,6 @@ public class StoryNpcEntity extends PathfinderMob {
                 .map(d -> d.getDisplay() != null && d.getDisplay().getVisibility() == 1)
                 .orElse(false);
         this.setInvisible(authoredInvisible);
-        this.setGlowingTag(getDefinition()
-                .map(d -> d.getDisplay() != null && d.getDisplay().isOverlayGlowing())
-                .orElse(false));
         this.setInvulnerable(wasInvulnerableBeforeHide);
         this.noPhysics = wasNoPhysicsBeforeHide;
         // Re-apply the authored nameplate the same way applyDefinition does.
@@ -1897,15 +1976,13 @@ public class StoryNpcEntity extends PathfinderMob {
                     followerRole.setState(nextState);
                 }
 
-                String npcName = this.getName().getString();
-                String stateMsg = (nextState == FollowerRole.State.FOLLOWING)
-                        ? "§6" + npcName + "§r is now §aFOLLOWING§r (§e" + followerRole.getFormation().name() + "§r formation)."
-                        : "§6" + npcName + "§r is now §e" + nextState.name() + "§r.";
-                serverPlayer.sendSystemMessage(Component.literal(stateMsg), true);
+                serverPlayer.sendSystemMessage(orderMessage(nextState), true);
                 return InteractionResult.SUCCESS;
             }
 
             if (mod != null) {
+                // Before the dialogue opens, so it can react to a finished quest.
+                mod.getQuestWorldTracker().onNpcInteract(serverPlayer, this);
                 var viewOpt = state.interact(serverPlayer.getUUID(), mod.getApplicationService(), mod.getRegistry(),
                         this.getUUID(), this.level().dimension().location().toString(), this.getX(), this.getY(), this.getZ());
                 if (viewOpt.isPresent()) {
@@ -1917,83 +1994,17 @@ public class StoryNpcEntity extends PathfinderMob {
                     return InteractionResult.SUCCESS;
                 } else if (!serverPlayer.isShiftKeyDown()) {
                     // No dialogue — surface configured roles instead of "nothing to say"
-                    com.storynpcs.domain.npc.NpcDefinition roleDef = null;
-                    try {
-                        var roleNpcId = NamespacedId.of(getDefinitionId());
-                        roleDef = mod.getRegistry().getNpc(roleNpcId).orElse(null);
-                    } catch (Exception ignored) {}
                     // P9-2: any interaction with a scripted actor dispatches INTERACT.
                     dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT);
-                    if (roleDef != null && roleDef.getTrader() != null) {
-                        StoryNpcsNetwork.sendTradeOpen(serverPlayer, roleDef);
-                        return InteractionResult.SUCCESS;
-                    }
-                    if (roleDef != null && roleDef.getBanker() != null) {
-                        StoryNpcsNetwork.sendBankOpen(serverPlayer, roleDef);
-                        return InteractionResult.SUCCESS;
-                    }
-                    // P6-4 ITEM_GIVER job: bounded per-player cooldown + configured item.
-                    if (jobInstance != null
-                            && jobInstance.getConfig().getType() == com.storynpcs.domain.job.JobType.ITEM_GIVER
-                            && roleDef != null && roleDef.getJob() != null
-                            && roleDef.getJob().getItemId() != null) {
-                        long now = this.level().getGameTime();
-                        Long last = itemGiverCooldowns.get(serverPlayer.getUUID());
-                        if (last == null || now - last >= roleDef.getJob().getInteractionCooldownTicks()) {
-                            var itemRl = net.minecraft.resources.ResourceLocation.tryParse(
-                                    roleDef.getJob().getItemId().toString());
-                            var item = itemRl != null ? net.minecraft.core.registries.BuiltInRegistries.ITEM
-                                    .getOptional(itemRl).orElse(null) : null;
-                            if (item != null) {
-                                itemGiverCooldowns.put(serverPlayer.getUUID(), now);
-                                var stack = new net.minecraft.world.item.ItemStack(
-                                        item, Math.max(1, roleDef.getJob().getItemCount()));
-                                if (!serverPlayer.getInventory().add(stack)) {
-                                    serverPlayer.drop(stack, false);
-                                }
-                                serverPlayer.sendSystemMessage(Component.literal(
-                                        "§6" + this.getName().getString() + "§r gives you "
-                                                + stack.getCount() + "× " + itemRl.getPath() + "."), true);
-                            }
-                        } else {
-                            serverPlayer.sendSystemMessage(Component.literal(
-                                    "§7[" + this.getName().getString() + "] §f*Has nothing more to give right now.*"), true);
-                        }
-                        return InteractionResult.SUCCESS;
-                    }
-                    // P6-2 postman: delivers pending quest mail within range.
-                    if (roleDef != null && roleDef.getPostman() != null) {
-                        double range = roleDef.getPostman().getDeliveryRangeBlocks();
-                        if (serverPlayer.distanceToSqr(this) > range * range) {
-                            return InteractionResult.SUCCESS;
-                        }
-                        var mail = mod.getApplicationService() != null
-                                ? mod.getApplicationService().deliverQuestMail(
-                                        serverPlayer.getUUID(), roleDef.getPostman().getMailboxCapacity())
-                                : java.util.Optional.<com.storynpcs.service.StoryNpcsApplicationService
-                                        .MailDeliverySummary>empty();
-                        if (mail.isPresent()) {
-                            var summary = mail.get();
-                            serverPlayer.sendSystemMessage(Component.literal(
-                                    "§6" + this.getName().getString() + "§r delivers §e"
-                                            + summary.mailsClaimed() + "§r mail(s):"));
-                            for (String line : summary.itemLines()) {
-                                serverPlayer.sendSystemMessage(Component.literal("  §7- " + line));
-                            }
-                            if (summary.experienceGranted() > 0) {
-                                serverPlayer.sendSystemMessage(Component.literal(
-                                        "  §a+" + summary.experienceGranted() + " experience"));
-                            }
-                        } else {
-                            serverPlayer.sendSystemMessage(Component.literal(
-                                    "§7[" + this.getName().getString() + "] §f*No mail for you today.*"), true);
-                        }
+                    if (com.storynpcs.runtime.interaction.NpcRoleOpener.open(serverPlayer, this,
+                            com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
                         return InteractionResult.SUCCESS;
                     }
                     if (serverPlayer.hasPermissions(2)) {
-                        serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs] NPC '" + this.getName().getString() + "' (" + getDefinitionId() + ") has no dialogue configured or loaded."));
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_has_no_dialogue_configured_or",
+                    this.getName().getString(), getDefinitionId()));
                     } else {
-                        serverPlayer.sendSystemMessage(Component.literal("§7[" + this.getName().getString() + "] §f*Has nothing to say.*"), true);
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.has_nothing_to_say", this.getName().getString()), true);
                     }
                     return InteractionResult.SUCCESS;
                 }
@@ -2001,6 +2012,68 @@ public class StoryNpcEntity extends PathfinderMob {
         }
 
         return super.mobInteract(player, hand);
+    }
+
+    /** One line telling the owner what the companion was ordered to do. */
+    public Component orderMessage(FollowerRole.State order) {
+        return Component.translatable("message.storynpcs.companion."
+                + order.name().toLowerCase(java.util.Locale.ROOT), getName());
+    }
+
+    /** ITEM_GIVER job: one configured gift per player and cooldown. */
+    public void giveJobItemTo(ServerPlayer player, NpcDefinition def) {
+        var job = def.getJob();
+        long now = this.level().getGameTime();
+        Long last = itemGiverCooldowns.get(player.getUUID());
+        if (last != null && now - last < job.getInteractionCooldownTicks()) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.item_giver.cooldown", getName()), true);
+            return;
+        }
+        var itemRl = net.minecraft.resources.ResourceLocation.tryParse(job.getItemId().toString());
+        var item = itemRl != null ? net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getOptional(itemRl).orElse(null) : null;
+        if (item == null) {
+            StoryNpcs.LOGGER.warn("NPC {} gives unknown item {}", def.getId(), job.getItemId());
+            return;
+        }
+        itemGiverCooldowns.put(player.getUUID(), now);
+        var stack = new net.minecraft.world.item.ItemStack(item, Math.max(1, job.getItemCount()));
+        var label = stack.getHoverName();
+        int count = stack.getCount();
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
+        player.sendSystemMessage(Component.translatable(
+                "message.storynpcs.item_giver.gives", getName(), count, label), true);
+    }
+
+    /** Postman role: hands over pending quest mail within the authored range. */
+    public void deliverMailTo(ServerPlayer player, NpcDefinition def, StoryNpcs mod) {
+        double range = def.getPostman().getDeliveryRangeBlocks();
+        if (player.distanceToSqr(this) > range * range) {
+            return;
+        }
+        var mail = mod != null && mod.getApplicationService() != null
+                ? mod.getApplicationService().deliverQuestMail(
+                        player.getUUID(), def.getPostman().getMailboxCapacity())
+                : java.util.Optional.<com.storynpcs.service.StoryNpcsApplicationService
+                        .MailDeliverySummary>empty();
+        if (mail.isEmpty()) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.postman.none", getName()), true);
+            return;
+        }
+        var summary = mail.get();
+        player.sendSystemMessage(Component.translatable(
+                "message.storynpcs.postman.delivers", getName(), summary.mailsClaimed()));
+        for (String line : summary.itemLines()) {
+            player.sendSystemMessage(Component.literal("  §7- " + line));
+        }
+        if (summary.experienceGranted() > 0) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.storynpcs.reward.experience", summary.experienceGranted()));
+        }
     }
 
     /**
@@ -2302,6 +2375,7 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putBoolean(OUTLINE_FIXED, true);
         // ADR-007 ModRev-equivalent: the persisted data revision lets future
         // format changes distinguish pre-change saves during migration.
         EntityDataRevision.write(compound);
@@ -2328,6 +2402,9 @@ public class StoryNpcEntity extends PathfinderMob {
             followerTag.putDouble("Spacing", followerRole.getFormationSpacing());
             followerTag.putInt("DaysHired", followerRole.getDaysHired());
             followerTag.putInt("DailyRate", followerRole.getDailyRate());
+            if (holdPost != null) {
+                followerTag.putLong("HoldPost", holdPost.asLong());
+            }
             compound.put("Follower", followerTag);
         }
         if (companionHiredTick >= 0 || companionWageLedger.getLastChargedPeriod() >= 0) {
@@ -2350,6 +2427,10 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+            if (!compound.getBoolean(OUTLINE_FIXED)) {
+                // Up to 0.11 every NPC was saved with the glowing outline on.
+                this.setGlowingTag(false);
+            }
         loadingSavedData = true;
         loadedFromDisk = true;
         // Establish durable logical identity before definition binding. This prevents
@@ -2400,6 +2481,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 if (followerTag.contains("DailyRate")) {
                     this.followerRole.setDailyRate(followerTag.getInt("DailyRate"));
                 }
+                this.observedOwner = this.followerRole.getOwnerUuid();
+                this.holdPost = followerTag.contains("HoldPost")
+                        ? BlockPos.of(followerTag.getLong("HoldPost")) : null;
             }
             if (compound.contains("Companion")) {
                 CompoundTag companionTag = compound.getCompound("Companion");
@@ -2451,6 +2535,9 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         String actorId = getActorId();
         if (actorId == null || actorId.isBlank()) {
+            if (getDefinitionId() == null || getDefinitionId().isBlank()) {
+                return; // nothing to bind: no definition was ever assigned
+            }
             try {
                 NamespacedId definitionId = NamespacedId.of(getDefinitionId());
                 var result = mod.getActorLifecycleService(server).bindLegacyProjection(definitionId, this.getUUID());

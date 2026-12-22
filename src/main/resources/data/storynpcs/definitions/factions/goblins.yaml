@@ -1,0 +1,9 @@
+# Players start below the hostile threshold, so goblins attack on sight.
+schemaVersion: 1
+id: "storynpcs:goblins"
+name: "Goblins"
+defaultPoints: 0
+hostileThreshold: 500
+friendlyThreshold: 1500
+relationships:
+  "storynpcs:town_guard": "HOSTILE"

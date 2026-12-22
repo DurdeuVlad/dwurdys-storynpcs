@@ -42,15 +42,13 @@ public class NpcRemoverItem extends Item implements CreatorToolItem {
             String name = npc.getName().getString();
             npc.discard();
             CreatorToolAudit.publish(mod, serverPlayer, "remover", "despawn", name, "applied");
-            serverPlayer.sendSystemMessage(Component.literal(String.format(
-                    "§e[StoryNPCs Remover] Despawned '§f%s§e' (definition remains in content).", name)));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_remover_despawned_definition_remains_in", name));
             return InteractionResult.SUCCESS;
         }
         sessions.armToolConfirmation(serverPlayer.getUUID(), "remover",
                 npc.getId(), CONFIRM_TTL_MILLIS);
-        serverPlayer.sendSystemMessage(Component.literal(String.format(
-                "§e[StoryNPCs Remover] Click '§f%s§e' again within %d seconds to despawn it. The definition is preserved.",
-                npc.getName().getString(), CONFIRM_TTL_MILLIS / 1000)));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_remover_click_again_within_seconds",
+                    npc.getName().getString(), CONFIRM_TTL_MILLIS / 1000));
         return InteractionResult.SUCCESS;
     }
 }

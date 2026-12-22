@@ -2,12 +2,12 @@
   "artifact_kind" : "benchmark-evidence",
   "scenario" : "stress",
   "runtime_kind" : "storynpcs-live-neoforge-gametest",
-  "honesty_note" : "Real NeoForge dedicated-server GameTest runtime. Tick times are ServerTickEvent.Pre->Post wall clock for the whole server tick (all worlds + mod work) — live MSPT, not a scheduler model.",
+  "honesty_note" : "Real NeoForge dedicated-server GameTest runtime. Tick times are ServerTickEvent.Pre->Post wall clock for the whole server tick (all worlds + mod work) - live MSPT, not a scheduler model.",
   "environment" : {
-    "javaVersion" : "21.0.12",
+    "javaVersion" : "21.0.13.1",
     "neoforgeVersion" : "neoforge-21.1.248",
     "minecraftVersion" : "1.21.1",
-    "hardwareProfile" : "live-neoforge-gametest: Windows 11/amd64",
+    "hardwareProfile" : "live-neoforge-gametest: Linux/amd64",
     "simulationDistance" : 0,
     "viewDistance" : 0,
     "modpackAssumptions" : "real dedicated-server GameTest runtime; ServerTickEvent wall-clock",
@@ -22,10 +22,10 @@
     "description" : "600 near/1900 far (force-loaded dormant), 400 measured ticks after 100 warmup"
   },
   "metrics" : {
-    "msptP50" : 53.0233,
-    "msptP95" : 86.8054,
-    "msptP99" : 95.5564,
-    "heapAfterGcBytes" : 258559832,
+    "msptP50" : 31.646869,
+    "msptP95" : 36.206186,
+    "msptP99" : 49.1315,
+    "heapAfterGcBytes" : 283813304,
     "dormantIncrementalBytes" : 43,
     "pathQueueMaxDepth" : 0,
     "pathQueueDropped" : 0,
@@ -44,13 +44,13 @@
   "threshold_results" : [ {
     "metric" : "msptP95",
     "limit" : "≤45.0",
-    "actual" : 86.8054,
-    "pass" : false
+    "actual" : 36.206186,
+    "pass" : true
   }, {
     "metric" : "msptP99",
     "limit" : "≤50.0",
-    "actual" : 95.5564,
-    "pass" : false
+    "actual" : 49.1315,
+    "pass" : true
   }, {
     "metric" : "dormantIncremental",
     "limit" : "≤9223372036854775807",
@@ -77,8 +77,8 @@
     "actual" : 0.0,
     "pass" : true
   } ],
-  "scenario_pass" : false,
-  "certification_state" : "LIVE_RUNTIME_FAIL",
+  "scenario_pass" : true,
+  "certification_state" : "LIVE_RUNTIME_PASS",
   "spawned_npcs" : 2500,
   "alive_npcs" : 2500,
   "sampled_ticks" : 400

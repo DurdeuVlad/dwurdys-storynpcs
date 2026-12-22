@@ -20,6 +20,8 @@ mark:
   type: 1
   color: 16776960
   text: "!"
+  quest: "storynpcs:bounty_goblins" # hidden while the player is on this quest
 inventory:
-  - "minecraft:iron_sword"
-  - "minecraft:shield"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }

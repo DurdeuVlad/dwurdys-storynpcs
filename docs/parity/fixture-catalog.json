@@ -906,7 +906,7 @@
     "P0-4.display": [
       "com.storynpcs.client.render.StoryNpcRenderModelTest#Should resolve custom skin texture when specified in NpcDisplay",
       "com.storynpcs.client.render.StoryNpcRenderModelTest#Name mode can hide names or show them only during attack",
-      "com.storynpcs.client.render.StoryNpcRenderModelTest#Should format name tag with name and optional title bracket"
+      "com.storynpcs.client.render.StoryNpcRenderModelTest#Name and title are separate lines"
     ],
     "P0-4.combat": [
       "com.storynpcs.domain.npc.NpcDefinitionSerdeTest#NpcDefinition round-trips through JSON serialization with all fields intact"

@@ -62,22 +62,25 @@ class StoryNpcRenderModelTest {
     }
 
     @Test
-    @DisplayName("Should format name tag with name and optional title bracket")
+    @DisplayName("Name and title are separate lines")
     void testFormatNameTag() {
         NpcDefinition withTitle = createDefinition("Ronald", "Village Chief", true, null);
         Optional<Component> compWithTitle = StoryNpcRenderer.formatNameTag(Optional.of(withTitle));
         assertTrue(compWithTitle.isPresent());
-        assertEquals("Ronald [Village Chief]", compWithTitle.get().getString());
+        assertEquals("Ronald", compWithTitle.get().getString());
+        assertEquals("Village Chief",
+                StoryNpcRenderer.formatTitle(Optional.of(withTitle)).orElseThrow().getString());
 
         NpcDefinition withoutTitle = createDefinition("Ronald", "", true, null);
         Optional<Component> compWithout = StoryNpcRenderer.formatNameTag(Optional.of(withoutTitle));
         assertTrue(compWithout.isPresent());
         assertEquals("Ronald", compWithout.get().getString());
+        assertTrue(StoryNpcRenderer.formatTitle(Optional.of(withoutTitle)).isEmpty());
 
         NpcDefinition defaultName = createDefinition(null, "Wanderer", true, null);
         Optional<Component> compDefault = StoryNpcRenderer.formatNameTag(Optional.of(defaultName));
         assertTrue(compDefault.isPresent());
-        assertEquals("StoryNPC [Wanderer]", compDefault.get().getString());
+        assertEquals("StoryNPC", compDefault.get().getString());
     }
 
     @Test
@@ -90,5 +93,26 @@ class StoryNpcRenderModelTest {
         definition.getDisplay().setShowNameMode(2);
         assertTrue(StoryNpcRenderer.formatNameTag(Optional.of(definition), false).isEmpty());
         assertTrue(StoryNpcRenderer.formatNameTag(Optional.of(definition), true).isPresent());
+    }
+
+    @Test
+    void marksFollowThePlayersOwnQuests() {
+        var id = com.storynpcs.domain.common.NamespacedId.of("storynpcs:captain");
+        var def = new com.storynpcs.domain.npc.NpcDefinition(id, "Captain");
+        var mark = new com.storynpcs.domain.npc.NpcMark(1, 0xFFFF00, "!");
+        mark.setQuest(com.storynpcs.domain.common.NamespacedId.of("storynpcs:bounty"));
+        def.setMarks(java.util.List.of(mark));
+        var none = com.storynpcs.runtime.quest.QuestHudState.Marks.NONE;
+        var onQuest = new com.storynpcs.runtime.quest.QuestHudState.Marks(
+                java.util.List.of("storynpcs:bounty"), java.util.List.of());
+        var goalsMet = new com.storynpcs.runtime.quest.QuestHudState.Marks(
+                java.util.List.of("storynpcs:bounty"), java.util.List.of(id.toString()));
+
+        assertEquals("!", StoryNpcRenderer.formatMark(Optional.of(def), none).orElseThrow().getString());
+        assertTrue(StoryNpcRenderer.formatMark(Optional.of(def), onQuest).isEmpty());
+        assertEquals("?", StoryNpcRenderer.formatMark(Optional.of(def), goalsMet).orElseThrow().getString());
+
+        mark.setQuest(null);
+        assertEquals("!", StoryNpcRenderer.formatMark(Optional.of(def), onQuest).orElseThrow().getString());
     }
 }

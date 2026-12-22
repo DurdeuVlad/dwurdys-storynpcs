@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.npc.NpcDefinition;
@@ -29,7 +31,9 @@ import java.util.UUID;
  */
 public class NpcDisplayScreen extends UiScreen {
 
-    private static final String[] TABS = {"Appearance", "Model & Body", "Identity & Parts"};
+    private static String[] tabs() {
+        return new String[] {tr("gui.storynpcs.npc_display.appearance"), tr("gui.storynpcs.npc_display.model_body"), tr("gui.storynpcs.npc_display.identity_parts")};
+    }
     private static final int ROW_PITCH = UiTheme.BUTTON_H + 4;
 
     private final NpcDisplayScreenModel model;
@@ -42,7 +46,8 @@ public class NpcDisplayScreen extends UiScreen {
     }
 
     public NpcDisplayScreen(NpcDefinition npc, long expectedRevision) {
-        super(Component.literal("Display — " + (npc.getId() != null ? npc.getId().toString() : "?")));
+        super(Component.translatableEscape("gui.storynpcs.npc_display.display",
+                    (npc.getId() != null ? npc.getId().toString() : "?")));
         this.model = new NpcDisplayScreenModel(npc);
         this.expectedRevision = Math.max(0L, expectedRevision);
     }
@@ -82,10 +87,10 @@ public class NpcDisplayScreen extends UiScreen {
     @Override
     protected void initContent() {
         // Section tabs — model state is live-synced, so switching is lossless.
-        int tabW = Math.max(50, (contentWidth() - UiTheme.PAD_S * (TABS.length - 1)) / TABS.length);
-        for (int i = 0; i < TABS.length; i++) {
+        int tabW = Math.max(50, (contentWidth() - UiTheme.PAD_S * (tabs().length - 1)) / tabs().length);
+        for (int i = 0; i < tabs().length; i++) {
             final int t = i;
-            Button tabBtn = Button.builder(Component.literal(TABS[i]), b -> {
+            Button tabBtn = Button.builder(Component.literal(tabs()[i]), b -> {
                 tab = t;
                 rebuildWidgets();
             }).bounds(contentLeft() + i * (tabW + UiTheme.PAD_S), contentTop(), tabW,
@@ -105,15 +110,15 @@ public class NpcDisplayScreen extends UiScreen {
             case 2 -> { initIdentity(contentLeft(), y, colW, rightX); }
         }
 
-        addFooterAction(Component.literal("Save"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_display.save"), b -> {
             if (model.apply() != null) {
                 syncStatus();
                 return; // error status already set by apply()
             }
-            sendSave("Saving display definition...");
+            sendSave(tr("gui.storynpcs.npc_display.saving_display_definition"));
             syncStatus();
         });
-        addFooterAction(Component.literal("Back"), b -> {
+        addFooterAction(Component.translatable("gui.storynpcs.npc_display.back"), b -> {
             // apply() is atomic — a validation failure commits nothing, so on
             // error we stay and surface it instead of silently losing edits.
             if (model.apply() != null) {
@@ -127,73 +132,73 @@ public class NpcDisplayScreen extends UiScreen {
 
     private void initAppearance(int x, int y, int w, int rightX) {
         int ly = y;
-        addRenderableWidget(cycleButton(x, ly, w, "Skin Source",
+        addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.skin_source"),
                 NpcDisplayScreenModel.SKIN_SOURCES[model.getSkinSourceIdx()],
                 b -> model.cycleSkinSource(1)));
-        ly += ROW_PITCH; field(x, ly, w, "Skin Texture", model.getSkinTexture(), model::setSkinTexture);
-        ly += ROW_PITCH; field(x, ly, w, "Skin URL", model.getSkinUrl(), model::setSkinUrl);
-        ly += ROW_PITCH; field(x, ly, w, "Skin Player", model.getSkinPlayer(), model::setSkinPlayer, 64);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.skin_texture"), model.getSkinTexture(), model::setSkinTexture);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.skin_url"), model.getSkinUrl(), model::setSkinUrl);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.skin_player"), model.getSkinPlayer(), model::setSkinPlayer, 64);
 
         int ry = y;
-        field(rightX, ry, w, "Cloak Texture", model.getCloakTexture(), model::setCloakTexture);
-        ry += ROW_PITCH; field(rightX, ry, w, "Glow Texture", model.getGlowTexture(), model::setGlowTexture);
-        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, "Overlay Glow", model.isOverlayGlowing(),
+        field(rightX, ry, w, tr("gui.storynpcs.npc_display.cloak_texture"), model.getCloakTexture(), model::setCloakTexture);
+        ry += ROW_PITCH; field(rightX, ry, w, tr("gui.storynpcs.npc_display.glow_texture"), model.getGlowTexture(), model::setGlowTexture);
+        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.overlay_glow"), model.isOverlayGlowing(),
                 b -> model.toggleOverlayGlowing()));
-        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, "Show Layers", model.isShowLayers(),
+        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.show_layers"), model.isShowLayers(),
                 b -> model.toggleShowLayers()));
     }
 
     private void initModel(int x, int y, int w, int rightX) {
         int ly = y;
-        addRenderableWidget(cycleButton(x, ly, w, "Visibility",
+        addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.visibility"),
                 NpcDisplayScreenModel.VISIBILITIES[model.getVisibilityIdx()],
                 b -> model.cycleVisibility(1)));
-        ly += ROW_PITCH; field(x, ly, w, "Model Type", model.getModelType(), model::setModelType, 256);
-        ly += ROW_PITCH; field(x, ly, w, "Model ID", model.getModelId(), model::setModelId, 256);
-        ly += ROW_PITCH; field(x, ly, w, "Model Size (1-30)", model.getModelSize(), model::setModelSize, 8);
-        ly += ROW_PITCH; field(x, ly, w, "Tint (hex)", model.getTint(), model::setTint, 7);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.model_type"), model.getModelType(), model::setModelType, 256);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.model_id"), model.getModelId(), model::setModelId, 256);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.model_size_1_30"), model.getModelSize(), model::setModelSize, 8);
+        ly += ROW_PITCH; field(x, ly, w, tr("gui.storynpcs.npc_display.tint_hex"), model.getTint(), model::setTint, 7);
 
         int ry = y;
-        field(rightX, ry, w, "Scale X", model.getScaleX(), model::setScaleX, 10);
-        ry += ROW_PITCH; field(rightX, ry, w, "Scale Y", model.getScaleY(), model::setScaleY, 10);
-        ry += ROW_PITCH; field(rightX, ry, w, "Scale Z", model.getScaleZ(), model::setScaleZ, 10);
-        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, "Living Animation", model.isLivingAnimation(),
+        field(rightX, ry, w, tr("gui.storynpcs.npc_display.scale_x"), model.getScaleX(), model::setScaleX, 10);
+        ry += ROW_PITCH; field(rightX, ry, w, tr("gui.storynpcs.npc_display.scale_y"), model.getScaleY(), model::setScaleY, 10);
+        ry += ROW_PITCH; field(rightX, ry, w, tr("gui.storynpcs.npc_display.scale_z"), model.getScaleZ(), model::setScaleZ, 10);
+        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.living_animation"), model.isLivingAnimation(),
                 b -> model.toggleLivingAnimation()));
-        ry += ROW_PITCH; addRenderableWidget(cycleButton(rightX, ry, w, "Variant",
+        ry += ROW_PITCH; addRenderableWidget(cycleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.variant"),
                 NpcDisplayScreenModel.VARIANTS[model.getVariantIdx()],
                 b -> model.cycleVariant(1)));
     }
 
     private void initIdentity(int x, int y, int w, int rightX) {
         int ly = y;
-        addRenderableWidget(toggleButton(x, ly, w, "Show Name", model.isShowName(),
+        addRenderableWidget(toggleButton(x, ly, w, tr("gui.storynpcs.npc_display.show_name"), model.isShowName(),
                 b -> model.toggleShowName()));
-        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, "Name Mode",
+        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.name_mode"),
                 NpcDisplayScreenModel.NAME_MODES[model.getNameModeIdx()],
                 b -> model.cycleNameMode(1)));
-        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, "Hitbox",
+        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.hitbox"),
                 NpcDisplayScreenModel.HITBOX_MODES[model.getHitboxIdx()],
                 b -> model.cycleHitbox(1)));
-        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, "Stance",
+        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.stance"),
                 NpcDisplayScreenModel.ANIMATION_STANCES[model.getStanceIdx()],
                 b -> model.cycleStance(1)));
-        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, "Boss Bar",
+        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.boss_bar"),
                 NpcDisplayScreenModel.BOSS_BAR_MODES[model.getBossBarModeIdx()],
                 b -> model.cycleBossBarMode(1)));
-        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, "Boss Bar Color",
+        ly += ROW_PITCH; addRenderableWidget(cycleButton(x, ly, w, tr("gui.storynpcs.npc_display.boss_bar_color"),
                 NpcDisplayScreenModel.BOSS_BAR_COLORS[model.getBossBarColorIdx()],
                 b -> model.cycleBossBarColor(1)));
 
         int ry = y;
-        addRenderableWidget(cycleButton(rightX, ry, w, "Part",
+        addRenderableWidget(cycleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.part"),
                 NpcDisplayScreenModel.BODY_PARTS[model.getBodyPartIdx()]
                         + (model.isPartEnabled() ? " *" : ""),
                 b -> model.cycleBodyPart(1)));
-        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, "Part Enabled", model.isPartEnabled(),
+        ry += ROW_PITCH; addRenderableWidget(toggleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.part_enabled"), model.isPartEnabled(),
                 b -> model.setPartEnabled(!model.isPartEnabled())));
-        ry += ROW_PITCH; field(rightX, ry, w, "Part Type", model.getPartType(), model::setPartType, 3);
-        ry += ROW_PITCH; field(rightX, ry, w, "Part Color (hex)", model.getPartColor(), model::setPartColor, 7);
-        ry += ROW_PITCH; addRenderableWidget(cycleButton(rightX, ry, w, "Part Anim",
+        ry += ROW_PITCH; field(rightX, ry, w, tr("gui.storynpcs.npc_display.part_type"), model.getPartType(), model::setPartType, 3);
+        ry += ROW_PITCH; field(rightX, ry, w, tr("gui.storynpcs.npc_display.part_color_hex"), model.getPartColor(), model::setPartColor, 7);
+        ry += ROW_PITCH; addRenderableWidget(cycleButton(rightX, ry, w, tr("gui.storynpcs.npc_display.part_anim"),
                 NpcDisplayScreenModel.PART_BEHAVIORS[model.getPartBehaviorIdx()],
                 b -> model.cyclePartBehavior(1)));
     }
@@ -239,7 +244,7 @@ public class NpcDisplayScreen extends UiScreen {
     private void sendSave(String pendingMessage) {
         NpcDefinition def = model.getNpc();
         if (def.getId() == null) {
-            model.setStatus("Cannot save — NPC has no id.", true);
+            model.setStatus(tr("gui.storynpcs.npc_display.cannot_save_npc_has_no_id"), true);
             return;
         }
         model.setStatus(pendingMessage, false);

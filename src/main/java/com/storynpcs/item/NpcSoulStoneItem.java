@@ -65,24 +65,20 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
                 npc.getId(), now) == null) {
             sessions.armToolConfirmation(serverPlayer.getUUID(), "soulstone",
                     npc.getId(), CONFIRM_TTL_MILLIS);
-            serverPlayer.sendSystemMessage(Component.literal(String.format(
-                    "§e[StoryNPCs Soulstone] Click '§f%s§e' again within %d seconds to capture it into the stone (despawns the live NPC).",
-                    npc.getName().getString(), CONFIRM_TTL_MILLIS / 1000)));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_click_again_within_seconds",
+                    npc.getName().getString(), CONFIRM_TTL_MILLIS / 1000));
             return InteractionResult.SUCCESS;
         }
         String npcId = npc.getDefinitionId();
         if (npcId == null || npcId.isEmpty()) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs Soulstone] This NPC has no authored definition — nothing to bind."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_this_npc_has_no"));
             return InteractionResult.FAIL;
         }
         bindNpcId(stack, npcId);
         String name = npc.getName().getString();
         npc.discard();
         CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "capture", npcId, "applied");
-        serverPlayer.sendSystemMessage(Component.literal(String.format(
-                "§a[StoryNPCs Soulstone] Captured '§f%s§a' (%s) — right-click a block to redeploy.",
-                name, npcId)));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_captured_right_click_a", name, npcId));
         return InteractionResult.SUCCESS;
     }
 
@@ -99,8 +95,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
         String boundId = boundNpcId(context.getItemInHand());
         var mod = StoryNpcsAccess.mod(serverPlayer);
         if (boundId == null) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§e[StoryNPCs Soulstone] Empty — click an NPC twice to capture its definition binding."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_empty_click_an_npc"));
             return InteractionResult.FAIL;
         }
         var pos = context.getClickedPos().relative(context.getClickedFace());
@@ -108,9 +103,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
         if (mod.getRegistry().getNpc(npcId).isEmpty() || !(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "deploy", boundId,
                     "rejected:NO_DEFINITION");
-            serverPlayer.sendSystemMessage(Component.literal(String.format(
-                    "§c[StoryNPCs Soulstone] Definition '%s' no longer exists — the binding is stale.",
-                    boundId)));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_definition_no_longer_exists", boundId));
             return InteractionResult.FAIL;
         }
         var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(serverLevel);
@@ -123,14 +116,11 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
         if (!serverLevel.addFreshEntity(spawned)) {
             CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "deploy", boundId,
                     "rejected:SPAWN_REJECTED");
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs Soulstone] The world rejected the deploy."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_the_world_rejected_the"));
             return InteractionResult.FAIL;
         }
         CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "deploy", boundId, "applied");
-        serverPlayer.sendSystemMessage(Component.literal(String.format(
-                "§a[StoryNPCs Soulstone] Deployed '§f%s§a' at (%d, %d, %d).",
-                boundId, pos.getX(), pos.getY(), pos.getZ())));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_deployed_at", boundId, pos.getX(), pos.getY(), pos.getZ()));
         return InteractionResult.SUCCESS;
     }
 }

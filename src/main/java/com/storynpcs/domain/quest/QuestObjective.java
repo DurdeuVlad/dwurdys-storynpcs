@@ -31,6 +31,18 @@ public class QuestObjective {
     @JsonProperty
     private String customType = "";
 
+    /** Optional wording shown to players instead of the generated one. */
+    @JsonProperty
+    private String description = "";
+
+    /**
+     * COLLECT_ITEM only: hand the items over instead of just holding them.
+     * They are taken when a TALK_TO_NPC objective listed later is reached, or
+     * as soon as the player carries enough when there is none.
+     */
+    @JsonProperty
+    private boolean consume = false;
+
     public QuestObjective() {}
 
     public QuestObjective(String id, Type type, String target, int requiredCount) {
@@ -51,6 +63,12 @@ public class QuestObjective {
 
     public int getRequiredCount() { return requiredCount; }
     public void setRequiredCount(int requiredCount) { this.requiredCount = requiredCount; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description == null ? "" : description; }
+
+    public boolean isConsume() { return consume; }
+    public void setConsume(boolean consume) { this.consume = consume; }
 
     public String getCustomType() { return customType; }
     public void setCustomType(String customType) { this.customType = customType == null ? "" : customType; }

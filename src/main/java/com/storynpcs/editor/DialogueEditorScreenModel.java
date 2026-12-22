@@ -238,7 +238,7 @@ public class DialogueEditorScreenModel {
             return false;
         }
         if (node.isEntryNode()) {
-            statusMessage = "Cannot delete the entry node — set another node as entry first";
+            statusMessage = "Cannot delete the entry node - set another node as entry first";
             return false;
         }
         pushUndo();
@@ -727,7 +727,7 @@ public class DialogueEditorScreenModel {
         DialogueGraph graph = exportGraph();
         if (onSaveCallback != null) {
             onSaveCallback.accept(graph);
-            statusMessage = "Save sent — awaiting server confirmation...";
+            statusMessage = "Save sent - awaiting server confirmation...";
         } else {
             statusMessage = "Cannot save: no server connection.";
         }

@@ -61,7 +61,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                     mod.getRuntimeSessions(serverPlayer.getServer()).selectPathNpc(serverPlayer.getUUID(), id);
                     String name = defOpt.get().getDisplay() != null ? defOpt.get().getDisplay().getName() : id.toString();
                     int points = defOpt.get().getAi() != null ? defOpt.get().getAi().getWaypointPath().size() : 0;
-                    serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs Pather] Selected '§f" + name + "§a' (" + id + ") [current waypoints: " + points + "]. Right-click blocks to add waypoints!"));
+                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_selected_current_waypoints_right", name, id, points));
                     return InteractionResult.SUCCESS;
                 }
             }
@@ -80,7 +80,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
 
         if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
             if (player != null) {
-                player.sendSystemMessage(Component.literal("§c[StoryNPCs] You must have operator level 2 to use the Pathing tool."));
+                player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use"));
             }
             return InteractionResult.FAIL;
         }
@@ -90,13 +90,13 @@ public class NpcPathItem extends Item implements CreatorToolItem {
 
         NamespacedId id = mod.getRuntimeSessions(serverPlayer.getServer()).selectedPathNpc(serverPlayer.getUUID());
         if (id == null) {
-            serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs Pather] No NPC selected! Right-click an existing NPC first."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_no_npc_selected_right"));
             return InteractionResult.FAIL;
         }
 
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Pather] Selected NPC '" + id + "' is not loaded."));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_selected_npc_is_not", id));
             return InteractionResult.FAIL;
         }
 
@@ -117,14 +117,12 @@ public class NpcPathItem extends Item implements CreatorToolItem {
             }
         });
         if (!added[0]) {
-            serverPlayer.sendSystemMessage(Component.literal(String.format(
-                    "§c[StoryNPCs Pather] Path for '%s' is full (%d/%d) — delete a waypoint first.",
-                    id, com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS,
-                    com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS)));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_path_for_is_full",
+                    id, com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS, com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS));
             return InteractionResult.FAIL;
         }
         if (result.hasErrors()) {
-            serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Pather] Failed to persist path: " + result.formatReport(2)));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_failed_to_persist_path", result.formatReport(2)));
             return InteractionResult.FAIL;
         }
 
@@ -143,8 +141,8 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                 java.util.Optional.ofNullable(def.getAi()))
                 .map(ai -> ai.getWaypointPath().size()).orElse(0);
         CreatorToolAudit.publish(mod, serverPlayer, "path", "waypoint.add", id.toString(), "applied");
-        serverPlayer.sendSystemMessage(Component.literal(String.format("§a[StoryNPCs Pather] Added waypoint #%d at (%d, %d, %d) for '%s' (set to PATHING).",
-                count, targetPos.getX(), targetPos.getY(), targetPos.getZ(), id)));
+        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_added_waypoint_at_for",
+                    count, targetPos.getX(), targetPos.getY(), targetPos.getZ(), id));
         return InteractionResult.SUCCESS;
     }
 
@@ -152,8 +150,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && serverPlayer.isShiftKeyDown()) {
             if (!serverPlayer.hasPermissions(2)) {
-                serverPlayer.sendSystemMessage(Component.literal(
-                        "§c[StoryNPCs] You must have operator level 2 to clear an NPC path."));
+                serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_clear"));
                 return InteractionResultHolder.fail(player.getItemInHand(hand));
             }
             StoryNpcs mod = StoryNpcsAccess.mod(player);
@@ -173,10 +170,10 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                         });
                         if (!result.hasErrors()) {
                             CreatorToolAudit.publish(mod, serverPlayer, "path", "waypoint.clear", id.toString(), "applied");
-                            serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs Pather] Cleared all waypoints for '" + id + "'. Switched to STANDING."));
+                            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_cleared_all_waypoints_for", id));
                             return InteractionResultHolder.success(player.getItemInHand(hand));
                         }
-                        serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Pather] Failed to clear path: " + result.formatReport(2)));
+                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_failed_to_clear_path", result.formatReport(2)));
                         return InteractionResultHolder.fail(player.getItemInHand(hand));
                     }
                 }

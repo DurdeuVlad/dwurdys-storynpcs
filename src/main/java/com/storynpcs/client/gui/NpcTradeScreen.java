@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.RowKeys;
@@ -64,8 +66,8 @@ public class NpcTradeScreen extends UiScreen {
     }
 
     private static String titleOf(TraderRole trader, String npcName) {
-        String market = trader == null ? "Trade" : String.valueOf(trader.getMarketName());
-        return npcName == null || npcName.isBlank() ? market : market + " — " + npcName;
+        String market = trader == null ? tr("gui.storynpcs.npc_trade.trade") : String.valueOf(trader.getMarketName());
+        return npcName == null || npcName.isBlank() ? market : market + " - " + npcName;
     }
 
     /** Identity check for the refresh contract — this payload is for this session. */
@@ -94,7 +96,7 @@ public class NpcTradeScreen extends UiScreen {
         selected = selectedKey == null ? -1
                 : RowKeys.indexOf(listings(), NpcTradeScreen::listingKey, selectedKey);
         applyPendingDisabled(isPending());
-        setStatus(Component.literal(listings().size() + " listing(s)"));
+        setStatus(Component.translatableEscape("gui.storynpcs.npc_trade.listing_s", listings().size()));
     }
 
     private List<TradeListing> listings() {
@@ -133,9 +135,9 @@ public class NpcTradeScreen extends UiScreen {
     protected void initContent() {
         int maxScroll = Math.max(0, listings().size() - maxVisibleRows());
         scrollOffset = Math.min(scrollOffset, maxScroll);
-        setStatus(Component.literal(listings().size() + " listing(s)"));
-        addFooterAction(Component.literal("Buy"), b -> buySelected());
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        setStatus(Component.translatableEscape("gui.storynpcs.npc_trade.listing_s", listings().size()));
+        addFooterAction(Component.translatable("gui.storynpcs.npc_trade.buy"), b -> buySelected());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_trade.close"), b -> onClose());
     }
 
     @Override
@@ -154,7 +156,7 @@ public class NpcTradeScreen extends UiScreen {
     private void buySelected() {
         if (isPending()) return;
         if (selected < 0 || selected >= listings().size()) {
-            echo("Select a listing first.");
+            echo(tr("gui.storynpcs.npc_trade.select_a_listing_first"));
             return;
         }
         TradeListing listing = listings().get(selected);
@@ -166,7 +168,7 @@ public class NpcTradeScreen extends UiScreen {
             return;
         }
         UUID requestId = requestIds.idFor(String.valueOf(selected));
-        pending.begin("Buying…", System.currentTimeMillis(), requestId);
+        pending.begin(tr("gui.storynpcs.npc_trade.buying"), System.currentTimeMillis(), requestId);
         PacketDistributor.sendToServer(new ServerboundTradeExecutePayload(npcId, selected, sessionId,
                 requestId));
         applyPendingDisabled(true);
@@ -182,7 +184,7 @@ public class NpcTradeScreen extends UiScreen {
             overrideStatus(Component.literal("§e" + label));
         }
         if (wasPending && !nowPending) {
-            echo("No response from server — try again.");
+            echo(tr("gui.storynpcs.npc_trade.no_response_from_server_try_again"));
         }
         wasPending = nowPending;
         applyPendingDisabled(nowPending);
@@ -196,8 +198,8 @@ public class NpcTradeScreen extends UiScreen {
         int sellColX = sellColX();
         int sellColW = sellColW();
 
-        graphics.drawString(this.font, "§7Trader buys", left, contentTop() + 2, UiTheme.TEXT_MUTED);
-        graphics.drawString(this.font, "§7Trader sells", sellColX, contentTop() + 2, UiTheme.TEXT_MUTED);
+        graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.trader_buys"), left, contentTop() + 2, UiTheme.TEXT_MUTED);
+        graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.trader_sells"), sellColX, contentTop() + 2, UiTheme.TEXT_MUTED);
 
         int visible = Math.min(listings.size() - scrollOffset, maxVisibleRows());
         int bandBottom = rowsTop() + visible * ROW_H;
@@ -262,10 +264,9 @@ public class NpcTradeScreen extends UiScreen {
         graphics.disableScissor();
 
         if (listings.isEmpty()) {
-            renderEmpty(graphics, "No stock — an admin can add listings via /storynpcs npc trade add.");
+            renderEmpty(graphics, tr("gui.storynpcs.npc_trade.no_stock_an_admin_can_add"));
         } else if (listings.size() > maxVisibleRows()) {
-            graphics.drawString(this.font, "§7scroll for more (" + (scrollOffset + 1) + "-"
-                            + Math.min(listings.size(), scrollOffset + maxVisibleRows()) + "/" + listings.size() + ")",
+            graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.scroll_for_more", (scrollOffset + 1), Math.min(listings.size(), scrollOffset + maxVisibleRows()), listings.size()),
                     contentLeft(), contentBottom() - 9, UiTheme.TEXT_MUTED);
         }
     }

@@ -79,7 +79,7 @@ class GuiParityCatalogTest {
     }
 
     @Test
-    @DisplayName("No row silently drops a target — COMPONENT_NA names the replacement toolkit")
+    @DisplayName("No row silently drops a target - COMPONENT_NA names the replacement toolkit")
     void componentRowsNameToolkit() {
         for (GuiParityCatalog.Row r : GuiParityCatalog.rows().values()) {
             if (r.status() == GuiParityCatalog.Status.COMPONENT_NA) {

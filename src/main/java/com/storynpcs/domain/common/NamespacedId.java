@@ -17,6 +17,7 @@ public final class NamespacedId implements Comparable<NamespacedId> {
 
     private final String namespace;
     private final String path;
+    private final int hash;
 
     public NamespacedId(String namespace, String path) {
         if (namespace == null || namespace.isBlank()) {
@@ -33,6 +34,7 @@ public final class NamespacedId implements Comparable<NamespacedId> {
         }
         this.namespace = namespace;
         this.path = path;
+        this.hash = Objects.hash(namespace, path);
     }
 
     @JsonCreator
@@ -81,7 +83,7 @@ public final class NamespacedId implements Comparable<NamespacedId> {
 
     @Override
     public int hashCode() {
-        return Objects.hash(namespace, path);
+        return hash;
     }
 
     @Override

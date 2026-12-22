@@ -284,7 +284,7 @@ public final class NpcRulesScreenModel {
             return NamespacedId.of(raw.trim());
         } catch (Exception e) {
             throw new IllegalArgumentException(
-                    "Bad " + label + " id '" + raw + "' — expected namespace:path (e.g. storynpcs:town_guard).");
+                    "Bad " + label + " id '" + raw + "' - expected namespace:path (e.g. storynpcs:town_guard).");
         }
     }
 

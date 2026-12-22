@@ -6,15 +6,16 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 
 ## Talk to them
 
-- **Named NPCs:** every NPC shows its own skin, name and title above its head, plus a quest mark when it has something for you.
-- **Branching dialogue:** each option leads to another node. Options can be hidden behind conditions and can run actions when picked, such as starting a quest.
+- **Named NPCs:** every NPC shows its own skin, name and title above its head, plus a mark that shows each player their own next step: `!` for a quest they can take, `?` where a running quest leads.
+- **Branching dialogue:** each option leads to another node. Options can be hidden behind conditions and can run actions when picked, such as starting a quest or opening the shop.
 - **Graph editor:** open any dialogue in game to see every node and link. Add nodes, link options, validate, undo and save back to the file.
 
 ## Give players something to do
 
 | | |
 |---|---|
-| **Quests** | Kill, collect, visit or talk-to objectives. Rewards in XP, items, faction points or commands. One-time, daily or weekly. Started from dialogue or by command. |
+| **Quests** | Kill, gather, deliver, visit or talk-to objectives. Rewards in XP, items, faction points or commands. One-time, repeatable, daily or weekly. A tracker on the screen follows progress. |
+| **Companions** | Players hire an NPC for a daily wage. It follows, guards and fights beside them. |
 | **Factions** | Each player has a standing with every faction. Set the starting points, the hostile line and the friendly line. Below the hostile line, that faction's NPCs attack on sight. |
 | **Traders** | Listings cost one or two items. Limited listings count down as players buy. |
 | **Bankers** | A private vault for each player at the banker NPC, with extra tabs they buy for a price you set. |
@@ -22,26 +23,30 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 
 ## Give NPCs a job
 
-Bards buff nearby players, healers heal allies, transporters carry players to travel points they have unlocked, and 11 job types (guard, farmer, builder, follower, spawner, item giver and more) are set in the NPC's YAML. **Behaviour rules** react to triggers such as being damaged, being talked to, low health or a timer, with a condition and an action, no code needed.
+Bards buff nearby players, healers heal allies, travel desks sell trips to the places you choose, and 11 job types (guard, farmer, builder, follower, spawner, item giver and more) are set in the NPC's YAML. **Behaviour rules** react to triggers such as being damaged, being talked to, low health or a timer, with a condition and an action, no code needed.
 
 ## Built for modpack and server makers
 
 - **Everything is a file.** `world/storynpcs/definitions` holds every NPC, dialogue, quest and faction as YAML you can read, diff, version and copy into another world.
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
-- **In-game authoring.** Sneak and right-click an NPC with the NPC Wand to edit it. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
+- **In-game authoring.** Sneak and right-click an NPC with the NPC Wand to edit its look, stats, weapons, armour, drops, shop and behaviour. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
 - **Import from CustomNPCs.** `/storynpcs import` reads CustomNPCs clone exports. It runs as a dry run first, then applies with rollback if anything fails.
 - **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, a typed Java API and bounded scripts.
 
 ## Getting started
 
 1. Install StoryNPCs on the server **and** on every client (NeoForge 1.21.1, Java 21). It needs nothing else.
-2. As an operator, run `/storynpcs quickstart`. It spawns a demo NPC and gives you the authoring tools.
+2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up.
 3. `/storynpcs npc create <id> [name]` writes a new NPC file and spawns it. `/storynpcs hub` opens the Authoring Hub.
-4. Players use `/storynpcs me` to see their quests and faction standing.
+4. Players use `/storynpcs me` to see their quests and faction standing, and `/storynpcs report <what happened>` to save a problem report for the server owner.
 
-## Status: public beta
+## Good to know
 
-StoryNPCs is in **public beta** (0.11.0-beta.4, on the Beta channel). It covers most of what CustomNPCs does, but it is **not a verified drop-in replacement**: behaviour has not been checked side by side against CustomNPCs, and some performance targets are still being tuned on real servers. Some editor screens are still rough. Back up your world before updating, and please report what you find.
+- **Tested** on a dedicated server with several players, and in a pack with 190 other mods, including a memory test.
+- **Crowds:** hundreds of NPCs are fine. Thousands in one place will slow a server down. Measured numbers are in the release notes on GitHub.
+- **Coming from CustomNPCs?** StoryNPCs covers most of what it does, but it is not a verified drop-in replacement, because the two were never compared side by side. The import reads NPC clone text exports only.
+- **Translations:** in-game text is in one language file. A few technical editor messages are English only.
+- **License:** MIT. Put it in any modpack without asking.
 
 Source, changelog and issues: [https://github.com/DurdeuVlad/dwurdys-storynpcs](https://github.com/DurdeuVlad/dwurdys-storynpcs)
 

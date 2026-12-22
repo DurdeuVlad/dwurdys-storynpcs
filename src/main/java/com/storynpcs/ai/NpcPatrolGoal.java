@@ -37,7 +37,7 @@ public class NpcPatrolGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!npc.isAlive()) return false;
+        if (!npc.isAlive() || npc.isHired()) return false;
         // P4-1: a tier whose pathing budget is disabled patrols never — the
         // dormant NPC stands its post instead of spending path finds.
         if (npc.simulationCapabilityPeriod(

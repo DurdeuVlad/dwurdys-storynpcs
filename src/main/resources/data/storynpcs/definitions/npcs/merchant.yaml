@@ -1,0 +1,44 @@
+# A shopkeeper: the dialogue opens the shop with an OPEN_ROLE action.
+schemaVersion: 1
+id: "storynpcs:merchant"
+display:
+  name: "Old Barnaby"
+  title: "Travelling Merchant"
+  skinTexture: "storynpcs:textures/entity/merchant.png"
+stats:
+  maxHealth: 30.0
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "storynpcs:merchant_dialogue"
+factionId: "storynpcs:town_guard"
+mark:
+  type: 1
+  color: 16776960
+  text: "!"
+  quest: "storynpcs:firewood"
+trader:
+  marketName: "Barnaby's Cart"
+  listings:
+    - listingId: "bread"
+      offerItemId: "minecraft:bread"
+      offerCount: 6
+      priceItemId: "minecraft:emerald"
+      priceCount: 1
+    - listingId: "torches"
+      offerItemId: "minecraft:torch"
+      offerCount: 16
+      priceItemId: "minecraft:emerald"
+      priceCount: 1
+    - listingId: "arrows"
+      offerItemId: "minecraft:arrow"
+      offerCount: 16
+      priceItemId: "minecraft:emerald"
+      priceCount: 2
+      maxUses: 8
+    - listingId: "iron_sword"
+      offerItemId: "minecraft:iron_sword"
+      priceItemId: "minecraft:emerald"
+      priceCount: 5
+      maxUses: 2

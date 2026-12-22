@@ -151,11 +151,11 @@ class PlayerPanelViewsTest {
     void companionAndHireViewsSortRowsAndTolerateNulls() {
         var hired = List.of(
                 new PlayerPanels.CompanionRow(UUID.randomUUID().toString(), "Zed",
-                        18.0, 20.0, "storynpcs:guard", 2, 27, false),
+                        18.0, 20.0, "storynpcs:guard", 2, 27, false, "FOLLOWING", 1, 24000),
                 new PlayerPanels.CompanionRow(UUID.randomUUID().toString(), "Ada",
-                        20.0, 20.0, "", 0, 9, true),
+                        20.0, 20.0, "", 0, 9, true, "STAYING", 0, 0),
                 new PlayerPanels.CompanionRow(UUID.randomUUID().toString(), null,
-                        1.0, 1.0, "", 0, 9, false));
+                        1.0, 1.0, "", 0, 9, false, "STAYING", 0, 0));
         var view = PlayerPanelViews.companions(hired);
         assertThat(view.companions()).hasSize(3);
         // null names sort last via nullsLast ordering.

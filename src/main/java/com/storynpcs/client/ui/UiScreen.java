@@ -201,6 +201,15 @@ public abstract class UiScreen extends Screen {
                 panelX + panelW / 2, contentTop() + UiTheme.PAD_M * 2, UiTheme.TEXT_MUTED);
     }
 
+    /** Localized empty state, wrapped to the panel width. */
+    protected void renderEmpty(GuiGraphics graphics, Component message) {
+        int y = contentTop() + UiTheme.PAD_M * 2;
+        for (var line : this.font.split(message, contentWidth() - UiTheme.PAD_L * 2)) {
+            graphics.drawCenteredString(this.font, line, panelX + panelW / 2, y, UiTheme.TEXT_MUTED);
+            y += this.font.lineHeight + 2;
+        }
+    }
+
     private void renderChrome(GuiGraphics graphics) {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);

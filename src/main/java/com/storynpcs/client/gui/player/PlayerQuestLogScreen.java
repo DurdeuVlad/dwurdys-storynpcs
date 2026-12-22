@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui.player;
 
+import com.storynpcs.client.hud.QuestTrackerLayer;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.SelectableList;
@@ -7,6 +8,7 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
 import com.storynpcs.domain.panel.PlayerPanels.QuestRow;
+import com.storynpcs.runtime.quest.QuestHudState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -14,17 +16,13 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Player-facing quest log (issue #150, GuiQuestLog parity): renders the
- * server-issued {@link QuestLogView} — status, objective counts, and pending
- * (recoverable) completions. Read-only: the client never mutates progression.
- *
- * <p>Migrated to the shared UI kit (issue #202): {@link SelectableList} +
- * objectives detail strip for the selected quest.
+ * The player's quests: what to do, how far along it is, and what it pays.
+ * The server builds every line; the client only draws them.
  */
 public class PlayerQuestLogScreen extends UiScreen {
 
-    /** Reserved strip under the list for the selected quest's objectives. */
-    private static final int DETAIL_H = 46;
+    private static final String KEY = "gui.storynpcs.quest_log.";
+    private static final int LINE_H = 10;
 
     private final QuestLogView view;
     private final UUID sessionId;
@@ -33,63 +31,98 @@ public class PlayerQuestLogScreen extends UiScreen {
     private final ScrollState scroll = new ScrollState();
 
     public PlayerQuestLogScreen(QuestLogView view, UUID sessionId) {
-        super(Component.literal("Quest Log"));
+        super(Component.translatable(KEY + "title"));
         this.view = view;
         this.sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);
     }
 
     private List<QuestRow> rows() {
-        return view.quests() == null ? List.of() : view.quests();
+        // Active quests first: they are what the player came to look up.
+        return view.quests() == null ? List.of() : view.quests().stream()
+                .sorted(java.util.Comparator.comparing(r -> !"IN_PROGRESS".equals(r.status())))
+                .toList();
+    }
+
+    private int listHeight() {
+        return Math.max(UiTheme.ROW_H * 3, (contentBottom() - contentTop()) * 2 / 5);
     }
 
     @Override
     protected void initContent() {
-        setStatus(Component.literal(rows().size() + " tracked — rev " + view.revision()));
-        int listH = Math.max(UiTheme.ROW_H,
-                contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S);
+        setStatus(Component.translatable(KEY + "count", rows().size()));
         list = new SelectableList<>(
-                contentLeft(), contentTop(), contentWidth(), listH,
+                contentLeft(), contentTop(), contentWidth(), listHeight(),
                 UiTheme.ROW_H, QuestRow::questId, PlayerQuestLogScreen::label,
                 selection, scroll);
         list.setRows(rows());
+        if (selection.selected() == null && !rows().isEmpty()) {
+            selection.select(rows().getFirst().questId());
+        }
         addRenderableWidget(list);
-        addFooterAction(Component.literal("Close"), b -> onClose());
+        addFooterAction(Component.translatable("gui.storynpcs.close"), b -> onClose());
     }
 
     private static Component label(QuestRow row) {
-        String statusColor = switch (String.valueOf(row.status())) {
-            case "COMPLETED" -> "§a";
-            case "FAILED" -> "§c";
-            default -> "§e";
+        int color = switch (String.valueOf(row.status())) {
+            case "COMPLETED" -> UiTheme.SUCCESS;
+            case "FAILED" -> UiTheme.DANGER;
+            default -> UiTheme.WARNING;
         };
-        return Component.literal(statusColor + row.title() + " §8[" + row.status()
-                + (row.pendingCompletion() ? " PENDING" : "") + "]");
+        String status = row.pendingCompletion() ? "pending"
+                : String.valueOf(row.status()).toLowerCase(java.util.Locale.ROOT);
+        return Component.literal(row.title()).withColor(color)
+                .append(Component.literal("  "))
+                .append(Component.translatable(KEY + "status." + status).withColor(UiTheme.TEXT_MUTED));
+    }
+
+    private Component parse(String json) {
+        try {
+            var parsed = Component.Serializer.fromJson(json, this.minecraft.level.registryAccess());
+            return parsed != null ? parsed : Component.empty();
+        } catch (RuntimeException malformed) {
+            return Component.literal(json);
+        }
     }
 
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
-            renderEmpty(graphics, "No quests tracked yet.");
+            renderEmpty(graphics, Component.translatable(KEY + "empty"));
             return;
         }
-        // Selected quest objectives in the reserved detail strip.
-        int detailTop = contentTop() + Math.max(UiTheme.ROW_H,
-                contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S) + UiTheme.PAD_S;
+        int top = contentTop() + listHeight() + UiTheme.PAD_M;
+        graphics.fill(contentLeft(), top - UiTheme.PAD_S, contentRight(), top - UiTheme.PAD_S + 1, UiTheme.BORDER);
         QuestRow row = list != null ? list.selectedRow() : null;
-        if (row == null) {
-            graphics.drawString(this.font, "§8Select a quest for objectives.",
-                    contentLeft(), detailTop, UiTheme.TEXT_MUTED);
+        if (row == null || row.details() == null) {
+            graphics.drawString(this.font, Component.translatable(KEY + "select"),
+                    contentLeft(), top, UiTheme.TEXT_MUTED);
             return;
         }
-        if (row.objectives() == null) return;
-        graphics.enableScissor(contentLeft(), detailTop, contentRight(), contentBottom());
-        int dy = detailTop;
-        for (String objective : row.objectives()) {
-            graphics.drawString(this.font, "§8• " + objective,
-                    contentLeft(), dy, UiTheme.TEXT_MUTED);
-            dy += 10;
-            if (dy > contentBottom() - 10) break;
+        graphics.enableScissor(contentLeft(), top, contentRight(), contentBottom());
+        int y = drawWrapped(graphics, Component.literal(row.details().description()), top, 0, UiTheme.TEXT_MUTED);
+        if (y > top) y += UiTheme.PAD_S;
+        for (var line : row.details().lines()) {
+            var shown = QuestTrackerLayer.lineText(new QuestHudState.Line(
+                    parse(line.text()), line.current(), line.required()));
+            boolean done = line.current() >= line.required();
+            y = drawWrapped(graphics, Component.literal(done ? "\u2714 " : "\u2022 ").append(shown), y, 4,
+                    done ? UiTheme.SUCCESS : UiTheme.TEXT);
+        }
+        if (!row.details().rewards().isEmpty()) {
+            y = drawWrapped(graphics, Component.translatable(KEY + "rewards"), y + UiTheme.PAD_S, 0, UiTheme.TEXT_MUTED);
+            for (String reward : row.details().rewards()) {
+                y = drawWrapped(graphics, parse(reward), y, 4, UiTheme.TEXT);
+            }
         }
         graphics.disableScissor();
+    }
+
+    private int drawWrapped(GuiGraphics graphics, Component text, int y, int indent, int color) {
+        if (text.getString().isBlank()) return y;
+        for (var part : this.font.split(text, contentWidth() - indent)) {
+            graphics.drawString(this.font, part, contentLeft() + indent, y, color);
+            y += LINE_H;
+        }
+        return y;
     }
 }

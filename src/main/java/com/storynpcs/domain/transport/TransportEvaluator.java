@@ -53,6 +53,17 @@ public final class TransportEvaluator {
                                boolean conditionsMet,
                                int playerBalance,
                                DestinationFacts facts) {
+        return evaluate(location, unlockedLocations, conditionsMet, playerBalance, facts,
+                location == null ? 0 : location.getFee());
+    }
+
+    /** {@code fee} replaces the destination's base fee (transporter override). */
+    public Evaluation evaluate(TransportLocation location,
+                               Set<NamespacedId> unlockedLocations,
+                               boolean conditionsMet,
+                               int playerBalance,
+                               DestinationFacts facts,
+                               int fee) {
         Objects.requireNonNull(facts, "facts");
         if (location == null) {
             return new Evaluation.Rejected(RejectReason.DESTINATION_UNKNOWN, "no location");
@@ -76,11 +87,11 @@ public final class TransportEvaluator {
             return new Evaluation.Rejected(RejectReason.DESTINATION_UNSAFE,
                     "destination is not safe to receive a player");
         }
-        if (playerBalance < location.getFee()) {
+        if (playerBalance < fee) {
             return new Evaluation.Rejected(RejectReason.FEE_UNMET,
-                    "fee " + location.getFee() + " exceeds balance " + playerBalance);
+                    "fee " + fee + " exceeds balance " + playerBalance);
         }
-        return new Evaluation.Approved(location, location.getFee());
+        return new Evaluation.Approved(location, fee);
     }
 
     /** Player UI listing: only unlocked or explicitly visible-when-locked destinations. */

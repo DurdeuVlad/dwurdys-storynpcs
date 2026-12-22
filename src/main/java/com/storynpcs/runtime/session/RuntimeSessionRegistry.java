@@ -19,6 +19,7 @@ public final class RuntimeSessionRegistry {
     private final Map<UUID, Long> lastRoleActionMillis = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastToolActionMillis = new ConcurrentHashMap<>();
     private final Map<UUID, RoleSession> roleSessions = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> panelNpcs = new ConcurrentHashMap<>();
     private final Map<UUID, EntitySession> entitySessions = new ConcurrentHashMap<>();
     private final Map<UUID, LinkedHashMap<UUID, Boolean>> acceptedRequests = new ConcurrentHashMap<>();
     private final Map<UUID, PendingToolConfirmation> pendingToolConfirmations = new ConcurrentHashMap<>();
@@ -196,6 +197,7 @@ public final class RuntimeSessionRegistry {
         }
         UUID sessionId = UUID.randomUUID();
         roleSessions.put(playerId, new RoleSession(kind, npcId, sessionId));
+        panelNpcs.remove(playerId);
         return sessionId;
     }
 
@@ -247,6 +249,21 @@ public final class RuntimeSessionRegistry {
         return openRoleSession(playerId, "panel:" + panel, PANEL_SENTINEL);
     }
 
+    /** Opens a panel on behalf of a live NPC (its entity id) or none. */
+    public UUID openPanelSession(UUID playerId, String panel, UUID npcEntityId) {
+        UUID sessionId = openPanelSession(playerId, panel);
+        if (sessionId != null) {
+            if (npcEntityId == null) panelNpcs.remove(playerId);
+            else panelNpcs.put(playerId, npcEntityId);
+        }
+        return sessionId;
+    }
+
+    /** The NPC entity the player's current panel was opened at, or null. */
+    public UUID panelNpc(UUID playerId) {
+        return playerId == null ? null : panelNpcs.get(playerId);
+    }
+
     public boolean isPanelSession(UUID playerId, String panel, UUID sessionId) {
         return isRoleSession(playerId, "panel:" + panel, PANEL_SENTINEL, sessionId);
     }
@@ -295,6 +312,7 @@ public final class RuntimeSessionRegistry {
         lastRoleActionMillis.remove(playerId);
         lastToolActionMillis.remove(playerId);
         roleSessions.remove(playerId);
+        panelNpcs.remove(playerId);
         entitySessions.remove(playerId);
         acceptedRequests.remove(playerId);
         pendingToolConfirmations.remove(playerId);
@@ -310,6 +328,7 @@ public final class RuntimeSessionRegistry {
         lastRoleActionMillis.clear();
         lastToolActionMillis.clear();
         roleSessions.clear();
+        panelNpcs.clear();
         entitySessions.clear();
         acceptedRequests.clear();
         pendingToolConfirmations.clear();

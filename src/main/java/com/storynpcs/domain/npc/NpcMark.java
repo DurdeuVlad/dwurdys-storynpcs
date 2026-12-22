@@ -16,6 +16,11 @@ public class NpcMark {
     @JsonProperty
     private boolean available = true;
 
+    /** Quest this mark announces; a player no longer sees it once they cannot start that quest. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.common.NamespacedId quest;
+
     public NpcMark() {}
 
     public NpcMark(int type, int color, String text) {
@@ -51,6 +56,9 @@ public class NpcMark {
 
     public boolean isAvailable() { return available; }
     public void setAvailable(boolean available) { this.available = available; }
+
+    public com.storynpcs.domain.common.NamespacedId getQuest() { return quest; }
+    public void setQuest(com.storynpcs.domain.common.NamespacedId quest) { this.quest = quest; }
 
     /**
      * Clean-room glyph indicator for the mark's type bucket — the target

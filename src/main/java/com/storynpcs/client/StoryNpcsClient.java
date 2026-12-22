@@ -1,5 +1,7 @@
 package com.storynpcs.client;
 
+import static com.storynpcs.client.ui.UiText.tr;
+
 import com.storynpcs.client.gui.DialogueEditorScreen;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
@@ -18,6 +20,46 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class StoryNpcsClient {
 
     private StoryNpcsClient() {}
+
+    /** Client-only wiring: renderers, quest tracker, keys, settings screen. */
+    public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        modBus.addListener(StoryNpcsClient::registerRenderers);
+        modBus.addListener(StoryNpcsKeys::register);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+                        manager -> com.storynpcs.client.render.NpcSkins.clear()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "quest_tracker"),
+                        new com.storynpcs.client.hud.QuestTrackerLayer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
+                    var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
+                    if (mod != null) mod.getQuestHud().clear();
+                    com.storynpcs.client.render.NpcSkins.clear();
+                });
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                (net.neoforged.neoforge.client.gui.IConfigScreenFactory)
+                        net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+    }
+
+    public static void updateQuestTracker(com.storynpcs.network.ClientboundQuestTrackerPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getQuestHud().set(payload.entries(), payload.marks());
+    }
+
+    public static void showQuestToast(com.storynpcs.network.ClientboundQuestToastPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!StoryNpcsClientConfig.SHOW_TOASTS.get()) return;
+        mc.getToasts().addToast(new com.storynpcs.client.hud.QuestToast(payload.completed(), payload.title()));
+        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                payload.completed() ? net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP
+                        : net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
+    }
 
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(StoryNpcRegistry.STORY_NPC.get(), StoryNpcRenderer::new);
@@ -87,7 +129,7 @@ public final class StoryNpcsClient {
                                         submittedJson, expectedRevision[0], requestId));
                     });
             if (graph == null) {
-                model.setStatusMessage("Warning: server sent no graph data — opened empty editor.");
+                model.setStatusMessage(tr("gui.storynpcs.story_npcs_client.warning_server_sent_no_graph_data"));
             }
             mc.setScreen(new DialogueEditorScreen(model, expectedRevision, requestIds));
         });
@@ -115,7 +157,7 @@ public final class StoryNpcsClient {
                 mc.setScreen(new NpcEditorScreen(defOpt.get(), payload.revision()));
             } else {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to parse NPC data for editor."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_npc_data_for"));
                 }
             }
         });
@@ -129,6 +171,9 @@ public final class StoryNpcsClient {
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.NpcRulesScreen rulesEditor) {
                 rulesEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
+                        payload.revision());
+            } else if (mc.screen instanceof com.storynpcs.client.gui.NpcEquipmentScreen equipmentEditor) {
+                equipmentEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.NpcDisplayScreen displayEditor) {
                 displayEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
@@ -190,7 +235,7 @@ public final class StoryNpcsClient {
             var scores = com.storynpcs.domain.role.RoleSerde.scoresFromJson(payload.factionScoresJson());
             if (trader == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to parse trader data."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_trader_data"));
                 }
                 return;
             }
@@ -288,8 +333,7 @@ public final class StoryNpcsClient {
             };
             if (screen == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal(
-                            "§c[StoryNPCs] Panel data could not be read."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.panel_data_could_not_be_read"));
                 }
                 return;
             }
@@ -311,8 +355,7 @@ public final class StoryNpcsClient {
                     .orElse(null);
             if (layout == null || layout.getRoot() == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal(
-                            "§c[StoryNPCs] Custom GUI layout could not be read."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.custom_gui_layout_could_not_be"));
                 }
                 return;
             }
@@ -329,7 +372,7 @@ public final class StoryNpcsClient {
             var vault = com.storynpcs.domain.role.RoleSerde.vaultFromJson(payload.vaultJson()).orElse(null);
             if (banker == null || vault == null) {
                 if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("§c[StoryNPCs] Failed to parse bank data."));
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_bank_data"));
                 }
                 return;
             }

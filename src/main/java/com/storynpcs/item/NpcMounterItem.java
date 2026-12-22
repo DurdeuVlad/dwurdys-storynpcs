@@ -44,7 +44,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         }
 
         if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
-            player.sendSystemMessage(Component.literal("§c[StoryNPCs] You must have operator level 2 to use the Mounter tool."));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to"));
             return InteractionResult.FAIL;
         }
 
@@ -55,14 +55,14 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
                 target.stopRiding();
                 CreatorToolAudit.publish(sneakMod, serverPlayer, "mounter", "dismount",
                         target.getName().getString(), "applied");
-                serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs Mounter] Dismounted '" + target.getName().getString() + "'."));
+                serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_dismounted", target.getName().getString()));
             } else if (!target.getPassengers().isEmpty()) {
                 target.ejectPassengers();
                 CreatorToolAudit.publish(sneakMod, serverPlayer, "mounter", "eject",
                         target.getName().getString(), "applied");
-                serverPlayer.sendSystemMessage(Component.literal("§e[StoryNPCs Mounter] Ejected all passengers from '" + target.getName().getString() + "'."));
+                serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_ejected_all_passengers_from", target.getName().getString()));
             } else {
-                serverPlayer.sendSystemMessage(Component.literal("§7[StoryNPCs Mounter] Entity is neither a passenger nor carrying any."));
+                serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_entity_is_neither_a"));
             }
             if (sneakMod != null) {
                 sneakMod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
@@ -78,7 +78,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         if (passengerId == null) {
             // First click: select passenger
             mod.getRuntimeSessions(serverPlayer.getServer()).selectPassenger(serverPlayer.getUUID(), target.getId());
-            serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs Mounter] Selected passenger: '§f" + target.getName().getString() + "§a'. Now right-click the vehicle entity to mount."));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_selected_passenger_now_right", target.getName().getString()));
             return InteractionResult.SUCCESS;
         } else {
             // Second click: mount onto vehicle
@@ -86,7 +86,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
 
             if (passenger == null || !passenger.isAlive()) {
-                serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Mounter] Previously selected passenger is no longer available."));
+                serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_previously_selected_passenger_is"));
                 return InteractionResult.FAIL;
             }
 
@@ -101,12 +101,11 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
                     case CYCLE -> "That would create a mount cycle!";
                     case STACK_TOO_DEEP -> "Mount stack would exceed depth "
                             + com.storynpcs.creator.tools.MountPolicy.MAX_STACK_DEPTH + "!";
-                    case PASSENGER_ALREADY_MOUNTED -> "Passenger is already mounted — dismount it first.";
+                    case PASSENGER_ALREADY_MOUNTED -> "Passenger is already mounted - dismount it first.";
                 };
                 CreatorToolAudit.publish(mod, serverPlayer, "mounter", "mount", target.getName().getString(),
                         "rejected:" + reject);
-                serverPlayer.sendSystemMessage(Component.literal(
-                        "§c[StoryNPCs Mounter] " + why + " Selection cancelled."));
+                serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_selection_cancelled", why));
                 return InteractionResult.FAIL;
             }
 
@@ -114,10 +113,11 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             if (success) {
                 CreatorToolAudit.publish(mod, serverPlayer, "mounter", "mount",
                         target.getName().getString(), "applied");
-                serverPlayer.sendSystemMessage(Component.literal("§a[StoryNPCs Mounter] Successfully mounted '§f" + passenger.getName().getString() + "§a' onto '§f" + target.getName().getString() + "§a'!"));
+                serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_successfully_mounted_onto",
+                    passenger.getName().getString(), target.getName().getString()));
                 return InteractionResult.SUCCESS;
             } else {
-                serverPlayer.sendSystemMessage(Component.literal("§c[StoryNPCs Mounter] Could not mount entities together."));
+                serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_could_not_mount_entities"));
                 return InteractionResult.FAIL;
             }
         }
@@ -144,30 +144,26 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             return InteractionResult.FAIL;
         }
         if (context.getClickedFace() != net.minecraft.core.Direction.UP) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§7[StoryNPCs Mounter] Click the top face of a block to seat the passenger."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_click_the_top_face"));
             return InteractionResult.FAIL;
         }
         Integer passengerId = mod.getRuntimeSessions(serverPlayer.getServer())
                 .selectedPassenger(serverPlayer.getUUID());
         if (passengerId == null) {
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§7[StoryNPCs Mounter] Select a passenger entity first, then click a block to seat it."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_select_a_passenger_entity"));
             return InteractionResult.FAIL;
         }
         Entity passenger = level.getEntity(passengerId);
         if (passenger == null || !passenger.isAlive()) {
             mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs Mounter] Previously selected passenger is no longer available."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_previously_selected_passenger_is"));
             return InteractionResult.FAIL;
         }
         if (passenger.getVehicle() != null) {
             mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
             CreatorToolAudit.publish(mod, serverPlayer, "mounter", "seat", passenger.getName().getString(),
                     "rejected:PASSENGER_ALREADY_MOUNTED");
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§c[StoryNPCs Mounter] Passenger is already mounted — dismount it first."));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_passenger_is_already_mounted"));
             return InteractionResult.FAIL;
         }
         var chair = new com.storynpcs.entity.ChairMountEntity(
@@ -179,13 +175,11 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         if (passenger.startRiding(chair, true)) {
             CreatorToolAudit.publish(mod, serverPlayer, "mounter", "seat",
                     passenger.getName().getString(), "applied");
-            serverPlayer.sendSystemMessage(Component.literal(
-                    "§a[StoryNPCs Mounter] Seated '§f" + passenger.getName().getString() + "§a'."));
+            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_seated", passenger.getName().getString()));
             return InteractionResult.SUCCESS;
         }
         chair.discard();
-        serverPlayer.sendSystemMessage(Component.literal(
-                "§c[StoryNPCs Mounter] Could not seat the passenger."));
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_could_not_seat_the"));
         return InteractionResult.FAIL;
     }
 

@@ -1,0 +1,25 @@
+# A hostile NPC: small, fast and aggressive towards its faction's enemies.
+schemaVersion: 1
+id: "storynpcs:goblin_raider"
+display:
+  name: "Goblin Raider"
+  skinTexture: "storynpcs:textures/entity/goblin.png"
+  modelSize: 4
+stats:
+  maxHealth: 14.0
+  attackDamage: 1.0
+  movementSpeed: 0.3
+  aggroRange: 12
+  respawnTimeSeconds: 60
+  xpReward: 5
+ai:
+  movementType: "WANDERING"
+  walkingRange: 6
+  attackOnSight: true
+factionId: "storynpcs:goblins"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:wooden_sword", count: 1 }
+  drops:
+    - item: { itemId: "minecraft:gold_nugget", count: 2 }
+      chancePercent: 50

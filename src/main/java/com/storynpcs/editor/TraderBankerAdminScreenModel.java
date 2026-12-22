@@ -331,7 +331,7 @@ public final class TraderBankerAdminScreenModel {
             return NamespacedId.of(raw.trim());
         } catch (Exception e) {
             throw new IllegalArgumentException(
-                    "Bad " + label + " id '" + raw + "' — expected namespace:path (e.g. storynpcs:townsfolk).");
+                    "Bad " + label + " id '" + raw + "' - expected namespace:path (e.g. storynpcs:townsfolk).");
         }
     }
 
