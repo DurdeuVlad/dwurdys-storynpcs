@@ -193,7 +193,14 @@ public final class ActorProjectionRegistry {
                 reason,
                 ""
         );
-        actors.put(actorId, current);
+        if (reason == ActorLifecycleReason.DESPAWNED) {
+            // Gone for good. Keeping the record would grow memory and the world
+            // save with every NPC that ever died; a later bind of the same id
+            // reports SPAWNED with or without it.
+            actors.remove(actorId);
+        } else {
+            actors.put(actorId, current);
+        }
         return applied(current, reason, "");
     }
 
@@ -290,6 +297,9 @@ public final class ActorProjectionRegistry {
         projectionToActor.clear();
         int restored = 0;
         for (ActorRegistrySnapshot.ActorSnapshot saved : snapshot.actors()) {
+            if (ActorLifecycleReason.DESPAWNED.name().equals(saved.lastReason())) {
+                continue; // Written by older versions for NPCs that no longer exist.
+            }
             try {
                 NamespacedId actorId = NamespacedId.of(saved.actorId());
                 NamespacedId definitionId = NamespacedId.of(saved.definitionId());

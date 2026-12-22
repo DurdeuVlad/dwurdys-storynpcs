@@ -212,4 +212,33 @@ class ActorLifecycleServiceTest {
         assertTrue(noop.retryable());
         assertEquals(projection, service.registry().find(ACTOR).orElseThrow().projectionId());
     }
+
+    @Test
+    void actorsThatAreGoneForGoodLeaveNothingBehindButUnloadedOnesStay() {
+        ActorProjectionRegistry registry = new ActorProjectionRegistry("server-a/overworld");
+        ActorLifecycleService service = new ActorLifecycleService(registry, null);
+        for (int i = 0; i < 100; i++) {
+            UUID projection = UUID.randomUUID();
+            NamespacedId actor = NamespacedId.of("storynpcs:actor/" + projection);
+            service.bindProjection(actor, DEFINITION, projection);
+            assertTrue(service.despawnProjection(actor, projection).applied());
+        }
+        UUID sleeping = UUID.randomUUID();
+        service.bindProjection(ACTOR, DEFINITION, sleeping);
+        service.unloadProjection(ACTOR, sleeping);
+
+        assertEquals(List.of(ACTOR), registry.records().stream().map(ActorRecord::actorId).toList());
+        assertEquals(1, registry.snapshot().actors().size());
+        assertEquals(ActorLifecycleReason.RELOADED,
+                service.bindProjection(ACTOR, DEFINITION, UUID.randomUUID()).reason());
+    }
+
+    @Test
+    void restoringAnOldSaveDropsActorsThatHadDespawned() {
+        ActorProjectionRegistry registry = new ActorProjectionRegistry("world");
+        assertEquals(1, registry.restore(new ActorRegistrySnapshot("world", List.of(
+                new ActorRegistrySnapshot.ActorSnapshot("storynpcs:dead", DEFINITION.toString(), "DESPAWNED", ""),
+                new ActorRegistrySnapshot.ActorSnapshot(ACTOR.toString(), DEFINITION.toString(), "UNLOADED", "")))));
+        assertTrue(registry.find(ACTOR).isPresent());
+    }
 }
