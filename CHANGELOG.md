@@ -4,6 +4,19 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `/storynpcs npc create` and `npc spawn` without coordinates put the NPC two
+  blocks in front of you, facing you, instead of inside you.
+
+### Fixed
+
+- Hostile NPCs such as the Goblin Raider no longer warn you like a town guard
+  when you hit them. They fight back at once.
+- The warnings of peaceful NPCs and guards can be translated.
+
 ## [1.0.0] - 2026-12-22
 
 The first stable release. Worlds and definition files from the 0.11 betas load

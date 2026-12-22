@@ -36,7 +36,7 @@ You also get the wands. `/storynpcs quickstart remove` removes the demo NPCs.
 /storynpcs npc create storynpcs:my_npc Optional Name
 ```
 
-This writes the NPC's file and spawns it. `/storynpcs help` lists the commands, and `/sn` is the short alias.
+This writes the NPC's file and spawns it two blocks in front of you. `/storynpcs help` lists the commands, and `/sn` is the short alias.
 
 Everything is stored as YAML you can read, copy and put in version control:
 

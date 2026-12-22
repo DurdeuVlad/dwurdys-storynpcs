@@ -2678,8 +2678,12 @@ public final class StoryNpcsCommands {
 
         Vec3 spawnPos = pos;
         if (spawnPos == null) {
-            if (source.getEntity() != null) {
-                spawnPos = source.getPosition();
+            if (source.getEntity() instanceof ServerPlayer player
+                    && player.level() == source.getLevel()
+                    && player.position().equals(source.getPosition())) {
+                spawnPos = spotInFrontOf(player);
+            } else if (source.getEntity() != null) {
+                spawnPos = source.getPosition(); // "execute positioned" names the spot itself
             } else {
                 source.sendFailure(Component.translatable("command.storynpcs.position_must_be_specified_when_executed"));
                 return 0;
@@ -2694,6 +2698,9 @@ public final class StoryNpcsCommands {
         }
 
         entity.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+        if (pos == null && source.getEntity() instanceof ServerPlayer player) {
+            turnTowards(entity, player);
+        }
         entity.setDefinitionId(id.toString());
         entity.setStartPosition(entity.blockPosition());
         level.addFreshEntity(entity);
@@ -2778,7 +2785,7 @@ public final class StoryNpcsCommands {
         }
 
         final String fileName = com.storynpcs.yaml.YamlDefinitionWriter.fileNameFor(id);
-        // In-game: spawn it right where the admin stands — zero extra steps to a working NPC
+        // In-game: spawn it in front of the admin — zero extra steps to a working NPC
         if (source.getEntity() != null) {
             source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_npc_saved_to_npcs_yaml", displayName, id, fileName), true);
             return spawnNpc(ctx, null);
@@ -2939,14 +2946,40 @@ public final class StoryNpcsCommands {
     private static boolean spawnDemoNpc(ServerPlayer player, NamespacedId id, Vec3 pos) {
         StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(player.serverLevel());
         if (entity == null) return false;
-        float yaw = (float) Math.toDegrees(Math.atan2(player.getZ() - pos.z, player.getX() - pos.x)) - 90.0F;
-        entity.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
-        entity.setYHeadRot(yaw);
-        entity.setYBodyRot(yaw);
+        entity.setPos(pos.x, pos.y, pos.z);
+        turnTowards(entity, player);
         entity.setDefinitionId(id.toString());
         entity.setStartPosition(entity.blockPosition());
         entity.addTag(QUICKSTART_TAG);
         return player.serverLevel().addFreshEntity(entity);
+    }
+
+    private static void turnTowards(StoryNpcEntity entity, ServerPlayer player) {
+        float yaw = (float) Math.toDegrees(Math.atan2(player.getZ() - entity.getZ(), player.getX() - entity.getX())) - 90.0F;
+        entity.setYRot(yaw);
+        entity.setYHeadRot(yaw);
+        entity.setYBodyRot(yaw);
+    }
+
+    /**
+     * Two blocks in front of the player, on the ground there. In mid-air the spot stays
+     * level with the player. With a wall in the way, it is the player's own position.
+     */
+    private static Vec3 spotInFrontOf(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 ahead = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(2.0));
+        Vec3 ground = findStandingRoom(level, ahead);
+        for (Vec3 spot : ground != null ? List.of(ground, ahead) : List.of(ahead)) {
+            var body = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().getDimensions().makeBoundingBox(spot);
+            var sight = new net.minecraft.world.level.ClipContext(player.getEyePosition(), spot.add(0.0, 1.5, 0.0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, player);
+            if (level.noCollision(body)
+                    && level.clip(sight).getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+                return spot;
+            }
+        }
+        return player.position();
     }
 
     /** The closest height where an NPC fits: solid ground below two free blocks. */
