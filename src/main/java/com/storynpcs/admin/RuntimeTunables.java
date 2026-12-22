@@ -101,6 +101,13 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     private long revision;
 
     public RuntimeTunables() {
+        resetToDefaults();
+    }
+
+    /** Back to shipped defaults: each world restores its own saved values on open. */
+    public synchronized void resetToDefaults() {
+        live.clear();
+        revision = 0;
         for (var entry : KEYS.entrySet()) {
             live.put(entry.getKey(), Long.toString(entry.getValue().defaultValue()));
         }

@@ -74,6 +74,8 @@ public class StoryNpcs {
     private final com.storynpcs.script.ScriptScheduler scriptScheduler;
     /** Sandboxed script runtime (P9-2) — built lazily once the service exists. */
     private volatile com.storynpcs.script.ScriptRuntime scriptRuntime;
+    /** The script event bridge registers once per mod instance, not once per world. */
+    private boolean scriptEventBridgeRegistered;
     /** Actor simulation-tier scheduler (P4-1) — per-instance, never static. */
     private final com.storynpcs.sim.SimulationScheduler simulationScheduler;
     /**
@@ -185,11 +187,14 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopped);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onLevelSave); // VULN-53: save on world auto-save
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
+        NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
+        NeoForge.EVENT_BUS.addListener(this::onLinkedNpcLeave);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcHitboxHandler::onEntitySize);
@@ -199,11 +204,8 @@ public class StoryNpcs {
 
     /**
      * Server tick driver: per-tick script budget window (P9-2) plus the
-     * simulation-tier evaluation pass (P4-1), nominally once per second of
-     * overworld game time. {@code getGameTime} advances once per dimension
-     * tick, so with multiple loaded dimensions the {@code %20} gate fires
-     * more often than every 20 server ticks — harmless here because
-     * {@code evaluate} is idempotent, but the cadence is not exact. Tier
+     * simulation-tier evaluation pass (P4-1), once per second of overworld
+     * game time. Tier
      * evaluation runs in this driver — once per pass — so per-entity ticks
      * only consult the resolved capability gates instead of re-scanning the
      * actor set.
@@ -223,8 +225,10 @@ public class StoryNpcs {
         for (var level : server.getAllLevels()) {
             sceneRuntime.tick(level, level.getGameTime());
             naturalSpawnRuntime.tick(level, level.getGameTime());
-            linkedNpcRuntime.tick(uuid -> actorView(level, uuid), level.getGameTime());
         }
+        // Links span dimensions, so they are driven once per server tick
+        // against every loaded level rather than once per level.
+        linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         var appService = getApplicationService();
         if (appService != null) {
@@ -239,13 +243,12 @@ public class StoryNpcs {
         }
         var inputs = new java.util.ArrayList<com.storynpcs.sim.SimulationScheduler.ActorInput>();
         for (var level : server.getAllLevels()) {
-            var worldBorder = level.getWorldBorder();
-            var box = new net.minecraft.world.phys.AABB(
-                    worldBorder.getMinX(), level.getMinBuildHeight(), worldBorder.getMinZ(),
-                    worldBorder.getMaxX(), level.getMaxBuildHeight(), worldBorder.getMaxZ());
-            for (var entity : level.getEntities(
-                    net.minecraft.world.level.entity.EntityTypeTest.forClass(
-                            com.storynpcs.entity.StoryNpcEntity.class), box, e -> true)) {
+            // Walk the loaded-entity index. An AABB query over the world border
+            // visits every section column inside the border and stalls the server.
+            for (var loaded : level.getAllEntities()) {
+                if (!(loaded instanceof com.storynpcs.entity.StoryNpcEntity entity)) {
+                    continue;
+                }
                 var nearest = level.getNearestPlayer(entity, 512.0);
                 double dist = nearest != null ? Math.sqrt(nearest.distanceToSqr(entity)) : 512.0;
                 boolean inCombat = entity.getThreatManager().getCurrentTarget().isPresent();
@@ -254,6 +257,18 @@ public class StoryNpcs {
             }
         }
         simulationScheduler.evaluate(inputs);
+    }
+
+    /** A link ends only when one of its NPCs is really gone, never on unload. */
+    private void onLinkedNpcLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()
+                || !(event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                || npc.getRemovalReason() == null || !npc.getRemovalReason().shouldDestroy()
+                || npc.getRemovalReason()
+                        == net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION) {
+            return;
+        }
+        linkedNpcRuntime.removeActor(npc.getUUID());
     }
 
     /**
@@ -385,44 +400,77 @@ public class StoryNpcs {
                     runtime = new com.storynpcs.script.ScriptRuntime(
                             applicationService, scriptScheduler, LOGGER::info);
                     scriptRuntime = runtime;
-                    // P9-2 event bridge: DIALOG/QUEST hooks are global — every
-                    // registered script declaring them sees the lifecycle
-                    // events. NPC-bound entity hooks dispatch at the entity.
-                    eventPublisher.register(event -> {
-                        var rt = scriptRuntime;
-                        if (rt == null) {
-                            return;
-                        }
-                        if (event instanceof com.storynpcs.api.event.DialogueOpenEvent e) {
-                            rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
-                                    com.storynpcs.script.ScriptRuntime.subjectContext(
-                                            com.storynpcs.script.ScriptHook.DIALOG, null,
-                                            e.playerUuid().toString(),
-                                            e.dialogueId().toString(), null, null));
-                        } else if (event instanceof com.storynpcs.api.event.DialogueOptionSelectEvent e) {
-                            rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
-                                    com.storynpcs.script.ScriptRuntime.subjectContext(
-                                            com.storynpcs.script.ScriptHook.DIALOG, null,
-                                            e.playerUuid().toString(),
-                                            e.dialogueId().toString(), null, null));
-                        } else if (event instanceof com.storynpcs.api.event.QuestStartEvent e) {
-                            rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
-                                    com.storynpcs.script.ScriptRuntime.subjectContext(
-                                            com.storynpcs.script.ScriptHook.QUEST, null,
-                                            e.playerUuid().toString(), null,
-                                            e.questId().toString(), null));
-                        } else if (event instanceof com.storynpcs.api.event.QuestCompleteEvent e) {
-                            rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
-                                    com.storynpcs.script.ScriptRuntime.subjectContext(
-                                            com.storynpcs.script.ScriptHook.QUEST, null,
-                                            e.playerUuid().toString(), null,
-                                            e.questId().toString(), null));
-                        }
-                    });
+                    if (!scriptEventBridgeRegistered) {
+                        scriptEventBridgeRegistered = true;
+                        // P9-2 event bridge: DIALOG/QUEST hooks are global — every
+                        // registered script declaring them sees the lifecycle
+                        // events. NPC-bound entity hooks dispatch at the entity.
+                        eventPublisher.register(event -> {
+                            var rt = scriptRuntime;
+                            if (rt == null) {
+                                return;
+                            }
+                            if (event instanceof com.storynpcs.api.event.DialogueOpenEvent e) {
+                                rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
+                                        com.storynpcs.script.ScriptRuntime.subjectContext(
+                                                com.storynpcs.script.ScriptHook.DIALOG, null,
+                                                e.playerUuid().toString(),
+                                                e.dialogueId().toString(), null, null));
+                            } else if (event instanceof com.storynpcs.api.event.DialogueOptionSelectEvent e) {
+                                rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
+                                        com.storynpcs.script.ScriptRuntime.subjectContext(
+                                                com.storynpcs.script.ScriptHook.DIALOG, null,
+                                                e.playerUuid().toString(),
+                                                e.dialogueId().toString(), null, null));
+                            } else if (event instanceof com.storynpcs.api.event.QuestStartEvent e) {
+                                rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
+                                        com.storynpcs.script.ScriptRuntime.subjectContext(
+                                                com.storynpcs.script.ScriptHook.QUEST, null,
+                                                e.playerUuid().toString(), null,
+                                                e.questId().toString(), null));
+                            } else if (event instanceof com.storynpcs.api.event.QuestCompleteEvent e) {
+                                rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
+                                        com.storynpcs.script.ScriptRuntime.subjectContext(
+                                                com.storynpcs.script.ScriptHook.QUEST, null,
+                                                e.playerUuid().toString(), null,
+                                                e.questId().toString(), null));
+                            }
+                        });
+                    }
                 }
             }
         }
         return runtime;
+    }
+
+    /**
+     * Drops everything that belongs to the world that just closed. An
+     * integrated server opens many worlds in one game session: anything kept
+     * here would run the next world against the previous one (scripts bound to
+     * the old service, definitions of another save) and pin the stopped
+     * server in memory.
+     */
+    public void resetWorldScope() {
+        synchronized (this) {
+            var runtime = scriptRuntime;
+            scriptRuntime = null;
+            if (runtime != null) {
+                runtime.shutdown();
+            }
+        }
+        applicationService = null;
+        worldToolBindingStore = null;
+        worldToolExecutor = null;
+        progressionRepository = null;
+        bankRepository = null;
+        tradeStateRepository = null;
+        spawnerRuntime.clear();
+        squadCoordinators.clear();
+        runtimeTunables.resetToDefaults();
+        simulationScheduler.evaluate(java.util.List.of());
+        pathScheduler.clear();
+        lastLoadDiagnostics = null;
+        registry.clear();
     }
 
     /** Read-only view of the shared live tunable store. */
@@ -575,6 +623,8 @@ public class StoryNpcs {
 
     public void setSpawnerRuntimeStore(com.storynpcs.persistence.SpawnerRuntimeStore store) {
         this.spawnerRuntimeStore = store;
+        // Cached ledgers belong to the previous store.
+        spawnerRuntime.clear();
     }
 
     public com.storynpcs.persistence.WorldToolBindingStore getWorldToolBindingStore() {
@@ -671,15 +721,28 @@ public class StoryNpcs {
 
     /** Live-entity seam for the link driver: resolves a UUID to a follow view. */
     private com.storynpcs.runtime.orchestration.LinkedNpcRuntime.ActorView actorView(
-            net.minecraft.server.level.ServerLevel level, java.util.UUID uuid) {
-        var entity = level.getEntity(uuid);
-        if (!(entity instanceof com.storynpcs.entity.StoryNpcEntity npc) || npc.isRemoved()) {
+            MinecraftServer server, java.util.UUID uuid) {
+        com.storynpcs.entity.StoryNpcEntity found = null;
+        for (var level : server.getAllLevels()) {
+            if (level.getEntity(uuid) instanceof com.storynpcs.entity.StoryNpcEntity candidate
+                    && !candidate.isRemoved()) {
+                found = candidate;
+                break;
+            }
+        }
+        if (found == null) {
             return null;
         }
+        final var npc = found;
         return new com.storynpcs.runtime.orchestration.LinkedNpcRuntime.ActorView() {
             @Override
             public net.minecraft.world.phys.Vec3 position() {
                 return npc.position();
+            }
+
+            @Override
+            public Object space() {
+                return npc.level();
             }
 
             @Override

@@ -1,11 +1,9 @@
 package com.storynpcs.sim;
 
-import java.util.ArrayDeque;
 import java.util.Comparator;
-import java.util.Deque;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.PriorityQueue;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -43,8 +41,13 @@ public final class PathScheduler {
 
     public enum SubmitOutcome { QUEUED, QUEUE_FULL }
 
+    private static final Comparator<PathRequest> ORDER =
+            Comparator.<PathRequest>comparingInt(r -> -r.priority())
+                    .thenComparingLong(PathRequest::submittedTick)
+                    .thenComparing(r -> r.requestId().toString());
+
     private final int capacity;
-    private final Deque<PathRequest> queue = new ArrayDeque<>();
+    private final PriorityQueue<PathRequest> queue = new PriorityQueue<>(ORDER);
     private int droppedRequests;
 
     public PathScheduler() {
@@ -63,30 +66,18 @@ public final class PathScheduler {
             droppedRequests++;
             return SubmitOutcome.QUEUE_FULL;
         }
-        queue.addLast(request);
+        queue.add(request);
         return SubmitOutcome.QUEUED;
     }
 
     /** Next request by (priority desc, submittedTick asc, requestId asc) — deterministic. */
     public Optional<PathRequest> poll() {
-        PathRequest best = null;
-        Iterator<PathRequest> it = queue.iterator();
-        while (it.hasNext()) {
-            PathRequest candidate = it.next();
-            if (best == null || comparator().compare(candidate, best) < 0) {
-                best = candidate;
-            }
-        }
-        if (best != null) {
-            queue.remove(best);
-        }
-        return Optional.ofNullable(best);
+        return Optional.ofNullable(queue.poll());
     }
 
-    private static Comparator<PathRequest> comparator() {
-        return Comparator.<PathRequest>comparingInt(r -> -r.priority())
-                .thenComparingLong(PathRequest::submittedTick)
-                .thenComparing(r -> r.requestId().toString());
+    /** Drops every queued request, for example when the world closes. */
+    public void clear() {
+        queue.clear();
     }
 
     /** Cancel every request owned by the actor (entity unload / despawn). Returns the cancelled requests. */

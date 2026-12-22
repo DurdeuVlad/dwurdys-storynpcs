@@ -101,6 +101,9 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
      * unchanged definitions reuse the host's compiled-unit cache.
      */
     public synchronized int reload(java.util.Collection<ScriptDefinition> definitions) {
+        for (String scriptId : registered.keySet()) {
+            scheduler.unregister(ScriptHostApi.actorUuidFor(scriptId));
+        }
         registered.clear();
         host.evictAll();
         timers.clear();
@@ -111,6 +114,11 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
             }
         }
         return count;
+    }
+
+    /** Releases every script and timer when the world closes. */
+    public synchronized void shutdown() {
+        reload(List.of());
     }
 
     /**

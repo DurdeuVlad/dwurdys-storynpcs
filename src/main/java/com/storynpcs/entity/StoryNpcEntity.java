@@ -97,10 +97,20 @@ public class StoryNpcEntity extends PathfinderMob {
      * authored drops and events must never fire twice (duplication exploit).
      */
     private boolean deathDropsResolved = false;
+    /** Set by /kill: an operator removing an NPC must not see it come back. */
+    private boolean removalRequested = false;
     /** Whether the entity was already invulnerable before entering hidden defeat. */
     private boolean wasInvulnerableBeforeHide = false;
     /** Whether the entity already had noPhysics before entering hidden defeat. */
     private boolean wasNoPhysicsBeforeHide = false;
+    /**
+     * Persistent-data flag for NPCs a spawner owns only while they are loaded:
+     * they are never written to chunk data, so their spawner can count and
+     * replace them without duplicates piling up on disk.
+     */
+    public static final String TRANSIENT_KEY = "StoryNpcTransient";
+    /** Persistent-data flag for ambient NPCs that despawn far from players, like vanilla mobs. */
+    public static final String NATURAL_KEY = "StoryNpcNatural";
     private FollowerRole followerRole;
     private boolean loadingSavedData;
     /**
@@ -147,6 +157,34 @@ public class StoryNpcEntity extends PathfinderMob {
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D)
                 .add(Attributes.STEP_HEIGHT, 1.0625D);
+    }
+
+    /**
+     * Placed NPCs never despawn. Vanilla removes any mob without the
+     * persistence flag once players are far away, which would delete authored
+     * NPCs from the world for good. Only unhired ambient spawns opt back in.
+     */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return getPersistentData().getBoolean(NATURAL_KEY) && !isHired();
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return (!getPersistentData().getBoolean(TRANSIENT_KEY) || isHired())
+                && super.shouldBeSaved();
+    }
+
+    /** Whether a player currently employs this NPC. */
+    public boolean isHired() {
+        return followerRole != null && followerRole.getOwnerUuid() != null;
+    }
+
+    /** Whether a spawner created this NPC and is responsible for replacing it after death. */
+    public boolean isSpawnerManaged() {
+        CompoundTag data = getPersistentData();
+        return data.getBoolean(NATURAL_KEY) || data.getBoolean(TRANSIENT_KEY)
+                || data.contains(com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY);
     }
 
     @Override
@@ -277,6 +315,10 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         super.aiStep();
         if (this.level().isClientSide) {
+            if (this.deathTime > 0 && this.getHealth() > 0.0F) {
+                // Respawned after death: stand the model back up.
+                this.deathTime = 0;
+            }
             return;
         }
         // P9-2: script init fires once on the first live server tick, then the
@@ -583,7 +625,7 @@ public class StoryNpcEntity extends PathfinderMob {
             return com.storynpcs.domain.companion.CompanionEffects.BASE_CARRY_CAPACITY;
         }
         var projection = com.storynpcs.domain.companion.CompanionEffects.summarize(
-                companionProfile, companionHiredTick < 0 ? 0 : tickCount - companionHiredTick);
+                companionProfile, companionAgeTicks());
         return com.storynpcs.domain.companion.CompanionEffects.effectiveCarryCapacity(projection);
     }
 
@@ -1434,6 +1476,47 @@ public class StoryNpcEntity extends PathfinderMob {
      * chances are pinned to 0 in {@link #applyEquipmentProjection}.
      */
     @Override
+    protected void tickDeath() {
+        if (this.level().isClientSide || this.isRemoved()
+                || this.deathTime + 1 < CORPSE_TICKS) {
+            super.tickDeath();
+            return;
+        }
+        int respawnTicks = respawnTicksAfterDeath();
+        if (respawnTicks <= 0) {
+            super.tickDeath();
+            return;
+        }
+        // The body leaves with the usual puff of smoke, and the NPC waits
+        // hidden until its authored respawn time brings it back home.
+        this.level().broadcastEntityEvent(this, (byte) 60);
+        this.deathTime = 0;
+        this.dead = false;
+        this.deathDropsResolved = false;
+        this.removeAllEffects();
+        this.clearFire();
+        enterHiddenDefeat(respawnTicks);
+    }
+
+    /** Vanilla corpse window before a dead body is removed. */
+    private static final int CORPSE_TICKS = 20;
+
+    /**
+     * Ticks until a dead NPC returns, or 0 when death is final: the authored
+     * respawn time is zero, a spawner replaces it, or its definition is gone.
+     */
+    private int respawnTicksAfterDeath() {
+        var mod = StoryNpcsAccess.mod(this);
+        if (mod == null || removalRequested || isSpawnerManaged()) {
+            return 0;
+        }
+        return state.getStats(mod.getRegistry())
+                .map(com.storynpcs.domain.npc.DefeatResolution::resolve)
+                .map(com.storynpcs.domain.npc.DefeatResolution.Decision::respawnTicks)
+                .orElse(0);
+    }
+
+    @Override
     protected void dropAllDeathLoot(net.minecraft.server.level.ServerLevel level,
                                     DamageSource source) {
         if (this.deathDropsResolved) {
@@ -1471,7 +1554,10 @@ public class StoryNpcEntity extends PathfinderMob {
                 new java.util.ArrayList<>(roll.drops().size());
         for (var rolled : roll.drops()) {
             var stack = resolveDropStack(rolled.item());
-            if (stack == null) continue;
+            if (stack == null || stack.isEmpty()) continue;
+            // Counted before the item enters the world: other mods may merge or
+            // collect it there at once, which empties this stack.
+            int rolledCount = Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT);
             if (autoPickup && killer instanceof Player player) {
                 // Faithful port of the target's AUTO_PICKUP branch: the item
                 // entity exists in the world with a short pickup delay, the
@@ -1501,12 +1587,12 @@ public class StoryNpcEntity extends PathfinderMob {
                     entity.remove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
                 }
                 dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
-                        rolled.item().itemId(), before, rolled.item().components()));
+                        rolled.item().itemId(), rolledCount, rolled.item().components()));
                 continue;
             }
             spawnWorldDrop(stack);
             dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
-                    rolled.item().itemId(), stack.getCount(), rolled.item().components()));
+                    rolled.item().itemId(), rolledCount, rolled.item().components()));
         }
         int exp = roll.experience();
         while (exp > 0) {
@@ -1567,6 +1653,7 @@ public class StoryNpcEntity extends PathfinderMob {
             this.discard();
             return;
         }
+        this.removalRequested = true;
         super.kill();
     }
 
@@ -1740,7 +1827,8 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Ticks this companion has been hired, or {@code 0} when never hired. */
     public long companionAgeTicks() {
-        return companionHiredTick < 0 ? 0 : tickCount - companionHiredTick;
+        return companionHiredTick < 0
+                ? 0 : Math.max(0, this.level().getGameTime() - companionHiredTick);
     }
 
     @Override

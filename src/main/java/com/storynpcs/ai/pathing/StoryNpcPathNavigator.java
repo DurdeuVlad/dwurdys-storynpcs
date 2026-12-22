@@ -30,6 +30,8 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
     private record PendingPath(java.util.UUID requestId, double x, double y, double z, double speed) {}
 
     private PendingPath pendingPath;
+    /** True while vanilla's tick runs; it needs the state of the live path alone, see {@link #tick()}. */
+    private boolean followingPath;
     private long navRevision;
 
     public StoryNpcPathNavigator(Mob mob, Level level) {
@@ -132,14 +134,23 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         if (this.pendingPath != null && (this.path == null || this.path.isDone())) {
             return;
         }
-        super.tick();
+        // The live path can end inside this tick. Vanilla then asks isDone()
+        // before reading the next node, and must not be told "not done"
+        // because of the queued request: that read past the path's end and
+        // crashed the server.
+        this.followingPath = true;
+        try {
+            super.tick();
+        } finally {
+            this.followingPath = false;
+        }
     }
 
     @Override
     public boolean isDone() {
         // A queued request is in-progress navigation: report not-done so
         // goals keep their repath throttle instead of re-issuing.
-        return this.pendingPath == null && super.isDone();
+        return (this.pendingPath == null || this.followingPath) && super.isDone();
     }
 
     @Override

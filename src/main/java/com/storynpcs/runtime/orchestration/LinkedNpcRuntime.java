@@ -21,13 +21,10 @@ import com.storynpcs.persistence.LinkedNpcStore.LinkRecord;
  */
 public final class LinkedNpcRuntime {
 
-    /** A link whose target is missing survives this many ticks before cleanup. */
-    public static final int MISSING_TARGET_GRACE_TICKS = 100;
     /** Beyond this distance the linked actor re-issues a follow move. */
     public static final double FOLLOW_DISTANCE = 8.0;
 
     private final LinkedNpcGraph graph = new LinkedNpcGraph();
-    private final java.util.Map<UUID, Integer> missingTargetSince = new java.util.HashMap<>();
     private LinkedNpcStore store;
     private EventPublisher events;
 
@@ -54,6 +51,7 @@ public final class LinkedNpcRuntime {
     }
 
     public boolean unlink(UUID actor) {
+        UUID target = graph.targetOf(actor);
         boolean removed = graph.unlink(actor);
         if (removed) {
             try {
@@ -63,7 +61,7 @@ public final class LinkedNpcRuntime {
             } catch (IOException e) {
                 System.err.println("[StoryNPCs] link delete failed for " + actor + ": " + e.getMessage());
             }
-            publish(actor, graph.targetOf(actor), NpcLinkEvent.Action.UNLINKED);
+            publish(actor, target, NpcLinkEvent.Action.UNLINKED);
         }
         return removed;
     }
@@ -81,30 +79,23 @@ public final class LinkedNpcRuntime {
     }
 
     /**
-     * Tick pass: links whose targets have been missing past the grace window
-     * are cleaned up (durable + audit); surviving links drive the follow move.
+     * Tick pass: drives the follow move for every pair that is loaded. A
+     * missing target only means its chunk is not loaded, so the link stays and
+     * resumes later; {@link #removeActor} ends links when an NPC dies or is
+     * removed.
      *
-     * @param lookup  resolves an actor UUID to a live entity view
-     * @param nowTick current server tick
+     * @param lookup resolves an actor UUID to a live entity view
      */
-    public int tick(java.util.function.Function<UUID, ActorView> lookup, long nowTick) {
+    public int tick(java.util.function.Function<UUID, ActorView> lookup) {
         int followed = 0;
-        for (Map.Entry<UUID, UUID> e : Map.copyOf(graph.links()).entrySet()) {
+        for (Map.Entry<UUID, UUID> e : graph.links().entrySet()) {
             ActorView target = lookup.apply(e.getValue());
             if (target == null) {
-                int since = missingTargetSince.merge(e.getKey(), 0, Integer::sum);
-                if (since >= MISSING_TARGET_GRACE_TICKS) {
-                    missingTargetSince.remove(e.getKey());
-                    unlink(e.getKey());
-                    publish(e.getKey(), e.getValue(), NpcLinkEvent.Action.TARGET_MISSING_CLEANUP);
-                } else {
-                    missingTargetSince.put(e.getKey(), since + 1);
-                }
                 continue;
             }
-            missingTargetSince.remove(e.getKey());
             ActorView actor = lookup.apply(e.getKey());
-            if (actor == null || actor.distanceTo(target) <= FOLLOW_DISTANCE) {
+            if (actor == null || actor.space() != target.space()
+                    || actor.distanceTo(target) <= FOLLOW_DISTANCE) {
                 continue;
             }
             actor.moveToward(target);
@@ -137,7 +128,6 @@ public final class LinkedNpcRuntime {
         for (UUID actor : Map.copyOf(graph.links()).keySet()) {
             graph.unlink(actor);
         }
-        missingTargetSince.clear();
         this.store = null;
         this.events = null;
     }
@@ -145,6 +135,8 @@ public final class LinkedNpcRuntime {
     /** Narrow live-entity seam — GameTest and server tick both satisfy it. */
     public interface ActorView {
         net.minecraft.world.phys.Vec3 position();
+        /** Identity of the level the actor is in; moves never cross levels. */
+        Object space();
         double distanceTo(ActorView other);
         void moveToward(ActorView target);
     }

@@ -138,6 +138,9 @@ public final class NaturalSpawnRuntime {
             double dist = minDist + random.nextInt(CANDIDATE_RADIUS_EXTRA + 1);
             int x = (int) Math.floor(player.getX() + Math.cos(angle) * dist);
             int z = (int) Math.floor(player.getZ() + Math.sin(angle) * dist);
+            if (!level.hasChunkAt(new BlockPos(x, player.getBlockY(), z))) {
+                continue; // never generate terrain just to place an NPC
+            }
             var ground = level.getHeightmapPos(
                     net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     new BlockPos(x, level.getMinBuildHeight(), z));
@@ -201,6 +204,10 @@ public final class NaturalSpawnRuntime {
         entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                 level.random.nextFloat() * 360.0f, 0.0f);
         entity.getPersistentData().putString(TAG_PREFIX + rule.getId(), "1");
+        // Ambient NPCs live like vanilla mobs: they despawn far from players
+        // and are not written to disk, so exploring cannot pile them up.
+        entity.getPersistentData().putBoolean(StoryNpcEntity.NATURAL_KEY, true);
+        entity.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
         if (!level.addFreshEntity(entity)) {
             LOGGER.warn("Natural-spawn {} rejected by the level", rule.getId());
             return false;
