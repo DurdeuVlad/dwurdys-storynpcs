@@ -37,7 +37,7 @@ public final class StoryNpcsClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
-                    if (mod != null) mod.getQuestHud().set(java.util.List.of());
+                    if (mod != null) mod.getQuestHud().clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                 });
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
@@ -49,7 +49,7 @@ public final class StoryNpcsClient {
     public static void updateQuestTracker(com.storynpcs.network.ClientboundQuestTrackerPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
-        if (mod != null) mod.getQuestHud().set(payload.entries());
+        if (mod != null) mod.getQuestHud().set(payload.entries(), payload.marks());
     }
 
     public static void showQuestToast(com.storynpcs.network.ClientboundQuestToastPayload payload) {

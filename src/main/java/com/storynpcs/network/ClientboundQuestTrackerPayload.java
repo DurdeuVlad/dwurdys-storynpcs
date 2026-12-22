@@ -11,10 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-/** Server → client: the quests the on-screen tracker shows. */
-public record ClientboundQuestTrackerPayload(List<QuestHudState.Entry> entries) implements CustomPacketPayload {
+/** Server → client: the quests the on-screen tracker shows, and the marks above NPCs. */
+public record ClientboundQuestTrackerPayload(List<QuestHudState.Entry> entries, QuestHudState.Marks marks)
+        implements CustomPacketPayload {
 
     private static final int MAX_ENTRIES = 16;
+    public static final int MAX_MARKS = 512;
 
     public static final Type<ClientboundQuestTrackerPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_tracker"));
@@ -30,9 +32,19 @@ public record ClientboundQuestTrackerPayload(List<QuestHudState.Entry> entries) 
             LINE.apply(ByteBufCodecs.list(MAX_ENTRIES)), QuestHudState.Entry::lines,
             QuestHudState.Entry::new);
 
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<String>> IDS =
+            ByteBufCodecs.STRING_UTF8.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list(MAX_MARKS));
+
+    private static final StreamCodec<RegistryFriendlyByteBuf, QuestHudState.Marks> MARKS = StreamCodec.composite(
+            IDS, QuestHudState.Marks::closedQuests,
+            IDS, QuestHudState.Marks::turnIns,
+            QuestHudState.Marks::new);
+
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundQuestTrackerPayload> STREAM_CODEC =
-            ENTRY.apply(ByteBufCodecs.list(MAX_ENTRIES))
-                    .map(ClientboundQuestTrackerPayload::new, ClientboundQuestTrackerPayload::entries);
+            StreamCodec.composite(
+                    ENTRY.apply(ByteBufCodecs.list(MAX_ENTRIES)), ClientboundQuestTrackerPayload::entries,
+                    MARKS, ClientboundQuestTrackerPayload::marks,
+                    ClientboundQuestTrackerPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

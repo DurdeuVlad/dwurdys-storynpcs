@@ -5018,6 +5018,30 @@ public class StoryNpcsApplicationService {
         return result;
     }
 
+    /** Whether the player could accept the quest right now: known, not running, prerequisites met, repeat time reached. */
+    public boolean canStartQuest(UUID playerUuid, NamespacedId questId) {
+        Quest quest = registry.getQuest(questId).orElse(null);
+        if (quest == null || progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) {
+            return false;
+        }
+        var progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            QuestProgressState state = progression.getQuests().get(questId);
+            if (state != null && state.getStatus() == QuestProgressState.Status.IN_PROGRESS) {
+                return false;
+            }
+            if (state != null && state.getStatus() == QuestProgressState.Status.COMPLETED
+                    && !QUEST_REPEAT_SCHEDULE.canRepeat(quest.getRepeatType(),
+                            Instant.ofEpochMilli(state.getLastCompletedAtEpochMillis()), Instant.now())) {
+                return false;
+            }
+            return quest.getPrerequisites() == null || quest.getPrerequisites().stream().allMatch(id -> {
+                QuestProgressState required = progression.getQuests().get(id);
+                return required != null && required.getStatus() == QuestProgressState.Status.COMPLETED;
+            });
+        }
+    }
+
     private QuestMutationExecution applyQuestProgressionMutation(
             QuestProgressionMutationRequest request, String fingerprint, PlayerProgression progression) {
         CompletedQuestMutation completed = completedQuestMutations.get(request.requestId());

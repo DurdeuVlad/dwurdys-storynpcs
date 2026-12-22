@@ -603,10 +603,15 @@ public final class StoryNpcsCommands {
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.literal("clear")
-                                                        .executes(ctx -> setNpcMarks(ctx, null)))
+                                                        .executes(ctx -> setNpcMarks(ctx, null, null)))
                                                 .then(Commands.argument("color", StringArgumentType.word())
                                                         .executes(ctx -> setNpcMarks(ctx,
-                                                                StringArgumentType.getString(ctx, "color"))))))
+                                                                StringArgumentType.getString(ctx, "color"), null))
+                                                        .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                                                                .suggests(QUEST_IDS)
+                                                                .executes(ctx -> setNpcMarks(ctx,
+                                                                        StringArgumentType.getString(ctx, "color"),
+                                                                        getNamespacedId(ctx, "quest_id")))))))
                                 .then(Commands.literal("visibility")
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
                                                 .suggests(NPC_IDS)
@@ -1891,8 +1896,8 @@ public final class StoryNpcsCommands {
 
     // ── P9-3 parity handlers ─────────────────────────────────────────────────
 
-    /** {@code npc set marks <npc_id> clear|<color>} — canonical definition marks. */
-    private static int setNpcMarks(CommandContext<CommandSourceStack> ctx, String colorArg) {
+    /** {@code npc set marks <npc_id> clear|<color> [quest_id]} — canonical definition marks. */
+    private static int setNpcMarks(CommandContext<CommandSourceStack> ctx, String colorArg, NamespacedId quest) {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
         StoryNpcs mod = mod(ctx);
         if (mod.getRegistry().getNpc(npcId).isEmpty()) {
@@ -1911,7 +1916,10 @@ public final class StoryNpcsCommands {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_mark_color_decimal_hex_or", colorArg));
                 return 0;
             }
-            marks = List.of(new com.storynpcs.domain.npc.NpcMark(0, color & 0xFFFFFF, ""));
+            // Type 1 is "!". This command used to write type 0, which draws nothing.
+            var mark = new com.storynpcs.domain.npc.NpcMark(1, color & 0xFFFFFF, "!");
+            mark.setQuest(quest);
+            marks = List.of(mark);
         }
         var finalMarks = marks;
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,

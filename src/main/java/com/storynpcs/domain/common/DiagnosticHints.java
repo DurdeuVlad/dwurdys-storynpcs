@@ -91,6 +91,8 @@ public final class DiagnosticHints {
                     "Quest prerequisites form a loop (A needs B, B needs A) - remove one link to break the cycle."),
             Map.entry("REF_NPC_DIALOGUE_MISSING",
                     "This NPC points to a dialogue id that does not exist - fix the 'dialogue' field or create that dialogue."),
+            Map.entry("REF_NPC_MARK_QUEST_MISSING",
+                    "The mark above this NPC names a quest id that does not exist - fix the mark's 'quest' field or create that quest."),
             Map.entry("REF_NPC_FACTION_MISSING",
                     "This NPC belongs to a faction id that does not exist - fix the 'faction' field or create that faction."),
             Map.entry("FACTION_ID_MISSING",

@@ -13,6 +13,11 @@ ai:
   tacticalStance: "PASSIVE"
 dialogueId: "storynpcs:merchant_dialogue"
 factionId: "storynpcs:town_guard"
+mark:
+  type: 1
+  color: 16776960
+  text: "!"
+  quest: "storynpcs:firewood"
 trader:
   marketName: "Barnaby's Cart"
   listings:

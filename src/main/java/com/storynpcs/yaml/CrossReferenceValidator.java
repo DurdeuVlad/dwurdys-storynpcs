@@ -62,6 +62,13 @@ public class CrossReferenceValidator {
                 result.addError("REF_NPC_FACTION_MISSING",
                         String.format("NPC '%s' references unknown faction '%s'", npc.getId(), npc.getFactionId()));
             }
+            for (var mark : npc.getEffectiveMarks()) {
+                if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
+                    result.addWarning("REF_NPC_MARK_QUEST_MISSING",
+                            String.format("NPC '%s' has a mark for unknown quest '%s', so the mark never shows",
+                                    npc.getId(), mark.getQuest()));
+                }
+            }
             for (NamespacedId scriptId : npc.getScripts()) {
                 if (scriptId != null && registry.getScript(scriptId).isEmpty()) {
                     result.addError("REF_NPC_SCRIPT_MISSING",

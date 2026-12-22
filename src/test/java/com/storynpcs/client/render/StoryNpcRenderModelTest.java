@@ -94,4 +94,25 @@ class StoryNpcRenderModelTest {
         assertTrue(StoryNpcRenderer.formatNameTag(Optional.of(definition), false).isEmpty());
         assertTrue(StoryNpcRenderer.formatNameTag(Optional.of(definition), true).isPresent());
     }
+
+    @Test
+    void marksFollowThePlayersOwnQuests() {
+        var id = com.storynpcs.domain.common.NamespacedId.of("storynpcs:captain");
+        var def = new com.storynpcs.domain.npc.NpcDefinition(id, "Captain");
+        var mark = new com.storynpcs.domain.npc.NpcMark(1, 0xFFFF00, "!");
+        mark.setQuest(com.storynpcs.domain.common.NamespacedId.of("storynpcs:bounty"));
+        def.setMarks(java.util.List.of(mark));
+        var none = com.storynpcs.runtime.quest.QuestHudState.Marks.NONE;
+        var onQuest = new com.storynpcs.runtime.quest.QuestHudState.Marks(
+                java.util.List.of("storynpcs:bounty"), java.util.List.of());
+        var goalsMet = new com.storynpcs.runtime.quest.QuestHudState.Marks(
+                java.util.List.of("storynpcs:bounty"), java.util.List.of(id.toString()));
+
+        assertEquals("!", StoryNpcRenderer.formatMark(Optional.of(def), none).orElseThrow().getString());
+        assertTrue(StoryNpcRenderer.formatMark(Optional.of(def), onQuest).isEmpty());
+        assertEquals("?", StoryNpcRenderer.formatMark(Optional.of(def), goalsMet).orElseThrow().getString());
+
+        mark.setQuest(null);
+        assertEquals("!", StoryNpcRenderer.formatMark(Optional.of(def), onQuest).orElseThrow().getString());
+    }
 }

@@ -278,12 +278,28 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
                 .map(title -> Component.literal(title).withStyle(net.minecraft.ChatFormatting.GOLD));
     }
 
-    /** The first available mark; it also shows while the name itself is hidden. */
-    public static Optional<Component> formatMark(Optional<NpcDefinition> defOpt) {
+    /**
+     * The mark above the name; it also shows while the name itself is hidden.
+     * "?" where this player should go next in a quest, otherwise the first
+     * available mark whose quest the player can still accept.
+     */
+    public static Optional<Component> formatMark(Optional<NpcDefinition> defOpt,
+                                                 com.storynpcs.runtime.quest.QuestHudState.Marks player) {
+        if (defOpt.map(NpcDefinition::getId).filter(id -> player.turnIns().contains(id.toString())).isPresent()) {
+            return Optional.of(Component.literal("?")
+                    .withStyle(s -> s.withBold(true).withColor(net.minecraft.ChatFormatting.YELLOW)));
+        }
         return defOpt.flatMap(def -> def.getEffectiveMarks().stream()
-                .filter(mark -> mark.isAvailable() && !mark.displayGlyph().isEmpty()).findFirst())
+                .filter(mark -> mark.isAvailable() && !mark.displayGlyph().isEmpty())
+                .filter(mark -> mark.getQuest() == null
+                        || !player.closedQuests().contains(mark.getQuest().toString())).findFirst())
                 .map(mark -> Component.literal(mark.displayGlyph())
                         .withStyle(s -> s.withBold(true).withColor(mark.getColor() & 0xFFFFFF)));
+    }
+
+    private static com.storynpcs.runtime.quest.QuestHudState.Marks playerMarks(StoryNpcEntity entity) {
+        var mod = com.storynpcs.StoryNpcsAccess.mod(entity);
+        return mod == null ? com.storynpcs.runtime.quest.QuestHudState.Marks.NONE : mod.getQuestHud().marks();
     }
 
     @Override
@@ -313,7 +329,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         }
         Component name = formatNameTag(definition, entity.isAggressive()).orElse(null);
         Component title = name == null ? null : formatTitle(definition).orElse(null);
-        Component mark = formatMark(definition).orElse(null);
+        Component mark = formatMark(definition, playerMarks(entity)).orElse(null);
         var anchor = entity.getAttachments().getNullable(net.minecraft.world.entity.EntityAttachment.NAME_TAG,
                 0, entity.getViewYRot(partialTick));
         if (anchor == null || !net.neoforged.neoforge.client.ClientHooks.isNameplateInRenderDistance(

@@ -7,7 +7,7 @@ display:
   modelSize: 4
 stats:
   maxHealth: 14.0
-  attackDamage: 3.0
+  attackDamage: 1.0
   movementSpeed: 0.3
   aggroRange: 12
   respawnTimeSeconds: 60
@@ -19,7 +19,7 @@ ai:
 factionId: "storynpcs:goblins"
 inventory:
   equipment:
-    RIGHT_HAND: { itemId: "minecraft:stone_sword", count: 1 }
+    RIGHT_HAND: { itemId: "minecraft:wooden_sword", count: 1 }
   drops:
     - item: { itemId: "minecraft:gold_nugget", count: 2 }
       chancePercent: 50

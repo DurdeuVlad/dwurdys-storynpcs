@@ -195,7 +195,7 @@ public class DialogueScreen extends UiScreen {
             Component label = hint.isEmpty()
                     ? Component.literal(String.format("%d. %s", i + 1, model.getOptions().get(i)))
                     : Component.literal(String.format("%d. %s", i + 1, model.getOptions().get(i)))
-                            .append(Component.literal(" §8[" + hint + "]"));
+                            .append(Component.literal(" §e[" + hint + "]"));
 
             addRenderableWidget(Button.builder(label, b -> model.chooseOption(optionIndex))
                     .bounds(contentLeft(), optionsTop + i * (OPTION_H + OPTION_GAP),

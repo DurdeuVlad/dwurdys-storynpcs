@@ -287,13 +287,25 @@ public final class StoryNpcsGameplayGameTests {
         wheat.setConsume(true);
         NamespacedId quest = quest(helper, mod, "delivery", wheat,
                 objective("report", QuestObjective.Type.TALK_TO_NPC, npc.getDefinitionId(), 1));
+        var mark = new com.storynpcs.domain.npc.NpcMark(1, 0xFFFF00, "!");
+        mark.setQuest(quest);
+        npc.getDefinition().orElseThrow().setMarks(List.of(mark));
         withPlayer(helper, player -> {
+            var tracker = mod.getQuestWorldTracker();
+            helper.assertFalse(tracker.marksFor(player).closedQuests().contains(quest.toString()),
+                    "the mark shows while the quest can be accepted");
             start(helper, mod, player, quest);
+            helper.assertTrue(tracker.marksFor(player).closedQuests().contains(quest.toString()),
+                    "the mark hides once the quest is accepted");
+            helper.assertFalse(tracker.marksFor(player).turnIns().contains(npc.getDefinitionId()),
+                    "nothing to hand in yet");
             player.moveTo(npc.getX(), npc.getY(), npc.getZ());
             npc.interact(player, InteractionHand.MAIN_HAND);
             helper.assertTrue(count(mod, player, quest, "report") == 0,
                     "reporting back does not count before the work is done");
             player.getInventory().add(new ItemStack(Items.WHEAT, 5));
+            helper.assertTrue(tracker.marksFor(player).turnIns().contains(npc.getDefinitionId()),
+                    "with the items in hand the NPC waits for the player");
             helper.runAfterDelay(45, () -> {
                 helper.assertTrue(player.getInventory().countItem(Items.WHEAT) == 5,
                         "items stay with the player until the hand-over");

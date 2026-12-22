@@ -59,7 +59,7 @@ public final class QuestWorldTracker {
     static final int HUD_MAX_LINES = 5;
 
     private final StoryNpcs mod;
-    private final Map<UUID, List<QuestHudState.Entry>> lastHud = new HashMap<>();
+    private final Map<UUID, ClientboundQuestTrackerPayload> lastHud = new HashMap<>();
     /** Quest ids per player, the most recently advanced last. */
     private final Map<UUID, List<NamespacedId>> recent = new HashMap<>();
 
@@ -402,11 +402,53 @@ public final class QuestWorldTracker {
                 .limit(HUD_MAX_QUESTS)
                 .map(a -> new QuestHudState.Entry(QuestText.title(a.quest()), lines(player, a)))
                 .toList();
-        List<QuestHudState.Entry> previous = lastHud.getOrDefault(player.getUUID(), List.of());
-        if (!entries.equals(previous)) {
-            lastHud.put(player.getUUID(), entries);
-            send(player, new ClientboundQuestTrackerPayload(entries));
+        var next = new ClientboundQuestTrackerPayload(entries,
+                marks(player, quests));
+        var previous = lastHud.getOrDefault(player.getUUID(),
+                new ClientboundQuestTrackerPayload(List.of(), QuestHudState.Marks.NONE));
+        if (!next.equals(previous)) {
+            lastHud.put(player.getUUID(), next);
+            send(player, next);
         }
+    }
+
+    /** What the marks above NPCs mean to this player right now. */
+    public QuestHudState.Marks marksFor(ServerPlayer player) {
+        return marks(player, activeQuests(player));
+    }
+
+    private QuestHudState.Marks marks(ServerPlayer player, List<Active> quests) {
+        return new QuestHudState.Marks(closedQuests(player), turnIns(player, quests));
+    }
+
+    /** Quests announced above an NPC that this player cannot accept now. */
+    private List<String> closedQuests(ServerPlayer player) {
+        return mod.getRegistry().getAllNpcs().stream()
+                .flatMap(npc -> npc.getEffectiveMarks().stream())
+                .map(com.storynpcs.domain.npc.NpcMark::getQuest)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .filter(quest -> !mod.getApplicationService().canStartQuest(player.getUUID(), quest))
+                .map(NamespacedId::toString)
+                .sorted()
+                .limit(ClientboundQuestTrackerPayload.MAX_MARKS)
+                .toList();
+    }
+
+    /** The NPCs a quest sends the player to next, by the same rule as {@link #onNpcInteract}. */
+    private static List<String> turnIns(ServerPlayer player, List<Active> quests) {
+        List<String> out = new ArrayList<>();
+        for (Active active : quests) {
+            for (QuestObjective o : active.quest().getObjectives()) {
+                if (active.done(o)
+                        || isHandOver(o) && held(player, o.getTarget()) >= o.getRequiredCount()) continue;
+                if (o.getType() == QuestObjective.Type.TALK_TO_NPC && o.getTarget() != null) {
+                    out.add(o.getTarget().trim());
+                }
+                break;
+            }
+        }
+        return out.stream().distinct().sorted().limit(ClientboundQuestTrackerPayload.MAX_MARKS).toList();
     }
 
     private List<QuestHudState.Line> lines(ServerPlayer player, Active active) {
