@@ -1,8 +1,8 @@
 package com.storynpcs.client.gui;
 
-import com.storynpcs.editor.npc.EditorCatalog;
-import com.storynpcs.editor.npc.FormField.Source;
-import com.storynpcs.editor.npc.FormText;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField.Source;
+import com.storynpcs.editor.form.FormText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;

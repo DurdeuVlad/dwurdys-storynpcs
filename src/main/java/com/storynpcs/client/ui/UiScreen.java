@@ -28,9 +28,9 @@ import java.util.List;
  *
  * <p><b>Canvas exception (issue #209):</b> screens whose primary surface is a
  * bespoke canvas rather than form content — currently only
- * {@code DialogueEditorScreen}, a pan/zoom node-edge graph — may stay plain
+ * {@code DialogueMapScreen}, a pan/zoom map of a conversation — may stay plain
  * {@code Screen}s instead of extending this class. The exception covers
- * canvas geometry and graph rendering only: toolbar, inspector, dialogs, and
+ * canvas geometry and graph rendering only: toolbars and
  * status surfaces must still draw from {@link UiTheme} tokens, and any canvas
  * colors must be named constants, never inline literals.
  */
@@ -202,6 +202,9 @@ public abstract class UiScreen extends Screen {
                 panelX + panelW / 2, contentTop() + UiTheme.PAD_M * 2, UiTheme.TEXT_MUTED);
     }
 
+    /** Width of the centered title; less when a screen has buttons in its header. */
+    protected int titleRoom() { return contentWidth(); }
+
     /** Localized empty state, wrapped to the panel width. */
     protected void renderEmpty(GuiGraphics graphics, Component message) {
         int y = contentTop() + UiTheme.PAD_M * 2;
@@ -214,7 +217,11 @@ public abstract class UiScreen extends Screen {
     private void renderChrome(GuiGraphics graphics) {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);
-        graphics.drawCenteredString(this.font, this.title,
+        String title = getTitle().getString();
+        if (this.font.width(title) > titleRoom()) {
+            title = this.font.plainSubstrByWidth(title, titleRoom() - this.font.width("…")) + "…";
+        }
+        graphics.drawCenteredString(this.font, title,
                 panelX + panelW / 2, panelY + (UiTheme.HEADER_H - 8) / 2, UiTheme.TEXT);
         graphics.fill(panelX, panelY + UiTheme.HEADER_H, panelX + panelW,
                 panelY + UiTheme.HEADER_H + 1, UiTheme.BORDER);
@@ -241,7 +248,7 @@ public abstract class UiScreen extends Screen {
                 text = "";
             }
             if (!text.isEmpty()) {
-                graphics.drawString(this.font, text, contentLeft(),
+                graphics.drawString(this.font, Component.literal(text).withStyle(status.getStyle()), contentLeft(),
                         ft + (UiTheme.FOOTER_H - 8) / 2 + 1, UiTheme.TEXT_MUTED);
             }
         }

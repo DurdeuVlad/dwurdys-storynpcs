@@ -741,10 +741,12 @@
    "feature": "Dialogue editor",
    "status": "implemented-superset",
    "issue": "#67 P5-3",
-   "summary": "DialogueEditorScreen â€” visual node/edge editor (target has no equivalent); field coverage narrow",
+   "summary": "DialogueEditorScreen â€” lines and answers written like a script, a map of the graph, Try it, undo; every field of the format",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/client/gui/DialogueEditorScreen.java",
+     "src/main/java/com/storynpcs/client/gui/DialogueMapScreen.java",
+     "src/main/java/com/storynpcs/editor/dialogue/DialogueForm.java",
      "src/main/java/com/storynpcs/editor/DialogueEditorScreenModel.java",
      "src/main/java/com/storynpcs/editor/DialogueGraphLayout.java"
     ],
@@ -756,6 +758,7 @@
     ],
     "registered": [],
     "tests": [
+     "src/test/java/com/storynpcs/editor/dialogue/DialogueFormTest.java",
      "src/test/java/com/storynpcs/editor/DialogueEditorScreenModelTest.java",
      "src/test/java/com/storynpcs/editor/DialogueGraphLayoutTest.java"
     ],

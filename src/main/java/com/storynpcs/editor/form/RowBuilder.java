@@ -1,0 +1,316 @@
+package com.storynpcs.editor.form;
+
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.faction.FactionStanding;
+import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.editor.form.FormField.FormException;
+import com.storynpcs.editor.form.FormField.Kind;
+import com.storynpcs.editor.form.FormField.Option;
+import com.storynpcs.editor.form.FormField.Source;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+/** The kinds of rows that the editor forms are made of. */
+public abstract class RowBuilder {
+
+    private static final double TICKS = 20.0;
+
+    private final FormInput input;
+    private final List<FormField> rows = new ArrayList<>();
+    /** While set, new rows only show in "All" mode. */
+    protected boolean advanced;
+
+    protected RowBuilder(FormInput input) { this.input = input; }
+
+    protected List<FormField> rows() { return List.copyOf(rows); }
+
+    // ---- row kinds ----
+
+    protected FormField add(String id, Kind kind) {
+        FormField row = new FormField(id, kind, FormText.of(id)).advanced(advanced);
+        rows.add(row);
+        return row;
+    }
+
+    /** Adds the tooltip that explains the row. */
+    protected static FormField hinted(FormField row) {
+        return row.hint(FormText.of(row.id() + ".hint"));
+    }
+
+    protected FormField header(String id) { return add(id, Kind.HEADER); }
+
+    protected void note(String id, Object... args) { add(id, Kind.NOTE).label(FormText.of(id, args)); }
+
+    protected FormField text(String id, int maxLength, Supplier<String> read, Consumer<String> write) {
+        return add(id, Kind.TEXT).maxLength(maxLength).bind(() -> read.get() == null ? "" : read.get(), write);
+    }
+
+    protected FormField pick(String id, Source source, Supplier<String> read, Consumer<String> write) {
+        return add(id, Kind.PICK).source(source).maxLength(512)
+                .bind(() -> read.get() == null ? "" : read.get(), write);
+    }
+
+    protected FormField toggle(String id, BooleanSupplier read, Consumer<Boolean> write) {
+        return add(id, Kind.TOGGLE).bind(() -> String.valueOf(read.getAsBoolean()),
+                value -> write.accept(Boolean.parseBoolean(value)));
+    }
+
+    protected FormField whole(String id, int min, int max, IntSupplier read, IntConsumer write) {
+        return add(id, Kind.NUMBER).required().bind(() -> String.valueOf(read.getAsInt()),
+                value -> write.accept(number(value, min, max, true).intValue()));
+    }
+
+    protected FormField decimal(String id, double min, double max, DoubleSupplier read, DoubleConsumer write) {
+        return add(id, Kind.NUMBER).required().bind(() -> plain(read.getAsDouble()),
+                value -> write.accept(number(value, min, max, false).doubleValue()));
+    }
+
+    /** Ticks in the definition, seconds on screen. */
+    protected FormField seconds(String id, int minTicks, int maxTicks, IntSupplier read, IntConsumer write) {
+        return add(id, Kind.NUMBER).required().bind(() -> plain(read.getAsInt() / TICKS),
+                value -> write.accept((int) Math.round(
+                        number(value, minTicks / TICKS, maxTicks / TICKS, false).doubleValue() * TICKS))).unit("seconds");
+    }
+
+    /** Resistances run from 0 (double damage) over 1 (normal) to 2 (immune); shown as -100 to 100 percent. */
+    protected void percent(String id, DoubleSupplier read, DoubleConsumer write) {
+        whole(id, -100, 100, () -> (int) Math.round((read.getAsDouble() - 1) * 100),
+                value -> write.accept(1 + value / 100.0)).unit("percent");
+    }
+
+    protected FormField color(String id, IntSupplier read, IntConsumer write) {
+        return add(id, Kind.COLOR).required().maxLength(7)
+                .bind(() -> String.format(Locale.ROOT, "#%06X", read.getAsInt()), value -> {
+                    String hex = value.trim().startsWith("#") ? value.trim().substring(1) : value.trim();
+                    if (!hex.matches("[0-9a-fA-F]{6}")) throw new FormException(FormText.of("error.color"));
+                    write.accept(Integer.parseInt(hex, 16));
+                });
+    }
+
+    protected <E extends Enum<E>> FormField choice(String id, String group, E[] values,
+                                                Supplier<E> read, Consumer<E> write) {
+        return add(id, Kind.CHOICE).options(Arrays.stream(values).map(value -> option(group, value)).toList())
+                .bind(() -> read.get() == null ? "" : read.get().name(), value -> write.accept(
+                        Arrays.stream(values).filter(v -> v.name().equals(value)).findFirst().orElseThrow()));
+    }
+
+    protected FormField choice(String id, List<String> values, String group,
+                             Supplier<String> read, Consumer<String> write) {
+        return add(id, Kind.CHOICE).options(values.stream().map(value -> new Option(value,
+                FormText.of("option." + group + "." + value.toLowerCase(Locale.ROOT)))).toList()).bind(read, write);
+    }
+
+    protected static Option option(String group, Enum<?> value) {
+        return new Option(value.name(), FormText.of("option." + group + "." + lower(value)));
+    }
+
+    /** A set of ids: one row each, and one empty row to add the next. */
+    protected void idList(String id, Source source, int max, Set<NamespacedId> ids,
+                        Consumer<Set<NamespacedId>> write) {
+        List<NamespacedId> all = new ArrayList<>(ids);
+        for (int i = 0; i <= all.size() && i < max; i++) {
+            int at = i;
+            boolean isNew = i == all.size();
+            FormField row = pick(id + "." + i, source, () -> isNew ? "" : text(all.get(at)), value -> {
+                NamespacedId chosen = id(value);
+                List<NamespacedId> changed = new ArrayList<>(all);
+                if (!isNew) changed.remove(at);
+                if (chosen != null) changed.add(Math.min(at, changed.size()), chosen);
+                write.accept(new LinkedHashSet<>(changed));
+            }).label(i == 0 ? FormText.of(id) : FormText.literal(""));
+            if (!isNew) {
+                row.remove(() -> {
+                    List<NamespacedId> fewer = new ArrayList<>(all);
+                    fewer.remove(at);
+                    write.accept(new LinkedHashSet<>(fewer));
+                    input.forget(id + ".");
+                });
+            }
+        }
+    }
+
+    // ---- conditions ----
+
+    /** A condition as it starts out: complete except for what only the author can choose. */
+    private static DialogueCondition fresh(DialogueCondition.Type type) {
+        return switch (type) {
+            case QUEST_STATUS -> new DialogueCondition(type, "", "==", "COMPLETED");
+            case FACTION_STANDING -> new DialogueCondition(type, "", "==", "FRIENDLY");
+            case FACTION_POINTS -> new DialogueCondition(type, "", ">=", "0");
+            case HAS_ITEM -> new DialogueCondition(type, "", ">=", "1");
+            case HAS_PERMISSION -> new DialogueCondition(type, "2", "==", "");
+            case DIALOGUE_SEEN -> new DialogueCondition(type, "", "==", "true");
+            case TIME_OF_DAY -> new DialogueCondition(type, "DAY", "==", "");
+            case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
+            case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
+        };
+    }
+
+    /**
+     * The conditions of a list, all of which must hold, and a row to add another.
+     * {@code set} gets the whole new list when one is added, removed or changes its type.
+     */
+    protected void conditions(String id, List<DialogueCondition> conditions, int max,
+                              Consumer<List<DialogueCondition>> set) {
+        Consumer<List<DialogueCondition>> change = changed -> {
+            set.accept(changed);
+            input.forget(id + ".");
+        };
+        for (int i = 0; i < conditions.size(); i++) condition(id + "." + i, conditions, i, change);
+        if (conditions.size() < max) {
+            add(id + ".add", Kind.ACTION).label(FormText.of("seen.add")).run(() -> {
+                List<DialogueCondition> more = new ArrayList<>(conditions);
+                more.add(fresh(DialogueCondition.Type.QUEST_STATUS));
+                change.accept(more);
+            });
+        }
+    }
+
+    private void condition(String id, List<DialogueCondition> conditions, int at,
+                           Consumer<List<DialogueCondition>> setConditions) {
+        DialogueCondition condition = conditions.get(at);
+        choice(id + ".type", "condition", DialogueCondition.Type.values(), condition::getType, type -> {
+            List<DialogueCondition> changed = new ArrayList<>(conditions);
+            changed.set(at, fresh(type));
+            setConditions.accept(changed);
+        }).label(FormText.of("seen.condition", at + 1)).remove(() -> {
+            List<DialogueCondition> fewer = new ArrayList<>(conditions);
+            fewer.remove(at);
+            setConditions.accept(fewer);
+        });
+        Supplier<String> target = condition::getTarget;
+        Consumer<String> setTarget = condition::setTarget;
+        switch (condition.getType()) {
+            case QUEST_STATUS -> {
+                pick(id + ".target", Source.QUEST, target, setTarget).required().label(FormText.of("seen.quest"));
+                operator(id, condition, "==", "!=");
+                choice(id + ".value", "quest_status", QuestProgressState.Status.values(),
+                        () -> parsed(QuestProgressState.Status.class, condition.getValue(),
+                                QuestProgressState.Status.COMPLETED),
+                        value -> condition.setValue(value.name())).label(FormText.of("seen.quest_status"));
+            }
+            case FACTION_STANDING -> {
+                pick(id + ".target", Source.FACTION, target, setTarget).required().label(FormText.of("seen.faction"));
+                choice(id + ".value", "standing", FactionStanding.values(),
+                        () -> parsed(FactionStanding.class, condition.getValue(), FactionStanding.FRIENDLY),
+                        value -> condition.setValue(value.name())).label(FormText.of("seen.standing"));
+            }
+            case FACTION_POINTS -> {
+                pick(id + ".target", Source.FACTION, target, setTarget).required().label(FormText.of("seen.faction"));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, -1_000_000, 1_000_000).label(FormText.of("seen.points"));
+            }
+            case HAS_ITEM -> {
+                pick(id + ".target", Source.ITEM, target, setTarget).required().label(FormText.of("seen.item"));
+                amount(id, condition, 1, 10_000).label(FormText.of("seen.amount"));
+            }
+            case HAS_PERMISSION -> text(id + ".target", 128, target, value -> setTarget.accept(value.trim()))
+                    .required().label(FormText.of("seen.permission")).hint(FormText.of("seen.permission.hint"));
+            case DIALOGUE_SEEN -> {
+                pick(id + ".target", Source.DIALOGUE, target, setTarget).required().label(FormText.of("seen.dialogue"));
+                choice(id + ".value", List.of("true", "false"), "dialogue_seen",
+                        () -> "false".equalsIgnoreCase(condition.getValue()) ? "false" : "true",
+                        condition::setValue).label(FormText.of("seen.dialogue_state"));
+            }
+            case TIME_OF_DAY -> choice(id + ".target", List.of("DAY", "NIGHT"), "time",
+                    () -> condition.getTarget().trim().toUpperCase(Locale.ROOT), setTarget)
+                    .label(FormText.of("seen.time"));
+            case PLAYER_LEVEL -> {
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, 0, 1_000_000).label(FormText.of("seen.level"));
+            }
+            case SCOREBOARD -> {
+                text(id + ".target", 128, target, value -> setTarget.accept(value.trim()))
+                        .required().label(FormText.of("seen.objective"));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, Integer.MIN_VALUE, Integer.MAX_VALUE).label(FormText.of("seen.score"));
+            }
+        }
+    }
+
+    private void operator(String id, DialogueCondition condition, String... operators) {
+        List<Option> options = Arrays.stream(operators)
+                .map(op -> new Option(op, FormText.of("option.compare." + switch (op) {
+                    case "==" -> "is";
+                    case "!=" -> "is_not";
+                    case ">=" -> "at_least";
+                    case "<=" -> "at_most";
+                    case ">" -> "more_than";
+                    default -> "less_than";
+                }))).toList();
+        add(id + ".operator", Kind.CHOICE).label(FormText.of("seen.compare")).options(options)
+                .bind(() -> condition.getOperator() == null || condition.getOperator().isBlank()
+                        ? "==" : condition.getOperator().trim(), condition::setOperator);
+    }
+
+    private FormField amount(String id, DialogueCondition condition, int min, int max) {
+        return amount(id + ".value", min, max, "1", condition::getValue, condition::setValue);
+    }
+
+    /** A whole number that the definition keeps as text; {@code blank} is what an empty one counts as. */
+    protected FormField amount(String id, int min, int max, String blank,
+                               Supplier<String> read, Consumer<String> write) {
+        return add(id, Kind.NUMBER).required()
+                .bind(() -> read.get() == null || read.get().isBlank() ? blank : read.get().trim(),
+                        value -> write.accept(String.valueOf(number(value, min, max, true).intValue())));
+    }
+
+    // ---- values ----
+
+    private static BigDecimal number(String value, double min, double max, boolean whole) {
+        BigDecimal number;
+        try {
+            // A comma is what half the world types for a decimal point.
+            number = new BigDecimal(value.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            throw new FormException(FormText.of("error.number"));
+        }
+        if (whole && number.stripTrailingZeros().scale() > 0) {
+            throw new FormException(FormText.of("error.whole_number"));
+        }
+        if (number.compareTo(BigDecimal.valueOf(min)) < 0 || number.compareTo(BigDecimal.valueOf(max)) > 0) {
+            throw new FormException(FormText.of("error.range", plain(min), plain(max)));
+        }
+        return number;
+    }
+
+    private static String plain(double value) {
+        String text = BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        return text.equals("-0") ? "0" : text;
+    }
+
+    protected static NamespacedId id(String value) {
+        if (value.isBlank()) return null;
+        try {
+            return NamespacedId.of(value.trim());
+        } catch (IllegalArgumentException e) {
+            throw new FormException(FormText.of("error.id"));
+        }
+    }
+
+    protected static String text(NamespacedId id) { return id == null ? "" : id.toString(); }
+
+    protected static <E extends Enum<E>> E parsed(Class<E> type, String value, E fallback) {
+        for (E constant : type.getEnumConstants()) {
+            if (constant.name().equalsIgnoreCase(value == null ? "" : value.trim())) return constant;
+        }
+        return fallback;
+    }
+
+    protected static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }
+}

@@ -13,7 +13,7 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.role.banker.BankerRole;
 import com.storynpcs.domain.role.trader.TradeListing;
-import com.storynpcs.editor.npc.FormField;
+import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.TraderBankerAdminScreenModel;
 import net.minecraft.client.gui.GuiGraphics;
@@ -179,7 +179,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         List<ListingRow> rows = new ArrayList<>(listings.size());
         for (int i = 0; i < listings.size(); i++) {
             rows.add(new ListingRow(i, model.describeListing(listings.get(i),
-                    id -> PickLists.label(FormField.Source.ITEM, id, com.storynpcs.editor.npc.EditorCatalog.EMPTY))));
+                    id -> PickLists.label(FormField.Source.ITEM, id, com.storynpcs.editor.form.EditorCatalog.EMPTY))));
         }
         listingList.setRows(rows);
     }

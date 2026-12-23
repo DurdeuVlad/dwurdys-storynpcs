@@ -102,6 +102,9 @@ public class SelectableList<T, K> extends AbstractWidget {
         ensureSelectedVisible();
     }
 
+    /** Null when the list is empty. */
+    public T firstRow() { return rows.isEmpty() ? null : rows.get(0); }
+
     public T selectedRow() {
         K key = selection.selected();
         if (key == null) return null;

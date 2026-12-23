@@ -207,7 +207,7 @@ class DialogueGraphLayoutTest {
     }
 
     @Test
-    @DisplayName("GraphEditorState handles node selection, dragging, and connecting")
+    @DisplayName("GraphEditorState handles node selection, dragging, and zooming")
     void testEditorStateInteractions() {
         DialogueGraphLayout layout = new DialogueGraphLayout();
         VisualNode nodeA = new VisualNode("A", "Node A", 10, 10);
@@ -232,12 +232,21 @@ class DialogueGraphLayoutTest {
         assertEquals(110.0, nodeA.getX(), 0.001); // 10 + 100
         assertEquals(60.0, nodeA.getY(), 0.001);  // 10 + 50
 
-        // Edge connection
-        state.setConnectingSourceNodeId("A");
-        state.connectEdge("B", "Connect to B");
+        // Zooming keeps the point under the mouse where it is
+        double canvasX = DialogueGraphLayout.screenToCanvasX(200, state.getPanX(), state.getZoom());
+        state.zoomAt(2, 200, 120);
+        assertEquals(2.0, state.getZoom(), 0.001);
+        assertEquals(canvasX, DialogueGraphLayout.screenToCanvasX(200, state.getPanX(), state.getZoom()), 0.001);
 
-        assertEquals(1, layout.getEdges().size());
-        assertEquals("A", layout.getEdges().get(0).getSourceNodeId());
-        assertEquals("B", layout.getEdges().get(0).getTargetNodeId());
+        // Fitting shows every node, without zooming in further than their real size
+        state.fit(0, 20, 230, 100);
+        for (VisualNode node : layout.getNodes().values()) {
+            double left = DialogueGraphLayout.canvasToScreenX(node.getX(), state.getPanX(), state.getZoom());
+            double top = DialogueGraphLayout.canvasToScreenY(node.getY(), state.getPanY(), state.getZoom());
+            assertTrue(left >= -0.001 && left + node.getWidth() * state.getZoom() <= 230.001);
+            assertTrue(top >= 19.999 && top + node.getHeight() * state.getZoom() <= 120.001);
+        }
+        state.fit(0, 0, 5000, 5000);
+        assertEquals(1.0, state.getZoom(), 0.001);
     }
 }

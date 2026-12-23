@@ -27,7 +27,7 @@ You also get the wands. `/storynpcs quickstart remove` removes the demo NPCs.
 ## 2. Change it
 
 - **NPC Wand, right-click an NPC**: opens its editor, with the sections on the left and a preview on the right. **Simple** shows the common settings, **All** shows every one. `/storynpcs npc edit <id>` does the same without the wand.
-- **Dialogue Wand on an NPC**: its conversation, as a graph.
+- **Dialogue Wand on an NPC**: its conversation. All lines are on the left. Pick one to write what the NPC says, the answers a player can give, and what comes after each. **+** writes the next line, **Try it** plays the conversation without saving, and **Map** shows it as a graph.
 - `/storynpcs hub`: every editor in one place.
 
 ## 3. Make your own

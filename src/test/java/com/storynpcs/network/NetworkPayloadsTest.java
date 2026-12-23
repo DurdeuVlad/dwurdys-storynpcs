@@ -145,7 +145,7 @@ class NetworkPayloadsTest {
     @DisplayName("ClientboundDialogueEditorOpenPayload carries graph JSON through codec")
     void testClientboundDialogueEditorOpenPayloadCodec() {
         ClientboundDialogueEditorOpenPayload payload = new ClientboundDialogueEditorOpenPayload(
-                "storynpcs:captain_dialogue", "{\"id\":\"storynpcs:captain_dialogue\",\"nodes\":{}}", 7L);
+                "storynpcs:captain_dialogue", "{\"id\":\"storynpcs:captain_dialogue\",\"nodes\":{}}", 7L, "{\"names\":[]}");
 
         ByteBuf buf = Unpooled.buffer();
         ClientboundDialogueEditorOpenPayload.STREAM_CODEC.encode(buf, payload);

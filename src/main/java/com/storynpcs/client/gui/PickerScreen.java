@@ -5,7 +5,7 @@ import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
-import com.storynpcs.editor.npc.EditorCatalog;
+import com.storynpcs.editor.form.EditorCatalog;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +14,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ import java.util.function.Consumer;
  * but is a valid id can be used as it is, since a list never knows everything:
  * a mod or a file may come later.
  */
-final class PickerScreen extends UiScreen {
+final class PickerScreen extends UiScreen implements ChildScreen {
 
     private static final int ENTRY_H = 22;
     private static final int LINE_H = 13;
@@ -62,6 +63,9 @@ final class PickerScreen extends UiScreen {
     }
 
     @Override
+    public Screen parent() { return parent; }
+
+    @Override
     protected void initContent() {
         EditBox box = new EditBox(this.font, contentLeft(), contentTop(), contentWidth(), UiTheme.BUTTON_H,
                 Component.translatable("gui.storynpcs.npc_form.picker.search"));
@@ -77,7 +81,7 @@ final class PickerScreen extends UiScreen {
 
         int top = contentTop() + UiTheme.BUTTON_H + UiTheme.PAD_S;
         // Sounds have no name beside their id, and options have no id worth showing: one line is enough.
-        boolean named = all.stream().anyMatch(entry -> entry.id().contains(":") && !entry.id().endsWith(entry.label()));
+        boolean named = acceptsTyped && all.stream().anyMatch(entry -> entry.id().contains(":") && !entry.id().endsWith(entry.label()));
         list = new SelectableList<>(contentLeft(), top, contentWidth(), contentBottom() - top, named ? ENTRY_H : LINE_H,
                 EditorCatalog.Entry::id, entry -> Component.literal(entry.label()), selection, scroll);
         if (named) list.setDetailRenderer(entry -> Component.literal(entry.id()));
@@ -119,6 +123,17 @@ final class PickerScreen extends UiScreen {
         }
         nothingFound = found.isEmpty();
         list.setRows(found);
+    }
+
+    /** After typing, Enter takes the first match. */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        boolean enter = keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
+        if (enter && getFocused() instanceof EditBox && !search.isBlank() && list.firstRow() != null) {
+            pick(list.firstRow().id());
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     private void play(String id) {

@@ -5,10 +5,10 @@ import com.storynpcs.domain.dialogue.DialogueCondition;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Visual representation of a dialogue edge in the GUI editor.
+ * Two edges are never equal, since a line may have two answers that read the same.
  * Stores all domain fields so Save does not erase conditions, actions, or onceOnly flags (VULN-44 fix).
  */
 public class VisualEdge {
@@ -49,6 +49,11 @@ public class VisualEdge {
     public String getTextKey() { return textKey; }
     public void setTextKey(String textKey) { this.textKey = textKey != null ? textKey : ""; }
 
+    /** Whether the conversation closes when a player picks this. */
+    public boolean endsConversation() {
+        return actions.stream().anyMatch(a -> a != null && a.getType() == DialogueAction.Type.CLOSE_DIALOGUE);
+    }
+
     public List<DialogueCondition> getConditions() { return conditions; }
     public void setConditions(List<DialogueCondition> conditions) {
         this.conditions = conditions != null ? conditions : new ArrayList<>();
@@ -57,20 +62,5 @@ public class VisualEdge {
     public List<DialogueAction> getActions() { return actions; }
     public void setActions(List<DialogueAction> actions) {
         this.actions = actions != null ? actions : new ArrayList<>();
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        VisualEdge that = (VisualEdge) o;
-        return Objects.equals(sourceNodeId, that.sourceNodeId) &&
-               Objects.equals(targetNodeId, that.targetNodeId) &&
-               Objects.equals(text, that.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(sourceNodeId, targetNodeId, text);
     }
 }

@@ -1,5 +1,6 @@
 package com.storynpcs.editor.npc;
 
+import com.storynpcs.editor.form.FormText;
 import java.util.Locale;
 
 /** The entries of the NPC editor's sidebar, in order. */

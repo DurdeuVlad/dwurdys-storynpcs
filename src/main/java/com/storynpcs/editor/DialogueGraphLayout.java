@@ -12,6 +12,7 @@ public class DialogueGraphLayout {
     private String entryNodeId;
     // Preserved graph-level domain fields (same VULN-44 rule as edge fields):
     // a GUI save must not erase authored titleKey/availability.
+    private String title = "";
     private String titleKey = "";
     private List<com.storynpcs.domain.dialogue.DialogueCondition> availability = new ArrayList<>();
     private final Map<String, VisualNode> nodes = new LinkedHashMap<>();
@@ -24,6 +25,9 @@ public class DialogueGraphLayout {
         this.entryNodeId = entryNodeId;
         updateEntryFlags();
     }
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title != null ? title : ""; }
 
     public String getTitleKey() { return titleKey; }
     public void setTitleKey(String titleKey) { this.titleKey = titleKey != null ? titleKey : ""; }
@@ -57,14 +61,13 @@ public class DialogueGraphLayout {
      * {@link #removeNode}, attached edges survive for the caller to retarget.
      */
     public void renameNodeId(String oldId, String newId) {
-        VisualNode node = nodes.remove(oldId);
-        if (node != null && newId != null && !newId.isBlank() && !nodes.containsKey(newId)) {
-            node.setId(newId);
-            nodes.put(newId, node);
-            updateEntryFlags();
-        } else if (node != null) {
-            nodes.put(oldId, node);
-        }
+        if (!nodes.containsKey(oldId) || newId == null || newId.isBlank() || nodes.containsKey(newId)) return;
+        // Rebuilt, so that the node keeps its place in the file.
+        List<VisualNode> all = new ArrayList<>(nodes.values());
+        nodes.get(oldId).setId(newId);
+        nodes.clear();
+        for (VisualNode node : all) nodes.put(node.getId(), node);
+        updateEntryFlags();
     }
 
     public void addEdge(VisualEdge edge) {
@@ -77,6 +80,18 @@ public class DialogueGraphLayout {
     public void removeEdge(VisualEdge edge) {
         edges.remove(edge);
         recalculateCycles();
+    }
+
+    /** The answers of a line, in the order players see them. */
+    public List<VisualEdge> edgesFrom(String nodeId) {
+        return edges.stream().filter(edge -> edge.getSourceNodeId().equals(nodeId)).toList();
+    }
+
+    /** Swaps an answer with the one above it; the first one stays. */
+    public void moveEdgeUp(VisualEdge edge) {
+        List<VisualEdge> siblings = edgesFrom(edge.getSourceNodeId());
+        int at = siblings.indexOf(edge);
+        if (at > 0) Collections.swap(edges, edges.indexOf(edge), edges.indexOf(siblings.get(at - 1)));
     }
 
     private void updateEntryFlags() {
@@ -94,6 +109,7 @@ public class DialogueGraphLayout {
     public DialogueGraphLayout deepCopy() {
         DialogueGraphLayout copy = new DialogueGraphLayout();
         copy.entryNodeId = entryNodeId;
+        copy.title = title;
         copy.titleKey = titleKey;
         List<com.storynpcs.domain.dialogue.DialogueCondition> copiedAvailability = new ArrayList<>();
         for (var condition : availability) {
@@ -132,7 +148,7 @@ public class DialogueGraphLayout {
                                 action.getType(), action.getTarget(), action.getValue()));
             }
             e.setActions(copiedActions);
-            copy.addEdge(e);
+            copy.edges.add(e);
         }
         copy.recalculateCycles();
         return copy;
@@ -143,6 +159,7 @@ public class DialogueGraphLayout {
         if (graph == null) return layout;
 
         layout.entryNodeId = graph.getEntryNodeId();
+        layout.setTitle(graph.getTitle());
         layout.titleKey = graph.getTitleKey() != null ? graph.getTitleKey() : "";
         layout.availability = graph.getAvailability() != null
                 ? new ArrayList<>(graph.getAvailability()) : new ArrayList<>();
@@ -205,7 +222,7 @@ public class DialogueGraphLayout {
                 vEdge.setActions(domainEdge.getActions() != null
                         ? new java.util.ArrayList<>(domainEdge.getActions())
                         : new java.util.ArrayList<>());
-                layout.addEdge(vEdge);
+                layout.edges.add(vEdge);
             }
         }
 

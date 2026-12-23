@@ -4,9 +4,8 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
-import com.storynpcs.domain.dialogue.DialogueGraphSerde;
 import com.storynpcs.entity.StoryNpcEntity;
-import com.storynpcs.network.ClientboundDialogueEditorOpenPayload;
+import com.storynpcs.network.EditorOpener;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,14 +16,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
- * NPC Dialogue Wand — Instant access to the visual directed-graph dialogue editor.
- * - Right-click NPC: Opens the visual dialogue graph editor (scaffolding a starter graph if none exists).
+ * NPC Dialogue Wand — Opens the conversation of an NPC in its editor.
+ * - Right-click NPC: Opens the conversation editor (making a first line if there is no conversation).
  */
 public class NpcDialogueWandItem extends Item implements CreatorToolItem {
 
@@ -99,11 +97,7 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
 
                 Optional<DialogueGraph> graphOpt = mod.getRegistry().getDialogue(dialogueId);
                 if (graphOpt.isPresent()) {
-                    PacketDistributor.sendToPlayer(serverPlayer, new ClientboundDialogueEditorOpenPayload(
-                            dialogueId.toString(),
-                            DialogueGraphSerde.toJson(graphOpt.get()),
-                            mod.getApplicationService().currentRevision("dialogue", dialogueId)
-                    ));
+                    EditorOpener.openDialogue(serverPlayer, mod, graphOpt.get());
                     serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.opening_visual_dialogue_editor_for", dialogueId));
                     return InteractionResult.SUCCESS;
                 } else {

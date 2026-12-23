@@ -1107,7 +1107,7 @@ public class StoryNpcsApplicationService {
         String toNodeId = chosen.getTargetNodeId();
 
         if (chosen.isOnceOnly()) {
-            session.recordOptionSelection(fromNodeId + "->" + toNodeId);
+            session.recordOptionSelection(onceOnlyKey(currentNode, chosen));
         }
         if (chosen.getActions() != null) {
             for (DialogueAction action : chosen.getActions()) {
@@ -3575,7 +3575,7 @@ public class StoryNpcsApplicationService {
         for (DialogueEdge edge : node.getOptions()) {
             // VULN-46: skip edges marked onceOnly that this session has already traversed
             if (edge.isOnceOnly() && session != null
-                    && session.hasSelectedOption(node.getId() + "->" + edge.getTargetNodeId())) {
+                    && session.hasSelectedOption(onceOnlyKey(node, edge))) {
                 continue;
             }
             if (evalConditions(edge.getConditions(), progression, session)) {
@@ -3583,6 +3583,14 @@ public class StoryNpcsApplicationService {
             }
         }
         return result;
+    }
+
+    /** By position: several answers of a line can lead to the same place, and each is used up on its own. */
+    private static String onceOnlyKey(DialogueNode node, DialogueEdge edge) {
+        List<DialogueEdge> options = node.getOptions();
+        int position = 0;
+        while (position < options.size() && options.get(position) != edge) position++;
+        return node.getId() + "#" + position;
     }
 
     private boolean evalConditions(List<DialogueCondition> conditions, PlayerProgression progression, DialogueSession session) {

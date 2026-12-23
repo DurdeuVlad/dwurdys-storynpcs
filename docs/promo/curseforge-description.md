@@ -8,7 +8,7 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 
 - **Named NPCs:** every NPC shows its own skin, name and title above its head, plus a mark that shows each player their own next step: `!` for a quest they can take, `?` where a running quest leads.
 - **Branching dialogue:** each option leads to another node. Options can be hidden behind conditions and can run actions when picked, such as starting a quest or opening the shop.
-- **Graph editor:** open any dialogue in game to see every node and link. Add nodes, link options, validate, undo and save back to the file.
+- **Conversation editor:** write what the NPC says and what players can answer, like a script. Try it before you save, see the whole talk on a map, and undo anything.
 
 ## Give players something to do
 

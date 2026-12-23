@@ -2,6 +2,7 @@ package com.storynpcs.client;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.gui.ChildScreen;
 import com.storynpcs.client.gui.DialogueEditorScreen;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
@@ -119,22 +120,25 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
             var graph = com.storynpcs.domain.dialogue.DialogueGraphSerde.fromJson(payload.graphJson()).orElse(null);
+            if (graph == null) {
+                if (mc.player != null) {
+                    mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.warning_server_sent_no_graph_data"));
+                }
+                return;
+            }
             long[] expectedRevision = {payload.revision()};
             PayloadBoundRequestId requestIds = new PayloadBoundRequestId();
-            com.storynpcs.editor.DialogueEditorScreenModel model = new com.storynpcs.editor.DialogueEditorScreenModel(
-                    graph,
-                    g -> {
-                        String submittedJson = com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(g);
-                        java.util.UUID requestId = requestIds.forPayload(submittedJson);
-                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                                new com.storynpcs.network.ServerboundDialogueSavePayload(
-                                        g.getId() != null ? g.getId().toString() : payload.dialogueId(),
-                                        submittedJson, expectedRevision[0], requestId));
-                    });
-            if (graph == null) {
-                model.setStatusMessage(tr("gui.storynpcs.story_npcs_client.warning_server_sent_no_graph_data"));
-            }
-            mc.setScreen(new DialogueEditorScreen(model, expectedRevision, requestIds));
+            var model = new com.storynpcs.editor.DialogueEditorScreenModel(graph, g -> {
+                String submittedJson = com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(g);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.storynpcs.network.ServerboundDialogueSavePayload(
+                                payload.dialogueId(), submittedJson, expectedRevision[0],
+                                requestIds.forPayload(submittedJson)));
+            });
+            var form = new com.storynpcs.editor.dialogue.DialogueForm(model,
+                    com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson()));
+            mc.setScreen(new DialogueEditorScreen(form, expectedRevision, requestIds,
+                    ChildScreen.find(NpcEditorScreen.class, mc.screen)));
         });
     }
 
@@ -145,7 +149,8 @@ public final class StoryNpcsClient {
     public static void handleDialogueSaveResult(com.storynpcs.network.ClientboundDialogueSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
-            if (mc.screen instanceof DialogueEditorScreen editor) {
+            DialogueEditorScreen editor = ChildScreen.find(DialogueEditorScreen.class, mc.screen);
+            if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         payload.revision());
             }
@@ -157,7 +162,7 @@ public final class StoryNpcsClient {
         mc.tell(() -> {
             var defOpt = NpcDefinitionSerde.fromJson(payload.npcJson());
             if (defOpt.isPresent()) {
-                var catalog = com.storynpcs.editor.npc.EditorCatalog.fromJson(payload.catalogJson());
+                var catalog = com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson());
                 mc.setScreen(payload.created()
                         ? new com.storynpcs.client.gui.NpcStarterScreen(defOpt.get(), payload.revision(), catalog)
                         : new NpcEditorScreen(new com.storynpcs.editor.npc.NpcEditSession(
@@ -173,7 +178,8 @@ public final class StoryNpcsClient {
     public static void handleNpcSaveResult(ClientboundNpcSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
-            if (mc.screen instanceof NpcEditorScreen editor) {
+            NpcEditorScreen editor = ChildScreen.find(NpcEditorScreen.class, mc.screen);
+            if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.NpcRulesScreen rulesEditor) {

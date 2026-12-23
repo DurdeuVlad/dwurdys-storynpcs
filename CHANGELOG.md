@@ -4,6 +4,44 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-24
+
+Conversations are now written like a script. Worlds and definition files from
+1.0 and 1.1 load as they are. Update the server and every client together: 1.1
+clients cannot join a 1.2 server.
+
+### Added
+
+- **A new conversation editor.** All lines of the NPC are on the left, in the
+  order of the talk. The open line shows what the NPC says, the answers a
+  player can give, and what comes after each. **+** beside an answer writes the
+  next line. It replaces the old graph screen with its toolbar.
+- **Try it** plays the conversation on your own screen before you save. Nothing
+  is started, given or run.
+- **Map** shows the whole conversation as cards and arrows. Pull a dot to join
+  lines, double-click a card to write, scroll to zoom.
+- **"The conversation ends"** can be chosen for any answer.
+- **Lists to choose from** for quests, items, factions, sounds and services in
+  answers and conditions, instead of typed ids. A note under each answer says
+  what it does and who can pick it.
+- Undo and Redo cover everything in the conversation editor.
+- The editor opened from an NPC goes back to that NPC when it is closed.
+- In every list, Enter takes the first match of a search.
+
+### Changed
+
+- **Simple** and **All** work in the conversation editor too. Speaker, sound,
+  translation keys and copying a conversation as text are under **All**.
+- Saving goes to the first thing that is missing and says what it is.
+
+### Fixed
+
+- Messages at the bottom of the editors are colored: red for a
+  problem, yellow for unsaved work, green for saved.
+- An answer that closes the conversation is no longer reported as a loop.
+- Two "only once" answers that lead to the same line no longer disappear
+  together when a player picks one of them.
+
 ## [1.1.0] - 2026-12-23
 
 NPCs are now made on one screen, and they talk on their own. Worlds and

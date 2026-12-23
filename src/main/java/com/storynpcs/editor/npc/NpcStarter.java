@@ -13,6 +13,9 @@ import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.domain.npc.TacticalStance;
 import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.domain.role.trader.TraderRole;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField;
+import com.storynpcs.editor.form.FormText;
 
 import java.util.List;
 import java.util.Locale;

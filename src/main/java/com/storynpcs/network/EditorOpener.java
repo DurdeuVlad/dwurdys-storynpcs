@@ -2,11 +2,13 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueGraph;
+import com.storynpcs.domain.dialogue.DialogueGraphSerde;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.schematic.SchematicStore;
-import com.storynpcs.editor.npc.EditorCatalog;
-import com.storynpcs.editor.npc.FormField.Source;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField.Source;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -18,20 +20,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/** Opens the NPC editor on an operator's client, with everything they can pick from. */
-public final class NpcEditorOpener {
+/** Opens an editor on an operator's client, with everything they can pick from. */
+public final class EditorOpener {
 
     /** Well inside the 1 MiB a payload may have, next to the definition itself. */
     private static final int MAX_CATALOG_CHARS = 400_000;
 
-    private NpcEditorOpener() {}
+    private EditorOpener() {}
 
     /** The caller has checked that the player may edit NPCs. */
-    public static void open(ServerPlayer player, StoryNpcs mod, NpcDefinition npc, boolean created) {
+    public static void openNpc(ServerPlayer player, StoryNpcs mod, NpcDefinition npc, boolean created) {
         PacketDistributor.sendToPlayer(player, new ClientboundNpcEditorOpenPayload(
                 npc.getId().toString(), NpcDefinitionSerde.toJson(npc),
                 mod.getApplicationService().currentRevision("npc", npc.getId()),
                 catalogJson(player, mod), created));
+    }
+
+    /** The caller has checked that the player may edit conversations. */
+    public static void openDialogue(ServerPlayer player, StoryNpcs mod, DialogueGraph dialogue) {
+        PacketDistributor.sendToPlayer(player, new ClientboundDialogueEditorOpenPayload(
+                dialogue.getId().toString(), DialogueGraphSerde.toJson(dialogue),
+                mod.getApplicationService().currentRevision("dialogue", dialogue.getId()),
+                catalogJson(player, mod)));
     }
 
     private static String catalogJson(ServerPlayer player, StoryNpcs mod) {
