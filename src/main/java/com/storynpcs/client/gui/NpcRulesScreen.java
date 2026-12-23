@@ -10,15 +10,12 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.npc.NpcDefinition;
-import com.storynpcs.domain.npc.NpcDefinitionSerde;
-import com.storynpcs.editor.PayloadBoundRequestId;
+import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.NpcRulesScreenModel;
-import com.storynpcs.network.ServerboundNpcSavePayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,34 +42,25 @@ public class NpcRulesScreen extends UiScreen {
     private int armedRule = -1;
     private EditBox filterField;
     private boolean filterHadFocus;
-    private long expectedRevision;
-    private final PayloadBoundRequestId saveRequestId = new PayloadBoundRequestId();
+    private final NpcEditSession session;
     private final List<FormRow> argRows = new ArrayList<>();
 
     /** Selection identity is the underlying rule index, not the filtered position. */
     private record RuleRow(int ruleIndex, String label) {}
 
-    public NpcRulesScreen(NpcDefinition npc) {
-        this(npc, 0L);
-    }
-
-    public NpcRulesScreen(NpcDefinition npc, long expectedRevision) {
+    public NpcRulesScreen(NpcEditSession session) {
         super(Component.translatableEscape("gui.storynpcs.npc_rules.rules",
-                    (npc.getId() != null ? npc.getId().toString() : "?")));
-        this.model = new NpcRulesScreenModel(npc);
-        this.expectedRevision = Math.max(0L, expectedRevision);
+                    session.npc().getDisplay().getName()));
+        this.model = new NpcRulesScreenModel(session.npc());
+        this.session = session;
     }
 
     public NpcRulesScreenModel getModel() { return model; }
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
-        if (!saveRequestId.matchesCurrent(requestId)) return;
+        if (!session.onResult(requestId, success, revision)) return;
         model.setStatus(message, !success);
         syncStatus();
-        // The response revision is authoritative on success AND on rejection
-        // (the server echoes the current token) — never guess with ++.
-        expectedRevision = Math.max(0L, revision);
-        saveRequestId.acknowledge(requestId);
     }
 
     private String lastEchoed;
@@ -170,7 +158,7 @@ public class NpcRulesScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.npc_rules.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
+                minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.npc_rules.click_a_rule_to_select_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -355,10 +343,7 @@ public class NpcRulesScreen extends UiScreen {
             return;
         }
         model.setStatus(pendingMessage, false);
-        String submittedJson = NpcDefinitionSerde.toJson(def);
-        UUID requestId = saveRequestId.forPayload(submittedJson);
-        PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
-                def.getId().toString(), submittedJson, expectedRevision, requestId));
+        NpcEditorScreen.send(session);
     }
 
     // ── Rendering ───────────────────────────────────────────────────────────
@@ -385,4 +370,8 @@ public class NpcRulesScreen extends UiScreen {
 
     @Override
     public boolean isPauseScreen() { return true; }
+
+    /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
+    @Override
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
 }

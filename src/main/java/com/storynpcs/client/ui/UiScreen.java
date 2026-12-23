@@ -1,5 +1,6 @@
 package com.storynpcs.client.ui;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.layout.Rect;
 import com.storynpcs.client.ui.layout.UiFrames;
 import net.minecraft.client.gui.GuiGraphics;
@@ -96,7 +97,7 @@ public abstract class UiScreen extends Screen {
      */
     protected Button cycleBtn(java.util.function.Supplier<String> label,
                               int x, int y, int w, Runnable onClick) {
-        return Button.builder(Component.literal(label.get()), b -> {
+        return FlatButton.builder(Component.literal(label.get()), b -> {
             onClick.run();
             b.setMessage(Component.literal(label.get()));
         }).bounds(x, y, Math.max(20, w), UiTheme.BUTTON_H).build();
@@ -145,7 +146,7 @@ public abstract class UiScreen extends Screen {
             w = Math.min(w, x - contentLeft());
             if (w < 20) break;
             x -= w;
-            Button btn = Button.builder(action.label(), action.onPress())
+            Button btn = FlatButton.builder(action.label(), action.onPress())
                     .bounds(x, by, w, UiTheme.BUTTON_H).build();
             footerButtons.add(btn);
             addRenderableWidget(btn);

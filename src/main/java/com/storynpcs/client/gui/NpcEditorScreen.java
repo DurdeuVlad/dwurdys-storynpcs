@@ -1,350 +1,504 @@
 package com.storynpcs.client.gui;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
+import com.storynpcs.client.StoryNpcsClientConfig;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.client.ui.widgets.FlatButton;
+import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.common.NamespacedId;
-import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
-import com.storynpcs.domain.npc.NpcDefinitionSerde;
-import com.storynpcs.domain.npc.TacticalStance;
-import com.storynpcs.editor.PayloadBoundRequestId;
+import com.storynpcs.editor.npc.EditorCatalog;
+import com.storynpcs.editor.npc.FormField;
+import com.storynpcs.editor.npc.FormSection;
+import com.storynpcs.editor.npc.FormText;
+import com.storynpcs.editor.npc.NpcEditSession;
+import com.storynpcs.editor.npc.NpcForm;
 import com.storynpcs.network.ServerboundNpcSavePayload;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Primary NPC editor (two-column form). Migrated onto the shared chrome
- * (#206): the columns are proportional to the content band instead of a fixed
- * 400px canvas, and Save/Despawn/Close live in the adaptive footer — the
- * crowded bottom action row flagged in D4 is gone.
+ * The NPC editor: sections on the left, the rows of the open section in the
+ * middle, and the NPC itself on the right. The rows come from {@link NpcForm};
+ * this class only draws them and passes input on. Common options show at
+ * once, the rest after a click on "All".
  */
 public class NpcEditorScreen extends UiScreen {
 
-    private static final int LABEL_H = 8;
-    private static final int FIELD_PITCH = 26;
+    private static final int SIDEBAR_W = 78;
+    private static final int ROW_H = 18;
+    private static final int UNIT_W = 52;
+    private static final int SMALL_BUTTON_W = 14;
+    private static final int SCROLLBAR_W = 3;
+    /** Below this width the form needs the room more than the preview does. */
+    private static final int MIN_WIDTH_FOR_PREVIEW = 360;
+    /** More options than this are easier to read in a list than to step through. */
+    private static final int MAX_STEPPED_OPTIONS = 5;
+    private static final int MAX_SEGMENTS = 3;
 
-    private final NpcDefinition definition;
-    private EditBox nameField;
-    private EditBox titleField;
-    private EditBox skinField;
-    private EditBox factionField;
-    private EditBox healthField;
-    private EditBox damageField;
-    private EditBox speedField;
-    private EditBox rangeField;
+    private final NpcEditSession session;
+    private final NpcForm form;
+    private final NpcPreview preview = new NpcPreview();
+    private final ScrollState scroll = new ScrollState();
+    private final List<AbstractWidget> rowWidgets = new ArrayList<>();
+    private List<FormField> rows = List.of();
+    private int formX, formW, fieldX, fieldW;
+    private AbstractWidget wantsFocus;
+    private long closeArmedUntilMs;
+    private long removeArmedUntilMs;
 
-    private NpcAi.MovementType currentMovement;
-    private TacticalStance currentStance;
-
-    /** Field text survives rebuilds (window resize re-runs init()); applied
-        to the definition only via saveCurrentState on commit/navigation. */
-    private final java.util.Map<String, String> draft = new java.util.HashMap<>();
-    /** Bottom of the right column — abilities summary hides when it would collide. */
-    private int rightColumnBottomY;
-
-    private long expectedRevision;
-    private final PayloadBoundRequestId saveRequestId = new PayloadBoundRequestId();
-
-    public NpcEditorScreen(NpcDefinition definition) {
-        this(definition, 0L);
+    public NpcEditorScreen(NpcEditSession session) {
+        super(Component.literal(session.npc().getDisplay().getName()));
+        this.session = session;
+        this.form = session.form();
     }
 
-    public NpcEditorScreen(NpcDefinition definition, long expectedRevision) {
-        super(Component.translatableEscape("gui.storynpcs.npc_editor.npc_editor",
-                    (definition.getId() != null ? definition.getId().toString() : tr("gui.storynpcs.npc_editor.new"))));
-        this.definition = definition;
-        this.expectedRevision = Math.max(0L, expectedRevision);
-        this.currentMovement = definition.getAi() != null ? definition.getAi().getMovementType() : NpcAi.MovementType.STANDING;
-        this.currentStance = definition.getAi() != null ? definition.getAi().getTacticalStance() : TacticalStance.GUARD;
-    }
-
-    public NpcDefinition getDefinition() {
-        return definition;
+    /** Sends the session's NPC to the server; the open screen gets the answer. */
+    static void send(NpcEditSession session) {
+        NpcEditSession.Submission save = session.submit();
+        PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
+                save.npcId(), save.json(), save.expectedRevision(), save.requestId()));
     }
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
-        if (!saveRequestId.matchesCurrent(requestId)) return;
-        echo(Component.literal(message)
-                .withColor(success ? UiTheme.TEXT : UiTheme.DANGER), 4000);
-        // The response revision is authoritative on success AND on rejection
-        // (the server echoes the current token) — never guess with ++.
-        expectedRevision = Math.max(0L, revision);
-        saveRequestId.acknowledge(requestId);
+        if (!session.onResult(requestId, success, revision)) return;
+        refreshStatus();
+        echo(success ? Component.translatable("gui.storynpcs.npc_form.saved").withColor(UiTheme.SUCCESS)
+                : Component.literal(message).withColor(UiTheme.DANGER), success ? 3000 : 10_000);
     }
+
+    // ---- layout ----
 
     @Override
     protected void initContent() {
-        int gap = UiTheme.PAD_L;
-        int colW = Math.max(60, (contentWidth() - gap) / 2);
-        int leftX = contentLeft();
-        int rightX = contentLeft() + colW + gap;
-
-        // ── Left column: identity & appearance ─────────────────────────────
-        int y = contentTop();
-        nameField = field(leftX, y, colW - 50, tr("gui.storynpcs.npc_editor.display_name"),
-                definition.getDisplay() != null ? definition.getDisplay().getName() : "StoryNPC", 64);
-
-        // #123: server-authoritative name randomize — the server generates
-        // from its loaded dictionaries ("*" = any culture) and applies it
-        // through the canonical save; the field refreshes on reopen and the
-        // generated name echoes in the save-result message.
-        addRenderableWidget(Button.builder(Component.literal("🎲"), b -> {
-            saveCurrentState();
-            String npcId = npcId();
-            if (npcId == null) {
-                echo(Component.translatable("gui.storynpcs.npc_editor.cannot_save_npc_has_no_id")
-                        .withColor(UiTheme.DANGER), 3000);
-                return;
-            }
-            overrideStatus(Component.translatable("gui.storynpcs.npc_editor.randomizing_name").withColor(UiTheme.ACCENT));
-            String submittedJson = NpcDefinitionSerde.toJson(definition);
-            UUID requestId = saveRequestId.forPayload(submittedJson);
-            PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
-                    npcId, submittedJson, expectedRevision, requestId, "*"));
-        }).bounds(leftX + colW - 44, y + LABEL_H + 1, 44, UiTheme.BUTTON_H).build());
-
-        y += FIELD_PITCH;
-        titleField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.title_role"),
-                definition.getDisplay() != null && definition.getDisplay().getTitle() != null
-                        ? definition.getDisplay().getTitle() : "", 64);
-
-        y += FIELD_PITCH;
-        skinField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.skin_texture_path"),
-                definition.getDisplay() != null && definition.getDisplay().getSkinTexture() != null
-                        ? definition.getDisplay().getSkinTexture()
-                        : "minecraft:textures/entity/player/wide/steve.png", 128);
-
-        y += FIELD_PITCH;
-        int presetW = (colW - 2 * UiTheme.PAD_XS) / 3;
-        String[] presets = {"default", "captain", "merchant", "mercenary", "goblin"};
-        for (int i = 0; i < presets.length; i++) {
-            final String skin = "storynpcs:textures/entity/" + presets[i] + ".png";
-            addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.skin." + presets[i]),
-                    b -> skinField.setValue(skin))
-                    .bounds(leftX + (i % 3) * (presetW + UiTheme.PAD_XS),
-                            y + (i / 3) * (UiTheme.BUTTON_H + UiTheme.PAD_XS), presetW, UiTheme.BUTTON_H).build());
+        initSidebar();
+        boolean showPreview = contentWidth() >= MIN_WIDTH_FOR_PREVIEW;
+        formX = contentLeft() + SIDEBAR_W + UiTheme.PAD_M;
+        formW = contentRight() - formX - (showPreview ? NpcPreview.WIDTH + UiTheme.PAD_M : 0);
+        int rowsW = formW - SCROLLBAR_W - UiTheme.PAD_XS;
+        fieldX = formX + rowsW * 9 / 20;
+        fieldW = formX + rowsW - fieldX;
+        if (showPreview) {
+            preview.setRectangle(NpcPreview.WIDTH, Math.min(190, contentBottom() - contentTop()),
+                    contentRight() - NpcPreview.WIDTH, contentTop());
+            addRenderableWidget(preview);
         }
+        preview.show(session.npc());
+        scroll.setViewportSize(visibleRows());
+        rebuildRows();
+        addFooterAction(Component.translatable("gui.storynpcs.npc_form.remove"), b -> remove());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_form.save"), b -> save());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_form.close"), b -> onClose());
+        refreshStatus();
+    }
 
-        // Two rows of three: five in one row cut the labels off.
-        y += 2 * UiTheme.BUTTON_H + UiTheme.PAD_XS + UiTheme.PAD_S;
-        factionField = field(leftX, y, colW, tr("gui.storynpcs.npc_editor.faction_id"),
-                definition.getFactionId() != null ? definition.getFactionId().toString() : "", 64);
+    private void initSidebar() {
+        FormSection[] sections = FormSection.values();
+        for (int i = 0; i < sections.length; i++) {
+            FormSection section = sections[i];
+            addRenderableWidget(FlatButton.of(PickLists.text(section.label()), contentLeft(),
+                    contentTop() + i * ROW_H, SIDEBAR_W, () -> openSection(section))
+                    .leftAligned().chosen(section == session.section()));
+        }
+        int half = (SIDEBAR_W - UiTheme.PAD_XS) / 2;
+        addDetailSwitch("gui.storynpcs.npc_form.show_simple", contentLeft(), half, false);
+        addDetailSwitch("gui.storynpcs.npc_form.show_all", contentLeft() + SIDEBAR_W - half, half, true);
+    }
 
-        // ── Right column: stats, AI, navigation ────────────────────────────
-        y = contentTop();
-        int half = (colW - UiTheme.PAD_S) / 2;
-        healthField = field(rightX, y, half, tr("gui.storynpcs.npc_editor.health"),
-                String.format("%.1f", definition.getStats() != null ? definition.getStats().getMaxHealth() : 20.0), 16);
-        damageField = field(rightX + half + UiTheme.PAD_S, y, half, tr("gui.storynpcs.npc_editor.damage"),
-                String.format("%.1f", definition.getStats() != null ? definition.getStats().getAttackDamage() : 5.0), 16);
+    private void addDetailSwitch(String label, int x, int width, boolean all) {
+        FlatButton button = FlatButton.of(Component.translatable(label), x, contentBottom() - UiTheme.BUTTON_H, width,
+                () -> {
+                    StoryNpcsClientConfig.EDITOR_SHOWS_ALL.set(all);
+                    StoryNpcsClientConfig.EDITOR_SHOWS_ALL.save();
+                    rebuildWidgets();
+                }).chosen(showsAll() == all);
+        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(label + ".hint")));
+        addRenderableWidget(button);
+    }
 
-        y += FIELD_PITCH;
-        speedField = field(rightX, y, half, tr("gui.storynpcs.npc_editor.speed"),
-                String.format("%.2f", definition.getStats() != null ? definition.getStats().getMovementSpeed() : 0.25), 16);
-        rangeField = field(rightX + half + UiTheme.PAD_S, y, half, tr("gui.storynpcs.npc_editor.range"),
-                String.valueOf(definition.getAi() != null ? definition.getAi().getWalkingRange() : 10), 16);
+    private static boolean showsAll() { return StoryNpcsClientConfig.EDITOR_SHOWS_ALL.get(); }
 
-        y += FIELD_PITCH;
-        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.move", currentMovement.name()), b -> {
-            NpcAi.MovementType[] vals = NpcAi.MovementType.values();
-            currentMovement = vals[(currentMovement.ordinal() + 1) % vals.length];
-            b.setMessage(Component.translatableEscape("gui.storynpcs.npc_editor.move", currentMovement.name()));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+    private void openSection(FormSection section) {
+        session.openAt(section);
+        scroll.scrollTo(0);
+        rebuildWidgets();
+    }
 
-        y += UiTheme.BUTTON_H + UiTheme.PAD_S;
-        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.stance", currentStance.name()), b -> {
-            TacticalStance[] vals = TacticalStance.values();
-            currentStance = vals[(currentStance.ordinal() + 1) % vals.length];
-            b.setMessage(Component.translatableEscape("gui.storynpcs.npc_editor.stance", currentStance.name()));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+    private int visibleRows() { return Math.max(1, (contentBottom() - contentTop()) / ROW_H); }
 
-        // Sub-screens — the whole form is applied to the definition first, so
-        // navigation never loses un-saved edits.
-        y += UiTheme.BUTTON_H + UiTheme.PAD_M;
-        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.display_render"), b -> {
-            saveCurrentState();
-            Minecraft.getInstance().setScreen(new NpcDisplayScreen(definition, expectedRevision));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
+    /** Lays out the rows in view. Called whenever a value may have changed which rows there are. */
+    private void rebuildRows() {
+        String focusedRow = null;
+        for (int i = 0; i < rowWidgets.size(); i++) {
+            if (rowWidgets.get(i).isFocused()) focusedRow = rowWidgets.get(i).getMessage().getString();
+            removeWidget(rowWidgets.get(i));
+        }
+        rowWidgets.clear();
+        rows = form.fields(session.section(), showsAll());
+        scroll.setContentSize(rows.size());
+        for (int i = 0; i < visibleRows() && i + scroll.offset() < rows.size(); i++) {
+            addRow(rows.get(i + scroll.offset()), contentTop() + i * ROW_H);
+        }
+        if (focusedRow != null) refocus(focusedRow);
+    }
 
-        y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
-        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.equipment"), b -> {
-            saveCurrentState();
-            Minecraft.getInstance().setScreen(new NpcEquipmentScreen(definition, expectedRevision));
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
-
-        // Rules and trade share a row, so the column still fits a 240 px high window.
-        y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
-        int ruleCount = definition.getRules() != null ? definition.getRules().size() : 0;
-        addRenderableWidget(Button.builder(Component.translatableEscape("gui.storynpcs.npc_editor.rules", ruleCount), b -> {
-            saveCurrentState();
-            Minecraft.getInstance().setScreen(new NpcRulesScreen(definition, expectedRevision));
-        }).bounds(rightX, y, half, UiTheme.BUTTON_H).build());
-
-        addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.npc_editor.trade_bank"), b -> {
-            saveCurrentState();
-            Minecraft.getInstance().setScreen(new TraderBankerAdminScreen(definition, expectedRevision));
-        }).bounds(rightX + half + UiTheme.PAD_S, y, half, UiTheme.BUTTON_H).build());
-
-        // Dialogue editor shortcut
-        y += UiTheme.BUTTON_H + UiTheme.PAD_XS;
-        String dialogueId = definition.getDialogueId() != null ? definition.getDialogueId().toString() : "";
-        String dialogueBtnText = dialogueId.isEmpty()
-                ? tr("gui.storynpcs.npc_editor.create_dialogue_graph") : tr("gui.storynpcs.npc_editor.edit_dialogue", dialogueId);
-        addRenderableWidget(Button.builder(Component.literal(dialogueBtnText), b -> {
-            saveCurrentState();
-            if (Minecraft.getInstance().player != null) {
-                if (dialogueId.isEmpty()) {
-                    String scaffoldId = (definition.getId() != null ? definition.getId().getPath() : "npc") + "_dialogue";
-                    Minecraft.getInstance().player.connection.sendCommand("storynpcs dialogue create " + scaffoldId);
-                } else {
-                    Minecraft.getInstance().player.connection.sendCommand("storynpcs dialogue edit " + dialogueId);
-                }
-            }
-        }).bounds(rightX, y, colW, UiTheme.BUTTON_H).build());
-
-        rightColumnBottomY = y + UiTheme.BUTTON_H;
-
-        // ── Footer actions (D4: adaptive right-aligned row, no fixed crowding)
-        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.save_changes"), b -> {
-            String warning = saveCurrentState();
-            String npcId = npcId();
-            if (npcId == null) {
-                echo(Component.translatable("gui.storynpcs.npc_editor.cannot_save_npc_has_no_id")
-                        .withColor(UiTheme.DANGER), 3000);
+    /** Keyboard users keep their place when a choice rebuilds the rows. */
+    private void refocus(String message) {
+        for (AbstractWidget widget : rowWidgets) {
+            if (widget.getMessage().getString().equals(message)) {
+                setFocused(widget);
                 return;
             }
-            if (warning != null) {
-                echo(Component.literal(warning).withColor(UiTheme.DANGER), 4000);
-            } else {
-                overrideStatus(Component.translatable("gui.storynpcs.npc_editor.saving").withColor(UiTheme.ACCENT));
+        }
+    }
+
+    private void focusTextBoxAt(int y) {
+        for (AbstractWidget widget : rowWidgets) {
+            if (widget instanceof EditBox && widget.getY() == y) wantsFocus = widget;
+        }
+    }
+
+    private void addRow(FormField field, int y) {
+        int width = fieldW;
+        if (field.kind() != FormField.Kind.ACTION) {
+            Runnable side = null;
+            Component glyph = null;
+            if (field.remove() != null) {
+                side = () -> {
+                    field.remove().run();
+                    valueChanged(true);
+                };
+                glyph = Component.literal("×");
+            } else if (field.action() == FormField.Action.RANDOM_NAME) {
+                side = () -> change(field, randomName());
+                glyph = Component.literal("🎲");
+            } else if (field.kind() == FormField.Kind.PICK && !field.isRequired() && !form.value(field).isEmpty()) {
+                side = () -> change(field, "");
+                glyph = Component.literal("×");
             }
-            String submittedJson = NpcDefinitionSerde.toJson(definition);
-            UUID requestId = saveRequestId.forPayload(submittedJson);
-            PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
-                    npcId, submittedJson, expectedRevision, requestId));
+            if (side != null) {
+                width -= SMALL_BUTTON_W + UiTheme.PAD_XS;
+                addRowWidget(FlatButton.of(glyph, fieldX + width + UiTheme.PAD_XS, y, SMALL_BUTTON_W, side));
+            }
+        }
+        if (field.unit() != null) width -= UNIT_W;
+        if (field.more() != null) {
+            width -= SMALL_BUTTON_W + UiTheme.PAD_XS;
+            FlatButton more = FlatButton.of(Component.literal("+"), fieldX + width + UiTheme.PAD_XS, y,
+                    SMALL_BUTTON_W, () -> {
+                        field.more().run();
+                        valueChanged(true);
+                        focusTextBoxAt(y + ROW_H);
+                        setFocused(wantsFocus);
+                    });
+            more.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                    Component.translatable("gui.storynpcs.npc_form.talk.add_line")));
+            addRowWidget(more);
+        }
+        switch (field.kind()) {
+            case TEXT, NUMBER, COLOR -> addTextBox(field, y, width);
+            case TOGGLE -> {
+                boolean on = Boolean.parseBoolean(form.value(field));
+                addRowWidget(FlatButton.of(Component.translatable(on
+                                ? "gui.storynpcs.npc_form.on" : "gui.storynpcs.npc_form.off"),
+                        fieldX, y, width, () -> change(field, String.valueOf(!on))).chosen(on));
+            }
+            case CHOICE -> addChoice(field, y, width);
+            case PICK -> {
+                String value = form.value(field);
+                addRowWidget(FlatButton.of(value.isEmpty()
+                                ? Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED)
+                                : Component.literal(PickLists.label(field.source(), value, form.catalog())),
+                        fieldX, y, width, () -> openPicker(field)));
+            }
+            case ACTION -> addRowWidget(FlatButton.of(PickLists.text(field.label()),
+                    formX, y, fieldX + fieldW - formX, () -> act(field)));
+            case HEADER, NOTE -> { }
+        }
+    }
+
+    private void addRowWidget(AbstractWidget widget) {
+        rowWidgets.add(widget);
+        addRenderableWidget(widget);
+    }
+
+    private void addTextBox(FormField field, int y, int width) {
+        EditBox box = new EditBox(this.font, fieldX, y, width, UiTheme.BUTTON_H,
+                PickLists.text(field.label()));
+        box.setMaxLength(field.maxLength());
+        box.setValue(form.value(field));
+        box.moveCursorToStart(false);
+        colorOf(field, box);
+        box.setResponder(text -> {
+            form.set(field, text);
+            colorOf(field, box);
+            valueChanged(false);
         });
-        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.despawn_npc"), b -> {
-            if (Minecraft.getInstance().player != null && definition.getId() != null) {
-                Minecraft.getInstance().player.connection.sendCommand("storynpcs npc despawn " + definition.getId());
-                this.onClose();
+        addRowWidget(box);
+    }
+
+    private void colorOf(FormField field, EditBox box) {
+        box.setTextColor(form.error(field) != null ? UiTheme.DANGER : UiTheme.TEXT);
+    }
+
+    /** Few short options sit side by side, a handful is stepped through, and many open as a list. */
+    private void addChoice(FormField field, int y, int width) {
+        String value = form.value(field);
+        List<FormField.Option> options = field.options();
+        int segmentW = (width - UiTheme.PAD_XS * (options.size() - 1)) / Math.max(1, options.size());
+        boolean fits = options.size() <= MAX_SEGMENTS;
+        for (FormField.Option option : options) {
+            fits &= this.font.width(PickLists.text(option.label())) <= segmentW - UiTheme.PAD_S;
+        }
+        if (fits) {
+            for (int i = 0; i < options.size(); i++) {
+                FormField.Option option = options.get(i);
+                addRowWidget(FlatButton.of(PickLists.text(option.label()), fieldX + i * (segmentW + UiTheme.PAD_XS),
+                        y, segmentW, () -> change(field, option.value())).chosen(option.value().equals(value)));
             }
-        });
-        addFooterAction(Component.translatable("gui.storynpcs.npc_editor.close"), b -> this.onClose());
-    }
-
-    private String npcId() {
-        return definition.getId() != null ? definition.getId().toString() : null;
-    }
-
-    private EditBox field(int x, int y, int w, String label, String value, int maxLength) {
-        // The label renders in renderContent via the row's y — drawn once, not per widget.
-        EditBox box = new EditBox(this.font, x, y + LABEL_H + 1, Math.max(20, w),
-                UiTheme.BUTTON_H, Component.literal(label));
-        box.setMaxLength(maxLength);
-        // Draft wins over the definition — resize rebuilds must not lose typing.
-        box.setValue(draft.getOrDefault(label, value));
-        box.setResponder(v -> draft.put(label, v));
-        addRenderableWidget(box);
-        return box;
-    }
-
-    /** @return a user-facing warning for the first rejected field, or null. */
-    private String saveCurrentState() {
-        if (definition.getDisplay() == null) definition.setDisplay(new com.storynpcs.domain.npc.NpcDisplay());
-        if (definition.getStats() == null) definition.setStats(new com.storynpcs.domain.npc.NpcStats());
-        if (definition.getAi() == null) definition.setAi(new com.storynpcs.domain.npc.NpcAi());
-
-        definition.getDisplay().setName(nameField.getValue().trim());
-        definition.getDisplay().setTitle(titleField.getValue().trim());
-        definition.getDisplay().setSkinTexture(skinField.getValue().trim());
-
-        String warning = null;
-        String fac = factionField.getValue().trim();
-        if (!fac.isEmpty()) {
-            try {
-                definition.setFactionId(NamespacedId.of(fac));
-            } catch (Exception e) {
-                warning = tr("gui.storynpcs.npc_editor.ignored_invalid_faction_id_kept_previous");
-            }
+            return;
+        }
+        Component label = PickLists.text(field.optionLabel(value));
+        if (options.size() > MAX_STEPPED_OPTIONS) {
+            addRowWidget(FlatButton.of(label, fieldX, y, width, () -> openOptions(field)));
         } else {
-            definition.setFactionId(null);
+            addRowWidget(FlatButton.of(label, fieldX, y, width, () -> step(field, 1))
+                    .onRightClick(() -> step(field, -1)));
         }
+    }
 
-        try {
-            definition.getStats().setMaxHealth(Math.max(1.0, Double.parseDouble(healthField.getValue().trim())));
-        } catch (Exception e) {
-            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_health_kept_previous_value");
+    // ---- input ----
+
+    private void change(FormField field, String value) {
+        form.set(field, value);
+        valueChanged(true);
+    }
+
+    private void step(FormField field, int direction) {
+        form.step(field, direction);
+        valueChanged(true);
+    }
+
+    private void valueChanged(boolean rowsMayDiffer) {
+        closeArmedUntilMs = 0;
+        if (rowsMayDiffer) rebuildRows();
+        preview.show(session.npc());
+        refreshStatus();
+    }
+
+    private String randomName() {
+        List<String> names = form.catalog().names();
+        String now = session.npc().getDisplay().getName();
+        return names.get((names.indexOf(now) + 1) % names.size());
+    }
+
+    private void openPicker(FormField field) {
+        minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this,
+                PickLists.entries(field.source(), form.catalog()), form.value(field), !field.isRequired(), true,
+                field.source() == FormField.Source.SOUND, value -> change(field, value)));
+    }
+
+    private void openOptions(FormField field) {
+        List<EditorCatalog.Entry> entries = new ArrayList<>();
+        for (FormField.Option option : field.options()) {
+            entries.add(new EditorCatalog.Entry(option.value(), PickLists.text(option.label()).getString()));
         }
+        minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this, entries, form.value(field),
+                false, false, false, value -> change(field, value)));
+    }
 
-        try {
-            definition.getStats().setAttackDamage(Math.max(0.0, Double.parseDouble(damageField.getValue().trim())));
-        } catch (Exception e) {
-            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_damage_kept_previous_value");
+    private void act(FormField field) {
+        if (field.run() != null) {
+            field.run().run();
+            valueChanged(true);
+            return;
         }
-
-        try {
-            definition.getStats().setMovementSpeed(Math.max(0.01, Double.parseDouble(speedField.getValue().trim())));
-        } catch (Exception e) {
-            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_speed_kept_previous_value");
+        switch (field.action()) {
+            case OPEN_ITEMS -> minecraft.setScreen(new NpcEquipmentScreen(session));
+            case OPEN_TRADE -> minecraft.setScreen(new TraderBankerAdminScreen(session));
+            case OPEN_RULES -> minecraft.setScreen(new NpcRulesScreen(session));
+            case CREATE_DIALOGUE -> createDialogue();
+            case EDIT_DIALOGUE -> {
+                if (session.isDirty() && !save()) return;
+                command("storynpcs dialogue edit " + session.npc().getDialogueId());
+            }
+            case RANDOM_NAME -> { }
         }
+    }
 
-        try {
-            definition.getAi().setWalkingRange(Math.max(0, Integer.parseInt(rangeField.getValue().trim())));
-        } catch (Exception e) {
-            if (warning == null) warning = tr("gui.storynpcs.npc_editor.ignored_invalid_range_kept_previous_value");
+    /** Makes an empty conversation for this NPC, saves the link, and lets the server open its editor. */
+    private void createDialogue() {
+        if (!form.problems().isEmpty()) {
+            save();
+            return;
         }
+        NpcDefinition npc = session.npc();
+        String base = npc.getId().getPath() + "_dialogue";
+        NamespacedId id = NamespacedId.of(npc.getId().getNamespace(), base);
+        for (int i = 2; form.catalog().has(FormField.Source.DIALOGUE, id.toString()); i++) {
+            id = NamespacedId.of(npc.getId().getNamespace(), base + "_" + i);
+        }
+        // In this order: the server only accepts a link to a conversation that exists.
+        command("storynpcs dialogue create " + id + " " + npc.getDisplay().getName());
+        npc.setDialogueId(id);
+        send(session);
+    }
 
-        definition.getAi().setMovementType(currentMovement);
-        definition.getAi().setTacticalStance(currentStance);
-        return warning;
+    /** Takes the NPC out of the world on the second click; its definition stays and can be spawned again. */
+    private void remove() {
+        if (System.currentTimeMillis() >= removeArmedUntilMs) {
+            removeArmedUntilMs = System.currentTimeMillis() + 5000;
+            echo(Component.translatable("gui.storynpcs.npc_form.remove_again").withColor(UiTheme.WARNING), 5000);
+            return;
+        }
+        command("storynpcs npc despawn " + session.npc().getId());
+        super.onClose();
+    }
+
+    private void command(String command) {
+        if (minecraft.player != null) minecraft.player.connection.sendCommand(command);
+    }
+
+    /** @return whether the NPC is on its way to the server */
+    private boolean save() {
+        List<NpcForm.Problem> problems = form.problems();
+        if (!problems.isEmpty()) {
+            showProblem(problems.get(0), problems.size());
+            return false;
+        }
+        send(session);
+        overrideStatus(Component.translatable("gui.storynpcs.npc_form.saving").withColor(UiTheme.ACCENT));
+        return true;
+    }
+
+    private void showProblem(NpcForm.Problem problem, int count) {
+        if (problem.field().isAdvanced() && !showsAll()) StoryNpcsClientConfig.EDITOR_SHOWS_ALL.set(true);
+        session.openAt(problem.section());
+        rebuildWidgets();
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).id().equals(problem.field().id())) scroll.scrollTo(i - visibleRows() / 2);
+        }
+        rebuildRows();
+        Component what = Component.translatableEscape("gui.storynpcs.npc_form.problem",
+                PickLists.text(problem.field().label()), PickLists.text(problem.text()), count);
+        echo(what.copy().withColor(UiTheme.DANGER), 8000);
+    }
+
+    private void refreshStatus() {
+        setStatus(session.isDirty()
+                ? Component.translatable("gui.storynpcs.npc_form.unsaved").withColor(UiTheme.WARNING) : null);
+    }
+
+    /** A click that rebuilt the rows would otherwise leave the keyboard with a button that is gone. */
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        wantsFocus = null;
+        boolean used = super.mouseClicked(mouseX, mouseY, button);
+        if (getFocused() != null && !children().contains(getFocused())) setFocused(wantsFocus);
+        return used;
     }
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int gap = UiTheme.PAD_L;
-        int colW = Math.max(60, (contentWidth() - gap) / 2);
-        int leftX = contentLeft();
-        int rightX = contentLeft() + colW + gap;
-
-        int y = contentTop();
-        label(g, leftX, y, tr("gui.storynpcs.npc_editor.display_name"));
-        y += FIELD_PITCH; label(g, leftX, y, tr("gui.storynpcs.npc_editor.title_role"));
-        y += FIELD_PITCH; label(g, leftX, y, tr("gui.storynpcs.npc_editor.skin_texture_path"));
-        y += FIELD_PITCH + 2 * UiTheme.BUTTON_H + UiTheme.PAD_XS + UiTheme.PAD_S;
-        label(g, leftX, y, tr("gui.storynpcs.npc_editor.faction_id"));
-
-        y = contentTop();
-        label(g, rightX, y, tr("gui.storynpcs.npc_editor.health_damage"));
-        y += FIELD_PITCH; label(g, rightX, y, tr("gui.storynpcs.npc_editor.speed_range"));
-
-        // Authored combat abilities (#147) — read-only summary; editing is
-        // via /storynpcs npc ability add|set|remove or the YAML definition.
-        var abilities = definition.getAbilities();
-        String abilityLine = abilities.isEmpty()
-                ? tr("gui.storynpcs.npc_editor.none_storynpcs_npc_ability_add")
-                : abilities.stream()
-                        .map(a -> a.getType() != null ? a.getType().name() : "?")
-                        .collect(java.util.stream.Collectors.joining(", "));
-        int abilitiesY = contentBottom() - 18;
-        // At short windows the summary would collide with the column — drop
-        // it rather than overdraw the dialogue button or the footer.
-        if (abilitiesY < rightColumnBottomY + UiTheme.PAD_S) {
-            return;
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX >= formX && mouseX < formX + formW && scroll.wheel(scrollY)) {
+            rebuildRows();
+            return true;
         }
-        label(g, rightX, abilitiesY, tr("gui.storynpcs.npc_editor.abilities"));
-        g.drawString(this.font, this.font.plainSubstrByWidth("§f" + abilityLine, colW),
-                rightX, abilitiesY + LABEL_H + 2, UiTheme.TEXT);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    private void label(GuiGraphics g, int x, int y, String text) {
-        g.drawString(this.font, "§7" + text, x, y, UiTheme.TEXT_MUTED);
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_S && hasControlDown()) {
+            save();
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) {
+            if (scroll.page(keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1)) rebuildRows();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void tick() { preview.tick(); }
+
+    /** Unsaved work is only dropped by closing twice. */
+    @Override
+    public void onClose() {
+        boolean unsaved = session.isDirty() && !session.isSaving();
+        if (unsaved && System.currentTimeMillis() >= closeArmedUntilMs) {
+            closeArmedUntilMs = System.currentTimeMillis() + 5000;
+            echo(Component.translatable("gui.storynpcs.npc_form.close_again").withColor(UiTheme.WARNING), 5000);
+            return;
+        }
+        super.onClose();
+    }
+
+    // ---- drawing ----
+
+    @Override
+    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int divider = formX - UiTheme.PAD_S;
+        graphics.fill(divider, contentTop(), divider + 1, contentBottom(), UiTheme.BORDER);
+        for (int i = 0; i < visibleRows() && i + scroll.offset() < rows.size(); i++) {
+            drawRow(graphics, rows.get(i + scroll.offset()), contentTop() + i * ROW_H, mouseX, mouseY);
+        }
+        if (scroll.scrollable()) {
+            int x = formX + formW - SCROLLBAR_W;
+            int height = visibleRows() * ROW_H;
+            int thumb = Math.max(8, height * scroll.viewportSize() / scroll.contentSize());
+            int y = contentTop() + (height - thumb) * scroll.offset() / scroll.maxOffset();
+            graphics.fill(x, contentTop(), x + SCROLLBAR_W, contentTop() + height, UiTheme.FIELD_BG);
+            graphics.fill(x, y, x + SCROLLBAR_W, y + thumb, UiTheme.CONTROL_BORDER);
+        }
+    }
+
+    private void drawRow(GuiGraphics graphics, FormField field, int y, int mouseX, int mouseY) {
+        FormText error = form.error(field);
+        Component label = PickLists.text(field.label());
+        int textY = y + (UiTheme.BUTTON_H - this.font.lineHeight) / 2 + 1;
+        switch (field.kind()) {
+            case HEADER -> graphics.drawString(this.font, label, formX, textY, UiTheme.ACCENT);
+            case NOTE -> graphics.drawString(this.font,
+                    clipped(label, fieldX + fieldW - formX), formX, textY, UiTheme.TEXT_MUTED);
+            case ACTION -> { }
+            default -> graphics.drawString(this.font, clipped(label, fieldX - formX - UiTheme.PAD_S), formX, textY,
+                    error != null ? UiTheme.DANGER : UiTheme.TEXT_MUTED);
+        }
+        if (field.unit() != null) {
+            graphics.drawString(this.font, PickLists.text(field.unit()), fieldX + fieldW - UNIT_W + UiTheme.PAD_S,
+                    textY, UiTheme.TEXT_MUTED);
+        }
+        if (field.kind() == FormField.Kind.COLOR && error == null) {
+            int swatch = 0xFF000000 | Integer.parseInt(form.value(field).replace("#", ""), 16);
+            graphics.fill(fieldX - 13, y + 2, fieldX - 3, y + 12, swatch);
+            graphics.renderOutline(fieldX - 13, y + 2, 10, 10, UiTheme.CONTROL_BORDER);
+        }
+        boolean hovered = mouseX >= formX && mouseX < fieldX + fieldW && mouseY >= y && mouseY < y + UiTheme.BUTTON_H;
+        if (!hovered) return;
+        FormText explained = error != null ? error : field.hint();
+        if (explained == null && field.kind() == FormField.Kind.TEXT && mouseX >= fieldX
+                && this.font.width(form.value(field)) > fieldW - 2 * (SMALL_BUTTON_W + UiTheme.PAD_M)) {
+            explained = FormText.literal(form.value(field));
+        }
+        if (explained != null) {
+            setTooltipForNextRenderPass(this.font.split(PickLists.text(explained), 200));
+        } else if (this.font.width(label) > fieldX - formX - UiTheme.PAD_S && field.holdsValue()) {
+            setTooltipForNextRenderPass(label);
+        }
+    }
+
+    private String clipped(Component text, int width) {
+        String plain = text.getString();
+        if (this.font.width(plain) <= width) return plain;
+        return this.font.plainSubstrByWidth(plain, width - this.font.width("…")) + "…";
     }
 }

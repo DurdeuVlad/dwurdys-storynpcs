@@ -81,6 +81,10 @@ public class StoryNpcEntity extends PathfinderMob {
     private final com.storynpcs.ai.combat.ThreatManager threatManager = new com.storynpcs.ai.combat.ThreatManager();
     private final com.storynpcs.ai.combat.NpcAbilityController abilityController =
             new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble);
+    private final com.storynpcs.runtime.interaction.NpcSpeaker speaker =
+            new com.storynpcs.runtime.interaction.NpcSpeaker(this);
+    /** Per player, whether the availability conditions held at the last check; filled on demand. */
+    private final java.util.Map<java.util.UUID, Boolean> availableTo = new java.util.HashMap<>();
     private BlockPos startPosition;
     /**
      * HIDE-defeat state: {@code >0} counts down to reappearance,
@@ -137,6 +141,10 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Every threat-target transition is observable with its reason. */
     private void publishAggroChange(java.util.UUID target, boolean isAggro, String reason) {
         if (this.level() == null || this.level().isClientSide) return;
+        if (isAggro && !isHiddenDefeat() && this.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.ATTACK,
+                    level.getEntity(target) instanceof LivingEntity victim ? victim : null);
+        }
         StoryNpcs mod = StoryNpcsAccess.mod(this);
         if (mod == null || mod.getEventPublisher() == null) return;
         NamespacedId npcId = state.resolveDefinition(mod.getRegistry())
@@ -358,6 +366,7 @@ public class StoryNpcEntity extends PathfinderMob {
     public void aiStep() {
         if (!this.level().isClientSide && this.tickCount % 20 == 0) {
             syncClientView();
+            refreshAvailability();
         }
         // Hidden-defeat statues freeze: no super tick, no goals, no drift,
         // no portal progress — only the respawn countdown advances
@@ -455,6 +464,7 @@ public class StoryNpcEntity extends PathfinderMob {
             tickCompanionEffects(now);
             tickSocialRoles(now);
             tickAuthoredRegen();
+            speaker.tick(now);
         }
 
         // P6-4: per-tick due check — each job honors its own tickPeriod budget.
@@ -1013,6 +1023,21 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    /** Client: set on the figure in the NPC editor, which stands in no world. */
+    private boolean preview = false;
+
+    /** True for the figure an editor screen draws; it has no name plate of its own. */
+    public boolean isPreview() { return preview; }
+
+    /** Client: makes this entity, which is not in the world, look like {@code definition}. */
+    public void showPreviewOf(NpcDefinition definition) {
+        preview = true;
+        this.entityData.set(CLIENT_VIEW, com.storynpcs.domain.npc.NpcClientView.toJson(definition));
+        if (definition.getAi() != null) applyAnimationStance(definition.getAi().getAnimationStance());
+        if (definition.getInventory() != null) applyEquipmentProjection(definition.getInventory());
+        this.refreshDimensions();
+    }
+
     /** One-shot init-hook latch — scripts init on the first live server tick. */
     private boolean scriptInitFired = false;
 
@@ -1409,7 +1434,9 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     private void updateBossBar() {
         var projection = displayProjection();
-        if (projection == null || projection.bossBarMode() == 0 || !this.isAlive()) {
+        if (projection == null || projection.bossBarMode() == 0 || !this.isAlive()
+                // Mode 2 is "while fighting".
+                || (projection.bossBarMode() == 2 && this.threatManager.getCurrentTarget().isEmpty())) {
             if (bossBar != null) {
                 bossBar.removeAllPlayers();
                 bossBar = null;
@@ -1431,7 +1458,7 @@ public class StoryNpcEntity extends PathfinderMob {
         bossBar.setProgress(this.getMaxHealth() > 0 ? this.getHealth() / this.getMaxHealth() : 0.0f);
         if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             for (var p : serverLevel.players()) {
-                if (p.distanceToSqr(this) <= 64.0 * 64.0) {
+                if (p.distanceToSqr(this) <= 64.0 * 64.0 && !isHiddenFrom(p)) {
                     bossBar.addPlayer(p);
                 } else {
                     bossBar.removePlayer(p);
@@ -1468,6 +1495,8 @@ public class StoryNpcEntity extends PathfinderMob {
         if (!this.level().isClientSide && !this.isRemoved()) {
             // P9-2: killed hook fires before the defeat-mode resolution so a
             // scripted reaction observes the kill regardless of outcome mode.
+            speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.DEATH,
+                    source.getEntity() instanceof LivingEntity killer ? killer : null);
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
             var mod = StoryNpcsAccess.mod(this);
@@ -1869,6 +1898,115 @@ public class StoryNpcEntity extends PathfinderMob {
         super.updateInvisibilityStatus();
     }
 
+    // ---- availability: which players this NPC is there for ----
+
+    /** Whether the authored availability conditions hold for this player (checked once a second). */
+    public boolean isAvailableTo(ServerPlayer player) {
+        var availability = getDefinition().map(NpcDefinition::getAvailability).orElse(null);
+        if (availability == null || availability.getConditions().isEmpty()) return true;
+        return availableTo.computeIfAbsent(player.getUUID(), id -> checkAvailability(player));
+    }
+
+    private boolean checkAvailability(ServerPlayer player) {
+        var mod = StoryNpcsAccess.mod(this);
+        return mod == null || mod.getApplicationService() == null
+                || mod.getApplicationService().isNpcAvailableTo(player.getUUID(), getDefinition().orElse(null));
+    }
+
+    /**
+     * True when this player must not notice the NPC at all. An operator with a
+     * creator tool in hand still sees it, or nobody could edit it again.
+     */
+    public boolean isHiddenFrom(ServerPlayer player) {
+        return !isAvailableTo(player) && !ownedBy(player)
+                && getDefinition().map(d -> d.getAvailability().getOtherwise()
+                        == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
+                && !(player.hasPermissions(2)
+                        && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
+                        || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
+    }
+
+    /** A hired companion never vanishes from the player who pays for it. */
+    private boolean ownedBy(ServerPlayer player) {
+        return followerRole != null && followerRole.isOwnedBy(player.getUUID());
+    }
+
+    /** The game asks this before it shows an entity to a player. */
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer player) {
+        return super.broadcastToPlayer(player) && !isHiddenFrom(player);
+    }
+
+    /**
+     * Re-checks the conditions and shows or hides the NPC where that changed.
+     * The game itself only re-checks when the player or the NPC moves.
+     */
+    private void refreshAvailability() {
+        boolean conditional = getDefinition().map(NpcDefinition::getAvailability)
+                .map(a -> !a.getConditions().isEmpty()).orElse(false);
+        if (!conditional && !wasConditional) return;
+        wasConditional = conditional;
+        availableTo.clear();
+        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        var tracked = level.getChunkSource().chunkMap.entityMap.get(this.getId());
+        if (tracked == null) return;
+        for (ServerPlayer player : level.players()) {
+            tracked.updatePlayer(player);
+        }
+    }
+
+    private boolean wasConditional;
+
+    // ---- voice ----
+
+    private Optional<net.minecraft.sounds.SoundEvent> authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue cue) {
+        return getDefinition().map(NpcDefinition::getVoice).flatMap(voice -> voice.soundFor(cue))
+                .map(net.minecraft.resources.ResourceLocation::tryParse)
+                .map(net.minecraft.sounds.SoundEvent::createVariableRangeEvent);
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+        return isHiddenDefeat() ? null
+                : authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue.IDLE).orElse(super.getAmbientSound());
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
+        return authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue.HURT).orElse(super.getHurtSound(source));
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue.DEATH).orElse(super.getDeathSound());
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        var step = authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue.STEP);
+        if (step.isPresent()) this.playSound(step.get(), 0.15F, 1.0F);
+        else super.playStepSound(pos, state);
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return super.getVoicePitch() * getDefinition().map(NpcDefinition::getVoice)
+                .map(com.storynpcs.domain.npc.NpcVoice::getPitch).orElse(1.0F);
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue.ATTACK)
+                .ifPresent(sound -> this.playSound(sound, getSoundVolume(), getVoicePitch()));
+        return super.doHurtTarget(target);
+    }
+
+    @Override
+    public boolean killedEntity(net.minecraft.server.level.ServerLevel level, LivingEntity victim) {
+        speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.KILL, victim);
+        return super.killedEntity(level, victim);
+    }
+
     public boolean isHiddenDefeat() {
         return hiddenDefeatTicksLeft != 0;
     }
@@ -1946,6 +2084,18 @@ public class StoryNpcEntity extends PathfinderMob {
         }
 
         if (player instanceof ServerPlayer serverPlayer) {
+            if (!isAvailableTo(serverPlayer) && !ownedBy(serverPlayer)) {
+                if (isHiddenFrom(serverPlayer)) return InteractionResult.FAIL;
+                String refusal = getDefinition().map(d -> d.getAvailability().getRefusal()).orElse("");
+                if (refusal.isEmpty()) {
+                    serverPlayer.sendSystemMessage(Component.translatableEscape(
+                            "message.storynpcs.npc_not_available", this.getName().getString()), true);
+                } else {
+                    speaker.tell(serverPlayer, refusal.replace("@player", serverPlayer.getName().getString())
+                            .replace("@npc", this.getName().getString()));
+                }
+                return InteractionResult.SUCCESS;
+            }
             var mod = StoryNpcsAccess.mod(this);
             // P9-2: interact hook — budgeted, before the dialogue/follower flow.
             dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
@@ -1996,8 +2146,12 @@ public class StoryNpcEntity extends PathfinderMob {
                     // No dialogue — surface configured roles instead of "nothing to say"
                     // P9-2: any interaction with a scripted actor dispatches INTERACT.
                     dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT);
+                    boolean spoke = speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.INTERACT, serverPlayer);
                     if (com.storynpcs.runtime.interaction.NpcRoleOpener.open(serverPlayer, this,
                             com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
+                        return InteractionResult.SUCCESS;
+                    }
+                    if (spoke) {
                         return InteractionResult.SUCCESS;
                     }
                     if (serverPlayer.hasPermissions(2)) {

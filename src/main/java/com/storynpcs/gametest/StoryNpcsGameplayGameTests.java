@@ -4,7 +4,10 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.companion.CompanionProfile;
+import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.npc.NpcAvailability;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -19,6 +22,8 @@ import com.storynpcs.service.QuestProgressionMutationRequest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -44,6 +49,120 @@ public final class StoryNpcsGameplayGameTests {
     private static final String TEMPLATE = "gametest/empty_3x3x3";
 
     private StoryNpcsGameplayGameTests() {}
+
+    // ---- talking and being there ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void clickedNpcSaysItsLine(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "talker", def -> {
+            var voice = new NpcVoice();
+            voice.setLinesFor(NpcVoice.Moment.INTERACT, List.of("Hello @player, I am @npc"));
+            voice.setLinesFor(NpcVoice.Moment.ATTACK, List.of("Stop!"));
+            voice.setLinesFor(NpcVoice.Moment.DEATH, List.of("Farewell"));
+            def.setVoice(voice);
+        });
+        withPlayer(helper, player -> {
+            npc.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(heard(player, npc).equals(
+                            List.of("Hello " + player.getName().getString() + ", I am talker")),
+                    "a click makes it talk, heard " + heard(player, npc));
+            var husk = helper.spawn(EntityType.HUSK, new BlockPos(2, 1, 1));
+            npc.getThreatManager().addThreat(husk.getUUID(), 100);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(heard(player, npc).contains("Stop!"), "it calls out when a fight starts");
+                if (npc.isAlive()) npc.hurt(npc.damageSources().genericKill(), Float.MAX_VALUE);
+                helper.assertTrue(heard(player, npc).contains("Farewell"), "it has last words");
+                husk.discard();
+                leave(player);
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void hiddenNpcAppearsOnceThePlayerQualifies(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "hermit", def -> {
+            var availability = new NpcAvailability();
+            availability.setConditions(List.of(
+                    new DialogueCondition(DialogueCondition.Type.PLAYER_LEVEL, "LEVEL", ">=", "5")));
+            def.setAvailability(availability);
+        });
+        withPlayer(helper, player -> {
+            helper.assertFalse(npc.broadcastToPlayer(player), "the client never learns about a hidden NPC");
+            helper.assertTrue(!npc.interact(player, InteractionHand.MAIN_HAND).consumesAction(),
+                    "a hidden NPC cannot be used");
+            player.setExperienceLevels(5);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(npc.broadcastToPlayer(player), "it appears within a second of reaching level 5");
+                leave(player);
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void turnedAwayPlayerGetsTheRefusalOnly(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "snob", def -> {
+            var availability = new NpcAvailability();
+            availability.setOtherwise(NpcAvailability.Otherwise.REFUSE);
+            availability.setRefusal("Come back later, @player.");
+            availability.setConditions(List.of(
+                    new DialogueCondition(DialogueCondition.Type.PLAYER_LEVEL, "LEVEL", ">=", "5")));
+            def.setAvailability(availability);
+            def.setCompanion(new CompanionProfile());
+        });
+        withPlayer(helper, player -> {
+            helper.assertFalse(npc.isHiddenFrom(player), "it is still there to see");
+            npc.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(heard(player, npc).equals(
+                            List.of("Come back later, " + player.getName().getString() + ".")),
+                    "it turns the player away, heard " + heard(player, npc));
+            helper.assertTrue(npc.getFollowerRole() == null || npc.getFollowerRole().getOwnerUuid() == null,
+                    "and offers nothing");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    /** What the NPC said to the player so far. A mock client has no bubbles, so it gets the lines as chat. */
+    private static List<String> heard(ServerPlayer player, StoryNpcEntity npc) {
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        channel.runPendingTasks();
+        return channel.outboundMessages().stream()
+                .filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(packet -> ((ClientboundSystemChatPacket) packet).content())
+                .filter(text -> text.getContents() instanceof TranslatableContents said
+                        && said.getKey().equals("message.storynpcs.npc_says")
+                        && said.getArgs()[0].equals(npc.getName()))
+                .map(text -> String.valueOf(((TranslatableContents) text.getContents()).getArgs()[1])).toList();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "builder")
+    public static void builderPutsUpItsBuilding(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        String building = "bakery";
+        StoryNpcEntity npc = npc(helper, "mason", def -> {
+            var job = new com.storynpcs.domain.job.JobConfig(com.storynpcs.domain.job.JobType.BUILDER);
+            job.setBuildSchematicId(NamespacedId.of("storynpcs", building));
+            job.setBuildMaintain(false);
+            def.setJob(job);
+        });
+        // Alone in the sky, so the house does not land on the other tests.
+        npc.setNoGravity(true);
+        BlockPos site = helper.absolutePos(BlockPos.ZERO).offset(-600, 60, 200);
+        for (int x = -1; x <= 2; x++) {
+            for (int z = -1; z <= 2; z++) {
+                helper.getLevel().setChunkForced((site.getX() >> 4) + x, (site.getZ() >> 4) + z, true);
+            }
+        }
+        npc.moveTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5);
+        helper.succeedWhen(() -> {
+            int blocks = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(site, site.offset(8, 6, 8))) {
+                if (!helper.getLevel().getBlockState(pos).isAir()) blocks++;
+            }
+            helper.assertTrue(blocks > 20, "the house goes up, " + blocks + " blocks so far");
+            npc.discard();
+        });
+    }
 
     // ---- fighting and placing ----
 

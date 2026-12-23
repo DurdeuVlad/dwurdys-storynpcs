@@ -55,6 +55,60 @@ class StoryNpcsApplicationServiceTest {
         service = new StoryNpcsApplicationService(registry, progressionRepository, eventPublisher);
     }
 
+    /** An NPC that is only there for players who meet the conditions. */
+    private static NpcDefinition npcFor(DialogueCondition... conditions) {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:hermit"), "Hermit");
+        var availability = new com.storynpcs.domain.npc.NpcAvailability();
+        availability.setConditions(List.of(conditions));
+        npc.setAvailability(availability);
+        return npc;
+    }
+
+    @Test
+    void npcIsAvailableOnlyWhileEveryConditionHolds() {
+        UUID player = UUID.randomUUID();
+        NamespacedId faction = NamespacedId.of("storynpcs:town_guard");
+        registry.registerFaction(new Faction(faction, "Town Guard", 1000, 400, 1600));
+        NamespacedId questId = NamespacedId.of("storynpcs:firewood");
+        registry.registerQuest(new Quest(questId, "Firewood"));
+
+        assertThat(service.isNpcAvailableTo(player, npcFor())).isTrue();
+        var notStarted = npcFor(new DialogueCondition(
+                DialogueCondition.Type.QUEST_STATUS, questId.toString(), "==", "NOT_STARTED"));
+        var started = npcFor(new DialogueCondition(
+                DialogueCondition.Type.QUEST_STATUS, questId.toString(), "!=", "NOT_STARTED"));
+        assertThat(service.isNpcAvailableTo(player, notStarted)).isTrue();
+        assertThat(service.isNpcAvailableTo(player, started)).isFalse();
+        service.startQuest(player, questId);
+        assertThat(service.isNpcAvailableTo(player, notStarted)).isFalse();
+        assertThat(service.isNpcAvailableTo(player, started)).isTrue();
+
+        var both = npcFor(
+                new DialogueCondition(DialogueCondition.Type.QUEST_STATUS, questId.toString(), "==", "IN_PROGRESS"),
+                new DialogueCondition(DialogueCondition.Type.FACTION_POINTS, faction.toString(), ">", "1000"));
+        assertThat(service.isNpcAvailableTo(player, both)).as("one of two holds").isFalse();
+    }
+
+    @Test
+    void npcAvailabilityFollowsAConversationThePlayerHad() {
+        UUID player = UUID.randomUUID();
+        NamespacedId id = NamespacedId.of("storynpcs:intro");
+        DialogueGraph graph = new DialogueGraph(id, "Intro", "start");
+        DialogueNode start = new DialogueNode("start", "Hello.");
+        start.addOption(new DialogueEdge("Bye", "end"));
+        graph.addNode(start);
+        graph.addNode(new DialogueNode("end", "Bye."));
+        registry.registerDialogue(graph);
+        var after = npcFor(new DialogueCondition(DialogueCondition.Type.DIALOGUE_SEEN, id.toString(), "==", "true"));
+        var before = npcFor(new DialogueCondition(DialogueCondition.Type.DIALOGUE_SEEN, id.toString(), "==", "false"));
+
+        assertThat(service.isNpcAvailableTo(player, after)).isFalse();
+        assertThat(service.isNpcAvailableTo(player, before)).isTrue();
+        service.startDialogue(player, id);
+        assertThat(service.isNpcAvailableTo(player, after)).isTrue();
+        assertThat(service.isNpcAvailableTo(player, before)).isFalse();
+    }
+
     @Test
     void shouldExecuteNpcLifecycleOperationsWithParity() {
         NamespacedId npcId = NamespacedId.of("storynpcs:blacksmith");

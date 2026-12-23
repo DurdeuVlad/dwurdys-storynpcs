@@ -113,7 +113,8 @@ public final class DialogueGraphValidator {
     private static final java.util.regex.Pattern NAMESPACED_TARGET =
             java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
-    private static void checkCondition(ValidationResult result, String where,
+    /** Checks one condition's fields; also used for NPC availability. */
+    public static void checkCondition(ValidationResult result, String where,
                                        DialogueCondition condition, String code) {
         if (condition == null || condition.getType() == null
                 || condition.getTarget() == null || condition.getTarget().isBlank()) {
@@ -124,6 +125,12 @@ public final class DialogueGraphValidator {
         switch (condition.getType()) {
             case QUEST_STATUS -> {
                 requireNamespacedTarget(result, where, code, condition.getTarget(), "quest");
+                if (condition.getOperator() != null && !condition.getOperator().isBlank()
+                        && !Set.of("==", "!=").contains(condition.getOperator().trim())) {
+                    // Older versions ignored the operator here, so such files still load.
+                    result.addWarning(code, where + " has unsupported operator '"
+                            + condition.getOperator() + "', read as ==; use == or !=");
+                }
                 try {
                     com.storynpcs.domain.progression.QuestProgressState.Status
                             .valueOf(value.toUpperCase(java.util.Locale.ROOT));
@@ -158,6 +165,27 @@ public final class DialogueGraphValidator {
             }
             case HAS_PERMISSION -> {
                 // target already non-blank; numeric op-level or dot-form node
+            }
+            case DIALOGUE_SEEN -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(), "dialogue");
+                if (!value.isEmpty() && !value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
+                    result.addError(code, where + " has value '" + value + "', use true or false");
+                }
+            }
+            case TIME_OF_DAY -> {
+                String time = condition.getTarget().trim();
+                if (!time.equalsIgnoreCase("DAY") && !time.equalsIgnoreCase("NIGHT")) {
+                    result.addError(code, where + " has time '" + time + "', use DAY or NIGHT");
+                }
+            }
+            case PLAYER_LEVEL, SCOREBOARD -> {
+                if (!Set.of(">=", "<=", ">", "<", "==").contains(condition.getOperator())) {
+                    result.addError(code, where + " has unsupported operator '"
+                            + condition.getOperator() + "'");
+                }
+                if (!isInt(value)) {
+                    result.addError(code, where + " has non-numeric value '" + value + "'");
+                }
             }
         }
     }

@@ -4,6 +4,44 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-23
+
+NPCs are now made on one screen, and they talk on their own. Worlds and
+definition files from 1.0 load as they are. Update the server and every client
+together: 1.0 clients cannot join a 1.1 server.
+
+### Added
+
+- **A new NPC editor.** Everything about an NPC is on one screen: Look, Talk,
+  Fight, Movement, Role & job, Items, Who sees it and Rules. A live preview
+  shows the NPC as you change it. **Simple** shows what most NPCs need, **All**
+  shows every setting. It replaces the old editor and its display screen.
+- **Starters.** A new NPC from the wand asks what it should be: villager,
+  shopkeeper, quest giver, guard, enemy, companion or blank.
+- **Lists to choose from** instead of typed ids: skins, sounds (click to hear
+  them), items, factions, conversations, quests, scripts and buildings.
+- **NPCs say things.** Short lines in a bubble over the head when a player
+  clicks them, now and then, when a fight starts, after a win and when
+  defeated. `@player` and `@npc` become the names.
+- **NPC sounds** for now and then, attacking, being hurt, defeat and footsteps,
+  with a voice pitch.
+- **Who sees an NPC.** Hide an NPC, or let it turn players away, depending on a
+  quest, faction standing, an item, a permission, a conversation they had, the
+  time of day, their level or a scoreboard value. Conversations can use the
+  same conditions.
+- Jobs, services (travel, hire, mail, healing, effects), attacks, protection
+  and abilities can be set in game. They needed the YAML file before.
+- `/storynpcs npc edit <id>` opens the editor without the wand.
+
+### Changed
+
+- All StoryNPCs screens use the same flat buttons.
+- A boss bar set to "in a fight" shows only while the NPC fights.
+
+### Fixed
+
+- The Builder job never built anything. It does now.
+
 ## [1.0.1] - 2026-12-22
 
 A small update. Worlds and definition files from 1.0.0 load as they are.

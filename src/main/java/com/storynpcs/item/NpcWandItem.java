@@ -4,10 +4,9 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
-import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
-import com.storynpcs.network.ClientboundNpcEditorOpenPayload;
+import com.storynpcs.network.NpcEditorOpener;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -23,7 +22,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -99,11 +97,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
         serverPlayer.serverLevel().addFreshEntity(entity);
 
         // Open the in-game editor immediately on the admin's client
-        PacketDistributor.sendToPlayer(serverPlayer, new ClientboundNpcEditorOpenPayload(
-                id.toString(),
-                NpcDefinitionSerde.toJson(def),
-                mod.getApplicationService().currentRevision("npc", id)
-        ));
+        NpcEditorOpener.open(serverPlayer, mod, def, true);
 
         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.created_and_spawned_opened_editor", defaultName, id));
         return InteractionResult.SUCCESS;
@@ -126,11 +120,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
 
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
-                    PacketDistributor.sendToPlayer(serverPlayer, new ClientboundNpcEditorOpenPayload(
-                            defOpt.get().getId().toString(),
-                            NpcDefinitionSerde.toJson(defOpt.get()),
-                            mod.getApplicationService().currentRevision("npc", defOpt.get().getId())
-                    ));
+                    NpcEditorOpener.open(serverPlayer, mod, defOpt.get(), false);
                     return InteractionResult.SUCCESS;
                 } else {
                     serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_definition_is_not_loaded_2", npc.getDefinitionId()));

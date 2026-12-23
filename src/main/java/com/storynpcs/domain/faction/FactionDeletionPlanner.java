@@ -181,6 +181,16 @@ public final class FactionDeletionPlanner {
                 }
             }
         }
+        if (npc.getAvailability() != null) {
+            for (var condition : npc.getAvailability().getConditions()) {
+                if ((condition.getType() == com.storynpcs.domain.dialogue.DialogueCondition.Type.FACTION_STANDING
+                        || condition.getType() == com.storynpcs.domain.dialogue.DialogueCondition.Type.FACTION_POINTS)
+                        && referencesFaction(condition.getTarget(), factionId)) {
+                    references.add(new Reference(kindPrefix + "-availability-faction", holderId,
+                            detailPrefix + "availability condition"));
+                }
+            }
+        }
         if (npc.getRules() != null) {
             for (int ruleIndex = 0; ruleIndex < npc.getRules().size(); ruleIndex++) {
                 var rule = npc.getRules().get(ruleIndex);

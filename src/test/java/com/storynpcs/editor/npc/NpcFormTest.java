@@ -1,0 +1,433 @@
+package com.storynpcs.editor.npc;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.storynpcs.domain.ability.AbilityType;
+import com.storynpcs.domain.ability.NpcAbility;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobType;
+import com.storynpcs.domain.npc.NpcAvailability;
+import com.storynpcs.domain.npc.NpcBodyPart;
+import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcDefinitionSerde;
+import com.storynpcs.domain.npc.NpcDisplay;
+import com.storynpcs.domain.npc.NpcMark;
+import com.storynpcs.domain.npc.NpcVoice;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class NpcFormTest {
+
+    private final NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs", "mira"), "Mira");
+    private final NpcForm form = new NpcForm(npc, EditorCatalog.EMPTY);
+
+    private FormField row(String id) { return row(form, id); }
+
+    private static FormField row(NpcForm form, String id) {
+        for (FormSection section : FormSection.values()) {
+            for (FormField field : form.fields(section, true)) {
+                if (field.id().equals(id)) return field;
+            }
+        }
+        return null;
+    }
+
+    private boolean set(String id, String value) {
+        FormField field = row(id);
+        assertNotNull(field, id);
+        return form.set(field, value);
+    }
+
+    /** An NPC with every optional block switched on, so that every row exists. */
+    private static NpcDefinition everything() {
+        var npc = new NpcDefinition(NamespacedId.of("storynpcs", "all"), "All");
+        var form = new NpcForm(npc, EditorCatalog.EMPTY);
+        npc.getDisplay().setBossBarMode(1);
+        npc.getDisplay().setGlowTexture("storynpcs:textures/entity/glow.png");
+        npc.setMarks(List.of(new NpcMark(1, 0xFFFFFF, "")));
+        for (NpcBodyPart part : NpcBodyPart.values()) form.set(row(form, "look.part." + part.name().toLowerCase()), "0");
+        npc.getStats().getRanged().setEnabled(true);
+        npc.getStats().getRanged().setTrail(true);
+        for (String switched : List.of("role.travel", "role.hire", "role.mail", "role.healer", "role.bard")) {
+            form.set(row(form, switched), "true");
+        }
+        for (AbilityType type : AbilityType.values()) {
+            form.set(row(form, "fight.ability." + type.name().toLowerCase()), "true");
+        }
+        form.set(row(form, "fight.melee_effect"), "minecraft:poison");
+        form.set(row(form, "fight.ranged_effect"), "minecraft:poison");
+        npc.setAvailability(new NpcAvailability());
+        npc.getAvailability().setOtherwise(NpcAvailability.Otherwise.REFUSE);
+        return npc;
+    }
+
+    @Test
+    @DisplayName("Every row, choice, tooltip and starter has an English text")
+    void everyTextExists() throws IOException {
+        Map<String, String> english = new ObjectMapper().readValue(
+                Path.of("src/main/resources/assets/storynpcs/lang/en_us.json").toFile(), new TypeReference<>() {});
+        var used = new TreeSet<String>();
+        var tooWide = new TreeSet<String>();
+        List<NpcDefinition> npcs = new ArrayList<>();
+        npcs.add(new NpcDefinition(NamespacedId.of("storynpcs", "plain"), "Plain"));
+        npcs.add(everything());
+        for (JobType job : JobType.values()) {
+            var npc = everything();
+            npc.setJob(new JobConfig(job));
+            npcs.add(npc);
+        }
+        for (var type : DialogueCondition.Type.values()) {
+            var npc = everything();
+            npc.getAvailability().setConditions(List.of(new DialogueCondition(type, "DAY", "==", "")));
+            npcs.add(npc);
+        }
+        for (var source : NpcDisplay.SkinSource.values()) {
+            var npc = everything();
+            npc.getDisplay().setSkinSource(source);
+            npcs.add(npc);
+        }
+        for (var defeat : com.storynpcs.domain.npc.NpcStats.Defeat.Mode.values()) {
+            var npc = everything();
+            npc.getStats().getDefeat().setMode(defeat);
+            npc.getAi().setAttackOnSight(true);
+            npc.getAi().setMovementType(com.storynpcs.domain.npc.NpcAi.MovementType.values()[defeat.ordinal()]);
+            npc.getAi().setTacticalBehavior(com.storynpcs.domain.npc.NpcAi.TacticalBehavior.CIRCLE);
+            npc.setDialogueId(NamespacedId.of("storynpcs", "talk"));
+            npc.setTrader(defeat.ordinal() == 1 ? null : new com.storynpcs.domain.role.trader.TraderRole("Shop"));
+            npc.setBanker(defeat.ordinal() == 0 ? null : new com.storynpcs.domain.role.banker.BankerRole("Bank"));
+            var voice = new NpcVoice();
+            voice.setLinesFor(NpcVoice.Moment.INTERACT, List.of("Hi"));
+            npc.setVoice(voice);
+            npcs.add(npc);
+        }
+        for (NpcDefinition one : npcs) {
+            var rows = new NpcForm(one, EditorCatalog.EMPTY);
+            for (FormSection section : FormSection.values()) {
+                collect(used, section.label());
+                var ids = new HashSet<String>();
+                for (FormField field : rows.fields(section, true)) {
+                    assertTrue(ids.add(field.id()), "two rows are called " + field.id());
+                    collect(used, field.label());
+                    collect(used, field.hint());
+                    collect(used, field.unit());
+                    checkFits(tooWide, field, english);
+                    field.options().forEach(option -> collect(used, option.label()));
+                }
+            }
+        }
+        for (NpcStarter starter : NpcStarter.values()) {
+            collect(used, starter.label());
+            collect(used, starter.description());
+            starter.applyTo(new NpcDefinition(NamespacedId.of("storynpcs", "new"), "New"), EditorCatalog.EMPTY, text -> {
+                collect(used, text);
+                return "text";
+            }, null);
+        }
+        used.removeAll(english.keySet());
+        assertThat(used).isEmpty();
+        assertThat(tooWide).as("texts that would be cut off in the editor").isEmpty();
+    }
+
+    /** Labels have 88 pixels beside the value, notes the whole row of 208, units 48 behind the number. */
+    private static void checkFits(Set<String> tooWide, FormField field, Map<String, String> english) {
+        int room = field.kind() == FormField.Kind.NOTE || field.kind() == FormField.Kind.HEADER
+                || field.kind() == FormField.Kind.ACTION ? 208 : 88;
+        checkFits(tooWide, field.label(), room, english);
+        checkFits(tooWide, field.unit(), 48, english);
+        // The narrowest value: beside a remove button.
+        field.options().forEach(option -> checkFits(tooWide, option.label(), 92, english));
+    }
+
+    private static void checkFits(Set<String> tooWide, FormText text, int room, Map<String, String> english) {
+        if (text == null || text.key() == null || !english.containsKey(text.key())) return;
+        String shown = english.get(text.key()).replace("%s", "10").replace("%%", "%");
+        if (width(shown) > room) tooWide.add(shown + " (" + width(shown) + " of " + room + ")");
+    }
+
+    /** Width in the default Minecraft font. */
+    private static int width(String text) {
+        return text.chars().map(c -> "i!.,':;|".indexOf(c) >= 0 ? 2 : "l`".indexOf(c) >= 0 ? 3
+                : "tI[]\" ".indexOf(c) >= 0 ? 4 : "fk(){}<>*".indexOf(c) >= 0 ? 5 : 6).sum();
+    }
+
+    private static void collect(TreeSet<String> used, FormText text) {
+        if (text == null || text.key() == null) return;
+        used.add(text.key());
+        for (Object arg : text.args()) if (arg instanceof FormText nested) collect(used, nested);
+    }
+
+    @Test
+    @DisplayName("Showing a value and writing it back changes nothing in the definition")
+    void writingWhatIsShownChangesNothing() {
+        for (JobType job : JobType.values()) {
+            var npc = everything();
+            npc.setJob(new JobConfig(job));
+            npc.getJob().setSpawnDefinitionId(NamespacedId.of("storynpcs", "a"));
+            npc.getAvailability().setConditions(List.of(
+                    new DialogueCondition(DialogueCondition.Type.SCOREBOARD, "kills", ">=", "3")));
+            var rows = new NpcForm(npc, EditorCatalog.EMPTY);
+            String before = NpcDefinitionSerde.toJson(npc);
+            for (FormSection section : FormSection.values()) {
+                for (FormField field : rows.fields(section, true)) {
+                    if (!field.holdsValue() || field.id().equals("role.job") || field.id().endsWith(".type")) continue;
+                    assertTrue(rows.set(field, rows.value(field)), field.id() + " refuses its own value");
+                }
+            }
+            rows.tidy();
+            var after = NpcDefinitionSerde.fromJson(NpcDefinitionSerde.toJson(npc)).orElseThrow();
+            assertEquals(before, NpcDefinitionSerde.toJson(after));
+        }
+    }
+
+    @Test
+    @DisplayName("Simple mode shows a short part of every section, All shows the rest")
+    void simpleIsShort() {
+        for (FormSection section : FormSection.values()) {
+            int simple = form.fields(section, false).size();
+            int all = form.fields(section, true).size();
+            assertTrue(simple <= 24, section + " has " + simple + " simple rows");
+            assertTrue(simple >= 2, section + " is empty in Simple mode");
+            assertTrue(all >= simple);
+        }
+    }
+
+    @Test
+    @DisplayName("Text that is not usable stays as typed, names the reason, and leaves the old value")
+    void unusableTextIsKept() {
+        assertFalse(set("fight.health", "lots"));
+        assertEquals("lots", form.value(row("fight.health")));
+        assertEquals("gui.storynpcs.npc_form.error.number", form.error(row("fight.health")).key());
+        assertEquals(20.0, npc.getStats().getMaxHealth());
+
+        var problems = form.problems();
+        assertEquals(1, problems.size());
+        assertEquals(FormSection.FIGHT, problems.get(0).section());
+
+        assertTrue(set("fight.health", "30"));
+        assertNull(form.error(row("fight.health")));
+        assertEquals(30.0, npc.getStats().getMaxHealth());
+        assertTrue(form.problems().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Numbers accept a comma, keep to their range, and refuse fractions where they make no sense")
+    void numbers() {
+        assertTrue(set("fight.damage", "2,5"));
+        assertEquals(2.5, npc.getStats().getAttackDamage());
+        assertFalse(set("look.size", "31"));
+        assertEquals("gui.storynpcs.npc_form.error.range", form.error(row("look.size")).key());
+        assertEquals(List.of("1", "30"), form.error(row("look.size")).args());
+        assertFalse(set("look.size", "4.5"));
+        assertEquals("gui.storynpcs.npc_form.error.whole_number", form.error(row("look.size")).key());
+    }
+
+    @Test
+    @DisplayName("Times are seconds on screen and ticks in the file")
+    void seconds() {
+        assertEquals("1", form.value(row("fight.melee_delay")));
+        assertTrue(set("fight.melee_delay", "2.5"));
+        assertEquals(50, npc.getStats().getMelee().getAttackDelayTicks());
+    }
+
+    @Test
+    @DisplayName("Colors are typed as #RRGGBB, with or without the #")
+    void colors() {
+        assertEquals("#FFFFFF", form.value(row("look.tint")));
+        assertTrue(set("look.tint", "ff8800"));
+        assertEquals(0xFF8800, npc.getDisplay().getTint());
+        assertFalse(set("look.tint", "orange"));
+        assertEquals(0xFF8800, npc.getDisplay().getTint());
+    }
+
+    @Test
+    @DisplayName("Changing two values of a body part in a row keeps both")
+    void bodyPartKeepsBothChanges() {
+        set("look.part.horns", "2");
+        // The same row objects, as the screen holds them while someone types.
+        FormField color = row("look.part.horns.color");
+        FormField motion = row("look.part.horns.motion");
+        form.set(color, "#112233");
+        form.set(motion, "FOLLOW_HEAD");
+        var horns = npc.getDisplay().getParts().get(NpcBodyPart.HORNS);
+        assertEquals(0x112233, horns.color());
+        assertEquals("FOLLOW_HEAD", horns.behavior().name());
+        set("look.part.horns", "");
+        assertTrue(npc.getDisplay().getParts().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Lines can be added, cleared while typing, and removed")
+    void lines() {
+        assertTrue(set("talk.line.idle.0", "One"));
+        row("talk.line.idle.0").more().run();
+        assertTrue(set("talk.line.idle.1", "Two"));
+        assertEquals(List.of("One", "Two"), npc.getVoice().linesFor(NpcVoice.Moment.IDLE));
+
+        set("talk.line.idle.0", "");
+        assertNotNull(row("talk.line.idle.1"), "an empty row must stay while its author types");
+        assertEquals(List.of("Two"), npc.getVoice().linesFor(NpcVoice.Moment.IDLE));
+
+        row("talk.line.idle.0").remove().run();
+        assertEquals("Two", form.value(row("talk.line.idle.0")));
+        assertNull(row("talk.line.idle.1"));
+    }
+
+    @Test
+    @DisplayName("An NPC that says nothing gets no voice block")
+    void silentNpcStaysShort() {
+        set("talk.line.idle.0", "Hm");
+        set("talk.line.idle.0", "");
+        form.tidy();
+        assertNull(npc.getVoice());
+    }
+
+    @Test
+    @DisplayName("Picking a sound for the voice is checked and stored")
+    void sounds() {
+        assertTrue(set("talk.sound.hurt", "minecraft:entity.villager.hurt"));
+        assertFalse(set("talk.sound.death", "not a sound"));
+        assertEquals("minecraft:entity.villager.hurt", npc.getVoice().soundFor(NpcVoice.Cue.HURT).orElseThrow());
+        assertTrue(npc.getVoice().soundFor(NpcVoice.Cue.DEATH).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A condition needs its target before the NPC can be saved")
+    void conditions() {
+        row("seen.add").run().run();
+        assertEquals(1, npc.getAvailability().getConditions().size());
+        assertEquals("seen.if.0.target", form.problems().get(0).field().id());
+        assertTrue(set("seen.if.0.target", "storynpcs:firewood"));
+        assertTrue(form.problems().isEmpty());
+
+        assertTrue(set("seen.if.0.type", "PLAYER_LEVEL"));
+        assertTrue(set("seen.if.0.value", "7"));
+        var condition = npc.getAvailability().getConditions().get(0);
+        assertEquals("LEVEL", condition.getTarget());
+        assertEquals("7", condition.getValue());
+
+        row("seen.if.0.type").remove().run();
+        form.tidy();
+        assertNull(npc.getAvailability());
+    }
+
+    @Test
+    @DisplayName("Every condition the form starts with is one the server accepts, once its target is chosen")
+    void freshConditionsAreValid() {
+        for (var type : DialogueCondition.Type.values()) {
+            var one = new NpcDefinition(NamespacedId.of("storynpcs", "x"), "X");
+            var rows = new NpcForm(one, EditorCatalog.EMPTY);
+            row(rows, "seen.add").run().run();
+            rows.set(row(rows, "seen.if.0.type"), type.name());
+            var target = row(rows, "seen.if.0.target");
+            if (target != null && rows.value(target).isBlank()) rows.set(target, "storynpcs:thing");
+            var result = new com.storynpcs.domain.common.ValidationResult();
+            com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result, type.name(),
+                    one.getAvailability().getConditions().get(0), "CODE");
+            assertTrue(result.isValid(), type + ": " + result.formatReport(3));
+            assertThat(rows.problems()).as(type.name()).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("A job asks for what it cannot work without")
+    void jobNeeds() {
+        set("role.job", "SPAWNER");
+        assertEquals("role.job_spawn", form.problems().get(0).field().id());
+        set("role.job_spawn", "storynpcs:goblin_raider");
+        assertTrue(form.problems().isEmpty());
+        npc.getJob().validate();
+        set("role.job", "");
+        assertNull(npc.getJob());
+    }
+
+    @Test
+    @DisplayName("Every ability the form switches on is valid; several of one type are left alone")
+    void abilities() {
+        for (AbilityType type : AbilityType.values()) set("fight.ability." + type.name().toLowerCase(), "true");
+        assertEquals(AbilityType.values().length, npc.getAbilities().size());
+        npc.getAbilities().forEach(NpcAbility::validate);
+
+        List<NpcAbility> twice = new ArrayList<>(npc.getAbilities());
+        twice.add(new NpcAbility(AbilityType.SMASH, com.storynpcs.domain.ability.AbilityTrigger.ATTACK));
+        npc.setAbilities(twice);
+        assertNull(row("fight.ability.smash.chance"), "which of the two would it change?");
+        assertEquals("gui.storynpcs.npc_form.fight.ability.several", row("fight.ability.smash").label().key());
+    }
+
+    @Test
+    @DisplayName("The mark row changes the first mark and leaves the others")
+    void marks() {
+        npc.setMarks(List.of(new NpcMark(1, 0x00FF00, ""), new NpcMark(2, 0xFF0000, "")));
+        set("look.mark", "3");
+        assertEquals(List.of(3, 2), npc.getMarks().stream().map(NpcMark::getType).toList());
+        set("look.mark", "0");
+        assertEquals(List.of(2), npc.getMarks().stream().map(NpcMark::getType).toList());
+    }
+
+    @Test
+    @DisplayName("A set of factions grows by its empty row and shrinks by its remove button")
+    void idLists() {
+        set("fight.enemies.0", "storynpcs:goblins");
+        set("fight.enemies.1", "storynpcs:bandits");
+        assertEquals(2, npc.getAi().getTargetFactionIds().size());
+        row("fight.enemies.0").remove().run();
+        assertEquals("[storynpcs:bandits]", npc.getAi().getTargetFactionIds().toString());
+        assertFalse(set("fight.enemies.1", "no good"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(NpcStarter.class)
+    @DisplayName("Every starter gives an NPC that can be saved as it is")
+    void startersAreReady(NpcStarter starter) {
+        starter.applyTo(npc, EditorCatalog.EMPTY, text -> "A text", "Elara");
+        assertThat(new NpcForm(npc, EditorCatalog.EMPTY).problems()).isEmpty();
+        var again = NpcDefinitionSerde.fromJson(NpcDefinitionSerde.toJson(npc)).orElseThrow();
+        assertEquals(NpcDefinitionSerde.toJson(npc), NpcDefinitionSerde.toJson(again));
+        assertEquals(starter == NpcStarter.BLANK ? "Mira" : "Elara", npc.getDisplay().getName());
+        if (npc.getJob() != null) npc.getJob().validate();
+        if (npc.getTrader() != null) npc.getTrader().getListings().forEach(l -> l.validate());
+    }
+
+    @Test
+    @DisplayName("Starters join a faction only when the world has it")
+    void starterFactions() {
+        NpcStarter.ENEMY.applyTo(npc, EditorCatalog.EMPTY, text -> "x", null);
+        assertNull(npc.getFactionId());
+        assertNotNull(row("fight.no_enemies"), "the author must learn why it attacks nobody");
+        var catalog = new EditorCatalog(Map.of(FormField.Source.FACTION,
+                List.of(new EditorCatalog.Entry("storynpcs:goblins", "Goblins"))), List.of());
+        NpcStarter.ENEMY.applyTo(npc, catalog, text -> "x", null);
+        assertEquals("storynpcs:goblins", npc.getFactionId().toString());
+        assertNull(row("fight.no_enemies"));
+    }
+
+    @Test
+    @DisplayName("The catalog survives its trip to the client, and damage to it does not stop the editor")
+    void catalog() {
+        var catalog = new EditorCatalog(Map.of(FormField.Source.QUEST,
+                List.of(new EditorCatalog.Entry("storynpcs:firewood", "Firewood"))), List.of("Elara"));
+        assertEquals(catalog, EditorCatalog.fromJson(catalog.toJson()));
+        assertEquals(EditorCatalog.EMPTY, EditorCatalog.fromJson("{broken"));
+        assertEquals(EditorCatalog.EMPTY, EditorCatalog.fromJson(""));
+    }
+}

@@ -179,6 +179,9 @@ public class NpcAttackOnSightGoal extends Goal {
                         entity.getHealth(), entity.getMaxHealth(),
                         threatOf(entity.getUUID()), false));
             } else if (entity instanceof Player player) {
+                if (player instanceof net.minecraft.server.level.ServerPlayer viewer && npc.isHiddenFrom(viewer)) {
+                    continue; // nobody is attacked by an NPC they cannot see
+                }
                 boolean hostileStanding = playerHostileStanding(
                         player.getUUID(), ownFactionId, ai, registry, mod);
                 candidates.add(new TargetingPolicy.Candidate(

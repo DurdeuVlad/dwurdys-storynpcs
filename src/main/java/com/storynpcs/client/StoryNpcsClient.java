@@ -35,10 +35,13 @@ public final class StoryNpcsClient {
                         new com.storynpcs.client.hud.QuestTrackerLayer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) mod.getQuestHud().clear();
                     com.storynpcs.client.render.NpcSkins.clear();
+                    com.storynpcs.client.render.NpcSpeechBubbles.clear();
                 });
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
@@ -154,7 +157,11 @@ public final class StoryNpcsClient {
         mc.tell(() -> {
             var defOpt = NpcDefinitionSerde.fromJson(payload.npcJson());
             if (defOpt.isPresent()) {
-                mc.setScreen(new NpcEditorScreen(defOpt.get(), payload.revision()));
+                var catalog = com.storynpcs.editor.npc.EditorCatalog.fromJson(payload.catalogJson());
+                mc.setScreen(payload.created()
+                        ? new com.storynpcs.client.gui.NpcStarterScreen(defOpt.get(), payload.revision(), catalog)
+                        : new NpcEditorScreen(new com.storynpcs.editor.npc.NpcEditSession(
+                                defOpt.get(), payload.revision(), catalog)));
             } else {
                 if (mc.player != null) {
                     mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_npc_data_for"));
@@ -174,9 +181,6 @@ public final class StoryNpcsClient {
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.NpcEquipmentScreen equipmentEditor) {
                 equipmentEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
-                        payload.revision());
-            } else if (mc.screen instanceof com.storynpcs.client.gui.NpcDisplayScreen displayEditor) {
-                displayEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.TraderBankerAdminScreen traderEditor) {
                 traderEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),

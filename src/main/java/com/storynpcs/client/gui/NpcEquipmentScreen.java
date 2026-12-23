@@ -8,13 +8,11 @@ import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
-import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.npc.NpcInventory.ItemSlot;
 import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.editor.NpcEquipmentScreenModel;
 import com.storynpcs.editor.NpcEquipmentScreenModel.Slot;
-import com.storynpcs.editor.PayloadBoundRequestId;
-import com.storynpcs.network.ServerboundNpcSavePayload;
+import com.storynpcs.editor.npc.NpcEditSession;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -25,7 +23,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,8 +42,7 @@ public class NpcEquipmentScreen extends UiScreen {
     private static final int INVENTORY_W = 9 * CELL;
 
     private final NpcEquipmentScreenModel model;
-    private long expectedRevision;
-    private final PayloadBoundRequestId saveRequestId = new PayloadBoundRequestId();
+    private final NpcEditSession session;
 
     private record Cell(int x, int y, Slot slot, int inventoryIndex) {
         boolean contains(double mx, double my) {
@@ -67,18 +63,16 @@ public class NpcEquipmentScreen extends UiScreen {
     private boolean syncing;
     private int equipmentY, dropsY, fieldsY, inventoryX, inventoryY;
 
-    public NpcEquipmentScreen(NpcDefinition npc, long expectedRevision) {
+    public NpcEquipmentScreen(NpcEditSession session) {
         super(Component.translatableEscape("gui.storynpcs.npc_equipment.title",
-                npc.getId() != null ? npc.getId().toString() : "?"));
-        this.model = new NpcEquipmentScreenModel(npc);
-        this.expectedRevision = Math.max(0L, expectedRevision);
+                session.npc().getDisplay().getName()));
+        this.model = new NpcEquipmentScreenModel(session.npc());
+        this.session = session;
     }
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
-        if (!saveRequestId.matchesCurrent(requestId)) return;
+        if (!session.onResult(requestId, success, revision)) return;
         echo(Component.literal(message).withColor(success ? UiTheme.TEXT : UiTheme.DANGER), 4000);
-        expectedRevision = Math.max(0L, revision);
-        saveRequestId.acknowledge(requestId);
     }
 
     @Override
@@ -129,7 +123,7 @@ public class NpcEquipmentScreen extends UiScreen {
 
         addFooterAction(Component.translatable("gui.storynpcs.npc_equipment.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_equipment.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
+                minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.npc_equipment.hint"));
         syncFields();
     }
@@ -149,9 +143,7 @@ public class NpcEquipmentScreen extends UiScreen {
             return;
         }
         overrideStatus(Component.translatable("gui.storynpcs.npc_editor.saving").withColor(UiTheme.ACCENT));
-        String json = NpcDefinitionSerde.toJson(npc);
-        PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
-                npc.getId().toString(), json, expectedRevision, saveRequestId.forPayload(json)));
+        NpcEditorScreen.send(session);
     }
 
     /** Shows the selected slot in the text fields. */
@@ -330,4 +322,8 @@ public class NpcEquipmentScreen extends UiScreen {
     private void text(GuiGraphics g, int x, int y, String text) {
         g.drawString(this.font, text, x, y, UiTheme.TEXT_MUTED);
     }
+
+    /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
+    @Override
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
 }

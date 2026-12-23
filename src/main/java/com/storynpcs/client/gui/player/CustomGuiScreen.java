@@ -2,6 +2,7 @@ package com.storynpcs.client.gui.player;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.gui.model.CustomGuiScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -70,7 +71,7 @@ public class CustomGuiScreen extends UiScreen {
                     int[] r = bandClamp(originX + e.absX(), originY + e.absY(),
                             Math.min(w, 200), Math.min(h, 24));
                     if (r == null) { clipped++; break; }
-                    addRenderableWidget(Button.builder(
+                    addRenderableWidget(FlatButton.builder(
                                     resolveText(e), b -> commit(e.path()))
                             .bounds(r[0], r[1], r[2], r[3]).build());
                 }

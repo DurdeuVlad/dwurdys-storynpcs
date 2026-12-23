@@ -140,24 +140,23 @@ public final class AuthoringHub {
     public static List<Route> routesFor(Panel panel) {
         return switch (panel) {
             case NPC_IDENTITY -> List.of(
-                    Route.wand("Shift+right-click an NPC with the wand"),
+                    Route.wand("Right-click an NPC with the wand"),
                     Route.command("storynpcs npc create <id>", "create + edit identity fields"));
             case DISPLAY -> List.of(
-                    Route.navigate("NpcEditorScreen", "Display button in the NPC editor"),
-                    Route.wand("Shift+right-click an NPC, then Display"));
+                    Route.navigate("NpcEditorScreen", "Look section of the NPC editor"),
+                    Route.wand("Right-click an NPC with the wand, then Look"));
             case AI -> List.of(
-                    Route.navigate("NpcEditorScreen", "movement/stance controls in the NPC editor"),
-                    Route.navigate("NpcRulesScreen", "Rules button - AI behaviour rules"));
+                    Route.navigate("NpcEditorScreen", "Movement and Fight sections of the NPC editor"),
+                    Route.navigate("NpcRulesScreen", "Rules section - AI behaviour rules"));
             case COMBAT -> List.of(
-                    Route.navigate("NpcEditorScreen", "health/damage/range + stats fields"),
+                    Route.navigate("NpcEditorScreen", "Fight section: health, damage, shooting, abilities, protection"),
                     Route.command("storynpcs npc set health|damage|range <id> <value>",
-                            "scalar stat commands"),
-                    Route.yaml("npcs/", "resistances/immunities/creatureType fields"));
+                            "scalar stat commands"));
             case EQUIPMENT -> List.of(
-                    Route.navigate("NpcEquipmentScreen", "Equipment & Drops button"),
+                    Route.navigate("NpcEquipmentScreen", "Items section of the NPC editor"),
                     Route.yaml("npcs/", "held items, armor, and drop-table fields"));
             case INVENTORY -> List.of(
-                    Route.navigate("NpcEquipmentScreen", "Equipment & Drops button"),
+                    Route.navigate("NpcEquipmentScreen", "Items section of the NPC editor"),
                     Route.yaml("npcs/", "drops/equipment definition fields"));
             case DIALOGUE -> List.of(
                     Route.command("storynpcs dialogue create <id>", "scaffold + open graph editor"),
@@ -169,16 +168,16 @@ public final class AuthoringHub {
                     Route.command("storynpcs faction gui [id]", "faction editor screen"),
                     Route.command("storynpcs faction create <id>", "create then open"));
             case ROLE -> List.of(
-                    Route.navigate("NpcEditorScreen", "title/role field in the NPC editor"),
+                    Route.navigate("NpcEditorScreen", "Role & job section: shop, travel, hire, mail"),
                     Route.yaml("roles/", "role definitions (healer/bard/follower/...)"));
             case JOB -> List.of(
-                    Route.yaml("jobs/", "job definitions (farmer/puppet/guard schedules)"),
+                    Route.navigate("NpcEditorScreen", "Role & job section of the NPC editor"),
                     Route.yaml("npcs/", "job field attaches a job to an NPC"));
             case TRADE -> List.of(
-                    Route.navigate("TraderBankerAdminScreen", "Trade admin button in the NPC editor"),
+                    Route.navigate("TraderBankerAdminScreen", "Role & job section of the NPC editor"),
                     Route.command("storynpcs trade", "trade listing commands"));
             case BANK -> List.of(
-                    Route.navigate("TraderBankerAdminScreen", "Bank admin button in the NPC editor"),
+                    Route.navigate("TraderBankerAdminScreen", "Role & job section of the NPC editor"),
                     Route.command("storynpcs bank", "bank/vault admin commands"));
             case TRANSPORT -> List.of(
                     Route.yaml("transports/", "transport route/category definitions"),
@@ -223,9 +222,9 @@ public final class AuthoringHub {
 
     /**
      * The canonical single-NPC authoring workflow: the ordered panels a creator
-     * walks to build one NPC. The spine — identity, display, AI, combat
-     * scalars, equipment, drops, dialogue, quest, faction — is fully GUI/command-driven
-     * with no raw YAML. Job, script, and template enrichments
+     * walks to build one NPC. The spine (identity, display, AI, combat,
+     * equipment, drops, dialogue, quest, faction, role, job) needs no raw YAML.
+     * Script and template enrichments
      * route to their YAML families plus canonical commands; the hub names the
      * family path rather than fabricating an editor that does not exist.
      */

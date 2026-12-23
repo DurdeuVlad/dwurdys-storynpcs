@@ -2,6 +2,7 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
@@ -159,30 +160,30 @@ public class DialogueEditorScreen extends Screen {
         super.init();
 
         // Top Toolbar
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.node"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.node"), b -> {
             double cx = DialogueGraphLayout.screenToCanvasX(width / 2.0, model.getEditorState().getPanX(), model.getEditorState().getZoom());
             double cy = DialogueGraphLayout.screenToCanvasY(height / 2.0, model.getEditorState().getPanY(), model.getEditorState().getZoom());
             model.addNode(null, "New node content", cx - 80, cy - 40);
             syncInspectorWidgets();
         }).bounds(10, 10, 60, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.zoom"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.zoom"), b -> {
             model.getEditorState().zoomIn();
         }).bounds(75, 10, 55, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.zoom_2"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.zoom_2"), b -> {
             model.getEditorState().zoomOut();
         }).bounds(135, 10, 55, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.reset"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.reset"), b -> {
             model.getEditorState().resetView();
         }).bounds(195, 10, 50, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.save"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.save"), b -> {
             model.save();
         }).bounds(width - 130, 10, 55, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.close"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.close"), b -> {
             this.onClose();
         }).bounds(width - 70, 10, 60, 20).build());
 
@@ -201,14 +202,14 @@ public class DialogueEditorScreen extends Screen {
         });
         this.addRenderableWidget(searchBox);
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.match"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.match"), b -> {
             model.nextSearchMatch(true); centerOnSelection(); syncInspectorWidgets();
         }).bounds(134, row2 - 1, 48, 18).build());
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.match_2"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.match_2"), b -> {
             model.nextSearchMatch(false); centerOnSelection(); syncInspectorWidgets();
         }).bounds(184, row2 - 1, 48, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.validate"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.validate"), b -> {
             diagnostics = model.validate();
             diagnosticsOpen = !diagnostics.isEmpty();
             model.setStatusMessage(diagnostics.isEmpty()
@@ -216,23 +217,23 @@ public class DialogueEditorScreen extends Screen {
                     : tr("gui.storynpcs.dialogue_editor.diagnostic_s_see_pane", diagnostics.size()));
         }).bounds(236, row2 - 1, 56, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal(previewOpen ? tr("gui.storynpcs.dialogue_editor.preview") : tr("gui.storynpcs.dialogue_editor.preview_2")), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.literal(previewOpen ? tr("gui.storynpcs.dialogue_editor.preview") : tr("gui.storynpcs.dialogue_editor.preview_2")), b -> {
             previewOpen = !previewOpen;
         }).bounds(296, row2 - 1, 60, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.undo"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.undo"), b -> {
             model.undo(); syncInspectorWidgets();
         }).bounds(360, row2 - 1, 44, 18).build());
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.redo"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.redo"), b -> {
             model.redo(); syncInspectorWidgets();
         }).bounds(406, row2 - 1, 44, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.export"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.export"), b -> {
             String json = model.exportJson();
             this.minecraft.keyboardHandler.setClipboard(json);
             model.setStatusMessage(tr("gui.storynpcs.dialogue_editor.exported_chars_to_clipboard", json.length()));
         }).bounds(454, row2 - 1, 48, 18).build());
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.storynpcs.dialogue_editor.import"), b -> {
+        this.addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.dialogue_editor.import"), b -> {
             model.importJson(this.minecraft.keyboardHandler.getClipboard());
             syncInspectorWidgets();
         }).bounds(504, row2 - 1, 48, 18).build());
@@ -282,12 +283,12 @@ public class DialogueEditorScreen extends Screen {
         // Delete controls — two-click confirm (the button re-arms to "Confirm?" for a
         // short window) on top of the existing save-gate, so a misclick can't
         // silently drop a node or edge.
-        deleteNodeButton = this.addRenderableWidget(Button.builder(
+        deleteNodeButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.delete_node"), b -> onDeleteNodePressed())
                 .bounds(panelX + 8, INSPECTOR_Y + panelH - 28, 90, 20).build());
         deleteNodeButton.visible = false;
 
-        setEntryButton = this.addRenderableWidget(Button.builder(
+        setEntryButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.set_entry"), b -> {
                     String sel = model.getEditorState().getSelectedNodeId();
                     if (sel != null) {
@@ -297,7 +298,7 @@ public class DialogueEditorScreen extends Screen {
                 }).bounds(panelX + 102, INSPECTOR_Y + panelH - 28, 90, 20).build());
         setEntryButton.visible = false;
 
-        deleteEdgeButton = this.addRenderableWidget(Button.builder(
+        deleteEdgeButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.delete_edge"), b -> onDeleteEdgePressed())
                 .bounds(panelX + 8, INSPECTOR_Y + panelH - 28, 90, 20).build());
         deleteEdgeButton.visible = false;
@@ -318,13 +319,13 @@ public class DialogueEditorScreen extends Screen {
         this.addRenderableWidget(questActionBox);
 
         // Page tabs sit above every edge-inspector page.
-        edgePageFieldsButton = this.addRenderableWidget(Button.builder(
+        edgePageFieldsButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.fields"), b -> { edgePage = 0; syncInspectorWidgets(); })
                 .bounds(panelX + 8, INSPECTOR_Y + 24, 58, 14).build());
-        edgePageCondsButton = this.addRenderableWidget(Button.builder(
+        edgePageCondsButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.conds"), b -> { edgePage = 1; syncInspectorWidgets(); })
                 .bounds(panelX + 68, INSPECTOR_Y + 24, 56, 14).build());
-        edgePageActsButton = this.addRenderableWidget(Button.builder(
+        edgePageActsButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.acts"), b -> { edgePage = 2; syncInspectorWidgets(); })
                 .bounds(panelX + 126, INSPECTOR_Y + 24, 56, 14).build());
         edgePageFieldsButton.visible = false;
@@ -374,7 +375,7 @@ public class DialogueEditorScreen extends Screen {
         edgeTextBox.visible = false;
         this.addRenderableWidget(edgeTextBox);
 
-        edgeOnceOnlyButton = this.addRenderableWidget(Button.builder(
+        edgeOnceOnlyButton = this.addRenderableWidget(FlatButton.builder(
                 Component.translatable("gui.storynpcs.dialogue_editor.once_only_off"), b -> {
                     model.setSelectedEdgeOnceOnly(!model.getEditorState().getSelectedEdge().isOnceOnly());
                     syncInspectorWidgets();
@@ -408,7 +409,7 @@ public class DialogueEditorScreen extends Screen {
                 v -> applyConditionEdit());
         condValueBox = smallBox(panelX + 52, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, INSPECTOR_W - 140, "value", 160,
                 v -> applyConditionEdit());
-        condAddButton = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+        condAddButton = this.addRenderableWidget(FlatButton.builder(Component.literal("+"), b -> {
             DialogueCondition fresh = new DialogueCondition(
                     DialogueCondition.Type.QUEST_STATUS, "storynpcs:quest", "==", "IN_PROGRESS");
             if (model.getEditorState().getSelectedEdge() != null) {
@@ -420,7 +421,7 @@ public class DialogueEditorScreen extends Screen {
             }
             syncInspectorWidgets();
         }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
-        condRemoveButton = this.addRenderableWidget(Button.builder(Component.literal("−"), b -> {
+        condRemoveButton = this.addRenderableWidget(FlatButton.builder(Component.literal("−"), b -> {
             if (model.getEditorState().getSelectedEdge() != null) {
                 model.removeSelectedEdgeCondition(selectedConditionIndex);
             } else {
@@ -436,13 +437,13 @@ public class DialogueEditorScreen extends Screen {
                 v -> applyActionEdit());
         actValueBox = smallBox(panelX + 8, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, INSPECTOR_W - 96, "value", 160,
                 v -> applyActionEdit());
-        actAddButton = this.addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+        actAddButton = this.addRenderableWidget(FlatButton.builder(Component.literal("+"), b -> {
             model.addSelectedEdgeAction(new DialogueAction(
                     DialogueAction.Type.CLOSE_DIALOGUE, "", ""));
             selectedActionIndex = model.getSelectedEdgeActions().size() - 1;
             syncInspectorWidgets();
         }).bounds(panelX + INSPECTOR_W - 78, INSPECTOR_Y + EDGE_LIST_Y + LIST_H + 16, 20, 14).build());
-        actRemoveButton = this.addRenderableWidget(Button.builder(Component.literal("−"), b -> {
+        actRemoveButton = this.addRenderableWidget(FlatButton.builder(Component.literal("−"), b -> {
             model.removeSelectedEdgeAction(selectedActionIndex);
             selectedActionIndex = -1;
             syncInspectorWidgets();

@@ -69,6 +69,18 @@ public class CrossReferenceValidator {
                                     npc.getId(), mark.getQuest()));
                 }
             }
+            if (npc.getAvailability() != null) {
+                for (DialogueCondition condition : npc.getAvailability().getConditions()) {
+                    com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result,
+                            "NPC '" + npc.getId() + "' availability condition", condition,
+                            "NPC_BAD_AVAILABILITY");
+                    if (!conditionTargetExists(condition, registry)) {
+                        result.addWarning("REF_NPC_AVAILABILITY_MISSING",
+                                String.format("NPC '%s' availability names unknown %s '%s'", npc.getId(),
+                                        condition.getType(), condition.getTarget()));
+                    }
+                }
+            }
             for (NamespacedId scriptId : npc.getScripts()) {
                 if (scriptId != null && registry.getScript(scriptId).isEmpty()) {
                     result.addError("REF_NPC_SCRIPT_MISSING",
@@ -223,6 +235,23 @@ public class CrossReferenceValidator {
         }
 
         return result;
+    }
+
+    /** False when the condition names a quest, faction or dialogue that does not exist. */
+    private static boolean conditionTargetExists(DialogueCondition condition, DefinitionRegistry registry) {
+        if (condition == null || condition.getType() == null || condition.getTarget() == null) return true;
+        NamespacedId id;
+        try {
+            id = NamespacedId.of(condition.getTarget());
+        } catch (IllegalArgumentException malformed) {
+            return true; // reported by the field check
+        }
+        return switch (condition.getType()) {
+            case QUEST_STATUS -> registry.getQuest(id).isPresent();
+            case FACTION_STANDING, FACTION_POINTS -> registry.getFaction(id).isPresent();
+            case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
+            default -> true;
+        };
     }
 
     private static void validateCondition(NamespacedId graphId, DialogueCondition cond,

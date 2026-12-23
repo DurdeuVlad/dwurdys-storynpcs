@@ -31,6 +31,9 @@ public final class UiTheme {
     // ---- interaction fills ----
     public static final int ROW_SELECTED      = 0x3338BDF8;
     public static final int ROW_HOVER         = 0x14FFFFFF;
+    public static final int CONTROL_BORDER    = 0xFF5B6577;
+    public static final int CONTROL_HOVER     = 0xFF323A49;
+    public static final int CONTROL_CHOSEN    = 0xFF1C3A4C;
 
     // ---- spacing scale (logical px) ----
     public static final int PAD_XS = 2;
