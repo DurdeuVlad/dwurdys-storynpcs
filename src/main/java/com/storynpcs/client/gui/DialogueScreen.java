@@ -2,6 +2,7 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -197,7 +198,7 @@ public class DialogueScreen extends UiScreen {
                     : Component.literal(String.format("%d. %s", i + 1, model.getOptions().get(i)))
                             .append(Component.literal(" §e[" + hint + "]"));
 
-            addRenderableWidget(Button.builder(label, b -> model.chooseOption(optionIndex))
+            addRenderableWidget(FlatButton.builder(label, b -> model.chooseOption(optionIndex))
                     .bounds(contentLeft(), optionsTop + i * (OPTION_H + OPTION_GAP),
                             contentWidth(), OPTION_H)
                     .build());

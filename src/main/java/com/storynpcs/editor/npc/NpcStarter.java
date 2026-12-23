@@ -1,0 +1,146 @@
+package com.storynpcs.editor.npc;
+
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.companion.CompanionProfile;
+import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobType;
+import com.storynpcs.domain.npc.NpcAi;
+import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcInventory;
+import com.storynpcs.domain.npc.NpcItemStack;
+import com.storynpcs.domain.npc.NpcMark;
+import com.storynpcs.domain.npc.NpcVoice;
+import com.storynpcs.domain.npc.TacticalStance;
+import com.storynpcs.domain.role.trader.TradeListing;
+import com.storynpcs.domain.role.trader.TraderRole;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+
+/**
+ * NPCs that already work, to start from instead of an empty form. Each one is
+ * an ordinary definition afterwards: every value can be changed in the editor.
+ */
+public enum NpcStarter {
+    BLANK(FormSection.LOOK),
+    VILLAGER(FormSection.TALK),
+    SHOPKEEPER(FormSection.ROLE),
+    QUEST_GIVER(FormSection.TALK),
+    GUARD(FormSection.FIGHT),
+    ENEMY(FormSection.FIGHT),
+    COMPANION(FormSection.ROLE);
+
+    private static final NamespacedId GOBLINS = NamespacedId.of("storynpcs", "goblins");
+    private static final NamespacedId TOWN_GUARD = NamespacedId.of("storynpcs", "town_guard");
+
+    private final FormSection opensAt;
+
+    NpcStarter(FormSection opensAt) { this.opensAt = opensAt; }
+
+    /** Where the editor opens afterwards: the section an author will most likely change first. */
+    public FormSection opensAt() { return opensAt; }
+
+    public FormText label() { return FormText.of("starter." + wire()); }
+    public FormText description() { return FormText.of("starter." + wire() + ".about"); }
+
+    private String wire() { return name().toLowerCase(Locale.ROOT); }
+
+    /**
+     * Fills in a new NPC.
+     *
+     * @param texts turns a form text into the author's language, for the title and the lines
+     * @param name a name for the NPC, or null to keep the one it has
+     */
+    public void applyTo(NpcDefinition npc, EditorCatalog catalog, Function<FormText, String> texts, String name) {
+        if (this == BLANK) return;
+        // Creates the parts of the definition that a hand-made one may lack.
+        new NpcForm(npc, catalog);
+        if (name != null && !name.isBlank()) npc.getDisplay().setName(name);
+        npc.getDisplay().setTitle(texts.apply(FormText.of("starter." + wire() + ".title")));
+        NpcAi ai = npc.getAi();
+        NpcVoice voice = new NpcVoice();
+        if (this != ENEMY && this != COMPANION) {
+            voice.setLinesFor(NpcVoice.Moment.INTERACT, List.of(line(texts, "interact")));
+        }
+        switch (this) {
+            case VILLAGER -> {
+                wander(ai, 8);
+                ai.setTacticalStance(TacticalStance.PASSIVE);
+                ai.setPanicOnHurt(true);
+                voice.setLinesFor(NpcVoice.Moment.IDLE, List.of(line(texts, "idle")));
+                voice.setSound(NpcVoice.Cue.HURT, "minecraft:entity.villager.hurt");
+                voice.setSound(NpcVoice.Cue.DEATH, "minecraft:entity.villager.death");
+            }
+            case SHOPKEEPER -> {
+                skin(npc, "merchant");
+                ai.setTacticalStance(TacticalStance.PASSIVE);
+                TraderRole shop = new TraderRole(npc.getDisplay().getName());
+                shop.addListing(new TradeListing("minecraft:bread", 6, "minecraft:emerald", 1));
+                shop.addListing(new TradeListing("minecraft:emerald", 1, "minecraft:wheat", 20));
+                npc.setTrader(shop);
+            }
+            case QUEST_GIVER -> {
+                ai.setTacticalStance(TacticalStance.PASSIVE);
+                npc.setMarks(List.of(new NpcMark(1, 0xFFFF00, "")));
+            }
+            case GUARD -> {
+                skin(npc, "captain");
+                wander(ai, 12);
+                ai.setTacticalStance(TacticalStance.GUARD);
+                npc.setJob(new JobConfig(JobType.GUARD));
+                if (catalog.has(FormField.Source.FACTION, TOWN_GUARD.toString())) npc.setFactionId(TOWN_GUARD);
+                npc.getStats().setMaxHealth(40);
+                npc.getStats().setAttackDamage(6);
+                equip(npc, NpcInventory.ItemSlot.RIGHT_HAND, "iron_sword");
+                equip(npc, NpcInventory.ItemSlot.LEFT_HAND, "shield");
+                voice.setLinesFor(NpcVoice.Moment.ATTACK, List.of(line(texts, "attack")));
+            }
+            case ENEMY -> {
+                skin(npc, "goblin");
+                npc.getDisplay().setModelSize(4);
+                wander(ai, 8);
+                ai.setTacticalStance(TacticalStance.AGGRESSIVE);
+                ai.setAttackOnSight(true);
+                if (catalog.has(FormField.Source.FACTION, GOBLINS.toString())) npc.setFactionId(GOBLINS);
+                npc.getStats().setAttackDamage(3);
+                npc.getStats().setXpReward(5);
+                equip(npc, NpcInventory.ItemSlot.RIGHT_HAND, "stone_sword");
+                npc.getInventory().setDrop(0, NpcItemStack.single(NamespacedId.of("minecraft", "gold_nugget")), 50);
+                voice.setLinesFor(NpcVoice.Moment.ATTACK, List.of(line(texts, "attack")));
+            }
+            case COMPANION -> {
+                skin(npc, "mercenary");
+                ai.setTacticalStance(TacticalStance.DEFENSIVE);
+                ai.setDefendOwner(true);
+                CompanionProfile hire = new CompanionProfile();
+                hire.setWageAmount(2);
+                npc.setCompanion(hire);
+                npc.getStats().setMaxHealth(40);
+                npc.getStats().setAttackDamage(6);
+                equip(npc, NpcInventory.ItemSlot.RIGHT_HAND, "iron_sword");
+                voice.setLinesFor(NpcVoice.Moment.IDLE, List.of(line(texts, "idle")));
+                voice.setLinesFor(NpcVoice.Moment.ATTACK, List.of(line(texts, "attack")));
+            }
+            default -> throw new IllegalStateException("no content for starter " + this);
+        }
+        npc.setVoice(voice);
+    }
+
+    private String line(Function<FormText, String> texts, String moment) {
+        return texts.apply(FormText.of("starter." + wire() + ".line_" + moment));
+    }
+
+    private static void wander(NpcAi ai, int range) {
+        ai.setMovementType(NpcAi.MovementType.WANDERING);
+        ai.setWalkingRange(range);
+    }
+
+    private static void skin(NpcDefinition npc, String file) {
+        npc.getDisplay().setSkinTexture("storynpcs:textures/entity/" + file + ".png");
+    }
+
+    private static void equip(NpcDefinition npc, NpcInventory.ItemSlot slot, String item) {
+        npc.getInventory().equip(slot, NpcItemStack.single(NamespacedId.of("minecraft", item)));
+    }
+}

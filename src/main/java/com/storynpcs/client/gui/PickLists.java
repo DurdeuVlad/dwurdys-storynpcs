@@ -1,0 +1,76 @@
+package com.storynpcs.client.gui;
+
+import com.storynpcs.editor.npc.EditorCatalog;
+import com.storynpcs.editor.npc.FormField.Source;
+import com.storynpcs.editor.npc.FormText;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** What a pick row can choose from: the world's own content, or a registry this client knows. */
+final class PickLists {
+
+    private static final String TEXTURES = "textures/entity";
+    /** Skins that ship with the mod and have a proper name. */
+    private static final List<String> SHIPPED_SKINS = List.of("default", "captain", "merchant", "mercenary", "goblin");
+
+    private PickLists() {}
+
+    /** Text of the NPC form as a component. */
+    static Component text(FormText text) {
+        if (text.key() == null) return Component.literal(text.literal());
+        Object[] args = text.args().stream().map(arg -> arg instanceof FormText nested ? text(nested) : arg).toArray();
+        return Component.translatableEscape(text.key(), args);
+    }
+
+    static List<EditorCatalog.Entry> entries(Source source, EditorCatalog catalog) {
+        Stream<ResourceLocation> ids = switch (source) {
+            case ITEM -> BuiltInRegistries.ITEM.keySet().stream()
+                    .filter(id -> !id.getPath().equals("air"));
+            case EFFECT -> BuiltInRegistries.MOB_EFFECT.keySet().stream();
+            case PARTICLE -> BuiltInRegistries.PARTICLE_TYPE.keySet().stream();
+            case SOUND -> Minecraft.getInstance().getSoundManager().getAvailableSounds().stream();
+            case TEXTURE -> Minecraft.getInstance().getResourceManager()
+                    // Vanilla mob textures do not fit the player model; its player skins do.
+                    .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
+                            && (!id.getNamespace().equals("minecraft") || id.getPath().startsWith(TEXTURES + "/player/")))
+                    .keySet().stream();
+            default -> null;
+        };
+        if (ids == null) return catalog.of(source);
+        return ids.map(ResourceLocation::toString)
+                .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
+                .sorted(Comparator.comparing((EditorCatalog.Entry entry) -> !entry.id().startsWith("storynpcs:"))
+                        .thenComparing(EditorCatalog.Entry::label, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** A readable name for a chosen id; the id itself when it has none. */
+    static String label(Source source, String id, EditorCatalog catalog) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        if (key == null) return id;
+        return switch (source) {
+            case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(i -> i.getDescription().getString()).orElse(id);
+            case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)
+                    .map(e -> e.getDisplayName().getString()).orElse(id);
+            case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
+            case TEXTURE -> skin(key);
+            default -> catalog.labelOf(source, id).orElse(key.getPath());
+        };
+    }
+
+    private static String skin(ResourceLocation key) {
+        String file = key.getPath().substring(key.getPath().lastIndexOf('/') + 1).replace(".png", "");
+        if (key.getNamespace().equals("storynpcs") && SHIPPED_SKINS.contains(file)) {
+            return Component.translatable("gui.storynpcs.npc_form.skin." + file).getString();
+        }
+        boolean slim = key.getPath().contains("/player/slim/");
+        String name = file.isEmpty() ? key.toString() : Character.toUpperCase(file.charAt(0)) + file.substring(1);
+        return slim ? Component.translatable("gui.storynpcs.npc_form.skin.slim", name).getString() : name;
+    }
+}

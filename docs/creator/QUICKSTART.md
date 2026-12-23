@@ -84,6 +84,40 @@ actions:
     target: "TRADER" # BANKER, TRANSPORTER, COMPANION, ITEM_GIVER, POSTMAN or AUTO
 ```
 
+**Lines and sounds** (`voice`). One line per moment is picked at random and
+shown in a bubble over the head. `@player` and `@npc` become the names. Moments:
+`interact`, `idle`, `attack`, `kill`, `death`. Sounds: `idle`, `attack`, `hurt`,
+`death`, `step`.
+
+```yaml
+voice:
+  lines:
+    interact:
+      - "Hello @player, I am @npc."
+    idle:
+      - "Lovely weather today."
+  sounds:
+    hurt: "minecraft:entity.villager.hurt"
+  idleSeconds: 30   # about this long between two idle lines, 5 to 3600
+  range: 16         # how far the lines are heard, in blocks, up to 64
+  showInChat: false # true also writes the lines to chat
+  pitch: 1.0
+```
+
+**An NPC for some players only** (`availability`). All conditions must hold.
+`HIDE` makes the NPC not exist for everyone else. `REFUSE` shows it, but it
+only answers with `refusal`.
+
+```yaml
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - type: "QUEST_STATUS"
+      target: "storynpcs:firewood"
+      operator: "=="
+      value: "COMPLETED"
+```
+
 **A companion for hire** (`npcs/mercenary.yaml`): `wageAmount` emeralds are due
 on hiring and then every `wageIntervalTicks` (24000 is one day).
 

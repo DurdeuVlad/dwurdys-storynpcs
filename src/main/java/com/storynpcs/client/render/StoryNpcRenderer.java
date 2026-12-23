@@ -311,6 +311,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             int packedLight,
             float partialTick
     ) {
+        if (entity.isPreview() || NpcSpeechBubbles.coversName(entity)) return;
         // The dialogue screen draws this same entity as its portrait; the world
         // nameplate would be drawn inside (and clipped by) the portrait box.
         if (net.minecraft.client.Minecraft.getInstance().screen
@@ -343,9 +344,17 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         float y = 0.0F;
         if (title != null) y = drawPlateLine(title, y, 0.7F, true, poseStack, buffer, packedLight);
         if (name != null) y = drawPlateLine(name, y, 1.0F, true, poseStack, buffer, packedLight);
-        if (mark != null) drawPlateLine(mark, y, 3.0F, false, poseStack, buffer,
+        // A speech bubble takes the place of the mark.
+        if (mark != null && !NpcSpeechBubbles.isTalking(entity)) drawPlateLine(mark, y, 3.0F, false, poseStack, buffer,
                 net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         poseStack.popPose();
+    }
+
+    /** Height above the head, in blocks, where the name and title end. */
+    static float plateTop(StoryNpcEntity entity) {
+        Optional<NpcDefinition> definition = entity.getRenderDefinition();
+        if (formatNameTag(definition, entity.isAggressive()).isEmpty()) return 0.2F;
+        return formatTitle(definition).isEmpty() ? 0.7F : 0.875F;
     }
 
     /** Draws one centred line above {@code y} (in blocks) and returns the height above it. */

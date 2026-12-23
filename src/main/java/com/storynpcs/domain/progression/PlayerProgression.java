@@ -354,6 +354,12 @@ public class PlayerProgression {
      * Bare-node-id entries written by older builds remain in the set and stay
      * readable through the unscoped accessors above.
      */
+    /** Whether this player has opened the dialogue before. */
+    public boolean hasSeenDialogue(NamespacedId dialogueId) {
+        String prefix = dialogueId + "#";
+        return visitedDialogueNodes.stream().anyMatch(key -> key.startsWith(prefix));
+    }
+
     /** Remove every visit marker scoped to one dialogue (target: dialog unmark-read). */
     public int clearDialogueVisits(NamespacedId dialogueId) {
         String prefix = dialogueId + "#";

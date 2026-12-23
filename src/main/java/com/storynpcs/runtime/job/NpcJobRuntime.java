@@ -99,8 +99,9 @@ public final class NpcJobRuntime {
         }
         var schematic = job.getBuilderSchematic();
         if (schematic == null) {
+            // The store goes by file name; the id's namespace is not part of it.
             var loaded = com.storynpcs.domain.schematic.SchematicStore.load(
-                    level.getServer(), config.getBuildSchematicId().toString());
+                    level.getServer(), config.getBuildSchematicId().getPath());
             if (loaded.schematic().isEmpty()) {
                 if (npc.markUnsupportedJobLogged(JobType.BUILDER)) {
                     StoryNpcs.LOGGER.info("BUILDER job on actor {} cannot resolve schematic '{}': {}",

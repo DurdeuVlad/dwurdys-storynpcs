@@ -2,6 +2,7 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.ScrollState;
@@ -81,11 +82,11 @@ public class AuthoringHubScreen extends UiScreen {
         // Page controls under the list column. Rebuild on flip so the
         // disabled-state affordance tracks the bounds.
         int navY = contentBottom() - UiTheme.BUTTON_H;
-        Button prevBtn = Button.builder(Component.literal("<"), b -> gotoPage(page - 1))
+        Button prevBtn = FlatButton.builder(Component.literal("<"), b -> gotoPage(page - 1))
                 .bounds(contentLeft(), navY, 20, UiTheme.BUTTON_H).build();
         prevBtn.active = page > 0;
         addRenderableWidget(prevBtn);
-        Button nextBtn = Button.builder(Component.literal(">"), b -> gotoPage(page + 1))
+        Button nextBtn = FlatButton.builder(Component.literal(">"), b -> gotoPage(page + 1))
                 .bounds(contentLeft() + 24, navY, 20, UiTheme.BUTTON_H).build();
         nextBtn.active = page < pageCount() - 1;
         addRenderableWidget(nextBtn);

@@ -193,7 +193,8 @@ class NetworkPayloadsTest {
     @DisplayName("ClientboundNpcEditorOpenPayload encode and decode matches")
     void testClientboundNpcEditorOpenPayloadCodec() {
         ClientboundNpcEditorOpenPayload payload = new ClientboundNpcEditorOpenPayload(
-                "storynpcs:guard_captain", "{\"id\":\"storynpcs:guard_captain\"}", 4L);
+                "storynpcs:guard_captain", "{\"id\":\"storynpcs:guard_captain\"}", 4L,
+                "{\"names\":[\"Elara\"]}", true);
 
         ByteBuf buf = Unpooled.buffer();
         ClientboundNpcEditorOpenPayload.STREAM_CODEC.encode(buf, payload);

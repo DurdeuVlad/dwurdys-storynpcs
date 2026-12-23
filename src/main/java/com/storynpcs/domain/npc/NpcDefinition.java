@@ -78,6 +78,16 @@ public class NpcDefinition {
     @JsonProperty
     private List<NamespacedId> scripts = new ArrayList<>();
 
+    /** Spoken lines and sounds; null when the NPC is silent. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private NpcVoice voice;
+
+    /** Who this NPC is there for; null means everyone. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private NpcAvailability availability;
+
     public NpcDefinition() {}
 
     public NpcDefinition(NamespacedId id, String name) {
@@ -133,6 +143,12 @@ public class NpcDefinition {
         if (inventory == null) throw new IllegalArgumentException("inventory cannot be null");
         this.inventory = inventory;
     }
+
+    public NpcVoice getVoice() { return voice; }
+    public void setVoice(NpcVoice voice) { this.voice = voice; }
+
+    public NpcAvailability getAvailability() { return availability; }
+    public void setAvailability(NpcAvailability availability) { this.availability = availability; }
 
     public List<NamespacedId> getScripts() { return scripts; }
     public void setScripts(List<NamespacedId> scripts) {

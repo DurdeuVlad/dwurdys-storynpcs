@@ -16,7 +16,7 @@ import java.util.List;
 
 public class StoryNpcsNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned("1.0.0");
+        PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned("1.1.0");
 
         registrar.playToServer(
                 ServerboundDialogueChoosePayload.TYPE,
@@ -231,6 +231,9 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateQuestTracker(payload)));
+        registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
         registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));

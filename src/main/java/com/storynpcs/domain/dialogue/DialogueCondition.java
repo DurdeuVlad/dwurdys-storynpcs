@@ -5,11 +5,15 @@ import com.storynpcs.domain.common.NamespacedId;
 
 public class DialogueCondition {
     public enum Type {
-        QUEST_STATUS,     // target: questId, value: NOT_STARTED, IN_PROGRESS, COMPLETED
+        QUEST_STATUS,     // target: questId, operator: == or !=, value: NOT_STARTED, IN_PROGRESS, COMPLETED
         FACTION_STANDING, // target: factionId, value: HOSTILE, NEUTRAL, FRIENDLY
         FACTION_POINTS,   // target: factionId, operator: >=, <=, ==, value: points
         HAS_ITEM,         // target: itemId, value: count
-        HAS_PERMISSION    // target: permission node
+        HAS_PERMISSION,   // target: permission node
+        DIALOGUE_SEEN,    // target: dialogueId, value: true (default) or false
+        TIME_OF_DAY,      // target: DAY or NIGHT
+        PLAYER_LEVEL,     // target: LEVEL, operator: >=, <=, >, <, ==, value: experience level
+        SCOREBOARD        // target: objective name, operator: >=, <=, >, <, ==, value: score
     }
 
     @JsonProperty(required = true)

@@ -229,12 +229,17 @@ public final class TraderBankerAdminScreenModel {
     }
 
     public String describeListing(TradeListing listing) {
+        return describeListing(listing, id -> id);
+    }
+
+    /** @param nameOf turns an item id into what the author should read */
+    public String describeListing(TradeListing listing, java.util.function.UnaryOperator<String> nameOf) {
         StringBuilder sb = new StringBuilder();
-        sb.append(listing.getOfferCount()).append("x ").append(listing.getOfferItemId())
-                .append(" -> ").append(listing.getPriceCount()).append("x ").append(listing.getPriceItemId());
+        sb.append(listing.getOfferCount()).append("x ").append(nameOf.apply(String.valueOf(listing.getOfferItemId())))
+                .append(" -> ").append(listing.getPriceCount()).append("x ").append(nameOf.apply(String.valueOf(listing.getPriceItemId())));
         if (listing.hasTwoInputs()) {
             sb.append(" + ").append(listing.getSecondaryPriceCount())
-                    .append("x ").append(listing.getSecondaryPriceItemId());
+                    .append("x ").append(nameOf.apply(String.valueOf(listing.getSecondaryPriceItemId())));
         }
         if (listing.getMaxUses() > 0) {
             sb.append(" (").append(listing.getUses()).append('/').append(listing.getMaxUses()).append(" uses)");

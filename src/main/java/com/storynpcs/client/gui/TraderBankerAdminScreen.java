@@ -2,6 +2,7 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FieldValidator;
@@ -10,16 +11,14 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.npc.NpcDefinition;
-import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.role.banker.BankerRole;
 import com.storynpcs.domain.role.trader.TradeListing;
-import com.storynpcs.editor.PayloadBoundRequestId;
+import com.storynpcs.editor.npc.FormField;
+import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.TraderBankerAdminScreenModel;
-import com.storynpcs.network.ServerboundNpcSavePayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,33 +45,25 @@ public class TraderBankerAdminScreen extends UiScreen {
     private SelectableList<ListingRow, Integer> listingList;
     /** Armed remove is bound to the selected listing index. */
     private int armedListing = -1;
-    private long expectedRevision;
-    private final PayloadBoundRequestId saveRequestId = new PayloadBoundRequestId();
+    private final NpcEditSession session;
     private String lastEchoed;
 
     /** Selection identity is the absolute listing index. */
     private record ListingRow(int index, String label) {}
 
-    public TraderBankerAdminScreen(NpcDefinition npc) {
-        this(npc, 0L);
-    }
-
-    public TraderBankerAdminScreen(NpcDefinition npc, long expectedRevision) {
+    public TraderBankerAdminScreen(NpcEditSession session) {
         super(Component.translatableEscape("gui.storynpcs.trader_banker_admin.trade_bank_admin",
-                    (npc.getId() != null ? npc.getId().toString() : "?")));
-        this.model = new TraderBankerAdminScreenModel(npc);
-        this.expectedRevision = Math.max(0L, expectedRevision);
+                    session.npc().getDisplay().getName()));
+        this.model = new TraderBankerAdminScreenModel(session.npc());
+        this.session = session;
     }
 
     public TraderBankerAdminScreenModel getModel() { return model; }
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
-        if (!saveRequestId.matchesCurrent(requestId)) return;
+        if (!session.onResult(requestId, success, revision)) return;
         model.setStatus(message, !success);
         syncStatus();
-        // The response revision is authoritative on success AND on rejection.
-        expectedRevision = Math.max(0L, revision);
-        saveRequestId.acknowledge(requestId);
     }
 
     @Override
@@ -108,14 +99,14 @@ public class TraderBankerAdminScreen extends UiScreen {
     private void initTabBar() {
         boolean trader = model.getTab() == TraderBankerAdminScreenModel.Tab.TRADER;
         int tabW = 90;
-        Button traderBtn = Button.builder(Component.translatable("gui.storynpcs.trader_banker_admin.trader"), b -> {
+        Button traderBtn = FlatButton.builder(Component.translatable("gui.storynpcs.trader_banker_admin.trader"), b -> {
             armedListing = -1; // armed-remove must not survive a tab switch
             model.setTab(TraderBankerAdminScreenModel.Tab.TRADER);
             rebuildWidgets();
         }).bounds(contentLeft(), contentTop(), tabW, UiTheme.BUTTON_H).build();
         traderBtn.active = !trader;
         addRenderableWidget(traderBtn);
-        Button bankerBtn = Button.builder(Component.translatable("gui.storynpcs.trader_banker_admin.banker"), b -> {
+        Button bankerBtn = FlatButton.builder(Component.translatable("gui.storynpcs.trader_banker_admin.banker"), b -> {
             armedListing = -1;
             model.setTab(TraderBankerAdminScreenModel.Tab.BANKER);
             rebuildWidgets();
@@ -177,7 +168,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
+                minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.select_a_listing_edit_or_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -187,7 +178,8 @@ public class TraderBankerAdminScreen extends UiScreen {
         List<TradeListing> listings = model.getListings();
         List<ListingRow> rows = new ArrayList<>(listings.size());
         for (int i = 0; i < listings.size(); i++) {
-            rows.add(new ListingRow(i, model.describeListing(listings.get(i))));
+            rows.add(new ListingRow(i, model.describeListing(listings.get(i),
+                    id -> PickLists.label(FormField.Source.ITEM, id, com.storynpcs.editor.npc.EditorCatalog.EMPTY))));
         }
         listingList.setRows(rows);
     }
@@ -338,7 +330,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(model.getNpc(), expectedRevision)));
+                minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.bank_tab_config_save_persists_via")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -353,10 +345,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             return;
         }
         model.setStatus(pendingMessage, false);
-        String submittedJson = NpcDefinitionSerde.toJson(def);
-        UUID requestId = saveRequestId.forPayload(submittedJson);
-        PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
-                def.getId().toString(), submittedJson, expectedRevision, requestId));
+        NpcEditorScreen.send(session);
     }
 
     // ── Rendering ───────────────────────────────────────────────────────────
@@ -383,4 +372,8 @@ public class TraderBankerAdminScreen extends UiScreen {
 
     @Override
     public boolean isPauseScreen() { return true; }
+
+    /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
+    @Override
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
 }

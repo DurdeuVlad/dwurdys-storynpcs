@@ -3593,6 +3593,34 @@ public class StoryNpcsApplicationService {
         return true;
     }
 
+    /**
+     * Whether an NPC is there for this player: true without availability
+     * conditions, otherwise only while every condition holds.
+     */
+    public boolean isNpcAvailableTo(UUID playerUuid, NpcDefinition definition) {
+        if (definition == null || definition.getAvailability() == null
+                || definition.getAvailability().getConditions().isEmpty()) {
+            return true;
+        }
+        return evalConditions(definition.getAvailability().getConditions(),
+                progressionRepository.getOrCreate(playerUuid), null);
+    }
+
+    private net.minecraft.server.level.ServerPlayer onlinePlayer(PlayerProgression progression) {
+        return minecraftServer == null ? null
+                : minecraftServer.getPlayerList().getPlayer(progression.getPlayerUuid());
+    }
+
+    private static boolean compare(int actual, String operator, int wanted) {
+        return switch (operator == null ? "==" : operator) {
+            case ">=" -> actual >= wanted;
+            case "<=" -> actual <= wanted;
+            case ">" -> actual > wanted;
+            case "<" -> actual < wanted;
+            default -> actual == wanted;
+        };
+    }
+
     private boolean evalCondition(DialogueCondition cond, PlayerProgression progression) {
         if (cond == null || cond.getType() == null) return true;
         try {
@@ -3600,7 +3628,8 @@ public class StoryNpcsApplicationService {
                 case QUEST_STATUS -> {
                     NamespacedId qid = NamespacedId.of(cond.getTarget());
                     QuestProgressState state = progression.peekQuestState(qid);
-                    return state.getStatus().name().equalsIgnoreCase(cond.getValue());
+                    boolean same = state.getStatus().name().equalsIgnoreCase(cond.getValue());
+                    return "!=".equals(cond.getOperator()) != same;
                 }
                 case FACTION_STANDING -> {
                     NamespacedId fid = NamespacedId.of(cond.getTarget());
@@ -3615,13 +3644,33 @@ public class StoryNpcsApplicationService {
                     int defPts = faction != null ? faction.getDefaultPoints() : 1000;
                     int pts = progression.getFactionScore(fid, defPts);
                     int targetVal = Integer.parseInt(cond.getValue() != null ? cond.getValue().trim() : "0");
-                    return switch (cond.getOperator()) {
-                        case ">=" -> pts >= targetVal;
-                        case "<=" -> pts <= targetVal;
-                        case ">" -> pts > targetVal;
-                        case "<" -> pts < targetVal;
-                        default -> pts == targetVal;
-                    };
+                    return compare(pts, cond.getOperator(), targetVal);
+                }
+                case DIALOGUE_SEEN -> {
+                    boolean seen = progression.hasSeenDialogue(NamespacedId.of(cond.getTarget()));
+                    return seen != "false".equalsIgnoreCase(cond.getValue() == null ? "" : cond.getValue().trim());
+                }
+                case TIME_OF_DAY -> {
+                    var player = onlinePlayer(progression);
+                    if (player == null) return false;
+                    // Same split as beds: 12542..23459 is the time players can sleep.
+                    long time = Math.floorMod(player.level().getDayTime(), 24_000L);
+                    boolean night = time >= 12_542L && time <= 23_459L;
+                    return night == cond.getTarget().trim().equalsIgnoreCase("NIGHT");
+                }
+                case PLAYER_LEVEL -> {
+                    var player = onlinePlayer(progression);
+                    return player != null && compare(player.experienceLevel, cond.getOperator(),
+                            Integer.parseInt(cond.getValue().trim()));
+                }
+                case SCOREBOARD -> {
+                    var player = onlinePlayer(progression);
+                    if (player == null) return false;
+                    var objective = player.getScoreboard().getObjective(cond.getTarget().trim());
+                    if (objective == null) return false;
+                    var score = player.getScoreboard().getPlayerScoreInfo(player, objective);
+                    return compare(score == null ? 0 : score.value(), cond.getOperator(),
+                            Integer.parseInt(cond.getValue().trim()));
                 }
                 case HAS_ITEM -> {
                     // VULN-45: Check live player inventory for the required item and count

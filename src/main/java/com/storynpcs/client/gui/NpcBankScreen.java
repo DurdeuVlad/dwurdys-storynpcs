@@ -2,6 +2,7 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.UiScreen;
@@ -107,10 +108,10 @@ public class NpcBankScreen extends UiScreen {
 
         // Tab row: [ < ] Tab X/Y [ > ] when multiple tabs are unlocked.
         if (unlockedTabs() > 1) {
-            addRenderableWidget(Button.builder(Component.literal("<"),
+            addRenderableWidget(FlatButton.builder(Component.literal("<"),
                             b -> { currentTab = Math.max(0, currentTab - 1); scrollOffset = 0; rebuildWidgets(); })
                     .bounds(contentLeft(), contentTop(), 16, 12).build());
-            addRenderableWidget(Button.builder(Component.literal(">"),
+            addRenderableWidget(FlatButton.builder(Component.literal(">"),
                             b -> { currentTab = Math.min(unlockedTabs() - 1, currentTab + 1); scrollOffset = 0; rebuildWidgets(); })
                     .bounds(contentLeft() + 88, contentTop(), 16, 12).build());
         }
@@ -125,7 +126,7 @@ public class NpcBankScreen extends UiScreen {
             int y = rowsTop() + i * ROW_H;
             int tab = currentTab;
             int slot = item.getSlot();
-            Button withdraw = Button.builder(Component.translatable("gui.storynpcs.npc_bank.withdraw"),
+            Button withdraw = FlatButton.builder(Component.translatable("gui.storynpcs.npc_bank.withdraw"),
                             b -> act("withdraw", tab, slot))
                     .bounds(contentRight() - WD_W, y + 1, WD_W, 16)
                     .build();

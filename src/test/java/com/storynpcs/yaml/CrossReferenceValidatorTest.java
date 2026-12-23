@@ -38,6 +38,25 @@ class CrossReferenceValidatorTest {
     }
 
     @Test
+    void availabilityConditionsAreChecked() {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:hermit"), "Hermit");
+        var availability = new com.storynpcs.domain.npc.NpcAvailability();
+        npc.setAvailability(availability);
+        registry.registerNpc(npc);
+
+        availability.setConditions(List.of(new DialogueCondition(
+                DialogueCondition.Type.QUEST_STATUS, "storynpcs:gone", "==", "COMPLETED")));
+        ValidationResult missing = CrossReferenceValidator.validate(registry);
+        assertThat(missing.isValid()).as("a missing quest hides an NPC, it must not block loading").isTrue();
+        assertThat(missing.getDiagnostics()).anyMatch(e -> e.code().equals("REF_NPC_AVAILABILITY_MISSING"));
+
+        availability.setConditions(List.of(new DialogueCondition(
+                DialogueCondition.Type.PLAYER_LEVEL, "LEVEL", ">=", "many")));
+        assertThat(CrossReferenceValidator.validate(registry).getErrors())
+                .anyMatch(e -> e.code().equals("NPC_BAD_AVAILABILITY"));
+    }
+
+    @Test
     void shouldDetectDanglingDialogueEdge() {
         DialogueGraph graph = new DialogueGraph(NamespacedId.of("storynpcs:intro"), "Intro", "start");
         DialogueNode start = new DialogueNode("start", "Hello!");

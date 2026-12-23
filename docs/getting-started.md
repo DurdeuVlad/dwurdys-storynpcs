@@ -26,11 +26,18 @@ You also get the wands. `/storynpcs quickstart remove` removes the demo NPCs.
 
 ## 2. Change it
 
-- **NPC Wand, sneak and right-click an NPC**: name, skin, stats, movement, stance, equipment, dialogue and behaviour rules.
+- **NPC Wand, right-click an NPC**: opens its editor, with the sections on the left and a preview on the right. **Simple** shows the common settings, **All** shows every one. `/storynpcs npc edit <id>` does the same without the wand.
 - **Dialogue Wand on an NPC**: its conversation, as a graph.
 - `/storynpcs hub`: every editor in one place.
 
 ## 3. Make your own
+
+Right-click the ground with the **NPC Wand** and choose what the NPC should be: villager, shopkeeper, quest giver, guard, enemy, companion or blank. Its editor opens next, and everything can still be changed there. Left-click an NPC with the wand to remove it.
+
+- **Talk**: what it says when clicked and now and then, or a full conversation with answers to choose from.
+- **Who sees it**: conditions a player must meet. Everyone else does not see the NPC, or is turned away. While you hold a creator tool you always see it, so you can still edit it.
+
+By command:
 
 ```
 /storynpcs npc create storynpcs:my_npc Optional Name

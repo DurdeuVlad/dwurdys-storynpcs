@@ -23,13 +23,13 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 
 ## Give NPCs a job
 
-Bards buff nearby players, healers heal allies, travel desks sell trips to the places you choose, and 11 job types (guard, farmer, builder, follower, spawner, item giver and more) are set in the NPC's YAML. **Behaviour rules** react to triggers such as being damaged, being talked to, low health or a timer, with a condition and an action, no code needed.
+Bards buff nearby players, healers heal allies, travel desks sell trips to the places you choose, and 11 job types (guard, farmer, builder, follower, spawner, item giver and more) are set in the NPC editor or its YAML. **Behaviour rules** react to triggers such as being damaged, being talked to, low health or a timer, with a condition and an action, no code needed.
 
 ## Built for modpack and server makers
 
 - **Everything is a file.** `world/storynpcs/definitions` holds every NPC, dialogue, quest and faction as YAML you can read, diff, version and copy into another world.
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
-- **In-game authoring.** Sneak and right-click an NPC with the NPC Wand to edit its look, stats, weapons, armour, drops, shop and behaviour. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
+- **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
 - **Import from CustomNPCs.** `/storynpcs import` reads CustomNPCs clone exports. It runs as a dry run first, then applies with rollback if anything fails.
 - **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, a typed Java API and bounded scripts.
 

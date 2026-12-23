@@ -437,6 +437,11 @@ public final class StoryNpcsCommands {
                                         .executes(ctx -> createNpc(ctx, null))
                                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                                 .executes(ctx -> createNpc(ctx, StringArgumentType.getString(ctx, "name"))))))
+                        .then(Commands.literal("edit")
+                                .requires(source -> source.hasPermission(2) && source.isPlayer())
+                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .suggests(NPC_IDS)
+                                        .executes(StoryNpcsCommands::editNpc)))
                         .then(Commands.literal("spawn")
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.argument("npc_id", ResourceLocationArgument.id())
@@ -4947,6 +4952,16 @@ public final class StoryNpcsCommands {
     private enum PathOp { ADD, MOVE, DELETE, MODE, CLEAR }
 
     /** P8-2 teleporter-tool command mapping: move a live NPC to a position. */
+    /** Opens the editor without the wand, also for an NPC that is not placed anywhere. */
+    private static int editNpc(CommandContext<CommandSourceStack> ctx)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        NpcDefinition npc = requireNpc(ctx, "npc_id");
+        if (npc == null) return 0;
+        com.storynpcs.network.NpcEditorOpener.open(player, mod(ctx), npc, false);
+        return 1;
+    }
+
     private static int teleportNpc(CommandContext<CommandSourceStack> ctx, ResourceLocation targetNpcId,
                                    net.minecraft.core.BlockPos pos) {
         CommandSourceStack source = ctx.getSource();

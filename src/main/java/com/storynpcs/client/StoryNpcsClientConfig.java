@@ -17,6 +17,9 @@ public final class StoryNpcsClientConfig {
 
     public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
 
+    /** Set by the "Show" button of the NPC editor. */
+    public static final ModConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
+
     static {
         var b = new ModConfigSpec.Builder();
         b.translation("storynpcs.configuration.quests").push("quests");
@@ -37,6 +40,8 @@ public final class StoryNpcsClientConfig {
         DOWNLOAD_SKINS = b.comment("Download NPC skins that a server or map links from the web.",
                         "Turn off to show the default skin instead and contact no other sites.")
                 .translation("storynpcs.configuration.downloadSkins").define("downloadSkins", true);
+        EDITOR_SHOWS_ALL = b.comment("Show every option in the NPC editor instead of the common ones.")
+                .translation("storynpcs.configuration.editorShowsAll").define("editorShowsAll", false);
         b.pop();
         SPEC = b.build();
     }
