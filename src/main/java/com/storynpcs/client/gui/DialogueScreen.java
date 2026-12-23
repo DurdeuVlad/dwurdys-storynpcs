@@ -146,6 +146,12 @@ public class DialogueScreen extends UiScreen {
         return nearest(mc, ignored -> true, 9.0); // 3-block entity interaction reach
     }
 
+    /** Whoever stands in front of the player, for a conversation that is only tried out. */
+    static LivingEntity nearestNpc() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null || mc.player == null ? null : nearest(mc, ignored -> true, 36.0);
+    }
+
     private static LivingEntity nearest(Minecraft mc,
             java.util.function.Predicate<LivingEntity> predicate, double maxDistSq) {
         LivingEntity best = null;

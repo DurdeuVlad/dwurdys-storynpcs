@@ -16,7 +16,7 @@ import java.util.List;
 
 public class StoryNpcsNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned("1.1.0");
+        PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned("1.2.0");
 
         registrar.playToServer(
                 ServerboundDialogueChoosePayload.TYPE,

@@ -6,7 +6,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
-import com.storynpcs.network.NpcEditorOpener;
+import com.storynpcs.network.EditorOpener;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -97,7 +97,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
         serverPlayer.serverLevel().addFreshEntity(entity);
 
         // Open the in-game editor immediately on the admin's client
-        NpcEditorOpener.open(serverPlayer, mod, def, true);
+        EditorOpener.openNpc(serverPlayer, mod, def, true);
 
         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.created_and_spawned_opened_editor", defaultName, id));
         return InteractionResult.SUCCESS;
@@ -120,7 +120,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
 
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
-                    NpcEditorOpener.open(serverPlayer, mod, defOpt.get(), false);
+                    EditorOpener.openNpc(serverPlayer, mod, defOpt.get(), false);
                     return InteractionResult.SUCCESS;
                 } else {
                     serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_definition_is_not_loaded_2", npc.getDefinitionId()));

@@ -1,5 +1,6 @@
 package com.storynpcs.editor;
 
+/** What is selected in the conversation editor, and which part of the map is in view. */
 public class GraphEditorState {
 
     private DialogueGraphLayout layout;
@@ -9,7 +10,6 @@ public class GraphEditorState {
 
     private String selectedNodeId;
     private VisualEdge selectedEdge;
-    private String connectingSourceNodeId;
 
     private String draggingNodeId;
     private double dragStartMouseX;
@@ -32,7 +32,6 @@ public class GraphEditorState {
         this.layout = newLayout != null ? newLayout : new DialogueGraphLayout();
         this.selectedNodeId = null;
         this.selectedEdge = null;
-        this.connectingSourceNodeId = null;
         this.draggingNodeId = null;
         this.selectedEdgeIndex = -1;
     }
@@ -54,18 +53,28 @@ public class GraphEditorState {
         this.zoom = Math.max(0.25, Math.min(3.0, newZoom));
     }
 
-    public void zoomIn() {
-        setZoom(zoom * 1.15);
+    /** Zooms so that the point under the mouse stays where it is. */
+    public void zoomAt(double factor, double screenX, double screenY) {
+        double canvasX = DialogueGraphLayout.screenToCanvasX(screenX, panX, zoom);
+        double canvasY = DialogueGraphLayout.screenToCanvasY(screenY, panY, zoom);
+        setZoom(zoom * factor);
+        panX = screenX - canvasX * zoom;
+        panY = screenY - canvasY * zoom;
     }
 
-    public void zoomOut() {
-        setZoom(zoom / 1.15);
-    }
-
-    public void resetView() {
-        this.panX = 0;
-        this.panY = 0;
-        this.zoom = 1.0;
+    /** Zooms out far enough, but never in, to show every line inside the given area. */
+    public void fit(double left, double top, double width, double height) {
+        if (layout.getNodes().isEmpty()) return;
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (VisualNode node : layout.getNodes().values()) {
+            minX = Math.min(minX, node.getX());
+            minY = Math.min(minY, node.getY());
+            maxX = Math.max(maxX, node.getX() + node.getWidth());
+            maxY = Math.max(maxY, node.getY() + node.getHeight());
+        }
+        setZoom(Math.min(1, Math.min(width / (maxX - minX), height / (maxY - minY))));
+        panX = left + (width - (maxX - minX) * zoom) / 2 - minX * zoom;
+        panY = top + (height - (maxY - minY) * zoom) / 2 - minY * zoom;
     }
 
     public String getSelectedNodeId() { return selectedNodeId; }
@@ -87,40 +96,6 @@ public class GraphEditorState {
         if (index >= 0 && index < layout.getEdges().size()) {
             setSelectedEdge(layout.getEdges().get(index));
         }
-    }
-
-    /** Centers the canvas view on the given node for the supplied viewport size. */
-    public void centerOnNode(String nodeId, double viewportWidth, double viewportHeight) {
-        VisualNode node = layout.getNodes().get(nodeId);
-        if (node == null) return;
-        this.panX = viewportWidth / 2.0 - node.getCenterX() * zoom;
-        this.panY = viewportHeight / 2.0 - node.getCenterY() * zoom;
-    }
-
-    public String getConnectingSourceNodeId() { return connectingSourceNodeId; }
-    public void setConnectingSourceNodeId(String connectingSourceNodeId) {
-        this.connectingSourceNodeId = connectingSourceNodeId;
-    }
-
-    /**
-     * Hit-tests the edge label — the renderer draws a ~50x12 label box at the
-     * midpoint of each edge's center-to-center segment; a click inside it selects
-     * that edge.
-     */
-    public VisualEdge findEdgeAtScreen(double screenX, double screenY) {
-        for (VisualEdge edge : layout.getEdges()) {
-            VisualNode src = layout.getNodes().get(edge.getSourceNodeId());
-            VisualNode dst = layout.getNodes().get(edge.getTargetNodeId());
-            if (src == null || dst == null) continue;
-            double midX = (DialogueGraphLayout.canvasToScreenX(src.getCenterX(), panX, zoom)
-                    + DialogueGraphLayout.canvasToScreenX(dst.getCenterX(), panX, zoom)) / 2.0;
-            double midY = (DialogueGraphLayout.canvasToScreenY(src.getCenterY(), panY, zoom)
-                    + DialogueGraphLayout.canvasToScreenY(dst.getCenterY(), panY, zoom)) / 2.0;
-            if (Math.abs(screenX - midX) <= 25 && Math.abs(screenY - midY) <= 6) {
-                return edge;
-            }
-        }
-        return null;
     }
 
     public VisualNode findNodeAtScreen(double screenX, double screenY) {
@@ -164,13 +139,5 @@ public class GraphEditorState {
 
     public boolean isDragging() {
         return draggingNodeId != null;
-    }
-
-    public void connectEdge(String targetNodeId, String choiceText) {
-        if (connectingSourceNodeId != null && targetNodeId != null && !connectingSourceNodeId.equals(targetNodeId)) {
-            VisualEdge edge = new VisualEdge(connectingSourceNodeId, targetNodeId, choiceText);
-            layout.addEdge(edge);
-        }
-        this.connectingSourceNodeId = null;
     }
 }

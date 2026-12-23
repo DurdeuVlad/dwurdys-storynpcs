@@ -1,0 +1,60 @@
+package com.storynpcs.editor.dialogue;
+
+import com.storynpcs.domain.dialogue.DialogueAction;
+import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.role.NpcRoleKind;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField.Source;
+import com.storynpcs.editor.form.FormText;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Says in a few words what an answer does and when it is offered. */
+final class DialogueWords {
+
+    private DialogueWords() {}
+
+    static FormText of(DialogueAction action, EditorCatalog catalog) {
+        String target = action.getTarget() == null ? "" : action.getTarget();
+        String value = action.getValue() == null || action.getValue().isBlank() ? "1" : action.getValue().trim();
+        return switch (action.getType()) {
+            case START_QUEST -> FormText.of("dialog.extra.start_quest", name(Source.QUEST, target, catalog));
+            case ADVANCE_QUEST -> FormText.of("dialog.extra.advance_quest", name(Source.QUEST, target, catalog));
+            case COMPLETE_QUEST -> FormText.of("dialog.extra.complete_quest", name(Source.QUEST, target, catalog));
+            case ADJUST_FACTION -> FormText.of("dialog.extra.faction", name(Source.FACTION, target, catalog),
+                    value.startsWith("-") ? value : "+" + value);
+            case GIVE_ITEM -> FormText.of("dialog.extra.item", value, name(Source.ITEM, target, catalog));
+            case EXECUTE_COMMAND -> FormText.of("dialog.extra.command");
+            case OPEN_ROLE -> FormText.of("dialog.extra.service", FormText.of("option.dialog_service."
+                    + NpcRoleKind.parse(target).orElse(NpcRoleKind.AUTO).name().toLowerCase(Locale.ROOT)));
+            case CLOSE_DIALOGUE -> FormText.of("dialog.then.end");
+        };
+    }
+
+    static FormText onlyIf(List<DialogueCondition> conditions, EditorCatalog catalog) {
+        return FormText.of("dialog.extra.only_if",
+                join(conditions.stream().map(condition -> of(condition, catalog)).distinct().toList()));
+    }
+
+    /** Answers are mostly told apart by the state of a quest, so that one is spelled out. */
+    private static FormText of(DialogueCondition condition, EditorCatalog catalog) {
+        String type = condition.getType().name().toLowerCase(Locale.ROOT);
+        if (condition.getType() != DialogueCondition.Type.QUEST_STATUS || condition.getValue() == null) {
+            return FormText.of("option.condition." + type);
+        }
+        return FormText.of("!=".equals(condition.getOperator()) ? "dialog.extra.quest_not" : "dialog.extra.quest",
+                name(Source.QUEST, condition.getTarget(), catalog),
+                FormText.of("option.quest_status." + condition.getValue().trim().toLowerCase(Locale.ROOT)));
+    }
+
+    /** "a, b, c", or null for nothing. */
+    static FormText join(List<FormText> parts) {
+        return parts.stream().reduce((a, b) -> FormText.of("dialog.joined", a, b)).orElse(null);
+    }
+
+    private static Object name(Source source, String id, EditorCatalog catalog) {
+        if (id.isBlank()) return "?";
+        return catalog.labelOf(source, id).orElse(id.substring(id.indexOf(':') + 1).replace('_', ' '));
+    }
+}

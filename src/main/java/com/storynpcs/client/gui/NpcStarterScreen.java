@@ -7,7 +7,7 @@ import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
-import com.storynpcs.editor.npc.EditorCatalog;
+import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.npc.NpcStarter;
 import net.minecraft.client.gui.GuiGraphics;

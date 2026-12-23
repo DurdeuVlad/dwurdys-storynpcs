@@ -1,9 +1,9 @@
-package com.storynpcs.editor.npc;
+package com.storynpcs.editor.form;
 
 import java.util.List;
 
 /**
- * A text of the NPC form: a language key with its arguments, or a plain text
+ * A text of an editor form: a language key with its arguments, or a plain text
  * for names that come from the world. The form stays free of Minecraft
  * classes; the screen turns this into a component.
  */

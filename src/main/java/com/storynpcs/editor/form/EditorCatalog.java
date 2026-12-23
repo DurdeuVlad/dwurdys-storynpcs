@@ -1,15 +1,17 @@
-package com.storynpcs.editor.npc;
+package com.storynpcs.editor.form;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * What the world has to offer the NPC editor: the ids an author can pick from,
+ * What the world has to offer an editor: the ids an author can pick from,
  * and a few name suggestions. Definitions live on the server, so it sends this
  * along when the editor opens.
  */
@@ -41,6 +43,16 @@ public record EditorCatalog(Map<FormField.Source, List<Entry>> entries, List<Str
 
     public boolean has(FormField.Source source, String id) {
         return of(source).stream().anyMatch(e -> e.id().equals(id));
+    }
+
+    /** The catalog after an entry was made or renamed while the editor is open. */
+    public EditorCatalog with(FormField.Source source, Entry entry) {
+        List<Entry> changed = new ArrayList<>(of(source));
+        changed.removeIf(e -> e.id().equals(entry.id()));
+        changed.add(entry);
+        Map<FormField.Source, List<Entry>> all = new HashMap<>(entries);
+        all.put(source, List.copyOf(changed));
+        return new EditorCatalog(all, names);
     }
 
     public String toJson() {

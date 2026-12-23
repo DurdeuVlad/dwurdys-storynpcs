@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Sent from server to client to open the NpcEditorScreen.
  * Carries the full NPC definition as JSON (see {@link com.storynpcs.domain.npc.NpcDefinitionSerde})
- * and what the author can pick from (see {@link com.storynpcs.editor.npc.EditorCatalog}).
+ * and what the author can pick from (see {@link com.storynpcs.editor.form.EditorCatalog}).
  * {@code created} marks an NPC that was just placed, so the client offers the starters first.
  */
 public record ClientboundNpcEditorOpenPayload(

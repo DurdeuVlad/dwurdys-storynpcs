@@ -15,6 +15,9 @@ import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.npc.NpcDisplay;
 import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField;
+import com.storynpcs.editor.form.FormTexts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,8 +29,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -82,12 +83,21 @@ class NpcFormTest {
     }
 
     @Test
+    @DisplayName("A conversation that was just made or renamed shows by its name")
+    void knowsNewConversations() {
+        NpcForm form = new NpcForm(new NpcDefinition(NamespacedId.of("storynpcs", "anna"), "Anna"), EditorCatalog.EMPTY);
+        form.knowDialogue("storynpcs:anna_dialogue", "Anna");
+        form.knowDialogue("storynpcs:anna_dialogue", "Anna's day");
+        assertEquals(List.of(new EditorCatalog.Entry("storynpcs:anna_dialogue", "Anna's day")),
+                form.catalog().of(FormField.Source.DIALOGUE));
+    }
+
+    @Test
     @DisplayName("Every row, choice, tooltip and starter has an English text")
     void everyTextExists() throws IOException {
         Map<String, String> english = new ObjectMapper().readValue(
                 Path.of("src/main/resources/assets/storynpcs/lang/en_us.json").toFile(), new TypeReference<>() {});
-        var used = new TreeSet<String>();
-        var tooWide = new TreeSet<String>();
+        var texts = new FormTexts(english);
         List<NpcDefinition> npcs = new ArrayList<>();
         npcs.add(new NpcDefinition(NamespacedId.of("storynpcs", "plain"), "Plain"));
         npcs.add(everything());
@@ -123,59 +133,27 @@ class NpcFormTest {
         for (NpcDefinition one : npcs) {
             var rows = new NpcForm(one, EditorCatalog.EMPTY);
             for (FormSection section : FormSection.values()) {
-                collect(used, section.label());
+                texts.exists(section.label());
                 var ids = new HashSet<String>();
                 for (FormField field : rows.fields(section, true)) {
                     assertTrue(ids.add(field.id()), "two rows are called " + field.id());
-                    collect(used, field.label());
-                    collect(used, field.hint());
-                    collect(used, field.unit());
-                    checkFits(tooWide, field, english);
-                    field.options().forEach(option -> collect(used, option.label()));
+                    texts.check(field, 88);
                 }
             }
         }
         for (NpcStarter starter : NpcStarter.values()) {
-            collect(used, starter.label());
-            collect(used, starter.description());
+            texts.exists(starter.label());
+            texts.exists(starter.description());
             starter.applyTo(new NpcDefinition(NamespacedId.of("storynpcs", "new"), "New"), EditorCatalog.EMPTY, text -> {
-                collect(used, text);
+                texts.exists(text);
                 return "text";
             }, null);
         }
-        used.removeAll(english.keySet());
-        assertThat(used).isEmpty();
-        assertThat(tooWide).as("texts that would be cut off in the editor").isEmpty();
+        assertThat(texts.missing()).isEmpty();
+        assertThat(texts.tooWide()).as("texts that would be cut off in the editor").isEmpty();
     }
 
     /** Labels have 88 pixels beside the value, notes the whole row of 208, units 48 behind the number. */
-    private static void checkFits(Set<String> tooWide, FormField field, Map<String, String> english) {
-        int room = field.kind() == FormField.Kind.NOTE || field.kind() == FormField.Kind.HEADER
-                || field.kind() == FormField.Kind.ACTION ? 208 : 88;
-        checkFits(tooWide, field.label(), room, english);
-        checkFits(tooWide, field.unit(), 48, english);
-        // The narrowest value: beside a remove button.
-        field.options().forEach(option -> checkFits(tooWide, option.label(), 92, english));
-    }
-
-    private static void checkFits(Set<String> tooWide, FormText text, int room, Map<String, String> english) {
-        if (text == null || text.key() == null || !english.containsKey(text.key())) return;
-        String shown = english.get(text.key()).replace("%s", "10").replace("%%", "%");
-        if (width(shown) > room) tooWide.add(shown + " (" + width(shown) + " of " + room + ")");
-    }
-
-    /** Width in the default Minecraft font. */
-    private static int width(String text) {
-        return text.chars().map(c -> "i!.,':;|".indexOf(c) >= 0 ? 2 : "l`".indexOf(c) >= 0 ? 3
-                : "tI[]\" ".indexOf(c) >= 0 ? 4 : "fk(){}<>*".indexOf(c) >= 0 ? 5 : 6).sum();
-    }
-
-    private static void collect(TreeSet<String> used, FormText text) {
-        if (text == null || text.key() == null) return;
-        used.add(text.key());
-        for (Object arg : text.args()) if (arg instanceof FormText nested) collect(used, nested);
-    }
-
     @Test
     @DisplayName("Showing a value and writing it back changes nothing in the definition")
     void writingWhatIsShownChangesNothing() {
@@ -313,7 +291,7 @@ class NpcFormTest {
     @Test
     @DisplayName("A condition needs its target before the NPC can be saved")
     void conditions() {
-        row("seen.add").run().run();
+        row("seen.if.add").run().run();
         assertEquals(1, npc.getAvailability().getConditions().size());
         assertEquals("seen.if.0.target", form.problems().get(0).field().id());
         assertTrue(set("seen.if.0.target", "storynpcs:firewood"));
@@ -336,7 +314,7 @@ class NpcFormTest {
         for (var type : DialogueCondition.Type.values()) {
             var one = new NpcDefinition(NamespacedId.of("storynpcs", "x"), "X");
             var rows = new NpcForm(one, EditorCatalog.EMPTY);
-            row(rows, "seen.add").run().run();
+            row(rows, "seen.if.add").run().run();
             rows.set(row(rows, "seen.if.0.type"), type.name());
             var target = row(rows, "seen.if.0.target");
             if (target != null && rows.value(target).isBlank()) rows.set(target, "storynpcs:thing");

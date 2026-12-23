@@ -3090,11 +3090,7 @@ public final class StoryNpcsCommands {
             // In-game: open the visual editor right away for the new dialogue!
             var dialogueOpt = mod.getRegistry().getDialogue(id);
             if (dialogueOpt.isPresent()) {
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                        new com.storynpcs.network.ClientboundDialogueEditorOpenPayload(
-                                id.toString(),
-                                com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(dialogueOpt.get()),
-                                mod.getApplicationService().currentRevision("dialogue", id)));
+                com.storynpcs.network.EditorOpener.openDialogue(player, mod, dialogueOpt.get());
             }
             source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.created_dialogue_saved_to_dialogues_yaml", dialogueTitle, id, fileName), true);
             return 1;
@@ -3175,11 +3171,7 @@ public final class StoryNpcsCommands {
         // VULN-49: send the editor-open packet so the client actually opens DialogueEditorScreen.
         // The full graph travels with the packet — the client has no definition registry
         // on a dedicated server, so sending only the id would open an empty editor.
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new com.storynpcs.network.ClientboundDialogueEditorOpenPayload(
-                        id.toString(),
-                        com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(dialogueOpt.get()),
-                        mod.getApplicationService().currentRevision("dialogue", id)));
+        com.storynpcs.network.EditorOpener.openDialogue(player, mod, dialogueOpt.get());
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.opening_visual_dialogue_editor_for", id), false);
         return 1;
     }
@@ -4958,7 +4950,7 @@ public final class StoryNpcsCommands {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
-        com.storynpcs.network.NpcEditorOpener.open(player, mod(ctx), npc, false);
+        com.storynpcs.network.EditorOpener.openNpc(player, mod(ctx), npc, false);
         return 1;
     }
 

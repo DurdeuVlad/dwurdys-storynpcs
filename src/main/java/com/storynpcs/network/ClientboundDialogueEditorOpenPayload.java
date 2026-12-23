@@ -10,12 +10,14 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Sent from server to client to open the DialogueEditorScreen.
  * Carries the full graph as JSON (see {@link com.storynpcs.domain.dialogue.DialogueGraphSerde})
- * so the editor opens populated even on dedicated servers where the client has no registry.
+ * so the editor opens populated even on dedicated servers where the client has no registry,
+ * and what the author can pick from (see {@link com.storynpcs.editor.form.EditorCatalog}).
  */
 public record ClientboundDialogueEditorOpenPayload(
         String dialogueId,
         String graphJson,
-        long revision
+        long revision,
+        String catalogJson
 ) implements CustomPacketPayload {
     public static final int MAX_GRAPH_JSON_LENGTH = 1 << 20; // 1 MiB
 
@@ -23,10 +25,7 @@ public record ClientboundDialogueEditorOpenPayload(
         dialogueId = dialogueId != null ? dialogueId : "";
         graphJson = graphJson != null ? graphJson : "";
         if (revision < 0) revision = 0;
-    }
-
-    public ClientboundDialogueEditorOpenPayload(String dialogueId, String graphJson) {
-        this(dialogueId, graphJson, 0L);
+        catalogJson = catalogJson != null ? catalogJson : "";
     }
 
     public static final Type<ClientboundDialogueEditorOpenPayload> TYPE =
@@ -37,6 +36,7 @@ public record ClientboundDialogueEditorOpenPayload(
                     MutationProtocolCodecs.ID_CODEC, ClientboundDialogueEditorOpenPayload::dialogueId,
                     MutationProtocolCodecs.JSON_CODEC, ClientboundDialogueEditorOpenPayload::graphJson,
                     ByteBufCodecs.VAR_LONG, ClientboundDialogueEditorOpenPayload::revision,
+                    MutationProtocolCodecs.JSON_CODEC, ClientboundDialogueEditorOpenPayload::catalogJson,
                     ClientboundDialogueEditorOpenPayload::new
             ));
 

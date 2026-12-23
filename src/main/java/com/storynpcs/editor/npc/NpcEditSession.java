@@ -3,6 +3,7 @@ package com.storynpcs.editor.npc;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.editor.PayloadBoundRequestId;
+import com.storynpcs.editor.form.EditorCatalog;
 
 import java.util.UUID;
 

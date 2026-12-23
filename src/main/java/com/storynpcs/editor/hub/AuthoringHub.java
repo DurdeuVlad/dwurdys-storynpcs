@@ -159,8 +159,8 @@ public final class AuthoringHub {
                     Route.navigate("NpcEquipmentScreen", "Items section of the NPC editor"),
                     Route.yaml("npcs/", "drops/equipment definition fields"));
             case DIALOGUE -> List.of(
-                    Route.command("storynpcs dialogue create <id>", "scaffold + open graph editor"),
-                    Route.command("storynpcs dialogue edit <id>", "open the graph editor"));
+                    Route.command("storynpcs dialogue create <id>", "make a conversation and open its editor"),
+                    Route.command("storynpcs dialogue edit <id>", "open the conversation editor"));
             case QUEST -> List.of(
                     Route.command("storynpcs quest gui [id]", "quest editor screen"),
                     Route.command("storynpcs quest create <id>", "create then open"));

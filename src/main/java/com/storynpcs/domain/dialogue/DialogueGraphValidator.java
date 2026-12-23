@@ -278,6 +278,12 @@ public final class DialogueGraphValidator {
         return visited;
     }
 
+    /** An option that closes the conversation goes nowhere, whatever it names as its target. */
+    private static boolean closes(DialogueEdge edge) {
+        return edge.getActions() != null && edge.getActions().stream()
+                .anyMatch(action -> action != null && action.getType() == DialogueAction.Type.CLOSE_DIALOGUE);
+    }
+
     /** Three-color DFS from entry; nodes that lie on a back-edge cycle are collected. */
     private static List<String> nodesOnCycles(DialogueGraph graph, String entryId) {
         Set<String> white = new HashSet<>(graph.getNodes().keySet());
@@ -295,7 +301,7 @@ public final class DialogueGraphValidator {
             if (node != null && node.getOptions() != null) {
                 for (DialogueEdge edge : node.getOptions()) {
                     String next = edge.getTargetNodeId();
-                    if (next == null || !graph.getNodes().containsKey(next)) {
+                    if (next == null || !graph.getNodes().containsKey(next) || closes(edge)) {
                         continue;
                     }
                     if (grey.contains(next)) {

@@ -1,17 +1,18 @@
-package com.storynpcs.editor.npc;
+package com.storynpcs.editor.form;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * One row of the NPC form. A row reads and writes its value as text; writing
+ * One row of an editor form. A row reads and writes its value as text; writing
  * throws {@link FormException} (or an {@link IllegalArgumentException} from the
  * domain) when the text is not usable, and leaves the definition as it was.
  */
 public final class FormField {
 
-    public enum Kind { HEADER, NOTE, TEXT, NUMBER, COLOR, TOGGLE, CHOICE, PICK, ACTION }
+    public enum Kind { HEADER, NOTE, TEXT, PARAGRAPH, NUMBER, COLOR, TOGGLE, CHOICE, PICK, ACTION }
 
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
@@ -23,7 +24,10 @@ public final class FormField {
     }
 
     /** Buttons that leave the form or need the game client. */
-    public enum Action { CREATE_DIALOGUE, EDIT_DIALOGUE, RANDOM_NAME, OPEN_ITEMS, OPEN_TRADE, OPEN_RULES }
+    public enum Action { CREATE_DIALOGUE, EDIT_DIALOGUE, OPEN_ITEMS, OPEN_TRADE, OPEN_RULES, COPY, PASTE }
+
+    /** A small button beside the value; its text and what it does on a click. */
+    public record Side(FormText label, FormText hint, Runnable run) {}
 
     /** One value of a {@link Kind#CHOICE} row. */
     public record Option(String value, FormText label) {}
@@ -53,32 +57,40 @@ public final class FormField {
     private Action action;
     private Runnable run;
     private Runnable remove;
+    private boolean listed;
+    private final List<Side> sides = new ArrayList<>();
     private Runnable more;
     private Supplier<String> read = () -> "";
     private Consumer<String> write = value -> {};
 
-    FormField(String id, Kind kind, FormText label) {
+    public FormField(String id, Kind kind, FormText label) {
         this.id = id;
         this.kind = kind;
         this.label = label;
     }
 
-    FormField hint(FormText hint) { this.hint = hint; return this; }
+    public FormField hint(FormText hint) { this.hint = hint; return this; }
     /** What a number counts, such as "blocks"; one of the unit.* texts. */
-    FormField unit(String name) { this.unit = FormText.of("unit." + name); return this; }
-    FormField label(FormText label) { this.label = label; return this; }
-    FormField advanced() { this.advanced = true; return this; }
-    FormField advanced(boolean advanced) { this.advanced = advanced; return this; }
-    FormField required() { this.required = true; return this; }
-    FormField maxLength(int maxLength) { this.maxLength = maxLength; return this; }
-    FormField options(List<Option> options) { this.options = List.copyOf(options); return this; }
-    FormField source(Source source) { this.source = source; return this; }
-    /** On an ACTION row the whole row is the button; on other rows a small button beside the value. */
-    FormField action(Action action) { this.action = action; return this; }
-    FormField run(Runnable run) { this.run = run; return this; }
-    FormField remove(Runnable remove) { this.remove = remove; return this; }
-    FormField more(Runnable more) { this.more = more; return this; }
-    FormField bind(Supplier<String> read, Consumer<String> write) {
+    public FormField unit(String name) { this.unit = FormText.of("unit." + name); return this; }
+    public FormField label(FormText label) { this.label = label; return this; }
+    public FormField advanced() { this.advanced = true; return this; }
+    public FormField advanced(boolean advanced) { this.advanced = advanced; return this; }
+    public FormField required() { this.required = true; return this; }
+    public FormField maxLength(int maxLength) { this.maxLength = maxLength; return this; }
+    public FormField options(List<Option> options) { this.options = List.copyOf(options); return this; }
+    public FormField source(Source source) { this.source = source; return this; }
+    /** What an ACTION row does when the form alone cannot do it. */
+    public FormField action(Action action) { this.action = action; return this; }
+    public FormField run(Runnable run) { this.run = run; return this; }
+    public FormField remove(Runnable remove) { this.remove = remove; return this; }
+    public FormField more(Runnable more) { this.more = more; return this; }
+    /** Options that are always chosen from a list, since they read better below each other. */
+    public FormField listed() { this.listed = true; return this; }
+    public FormField side(FormText label, FormText hint, Runnable run) {
+        sides.add(new Side(label, hint, run));
+        return this;
+    }
+    public FormField bind(Supplier<String> read, Consumer<String> write) {
         this.read = read;
         this.write = write;
         return this;
@@ -93,7 +105,7 @@ public final class FormField {
     public FormText unit() { return unit; }
     /** Shown only in "All" mode. */
     public boolean isAdvanced() { return advanced; }
-    /** Must have a value before the NPC can be saved. */
+    /** Must have a value before the form can be saved. */
     public boolean isRequired() { return required; }
     public int maxLength() { return maxLength; }
     public List<Option> options() { return options; }
@@ -105,12 +117,15 @@ public final class FormField {
     public Runnable remove() { return remove; }
     /** Adds another row like this one below it, or null when the list cannot grow here. */
     public Runnable more() { return more; }
+    public boolean isListed() { return listed; }
+    public List<Side> sides() { return List.copyOf(sides); }
     public boolean holdsValue() {
         return kind != Kind.HEADER && kind != Kind.NOTE && kind != Kind.ACTION;
     }
 
-    String read() { return read.get(); }
-    void write(String value) { write.accept(value); }
+    /** What the definition holds now; {@link FormInput} knows what was typed. */
+    public String read() { return read.get(); }
+    public void write(String value) { write.accept(value); }
 
     /** Label of the option that is chosen now; the raw value when it is not a known option. */
     public FormText optionLabel(String value) {
