@@ -161,7 +161,7 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
             return;
         }
         // Only a real pull makes a line; a click beside the card that touched its dot does not.
-        if (x - from.line().getX() - from.line().getWidth() < DialogueMap.GAP_X / 3.0 && x > from.line().getX()) return;
+        if (Math.hypot(x - right(from.line()), y - DialogueMap.dotY(layout(), from)) < DialogueMap.GAP_X / 3.0) return;
         form.run(() -> {
             VisualNode added = model.addLine(x, y - DialogueMap.TEXT_H / 2.0);
             DialogueMap.connect(form, from, added.getId());
@@ -314,7 +314,8 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
             horizontal(graphics, x1, in, y1, color);
             vertical(graphics, in, y1, y2, color);
         } else {
-            int above = Math.min(y1, y2) - 20;
+            // Just over the card it leads to when that is further down, so it does not hide behind its own card.
+            int above = y2 - y1 > 30 ? y2 - 18 : Math.min(y1, y2) - 20;
             horizontal(graphics, x1, out, y1, color);
             vertical(graphics, out, y1, above, color);
             horizontal(graphics, in, out, above, color);
