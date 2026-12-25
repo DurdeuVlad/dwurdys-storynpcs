@@ -73,7 +73,7 @@ public final class BetaSupport {
         sb.append("- reporter: ").append(reporter).append('\n');
         sb.append("- storynpcs: ").append(modVersion).append('\n');
         sb.append("- minecraft: ").append(minecraftVersion).append('\n');
-        sb.append("- neoforge: ").append(loaderVersion).append('\n');
+        sb.append("- forge: ").append(loaderVersion).append('\n');
 
         sb.append("\n## Player context\n\n");
         if (playerContext == null || playerContext.isEmpty()) {

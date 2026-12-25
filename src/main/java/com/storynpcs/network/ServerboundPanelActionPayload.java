@@ -2,8 +2,8 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.UUID;
@@ -46,7 +46,7 @@ public record ServerboundPanelActionPayload(
     }
 
     public static final Type<ServerboundPanelActionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "panel_action"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "panel_action"));
 
     public static final StreamCodec<ByteBuf, ServerboundPanelActionPayload> STREAM_CODEC =
             MutationProtocolCodecs.rolePayload(StreamCodec.composite(

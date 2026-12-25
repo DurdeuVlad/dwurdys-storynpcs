@@ -4,10 +4,10 @@ import com.storynpcs.StoryNpcs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class StoryNpcRegistry {
 
@@ -16,7 +16,7 @@ public final class StoryNpcRegistry {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, StoryNpcs.MOD_ID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<StoryNpcEntity>> STORY_NPC =
+    public static final RegistryObject<EntityType<StoryNpcEntity>> STORY_NPC =
             ENTITY_TYPES.register("npc", () ->
                     EntityType.Builder.of(StoryNpcEntity::new, MobCategory.MISC)
                             .sized(0.6F, 1.8F)
@@ -24,7 +24,7 @@ public final class StoryNpcRegistry {
                             .build(StoryNpcs.MOD_ID + ":npc")
             );
 
-    public static final DeferredHolder<EntityType<?>, EntityType<NpcProjectileEntity>> NPC_PROJECTILE =
+    public static final RegistryObject<EntityType<NpcProjectileEntity>> NPC_PROJECTILE =
             ENTITY_TYPES.register("npc_projectile", () ->
                     EntityType.Builder.of(NpcProjectileEntity::new, MobCategory.MISC)
                             .sized(0.5F, 0.5F)
@@ -34,7 +34,7 @@ public final class StoryNpcRegistry {
             );
 
     /** Transient seat for the mounter's sit workflow — never saved, self-cleans. */
-    public static final DeferredHolder<EntityType<?>, EntityType<ChairMountEntity>> NPC_CHAIR_MOUNT =
+    public static final RegistryObject<EntityType<ChairMountEntity>> NPC_CHAIR_MOUNT =
             ENTITY_TYPES.register("npc_chair_mount", () ->
                     EntityType.Builder.of(ChairMountEntity::new, MobCategory.MISC)
                             .sized(0.1F, 0.1F)
@@ -44,7 +44,7 @@ public final class StoryNpcRegistry {
             );
 
     /** Owner-bound display puppet rendered as another entity type (#148). */
-    public static final DeferredHolder<EntityType<?>, EntityType<FakeLivingEntity>> NPC_FAKE_LIVING =
+    public static final RegistryObject<EntityType<FakeLivingEntity>> NPC_FAKE_LIVING =
             ENTITY_TYPES.register("npc_fake_living", () ->
                     EntityType.Builder.of(FakeLivingEntity::new, MobCategory.MISC)
                             .sized(0.6F, 1.8F)

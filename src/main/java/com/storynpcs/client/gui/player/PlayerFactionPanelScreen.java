@@ -43,7 +43,7 @@ public class PlayerFactionPanelScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.translatableEscape("gui.storynpcs.player_faction_panel.factions_rev", rows().size(), view.revision()));
+        setStatus(Component.translatable("gui.storynpcs.player_faction_panel.factions_rev", rows().size(), view.revision()));
         SelectableList<FactionRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H,

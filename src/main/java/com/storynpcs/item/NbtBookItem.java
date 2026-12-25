@@ -13,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
@@ -38,7 +39,7 @@ public class NbtBookItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("item.storynpcs.nbt_book.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("item.storynpcs.nbt_book.tooltip.2").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);

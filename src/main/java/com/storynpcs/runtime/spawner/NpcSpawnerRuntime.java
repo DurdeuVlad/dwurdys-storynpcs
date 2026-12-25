@@ -121,7 +121,7 @@ public final class NpcSpawnerRuntime {
 
     /** Entity-join hook: an owned actor coming back from disk reclaims its slot. */
     public void onEntityJoinLevel(
-            net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+            net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof StoryNpcEntity npc)) {
             return;
@@ -156,7 +156,7 @@ public final class NpcSpawnerRuntime {
      * frees it too, because such an actor is not saved with its chunk.
      */
     public void onEntityLeaveLevel(
-            net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+            net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof StoryNpcEntity npc)) {
             return;
@@ -418,7 +418,7 @@ public final class NpcSpawnerRuntime {
     private ServerLevel levelFor(MinecraftServer server, SpawnerRule rule) {
         ResourceLocation dim;
         try {
-            dim = ResourceLocation.parse(rule.getDimension());
+            dim = new ResourceLocation(rule.getDimension());
         } catch (RuntimeException e) {
             return null;
         }

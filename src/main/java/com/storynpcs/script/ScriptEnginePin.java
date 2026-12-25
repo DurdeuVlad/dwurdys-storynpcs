@@ -1,7 +1,5 @@
 package com.storynpcs.script;
 
-import javax.script.ScriptEngineManager;
-
 /**
  * P9-2/#125: the pinned script engine contract (ADR-008).
  *
@@ -28,19 +26,17 @@ public final class ScriptEnginePin {
     private ScriptEnginePin() {}
 
     /**
-     * Boot-time contract: the pinned Rhino engine must resolve. Extension
-     * lookup ({@code .js}) is NOT deterministic — Nashorn 15.4 arrives on the
-     * classpath via NeoForge's library set (research/125 F3) and shadows
-     * extension/name resolution, so the pin enumerates factories and picks
-     * Rhino explicitly.
+     * Boot-time contract: the pinned Rhino engine must resolve. It is created
+     * directly rather than looked up: on Forge 1.20.1 a mod's libraries live in
+     * a class loader that {@code ScriptEngineManager} does not search, and an
+     * extension lookup ({@code .js}) could return another engine anyway.
      */
     public static javax.script.ScriptEngine pinnedEngine() {
-        for (var factory : new ScriptEngineManager().getEngineFactories()) {
-            if (factory.getEngineName().toLowerCase(java.util.Locale.ROOT).contains(ENGINE_ID)) {
-                return factory.getScriptEngine();
-            }
+        try {
+            return new org.mozilla.javascript.engine.RhinoScriptEngineFactory().getScriptEngine();
+        } catch (LinkageError stripped) {
+            return null;
         }
-        return null;
     }
 
     /** Fails loudly when the pinned engine artifact is absent or stripped. */
@@ -48,11 +44,11 @@ public final class ScriptEnginePin {
         var engine = pinnedEngine();
         if (engine == null) {
             throw new IllegalStateException(
-                    "Pinned script engine unavailable: no Rhino JSR-223 factory on the classpath. "
+                    "Pinned script engine unavailable: Rhino is not packaged with the mod. "
                             + "Expected Rhino " + ENGINE_VERSION
                             + " (org.mozilla:rhino + rhino-engine) - check build.gradle "
                             + "packaging (implementation + additionalRuntimeClasspath + jarJar). "
-                            + "Note: Nashorn may still shadow '.js' resolution; callers must "
+                            + "Callers must "
                             + "obtain the engine via ScriptEnginePin.pinnedEngine().");
         }
     }

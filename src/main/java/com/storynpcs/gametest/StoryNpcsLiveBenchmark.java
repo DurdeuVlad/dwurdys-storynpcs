@@ -19,16 +19,16 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Issue #126 — live-runtime certification evidence. Executes the three P4-3
  * scenarios (500-NPC population, 25v25 siege, 2,500-NPC stress) inside a REAL
- * NeoForge dedicated server — the {@code gameTestServer} run type — and
+ * Forge dedicated server — the {@code gameTestServer} run type — and
  * measures wall-clock duration of actual server ticks via
  * {@link ServerTickEvent.Pre}/{@link ServerTickEvent.Post}. That is genuine
  * live MSPT, not the plain-JVM scheduler numbers in
@@ -83,7 +83,7 @@ public final class StoryNpcsLiveBenchmark {
         helper.assertTrue(mod != null, "StoryNpcs must be attached");
 
         // Anchor player drives the production nearest-player distance feed.
-        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var player = helper.makeMockSurvivalPlayer();
         BlockPos anchor = helper.absolutePos(new BlockPos(1, 1, 1));
         player.setPos(anchor.getX() + 0.5, anchor.getY() + 1, anchor.getZ() + 0.5);
 
@@ -96,7 +96,7 @@ public final class StoryNpcsLiveBenchmark {
         }
 
         TickSampler sampler = new TickSampler();
-        NeoForge.EVENT_BUS.register(sampler);
+        MinecraftForge.EVENT_BUS.register(sampler);
 
         ArrayDeque<Scenario> queue = new ArrayDeque<>(List.of(
                 new Scenario("population", 500, 250, false),
@@ -114,13 +114,10 @@ public final class StoryNpcsLiveBenchmark {
         private final List<Long> samples = new ArrayList<>(8_192);
 
         @SubscribeEvent
-        public void onTickPre(ServerTickEvent.Pre event) {
-            tickStart = System.nanoTime();
-        }
-
-        @SubscribeEvent
-        public void onTickPost(ServerTickEvent.Post event) {
-            if (tickStart > 0) {
+        public void onTick(TickEvent.ServerTickEvent event) {
+            if (event.phase == TickEvent.Phase.START) {
+                tickStart = System.nanoTime();
+            } else if (tickStart > 0) {
                 samples.add(System.nanoTime() - tickStart);
             }
         }
@@ -141,7 +138,7 @@ public final class StoryNpcsLiveBenchmark {
         }
         Scenario s = queue.poll();
         if (s == null) {
-            NeoForge.EVENT_BUS.unregister(sampler);
+            MinecraftForge.EVENT_BUS.unregister(sampler);
             helper.succeed();
             return;
         }
@@ -235,14 +232,14 @@ public final class StoryNpcsLiveBenchmark {
                 alive < spawned ? 1 : 0, (int) Math.max(0, spawned - alive), 0);
         var result = PerformanceContract.validate(s.name(), metrics);
 
-        String neoforgeVersion = net.neoforged.fml.ModList.get()
-                .getModContainerById("neoforge")
+        String neoforgeVersion = net.minecraftforge.fml.ModList.get()
+                .getModContainerById("forge")
                 .map(c -> c.getModInfo().getVersion().toString())
                 .orElse("unknown");
         var env = new PerformanceContract.Environment(
-                System.getProperty("java.version"), "neoforge-" + neoforgeVersion,
-                "1.21.1",
-                "live-neoforge-gametest: " + System.getProperty("os.name") + "/"
+                System.getProperty("java.version"), "forge-" + neoforgeVersion,
+                "1.20.1",
+                "live-forge-gametest: " + System.getProperty("os.name") + "/"
                         + System.getProperty("os.arch"),
                 0, helper.getLevel().getServer().getPlayerList().getViewDistance(),
                 "real dedicated-server GameTest runtime; ServerTickEvent wall-clock",
@@ -259,8 +256,8 @@ public final class StoryNpcsLiveBenchmark {
         var tree = mapper.createObjectNode();
         tree.put("artifact_kind", "benchmark-evidence");
         tree.put("scenario", s.name());
-        tree.put("runtime_kind", "storynpcs-live-neoforge-gametest");
-        tree.put("honesty_note", "Real NeoForge dedicated-server GameTest runtime. "
+        tree.put("runtime_kind", "storynpcs-live-forge-gametest");
+        tree.put("honesty_note", "Real Forge dedicated-server GameTest runtime. "
                 + "Tick times are ServerTickEvent.Pre->Post wall clock for the whole "
                 + "server tick (all worlds + mod work) - live MSPT, not a scheduler model.");
         tree.putPOJO("environment", env);

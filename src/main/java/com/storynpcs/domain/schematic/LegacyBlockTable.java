@@ -94,7 +94,7 @@ final class LegacyBlockTable {
         id(28, "minecraft:detector_rail");
         id(29, "minecraft:sticky_piston");
         id(30, "minecraft:cobweb");
-        id(31, "minecraft:short_grass");
+        id(31, "minecraft:grass");
         idData(31, 0, "minecraft:dead_bush");
         idData(31, 2, "minecraft:fern");
         id(32, "minecraft:dead_bush");

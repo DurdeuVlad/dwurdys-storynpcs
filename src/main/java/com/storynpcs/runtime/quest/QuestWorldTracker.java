@@ -29,11 +29,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.storynpcs.compat.net.PacketDistributor;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -265,17 +265,28 @@ public final class QuestWorldTracker {
                     && player.distanceToSqr(place.x(), place.y(), place.z()) <= place.radius() * place.radius();
             case DIMENSION -> place.id().equals(dimension);
             case BIOME -> matches(level.getBiome(pos), place.id(), Registries.BIOME);
-            case STRUCTURE -> level.structureManager().getStructureWithPieceAt(pos,
-                    s -> matches(s, place.id(), Registries.STRUCTURE)).isValid();
+            case STRUCTURE -> insideStructure(level, pos, place.id());
         };
+    }
+
+    private static boolean insideStructure(net.minecraft.server.level.ServerLevel level,
+                                           net.minecraft.core.BlockPos pos, String idOrTag) {
+        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (var structure : level.structureManager().getAllStructuresAt(pos).keySet()) {
+            if (matches(structures.wrapAsHolder(structure), idOrTag, Registries.STRUCTURE)
+                    && level.structureManager().getStructureWithPieceAt(pos, structure).isValid()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static <T> boolean matches(Holder<T> holder, String idOrTag,
                                        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> registry) {
         if (idOrTag.startsWith("#")) {
-            return holder.is(TagKey.create(registry, ResourceLocation.parse(idOrTag.substring(1))));
+            return holder.is(TagKey.create(registry, new ResourceLocation(idOrTag.substring(1))));
         }
-        return holder.is(ResourceLocation.parse(idOrTag));
+        return holder.is(new ResourceLocation(idOrTag));
     }
 
     // ---- progress ----
@@ -390,8 +401,8 @@ public final class QuestWorldTracker {
     }
 
     /** Skips connections that never negotiated the mod's channels. */
-    private static void send(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
-        if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
+    private static void send(ServerPlayer player, com.storynpcs.compat.net.CustomPacketPayload payload) {
+        if (PacketDistributor.canReceive(player)) PacketDistributor.sendToPlayer(player, payload);
     }
 
     private void syncHud(ServerPlayer player, List<Active> quests) {

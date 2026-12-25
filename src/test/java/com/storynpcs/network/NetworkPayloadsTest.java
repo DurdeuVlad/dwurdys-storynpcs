@@ -34,7 +34,7 @@ class NetworkPayloadsTest {
     @DisplayName("payload codec rejects an unknown schema version")
     void rejectsUnknownPayloadVersion() {
         ByteBuf buf = Unpooled.buffer();
-        net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, 99);
+        com.storynpcs.compat.net.ByteBufCodecs.VAR_INT.encode(buf, 99);
         assertThrows(IllegalArgumentException.class,
                 () -> ServerboundDialogueChoosePayload.STREAM_CODEC.decode(buf));
     }
@@ -328,7 +328,7 @@ class NetworkPayloadsTest {
         assertEquals(edit, ServerboundNbtBookEditPayload.STREAM_CODEC.decode(buf));
 
         buf.clear();
-        net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, 99);
+        com.storynpcs.compat.net.ByteBufCodecs.VAR_INT.encode(buf, 99);
         assertThrows(IllegalArgumentException.class,
                 () -> ServerboundNbtBookEditPayload.STREAM_CODEC.decode(buf));
     }
@@ -342,7 +342,7 @@ class NetworkPayloadsTest {
         ServerboundToolSessionClosePayload.STREAM_CODEC.encode(buf, close);
         assertEquals(close, ServerboundToolSessionClosePayload.STREAM_CODEC.decode(buf));
         buf.clear();
-        net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, 99);
+        com.storynpcs.compat.net.ByteBufCodecs.VAR_INT.encode(buf, 99);
         assertThrows(IllegalArgumentException.class,
                 () -> ServerboundToolSessionClosePayload.STREAM_CODEC.decode(buf));
     }

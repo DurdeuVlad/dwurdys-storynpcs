@@ -87,9 +87,9 @@ public class FakeLivingEntity extends LivingEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DISPLAY_TYPE, "");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DISPLAY_TYPE, "");
     }
 
     /** Entity type this puppet renders as; empty when none was assigned. */

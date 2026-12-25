@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.UiScreen;
@@ -12,7 +13,7 @@ import com.storynpcs.network.ServerboundNbtBookEditPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -48,7 +49,7 @@ public class NbtBookScreen extends UiScreen {
 
     public NbtBookScreen(int entityId, String displayName, String entriesJson,
                          boolean canEdit, UUID sessionId) {
-        super(Component.translatableEscape("gui.storynpcs.nbt_book.nbt_book", displayName));
+        super(Component.translatable("gui.storynpcs.nbt_book.nbt_book", displayName));
         this.entityId = entityId;
         this.displayName = displayName;
         this.canEdit = canEdit;
@@ -71,7 +72,7 @@ public class NbtBookScreen extends UiScreen {
             editingPath = null;
         }
         refreshRows();
-        echo(Component.translatable("gui.storynpcs.nbt_book.view_refreshed").withColor(UiTheme.ACCENT), 2000);
+        echo(Component.translatable("gui.storynpcs.nbt_book.view_refreshed").withStyle(UiCompat.color(UiTheme.ACCENT)), 2000);
     }
 
     @Override
@@ -118,7 +119,7 @@ public class NbtBookScreen extends UiScreen {
         setStatus(Component.literal(canEdit
                         ? tr("gui.storynpcs.nbt_book.click_a_highlighted_row_to_edit")
                         : tr("gui.storynpcs.nbt_book.read_only_view_edits_require_operator"))
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         refreshRows();
     }
 
@@ -145,8 +146,8 @@ public class NbtBookScreen extends UiScreen {
         if (editingPath == null || editField == null) return;
         PacketDistributor.sendToServer(new ServerboundNbtBookEditPayload(
                 sessionId, entityId, editingPath, this.editField.getValue()));
-        echo(Component.translatableEscape("gui.storynpcs.nbt_book.sent_edit", editingPath)
-                .withColor(UiTheme.TEXT_MUTED), 2000);
+        echo(Component.translatable("gui.storynpcs.nbt_book.sent_edit", editingPath)
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)), 2000);
     }
 
     private static String stripQuotes(String raw) {

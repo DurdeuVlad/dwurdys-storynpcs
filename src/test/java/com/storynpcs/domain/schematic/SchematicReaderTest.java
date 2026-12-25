@@ -185,8 +185,7 @@ class SchematicReaderTest {
     void nestedBlocksContainerRejectsNonV3Versions() throws Exception {
         byte[] bytes = spongeSchemV3(1, 1, 1, List.of("minecraft:stone"), new int[]{0}, null);
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         root.getCompound("Schematic").putInt("Version", 2); // nested container claims v2
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         net.minecraft.nbt.NbtIo.writeCompressed(root, out);
@@ -201,8 +200,7 @@ class SchematicReaderTest {
         // carrying them must surface the "not placed" diagnostic.
         byte[] bytes = spongeSchemV3(1, 1, 1, List.of("minecraft:stone"), new int[]{0}, null);
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         CompoundTag schematic = root.getCompound("Schematic");
         ListTag entities = new ListTag();
         CompoundTag ent = new CompoundTag();
@@ -278,8 +276,7 @@ class SchematicReaderTest {
         // the "not placed" diagnostic must only fire when content is lost.
         byte[] bytes = spongeSchem(1, 1, 1, List.of("minecraft:stone"), new int[]{0});
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         root.put("Entities", new ListTag());
         root.put("Biomes", new CompoundTag());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -292,8 +289,7 @@ class SchematicReaderTest {
     void nonEmptyEntitiesSectionStillReports() throws Exception {
         byte[] bytes = spongeSchem(1, 1, 1, List.of("minecraft:stone"), new int[]{0});
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         ListTag entities = new ListTag();
         CompoundTag ent = new CompoundTag();
         ent.putString("Id", "minecraft:creeper");
@@ -334,8 +330,7 @@ class SchematicReaderTest {
         // loud-loss contract the Sponge path already honors.
         byte[] bytes = legacySchematic(1, 1, 1, new byte[]{1}, new byte[]{0});
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         ListTag entities = new ListTag();
         CompoundTag cart = new CompoundTag();
         cart.putString("id", "minecraft:minecart");
@@ -380,8 +375,7 @@ class SchematicReaderTest {
         byte[] bytes = spongeSchem(1, 1, 1, List.of("minecraft:stone"), new int[]{0});
         // Rewrite the Version tag to 99 by reparsing the payload.
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         root.putInt("Version", 99);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         net.minecraft.nbt.NbtIo.writeCompressed(root, out);
@@ -394,8 +388,7 @@ class SchematicReaderTest {
     void truncatedBlockDataFails() throws Exception {
         byte[] bytes = spongeSchem(3, 1, 1, List.of("minecraft:stone"), new int[]{0, 0, 0});
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
-                new java.io.ByteArrayInputStream(bytes),
-                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                new java.io.ByteArrayInputStream(bytes));
         root.putByteArray("BlockData", new byte[]{0}); // 1 varint for 3 slots
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         net.minecraft.nbt.NbtIo.writeCompressed(root, out);

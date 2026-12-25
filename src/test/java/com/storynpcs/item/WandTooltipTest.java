@@ -67,7 +67,7 @@ class WandTooltipTest {
     void testWandsOverrideAppendHoverText() throws Exception {
         for (Class<? extends Item> wand : WANDS.keySet()) {
             wand.getDeclaredMethod("appendHoverText",
-                    ItemStack.class, Item.TooltipContext.class, List.class, TooltipFlag.class);
+                    ItemStack.class, net.minecraft.world.level.Level.class, List.class, TooltipFlag.class);
         }
     }
 

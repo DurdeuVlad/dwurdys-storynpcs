@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.UiScreen;
@@ -22,7 +23,7 @@ import com.storynpcs.network.ServerboundQuestSavePayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -138,7 +139,7 @@ public class QuestEditorScreen extends UiScreen {
         if (!msg.isEmpty() && !msg.equals(lastEchoed)) {
             lastEchoed = msg;
             echo(Component.literal(msg)
-                    .withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT), 4000);
+                    .withStyle(UiCompat.color(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT)), 4000);
         }
     }
 
@@ -165,7 +166,7 @@ public class QuestEditorScreen extends UiScreen {
         if (filterHadFocus || !model.getListFilter().isEmpty()) {
             filterField.setFocused(true);
             this.setFocused(filterField);
-            filterField.moveCursorToEnd(false);
+            filterField.moveCursorToEnd();
         }
         filterField.setResponder(v -> {
             filterHadFocus = true;
@@ -213,8 +214,8 @@ public class QuestEditorScreen extends UiScreen {
             try {
                 id = NamespacedId.of(raw);
             } catch (Exception e) {
-                echo(Component.translatableEscape("gui.storynpcs.quest_editor.malformed_quest_id", raw)
-                        .withColor(UiTheme.DANGER), 3000);
+                echo(Component.translatable("gui.storynpcs.quest_editor.malformed_quest_id", raw)
+                        .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
                 return;
             }
             if (model.beginNew(id, newTitleField.getValue().trim())) {
@@ -224,7 +225,7 @@ public class QuestEditorScreen extends UiScreen {
         });
         addFooterAction(Component.translatable("gui.storynpcs.quest_editor.close"), b -> onClose());
         setStatus(Component.translatable("gui.storynpcs.quest_editor.enter_or_double_click_a_quest")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -305,7 +306,7 @@ public class QuestEditorScreen extends UiScreen {
                     rebuildWidgets();
                 }
                 echo(Component.translatable("gui.storynpcs.quest_editor.select_an_objective_or_reward_row")
-                        .withColor(UiTheme.TEXT_MUTED), 1600);
+                        .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)), 1600);
                 return;
             }
             if (!row.key().equals(armedRow)) {
@@ -326,7 +327,7 @@ public class QuestEditorScreen extends UiScreen {
             rebuildWidgets();
         });
         setStatus(Component.translatable("gui.storynpcs.quest_editor.select_a_row_enter_edits_it")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -437,7 +438,7 @@ public class QuestEditorScreen extends UiScreen {
             }
             if (invalid) {
                 echo(Component.translatable("gui.storynpcs.quest_editor.fix_the_highlighted_field_s")
-                        .withColor(UiTheme.DANGER), 3000);
+                        .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
                 return;
             }
             int count;
@@ -458,7 +459,7 @@ public class QuestEditorScreen extends UiScreen {
             rebuildWidgets();
         });
         setStatus(Component.literal(isObjective ? tr("gui.storynpcs.quest_editor.objective") : tr("gui.storynpcs.quest_editor.reward_type_cycles_the_enum_target"))
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -525,7 +526,7 @@ public class QuestEditorScreen extends UiScreen {
         }
         if (invalid) {
             echo(Component.translatable("gui.storynpcs.quest_editor.fix_the_highlighted_field_s")
-                    .withColor(UiTheme.DANGER), 3000);
+                    .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
             return;
         }
         String err = model.validateForSave();

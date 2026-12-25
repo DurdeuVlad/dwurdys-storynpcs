@@ -5,9 +5,9 @@ import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.commands.synchronization.SingletonArgumentInfo;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 /**
  * Custom brigadier argument types. Every type used in the command tree must be
@@ -24,7 +24,7 @@ public final class StoryNpcsArgumentTypes {
     private static final SingletonArgumentInfo<StoryNpcsCommands.TargetArgument> QUEST_TARGET_INFO =
             SingletonArgumentInfo.contextFree(StoryNpcsCommands.TargetArgument::target);
 
-    public static final DeferredHolder<ArgumentTypeInfo<?, ?>, SingletonArgumentInfo<StoryNpcsCommands.TargetArgument>> QUEST_TARGET =
+    public static final RegistryObject<SingletonArgumentInfo<StoryNpcsCommands.TargetArgument>> QUEST_TARGET =
             ARGUMENT_TYPES.register("quest_target", () -> QUEST_TARGET_INFO);
 
     public static void register(IEventBus modEventBus) {

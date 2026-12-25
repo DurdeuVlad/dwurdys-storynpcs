@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.StoryNpcsClientConfig;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -213,7 +214,7 @@ abstract class FormScreen extends UiScreen {
             case PICK -> {
                 String value = input().value(field);
                 addRowWidget(FlatButton.of(value.isEmpty()
-                                ? Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED)
+                                ? Component.translatable("gui.storynpcs.npc_form.pick").withStyle(UiCompat.color(UiTheme.TEXT_MUTED))
                                 : Component.literal(PickLists.label(field.source(), value, catalog())),
                         fieldX, y, width, () -> openPicker(field)));
             }
@@ -240,7 +241,7 @@ abstract class FormScreen extends UiScreen {
         EditBox box = new EditBox(this.font, fieldX, y, width, UiTheme.BUTTON_H, PickLists.text(field.label()));
         box.setMaxLength(field.maxLength());
         box.setValue(input().value(field));
-        box.moveCursorToStart(false);
+        box.moveCursorToStart();
         colorOf(field, box);
         box.setResponder(text -> {
             input().set(field, text);
@@ -349,24 +350,24 @@ abstract class FormScreen extends UiScreen {
         rebuildWidgets();
         showRow(field.id());
         focusText(field.id());
-        echo(Component.translatableEscape("gui.storynpcs.npc_form.problem",
+        echo(Component.translatable("gui.storynpcs.npc_form.problem",
                 PickLists.text(field.label()).getString().trim(),
-                PickLists.text(why), count).withColor(UiTheme.DANGER), 8000);
+                PickLists.text(why), count).withStyle(UiCompat.color(UiTheme.DANGER)), 8000);
     }
 
     protected void refreshStatus() {
         setStatus(isDirty()
-                ? Component.translatable("gui.storynpcs.npc_form.unsaved").withColor(UiTheme.WARNING) : null);
+                ? Component.translatable("gui.storynpcs.npc_form.unsaved").withStyle(UiCompat.color(UiTheme.WARNING)) : null);
     }
 
     protected void showSaving() {
-        overrideStatus(Component.translatable("gui.storynpcs.npc_form.saving").withColor(UiTheme.ACCENT));
+        overrideStatus(Component.translatable("gui.storynpcs.npc_form.saving").withStyle(UiCompat.color(UiTheme.ACCENT)));
     }
 
     protected void showSaveResult(boolean success, String message) {
         refreshStatus();
-        echo(success ? Component.translatable("gui.storynpcs.npc_form.saved").withColor(UiTheme.SUCCESS)
-                : Component.literal(message).withColor(UiTheme.DANGER), success ? 3000 : 10_000);
+        echo(success ? Component.translatable("gui.storynpcs.npc_form.saved").withStyle(UiCompat.color(UiTheme.SUCCESS))
+                : Component.literal(message).withStyle(UiCompat.color(UiTheme.DANGER)), success ? 3000 : 10_000);
     }
 
     /** A click that rebuilt the rows would otherwise leave the keyboard with a button that is gone. */
@@ -380,12 +381,12 @@ abstract class FormScreen extends UiScreen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (mouseX >= formX && mouseX < formX + formW && mouseY >= scrollTop() && scroll.wheel(scrollY)) {
             rebuildRows();
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override
@@ -406,7 +407,7 @@ abstract class FormScreen extends UiScreen {
     public void onClose() {
         if (isDirty() && !isSaving() && System.currentTimeMillis() >= closeArmedUntilMs) {
             closeArmedUntilMs = System.currentTimeMillis() + CLOSE_AGAIN_MS;
-            echo(Component.translatable("gui.storynpcs.npc_form.close_again").withColor(UiTheme.WARNING),
+            echo(Component.translatable("gui.storynpcs.npc_form.close_again").withStyle(UiCompat.color(UiTheme.WARNING)),
                     CLOSE_AGAIN_MS);
             return;
         }

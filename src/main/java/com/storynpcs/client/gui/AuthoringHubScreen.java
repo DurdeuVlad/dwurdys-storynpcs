@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.widgets.FlatButton;
@@ -93,7 +94,7 @@ public class AuthoringHubScreen extends UiScreen {
 
         addFooterAction(Component.translatable("gui.storynpcs.authoring_hub.close"), b -> onClose());
         setStatus(Component.translatable("gui.storynpcs.authoring_hub.enter_opens_the_first_command_route")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         refilter();
     }
 
@@ -234,13 +235,13 @@ public class AuthoringHubScreen extends UiScreen {
                 if (this.minecraft != null && this.minecraft.player != null) {
                     // sendCommand expects the full root command without '/'.
                     this.minecraft.player.connection.sendCommand(cmd);
-                    echo(Component.translatableEscape("gui.storynpcs.authoring_hub.sent", cmd).withColor(UiTheme.ACCENT), 3000);
+                    echo(Component.translatable("gui.storynpcs.authoring_hub.sent", cmd).withStyle(UiCompat.color(UiTheme.ACCENT)), 3000);
                 }
                 return;
             }
         }
         echo(Component.translatable("gui.storynpcs.authoring_hub.no_direct_command_follow_the_route")
-                .withColor(UiTheme.TEXT_MUTED), 3000);
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)), 3000);
     }
 
     @Override

@@ -26,4 +26,4 @@ Exception: third-party assets
 The 28 .schematic files in src/main/resources/data/storynpcs/schematics/ are
 ported from CustomNPCs by Noppes and are NOT covered by the MIT license above.
 They stay under CustomNPCs' own license, CC BY-NC (Creative Commons
-Attribution-NonCommercial). See ATTRIBUTION.txt in that directory.
+Attribution-NonCommercial). See attribution.txt in that directory.

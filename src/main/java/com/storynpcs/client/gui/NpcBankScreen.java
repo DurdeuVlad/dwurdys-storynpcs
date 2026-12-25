@@ -13,7 +13,7 @@ import com.storynpcs.network.ServerboundBankActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -134,7 +134,7 @@ public class NpcBankScreen extends UiScreen {
             addRenderableWidget(withdraw);
         }
 
-        setStatus(Component.translatableEscape("gui.storynpcs.npc_bank.tab_item_s",
+        setStatus(Component.translatable("gui.storynpcs.npc_bank.tab_item_s",
                     (currentTab + 1), unlockedTabs(), items.size()));
 
         addFooterAction(Component.translatable("gui.storynpcs.npc_bank.deposit_held"),
@@ -240,7 +240,7 @@ public class NpcBankScreen extends UiScreen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         int maxScroll = Math.max(0, tabItems().size() - maxVisibleRows());
         int next = scrollOffset + (scrollY < 0 ? 1 : -1);
         if (next >= 0 && next <= maxScroll) {
@@ -248,7 +248,7 @@ public class NpcBankScreen extends UiScreen {
             rebuildWidgets();
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override

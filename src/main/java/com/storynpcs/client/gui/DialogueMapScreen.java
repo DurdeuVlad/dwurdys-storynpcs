@@ -170,7 +170,7 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         view.zoomAt(scrollY > 0 ? 1.15 : 1 / 1.15, mouseX, mouseY);
         return true;
     }
@@ -201,7 +201,12 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
 
     /** The canvas is the background, so the widgets that are drawn after it stay sharp. */
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        drawCanvas(graphics, mouseX, mouseY);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void drawCanvas(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.fill(0, 0, width, height, CANVAS_BG);
         drawGrid(graphics);
         graphics.pose().pushPose();

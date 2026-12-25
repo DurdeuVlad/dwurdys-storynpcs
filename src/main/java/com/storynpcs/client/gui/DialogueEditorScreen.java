@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.widgets.ScrollState;
@@ -156,7 +157,7 @@ public class DialogueEditorScreen extends FormScreen implements ChildScreen {
     private void addSearch(int x, int y) {
         Component label = Component.translatable("gui.storynpcs.npc_form.picker.search");
         EditBox box = new EditBox(this.font, x, y, SIDEBAR_W, UiTheme.BUTTON_H, label);
-        box.setHint(label.copy().withColor(UiTheme.TEXT_MUTED));
+        box.setHint(label.copy().withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         box.setValue(search);
         box.setResponder(text -> {
             search = text;
@@ -172,7 +173,7 @@ public class DialogueEditorScreen extends FormScreen implements ChildScreen {
         String spaces = " ".repeat(indent / this.font.width(" "));
         MutableComponent label = Component.literal(spaces + clipped(text, SIDEBAR_W - UiTheme.PAD_M - indent));
         boolean incomplete = !row.reached() || row.text().isEmpty();
-        return incomplete ? label.withColor(UiTheme.WARNING) : label;
+        return incomplete ? label.withStyle(UiCompat.color(UiTheme.WARNING)) : label;
     }
 
     /** The list of lines, the buttons and the open page all follow the model. */
@@ -213,19 +214,19 @@ public class DialogueEditorScreen extends FormScreen implements ChildScreen {
     /** Called by {@link DialogueTryScreen} when the conversation has run its course. */
     void tryEnded() {
         minecraft.setScreen(this);
-        echo(Component.translatable("gui.storynpcs.npc_form.dialog.try_ended").withColor(UiTheme.SUCCESS), 4000);
+        echo(Component.translatable("gui.storynpcs.npc_form.dialog.try_ended").withStyle(UiCompat.color(UiTheme.SUCCESS)), 4000);
     }
 
     @Override
     protected void act(FormField.Action action) {
         if (action == FormField.Action.COPY) {
             minecraft.keyboardHandler.setClipboard(model.exportJson());
-            echo(Component.translatable("gui.storynpcs.npc_form.dialog.copied").withColor(UiTheme.SUCCESS), 4000);
+            echo(Component.translatable("gui.storynpcs.npc_form.dialog.copied").withStyle(UiCompat.color(UiTheme.SUCCESS)), 4000);
         } else if (action == FormField.Action.PASTE) {
             boolean pasted = form.paste(minecraft.keyboardHandler.getClipboard());
             if (pasted) rebuildWidgets();
-            echo(pasted ? Component.translatable("gui.storynpcs.npc_form.dialog.pasted").withColor(UiTheme.SUCCESS)
-                    : Component.translatable("gui.storynpcs.npc_form.dialog.not_pasted").withColor(UiTheme.DANGER), 6000);
+            echo(pasted ? Component.translatable("gui.storynpcs.npc_form.dialog.pasted").withStyle(UiCompat.color(UiTheme.SUCCESS))
+                    : Component.translatable("gui.storynpcs.npc_form.dialog.not_pasted").withStyle(UiCompat.color(UiTheme.DANGER)), 6000);
         }
     }
 

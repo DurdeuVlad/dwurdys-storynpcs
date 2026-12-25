@@ -3,8 +3,6 @@ package com.storynpcs.item;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -13,7 +11,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -34,19 +31,16 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     }
 
     private static String boundNpcId(ItemStack stack) {
-        var data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
+        var tag = stack.getTag();
+        if (tag == null) {
             return null;
         }
-        var tag = data.copyTag();
         String id = tag.getString(BOUND_NPC_KEY);
         return id == null || id.isEmpty() ? null : id;
     }
 
     private static void bindNpcId(ItemStack stack, String id) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString(BOUND_NPC_KEY, id);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.getOrCreateTag().putString(BOUND_NPC_KEY, id);
     }
 
     @Override
@@ -65,7 +59,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
                 npc.getId(), now) == null) {
             sessions.armToolConfirmation(serverPlayer.getUUID(), "soulstone",
                     npc.getId(), CONFIRM_TTL_MILLIS);
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_click_again_within_seconds",
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_click_again_within_seconds",
                     npc.getName().getString(), CONFIRM_TTL_MILLIS / 1000));
             return InteractionResult.SUCCESS;
         }
@@ -78,7 +72,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
         String name = npc.getName().getString();
         npc.discard();
         CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "capture", npcId, "applied");
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_captured_right_click_a", name, npcId));
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_captured_right_click_a", name, npcId));
         return InteractionResult.SUCCESS;
     }
 
@@ -103,7 +97,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
         if (mod.getRegistry().getNpc(npcId).isEmpty() || !(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "deploy", boundId,
                     "rejected:NO_DEFINITION");
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_definition_no_longer_exists", boundId));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_definition_no_longer_exists", boundId));
             return InteractionResult.FAIL;
         }
         var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(serverLevel);
@@ -120,7 +114,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
             return InteractionResult.FAIL;
         }
         CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "deploy", boundId, "applied");
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_deployed_at", boundId, pos.getX(), pos.getY(), pos.getZ()));
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_deployed_at", boundId, pos.getX(), pos.getY(), pos.getZ()));
         return InteractionResult.SUCCESS;
     }
 }

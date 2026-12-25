@@ -75,7 +75,7 @@ public final class FormRow {
         // offset (displayPos) to the text end — the seeded value would render
         // as blank. Re-clamping with the real width restores the scroll.
         if (!editBox.isFocused()) {
-            editBox.moveCursorToEnd(false);
+            editBox.moveCursorToEnd();
         }
         // field bottom + 9px error line + small gap
         return editBox.getY() + editBox.getHeight() + font.lineHeight + 1

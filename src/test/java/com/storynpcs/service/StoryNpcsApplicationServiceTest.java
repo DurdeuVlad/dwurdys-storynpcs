@@ -1322,7 +1322,7 @@ class StoryNpcsApplicationServiceTest {
                 "dialogue.create", "command", "dialogue.mutate", dialogueId,
                 service.currentRevision("dialogue", dialogueId), UUID.randomUUID());
         assertThat(service.createDialogue(create, "Compensated Dialogue").applied()).isTrue();
-        Path dialogueFile = loader.getDefinitionFiles("dialogues", dialogueId).getFirst();
+        Path dialogueFile = loader.getDefinitionFiles("dialogues", dialogueId).get(0);
         assertThat(dialogueFile).exists();
 
         MutationRequest rollback = new MutationRequest(
@@ -1442,7 +1442,7 @@ class StoryNpcsApplicationServiceTest {
         MutationRequest createDialogue = new MutationRequest(
                 "dialogue.create", "command", "dialogue.mutate", dialogueId, 0L, UUID.randomUUID());
         assertThat(raceService.createDialogue(createDialogue, "Race Dialogue").applied()).isTrue();
-        Path dialogueFile = loader.getDefinitionFiles("dialogues", dialogueId).getFirst();
+        Path dialogueFile = loader.getDefinitionFiles("dialogues", dialogueId).get(0);
 
         NpcDefinition npc = new NpcDefinition(npcId, "Race Owner");
         npc.setDialogueId(dialogueId);

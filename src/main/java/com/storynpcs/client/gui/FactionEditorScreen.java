@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.UiScreen;
@@ -19,7 +20,7 @@ import com.storynpcs.network.ServerboundFactionSavePayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -124,7 +125,7 @@ public class FactionEditorScreen extends UiScreen {
         if (!msg.isEmpty() && !msg.equals(lastEchoed)) {
             lastEchoed = msg;
             echo(Component.literal(msg)
-                    .withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT), 4000);
+                    .withStyle(UiCompat.color(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT)), 4000);
         }
     }
 
@@ -149,7 +150,7 @@ public class FactionEditorScreen extends UiScreen {
         if (filterHadFocus || !model.getListFilter().isEmpty()) {
             filterField.setFocused(true);
             this.setFocused(filterField);
-            filterField.moveCursorToEnd(false);
+            filterField.moveCursorToEnd();
         }
         filterField.setResponder(v -> {
             filterHadFocus = true;
@@ -195,8 +196,8 @@ public class FactionEditorScreen extends UiScreen {
             try {
                 id = NamespacedId.of(raw);
             } catch (Exception e) {
-                echo(Component.translatableEscape("gui.storynpcs.faction_editor.malformed_faction_id", raw)
-                        .withColor(UiTheme.DANGER), 3000);
+                echo(Component.translatable("gui.storynpcs.faction_editor.malformed_faction_id", raw)
+                        .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
                 return;
             }
             if (model.beginNew(id, newNameField.getValue().trim())) {
@@ -206,7 +207,7 @@ public class FactionEditorScreen extends UiScreen {
         });
         addFooterAction(Component.translatable("gui.storynpcs.faction_editor.close"), b -> onClose());
         setStatus(Component.translatable("gui.storynpcs.faction_editor.enter_or_double_click_a_faction")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -273,7 +274,7 @@ public class FactionEditorScreen extends UiScreen {
             rebuildWidgets();
         });
         setStatus(Component.translatable("gui.storynpcs.faction_editor.below_hostile_attacked_on_sight_at")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -326,7 +327,7 @@ public class FactionEditorScreen extends UiScreen {
         }
         if (invalid) {
             echo(Component.translatable("gui.storynpcs.faction_editor.fix_the_highlighted_field_s")
-                    .withColor(UiTheme.DANGER), 3000);
+                    .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
             return;
         }
         String err = model.validateForSave();

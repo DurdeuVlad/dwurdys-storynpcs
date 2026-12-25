@@ -10,7 +10,7 @@ import com.storynpcs.service.PlayerPanelViews;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -59,7 +59,7 @@ public class PlayerFollowerHireScreen extends UiScreen {
         list.setRows(rows());
         if (selection.selected() == null && !rows().isEmpty()
                 && !selection.select(view.focusUuid())) {
-            selection.select(rows().getFirst().entityUuid());
+            selection.select(rows().get(0).entityUuid());
         }
         addRenderableWidget(list);
         addFooterAction(Component.translatable("gui.storynpcs.hire.button"), b -> hire());

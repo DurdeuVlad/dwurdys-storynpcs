@@ -11,7 +11,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /** The NPC as it will stand in the world, turned by dragging. Drawn with the real renderer. */
 final class NpcPreview extends AbstractWidget {
@@ -40,6 +39,12 @@ final class NpcPreview extends AbstractWidget {
         if (figure != null) figure.showPreviewOf(npc);
     }
 
+    void place(int width, int height, int x, int y) {
+        setWidth(width);
+        setHeight(height);
+        setPosition(x, y);
+    }
+
     /** Keeps the idle animation going; nothing else ticks an entity outside the world. */
     void tick() {
         if (figure != null) figure.tickCount++;
@@ -57,8 +62,8 @@ final class NpcPreview extends AbstractWidget {
         float wide = Math.max(1.2f, figure.getBbWidth() * 1.4f);
         float scale = Math.min((stage - 6) / tall, (width - 6) / wide);
         graphics.enableScissor(left + 1, top + 1, left + width - 1, top + stage);
-        InventoryScreen.renderEntityInInventory(graphics, left + width / 2f, top + stage - 6, scale,
-                new Vector3f(), new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-6))
+        InventoryScreen.renderEntityInInventory(graphics, left + width / 2, top + stage - 6, Math.round(scale),
+                new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-6))
                         .rotateY((float) Math.toRadians(turn)),
                 null, figure);
         graphics.disableScissor();

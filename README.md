@@ -2,7 +2,7 @@
 
 **Put real characters in your Minecraft world: NPCs with a name, a skin, branching conversations, quests, shops, factions and jobs.** Build them in game with editors and wands, or write them as YAML files that live in the world folder. Both ways produce the same files, so a whole town can ship with your server or modpack.
 
-Minecraft 1.21.1, NeoForge 21.1.x, Java 21. Install it on the server and on every client. It needs no other mod.
+Minecraft 1.20.1, Forge 47.1.10 or newer (or NeoForge 47.1), Java 17. This branch is the 1.20.1 line; the `main` branch is for Minecraft 1.21.1. Install it on the server and on every client. It needs no other mod.
 
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/storynpcs) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [Report a problem](docs/reporting-problems.md)
 
@@ -38,7 +38,7 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 
 ## For mod developers
 
-NeoForge events for quests, dialogue and NPCs, a typed Java API (`StoryNpcsApi`) and bounded scripting hooks. Every change, from a command, a screen, the API or a script, goes through one service that checks permissions and revisions. See [Business.md](Business.md) for the domain, [Decision.md](Decision.md) for the design decisions and [Milestones.md](Milestones.md) for progress.
+Forge events for quests, dialogue and NPCs, a typed Java API (`StoryNpcsApi`) and bounded scripting hooks. Every change, from a command, a screen, the API or a script, goes through one service that checks permissions and revisions. See [Business.md](Business.md) for the domain, [Decision.md](Decision.md) for the design decisions and [Milestones.md](Milestones.md) for progress.
 
 ```bash
 ./gradlew test               # unit and integration tests
@@ -54,4 +54,4 @@ StoryNPCs covers most of what CustomNPCs does, but it is **not a verified drop-i
 
 StoryNPCs is MIT licensed: see [LICENSE](LICENSE).
 
-One exception: the 28 building schematics in `src/main/resources/data/storynpcs/schematics/` are ported from CustomNPCs by Noppes and stay under CC BY-NC (attribution, non-commercial). See [ATTRIBUTION.txt](src/main/resources/data/storynpcs/schematics/ATTRIBUTION.txt).
+One exception: the 28 building schematics in `src/main/resources/data/storynpcs/schematics/` are ported from CustomNPCs by Noppes and stay under CC BY-NC (attribution, non-commercial). See [attribution.txt](src/main/resources/data/storynpcs/schematics/attribution.txt).

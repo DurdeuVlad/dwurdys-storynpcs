@@ -46,9 +46,9 @@ public class NpcProjectileEntity extends AbstractArrow {
     }
 
     @Override
-    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(AUTHORED_ITEM, ItemStack.EMPTY);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(AUTHORED_ITEM, ItemStack.EMPTY);
     }
 
     /** The authored PROJECTILE equipment item — drives the renderer visual. */
@@ -91,7 +91,7 @@ public class NpcProjectileEntity extends AbstractArrow {
     }
 
     @Override
-    protected ItemStack getDefaultPickupItem() {
+    protected ItemStack getPickupItem() {
         // NPC projectiles are never pickable — Pickup.DISALLOWED is set in the
         // constructor and no item form exists for the authored contract.
         return ItemStack.EMPTY;
@@ -151,7 +151,7 @@ public class NpcProjectileEntity extends AbstractArrow {
         if (rl == null) {
             return;
         }
-        BuiltInRegistries.MOB_EFFECT.getHolder(rl).ifPresent(holder ->
+        BuiltInRegistries.MOB_EFFECT.getOptional(rl).ifPresent(holder ->
                 living.addEffect(new MobEffectInstance(holder,
                         hitEffectDurationTicks, hitEffectAmplifier), getOwner()));
     }

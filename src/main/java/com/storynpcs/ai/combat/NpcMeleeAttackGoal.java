@@ -251,7 +251,7 @@ public class NpcMeleeAttackGoal extends Goal {
         if (rl == null) {
             return;
         }
-        net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(rl).ifPresent(holder ->
+        net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getOptional(rl).ifPresent(holder ->
                 target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                         holder, melee.getEffectDurationTicks(), melee.getEffectAmplifier()), npc));
     }

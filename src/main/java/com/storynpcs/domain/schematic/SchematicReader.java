@@ -69,9 +69,10 @@ public final class SchematicReader {
         if (bytes == null || bytes.length == 0) {
             throw new SchematicParseException(source, "empty file");
         }
-        var accounter = net.minecraft.nbt.NbtAccounter.create(MAX_COMPRESSED_NBT);
-        try (var in = new ByteArrayInputStream(bytes)) {
-            CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(in, accounter);
+        var accounter = new net.minecraft.nbt.NbtAccounter(MAX_COMPRESSED_NBT);
+        try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(
+                new java.util.zip.GZIPInputStream(new ByteArrayInputStream(bytes))))) {
+            CompoundTag tag = net.minecraft.nbt.NbtIo.read(in, accounter);
             if (tag != null) return tag;
         } catch (Exception ignored) {
             // Not gzip — fall through to the plain NBT stream.

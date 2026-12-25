@@ -1,8 +1,8 @@
 package com.storynpcs.network;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import com.storynpcs.compat.net.ByteBufCodecs;
+import com.storynpcs.compat.net.StreamCodec;
 
 import java.util.Objects;
 import java.util.UUID;

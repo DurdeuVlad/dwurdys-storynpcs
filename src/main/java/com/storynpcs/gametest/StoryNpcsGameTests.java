@@ -10,8 +10,8 @@ import com.storynpcs.entity.StoryNpcRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Headless in-world proof tier (issue #95): asserts real server/entity state through
@@ -193,7 +193,7 @@ public final class StoryNpcsGameTests {
         helper.assertFalse(npc.isAlive(), "DIE-mode NPC should resolve fatal damage");
 
         helper.succeedWhen(() -> {
-            var bounds = helper.getBounds().inflate(3);
+            var bounds = new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(8).inflate(3);
             var items = helper.getLevel().getEntitiesOfClass(
                     net.minecraft.world.entity.item.ItemEntity.class, bounds);
             helper.assertTrue(items.stream().anyMatch(e -> e.getItem().is(
@@ -546,6 +546,29 @@ public final class StoryNpcsGameTests {
         });
     }
 
+    /** Minecraft 1.20.1 would sink a rider into the NPC below and let it float over a chair. */
+    @GameTest(template = "gametest/empty_3x3x3", timeoutTicks = 100)
+    public static void ridersSitAtTheRightHeight(GameTestHelper helper) {
+        StoryNpcEntity bottom = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(0, 1, 0));
+        StoryNpcEntity rider = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(1, 1, 0));
+        StoryNpcEntity seated = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(2, 1, 0));
+        var chair = helper.spawn(StoryNpcRegistry.NPC_CHAIR_MOUNT.get(), new BlockPos(2, 1, 2));
+        rider.startRiding(bottom, true);
+        seated.startRiding(chair, true);
+        helper.runAfterDelay(5, () -> {
+            assertSeat(helper, bottom, rider, bottom.getBbHeight() - 0.6);
+            assertSeat(helper, chair, seated, chair.getBbHeight() - 0.6);
+            helper.succeed();
+        });
+    }
+
+    private static void assertSeat(GameTestHelper helper, net.minecraft.world.entity.Entity vehicle,
+                                   net.minecraft.world.entity.Entity rider, double height) {
+        double actual = rider.getY() - vehicle.getY();
+        helper.assertTrue(Math.abs(actual - height) < 0.01,
+                "rider should sit " + height + " above " + vehicle.getType() + ", not " + actual);
+    }
+
     /**
      * P8-2 mounter tool: the legal-relationship gate must run against the live
      * entity mount graph — a real two-deep stack must accept a third rider,
@@ -620,7 +643,7 @@ public final class StoryNpcsGameTests {
                 "world-tool save must apply through the canonical op");
 
         var executor = mod.getWorldToolExecutor(server);
-        var actor = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+        var actor = helper.makeMockPlayer();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
 
         // Dimension-bound tools refuse other dimensions before mutating.

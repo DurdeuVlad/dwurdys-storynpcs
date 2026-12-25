@@ -2,9 +2,9 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.ByteBufCodecs;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -29,7 +29,7 @@ public record ClientboundDialogueEditorOpenPayload(
     }
 
     public static final Type<ClientboundDialogueEditorOpenPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "dialogue_editor_open"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "dialogue_editor_open"));
 
     public static final StreamCodec<ByteBuf, ClientboundDialogueEditorOpenPayload> STREAM_CODEC =
             MutationProtocolCodecs.editorPayload(StreamCodec.composite(

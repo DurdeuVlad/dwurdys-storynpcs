@@ -29,8 +29,6 @@ import java.util.Map;
  */
 public class NpcPartLayer extends RenderLayer<StoryNpcEntity, EntityModel<StoryNpcEntity>> {
 
-    private static final int WHITE = 0xFFFFFFFF;
-
     /** Baked piece per part; the type index nudges size/offset so each part
      *  family visibly varies without copying target meshes. */
     private final EnumMap<NpcBodyPart, ModelPart> headPieces = new EnumMap<>(NpcBodyPart.class);
@@ -105,8 +103,9 @@ public class NpcPartLayer extends RenderLayer<StoryNpcEntity, EntityModel<StoryN
             // Type index nudges scale so variants of a part family differ.
             float typeScale = 1.0f + 0.15f * spec.type();
             poseStack.scale(typeScale, typeScale, typeScale);
-            int argb = WHITE | (spec.color() & 0xFFFFFF);
-            piece.render(poseStack, consumer, packedLight, overlay, argb);
+            int rgb = spec.color();
+            piece.render(poseStack, consumer, packedLight, overlay, (rgb >> 16 & 255) / 255f,
+                    (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f);
             poseStack.popPose();
         }
     }

@@ -1,41 +1,44 @@
 package com.storynpcs;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
 
 /**
- * NeoForge data-attachment registrations for the mod's world-scoped handles.
- * The {@link #MOD_HANDLE} attachment carries the constructed {@link StoryNpcs}
- * instance on each loaded {@link net.minecraft.world.level.Level} — installed
- * by the mod at {@link net.neoforged.neoforge.event.level.LevelEvent.Load},
- * resolved by {@link StoryNpcsAccess}. It is a lookup handle only: it is
- * transient (never serialized) and owned by the level's lifecycle, so no
- * mutable static singleton is required to reach the mod instance.
+ * World-scoped handle to the mod. {@link #MOD_HANDLE} carries the constructed
+ * {@link StoryNpcs} instance on each {@link Level}, attached while the level is
+ * created and resolved by {@link StoryNpcsAccess}. It is a lookup handle only:
+ * it is never saved and is owned by the level's lifecycle, so no mutable static
+ * singleton is required to reach the mod instance.
  */
 public final class StoryNpcsAttachments {
 
-    public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, StoryNpcs.MOD_ID);
+    /** What a level carries. */
+    public record Handle(StoryNpcs mod) {}
 
-    /**
-     * Lookup-only attachment holding the mod instance. The default supplier
-     * throws because the handle is set explicitly at level load — callers must
-     * use {@link net.neoforged.neoforge.attachment.IAttachmentHolder#getExistingDataOrNull}
-     * rather than {@code getData}, which would materialize the default.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<StoryNpcs>> MOD_HANDLE =
-            ATTACHMENT_TYPES.register("mod_handle", () ->
-                    AttachmentType.<StoryNpcs>builder(() -> {
-                        throw new IllegalStateException(
-                                "StoryNpcs mod handle is installed by the level-load lifecycle");
-                    }).build());
+    public static final Capability<Handle> MOD_HANDLE = CapabilityManager.get(new CapabilityToken<>() {});
 
     private StoryNpcsAttachments() {}
 
-    public static void register(IEventBus modEventBus) {
-        ATTACHMENT_TYPES.register(modEventBus);
+    static void register(RegisterCapabilitiesEvent event) {
+        event.register(Handle.class);
+    }
+
+    static void attach(AttachCapabilitiesEvent<Level> event, StoryNpcs mod) {
+        LazyOptional<Handle> handle = LazyOptional.of(() -> new Handle(mod));
+        event.addCapability(new ResourceLocation(StoryNpcs.MOD_ID, "mod_handle"), new ICapabilityProvider() {
+            @Override
+            public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
+                return MOD_HANDLE.orEmpty(capability, handle);
+            }
+        });
+        // Never invalidated: the shutdown path still resolves the mod from its levels.
     }
 }

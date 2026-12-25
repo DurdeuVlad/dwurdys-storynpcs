@@ -48,7 +48,7 @@
 - **Consequences**:
   - `persistence_stores.database` / `noppes.npcs.db` is a recorded deviation; CustomNPCs SQL users migrate via export-to-files through the importer.
   - G-A1/G-A2 decision issues not needed; scope folded into #65, #68, #86 and gap issues G-B3.
-  - Schematic redistribution terms resolved 2026-10-05: the pinned target jar declares `license="CC BY-NC"` (`META-INF/neoforge.mods.toml`), so the 28 `.schematic` files ship in `data/storynpcs/schematics/` for non-commercial use with the bundled `ATTRIBUTION.txt` crediting Noppes. Commercial redistribution is not permitted under CC BY-NC. The jar-level `license` field declares the split (`mod_license="MIT (code); bundled schematics CC BY-NC"`) so the shipped artifact does not claim MIT over NC-restricted assets.
+  - Schematic redistribution terms resolved 2026-10-05: the pinned target jar declares `license="CC BY-NC"` (`META-INF/neoforge.mods.toml`), so the 28 `.schematic` files ship in `data/storynpcs/schematics/` for non-commercial use with the bundled `attribution.txt` crediting Noppes. Commercial redistribution is not permitted under CC BY-NC. The jar-level `license` field declares the split (`mod_license="MIT (code); bundled schematics CC BY-NC"`) so the shipped artifact does not claim MIT over NC-restricted assets.
 
 ## ADR-007: Stats/Resistance Contract, Markov Names, Scripting Engine Direction, and Live Benchmark Evidence
 - **Context**: Four `needs-input` issues gated downstream parity work: #122 (canonical stats/resistance contract vs PR #116), #123 (markov name-generation scope + CC BY-NC dictionary license), #125 (scripting engine pin for P9-2), #126 (live-runtime benchmark evidence for P4-3 certification).

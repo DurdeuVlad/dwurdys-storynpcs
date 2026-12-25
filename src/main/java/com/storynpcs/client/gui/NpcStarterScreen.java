@@ -59,7 +59,7 @@ public final class NpcStarterScreen extends UiScreen {
         list.setOnActivate(starter -> start());
         addRenderableWidget(list);
         if (wide) {
-            preview.setRectangle(NpcPreview.WIDTH, contentBottom() - contentTop(),
+            preview.place(NpcPreview.WIDTH, contentBottom() - contentTop(),
                     contentRight() - NpcPreview.WIDTH, contentTop());
             addRenderableWidget(preview);
         }

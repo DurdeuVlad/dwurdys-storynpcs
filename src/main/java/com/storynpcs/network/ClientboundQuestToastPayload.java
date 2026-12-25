@@ -1,24 +1,23 @@
 package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.ByteBufCodecs;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /** Server → client: a quest was started or completed. */
 public record ClientboundQuestToastPayload(boolean completed, Component title) implements CustomPacketPayload {
 
     public static final Type<ClientboundQuestToastPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_toast"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "quest_toast"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundQuestToastPayload> STREAM_CODEC =
+    public static final StreamCodec<ByteBuf, ClientboundQuestToastPayload> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.BOOL, ClientboundQuestToastPayload::completed,
-                    ComponentSerialization.TRUSTED_STREAM_CODEC, ClientboundQuestToastPayload::title,
+                    ByteBufCodecs.COMPONENT, ClientboundQuestToastPayload::title,
                     ClientboundQuestToastPayload::new);
 
     @Override

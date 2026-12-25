@@ -2,9 +2,9 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.ByteBufCodecs;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.UUID;
@@ -35,7 +35,7 @@ public record ServerboundBankActionPayload(
     }
 
     public static final Type<ServerboundBankActionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "bank_action"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "bank_action"));
 
     public static final StreamCodec<ByteBuf, ServerboundBankActionPayload> STREAM_CODEC =
             MutationProtocolCodecs.versioned(StreamCodec.composite(

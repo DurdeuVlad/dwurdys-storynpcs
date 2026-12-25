@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.domain.common.NamespacedId;
@@ -12,7 +13,7 @@ import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.npc.NpcForm;
 import com.storynpcs.network.ServerboundNpcSavePayload;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -66,7 +67,7 @@ public class NpcEditorScreen extends FormScreen {
         int formX = contentLeft() + SIDEBAR_W + UiTheme.PAD_M;
         placeForm(formX, contentRight() - formX - (showPreview ? NpcPreview.WIDTH + UiTheme.PAD_M : 0));
         if (showPreview) {
-            preview.setRectangle(NpcPreview.WIDTH, Math.min(190, contentBottom() - contentTop()),
+            preview.place(NpcPreview.WIDTH, Math.min(190, contentBottom() - contentTop()),
                     contentRight() - NpcPreview.WIDTH, contentTop());
             addRenderableWidget(preview);
         }
@@ -136,7 +137,7 @@ public class NpcEditorScreen extends FormScreen {
     private void remove() {
         if (System.currentTimeMillis() >= removeArmedUntilMs) {
             removeArmedUntilMs = System.currentTimeMillis() + 5000;
-            echo(Component.translatable("gui.storynpcs.npc_form.remove_again").withColor(UiTheme.WARNING), 5000);
+            echo(Component.translatable("gui.storynpcs.npc_form.remove_again").withStyle(UiCompat.color(UiTheme.WARNING)), 5000);
             return;
         }
         command("storynpcs npc despawn " + session.npc().getId());

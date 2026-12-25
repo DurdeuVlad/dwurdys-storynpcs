@@ -25,7 +25,7 @@ import com.storynpcs.sim.cert.PerformanceContract.Workload;
  * <p>These reports measure the scheduler/path/squad machinery in a plain JVM —
  * they are NOT live-server MSPT and must never be cited as such. The
  * {@code hardwareProfile} in every produced environment says so explicitly.
- * Live-server certification still requires a real NeoForge runtime probe.</p>
+ * Live-server certification still requires a real Forge runtime probe.</p>
  */
 public final class HeadlessBenchmark {
 
@@ -209,7 +209,7 @@ public final class HeadlessBenchmark {
                 duplicated);
 
         Environment env = new Environment(
-                System.getProperty("java.version"), "neoforge-1.21.1", "1.21.1",
+                System.getProperty("java.version"), "forge-1.20.1", "1.20.1",
                 HARDWARE_PROFILE, 0, 0,
                 "plain-JVM scheduler benchmark; no world/chunk/entity runtime",
                 warmupTicks, spec.ticks(), seed);

@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui.player;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
@@ -12,7 +13,7 @@ import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -58,7 +59,7 @@ public class PlayerCompanionScreen extends UiScreen {
         list.setRows(rows());
         if (selection.selected() == null && !rows().isEmpty()
                 && !selection.select(view.focusUuid())) {
-            selection.select(rows().getFirst().entityUuid());
+            selection.select(rows().get(0).entityUuid());
         }
         addRenderableWidget(list);
         if (!rows().isEmpty()) {
@@ -109,7 +110,7 @@ public class PlayerCompanionScreen extends UiScreen {
                 : String.valueOf(row.state()).toLowerCase(java.util.Locale.ROOT);
         return Component.translatable(KEY + "row", row.name(),
                 Component.translatable(KEY + "state." + state)
-                        .withColor(row.paused() ? UiTheme.WARNING : UiTheme.SUCCESS),
+                        .withStyle(UiCompat.color(row.paused() ? UiTheme.WARNING : UiTheme.SUCCESS)),
                 (int) Math.ceil(row.health()), (int) row.maxHealth());
     }
 

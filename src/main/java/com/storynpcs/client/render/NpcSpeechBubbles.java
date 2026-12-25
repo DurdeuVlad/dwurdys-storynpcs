@@ -14,7 +14,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 import java.util.Iterator;
@@ -100,7 +100,7 @@ public final class NpcSpeechBubbles {
             BUBBLES.clear();
             return;
         }
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partial = event.getPartialTick();
         double time = mc.level.getGameTime() + partial;
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -130,7 +130,7 @@ public final class NpcSpeechBubbles {
                              PoseStack pose, MultiBufferSource buffers, Font font) {
         pose.pushPose();
         pose.translate(bubble.position.x - camera.x, bubble.position.y - camera.y, bubble.position.z - camera.z);
-        pose.mulPose(event.getCamera().rotation());
+        pose.mulPose(com.storynpcs.client.ui.UiCompat.facing(event.getCamera().rotation()));
         pose.scale(SCALE * size, -SCALE * size, SCALE * size);
         int height = bubble.lines.size() * (font.lineHeight + 1) - 1;
         // The tail's tip is the anchor; the box grows upwards from it.
@@ -161,9 +161,9 @@ public final class NpcSpeechBubbles {
 
     private static void quad(com.mojang.blaze3d.vertex.VertexConsumer buffer, Matrix4f matrix,
                              float x0, float y0, float x1, float y1, float z, int color) {
-        buffer.addVertex(matrix, x0, y1, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
-        buffer.addVertex(matrix, x1, y1, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
-        buffer.addVertex(matrix, x1, y0, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
-        buffer.addVertex(matrix, x0, y0, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
+        buffer.vertex(matrix, x0, y1, z).color(color).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        buffer.vertex(matrix, x1, y1, z).color(color).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        buffer.vertex(matrix, x1, y0, z).color(color).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        buffer.vertex(matrix, x0, y0, z).color(color).uv2(LightTexture.FULL_BRIGHT).endVertex();
     }
 }

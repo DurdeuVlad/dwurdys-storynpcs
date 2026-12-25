@@ -1,9 +1,8 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.common.NamespacedId;
@@ -16,7 +15,7 @@ import com.storynpcs.editor.npc.NpcEditSession;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.core.component.DataComponentPatch;
+import com.storynpcs.compat.ItemData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -64,7 +63,7 @@ public class NpcEquipmentScreen extends UiScreen {
     private int equipmentY, dropsY, fieldsY, inventoryX, inventoryY;
 
     public NpcEquipmentScreen(NpcEditSession session) {
-        super(Component.translatableEscape("gui.storynpcs.npc_equipment.title",
+        super(Component.translatable("gui.storynpcs.npc_equipment.title",
                 session.npc().getDisplay().getName()));
         this.model = new NpcEquipmentScreenModel(session.npc());
         this.session = session;
@@ -72,7 +71,7 @@ public class NpcEquipmentScreen extends UiScreen {
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
         if (!session.onResult(requestId, success, revision)) return;
-        echo(Component.literal(message).withColor(success ? UiTheme.TEXT : UiTheme.DANGER), 4000);
+        echo(Component.literal(message).withStyle(UiCompat.color(success ? UiTheme.TEXT : UiTheme.DANGER)), 4000);
     }
 
     @Override
@@ -139,10 +138,10 @@ public class NpcEquipmentScreen extends UiScreen {
         NpcDefinition npc = model.getNpc();
         if (npc.getId() == null) return;
         if (!rejected.isEmpty()) {
-            echo(Component.translatable("gui.storynpcs.npc_equipment.fix_red").withColor(UiTheme.DANGER), 4000);
+            echo(Component.translatable("gui.storynpcs.npc_equipment.fix_red").withStyle(UiCompat.color(UiTheme.DANGER)), 4000);
             return;
         }
-        overrideStatus(Component.translatable("gui.storynpcs.npc_editor.saving").withColor(UiTheme.ACCENT));
+        overrideStatus(Component.translatable("gui.storynpcs.npc_editor.saving").withStyle(UiCompat.color(UiTheme.ACCENT)));
         NpcEditorScreen.send(session);
     }
 
@@ -207,7 +206,7 @@ public class NpcEquipmentScreen extends UiScreen {
             case CHESTPLATE -> InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE;
             case LEGGINGS -> InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS;
             case BOOTS -> InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS;
-            case RIGHT_HAND -> ResourceLocation.withDefaultNamespace("item/empty_slot_sword");
+            case RIGHT_HAND -> new ResourceLocation("item/empty_slot_sword");
             case LEFT_HAND -> InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
             case PROJECTILE -> null;
         };
@@ -239,14 +238,11 @@ public class NpcEquipmentScreen extends UiScreen {
 
     /** Copies a real stack, with its enchantments, dye and custom name. */
     private NpcItemStack describe(ItemStack stack) {
-        String components = "";
-        if (!stack.getComponentsPatch().isEmpty()) {
-            var ops = minecraft.player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            components = DataComponentPatch.CODEC.encodeStart(ops, stack.getComponentsPatch())
-                    .result().map(Object::toString).orElse("");
-            if (components.isEmpty() || components.length() > NpcItemStack.MAX_COMPONENTS_LENGTH) {
+        String components = ItemData.write(stack);
+        if (!components.isEmpty()) {
+            if (components.length() > NpcItemStack.MAX_COMPONENTS_LENGTH) {
                 components = "";
-                echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
+                echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withStyle(UiCompat.color(UiTheme.WARNING)), 4000);
             }
         }
         return NpcItemStack.of(NamespacedId.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
@@ -261,9 +257,7 @@ public class NpcEquipmentScreen extends UiScreen {
             ItemStack stack = new ItemStack(item, key.count());
             if (!key.components().isBlank()) {
                 try {
-                    var ops = minecraft.player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-                    DataComponentPatch.CODEC.parse(ops, JsonParser.parseString(key.components()))
-                            .result().ifPresent(stack::applyComponents);
+                    ItemData.apply(stack, key.components());
                 } catch (RuntimeException malformed) {
                     // The plain item is still the right picture; the server reports the payload.
                 }
