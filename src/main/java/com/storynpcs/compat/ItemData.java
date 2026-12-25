@@ -72,7 +72,7 @@ public final class ItemData {
     }
 
     /** Keys with a namespace are 1.21 components; anything else already is a 1.20.1 tag. */
-    static CompoundTag toTag(CompoundTag source) {
+    static CompoundTag toTag(CompoundTag source) throws CommandSyntaxException {
         CompoundTag out = new CompoundTag();
         for (String key : source.getAllKeys()) {
             Tag value = source.get(key);
@@ -85,7 +85,7 @@ public final class ItemData {
         return out;
     }
 
-    private static void component(CompoundTag out, String name, Tag value) {
+    private static void component(CompoundTag out, String name, Tag value) throws CommandSyntaxException {
         switch (name) {
             case "custom_name" -> child(out, "display").put("Name", value);
             case "lore" -> child(out, "display").put("Lore", value);
@@ -115,6 +115,7 @@ public final class ItemData {
             }
             case "custom_data" -> {
                 if (value instanceof CompoundTag custom) out.merge(custom);
+                else if (value instanceof StringTag text) out.merge(TagParser.parseTag(text.getAsString()));
             }
             default -> { }
         }

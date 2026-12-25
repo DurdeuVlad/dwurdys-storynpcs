@@ -4,6 +4,19 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.2+mc1.20.1] - 2026-12-25
+
+Only the server needs this update, and single player worlds: it works with players on 1.3.1.
+
+### Fixed
+
+- Shops and quests brought over from CustomNPCs files of Minecraft 1.21.1 refused the right
+  item when it carries a small number from a datapack or another mod, for example a coin
+  with `{kind:1b}`, and handed out one that the datapack did not know. The import keeps the
+  data exactly now. Files from 1.20.1 were never affected. If you already imported such a
+  shop, run `/storynpcs import customnpcs replace apply` once. That overwrites everything
+  imported, also what you changed in the editor since.
+
 ## [1.3.1+mc1.20.1] - 2026-12-25
 
 Update the server and all players together: 1.3.1 does not connect to 1.3.0 or older.
