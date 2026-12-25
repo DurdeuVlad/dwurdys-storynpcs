@@ -36,6 +36,19 @@ does not connect to 1.2.x. Worlds from 1.2.x open as they are.
 NPCs that stand in the world but were never saved as clones, scripts, scenes, transport
 locations, recipes, player progress and what players keep in banks. Skins that ship with
 CustomNPCs show only while it is installed.
+## [1.2.7] - 2026-12-25
+
+Works with 1.2.0 to 1.2.6 on the other side: servers and players can update separately,
+only servers and single player worlds need the fix.
+
+### Fixed
+
+- The soulstone keeps the NPC in creative mode. The second click removed the NPC, but
+  the stone stayed empty, so there was nothing to put back down. Survival was fine.
+
+An NPC that disappeared this way is not lost: its settings are still saved, and
+`/storynpcs npc spawn` with its id puts it back.
+
 ## [1.2.6] - 2026-12-25
 
 Replaces 1.2.5: please do not use that one. Works with 1.2.0 to 1.2.5 on the other

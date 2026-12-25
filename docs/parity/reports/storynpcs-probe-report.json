@@ -20,7 +20,7 @@
             },
             {
               "class_name": "com.storynpcs.runtime.actor.ActorLifecycleServiceTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.runtime.actor.ActorLifecycleServiceTest#unloadThenReloadKeepsActorIdButReplacesProjection()",
               "test_name": "unloadThenReloadKeepsActorIdButReplacesProjection()"
@@ -236,14 +236,14 @@
           "tests": [
             {
               "class_name": "com.storynpcs.ai.pathing.NpcStuckDetectorTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.ai.pathing.NpcStuckDetectorTest#Immobilized entity triggers progressive recovery actions as stall persists",
               "test_name": "Immobilized entity triggers progressive recovery actions as stall persists"
             },
             {
               "class_name": "com.storynpcs.ai.pathing.NpcStuckDetectorTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.ai.pathing.NpcStuckDetectorTest#Stopping navigation immediately clears stall state",
               "test_name": "Stopping navigation immediately clears stall state"
@@ -257,7 +257,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.ai.WaypointPathTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.ai.WaypointPathTest#PING_PONG mode reverses direction at both ends",
               "test_name": "PING_PONG mode reverses direction at both ends"
@@ -278,7 +278,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.npc.NpcAiPolicyTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.npc.NpcAiPolicyTest#threatTargetChangesEmitReasonsThroughTheSink()",
               "test_name": "threatTargetChangesEmitReasonsThroughTheSink()"
@@ -314,7 +314,7 @@
             },
             {
               "class_name": "com.storynpcs.ai.combat.ThreatManagerTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.ai.combat.ThreatManagerTest#Threat decays over time and clears target when out of combat",
               "test_name": "Threat decays over time and clears target when out of combat"
@@ -371,7 +371,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.npc.NpcInventoryTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.npc.NpcInventoryTest#equipReplacesAndUnequipsWithoutLoss()",
               "test_name": "equipReplacesAndUnequipsWithoutLoss()"
@@ -414,35 +414,35 @@
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.005,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Written dialogue YAML loads back through YamlDefinitionLoader",
               "test_name": "Written dialogue YAML loads back through YamlDefinitionLoader"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.008,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#saveDialogueShouldWriteYamlFileWhenLoaderIsBound()",
               "test_name": "saveDialogueShouldWriteYamlFileWhenLoaderIsBound()"
             },
             {
               "class_name": "com.storynpcs.domain.DialogueGraphSerdeTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.DialogueGraphSerdeTest#JSON round-trip preserves all graph fields",
               "test_name": "JSON round-trip preserves all graph fields"
             },
             {
               "class_name": "com.storynpcs.domain.dialogue.DialogueGraphValidatorTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.dialogue.DialogueGraphValidatorTest#unreachableNodeAndDanglingEdgeDiagnosed()",
               "test_name": "unreachableNodeAndDanglingEdgeDiagnosed()"
             },
             {
               "class_name": "com.storynpcs.domain.dialogue.DialogueGraphValidatorTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.dialogue.DialogueGraphValidatorTest#cyclesDiagnosedAsWarningsNotErrors()",
               "test_name": "cyclesDiagnosedAsWarningsNotErrors()"
@@ -471,7 +471,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.014,
+              "duration_seconds": 0.021,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#shouldDriveInteractiveDirectedDialogueGraphWithConditionsAndActions()",
               "test_name": "shouldDriveInteractiveDirectedDialogueGraphWithConditionsAndActions()"
@@ -485,14 +485,14 @@
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#shouldCloseDialogueImmediatelyWhenActionIsCloseDialogue()",
               "test_name": "shouldCloseDialogueImmediatelyWhenActionIsCloseDialogue()"
             },
             {
               "class_name": "com.storynpcs.domain.dialogue.DialogueChoiceProtocolTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.dialogue.DialogueChoiceProtocolTest#acceptedTokenCarriesBoundChoiceAndConsumesExactlyOnce()",
               "test_name": "acceptedTokenCarriesBoundChoiceAndConsumesExactlyOnce()"
@@ -513,7 +513,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.dialogue.DialogueChoiceProtocolTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.dialogue.DialogueChoiceProtocolTest#sessionRevocationDropsPendingTokens()",
               "test_name": "sessionRevocationDropsPendingTokens()"
@@ -542,14 +542,14 @@
           "tests": [
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionLoaderTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionLoaderTest#shouldLoadValidQuestDefinition()",
               "test_name": "shouldLoadValidQuestDefinition()"
             },
             {
               "class_name": "com.storynpcs.yaml.CrossReferenceValidatorTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.CrossReferenceValidatorTest#shouldDetectCircularQuestPrerequisites()",
               "test_name": "shouldDetectCircularQuestPrerequisites()"
@@ -563,14 +563,14 @@
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.006,
+              "duration_seconds": 0.009,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Namespaced quest saves migrate matching legacy files without overwriting another namespace",
               "test_name": "Namespaced quest saves migrate matching legacy files without overwriting another namespace"
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Sanitized legacy path collisions never overwrite a different quest ID",
               "test_name": "Sanitized legacy path collisions never overwrite a different quest ID"
@@ -584,21 +584,21 @@
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Unrelated malformed YAML does not block saving a different definition",
               "test_name": "Unrelated malformed YAML does not block saving a different definition"
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.006,
+              "duration_seconds": 0.009,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Writer updates a renamed definition and fails closed on duplicate IDs",
               "test_name": "Writer updates a renamed definition and fails closed on duplicate IDs"
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Loader refuses duplicate-ID deletion without removing either source",
               "test_name": "Loader refuses duplicate-ID deletion without removing either source"
@@ -612,28 +612,28 @@
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionWriterTest",
-              "duration_seconds": 0.015,
+              "duration_seconds": 0.014,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionWriterTest#Concurrent writes to one definition use separate atomic temporary files",
               "test_name": "Concurrent writes to one definition use separate atomic temporary files"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.009,
+              "duration_seconds": 0.008,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#deletingLegacyFlatQuestClearsSourceIndexAndAllowsRecreation()",
               "test_name": "deletingLegacyFlatQuestClearsSourceIndexAndAllowsRecreation()"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#failedQuestFileDeleteKeepsDefinitionRegisteredAndCanonicalDeleteRejected()",
               "test_name": "failedQuestFileDeleteKeepsDefinitionRegisteredAndCanonicalDeleteRejected()"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.074,
+              "duration_seconds": 0.066,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#concurrentQuestSaveAndDeleteLeaveRegistryAndYamlInAgreement()",
               "test_name": "concurrentQuestSaveAndDeleteLeaveRegistryAndYamlInAgreement()"
@@ -662,63 +662,63 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.006,
+              "duration_seconds": 0.005,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#shouldManageQuestProgressionAndRewards()",
               "test_name": "shouldManageQuestProgressionAndRewards()"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.007,
+              "duration_seconds": 0.005,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#shouldNotDuplicateQuestRewardsOnRepeatedCompletion()",
               "test_name": "shouldNotDuplicateQuestRewardsOnRepeatedCompletion()"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#shouldRejectInvalidRewardBeforeAnyRewardIsApplied()",
               "test_name": "shouldRejectInvalidRewardBeforeAnyRewardIsApplied()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.014,
+              "duration_seconds": 0.008,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#experienceRewardIsDeliveredExactlyOnceAcrossFailedCommitAndRestart()",
               "test_name": "experienceRewardIsDeliveredExactlyOnceAcrossFailedCommitAndRestart()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.014,
+              "duration_seconds": 0.013,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#rewardDeliveryCrashAfterDurableMarkIsNeverRedelivered()",
               "test_name": "rewardDeliveryCrashAfterDurableMarkIsNeverRedelivered()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#rewardMarkPersistenceFailureAbortsBeforeAnyDelivery()",
               "test_name": "rewardMarkPersistenceFailureAbortsBeforeAnyDelivery()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.009,
+              "duration_seconds": 0.008,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#loginRecoveryResumesInterruptedRewardFanOutExactlyOnce()",
               "test_name": "loginRecoveryResumesInterruptedRewardFanOutExactlyOnce()"
             },
             {
               "class_name": "com.storynpcs.domain.quest.QuestMailStoreTest",
-              "duration_seconds": 0.011,
+              "duration_seconds": 0.013,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.quest.QuestMailStoreTest#mailSurvivesReopenAndClaimsExactlyOnce(Path)",
               "test_name": "mailSurvivesReopenAndClaimsExactlyOnce(Path)"
             },
             {
               "class_name": "com.storynpcs.domain.quest.QuestMailStoreTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.quest.QuestMailStoreTest#overflowPolicyDefaultsToMail()",
               "test_name": "overflowPolicyDefaultsToMail()"
@@ -754,56 +754,56 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.006,
+              "duration_seconds": 0.007,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#typedProgressIsPlayerScopedRevisionedAndReplaySafeAcrossRestart()",
               "test_name": "typedProgressIsPlayerScopedRevisionedAndReplaySafeAcrossRestart()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#playerRevisionsAreIndependentAndStaleRequestsDoNotMutate()",
               "test_name": "playerRevisionsAreIndependentAndStaleRequestsDoNotMutate()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#reusingAProgressionRequestIdForDifferentPayloadFailsClosed()",
               "test_name": "reusingAProgressionRequestIdForDifferentPayloadFailsClosed()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#objectiveCompletionKeepsTheExistingAutomaticTurnInBehavior()",
               "test_name": "objectiveCompletionKeepsTheExistingAutomaticTurnInBehavior()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#anotherPlayerCannotMutateTheSubjectsQuestProgression()",
               "test_name": "anotherPlayerCannotMutateTheSubjectsQuestProgression()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#commandCannotChangeAnotherPlayersQuestWithoutOperatorPermission()",
               "test_name": "commandCannotChangeAnotherPlayersQuestWithoutOperatorPermission()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.05,
+              "duration_seconds": 0.023,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#concurrentQuestTurnInsApplyFactionRewardsOnlyOnce()",
               "test_name": "concurrentQuestTurnInsApplyFactionRewardsOnlyOnce()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#legacyProgressionFileLoadsWithRevisionZero()",
               "test_name": "legacyProgressionFileLoadsWithRevisionZero()"
@@ -817,42 +817,42 @@
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.005,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#completionAdvancesRevisionAndRejectsAStartPreparedBeforeCompletion()",
               "test_name": "completionAdvancesRevisionAndRejectsAStartPreparedBeforeCompletion()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#reentrantCanonicalListenerCannotOvertakeOuterObjectiveEvent()",
               "test_name": "reentrantCanonicalListenerCannotOvertakeOuterObjectiveEvent()"
             },
             {
               "class_name": "com.storynpcs.yaml.CrossReferenceValidatorTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.CrossReferenceValidatorTest#shouldRejectQuestObjectiveAboveProgressionCountLimit()",
               "test_name": "shouldRejectQuestObjectiveAboveProgressionCountLimit()"
             },
             {
               "class_name": "com.storynpcs.yaml.CrossReferenceValidatorTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.CrossReferenceValidatorTest#shouldAcceptQuestObjectiveAtProgressionCountLimit()",
               "test_name": "shouldAcceptQuestObjectiveAtProgressionCountLimit()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.096,
+              "duration_seconds": 0.091,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#concurrentProgressCommitsKeepTheirNotificationGroupsTogether()",
               "test_name": "concurrentProgressCommitsKeepTheirNotificationGroupsTogether()"
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#registeringAListenerDuringDeliveryDoesNotStrandTheQuestEventQueue()",
               "test_name": "registeringAListenerDuringDeliveryDoesNotStrandTheQuestEventQueue()"
@@ -866,7 +866,7 @@
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.007,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#failedAutomaticCompletionCanBeRetriedWithoutRepeatingProgress()",
               "test_name": "failedAutomaticCompletionCanBeRetriedWithoutRepeatingProgress()"
@@ -880,7 +880,7 @@
             },
             {
               "class_name": "com.storynpcs.service.QuestProgressionMutationTest",
-              "duration_seconds": 0.013,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.QuestProgressionMutationTest#pendingCompletionReplayCannotCompleteAfterObjectiveProgressIsWithdrawn()",
               "test_name": "pendingCompletionReplayCannotCompleteAfterObjectiveProgressIsWithdrawn()"
@@ -916,7 +916,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#shouldClampFactionPointsOnArithmeticOverflow()",
               "test_name": "shouldClampFactionPointsOnArithmeticOverflow()"
@@ -930,7 +930,7 @@
             },
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionLoaderTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionLoaderTest#shouldLoadValidFactionDefinition()",
               "test_name": "shouldLoadValidFactionDefinition()"
@@ -973,21 +973,21 @@
           "tests": [
             {
               "class_name": "com.storynpcs.yaml.YamlDefinitionLoaderTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.005,
               "outcome": "PASSED",
               "selector": "com.storynpcs.yaml.YamlDefinitionLoaderTest#shouldLoadTraderAndBankerRolesFromYaml()",
               "test_name": "shouldLoadTraderAndBankerRolesFromYaml()"
             },
             {
               "class_name": "com.storynpcs.domain.role.RoleSerdeTest",
-              "duration_seconds": 0.005,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.role.RoleSerdeTest#TraderRole, BankerRole, BankVault and score map survive JSON round-trip",
               "test_name": "TraderRole, BankerRole, BankVault and score map survive JSON round-trip"
             },
             {
               "class_name": "com.storynpcs.domain.P6DomainTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.P6DomainTest#socialRolesCarryBoundedConfig()",
               "test_name": "socialRolesCarryBoundedConfig()"
@@ -1016,7 +1016,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.domain.P6DomainTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.P6DomainTest#allElevenJobsHaveTypedConfigsAndLifecycle()",
               "test_name": "allElevenJobsHaveTypedConfigsAndLifecycle()"
@@ -1074,28 +1074,28 @@
           "tests": [
             {
               "class_name": "com.storynpcs.persistence.BankRepositoryTest",
-              "duration_seconds": 0.009,
+              "duration_seconds": 0.007,
               "outcome": "PASSED",
               "selector": "com.storynpcs.persistence.BankRepositoryTest#BankRepository saves and reloads vaults atomically from disk",
               "test_name": "BankRepository saves and reloads vaults atomically from disk"
             },
             {
               "class_name": "com.storynpcs.persistence.BankRepositoryTest",
-              "duration_seconds": 0.016,
+              "duration_seconds": 0.024,
               "outcome": "PASSED",
               "selector": "com.storynpcs.persistence.BankRepositoryTest#unlockBankTab unlocks up to maxTabs and publishes UNLOCK_TAB events",
               "test_name": "unlockBankTab unlocks up to maxTabs and publishes UNLOCK_TAB events"
             },
             {
               "class_name": "com.storynpcs.persistence.BankRepositoryTest",
-              "duration_seconds": 0.007,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.persistence.BankRepositoryTest#Whole-stack withdrawal request IDs replay without withdrawing twice",
               "test_name": "Whole-stack withdrawal request IDs replay without withdrawing twice"
             },
             {
               "class_name": "com.storynpcs.persistence.BankRepositoryTest",
-              "duration_seconds": 0.01,
+              "duration_seconds": 0.012,
               "outcome": "PASSED",
               "selector": "com.storynpcs.persistence.BankRepositoryTest#Recovery cannot abort a withdrawal between prepare and bank commit",
               "test_name": "Recovery cannot abort a withdrawal between prepare and bank commit"
@@ -1159,14 +1159,14 @@
             },
             {
               "class_name": "com.storynpcs.domain.role.TraderRoleTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.role.TraderRoleTest#Owned trade reservations roll back only their own use",
               "test_name": "Owned trade reservations roll back only their own use"
             },
             {
               "class_name": "com.storynpcs.domain.role.TraderRoleTest",
-              "duration_seconds": 0.059,
+              "duration_seconds": 0.043,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.role.TraderRoleTest#Concurrent executeTrade calls cannot exceed a listing's maxUses",
               "test_name": "Concurrent executeTrade calls cannot exceed a listing's maxUses"
@@ -1187,7 +1187,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.P7DomainTest",
-              "duration_seconds": 0.009,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.P7DomainTest#restockResetsUsesDeterministically(Path)",
               "test_name": "restockResetsUsesDeterministically(Path)"
@@ -1230,7 +1230,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.role.FollowerRoleTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.role.FollowerRoleTest#Owner can change formation pattern, slot, and spacing with event published",
               "test_name": "Owner can change formation pattern, slot, and spacing with event published"
@@ -1244,14 +1244,14 @@
             },
             {
               "class_name": "com.storynpcs.domain.P6DomainTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.P6DomainTest#wageChargesExactlyOncePerPeriod()",
               "test_name": "wageChargesExactlyOncePerPeriod()"
             },
             {
               "class_name": "com.storynpcs.domain.P6DomainTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.P6DomainTest#companionProfileBoundsAndStageSelection()",
               "test_name": "companionProfileBoundsAndStageSelection()"
@@ -1460,14 +1460,14 @@
           "tests": [
             {
               "class_name": "com.storynpcs.creator.P8DomainTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.creator.P8DomainTest#waypointEditingAndTraversalModes()",
               "test_name": "waypointEditingAndTraversalModes()"
             },
             {
               "class_name": "com.storynpcs.creator.P8DomainTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.creator.P8DomainTest#worldToolDefinitionsCarryInertHooks()",
               "test_name": "worldToolDefinitionsCarryInertHooks()"
@@ -1510,7 +1510,7 @@
             },
             {
               "class_name": "com.storynpcs.P9DomainTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.006,
               "outcome": "PASSED",
               "selector": "com.storynpcs.P9DomainTest#meterEnforcesAllQuotaAxes()",
               "test_name": "meterEnforcesAllQuotaAxes()"
@@ -1560,14 +1560,14 @@
             },
             {
               "class_name": "com.storynpcs.command.StoryNpcsCommandsTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.command.StoryNpcsCommandsTest#Definition ID arguments expose tab-completion suggestion providers",
               "test_name": "Definition ID arguments expose tab-completion suggestion providers"
             },
             {
               "class_name": "com.storynpcs.command.StoryNpcsCommandsTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.command.StoryNpcsCommandsTest#questCompletionCommandFeedbackReflectsServiceOutcome()",
               "test_name": "questCompletionCommandFeedbackReflectsServiceOutcome()"
@@ -1852,7 +1852,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.network.NetworkPayloadsTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.network.NetworkPayloadsTest#payload codec rejects an unknown schema version",
               "test_name": "payload codec rejects an unknown schema version"
@@ -1866,7 +1866,7 @@
             },
             {
               "class_name": "com.storynpcs.network.NetworkPayloadsTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.network.NetworkPayloadsTest#payload codec rejects an oversized editor document",
               "test_name": "payload codec rejects an oversized editor document"
@@ -1902,7 +1902,7 @@
             },
             {
               "class_name": "com.storynpcs.persistence.DurableJsonStoreTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.persistence.DurableJsonStoreTest#failedFinalRenameRecoversPreviousGenerationFromBackup()",
               "test_name": "failedFinalRenameRecoversPreviousGenerationFromBackup()"
@@ -2025,7 +2025,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.ai.combat.NpcAbilityControllerTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.ai.combat.NpcAbilityControllerTest#smashLaunchesVictimAndAddsBonusDamage()",
               "test_name": "smashLaunchesVictimAndAddsBonusDamage()"
@@ -2054,7 +2054,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.ai.combat.NpcAbilityControllerTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.ai.combat.NpcAbilityControllerTest#snareEmitsSlowness()",
               "test_name": "snareEmitsSlowness()"
@@ -2119,7 +2119,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.support.NbtBookServiceTest",
-              "duration_seconds": 0.004,
+              "duration_seconds": 0.003,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.support.NbtBookServiceTest#buildViewFlattensNestedTagsToDottedPaths()",
               "test_name": "buildViewFlattensNestedTagsToDottedPaths()"
@@ -2148,7 +2148,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.domain.support.SupportEntityRulesTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.support.SupportEntityRulesTest#chairDiscardsOnlyAfterSpawnGraceWithNoPassenger()",
               "test_name": "chairDiscardsOnlyAfterSpawnGraceWithNoPassenger()"
@@ -2220,7 +2220,7 @@
             },
             {
               "class_name": "com.storynpcs.domain.schematic.SchematicReaderTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.schematic.SchematicReaderTest#malformedContainersFailWithSourceAndReason()",
               "test_name": "malformedContainersFailWithSourceAndReason()"
@@ -2234,14 +2234,14 @@
             },
             {
               "class_name": "com.storynpcs.domain.schematic.BundledSchematicTest",
-              "duration_seconds": 0.131,
+              "duration_seconds": 0.134,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.schematic.BundledSchematicTest#bundledTargetSchematicsLoadAndBuild()",
               "test_name": "bundledTargetSchematicsLoadAndBuild()"
             },
             {
               "class_name": "com.storynpcs.domain.schematic.BundledSchematicTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.domain.schematic.BundledSchematicTest#bundledDirectoryMatchesExpectedCatalog()",
               "test_name": "bundledDirectoryMatchesExpectedCatalog()"
@@ -2306,7 +2306,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.PlayerPanelViewsTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.PlayerPanelViewsTest#questLogHidesNotStartedAndSurfacesPendingCompletions()",
               "test_name": "questLogHidesNotStartedAndSurfacesPendingCompletions()"
@@ -2349,14 +2349,14 @@
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.023,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#sendMailDeliversToRecipientMailboxUnderSenderAuth()",
               "test_name": "sendMailDeliversToRecipientMailboxUnderSenderAuth()"
             },
             {
               "class_name": "com.storynpcs.service.StoryNpcsApplicationServiceTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.004,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.StoryNpcsApplicationServiceTest#sendMailIsIdempotentOnRequestIdAndBoundsContent()",
               "test_name": "sendMailIsIdempotentOnRequestIdAndBoundsContent()"
@@ -2385,7 +2385,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.PlayerPanelViewsTest",
-              "duration_seconds": 0.003,
+              "duration_seconds": 0.002,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.PlayerPanelViewsTest#factionPanelClassifiesStandingFromAuthoredThresholds()",
               "test_name": "factionPanelClassifiesStandingFromAuthoredThresholds()"
@@ -2414,7 +2414,7 @@
           "tests": [
             {
               "class_name": "com.storynpcs.service.PlayerPanelViewsTest",
-              "duration_seconds": 0.0,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.service.PlayerPanelViewsTest#transportViewFlagsUnlockedRows()",
               "test_name": "transportViewFlagsUnlockedRows()"
@@ -2443,21 +2443,21 @@
           "tests": [
             {
               "class_name": "com.storynpcs.network.PlayerPanelPayloadsTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.network.PlayerPanelPayloadsTest#ClientboundPlayerPanelPayload round-trips panel + view + session",
               "test_name": "ClientboundPlayerPanelPayload round-trips panel + view + session"
             },
             {
               "class_name": "com.storynpcs.network.PlayerPanelPayloadsTest",
-              "duration_seconds": 0.002,
+              "duration_seconds": 0.001,
               "outcome": "PASSED",
               "selector": "com.storynpcs.network.PlayerPanelPayloadsTest#mail payload bounds reject oversized content",
               "test_name": "mail payload bounds reject oversized content"
             },
             {
               "class_name": "com.storynpcs.network.PlayerPanelPayloadsTest",
-              "duration_seconds": 0.001,
+              "duration_seconds": 0.0,
               "outcome": "PASSED",
               "selector": "com.storynpcs.network.PlayerPanelPayloadsTest#ServerboundTransportSelectPayload round-trips",
               "test_name": "ServerboundTransportSelectPayload round-trips"
