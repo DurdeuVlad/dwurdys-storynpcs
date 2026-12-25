@@ -6,13 +6,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -56,16 +58,6 @@ public class FakeLivingEntity extends LivingEntity {
     }
 
     @Override
-    public Iterable<net.minecraft.world.item.ItemStack> getHandSlots() {
-        return java.util.List.of();
-    }
-
-    @Override
-    public Iterable<net.minecraft.world.item.ItemStack> getArmorSlots() {
-        return java.util.List.of();
-    }
-
-    @Override
     public net.minecraft.world.item.ItemStack getItemBySlot(net.minecraft.world.entity.EquipmentSlot slot) {
         return net.minecraft.world.item.ItemStack.EMPTY;
     }
@@ -98,13 +90,13 @@ public class FakeLivingEntity extends LivingEntity {
         if (raw == null || raw.isEmpty()) {
             return Optional.empty();
         }
-        ResourceLocation id = ResourceLocation.tryParse(raw);
+        Identifier id = Identifier.tryParse(raw);
         return id == null ? Optional.empty()
                 : BuiltInRegistries.ENTITY_TYPE.getOptional(id);
     }
 
     public void setDisplayEntityType(EntityType<?> displayType) {
-        ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(displayType);
+        Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(displayType);
         this.entityData.set(DISPLAY_TYPE, key.toString());
     }
 
@@ -119,7 +111,7 @@ public class FakeLivingEntity extends LivingEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide
+        if (!this.level().isClientSide()
                 && this.tickCount % SupportEntityRules.OWNER_RECHECK_PERIOD_TICKS == 0
                 && this.level() instanceof ServerLevel serverLevel) {
             // "Owner left" means left the server — an owner who changed
@@ -133,23 +125,26 @@ public class FakeLivingEntity extends LivingEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag tag = new CompoundTag();
         String display = this.entityData.get(DISPLAY_TYPE);
         if (display != null && !display.isEmpty()) {
             tag.putString("FakeDisplayType", display);
         }
         if (ownerUuid != null) {
-            tag.putUUID("FakeOwner", ownerUuid);
+            SavedTags.putUuid(tag, "FakeOwner", ownerUuid);
         }
+        output.store(tag);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        CompoundTag tag = SavedTags.read(input);
         if (tag.contains("FakeDisplayType")) {
-            this.entityData.set(DISPLAY_TYPE, tag.getString("FakeDisplayType"));
+            this.entityData.set(DISPLAY_TYPE, tag.getStringOr("FakeDisplayType", ""));
         }
-        this.ownerUuid = tag.hasUUID("FakeOwner") ? tag.getUUID("FakeOwner") : null;
+        this.ownerUuid = SavedTags.uuid(tag, "FakeOwner").orElse(null);
     }
 }

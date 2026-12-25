@@ -13,7 +13,7 @@ class EntityDataRevisionTest {
         EntityDataRevision.write(tag);
 
         assertThat(tag.contains(EntityDataRevision.KEY)).isTrue();
-        assertThat(tag.getInt(EntityDataRevision.KEY)).isEqualTo(EntityDataRevision.CURRENT);
+        assertThat(tag.getIntOr(EntityDataRevision.KEY, -1)).isEqualTo(EntityDataRevision.CURRENT);
         assertThat(EntityDataRevision.read(tag)).isEqualTo(EntityDataRevision.CURRENT);
     }
 

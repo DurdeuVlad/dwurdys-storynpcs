@@ -107,8 +107,8 @@ public final class SchematicBuildService {
         if (active.size() >= MAX_ACTIVE_BUILDS) {
             return Optional.of("too many active builds (max " + MAX_ACTIVE_BUILDS + ")");
         }
-        if (origin.getY() < level.getMinBuildHeight()
-                || origin.getY() + schematic.height() > level.getMaxBuildHeight()) {
+        if (origin.getY() < level.getMinY()
+                || origin.getY() + schematic.height() > level.getMaxY() + 1) {
             return Optional.of("build does not fit vertically at y=" + origin.getY()
                     + " (needs " + schematic.height() + ")");
         }
@@ -151,7 +151,7 @@ public final class SchematicBuildService {
         List<BuildStatus> out = new ArrayList<>();
         for (BuildTask task : active) {
             out.add(new BuildStatus(task.name,
-                    task.level.dimension().location().toString(),
+                    task.level.dimension().identifier().toString(),
                     task.placed, task.plan.placements().size(),
                     task.skippedUnloaded, task.unresolved));
         }
@@ -186,7 +186,7 @@ public final class SchematicBuildService {
         }
         for (BuildTask task : finished) {
             recentResults.addLast(new BuildResult(task.name,
-                    task.level.dimension().location().toString(),
+                    task.level.dimension().identifier().toString(),
                     task.placed, task.plan.placements().size(),
                     task.skippedUnloaded, task.unresolved,
                     task.blockEntitiesApplied, task.blockEntitiesSkipped));
@@ -281,10 +281,23 @@ public final class SchematicBuildService {
         private BlockState resolveOrNull(
                 net.minecraft.core.HolderLookup<net.minecraft.world.level.block.Block> registry,
                 String name) {
+            BlockState state = parseOrNull(registry, name);
+            if (state != null) {
+                return state;
+            }
+            // Files from an older Minecraft may use a name that changed since.
+            int properties = name.indexOf('[');
+            String block = properties < 0 ? name : name.substring(0, properties);
+            String renamed = com.storynpcs.item.SavedItemData.blockName(block);
+            return renamed.equals(block) ? null : parseOrNull(registry, renamed + name.substring(block.length()));
+        }
+
+        private static BlockState parseOrNull(
+                net.minecraft.core.HolderLookup<net.minecraft.world.level.block.Block> registry,
+                String name) {
             try {
-                var parsed = net.minecraft.commands.arguments.blocks.BlockStateParser
-                        .parseForBlock(registry, name, false);
-                return parsed.blockState();
+                return net.minecraft.commands.arguments.blocks.BlockStateParser
+                        .parseForBlock(registry, name, false).blockState();
             } catch (Exception e) {
                 return null;
             }
@@ -309,7 +322,8 @@ public final class SchematicBuildService {
                 return false;
             }
             try {
-                blockEntity.loadWithComponents(record.data(), level.registryAccess());
+                blockEntity.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
+                        net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), record.data()));
                 blockEntity.setChanged();
                 return true;
             } catch (Exception ignored) {

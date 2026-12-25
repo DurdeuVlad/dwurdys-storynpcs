@@ -8,10 +8,7 @@ import com.storynpcs.domain.npc.NpcStats;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Headless in-world proof tier (issue #95): asserts real server/entity state through
@@ -21,8 +18,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *
  * Run with {@code ./gradlew runGameTestServer}.
  */
-@GameTestHolder(StoryNpcs.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StoryNpcsGameTests {
 
     private StoryNpcsGameTests() {}
@@ -201,7 +196,7 @@ public final class StoryNpcsGameTests {
                     "Authored 100%-chance diamond drop should exist as a world item entity");
             var orbs = helper.getLevel().getEntitiesOfClass(
                     net.minecraft.world.entity.ExperienceOrb.class, bounds);
-            int totalXp = orbs.stream().mapToInt(orb -> orb.value).sum();
+            int totalXp = orbs.stream().mapToInt(orb -> orb.getValue()).sum();
             helper.assertTrue(totalXp == 5,
                     "Authored minExp=maxExp=5 should award exactly 5 XP, got: " + totalXp);
         });
@@ -508,7 +503,7 @@ public final class StoryNpcsGameTests {
         rule.setQuota(1);
         rule.setSpawnIntervalTicks(20);
         rule.setPlacementRadiusBlocks(8.0);
-        rule.setDimension(level.dimension().location().toString());
+        rule.setDimension(level.dimension().identifier().toString());
         rule.setAnchorX(anchor.getX());
         rule.setAnchorY(anchor.getY());
         rule.setAnchorZ(anchor.getZ());
@@ -530,8 +525,8 @@ public final class StoryNpcsGameTests {
             var owned = level.getEntities(
                     net.minecraft.world.level.entity.EntityTypeTest.forClass(StoryNpcEntity.class),
                     watch, e -> spawnerId.toString().equals(
-                            e.getPersistentData().getString(
-                                    com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY)));
+                            e.getPersistentData().getStringOr(
+                                    com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY, "")));
             helper.assertFalse(owned.isEmpty(),
                     "spawner must produce an owned actor within the interval");
             helper.assertTrue(owned.size() == 1,
@@ -558,7 +553,7 @@ public final class StoryNpcsGameTests {
         StoryNpcEntity middle = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(1, 1, 0));
         StoryNpcEntity top = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(2, 1, 0));
 
-        helper.assertTrue(middle.startRiding(bottom, true), "middle must mount bottom");
+        helper.assertTrue(middle.startRiding(bottom, true, true), "middle must mount bottom");
         var chain = com.storynpcs.item.NpcMounterItem.mountChain(middle, bottom);
         helper.assertTrue(chain.size() == 1, "live chain must record the middle→bottom edge");
 
@@ -567,7 +562,7 @@ public final class StoryNpcsGameTests {
                 top.getUUID(), middle.getUUID(),
                 com.storynpcs.item.NpcMounterItem.mountChain(top, middle));
         helper.assertTrue(allowTop == null, "top→middle must be a legal mount, got " + allowTop);
-        helper.assertTrue(top.startRiding(middle, true), "top must ride middle");
+        helper.assertTrue(top.startRiding(middle, true, true), "top must ride middle");
 
         // Cycle: bottom cannot ride top (top rides middle rides bottom).
         var cycle = com.storynpcs.creator.tools.MountPolicy.check(
@@ -613,7 +608,7 @@ public final class StoryNpcsGameTests {
         tool.setId(toolId);
         tool.setFamily(com.storynpcs.creator.world.WorldToolDefinition.Family.SCRIPTED_BLOCK);
         tool.setBlockId(NamespacedId.of("minecraft:gold_block"));
-        tool.setDimensionId(NamespacedId.of(level.dimension().location().toString()));
+        tool.setDimensionId(NamespacedId.of(level.dimension().identifier().toString()));
         tool.setHooks(java.util.List.of(new com.storynpcs.creator.world.ScriptedHookBinding(
                 NamespacedId.of("storynpcs:scripts/gametest_hook"), "interact")));
         helper.assertFalse(service.saveWorldTool(tool).hasErrors(),
@@ -644,7 +639,7 @@ public final class StoryNpcsGameTests {
         var bindings = mod.getWorldToolBindingStore();
         helper.assertTrue(bindings != null, "world-tool binding store must be open");
         try {
-            var binding = bindings.load(level.dimension().location().toString(), pos.asLong());
+            var binding = bindings.load(level.dimension().identifier().toString(), pos.asLong());
             helper.assertTrue(binding.isPresent(), "activation must persist the hook binding");
             helper.assertTrue(binding.get().hooks().size() == 1
                             && "interact".equals(binding.get().hooks().get(0).getEvent()),

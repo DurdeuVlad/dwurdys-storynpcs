@@ -11,17 +11,18 @@ import com.storynpcs.entity.FakeLivingEntity;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ServerboundDialogueChoosePayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -98,7 +99,7 @@ public class DialogueScreen extends UiScreen {
                 isTerminal,
                 // The server accepts only the opaque single-use token issued for
                 // this option (P5-2) — never a raw index.
-                index -> PacketDistributor.sendToServer(new ServerboundDialogueChoosePayload(
+                index -> ClientPacketDistributor.sendToServer(new ServerboundDialogueChoosePayload(
                         sessionId, UUID.randomUUID(),
                         index >= 0 && index < tokens.size() ? tokens.get(index) : "")),
                 npcName,
@@ -184,7 +185,7 @@ public class DialogueScreen extends UiScreen {
         String soundId = model.getSound();
         if (!soundPlayed && soundId != null && !soundId.isBlank()) {
             soundPlayed = true;
-            ResourceLocation rl = ResourceLocation.tryParse(soundId);
+            Identifier rl = Identifier.tryParse(soundId);
             if (rl != null) {
                 Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(
                         rl, SoundSource.VOICE, 1.0F, 1.0F, RandomSource.create(), false, 0,
@@ -229,7 +230,7 @@ public class DialogueScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int textLeft = contentLeft();
         int textWidth = contentWidth();
         // The rail only exists while the entity is present and the band is
@@ -249,7 +250,7 @@ public class DialogueScreen extends UiScreen {
             drawingPortrait = true;
             try {
                 // Vanilla centres the entity by its own box; the offset moves it to its real middle.
-                InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
+                InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
                         contentLeft(), contentTop(), railRight, railBottom,
                         PortraitFit.pixelsPerBlock(PORTRAIT_W, railBottom - contentTop(), width, height),
                         (height - ownHeight) / 2,
@@ -260,17 +261,18 @@ public class DialogueScreen extends UiScreen {
             textLeft = railRight + UiTheme.PAD_M;
             textWidth = Math.max(1, contentRight() - textLeft);
         }
-        graphics.drawWordWrap(this.font, Component.literal(model.getText()),
+        graphics.textWithWordWrap(this.font, Component.literal(model.getText()),
                 textLeft, contentTop() + UiTheme.PAD_S, textWidth, UiTheme.TEXT);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         // A focused widget owns Enter/Space (footer Close, option buttons);
         // otherwise they fall through to the model's hovered-option path.
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER
                 || keyCode == GLFW.GLFW_KEY_SPACE) && getFocused() != null) {
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            return super.keyPressed(event);
         }
         if (model.handleKeyPress(keyCode)) {
             if (model.isClosed()) {
@@ -278,7 +280,7 @@ public class DialogueScreen extends UiScreen {
             }
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

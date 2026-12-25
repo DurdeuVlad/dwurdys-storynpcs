@@ -9,44 +9,45 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class StoryNpcsItems {
 
     private StoryNpcsItems() {}
 
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(Registries.ITEM, StoryNpcs.MOD_ID);
+    public static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(StoryNpcs.MOD_ID);
 
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, StoryNpcs.MOD_ID);
 
-    public static final DeferredHolder<Item, NpcWandItem> NPC_WAND =
-            ITEMS.register("npc_wand", () -> new NpcWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final DeferredItem<NpcWandItem> NPC_WAND =
+            ITEMS.registerItem("npc_wand", NpcWandItem::new, properties -> properties.stacksTo(1).rarity(Rarity.EPIC));
 
-    public static final DeferredHolder<Item, NpcClonerItem> NPC_CLONER =
-            ITEMS.register("npc_cloner", () -> new NpcClonerItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final DeferredItem<NpcClonerItem> NPC_CLONER =
+            ITEMS.registerItem("npc_cloner", NpcClonerItem::new, properties -> properties.stacksTo(1).rarity(Rarity.RARE));
 
-    public static final DeferredHolder<Item, NpcPathItem> NPC_PATH =
-            ITEMS.register("npc_path", () -> new NpcPathItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<NpcPathItem> NPC_PATH =
+            ITEMS.registerItem("npc_path", NpcPathItem::new, properties -> properties.stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    public static final DeferredHolder<Item, NpcMounterItem> NPC_MOUNTER =
-            ITEMS.register("npc_mounter", () -> new NpcMounterItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<NpcMounterItem> NPC_MOUNTER =
+            ITEMS.registerItem("npc_mounter", NpcMounterItem::new, properties -> properties.stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    public static final DeferredHolder<Item, NpcDialogueWandItem> NPC_DIALOGUE_WAND =
-            ITEMS.register("npc_dialogue_wand", () -> new NpcDialogueWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final DeferredItem<NpcDialogueWandItem> NPC_DIALOGUE_WAND =
+            ITEMS.registerItem("npc_dialogue_wand", NpcDialogueWandItem::new, properties -> properties.stacksTo(1).rarity(Rarity.RARE));
 
-    public static final DeferredHolder<Item, NbtBookItem> NBT_BOOK =
-            ITEMS.register("nbt_book", () -> new NbtBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final DeferredItem<NbtBookItem> NBT_BOOK =
+            ITEMS.registerItem("nbt_book", NbtBookItem::new, properties -> properties.stacksTo(1).rarity(Rarity.RARE));
 
-    public static final DeferredHolder<Item, NpcTeleporterItem> NPC_TELEPORTER =
-            ITEMS.register("npc_teleporter", () -> new NpcTeleporterItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<NpcTeleporterItem> NPC_TELEPORTER =
+            ITEMS.registerItem("npc_teleporter", NpcTeleporterItem::new, properties -> properties.stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    public static final DeferredHolder<Item, NpcRemoverItem> NPC_REMOVER =
-            ITEMS.register("npc_remover", () -> new NpcRemoverItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<NpcRemoverItem> NPC_REMOVER =
+            ITEMS.registerItem("npc_remover", NpcRemoverItem::new, properties -> properties.stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    public static final DeferredHolder<Item, NpcSoulStoneItem> NPC_SOULSTONE =
-            ITEMS.register("npc_soulstone", () -> new NpcSoulStoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final DeferredItem<NpcSoulStoneItem> NPC_SOULSTONE =
+            ITEMS.registerItem("npc_soulstone", NpcSoulStoneItem::new, properties -> properties.stacksTo(1).rarity(Rarity.UNCOMMON));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> STORYNPCS_TAB =
             CREATIVE_MODE_TABS.register("storynpcs_tab", () -> CreativeModeTab.builder()

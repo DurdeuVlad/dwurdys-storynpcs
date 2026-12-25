@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
@@ -17,7 +18,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -31,9 +31,11 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_dialogue_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable("item.storynpcs.npc_dialogue_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, tooltipFlag);
     }
 
     @Override
@@ -43,7 +45,7 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
                 return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)) {
+            if (player instanceof ServerPlayer serverPlayer && OpLevel.has(serverPlayer, 2)) {
                 StoryNpcs mod = StoryNpcsAccess.mod(player);
                 if (mod == null) return InteractionResult.FAIL;
 

@@ -8,9 +8,9 @@ import com.storynpcs.domain.panel.PlayerPanels.HireRow;
 import com.storynpcs.domain.panel.PlayerPanels.HireView;
 import com.storynpcs.service.PlayerPanelViews;
 import com.storynpcs.network.ServerboundPanelActionPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -72,13 +72,13 @@ public class PlayerFollowerHireScreen extends UiScreen {
             echo(Component.translatable("gui.storynpcs.companions.select"), 3000);
             return;
         }
-        PacketDistributor.sendToServer(new ServerboundPanelActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundPanelActionPayload(
                 sessionId, PlayerPanelViews.PANEL_FOLLOWER_HIRE,
                 ServerboundPanelActionPayload.ACTION_HIRE, row.entityUuid()));
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, Component.translatable("gui.storynpcs.hire.empty"));
         }

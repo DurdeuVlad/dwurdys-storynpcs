@@ -1,9 +1,10 @@
 package com.storynpcs.client.ui.widgets;
 
 import com.storynpcs.client.ui.UiTheme;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -30,7 +31,7 @@ public class ScrollRegion extends AbstractWidget {
     /** Draws content; (top - scrollPx) is the first visible content pixel row. */
     @FunctionalInterface
     public interface ContentRenderer {
-        void render(GuiGraphics graphics, int left, int top, int right, int bottom);
+        void render(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom);
     }
 
     public ScrollRegion(int x, int y, int width, int height) {
@@ -63,7 +64,7 @@ public class ScrollRegion extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.enableScissor(getX(), getY(), contentRight(), getY() + getHeight());
         contentRenderer.render(graphics, getX(), getY() - scroll.offset(),
                 contentRight(), getY() - scroll.offset() + contentHeight);
@@ -71,7 +72,7 @@ public class ScrollRegion extends AbstractWidget {
         renderScrollbar(graphics, mouseX, mouseY);
     }
 
-    private void renderScrollbar(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderScrollbar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (!scroll.scrollable()) return;
         int trackX = getX() + getWidth() - SCROLLBAR_W;
         int trackY = getY();
@@ -96,7 +97,10 @@ public class ScrollRegion extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // Clicks on the scrollbar track page the viewport; a click landing on
         // the thumb itself is consumed but does not move it.
         if (button == 0 && scroll.scrollable()
@@ -112,7 +116,7 @@ public class ScrollRegion extends AbstractWidget {
             }
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private int thumbHeight() {

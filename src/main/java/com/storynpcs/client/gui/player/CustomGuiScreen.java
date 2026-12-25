@@ -8,11 +8,11 @@ import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.creator.gui.CustomGuiLayout;
 import com.storynpcs.network.ServerboundCustomGuiActionPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -124,14 +124,14 @@ public class CustomGuiScreen extends UiScreen {
         } catch (Exception e) {
             inputsJson = "{}";
         }
-        PacketDistributor.sendToServer(new ServerboundCustomGuiActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundCustomGuiActionPayload(
                 sessionId, java.util.UUID.randomUUID(),
                 layout.getId() == null ? "" : layout.getId().toString(),
                 elementPath, inputsJson == null ? "{}" : inputsJson));
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // Authored elements stay inside the content band — an oversized
         // element may clip but can never paint over the header or footer.
         graphics.enableScissor(contentLeft(), contentTop(), contentRight(), contentBottom());
@@ -148,12 +148,12 @@ public class CustomGuiScreen extends UiScreen {
                     graphics.fill(x, y, x + w, y + h, UiTheme.ROW_HOVER);
                     graphics.fill(x, y, x + w, y + 1, UiTheme.BORDER);
                 }
-                case "label" -> graphics.drawString(this.font, resolveText(e), x, y, UiTheme.TEXT);
+                case "label" -> graphics.text(this.font, resolveText(e), x, y, UiTheme.TEXT);
                 case "button", "input" -> { } // real widgets render themselves
                 default -> {
                     // Unsupported authored element — honest placeholder.
                     graphics.fill(x, y, x + w, y + Math.max(10, h), UNSUPPORTED_FILL);
-                    graphics.drawString(this.font, "§8[" + e.type() + "] " + e.name(),
+                    graphics.text(this.font, "§8[" + e.type() + "] " + e.name(),
                             x + 2, y + 2, UiTheme.TEXT_MUTED);
                 }
             }
@@ -167,7 +167,7 @@ public class CustomGuiScreen extends UiScreen {
         // GUI gets a fresh token and stale commits fail closed.
         String id = layout.getId() == null ? "" : layout.getId().toString();
         if (!id.isEmpty()) {
-            PacketDistributor.sendToServer(
+            ClientPacketDistributor.sendToServer(
                     new com.storynpcs.network.ServerboundPanelActionPayload(
                             sessionId, java.util.UUID.randomUUID(),
                             "custom_gui:" + id, "close", ""));

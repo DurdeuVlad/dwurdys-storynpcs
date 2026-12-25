@@ -5,11 +5,12 @@ import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.creator.world.WorldToolDefinition;
 import com.storynpcs.creator.world.WorldToolOpsCatalog;
 import com.storynpcs.domain.quest.QuestMail;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.persistence.WorldToolBindingStore;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -154,7 +155,7 @@ public final class WorldToolExecutor {
 
             @Override
             public void setBlock(BlockPos pos, String blockId) {
-                var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockId))
+                var block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(SavedItemData.blockName(blockId)))
                         .orElseThrow(() -> new IllegalArgumentException("unknown block: " + blockId));
                 level.setBlock(pos, block.defaultBlockState(), 3);
             }
@@ -171,12 +172,12 @@ public final class WorldToolExecutor {
         String toolId = tool.getId().toString();
 
         if (tool.getDimensionId() != null
-                && !tool.getDimensionId().toString().equals(level.dimension().location().toString())) {
+                && !tool.getDimensionId().toString().equals(level.dimension().identifier().toString())) {
             audit(actor, toolId, "rejected:DIMENSION_MISMATCH");
             return new MutationReport(toolId, List.of(
                     new LegResult("dimension.check", LegStatus.FAILED, false,
                             "tool is bound to dimension '" + tool.getDimensionId()
-                                    + "', not '" + level.dimension().location() + "'")));
+                                    + "', not '" + level.dimension().identifier() + "'")));
         }
         if (!level.isLoaded(pos)) {
             audit(actor, toolId, "rejected:CHUNK_UNLOADED");
@@ -225,7 +226,7 @@ public final class WorldToolExecutor {
     /** Applies a reversible leg; returns the undo action for the rollback stack. */
     private Runnable applyReversible(String opId, WorldToolDefinition tool, ServerLevel level,
                                      BlockPos pos, BlockAccess blocks) throws IOException {
-        String dim = level.dimension().location().toString();
+        String dim = level.dimension().identifier().toString();
         switch (opId) {
             case "block.place", "block.replace", "door.place" -> {
                 if (tool.getBlockId() == null) {

@@ -3,12 +3,12 @@ name: CI
 on:
   push:
     branches:
-      - main
+      - ver/26.1.2
     tags:
-      - 'v*'
+      - 'v*-mc26.1.2'
   pull_request:
     branches:
-      - main
+      - ver/26.1.2
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,23 +16,26 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build & Test (Java 21)
+    name: Build & Test (Java 25)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Setup Java 25
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew
+        run: chmod +x ./gradlew .github/scripts/*.sh
+
+      - name: Fetch Dependencies (retried)
+        run: .github/scripts/gradle-retry.sh testClasses --stacktrace
 
       - name: Setup Python 3
         uses: actions/setup-python@v5
@@ -54,6 +57,12 @@ jobs:
       - name: Build Mod Jar
         run: ./gradlew build --stacktrace
 
+      # The task can succeed although the mod failed to load, so read the log.
+      - name: Run In-Game Tests
+        run: |
+          ./gradlew runGameTestServer --stacktrace
+          grep -E 'All [0-9]+ required tests passed' run/logs/latest.log
+
       - name: Upload Test Results
         uses: actions/upload-artifact@v4
         if: always()
@@ -68,3 +77,33 @@ jobs:
         with:
           name: storynpcs-jar
           path: build/libs/*.jar
+
+  server-boot:
+    name: Boot NeoForge ${{ matrix.version }}
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version:
+          - 26.1.2.71
+          - 26.1.2.130
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Download Mod Jar
+        uses: actions/download-artifact@v4
+        with:
+          name: storynpcs-jar
+          path: jar
+
+      - name: Boot a Real Server, New World and 1.21.1 World
+        run: .github/scripts/server-boot.sh ${{ matrix.version }} jar/storynpcs-*.jar

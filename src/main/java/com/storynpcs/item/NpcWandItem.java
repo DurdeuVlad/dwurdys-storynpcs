@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
@@ -23,7 +24,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 
 /**
  * NPC Wand — The foundational authoring tool of CustomNPCs / StoryNPCs.
@@ -38,10 +38,12 @@ public class NpcWandItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.2").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable("item.storynpcs.npc_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.storynpcs.npc_wand.tooltip.2").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, tooltipFlag);
     }
 
     @Override
@@ -53,7 +55,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use_the"));
             }
@@ -85,7 +87,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
             return InteractionResult.FAIL;
         }
 
-        StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.serverLevel());
+        StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_instantiate_npc_entity"));
             return InteractionResult.FAIL;
@@ -94,7 +96,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
         entity.setPos(spawnVec.x, spawnVec.y, spawnVec.z);
         entity.setDefinitionId(id.toString());
         entity.setStartPosition(entity.blockPosition());
-        serverPlayer.serverLevel().addFreshEntity(entity);
+        serverPlayer.level().addFreshEntity(entity);
 
         // Open the in-game editor immediately on the admin's client
         EditorOpener.openNpc(serverPlayer, mod, def, true);
@@ -113,7 +115,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
             if (player instanceof ServerPlayer serverPlayer) {
                 StoryNpcs mod = StoryNpcsAccess.mod(player);
                 if (mod == null) return InteractionResult.FAIL;
-                if (!serverPlayer.hasPermissions(2)) {
+                if (!OpLevel.has(serverPlayer, 2)) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_edit"));
                     return InteractionResult.FAIL;
                 }
@@ -133,7 +135,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
-        if (entity instanceof StoryNpcEntity npc && player.hasPermissions(2) && !player.level().isClientSide()) {
+        if (entity instanceof StoryNpcEntity npc && OpLevel.has(player, 2) && !player.level().isClientSide()) {
             npc.discard();
             player.sendSystemMessage(Component.translatableEscape("message.storynpcs.despawned_npc", npc.getName().getString()));
             return true;

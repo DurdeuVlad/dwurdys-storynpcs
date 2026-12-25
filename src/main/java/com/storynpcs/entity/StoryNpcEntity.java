@@ -1,5 +1,6 @@
 package com.storynpcs.entity;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.ai.NpcFollowFormationGoal;
@@ -140,7 +141,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Every threat-target transition is observable with its reason. */
     private void publishAggroChange(java.util.UUID target, boolean isAggro, String reason) {
-        if (this.level() == null || this.level().isClientSide) return;
+        if (this.level() == null || this.level().isClientSide()) return;
         if (isAggro && !isHiddenDefeat() && this.level() instanceof net.minecraft.server.level.ServerLevel level) {
             speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.ATTACK,
                     level.getEntity(target) instanceof LivingEntity victim ? victim : null);
@@ -175,12 +176,12 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return getPersistentData().getBoolean(NATURAL_KEY) && !isHired();
+        return getPersistentData().getBooleanOr(NATURAL_KEY, false) && !isHired();
     }
 
     @Override
     public boolean shouldBeSaved() {
-        return (!getPersistentData().getBoolean(TRANSIENT_KEY) || isHired())
+        return (!getPersistentData().getBooleanOr(TRANSIENT_KEY, false) || isHired())
                 && super.shouldBeSaved();
     }
 
@@ -255,7 +256,7 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Walks home when it is close, otherwise appears there. */
     private void returnHome() {
         BlockPos home = getStartPosition();
-        if (home == null || home.getY() < this.level().getMinBuildHeight()) {
+        if (home == null || home.getY() < this.level().getMinY()) {
             return;
         }
         double x = home.getX() + 0.5, y = home.getY(), z = home.getZ() + 0.5;
@@ -267,7 +268,7 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Whether a spawner created this NPC and is responsible for replacing it after death. */
     public boolean isSpawnerManaged() {
         CompoundTag data = getPersistentData();
-        return data.getBoolean(NATURAL_KEY) || data.getBoolean(TRANSIENT_KEY)
+        return data.getBooleanOr(NATURAL_KEY, false) || data.getBooleanOr(TRANSIENT_KEY, false)
                 || data.contains(com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY);
     }
 
@@ -364,14 +365,14 @@ public class StoryNpcEntity extends PathfinderMob {
 
     @Override
     public void aiStep() {
-        if (!this.level().isClientSide && this.tickCount % 20 == 0) {
+        if (!this.level().isClientSide() && this.tickCount % 20 == 0) {
             syncClientView();
             refreshAvailability();
         }
         // Hidden-defeat statues freeze: no super tick, no goals, no drift,
         // no portal progress — only the respawn countdown advances
         // (negative = hidden indefinitely).
-        if (!this.level().isClientSide && hiddenDefeatTicksLeft != 0) {
+        if (!this.level().isClientSide() && hiddenDefeatTicksLeft != 0) {
             if (this.getHealth() <= 0.0F) {
                 // tickDeath() runs in tick(), outside this freeze — a statue
                 // left at 0 HP (data merge, corrupt load) would corpse-remove.
@@ -393,13 +394,13 @@ public class StoryNpcEntity extends PathfinderMob {
         // (dead=false, health=0) re-resolves through the defeat contract
         // instead of standing inert forever; an entity already dying
         // (dead=true) is left to vanilla corpse handling.
-        if (!this.level().isClientSide && !this.dead && !this.isRemoved()
+        if (!this.level().isClientSide() && !this.dead && !this.isRemoved()
                 && this.getHealth() <= 0.0F) {
             die(this.damageSources().generic());
             return;
         }
         super.aiStep();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (this.deathTime > 0 && this.getHealth() > 0.0F) {
                 // Respawned after death: stand the model back up.
                 this.deathTime = 0;
@@ -509,7 +510,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * impact). Server-side only; callers are already in server code paths.
      */
     public void fireAbilitiesOnAttack(LivingEntity target) {
-        if (this.level().isClientSide || target == null || !target.isAlive()) {
+        if (this.level().isClientSide() || target == null || !target.isAlive()) {
             return;
         }
         var abilities = getDefinition().map(NpcDefinition::getAbilities).orElse(java.util.List.of());
@@ -597,7 +598,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     victim.hurtMarked = true;
                 }
                 case TARGET_SLOWNESS -> victim.addEffect(new MobEffectInstance(
-                        MobEffects.MOVEMENT_SLOWDOWN, outcome.durationTicks(), outcome.amplifier()),
+                        MobEffects.SLOWNESS, outcome.durationTicks(), outcome.amplifier()),
                         this);
                 case SELF_TELEPORT -> teleportTo(outcome.dx(), outcome.dy(), outcome.dz());
                 case BONUS_DAMAGE -> {
@@ -673,18 +674,18 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
-    private static final net.minecraft.resources.ResourceLocation COMPANION_STAGE_DAMAGE_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_stage_damage");
-    private static final net.minecraft.resources.ResourceLocation COMPANION_STAGE_HEALTH_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_stage_health");
-    private static final net.minecraft.resources.ResourceLocation COMPANION_TALENT_DAMAGE_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_talent_damage");
-    private static final net.minecraft.resources.ResourceLocation COMPANION_TALENT_ARMOR_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_talent_armor");
-    private static final net.minecraft.resources.ResourceLocation COMPANION_TALENT_SPEED_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_talent_speed");
+    private static final net.minecraft.resources.Identifier COMPANION_STAGE_DAMAGE_MOD =
+            net.minecraft.resources.Identifier.parse("storynpcs:companion_stage_damage");
+    private static final net.minecraft.resources.Identifier COMPANION_STAGE_HEALTH_MOD =
+            net.minecraft.resources.Identifier.parse("storynpcs:companion_stage_health");
+    private static final net.minecraft.resources.Identifier COMPANION_TALENT_DAMAGE_MOD =
+            net.minecraft.resources.Identifier.parse("storynpcs:companion_talent_damage");
+    private static final net.minecraft.resources.Identifier COMPANION_TALENT_ARMOR_MOD =
+            net.minecraft.resources.Identifier.parse("storynpcs:companion_talent_armor");
+    private static final net.minecraft.resources.Identifier COMPANION_TALENT_SPEED_MOD =
+            net.minecraft.resources.Identifier.parse("storynpcs:companion_talent_speed");
 
-    private void applyCompanionModifier(net.minecraft.resources.ResourceLocation id,
+    private void applyCompanionModifier(net.minecraft.resources.Identifier id,
             net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
             double amount,
             net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) {
@@ -797,10 +798,10 @@ public class StoryNpcEntity extends PathfinderMob {
         if (bardRole != null && now >= bardNextPlayTick) {
             bardNextPlayTick = now + Math.max(20, bardRole.getCooldownTicks());
             var buffRl = bardRole.getBuffEffect() != null
-                    ? net.minecraft.resources.ResourceLocation.tryParse(bardRole.getBuffEffect().toString())
+                    ? net.minecraft.resources.Identifier.tryParse(bardRole.getBuffEffect().toString())
                     : null;
             var buff = buffRl != null
-                    ? net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(buffRl).orElse(null)
+                    ? net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(buffRl).orElse(null)
                     : null;
             if (buff != null) {
                 double r2 = bardRole.getEffectRadiusBlocks() * bardRole.getEffectRadiusBlocks();
@@ -864,7 +865,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * on the server and mirrors down through the synced data.
      */
     public void playEmote(com.storynpcs.domain.npc.NpcEmote emote, int durationTicks) {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
         emoteState.start(emote, durationTicks);
         pushEmoteSync();
     }
@@ -875,7 +876,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** The emote currently rendered — resolved from synced data on the client. */
     public com.storynpcs.domain.npc.NpcEmote activeEmote() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int total = this.entityData.get(EMOTE_TICKS_TOTAL);
             int elapsed = this.entityData.get(EMOTE_ELAPSED);
             return total > 0 && elapsed < total
@@ -887,7 +888,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Normalized emote progress in {@code [0,1]} for pose interpolation; 0 when inactive. */
     public float emoteProgress() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int total = this.entityData.get(EMOTE_TICKS_TOTAL);
             return total <= 0 ? 0f
                     : Math.min(1f, this.entityData.get(EMOTE_ELAPSED) / (float) total);
@@ -939,7 +940,7 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     private void refreshActorProjection() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         StoryNpcs mod = StoryNpcsAccess.mod(this);
@@ -1002,7 +1003,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * registry lookup when no view has arrived yet.
      */
     public Optional<NpcDefinition> getRenderDefinition() {
-        if (!this.level().isClientSide) return getDefinition();
+        if (!this.level().isClientSide()) return getDefinition();
         String json = this.entityData.get(CLIENT_VIEW);
         if (!json.equals(clientViewJson)) {
             clientViewJson = json;
@@ -1013,7 +1014,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Server: re-projects the render view when the resolved definition object changed. */
     public void syncClientView() {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
         NpcDefinition def = getDefinition().orElse(null);
         if (def == clientViewSource && def != null) return;
         clientViewSource = def;
@@ -1064,7 +1065,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     com.storynpcs.script.ScriptRuntime.entityContext(hook,
                             getDefinitionId(),
                             player == null ? null : player.getUUID().toString(),
-                            level().dimension().location().toString()),
+                            level().dimension().identifier().toString()),
                     definition.getScripts());
         } catch (RuntimeException dispatchFailure) {
             // The scheduler isolates script failures itself; this guard keeps a
@@ -1118,7 +1119,7 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (CLIENT_VIEW.equals(key) && this.level().isClientSide) updateHitbox();
+        if (CLIENT_VIEW.equals(key) && this.level().isClientSide()) updateHitbox();
     }
 
     /** What others click, hit and see over: the authored size, or the normal body while it walks. */
@@ -1213,7 +1214,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     public static void onLivingKnockback(
             net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event) {
-        if (!(event.getEntity() instanceof StoryNpcEntity npc) || npc.level().isClientSide) {
+        if (!(event.getEntity() instanceof StoryNpcEntity npc) || npc.level().isClientSide()) {
             return;
         }
         npc.getDefinition()
@@ -1421,7 +1422,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     public net.minecraft.world.item.ItemStack resolveAuthoredStack(
             com.storynpcs.domain.npc.NpcItemStack authored, String context) {
-        var rl = net.minecraft.resources.ResourceLocation.tryParse(
+        var rl = net.minecraft.resources.Identifier.tryParse(
                 authored.itemId().toString());
         var item = rl != null
                 ? com.storynpcs.item.SavedItemData.item(rl).orElse(null)
@@ -1548,7 +1549,7 @@ public class StoryNpcEntity extends PathfinderMob {
             } catch (IllegalArgumentException e) {
                 color = net.minecraft.world.BossEvent.BossBarColor.PINK;
             }
-            bossBar = new net.minecraft.server.level.ServerBossEvent(
+            bossBar = new net.minecraft.server.level.ServerBossEvent(java.util.UUID.randomUUID(),
                     net.minecraft.network.chat.Component.literal(
                             projection.name() != null ? projection.name() : "StoryNPC"),
                     color, net.minecraft.world.BossEvent.BossBarOverlay.PROGRESS);
@@ -1590,7 +1591,7 @@ public class StoryNpcEntity extends PathfinderMob {
             this.setHealth(Math.min(1.0f, this.getMaxHealth()));
             return;
         }
-        if (!this.level().isClientSide && !this.isRemoved()) {
+        if (!this.level().isClientSide() && !this.isRemoved()) {
             // P9-2: killed hook fires before the defeat-mode resolution so a
             // scripted reaction observes the kill regardless of outcome mode.
             speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.DEATH,
@@ -1686,7 +1687,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     @Override
     protected void tickDeath() {
-        if (this.level().isClientSide || this.isRemoved()
+        if (this.level().isClientSide() || this.isRemoved()
                 || this.deathTime + 1 < CORPSE_TICKS) {
             super.tickDeath();
             return;
@@ -1848,13 +1849,13 @@ public class StoryNpcEntity extends PathfinderMob {
      * DIE-mode NPCs take the normal death path so corpse/drops resolve.
      */
     @Override
-    public void kill() {
+    public void kill(net.minecraft.server.level.ServerLevel level) {
         if (hiddenDefeatTicksLeft != 0) {
             this.discard();
             return;
         }
         var mod = StoryNpcsAccess.mod(this);
-        boolean survives = !this.level().isClientSide && mod != null && mod.getRegistry() != null
+        boolean survives = !this.level().isClientSide() && mod != null && mod.getRegistry() != null
                 && state.getStats(mod.getRegistry())
                         .map(stats -> !com.storynpcs.domain.npc.DefeatResolution.resolve(stats).performsDeath())
                         .orElse(false);
@@ -1863,7 +1864,7 @@ public class StoryNpcEntity extends PathfinderMob {
             return;
         }
         this.removalRequested = true;
-        super.kill();
+        super.kill(level);
     }
 
     /**
@@ -2019,7 +2020,7 @@ public class StoryNpcEntity extends PathfinderMob {
         return !isAvailableTo(player) && !ownedBy(player)
                 && getDefinition().map(d -> d.getAvailability().getOtherwise()
                         == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
-                && !(player.hasPermissions(2)
+                && !(OpLevel.has(player, 2)
                         && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
                         || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
     }
@@ -2059,7 +2060,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     private Optional<net.minecraft.sounds.SoundEvent> authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue cue) {
         return getDefinition().map(NpcDefinition::getVoice).flatMap(voice -> voice.soundFor(cue))
-                .map(net.minecraft.resources.ResourceLocation::tryParse)
+                .map(net.minecraft.resources.Identifier::tryParse)
                 .map(net.minecraft.sounds.SoundEvent::createVariableRangeEvent);
     }
 
@@ -2093,16 +2094,17 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Entity target) {
         authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue.ATTACK)
                 .ifPresent(sound -> this.playSound(sound, getSoundVolume(), getVoicePitch()));
-        return super.doHurtTarget(target);
+        return super.doHurtTarget(level, target);
     }
 
     @Override
-    public boolean killedEntity(net.minecraft.server.level.ServerLevel level, LivingEntity victim) {
+    public boolean killedEntity(net.minecraft.server.level.ServerLevel level, LivingEntity victim,
+                                DamageSource source) {
         speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.KILL, victim);
-        return super.killedEntity(level, victim);
+        return super.killedEntity(level, victim, source);
     }
 
     public boolean isHiddenDefeat() {
@@ -2115,9 +2117,9 @@ public class StoryNpcEntity extends PathfinderMob {
      * dimension.
      */
     @Override
-    public boolean canChangeDimensions(net.minecraft.world.level.Level oldLevel,
-                                       net.minecraft.world.level.Level newLevel) {
-        return hiddenDefeatTicksLeft == 0 && super.canChangeDimensions(oldLevel, newLevel);
+    public boolean canTeleport(net.minecraft.world.level.Level oldLevel,
+                               net.minecraft.world.level.Level newLevel) {
+        return hiddenDefeatTicksLeft == 0 && super.canTeleport(oldLevel, newLevel);
     }
 
     public FollowerRole getFollowerRole() {
@@ -2177,7 +2179,7 @@ public class StoryNpcEntity extends PathfinderMob {
             return InteractionResult.PASS;
         }
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 
@@ -2232,7 +2234,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 // Before the dialogue opens, so it can react to a finished quest.
                 mod.getQuestWorldTracker().onNpcInteract(serverPlayer, this);
                 var viewOpt = state.interact(serverPlayer.getUUID(), mod.getApplicationService(), mod.getRegistry(),
-                        this.getUUID(), this.level().dimension().location().toString(), this.getX(), this.getY(), this.getZ());
+                        this.getUUID(), this.level().dimension().identifier().toString(), this.getX(), this.getY(), this.getZ());
                 if (viewOpt.isPresent()) {
                     // P9-2: dialogue opening on a scripted actor is a DIALOG
                     // hook dispatch — the bound script observes the event
@@ -2252,7 +2254,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     if (spoke) {
                         return InteractionResult.SUCCESS;
                     }
-                    if (serverPlayer.hasPermissions(2)) {
+                    if (OpLevel.has(serverPlayer, 2)) {
                         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_has_no_dialogue_configured_or",
                     this.getName().getString(), getDefinitionId()));
                     } else {
@@ -2282,7 +2284,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     "message.storynpcs.item_giver.cooldown", getName()), true);
             return;
         }
-        var itemRl = net.minecraft.resources.ResourceLocation.tryParse(job.getItemId().toString());
+        var itemRl = net.minecraft.resources.Identifier.tryParse(job.getItemId().toString());
         var item = itemRl != null ? net.minecraft.core.registries.BuiltInRegistries.ITEM
                 .getOptional(itemRl).orElse(null) : null;
         if (item == null) {
@@ -2336,7 +2338,7 @@ public class StoryNpcEntity extends PathfinderMob {
     public void dispatchScriptHook(com.storynpcs.script.ScriptHook hook) {
         var mod = com.storynpcs.StoryNpcsAccess.mod(this);
         var scheduler = mod != null ? mod.getScriptScheduler() : null;
-        if (scheduler == null || conversationScriptId == null || this.level().isClientSide) {
+        if (scheduler == null || conversationScriptId == null || this.level().isClientSide()) {
             return;
         }
         scheduler.dispatch(conversationScriptId, hook, this::runConversationScriptBody);
@@ -2370,7 +2372,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     private void publishJobTransition(com.storynpcs.domain.job.JobInstance job,
                                       com.storynpcs.domain.job.JobInstance.State previous) {
-        if (job == null || previous == job.getState() || this.level().isClientSide) {
+        if (job == null || previous == job.getState() || this.level().isClientSide()) {
             return;
         }
         var mod = StoryNpcsAccess.mod(this);
@@ -2398,8 +2400,8 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        if (super.isInvulnerableTo(source)) {
+    public boolean isInvulnerableTo(net.minecraft.server.level.ServerLevel serverLevel, DamageSource source) {
+        if (super.isInvulnerableTo(serverLevel, source)) {
             return true;
         }
         if (source.getEntity() instanceof Player player && player.isCreative()) {
@@ -2461,18 +2463,18 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel serverLevel, DamageSource source, float amount) {
+        if (isInvulnerableTo(serverLevel, source)) {
             return false;
         }
         // P9-2: damaged hook — budgeted; runs before threat/ability outcomes so
         // a scripted reaction observes the pre-mitigation hit.
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             dispatchScriptHook(com.storynpcs.script.ScriptHook.DAMAGED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
         }
         // A hidden statue absorbs hits but never provokes — no threat writes.
-        if (!this.level().isClientSide && hiddenDefeatTicksLeft == 0
+        if (!this.level().isClientSide() && hiddenDefeatTicksLeft == 0
                 && source.getEntity() instanceof LivingEntity attacker) {
             // Prevent self-targeting loop (VULN-19)
             if (attacker != this && !attacker.getUUID().equals(this.getUUID())) {
@@ -2498,9 +2500,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 // super.hurt() will compare against lastHurt — or amplified
                 // hits would deal differential damage without firing.
                 float scaledAmount = scaleByAuthoredResistances(source, amount);
-                if (this.invulnerableTime > this.invulnerableDuration / 2.0F
+                if (this.invulnerableTime > INVULNERABLE_DURATION / 2.0F
                         && scaledAmount <= this.lastHurt) {
-                    return super.hurt(source, scaledAmount);
+                    return super.hurtServer(serverLevel, source, scaledAmount);
                 }
                 var abilityOutcomes = this.abilityController.onDamaged(
                         getDefinition().map(NpcDefinition::getAbilities).orElse(java.util.List.of()),
@@ -2512,10 +2514,10 @@ public class StoryNpcEntity extends PathfinderMob {
                     }
                 }
                 applyAbilityOutcomes(abilityOutcomes, attacker);
-                return super.hurt(source, scaleByAuthoredResistances(source, amount * damageMultiplier));
+                return super.hurtServer(serverLevel, source, scaleByAuthoredResistances(source, amount * damageMultiplier));
             }
         }
-        return super.hurt(source, scaleByAuthoredResistances(source, amount));
+        return super.hurtServer(serverLevel, source, scaleByAuthoredResistances(source, amount));
     }
 
     /**
@@ -2578,7 +2580,7 @@ public class StoryNpcEntity extends PathfinderMob {
         this.getNavigation().stop();
         this.threatManager.clearAll();
         StoryNpcs mod = StoryNpcsAccess.mod(this);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (mod != null && conversationScriptId != null) {
                 mod.getScriptScheduler().unregister(conversationScriptId);
                 conversationScriptId = null;
@@ -2603,7 +2605,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 ? serverLevel.getServer()
                 : null;
         String actorIdValue = getActorId();
-        if (!this.level().isClientSide && mod != null && mod.getActorLifecycleService(server) != null
+        if (!this.level().isClientSide() && mod != null && mod.getActorLifecycleService(server) != null
                 && actorIdValue != null && !actorIdValue.isBlank()) {
             try {
                 NamespacedId actorId = NamespacedId.of(actorIdValue);
@@ -2625,8 +2627,9 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag compound = new CompoundTag();
         compound.putBoolean(OUTLINE_FIXED, true);
         // ADR-007 ModRev-equivalent: the persisted data revision lets future
         // format changes distinguish pre-change saves during migration.
@@ -2646,7 +2649,7 @@ public class StoryNpcEntity extends PathfinderMob {
         if (followerRole != null) {
             CompoundTag followerTag = new CompoundTag();
             if (followerRole.getOwnerUuid() != null) {
-                followerTag.putUUID("Owner", followerRole.getOwnerUuid());
+                SavedTags.putUuid(followerTag, "Owner", followerRole.getOwnerUuid());
             }
             followerTag.putString("State", followerRole.getState().name());
             followerTag.putString("Formation", followerRole.getFormation().name());
@@ -2674,12 +2677,14 @@ public class StoryNpcEntity extends PathfinderMob {
         if (deathDropsResolved) {
             compound.putBoolean("StoryNpcDeathResolved", true);
         }
+        output.store(compound);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-            if (!compound.getBoolean(OUTLINE_FIXED)) {
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        super.readAdditionalSaveData(input);
+        CompoundTag compound = SavedTags.read(input);
+            if (!compound.getBooleanOr(OUTLINE_FIXED, false)) {
                 // Up to 0.11 every NPC was saved with the glowing outline on.
                 this.setGlowingTag(false);
             }
@@ -2690,63 +2695,61 @@ public class StoryNpcEntity extends PathfinderMob {
         try {
             this.loadedDataRevision = EntityDataRevision.read(compound);
             if (compound.contains("StoryNpcActorId")) {
-                this.state.setActorId(compound.getString("StoryNpcActorId"));
+                this.state.setActorId(compound.getStringOr("StoryNpcActorId", ""));
             }
             // Hidden-defeat state must be restored BEFORE definition binding:
             // applyDefinition re-projects nameplate/glow/visibility and would
             // resurface a counting-down statue if it ran while hiddenTicks==0.
             if (compound.contains("HiddenDefeatTicksLeft")) {
-                this.hiddenDefeatTicksLeft = compound.getInt("HiddenDefeatTicksLeft");
+                this.hiddenDefeatTicksLeft = compound.getIntOr("HiddenDefeatTicksLeft", 0);
             }
             // Resolved-corpse flag: a husk reloading mid-corpse-window runs
             // die() for cleanup only — authored drops/events never re-fire.
-            this.deathDropsResolved = compound.getBoolean("StoryNpcDeathResolved");
+            this.deathDropsResolved = compound.getBooleanOr("StoryNpcDeathResolved", false);
             if (compound.contains("StoryNpcDefinitionId")) {
-                setDefinitionId(compound.getString("StoryNpcDefinitionId"));
+                setDefinitionId(compound.getStringOr("StoryNpcDefinitionId", ""));
             }
             if (compound.contains("StartX") && compound.contains("StartY") && compound.contains("StartZ")) {
-                this.startPosition = new BlockPos(compound.getInt("StartX"), compound.getInt("StartY"), compound.getInt("StartZ"));
+                this.startPosition = new BlockPos(compound.getIntOr("StartX", 0), compound.getIntOr("StartY", 0), compound.getIntOr("StartZ", 0));
             }
             if (compound.contains("Follower")) {
-                CompoundTag followerTag = compound.getCompound("Follower");
+                CompoundTag followerTag = compound.getCompoundOrEmpty("Follower");
                 this.followerRole = new FollowerRole();
-                if (followerTag.hasUUID("Owner")) {
-                    this.followerRole.setOwnerUuid(followerTag.getUUID("Owner"));
-                }
+                SavedTags.uuid(followerTag, "Owner").ifPresent(this.followerRole::setOwnerUuid);
                 if (followerTag.contains("State")) {
                     try {
-                        this.followerRole.setState(FollowerRole.State.valueOf(followerTag.getString("State")));
+                        this.followerRole.setState(FollowerRole.State.valueOf(followerTag.getStringOr("State", "")));
                     } catch (Exception ignored) {}
                 }
                 if (followerTag.contains("Formation")) {
-                    this.followerRole.setFormation(FormationType.fromString(followerTag.getString("Formation")));
+                    this.followerRole.setFormation(FormationType.fromString(followerTag.getStringOr("Formation", "")));
                 }
                 if (followerTag.contains("Slot")) {
-                    this.followerRole.setFormationSlot(followerTag.getInt("Slot"));
+                    this.followerRole.setFormationSlot(followerTag.getIntOr("Slot", 0));
                 }
                 if (followerTag.contains("Spacing")) {
-                    this.followerRole.setFormationSpacing(followerTag.getDouble("Spacing"));
+                    this.followerRole.setFormationSpacing(followerTag.getDoubleOr("Spacing", 0.0D));
                 }
                 if (followerTag.contains("DaysHired")) {
-                    this.followerRole.setDaysHired(followerTag.getInt("DaysHired"));
+                    this.followerRole.setDaysHired(followerTag.getIntOr("DaysHired", 0));
                 }
                 if (followerTag.contains("DailyRate")) {
-                    this.followerRole.setDailyRate(followerTag.getInt("DailyRate"));
+                    this.followerRole.setDailyRate(followerTag.getIntOr("DailyRate", 0));
                 }
                 this.observedOwner = this.followerRole.getOwnerUuid();
                 this.holdPost = followerTag.contains("HoldPost")
-                        ? BlockPos.of(followerTag.getLong("HoldPost")) : null;
+                        ? BlockPos.of(followerTag.getLongOr("HoldPost", 0L)) : null;
             }
             if (compound.contains("Companion")) {
-                CompoundTag companionTag = compound.getCompound("Companion");
-                this.companionHiredTick = companionTag.getLong("HiredTick");
+                CompoundTag companionTag = compound.getCompoundOrEmpty("Companion");
+                this.companionHiredTick = companionTag.getLongOr("HiredTick", 0L);
                 this.companionWageLedger.setLastChargedPeriod(
-                        companionTag.getLong("LastChargedWagePeriod"));
-                this.companionPaused = companionTag.getBoolean("Paused");
+                        companionTag.getLongOr("LastChargedWagePeriod", 0L));
+                this.companionPaused = companionTag.getBooleanOr("Paused", false);
             }
             if (this.hiddenDefeatTicksLeft != 0) {
-                this.wasInvulnerableBeforeHide = compound.getBoolean("HiddenDefeatWasInvulnerable");
-                this.wasNoPhysicsBeforeHide = compound.getBoolean("HiddenDefeatWasNoPhysics");
+                this.wasInvulnerableBeforeHide = compound.getBooleanOr("HiddenDefeatWasInvulnerable", false);
+                this.wasNoPhysicsBeforeHide = compound.getBooleanOr("HiddenDefeatWasNoPhysics", false);
                 // Restore the full hidden-defeat posture — the countdown
                 // surviving a world save must restore the suppression too.
                 this.setInvisible(true);
@@ -2775,7 +2778,7 @@ public class StoryNpcEntity extends PathfinderMob {
     public void reconcileActorBinding() {
         // Discarded entities must not bind a projection they no longer hold —
         // a stale PROJECTED record would block the actor's next real projection.
-        if (this.level().isClientSide || this.isRemoved()) {
+        if (this.level().isClientSide() || this.isRemoved()) {
             return;
         }
         StoryNpcs mod = StoryNpcsAccess.mod(this);

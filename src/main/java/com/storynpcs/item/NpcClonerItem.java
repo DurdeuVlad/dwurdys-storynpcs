@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
@@ -21,7 +22,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -36,10 +36,12 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_cloner.tooltip.1").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_cloner.tooltip.2").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable("item.storynpcs.npc_cloner.tooltip.1").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.storynpcs.npc_cloner.tooltip.2").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, tooltipFlag);
     }
 
     @Override
@@ -49,7 +51,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
                 return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)) {
+            if (player instanceof ServerPlayer serverPlayer && OpLevel.has(serverPlayer, 2)) {
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
                     NpcDefinition def = defOpt.get();
@@ -57,7 +59,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
                     if (mod == null) {
                         return InteractionResult.FAIL;
                     }
-                    mod.getRuntimeSessions(serverPlayer.getServer()).selectCloneTemplate(serverPlayer.getUUID(), def.getId());
+                    mod.getRuntimeSessions(serverPlayer.level().getServer()).selectCloneTemplate(serverPlayer.getUUID(), def.getId());
                     String name = def.getDisplay() != null ? def.getDisplay().getName() : def.getId().toString();
                     serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_captured_template_right_click", name, def.getId()));
                     return InteractionResult.SUCCESS;
@@ -79,7 +81,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2"));
             }
@@ -90,7 +92,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         if (mod == null) {
             return InteractionResult.FAIL;
         }
-        NamespacedId templateId = mod.getRuntimeSessions(serverPlayer.getServer()).cloneTemplate(serverPlayer.getUUID());
+        NamespacedId templateId = mod.getRuntimeSessions(serverPlayer.level().getServer()).cloneTemplate(serverPlayer.getUUID());
         if (templateId == null) {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_cloner_is_empty_right"));
             return InteractionResult.FAIL;
@@ -105,7 +107,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         BlockPos spawnPos = clickedPos.relative(context.getClickedFace());
         Vec3 spawnVec = Vec3.atBottomCenterOf(spawnPos);
 
-        StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.serverLevel());
+        StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_failed_to_instantiate_npc"));
             return InteractionResult.FAIL;
@@ -114,7 +116,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         entity.setPos(spawnVec.x, spawnVec.y, spawnVec.z);
         entity.setDefinitionId(templateId.toString());
         entity.setStartPosition(entity.blockPosition());
-        serverPlayer.serverLevel().addFreshEntity(entity);
+        serverPlayer.level().addFreshEntity(entity);
 
         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_spawned_clone_of_at",
                     templateId, spawnPos.getX(), spawnPos.getY(), spawnPos.getZ()));

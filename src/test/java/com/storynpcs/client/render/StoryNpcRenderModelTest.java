@@ -4,7 +4,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +32,7 @@ class StoryNpcRenderModelTest {
     @Test
     @DisplayName("Should resolve default Steve texture when definition is absent or skin is empty")
     void testResolveDefaultTexture() {
-        ResourceLocation defaultTex = StoryNpcRenderer.resolveTexture(Optional.empty());
+        Identifier defaultTex = StoryNpcRenderer.resolveTexture(Optional.empty());
         assertEquals(StoryNpcRenderer.DEFAULT_TEXTURE, defaultTex);
 
         NpcDefinition defBlank = createDefinition("Test", null, true, "   ");
@@ -47,7 +47,7 @@ class StoryNpcRenderModelTest {
     @DisplayName("Should resolve custom skin texture when specified in NpcDisplay")
     void testResolveCustomTexture() {
         NpcDefinition def = createDefinition("Guard", null, true, "storynpcs:textures/entity/npc/guard.png");
-        ResourceLocation loc = StoryNpcRenderer.resolveTexture(Optional.of(def));
+        Identifier loc = StoryNpcRenderer.resolveTexture(Optional.of(def));
         assertEquals("storynpcs", loc.getNamespace());
         assertEquals("textures/entity/npc/guard.png", loc.getPath());
     }

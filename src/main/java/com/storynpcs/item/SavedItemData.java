@@ -1,7 +1,11 @@
 package com.storynpcs.item;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
@@ -10,80 +14,164 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * Reads the items StoryNPCs keeps in its own files: bank vaults and the
- * equipment and drops of NPCs. A world or NPC file from StoryNPCs for Minecraft
- * 1.20.1 holds them in the format of that version. Minecraft converts its own
- * files when a world moves to a newer version, but not those of mods, and it
- * reads an old stack as a plain item without an error. So old items go through
- * the same conversion here as the player's inventory does.
+ * Reads and writes the items StoryNPCs keeps in its own files: bank vaults and
+ * the equipment and drops of NPCs. Minecraft converts its own files when a
+ * world moves to a newer version, but not those of mods, and it reads an old
+ * stack as a plain item without an error. So old items go through the same
+ * conversion here as the player's inventory does.
+ *
+ * <p>Stacks written here name the version that wrote them. StoryNPCs for
+ * Minecraft 1.21.1 and 1.20.1 did not do that: a stack of 1.20.1 is known by its
+ * {@code Count}, every other stack without a version is from 1.21.1.
  */
 public final class SavedItemData {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private static final int DATA_VERSION_1_20_1 = 3465;
+    private static final int DATA_VERSION_1_21_1 = 3955;
+
+    /** Components that hold chat text. Up to 1.21.4 that text was JSON inside a string. */
+    private static final Set<String> TEXT_COMPONENTS = Set.of("custom_name", "item_name", "lore", "pages");
 
     private SavedItemData() {}
 
-    /** A stack written by {@link ItemStack#save}; empty when it does not exist here. */
+    /** The stack as NBT, with the Minecraft version that wrote it. */
+    public static CompoundTag write(HolderLookup.Provider registries, ItemStack stack) {
+        CompoundTag saved = (CompoundTag) ItemStack.CODEC.encodeStart(
+                registries.createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow();
+        return NbtUtils.addCurrentDataVersion(saved);
+    }
+
+    /** A stack written by StoryNPCs on this or an older Minecraft version; empty when it does not exist here. */
     public static Optional<ItemStack> readStack(HolderLookup.Provider registries, CompoundTag saved) {
-        return ItemStack.parse(registries, currentFormat(saved));
+        return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), currentFormat(saved))
+                .resultOrPartial(error -> LOGGER.error("Could not read a saved item: {}", error));
     }
 
     /**
      * Puts the data of an NPC's item (name, enchantments, dye) on {@code stack}.
-     * The text holds data components as JSON, or the item tag of Minecraft 1.20.1.
+     * The text holds data components as JSON in the format of this Minecraft
+     * version or of 1.21.1, or the item tag of Minecraft 1.20.1.
      *
-     * @throws RuntimeException when the text is neither; the stack is then unchanged
+     * @throws RuntimeException when the text is none of them; the stack is then unchanged
      */
     public static void apply(HolderLookup.Provider registries, ItemStack stack, String text) {
         DataComponentPatch patch;
         try {
-            patch = DataComponentPatch.CODEC.parse(
-                    registries.createSerializationContext(JsonOps.INSTANCE),
-                    JsonParser.parseString(text)).getOrThrow();
+            JsonElement components = JsonParser.parseString(text);
+            patch = holdsQuotedText(components, false)
+                    ? from1211(registries, stack, components).orElseGet(() -> parse(registries, components))
+                    : parseCurrentOr1211(registries, stack, components);
         } catch (RuntimeException notComponents) {
-            patch = oldData(registries, stack, text).orElseThrow(() -> notComponents);
+            patch = fromOldTag(registries, stack, text).orElseThrow(() -> notComponents);
         }
         stack.applyComponents(patch);
     }
 
     /** The item with this id, also when Minecraft renamed it after 1.20.1. */
-    public static Optional<Item> item(ResourceLocation id) {
+    public static Optional<Item> item(Identifier id) {
         Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);
         if (item.isPresent()) {
             return item;
         }
-        Tag renamed = update(References.ITEM_NAME, StringTag.valueOf(id.toString()));
-        return Optional.ofNullable(ResourceLocation.tryParse(renamed.getAsString()))
-                .flatMap(BuiltInRegistries.ITEM::getOptional);
+        Tag renamed = update(References.ITEM_NAME, StringTag.valueOf(id.toString()), DATA_VERSION_1_20_1);
+        return renamed.asString().map(Identifier::tryParse).flatMap(BuiltInRegistries.ITEM::getOptional);
     }
 
-    /** Minecraft 1.20.5 turned "Count" into "count" and "tag" into "components". */
+    /** The present name of a block, also when Minecraft renamed it after 1.20.1. */
+    public static String blockName(String name) {
+        Tag renamed = update(References.BLOCK_NAME, StringTag.valueOf(name), DATA_VERSION_1_20_1);
+        return renamed.asString().orElse(name);
+    }
+
     static CompoundTag currentFormat(CompoundTag saved) {
-        if (!saved.contains("Count", Tag.TAG_ANY_NUMERIC) || saved.contains("count")) {
-            return saved;
-        }
-        return (CompoundTag) update(References.ITEM_STACK, saved.copy());
+        // Minecraft 1.20.5 turned "Count" into "count" and "tag" into "components".
+        boolean from1201 = saved.get("Count") instanceof net.minecraft.nbt.NumericTag && !saved.contains("count");
+        int version = NbtUtils.getDataVersion(saved, from1201 ? DATA_VERSION_1_20_1 : DATA_VERSION_1_21_1);
+        return version >= currentVersion() ? saved
+                : (CompoundTag) update(References.ITEM_STACK, saved.copy(), version);
     }
 
-    private static Optional<DataComponentPatch> oldData(HolderLookup.Provider registries, ItemStack stack, String text) {
+    private static DataComponentPatch parse(HolderLookup.Provider registries, JsonElement components) {
+        return DataComponentPatch.CODEC.parse(
+                registries.createSerializationContext(JsonOps.INSTANCE), components).getOrThrow();
+    }
+
+    private static DataComponentPatch parseCurrentOr1211(HolderLookup.Provider registries, ItemStack stack,
+                                                         JsonElement components) {
+        try {
+            return parse(registries, components);
+        } catch (RuntimeException notCurrent) {
+            return from1211(registries, stack, components).orElseThrow(() -> notCurrent);
+        }
+    }
+
+    /** Components of Minecraft 1.21.1, converted; empty when they are no valid 1.21.1 components either. */
+    private static Optional<DataComponentPatch> from1211(HolderLookup.Provider registries, ItemStack stack,
+                                                         JsonElement components) {
+        if (!components.isJsonObject()) {
+            return Optional.empty();
+        }
+        CompoundTag old = new CompoundTag();
+        old.putString("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        old.putInt("count", 1);
+        old.put("components", JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, components));
+        return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), currentFormat(old))
+                .result().map(ItemStack::getComponentsPatch);
+    }
+
+    /**
+     * Whether chat text is written as JSON inside a string, as up to 1.21.4. This
+     * version would read it without an error and show the quotes and brackets.
+     */
+    static boolean holdsQuotedText(JsonElement value, boolean isText) {
+        if (value instanceof JsonObject object) {
+            return object.entrySet().stream().anyMatch(e -> holdsQuotedText(e.getValue(),
+                    TEXT_COMPONENTS.contains(e.getKey().replaceFirst("^minecraft:", ""))
+                            || isText && e.getKey().equals("raw")));
+        }
+        if (value instanceof JsonArray array) {
+            return array.asList().stream().anyMatch(e -> holdsQuotedText(e, isText));
+        }
+        return isText && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
+                && isJsonText(value.getAsString().strip());
+    }
+
+    private static boolean isJsonText(String text) {
+        if (!text.startsWith("{") && !text.startsWith("[") && !text.startsWith("\"")) {
+            return false;
+        }
+        try {
+            JsonParser.parseString(text);
+            return true;
+        } catch (RuntimeException plainText) {
+            return false;
+        }
+    }
+
+    private static Optional<DataComponentPatch> fromOldTag(HolderLookup.Provider registries, ItemStack stack, String text) {
         if (!looksLikeOldTag(text)) {
             return Optional.empty();
         }
         CompoundTag old = new CompoundTag();
         try {
-            old.put("tag", TagParser.parseTag(text));
+            old.put("tag", TagParser.parseCompoundFully(text));
         } catch (CommandSyntaxException malformed) {
             return Optional.empty();
         }
@@ -101,8 +189,12 @@ public final class SavedItemData {
         return text.matches("(?s)\\s*\\{\\s*[A-Za-z0-9._+-]+\\s*:.*");
     }
 
-    private static Tag update(com.mojang.datafixers.DSL.TypeReference type, Tag old) {
+    private static int currentVersion() {
+        return SharedConstants.getCurrentVersion().dataVersion().version();
+    }
+
+    private static Tag update(com.mojang.datafixers.DSL.TypeReference type, Tag old, int fromVersion) {
         return DataFixers.getDataFixer().update(type, new Dynamic<>(NbtOps.INSTANCE, old),
-                DATA_VERSION_1_20_1, SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+                fromVersion, currentVersion()).getValue();
     }
 }

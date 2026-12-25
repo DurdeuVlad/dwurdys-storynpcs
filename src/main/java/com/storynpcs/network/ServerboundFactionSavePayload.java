@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
@@ -31,7 +31,7 @@ public record ServerboundFactionSavePayload(
     }
 
     public static final Type<ServerboundFactionSavePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "faction_editor_save"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "faction_editor_save"));
 
     public static final StreamCodec<ByteBuf, ServerboundFactionSavePayload> STREAM_CODEC =
             MutationProtocolCodecs.editorPayload(StreamCodec.composite(

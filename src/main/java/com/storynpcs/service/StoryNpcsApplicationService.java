@@ -1,5 +1,6 @@
 package com.storynpcs.service;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.api.event.*;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -3662,7 +3663,7 @@ public class StoryNpcsApplicationService {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
                     // Same split as beds: 12542..23459 is the time players can sleep.
-                    long time = Math.floorMod(player.level().getDayTime(), 24_000L);
+                    long time = Math.floorMod(player.level().getOverworldClockTime(), 24_000L);
                     boolean night = time >= 12_542L && time <= 23_459L;
                     return night == cond.getTarget().trim().equalsIgnoreCase("NIGHT");
                 }
@@ -3674,9 +3675,9 @@ public class StoryNpcsApplicationService {
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
-                    var objective = player.getScoreboard().getObjective(cond.getTarget().trim());
+                    var objective = player.level().getScoreboard().getObjective(cond.getTarget().trim());
                     if (objective == null) return false;
-                    var score = player.getScoreboard().getPlayerScoreInfo(player, objective);
+                    var score = player.level().getScoreboard().getPlayerScoreInfo(player, objective);
                     return compare(score == null ? 0 : score.value(), cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
                 }
@@ -3691,13 +3692,13 @@ public class StoryNpcsApplicationService {
                     if (player == null) return false; // player not online
                     int required = 1;
                     try { required = Math.max(1, Integer.parseInt(cond.getValue().trim())); } catch (Exception ignored) {}
-                    net.minecraft.resources.ResourceLocation itemRl = net.minecraft.resources.ResourceLocation.tryParse(cond.getTarget());
+                    net.minecraft.resources.Identifier itemRl = net.minecraft.resources.Identifier.tryParse(cond.getTarget());
                     if (itemRl == null) return false;
-                    var itemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl);
+                    var itemOpt = com.storynpcs.item.SavedItemData.item(itemRl);
                     if (itemOpt.isEmpty()) return false;
                     final int req = required;
                     final net.minecraft.world.item.Item targetItem = itemOpt.get();
-                    int count = player.getInventory().items.stream()
+                    int count = player.getInventory().getNonEquipmentItems().stream()
                             .filter(s -> !s.isEmpty() && s.getItem() == targetItem)
                             .mapToInt(net.minecraft.world.item.ItemStack::getCount)
                             .sum();
@@ -3717,7 +3718,7 @@ public class StoryNpcsApplicationService {
                     // Support numeric OP-level targets ("2", "4") and string permission nodes
                     try {
                         int level = Integer.parseInt(permTarget);
-                        return player.hasPermissions(level);
+                        return OpLevel.has(player, level);
                     } catch (NumberFormatException e) {
                         // Treat as a NeoForge permission node name ("modid.node.path" dot-form).
                         // Nodes must have been registered via PermissionGatherEvent.Nodes — querying an
@@ -3811,10 +3812,10 @@ public class StoryNpcsApplicationService {
                     }
                     net.minecraft.server.level.ServerPlayer player = minecraftServer.getPlayerList().getPlayer(playerUuid);
                     if (player == null) break;
-                    net.minecraft.resources.ResourceLocation itemRl = net.minecraft.resources.ResourceLocation.tryParse(
+                    net.minecraft.resources.Identifier itemRl = net.minecraft.resources.Identifier.tryParse(
                             action.getTarget() != null ? action.getTarget().trim() : "");
                     if (itemRl == null) { System.err.println("[StoryNPCs] GIVE_ITEM: invalid item id: " + action.getTarget()); break; }
-                    var itemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl);
+                    var itemOpt = com.storynpcs.item.SavedItemData.item(itemRl);
                     if (itemOpt.isEmpty()) { System.err.println("[StoryNPCs] GIVE_ITEM: unknown item: " + itemRl); break; }
                     int amount = 1;
                     try { amount = Math.max(1, Integer.parseInt(action.getValue().trim())); } catch (Exception ignored) {}
@@ -3842,7 +3843,7 @@ public class StoryNpcsApplicationService {
                     // Strip leading slash if present (runCommand expects no leading slash)
                     if (cmd.startsWith("/")) cmd = cmd.substring(1);
                     minecraftServer.getCommands().performPrefixedCommand(
-                            minecraftServer.createCommandSourceStack().withSuppressedOutput().withMaximumPermission(4),
+                            minecraftServer.createCommandSourceStack().withSuppressedOutput().withMaximumPermission(OpLevel.permissions(4)),
                             cmd
                     );
                 }
@@ -5715,7 +5716,7 @@ public class StoryNpcsApplicationService {
                 try {
                     minecraftServer.getCommands().performPrefixedCommand(
                             minecraftServer.createCommandSourceStack()
-                                    .withSuppressedOutput().withMaximumPermission(4), cmd);
+                                    .withSuppressedOutput().withMaximumPermission(OpLevel.permissions(4)), cmd);
                 } catch (Exception commandFailure) {
                     System.err.println("[StoryNPCs] non-atomic quest command reward failed for "
                             + questId + " (policy: marked attempted, not retried): "
@@ -5724,8 +5725,8 @@ public class StoryNpcsApplicationService {
                 }
             }
             case ITEM -> {
-                var itemRl = net.minecraft.resources.ResourceLocation.tryParse(reward.getTarget().trim());
-                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).orElseThrow();
+                var itemRl = net.minecraft.resources.Identifier.tryParse(reward.getTarget().trim());
+                var item = com.storynpcs.item.SavedItemData.item(itemRl).orElseThrow();
                 net.minecraft.world.item.ItemStack stack =
                         new net.minecraft.world.item.ItemStack(item, Math.max(1, reward.getAmount()));
                 if (player.getInventory().add(stack)) {
@@ -5832,9 +5833,9 @@ public class StoryNpcsApplicationService {
         var items = mail.items();
         for (int i = 0; i < items.size(); i++) {
             var mailItem = items.get(i);
-            var rl = net.minecraft.resources.ResourceLocation.tryParse(mailItem.itemId().toString());
+            var rl = net.minecraft.resources.Identifier.tryParse(mailItem.itemId().toString());
             var item = rl != null
-                    ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl).orElse(null)
+                    ? com.storynpcs.item.SavedItemData.item(rl).orElse(null)
                     : null;
             if (item == null) {
                 // An unresolvable item id (e.g. a removed content pack) must not
@@ -5893,7 +5894,7 @@ public class StoryNpcsApplicationService {
                 // cannot be re-queued durably, drop it at the player's
                 // feet so nothing is destroyed silently.
                 for (var remainderItem : remainderItems) {
-                    var remainderRl = net.minecraft.resources.ResourceLocation
+                    var remainderRl = net.minecraft.resources.Identifier
                             .tryParse(remainderItem.itemId().toString());
                     var remainderMcItem = remainderRl != null
                             ? net.minecraft.core.registries.BuiltInRegistries.ITEM
@@ -6031,8 +6032,8 @@ public class StoryNpcsApplicationService {
                             if (minecraftServer.getPlayerList().getPlayer(playerUuid) == null) {
                                 return QuestCompletionResult.rejected("PLAYER_OFFLINE");
                             }
-                            var itemRl = net.minecraft.resources.ResourceLocation.tryParse(reward.getTarget().trim());
-                            if (itemRl == null || net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).isEmpty()) {
+                            var itemRl = net.minecraft.resources.Identifier.tryParse(reward.getTarget().trim());
+                            if (itemRl == null || com.storynpcs.item.SavedItemData.item(itemRl).isEmpty()) {
                                 return QuestCompletionResult.rejected("ITEM_NOT_FOUND");
                             }
                         }
@@ -6351,14 +6352,14 @@ public class StoryNpcsApplicationService {
             net.minecraft.world.item.Item priceItem = null;
             int required = 0;
             if (trade.getPriceItemId() != null && !trade.getPriceItemId().isBlank()) {
-                var priceRl = net.minecraft.resources.ResourceLocation.tryParse(trade.getPriceItemId().trim());
+                var priceRl = net.minecraft.resources.Identifier.tryParse(trade.getPriceItemId().trim());
                 if (priceRl == null) return false;
-                var priceItemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceRl);
+                var priceItemOpt = com.storynpcs.item.SavedItemData.item(priceRl);
                 if (priceItemOpt.isEmpty()) return false;
                 final var resolvedPrice = priceItemOpt.get();
                 priceItem = resolvedPrice;
                 required = Math.max(1, trade.getPriceCount());
-                int held = player.getInventory().items.stream()
+                int held = player.getInventory().getNonEquipmentItems().stream()
                         .filter(s -> !s.isEmpty() && s.getItem() == resolvedPrice)
                         .mapToInt(net.minecraft.world.item.ItemStack::getCount)
                         .sum();
@@ -6373,15 +6374,15 @@ public class StoryNpcsApplicationService {
             net.minecraft.world.item.Item secondaryItem = null;
             int secondaryRequired = 0;
             if (trade.hasTwoInputs()) {
-                var secondaryRl = net.minecraft.resources.ResourceLocation.tryParse(
+                var secondaryRl = net.minecraft.resources.Identifier.tryParse(
                         trade.getSecondaryPriceItemId().trim());
                 if (secondaryRl == null) return false;
-                var secondaryOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(secondaryRl);
+                var secondaryOpt = com.storynpcs.item.SavedItemData.item(secondaryRl);
                 if (secondaryOpt.isEmpty()) return false;
                 final var resolvedSecondary = secondaryOpt.get();
                 secondaryItem = resolvedSecondary;
                 secondaryRequired = trade.getSecondaryPriceCount();
-                int heldSecondary = player.getInventory().items.stream()
+                int heldSecondary = player.getInventory().getNonEquipmentItems().stream()
                         .filter(s -> !s.isEmpty() && s.getItem() == resolvedSecondary)
                         .mapToInt(net.minecraft.world.item.ItemStack::getCount)
                         .sum();
@@ -6392,9 +6393,9 @@ public class StoryNpcsApplicationService {
 
             net.minecraft.world.item.Item offerItem = null;
             if (trade.getOfferItemId() != null && !trade.getOfferItemId().isBlank()) {
-                var offerRl = net.minecraft.resources.ResourceLocation.tryParse(trade.getOfferItemId().trim());
+                var offerRl = net.minecraft.resources.Identifier.tryParse(trade.getOfferItemId().trim());
                 if (offerRl == null) return false; // broken listing — never charge the player
-                var offerOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(offerRl);
+                var offerOpt = com.storynpcs.item.SavedItemData.item(offerRl);
                 if (offerOpt.isEmpty()) return false; // unregistered offer item — abort before payment
                 offerItem = offerOpt.get();
             }
@@ -6408,12 +6409,12 @@ public class StoryNpcsApplicationService {
             }
 
             var inventory = player.getInventory();
-            java.util.List<net.minecraft.world.item.ItemStack> inventorySnapshot = inventory.items.stream()
+            java.util.List<net.minecraft.world.item.ItemStack> inventorySnapshot = inventory.getNonEquipmentItems().stream()
                     .map(net.minecraft.world.item.ItemStack::copy).toList();
             try {
                 if (priceItem != null) {
                     int toRemove = required;
-                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
+                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().getNonEquipmentItems()) {
                         if (!slot.isEmpty() && slot.getItem() == priceItem && toRemove > 0) {
                             int take = Math.min(slot.getCount(), toRemove);
                             slot.shrink(take);
@@ -6431,7 +6432,7 @@ public class StoryNpcsApplicationService {
                 }
                 if (secondaryItem != null) {
                     int toRemove = secondaryRequired;
-                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
+                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().getNonEquipmentItems()) {
                         if (!slot.isEmpty() && slot.getItem() == secondaryItem && toRemove > 0) {
                             int take = Math.min(slot.getCount(), toRemove);
                             slot.shrink(take);
@@ -6476,7 +6477,7 @@ public class StoryNpcsApplicationService {
                 reservation.commit();
             } catch (RuntimeException failure) {
                 for (int i = 0; i < inventorySnapshot.size(); i++) {
-                    inventory.items.set(i, inventorySnapshot.get(i));
+                    inventory.getNonEquipmentItems().set(i, inventorySnapshot.get(i));
                 }
                 reservation.rollback();
                 System.err.println("Failed to execute trade for player " + playerUuid + ": " + failure.getMessage());
@@ -6917,7 +6918,7 @@ public class StoryNpcsApplicationService {
         String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         String tag = held.getComponentsPatch().isEmpty()
                 ? null
-                : held.save(player.level().registryAccess()).toString();
+                : com.storynpcs.item.SavedItemData.write(player.level().registryAccess(), held).toString();
         int count = held.getCount();
 
         final com.storynpcs.domain.role.banker.BankVault vault;
@@ -7130,7 +7131,7 @@ public class StoryNpcsApplicationService {
             return held.getComponentsPatch().isEmpty();
         }
         try {
-            var parsed = net.minecraft.nbt.TagParser.parseTag(intent.tag());
+            var parsed = net.minecraft.nbt.TagParser.parseCompoundFully(intent.tag());
             var expected = com.storynpcs.item.SavedItemData.readStack(
                     player.level().registryAccess(), parsed).orElse(null);
             return expected != null
@@ -7899,7 +7900,7 @@ public class StoryNpcsApplicationService {
 
     private static int countHeldEmeralds(net.minecraft.server.level.ServerPlayer player) {
         var emerald = net.minecraft.world.item.Items.EMERALD;
-        return (int) player.getInventory().items.stream()
+        return (int) player.getInventory().getNonEquipmentItems().stream()
                 .filter(s -> !s.isEmpty() && s.getItem() == emerald)
                 .mapToLong(net.minecraft.world.item.ItemStack::getCount)
                 .sum();
@@ -7908,7 +7909,7 @@ public class StoryNpcsApplicationService {
     private static void deductEmeralds(net.minecraft.server.level.ServerPlayer player, int cost) {
         var emerald = net.minecraft.world.item.Items.EMERALD;
         int toRemove = cost;
-        for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
+        for (net.minecraft.world.item.ItemStack slot : player.getInventory().getNonEquipmentItems()) {
             if (!slot.isEmpty() && slot.getItem() == emerald && toRemove > 0) {
                 int take = Math.min(slot.getCount(), toRemove);
                 slot.shrink(take);
@@ -8372,7 +8373,7 @@ public class StoryNpcsApplicationService {
             if (player == null) {
                 continue; // offline at deadline — nothing to relocate
             }
-            if (player.serverLevel().dimension().equals(v.targetLevel())) {
+            if (player.level().dimension().equals(v.targetLevel())) {
                 continue; // arrived
             }
             System.err.println("[StoryNPCs] cross-dimension transport to '"
@@ -8398,7 +8399,7 @@ public class StoryNpcsApplicationService {
     private static boolean sendPlayer(net.minecraft.server.level.ServerPlayer player,
             net.minecraft.server.level.ServerLevel level, double x, double y, double z, float yaw) {
         player.mainSupportingBlockPos = java.util.Optional.empty();
-        return player.teleportTo(level, x, y, z, java.util.Set.of(), yaw, player.getXRot());
+        return player.teleportTo(level, x, y, z, java.util.Set.of(), yaw, player.getXRot(), true);
     }
 
     TransportResult requestTransport(UUID playerUuid, NamespacedId locationId,
@@ -8428,7 +8429,7 @@ public class StoryNpcsApplicationService {
         }
         var approved = (com.storynpcs.domain.transport.TransportEvaluator.Evaluation.Approved) evaluation;
         var dest = approved.location();
-        var levelRl = net.minecraft.resources.ResourceLocation.tryParse(
+        var levelRl = net.minecraft.resources.Identifier.tryParse(
                 dest.getDimensionId() != null ? dest.getDimensionId().toString() : "minecraft:overworld");
         var targetLevel = minecraftServer.getLevel(
                 net.minecraft.resources.ResourceKey.create(
@@ -8441,7 +8442,7 @@ public class StoryNpcsApplicationService {
         // failure refunds the fee: the charge and the transfer are one leg.
         // Entity.teleportTo returns boolean — a refused transfer signals false,
         // not an exception — so BOTH outcomes must refund the charged fee.
-        var originLevel = player.serverLevel().dimension();
+        var originLevel = player.level().dimension();
         double ox = player.getX(), oy = player.getY(), oz = player.getZ();
         float originYaw = player.getYRot();
         if (approved.fee() > 0) {
@@ -8463,7 +8464,7 @@ public class StoryNpcsApplicationService {
             if (policy.recovery()
                     == com.storynpcs.domain.transport.TransportEvaluator
                             .DimensionPolicy.Recovery.RETURN_TO_ORIGIN
-                    && !player.serverLevel().dimension().equals(originLevel)) {
+                    && !player.level().dimension().equals(originLevel)) {
                 var origin = minecraftServer.getLevel(originLevel);
                 if (origin != null) {
                     sendPlayer(player, origin, ox, oy, oz, originYaw);
@@ -8491,7 +8492,7 @@ public class StoryNpcsApplicationService {
             return new com.storynpcs.domain.transport.TransportEvaluator.DestinationFacts(
                     false, false, false);
         }
-        var levelRl = net.minecraft.resources.ResourceLocation.tryParse(
+        var levelRl = net.minecraft.resources.Identifier.tryParse(
                 location.getDimensionId() != null ? location.getDimensionId().toString()
                         : "minecraft:overworld");
         var level = levelRl == null ? null : minecraftServer.getLevel(
@@ -8944,7 +8945,7 @@ public class StoryNpcsApplicationService {
         net.minecraft.world.item.ItemStack stack = null;
         if (item.getTag() != null && !item.getTag().isBlank()) {
             try {
-                var parsed = net.minecraft.nbt.TagParser.parseTag(item.getTag());
+                var parsed = net.minecraft.nbt.TagParser.parseCompoundFully(item.getTag());
                 stack = com.storynpcs.item.SavedItemData.readStack(
                         player.level().registryAccess(), parsed).orElse(null);
                 if (stack != null) {
@@ -8956,7 +8957,7 @@ public class StoryNpcsApplicationService {
             }
             if (stack == null || stack.isEmpty()) return false;
         } else {
-            var rl = net.minecraft.resources.ResourceLocation.tryParse(item.getItemId());
+            var rl = net.minecraft.resources.Identifier.tryParse(item.getItemId());
             var itemOpt = rl != null
                     ? com.storynpcs.item.SavedItemData.item(rl)
                     : java.util.Optional.<net.minecraft.world.item.Item>empty();

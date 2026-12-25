@@ -16,7 +16,7 @@ import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.TraderBankerAdminScreenModel;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
@@ -351,7 +351,7 @@ public class TraderBankerAdminScreen extends UiScreen {
     // ── Rendering ───────────────────────────────────────────────────────────
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         // FormRow draws its label + error line here — the EditBox itself is a
         // widget and already rendered.
         for (FormRow row : fieldRows) {
@@ -359,7 +359,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         }
         if (model.isEditingListing()) {
             if (!model.isAddingListing()) {
-                g.drawString(this.font, tr("gui.storynpcs.trader_banker_admin.uses_read_only", model.currentUsesForEditingListing()),
+                g.text(this.font, tr("gui.storynpcs.trader_banker_admin.uses_read_only", model.currentUsesForEditingListing()),
                         contentLeft(), contentBottom() - 8, UiTheme.TEXT_MUTED);
             }
             return;

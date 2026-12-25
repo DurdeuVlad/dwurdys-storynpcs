@@ -16,10 +16,10 @@ import com.storynpcs.editor.FactionEditorScreenModel;
 import com.storynpcs.editor.FactionEditorScreenModel.Mode;
 import com.storynpcs.network.ServerboundFactionDeletePayload;
 import com.storynpcs.network.ServerboundFactionSavePayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -261,7 +261,7 @@ public class FactionEditorScreen extends UiScreen {
                         pendingDeleteId = cur.getId().toString();
                         UUID requestId = deleteRequestId.forPayload(
                                 "faction-delete\n" + cur.getId() + "\n" + revision);
-                        PacketDistributor.sendToServer(new ServerboundFactionDeletePayload(
+                        ClientPacketDistributor.sendToServer(new ServerboundFactionDeletePayload(
                                 cur.getId().toString(), revision, requestId));
                         model.setStatus(tr("gui.storynpcs.faction_editor.deleting"), false);
                     }
@@ -340,7 +340,7 @@ public class FactionEditorScreen extends UiScreen {
         pendingSaveId = model.getEditing() != null && model.getEditing().getId() != null
                 ? model.getEditing().getId().toString() : null;
         UUID requestId = saveRequestId.forPayload(submittedJson);
-        PacketDistributor.sendToServer(new ServerboundFactionSavePayload(
+        ClientPacketDistributor.sendToServer(new ServerboundFactionSavePayload(
                 submittedJson, model.expectedRevision(), requestId));
         syncStatus();
     }
@@ -348,7 +348,7 @@ public class FactionEditorScreen extends UiScreen {
     // ── Rendering ───────────────────────────────────────────────────────────
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         for (FormRow row : fieldRows) {
             row.render(g, mouseX, mouseY);
         }
@@ -361,7 +361,7 @@ public class FactionEditorScreen extends UiScreen {
             } else if (!model.getListFilter().isBlank()
                     && factions.size() < model.factionCount()) {
                 // Free space on the filter row, left of the box.
-                g.drawString(this.font, factions.size() + " of " + model.factionCount(),
+                g.text(this.font, factions.size() + " of " + model.factionCount(),
                         contentLeft(), contentTop() + 3, UiTheme.TEXT_MUTED);
             }
         }

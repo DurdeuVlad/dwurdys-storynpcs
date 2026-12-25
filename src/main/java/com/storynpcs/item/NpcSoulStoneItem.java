@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -39,7 +40,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
             return null;
         }
         var tag = data.copyTag();
-        String id = tag.getString(BOUND_NPC_KEY);
+        String id = tag.getStringOr(BOUND_NPC_KEY, "");
         return id == null || id.isEmpty() ? null : id;
     }
 
@@ -52,14 +53,14 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player,
                                                   LivingEntity target, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof StoryNpcEntity npc) || !npc.isAlive()) {
             return InteractionResult.PASS;
         }
         var mod = StoryNpcsAccess.mod(serverPlayer);
-        var sessions = mod.getRuntimeSessions(serverPlayer.getServer());
+        var sessions = mod.getRuntimeSessions(serverPlayer.level().getServer());
         long now = System.currentTimeMillis();
         if (sessions.consumeToolConfirmation(serverPlayer.getUUID(), "soulstone",
                 npc.getId(), now) == null) {
@@ -74,7 +75,8 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_this_npc_has_no"));
             return InteractionResult.FAIL;
         }
-        bindNpcId(stack, npcId);
+        // In creative mode {@code stack} is a copy, so the NPC would be gone without a trace.
+        bindNpcId(player.getItemInHand(hand), npcId);
         String name = npc.getName().getString();
         npc.discard();
         CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "capture", npcId, "applied");
@@ -86,7 +88,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {
@@ -106,13 +108,13 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
             serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_soulstone_definition_no_longer_exists", boundId));
             return InteractionResult.FAIL;
         }
-        var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(serverLevel);
+        var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (spawned == null) {
             return InteractionResult.FAIL;
         }
         spawned.setDefinitionId(boundId);
-        spawned.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                level.random.nextFloat() * 360.0f, 0.0f);
+        spawned.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                level.getRandom().nextFloat() * 360.0f, 0.0f);
         if (!serverLevel.addFreshEntity(spawned)) {
             CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "deploy", boundId,
                     "rejected:SPAWN_REJECTED");

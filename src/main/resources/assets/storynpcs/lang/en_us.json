@@ -97,7 +97,7 @@
   "gui.storynpcs.quest_log.status.completed": "done",
   "gui.storynpcs.quest_log.status.failed": "failed",
   "gui.storynpcs.quest_log.status.pending": "reward pending",
-  "key.categories.storynpcs": "StoryNPCs",
+  "key.category.storynpcs.keys": "StoryNPCs",
   "key.storynpcs.quest_log": "Open quest log",
   "key.storynpcs.companions": "Open companions",
   "key.storynpcs.toggle_tracker": "Show/hide quest tracker",

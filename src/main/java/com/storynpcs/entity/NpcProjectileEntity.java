@@ -2,7 +2,7 @@ package com.storynpcs.entity;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -11,7 +11,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -32,6 +32,7 @@ public class NpcProjectileEntity extends AbstractArrow {
                     NpcProjectileEntity.class,
                     net.minecraft.network.syncher.EntityDataSerializers.ITEM_STACK);
 
+    private double authoredDamage;
     private double areaDamageRadius;
     private String trailParticleId = "";
     private String impactSoundId = "";
@@ -63,7 +64,8 @@ public class NpcProjectileEntity extends AbstractArrow {
     /** Applies the authored ranged contract; call before {@link #shoot}. */
     public void configure(NpcStats.Ranged ranged, LivingEntity owner) {
         setOwner(owner);
-        setBaseDamage(ranged.getDamage());
+        this.authoredDamage = ranged.getDamage();
+        setBaseDamage(this.authoredDamage);
         this.areaDamageRadius = ranged.getAreaDamage();
         this.trailParticleId = ranged.hasTrail() ? ranged.getTrailParticleId() : "";
         this.impactSoundId = ranged.getImpactSoundId();
@@ -73,7 +75,7 @@ public class NpcProjectileEntity extends AbstractArrow {
         this.authoredSize = (float) ranged.getProjectileSize();
         refreshDimensions();
         if (!ranged.getImpactSoundId().isBlank()) {
-            ResourceLocation soundRl = ResourceLocation.tryParse(ranged.getImpactSoundId());
+            Identifier soundRl = Identifier.tryParse(ranged.getImpactSoundId());
             if (soundRl != null) {
                 BuiltInRegistries.SOUND_EVENT.getOptional(soundRl)
                         .ifPresent(this::setSoundEvent);
@@ -102,7 +104,7 @@ public class NpcProjectileEntity extends AbstractArrow {
         super.tick();
         if (this.level() instanceof ServerLevel serverLevel
                 && this.trailParticleId != null && !this.trailParticleId.isBlank()) {
-            ResourceLocation rl = ResourceLocation.tryParse(this.trailParticleId);
+            Identifier rl = Identifier.tryParse(this.trailParticleId);
             var particle = rl != null ? BuiltInRegistries.PARTICLE_TYPE.getOptional(rl).orElse(null) : null;
             if (particle instanceof ParticleOptions options) {
                 serverLevel.sendParticles(options, this.getX(), this.getY(), this.getZ(),
@@ -116,7 +118,7 @@ public class NpcProjectileEntity extends AbstractArrow {
         LivingEntity victim = hitResult.getEntity() instanceof LivingEntity le ? le : null;
         float healthBefore = victim != null ? victim.getHealth() : 0.0F;
         super.onHitEntity(hitResult);
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         // #147: ATTACK-triggered abilities (smash etc.) fire on authored
@@ -135,7 +137,7 @@ public class NpcProjectileEntity extends AbstractArrow {
         super.onHitBlock(hitResult);
         // The authored sound was installed via setSoundEvent — super already
         // played it as the hit-ground sound; no manual replay here.
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         applyAuthoredAreaDamage(null);
@@ -147,11 +149,11 @@ public class NpcProjectileEntity extends AbstractArrow {
         if (hitEffectId.isBlank() || hitEffectDurationTicks <= 0) {
             return;
         }
-        ResourceLocation rl = ResourceLocation.tryParse(hitEffectId);
+        Identifier rl = Identifier.tryParse(hitEffectId);
         if (rl == null) {
             return;
         }
-        BuiltInRegistries.MOB_EFFECT.getHolder(rl).ifPresent(holder ->
+        BuiltInRegistries.MOB_EFFECT.get(rl).ifPresent(holder ->
                 living.addEffect(new MobEffectInstance(holder,
                         hitEffectDurationTicks, hitEffectAmplifier), getOwner()));
     }
@@ -167,7 +169,7 @@ public class NpcProjectileEntity extends AbstractArrow {
             if (victim == directHit || victim == getOwner() || !victim.isAlive()) {
                 continue; // the direct target already took the arrow's own damage
             }
-            victim.hurt(source, (float) this.getBaseDamage());
+            victim.hurt(source, (float) this.authoredDamage);
         }
     }
 
@@ -175,7 +177,7 @@ public class NpcProjectileEntity extends AbstractArrow {
         if (impactSoundId.isBlank()) {
             return;
         }
-        ResourceLocation rl = ResourceLocation.tryParse(impactSoundId);
+        Identifier rl = Identifier.tryParse(impactSoundId);
         if (rl == null) {
             return;
         }

@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
-import java.util.List;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 
@@ -31,10 +31,12 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_mounter.tooltip.1").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_mounter.tooltip.2").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable("item.storynpcs.npc_mounter.tooltip.1").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.storynpcs.npc_mounter.tooltip.2").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, tooltipFlag);
     }
 
     @Override
@@ -43,7 +45,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to"));
             return InteractionResult.FAIL;
         }
@@ -65,7 +67,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
                 serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_entity_is_neither_a"));
             }
             if (sneakMod != null) {
-                sneakMod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
+                sneakMod.getRuntimeSessions(serverPlayer.level().getServer()).clearSelectedPassenger(serverPlayer.getUUID());
             }
             return InteractionResult.SUCCESS;
         }
@@ -74,16 +76,16 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         if (mod == null) {
             return InteractionResult.FAIL;
         }
-        Integer passengerId = mod.getRuntimeSessions(serverPlayer.getServer()).selectedPassenger(serverPlayer.getUUID());
+        Integer passengerId = mod.getRuntimeSessions(serverPlayer.level().getServer()).selectedPassenger(serverPlayer.getUUID());
         if (passengerId == null) {
             // First click: select passenger
-            mod.getRuntimeSessions(serverPlayer.getServer()).selectPassenger(serverPlayer.getUUID(), target.getId());
+            mod.getRuntimeSessions(serverPlayer.level().getServer()).selectPassenger(serverPlayer.getUUID(), target.getId());
             serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_selected_passenger_now_right", target.getName().getString()));
             return InteractionResult.SUCCESS;
         } else {
             // Second click: mount onto vehicle
             Entity passenger = serverPlayer.level().getEntity(passengerId);
-            mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
+            mod.getRuntimeSessions(serverPlayer.level().getServer()).clearSelectedPassenger(serverPlayer.getUUID());
 
             if (passenger == null || !passenger.isAlive()) {
                 serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_previously_selected_passenger_is"));
@@ -109,7 +111,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
                 return InteractionResult.FAIL;
             }
 
-            boolean success = passenger.startRiding(target, true);
+            boolean success = passenger.startRiding(target, true, true);
             if (success) {
                 CreatorToolAudit.publish(mod, serverPlayer, "mounter", "mount",
                         target.getName().getString(), "applied");
@@ -136,7 +138,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             return InteractionResult.FAIL;
         }
         StoryNpcs mod = StoryNpcsAccess.mod(serverPlayer);
@@ -147,7 +149,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_click_the_top_face"));
             return InteractionResult.FAIL;
         }
-        Integer passengerId = mod.getRuntimeSessions(serverPlayer.getServer())
+        Integer passengerId = mod.getRuntimeSessions(serverPlayer.level().getServer())
                 .selectedPassenger(serverPlayer.getUUID());
         if (passengerId == null) {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_select_a_passenger_entity"));
@@ -155,12 +157,12 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         }
         Entity passenger = level.getEntity(passengerId);
         if (passenger == null || !passenger.isAlive()) {
-            mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
+            mod.getRuntimeSessions(serverPlayer.level().getServer()).clearSelectedPassenger(serverPlayer.getUUID());
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_previously_selected_passenger_is"));
             return InteractionResult.FAIL;
         }
         if (passenger.getVehicle() != null) {
-            mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
+            mod.getRuntimeSessions(serverPlayer.level().getServer()).clearSelectedPassenger(serverPlayer.getUUID());
             CreatorToolAudit.publish(mod, serverPlayer, "mounter", "seat", passenger.getName().getString(),
                     "rejected:PASSENGER_ALREADY_MOUNTED");
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_mounter_passenger_is_already_mounted"));
@@ -171,8 +173,8 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         var seat = net.minecraft.world.phys.Vec3.atBottomCenterOf(context.getClickedPos().above());
         chair.setPos(seat.x, seat.y, seat.z);
         level.addFreshEntity(chair);
-        mod.getRuntimeSessions(serverPlayer.getServer()).clearSelectedPassenger(serverPlayer.getUUID());
-        if (passenger.startRiding(chair, true)) {
+        mod.getRuntimeSessions(serverPlayer.level().getServer()).clearSelectedPassenger(serverPlayer.getUUID());
+        if (passenger.startRiding(chair, true, true)) {
             CreatorToolAudit.publish(mod, serverPlayer, "mounter", "seat",
                     passenger.getName().getString(), "applied");
             serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_mounter_seated", passenger.getName().getString()));

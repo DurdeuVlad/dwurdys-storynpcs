@@ -4,15 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.NpcBodyPart;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
-import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -27,7 +26,7 @@ import java.util.Map;
  * Non-humanoid variants skip the pass — the projection already diagnosed the
  * combination server-side.
  */
-public class NpcPartLayer extends RenderLayer<StoryNpcEntity, EntityModel<StoryNpcEntity>> {
+public class NpcPartLayer extends RenderLayer<NpcRenderState, EntityModel<NpcRenderState>> {
 
     private static final int WHITE = 0xFFFFFFFF;
 
@@ -36,7 +35,7 @@ public class NpcPartLayer extends RenderLayer<StoryNpcEntity, EntityModel<StoryN
     private final EnumMap<NpcBodyPart, ModelPart> headPieces = new EnumMap<>(NpcBodyPart.class);
     private final EnumMap<NpcBodyPart, ModelPart> bodyPieces = new EnumMap<>(NpcBodyPart.class);
 
-    public NpcPartLayer(RenderLayerParent<StoryNpcEntity, EntityModel<StoryNpcEntity>> parent) {
+    public NpcPartLayer(RenderLayerParent<NpcRenderState, EntityModel<NpcRenderState>> parent) {
         super(parent);
         bakePieces();
     }
@@ -73,17 +72,14 @@ public class NpcPartLayer extends RenderLayer<StoryNpcEntity, EntityModel<StoryN
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
-                       StoryNpcEntity entity, float limbSwing, float limbSwingAmount,
-                       float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (!(getParentModel() instanceof HumanoidModel<?> humanoid)) return;
-        DisplayProjection projection = entity.displayProjection();
+    public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light,
+                       NpcRenderState state, float yRot, float xRot) {
+        if (!(getParentModel() instanceof StoryNpcRenderer.StoryNpcPlayerModel model)) return;
+        DisplayProjection projection = state.projection;
         if (projection == null || projection.parts().isEmpty()) return;
 
-        @SuppressWarnings("unchecked")
-        HumanoidModel<StoryNpcEntity> model = (HumanoidModel<StoryNpcEntity>) humanoid;
-        var consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity)));
-        int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0f);
+        RenderType type = RenderTypes.entityCutout(state.texture);
+        int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0f);
 
         for (Map.Entry<NpcBodyPart, NpcCosmeticPart> entry : projection.parts().entrySet()) {
             NpcBodyPart part = entry.getKey();
@@ -100,13 +96,13 @@ public class NpcPartLayer extends RenderLayer<StoryNpcEntity, EntityModel<StoryN
                     ? model.head : model.body;
             anchor.translateAndRotate(poseStack);
             if (spec.behavior() == NpcCosmeticPart.PartBehavior.ANIMATED) {
-                poseStack.translate(0f, (float) Math.sin(ageInTicks * 0.15f) * 0.05f, 0f);
+                poseStack.translate(0f, (float) Math.sin(state.ageInTicks * 0.15f) * 0.05f, 0f);
             }
             // Type index nudges scale so variants of a part family differ.
             float typeScale = 1.0f + 0.15f * spec.type();
             poseStack.scale(typeScale, typeScale, typeScale);
             int argb = WHITE | (spec.color() & 0xFFFFFF);
-            piece.render(poseStack, consumer, packedLight, overlay, argb);
+            collector.submitModelPart(piece, poseStack, type, light, overlay, null, argb, null);
             poseStack.popPose();
         }
     }

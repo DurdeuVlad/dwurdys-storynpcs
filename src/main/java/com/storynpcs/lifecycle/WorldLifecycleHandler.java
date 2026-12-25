@@ -1,5 +1,6 @@
 package com.storynpcs.lifecycle;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.persistence.ProgressionRepository;
@@ -505,7 +506,7 @@ public class WorldLifecycleHandler {
         }
         int notified = 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.hasPermissions(2)) {
+            if (OpLevel.has(player, 2)) {
                 sendStarterAnnouncement(player, STARTER_NPC_ID);
                 notified++;
             }
@@ -517,8 +518,7 @@ public class WorldLifecycleHandler {
         player.sendSystemMessage(Component.translatable("message.storynpcs.starter.ready",
                 Component.literal("/storynpcs quickstart").withStyle(style -> style
                         .withColor(net.minecraft.ChatFormatting.YELLOW).withUnderlined(true)
-                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(
-                                net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(
                                 "/storynpcs quickstart"))))
                 .withStyle(net.minecraft.ChatFormatting.GREEN));
     }
@@ -669,7 +669,7 @@ public class WorldLifecycleHandler {
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() != null) {
             handlePlayerLogin(event.getEntity().getUUID());
-            var server = event.getEntity().getServer();
+            var server = event.getEntity().level().getServer();
             if (server != null) {
                 // P8-6: the player's overlay session opens at login —
                 // sessionId == playerUuid (one overlay session per player).
@@ -688,7 +688,7 @@ public class WorldLifecycleHandler {
      * non-operators and subsequent joins never see it.
      */
     private void announcePendingSeedToOperator(Player player) {
-        if (!(player instanceof ServerPlayer sp) || !sp.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer sp) || !OpLevel.has(sp, 2)) {
             return;
         }
         consumePendingSeedAnnouncement().ifPresent(npcId -> sendStarterAnnouncement(sp, npcId));
@@ -772,7 +772,7 @@ public class WorldLifecycleHandler {
         if (result == null || !result.hasErrors()) {
             return;
         }
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !sp.hasPermissions(2)) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !OpLevel.has(sp, 2)) {
             return;
         }
         int errorCount = result.getErrors().size();
@@ -792,7 +792,7 @@ public class WorldLifecycleHandler {
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() != null) {
             MinecraftServer server = event.getEntity() instanceof ServerPlayer serverPlayer
-                    ? serverPlayer.getServer()
+                    ? serverPlayer.level().getServer()
                     : null;
             handlePlayerLogout(server, event.getEntity().getUUID());
         }

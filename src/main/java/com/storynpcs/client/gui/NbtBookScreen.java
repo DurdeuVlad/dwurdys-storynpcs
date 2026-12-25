@@ -9,10 +9,11 @@ import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.support.NbtBookService;
 import com.storynpcs.network.ServerboundNbtBookEditPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -76,7 +77,7 @@ public class NbtBookScreen extends UiScreen {
 
     @Override
     public void onClose() {
-        PacketDistributor.sendToServer(new com.storynpcs.network.ServerboundToolSessionClosePayload(
+        ClientPacketDistributor.sendToServer(new com.storynpcs.network.ServerboundToolSessionClosePayload(
                 com.storynpcs.item.NbtBookItem.SESSION_KIND, sessionId));
         super.onClose();
     }
@@ -143,7 +144,7 @@ public class NbtBookScreen extends UiScreen {
 
     private void applyEdit() {
         if (editingPath == null || editField == null) return;
-        PacketDistributor.sendToServer(new ServerboundNbtBookEditPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundNbtBookEditPayload(
                 sessionId, entityId, editingPath, this.editField.getValue()));
         echo(Component.translatableEscape("gui.storynpcs.nbt_book.sent_edit", editingPath)
                 .withColor(UiTheme.TEXT_MUTED), 2000);
@@ -155,7 +156,7 @@ public class NbtBookScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         if (entries.isEmpty()) {
             renderEmpty(g, tr("gui.storynpcs.nbt_book.no_nbt_data_for_this_entity"));
         }
@@ -163,13 +164,14 @@ public class NbtBookScreen extends UiScreen {
 
     /** Enter applies while the edit box holds focus; Esc still closes. */
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (editField != null && editField.isVisible() && editField.isFocused()
                 && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
             applyEdit();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

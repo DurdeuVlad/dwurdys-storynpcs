@@ -36,13 +36,13 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -109,8 +109,9 @@ public final class StoryNpcsCommands {
     /** Builds a chat component that runs or suggests a command on click, with a hover hint. */
     private static MutableComponent clickable(String text, String command, ClickEvent.Action action, String hover) {
         return Component.literal(text).withStyle(style -> style
-                .withClickEvent(new ClickEvent(action, command))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hover))));
+                .withClickEvent(action == ClickEvent.Action.RUN_COMMAND
+                        ? new ClickEvent.RunCommand(command) : new ClickEvent.SuggestCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(hover))));
     }
 
     public static void register(RegisterCommandsEvent event) {
@@ -124,13 +125,13 @@ public final class StoryNpcsCommands {
                 .then(Commands.literal("me")
                         .executes(ctx -> showStatus(ctx, null))
                         .then(Commands.argument("player", EntityArgument.player())
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> OpLevel.has(source, 2))
                                 .executes(ctx -> showStatus(ctx, EntityArgument.getPlayer(ctx, "player")))))
                 .then(Commands.literal("reload")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .executes(StoryNpcsCommands::reload))
                 .then(Commands.literal("quickstart")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .executes(StoryNpcsCommands::quickstart)
                         .then(Commands.literal("remove").executes(StoryNpcsCommands::removeQuickstart)))
                 // Problem reports: one-command diagnostic bundle and in-game
@@ -145,7 +146,7 @@ public final class StoryNpcsCommands {
                 // P6-3 transport: player-facing list + server-evaluated transfer
                 .then(Commands.literal("transport")
                         .executes(StoryNpcsCommands::listTransports)
-                        .then(Commands.argument("location_id", ResourceLocationArgument.id())
+                        .then(Commands.argument("location_id", IdentifierArgument.id())
                                 .executes(StoryNpcsCommands::transport)))
                 // P5-5 shared-party teams: self-service create/invite/join/leave;
                 // owner transfer is self-service for the owner, admin otherwise.
@@ -167,21 +168,21 @@ public final class StoryNpcsCommands {
                                         .executes(StoryNpcsCommands::teamShare))))
                 // P8-1 templates: list + instantiate-into-NPC through saveNpc
                 .then(Commands.literal("template")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listTemplates))
                         .then(Commands.literal("apply")
-                                .then(Commands.argument("template_id", ResourceLocationArgument.id())
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("template_id", IdentifierArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .executes(StoryNpcsCommands::applyTemplate))))
                         // P9-3 clone parity: capture a definition into a template,
                         // spawn a template directly, spawn a bounded grid.
                         .then(Commands.literal("capture")
-                                .then(Commands.argument("template_id", ResourceLocationArgument.id())
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("template_id", IdentifierArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .executes(StoryNpcsCommands::captureTemplate))))
                         .then(Commands.literal("spawn")
-                                .then(Commands.argument("template_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("template_id", IdentifierArgument.id())
                                         .executes(ctx -> spawnTemplate(ctx, null, null))
                                         .then(Commands.argument("pos", Vec3Argument.vec3())
                                                 .executes(ctx -> spawnTemplate(ctx,
@@ -191,7 +192,7 @@ public final class StoryNpcsCommands {
                                                                 Vec3Argument.getVec3(ctx, "pos"),
                                                                 StringArgumentType.getString(ctx, "display_name")))))))
                         .then(Commands.literal("grid")
-                                .then(Commands.argument("template_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("template_id", IdentifierArgument.id())
                                         .then(Commands.argument("length", IntegerArgumentType.integer(1, 16))
                                                 .then(Commands.argument("width", IntegerArgumentType.integer(1, 16))
                                                         .executes(ctx -> gridTemplate(ctx, null))
@@ -199,82 +200,82 @@ public final class StoryNpcsCommands {
                                                                 .executes(ctx -> gridTemplate(ctx,
                                                                         Vec3Argument.getVec3(ctx, "pos"))))))))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("template_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("template_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteTemplate))))
                 // P8-1 spawners: list/info plus place/delete through canonical ops
                 .then(Commands.literal("spawner")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listSpawners))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("spawner_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("spawner_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::spawnerInfo)))
                         .then(Commands.literal("place")
-                                .then(Commands.argument("spawner_id", ResourceLocationArgument.id())
-                                        .then(Commands.argument("template_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("spawner_id", IdentifierArgument.id())
+                                        .then(Commands.argument("template_id", IdentifierArgument.id())
                                                 .executes(StoryNpcsCommands::placeSpawner))))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("spawner_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("spawner_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteSpawner))))
                 // P8-3 world tools: typed defs, preview-then-confirm activation
                 .then(Commands.literal("worldtool")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listWorldTools))
                         .then(Commands.literal("show")
-                                .then(Commands.argument("tool_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("tool_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::showWorldTool)))
                         .then(Commands.literal("activate")
-                                .then(Commands.argument("tool_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("tool_id", IdentifierArgument.id())
                                         .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                 .executes(ctx -> activateWorldTool(ctx,
-                                                        ResourceLocationArgument.getId(ctx, "tool_id"),
+                                                        IdentifierArgument.getId(ctx, "tool_id"),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos")))))))
                 // P8-4 recipes: carpentry defs, canonical delete, matcher dry-run
                 .then(Commands.literal("recipe")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listRecipes))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("recipe_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("recipe_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::recipeInfo)))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("recipe_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("recipe_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteRecipe))))
                 // P8-5 scenes/transforms/natural spawns/links/timers
                 .then(Commands.literal("scene")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScenes))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("scene_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("scene_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::sceneInfo)))
                         .then(Commands.literal("start")
-                                .then(Commands.argument("scene_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("scene_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::startScene)))
                         .then(Commands.literal("cancel")
-                                .then(Commands.argument("scene_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("scene_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::cancelScene)))
                         .then(Commands.literal("cancelall")
                                 .executes(StoryNpcsCommands::cancelAllScenes))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("scene_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("scene_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteScene))))
                 .then(Commands.literal("transform")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listTransforms))
                         .then(Commands.literal("apply")
-                                .then(Commands.argument("rule_id", ResourceLocationArgument.id())
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("rule_id", IdentifierArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .executes(StoryNpcsCommands::applyTransform))))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("rule_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("rule_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteTransform))))
                 .then(Commands.literal("naturalspawn")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNaturalSpawns))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("rule_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("rule_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteNaturalSpawn))))
                 // P9-3 config parity: runtime tunables through canonical ConfigTransaction
                 .then(Commands.literal("config")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("get")
                                 .executes(StoryNpcsCommands::configList)
                                 .then(Commands.argument("key", StringArgumentType.word())
@@ -288,7 +289,7 @@ public final class StoryNpcsCommands {
                 // P9-4 remote admin ops (target SPacketRemote*) — entity-uuid
                 // targets, loaded+same-level guard, audited.
                 .then(Commands.literal("remote")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list")
                                 .executes(ctx -> remoteList(ctx, 64))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
@@ -321,36 +322,36 @@ public final class StoryNpcsCommands {
                                                 EntityArgument.getPlayer(ctx, "player"))))))
                 // P8-6 custom-GUI/overlay surfaces
                 .then(Commands.literal("layout")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listGuiLayouts))
                         .then(Commands.literal("show")
-                                .then(Commands.argument("layout_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("layout_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::showGuiLayout)))
                         .then(Commands.literal("preview")
-                                .then(Commands.argument("layout_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("layout_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::previewGuiLayout)))
                         .then(Commands.literal("open")
-                                .then(Commands.argument("layout_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("layout_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::openGuiLayout)
                                         .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
                                                 .executes(StoryNpcsCommands::openGuiLayoutFor))))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("layout_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("layout_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteGuiLayout))))
                 .then(Commands.literal("preset")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listModelPresets))
                         .then(Commands.literal("show")
-                                .then(Commands.argument("preset_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("preset_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::showModelPreset)))
                         .then(Commands.literal("delete")
-                                .then(Commands.argument("preset_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("preset_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::deleteModelPreset))))
                 .then(Commands.literal("overlay")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listOverlays))
                         .then(Commands.literal("show")
-                                .then(Commands.argument("layout_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("layout_id", IdentifierArgument.id())
                                         .then(Commands.argument("element_name", StringArgumentType.word())
                                                 .then(Commands.argument("duration_ticks", IntegerArgumentType.integer(1))
                                                         .executes(StoryNpcsCommands::showOverlay))))))
@@ -358,15 +359,15 @@ public final class StoryNpcsCommands {
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
                 .then(Commands.literal("script")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScripts))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("script_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("script_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::scriptInfo)))
                         .then(Commands.literal("reload")
                                 .executes(StoryNpcsCommands::reloadScripts))
                         .then(Commands.literal("trigger")
-                                .then(Commands.argument("script_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("script_id", IdentifierArgument.id())
                                         .then(Commands.argument("hook", StringArgumentType.word())
                                                 .suggests(StoryNpcsCommands::suggestScriptHooks)
                                                 .executes(ctx -> triggerScript(ctx, null))
@@ -374,19 +375,19 @@ public final class StoryNpcsCommands {
                                                         .executes(ctx -> triggerScript(ctx,
                                                                 StringArgumentType.getString(ctx, "args")))))))
                         .then(Commands.literal("unquarantine")
-                                .then(Commands.argument("script_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("script_id", IdentifierArgument.id())
                                         .executes(StoryNpcsCommands::unquarantineScript))))
                 .then(Commands.literal("link")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.argument("actor_uuid", StringArgumentType.word())
                                 .then(Commands.argument("target_uuid", StringArgumentType.word())
                                         .executes(StoryNpcsCommands::linkNpc))))
                 .then(Commands.literal("unlink")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.argument("actor_uuid", StringArgumentType.word())
                                 .executes(StoryNpcsCommands::unlinkNpc)))
                 .then(Commands.literal("timer")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listTimers))
                         .then(Commands.literal("schedule")
                                 .then(Commands.argument("actor_uuid", StringArgumentType.word())
@@ -399,7 +400,7 @@ public final class StoryNpcsCommands {
                                         .executes(StoryNpcsCommands::cancelTimer))))
                 // P11-1 import: dry-run by default; `apply` executes with rollback
                 .then(Commands.literal("import")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.argument("package", StringArgumentType.word())
                                 .executes(ctx -> runImport(ctx, "skip", true))
                                 .then(Commands.argument("policy", StringArgumentType.word())
@@ -412,11 +413,11 @@ public final class StoryNpcsCommands {
                                                         StringArgumentType.getString(ctx, "policy"), false))))))
                 // P2-2 store manifest: live view of the 18-store persistence map
                 .then(Commands.literal("stores")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .executes(StoryNpcsCommands::listStores))
                 // P10-2 authoring: validate + canonically apply a patch plan
                 .then(Commands.literal("author")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("validate")
                                 .then(Commands.argument("plan", StringArgumentType.word())
                                         .executes(StoryNpcsCommands::validatePatchPlan)))
@@ -428,122 +429,123 @@ public final class StoryNpcsCommands {
                         .executes(StoryNpcsCommands::sendNpcHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(StoryNpcsCommands::infoNpc)))
                         .then(Commands.literal("create")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .executes(ctx -> createNpc(ctx, null))
                                         .then(Commands.argument("name", StringArgumentType.greedyString())
                                                 .executes(ctx -> createNpc(ctx, StringArgumentType.getString(ctx, "name"))))))
                         .then(Commands.literal("edit")
-                                .requires(source -> source.hasPermission(2) && source.isPlayer())
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2) && source.isPlayer())
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(StoryNpcsCommands::editNpc)))
                         .then(Commands.literal("spawn")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(ctx -> spawnNpc(ctx, null))
                                         .then(Commands.argument("pos", Vec3Argument.vec3())
                                                 .executes(ctx -> spawnNpc(ctx, Vec3Argument.getVec3(ctx, "pos"))))))
                         .then(Commands.literal("fake")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("entity_type", ResourceLocationArgument.id())
-                                        .suggests(net.minecraft.commands.synchronization.SuggestionProviders.SUMMONABLE_ENTITIES)
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("entity_type", IdentifierArgument.id())
+                                        .suggests(net.minecraft.commands.synchronization.SuggestionProviders.cast(
+                                                net.minecraft.commands.synchronization.SuggestionProviders.SUMMONABLE_ENTITIES))
                                         .executes(StoryNpcsCommands::spawnFakeLiving)))
                         .then(Commands.literal("despawn")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> OpLevel.has(source, 2))
                                 .executes(ctx -> despawnNpc(ctx, null, 128.0))
                                 .then(Commands.literal("all")
                                         .executes(ctx -> despawnNpc(ctx, null, 256.0))
                                         .then(Commands.argument("radius", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(1.0, 512.0))
                                                 .executes(ctx -> despawnNpc(ctx, null, com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "radius")))))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
-                                        .executes(ctx -> despawnNpc(ctx, ResourceLocationArgument.getId(ctx, "npc_id"), 128.0))
+                                        .executes(ctx -> despawnNpc(ctx, IdentifierArgument.getId(ctx, "npc_id"), 128.0))
                                         .then(Commands.argument("radius", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(1.0, 512.0))
                                                 .executes(ctx -> despawnNpc(ctx,
-                                                        ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                        IdentifierArgument.getId(ctx, "npc_id"),
                                                         com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "radius"))))))
                         .then(Commands.literal("teleport")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                 .executes(ctx -> teleportNpc(ctx,
-                                                        ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                        IdentifierArgument.getId(ctx, "npc_id"),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"))))))
                         // P9-3: reset start/home position + respawn parity
                         .then(Commands.literal("home")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(StoryNpcsCommands::setNpcHome)))
                         .then(Commands.literal("respawn")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(StoryNpcsCommands::respawnNpc)))
                         .then(Commands.literal("path")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> OpLevel.has(source, 2))
                                 .then(Commands.literal("list")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
-                                                .executes(ctx -> pathList(ctx, ResourceLocationArgument.getId(ctx, "npc_id")))))
+                                                .executes(ctx -> pathList(ctx, IdentifierArgument.getId(ctx, "npc_id")))))
                                 .then(Commands.literal("add")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                         .executes(ctx -> pathMutate(ctx,
-                                                                ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                                IdentifierArgument.getId(ctx, "npc_id"),
                                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
                                                                 PathOp.ADD, -1, null)))))
                                 .then(Commands.literal("move")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("index", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                                         .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                                 .executes(ctx -> pathMutate(ctx,
-                                                                        ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                                        IdentifierArgument.getId(ctx, "npc_id"),
                                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx, "pos"),
                                                                         PathOp.MOVE,
                                                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index"),
                                                                         null))))))
                                 .then(Commands.literal("delete")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("index", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                                         .executes(ctx -> pathMutate(ctx,
-                                                                ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                                IdentifierArgument.getId(ctx, "npc_id"),
                                                                 null, PathOp.DELETE,
                                                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index"),
                                                                 null)))))
                                 .then(Commands.literal("mode")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("value", StringArgumentType.string())
                                                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                                 java.util.List.of("loop", "ping_pong", "once"), b))
                                                         .executes(ctx -> pathMutate(ctx,
-                                                                ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                                IdentifierArgument.getId(ctx, "npc_id"),
                                                                 null, PathOp.MODE, -1,
                                                                 StringArgumentType.getString(ctx, "value"))))))
                                 .then(Commands.literal("clear")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .executes(ctx -> pathMutate(ctx,
-                                                        ResourceLocationArgument.getId(ctx, "npc_id"),
+                                                        IdentifierArgument.getId(ctx, "npc_id"),
                                                         null, PathOp.CLEAR, -1, null)))))
                         .then(Commands.literal("set")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> OpLevel.has(source, 2))
                                 .then(Commands.literal("name")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.literal("random")
-                                                        .then(Commands.argument("culture", ResourceLocationArgument.id())
+                                                        .then(Commands.argument("culture", IdentifierArgument.id())
                                                                 .suggests((ctx, builder) -> {
                                                                     var mod = mod(ctx);
                                                                     var server = ctx.getSource().getServer();
@@ -559,74 +561,74 @@ public final class StoryNpcsCommands {
                                                 .then(Commands.argument("value", StringArgumentType.greedyString())
                                                         .executes(StoryNpcsCommands::setNpcName))))
                                 .then(Commands.literal("title")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("value", StringArgumentType.greedyString())
                                                         .executes(StoryNpcsCommands::setNpcTitle))))
                                 .then(Commands.literal("skin")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("texture", StringArgumentType.string())
                                                         .executes(StoryNpcsCommands::setNpcSkin))))
                                 .then(Commands.literal("health")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(1.0, 100000.0))
                                                         .executes(StoryNpcsCommands::setNpcHealth))))
                                 .then(Commands.literal("damage")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 10000.0))
                                                         .executes(StoryNpcsCommands::setNpcDamage))))
                                 .then(Commands.literal("speed")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.01, 5.0))
                                                         .executes(StoryNpcsCommands::setNpcSpeed))))
                                 .then(Commands.literal("range")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("value", IntegerArgumentType.integer(0, 256))
                                                         .executes(StoryNpcsCommands::setNpcRange))))
                                 .then(Commands.literal("movement")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("type", StringArgumentType.word())
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("standing", "wandering", "pathing"), b))
                                                         .executes(StoryNpcsCommands::setNpcMovement))))
                                 .then(Commands.literal("stance")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("type", StringArgumentType.word())
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("guard", "passive", "neutral", "aggressive", "evasive"), b))
                                                         .executes(StoryNpcsCommands::setNpcStance))))
                                 // P9-3 mark/visibility parity on the definition surface
                                 .then(Commands.literal("marks")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.literal("clear")
                                                         .executes(ctx -> setNpcMarks(ctx, null, null)))
                                                 .then(Commands.argument("color", StringArgumentType.word())
                                                         .executes(ctx -> setNpcMarks(ctx,
                                                                 StringArgumentType.getString(ctx, "color"), null))
-                                                        .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                                                        .then(Commands.argument("quest_id", IdentifierArgument.id())
                                                                 .suggests(QUEST_IDS)
                                                                 .executes(ctx -> setNpcMarks(ctx,
                                                                         StringArgumentType.getString(ctx, "color"),
                                                                         getNamespacedId(ctx, "quest_id")))))))
                                 .then(Commands.literal("visibility")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("mode", IntegerArgumentType.integer(0, 2))
                                                         .executes(StoryNpcsCommands::setNpcVisibility))))
                                 .then(Commands.literal("dialogue")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
-                                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                                         .suggests(DIALOGUE_IDS)
                                                         .executes(StoryNpcsCommands::setNpcDialogue))))
                                 .then(Commands.literal("variant")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("type", StringArgumentType.word())
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -635,7 +637,7 @@ public final class StoryNpcsCommands {
                                                                         "crystal", "pony"), b))
                                                         .executes(StoryNpcsCommands::setNpcVariant))))
                                 .then(Commands.literal("part")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
                                                 .then(Commands.argument("part", StringArgumentType.word())
                                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -650,14 +652,14 @@ public final class StoryNpcsCommands {
                                                                                 .executes(StoryNpcsCommands::setNpcPart))))
                                                         .executes(StoryNpcsCommands::clearNpcPart))))
                                 .then(Commands.literal("faction")
-                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
-                                                .then(Commands.argument("faction_id", ResourceLocationArgument.id())
+                                                .then(Commands.argument("faction_id", IdentifierArgument.id())
                                                         .suggests(FACTION_IDS)
                                                         .executes(StoryNpcsCommands::setNpcFaction)))))
                         .then(Commands.literal("emote")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .then(Commands.argument("type", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -667,8 +669,8 @@ public final class StoryNpcsCommands {
                                                 .then(Commands.argument("duration", IntegerArgumentType.integer(1, 1200))
                                                         .executes(StoryNpcsCommands::playNpcEmote)))))
                         .then(Commands.literal("delete")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(StoryNpcsCommands::deleteNpc)))
                         .then(npcRuleCommands())
@@ -680,42 +682,42 @@ public final class StoryNpcsCommands {
                         .executes(StoryNpcsCommands::sendDialogueHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listDialogues))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .suggests(DIALOGUE_IDS)
                                         .executes(StoryNpcsCommands::infoDialogue)))
                         .then(Commands.literal("create")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .executes(ctx -> createDialogue(ctx, null))
                                         .then(Commands.argument("title", StringArgumentType.greedyString())
                                                 .executes(ctx -> createDialogue(ctx, StringArgumentType.getString(ctx, "title"))))))
                         .then(Commands.literal("edit")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .suggests(DIALOGUE_IDS)
                                         .executes(StoryNpcsCommands::editDialogue)))
                         .then(Commands.literal("delete")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .suggests(DIALOGUE_IDS)
                                         .executes(StoryNpcsCommands::deleteDialogue)))
                         .then(Commands.literal("start")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .suggests(DIALOGUE_IDS)
                                         .executes(ctx -> startDialogue(ctx, null))
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> startDialogue(ctx, EntityArgument.getPlayer(ctx, "player"))))))
                         // P9-3 dialog read-marker parity (target /noppes dialog read|unread)
                         .then(Commands.literal("markread")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .suggests(DIALOGUE_IDS)
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> dialogueMarkRead(ctx, true)))))
                         .then(Commands.literal("unmarkread")
-                                .requires(source -> source.hasPermission(2))
-                                .then(Commands.argument("dialogue_id", ResourceLocationArgument.id())
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("dialogue_id", IdentifierArgument.id())
                                         .suggests(DIALOGUE_IDS)
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> dialogueMarkRead(ctx, false))))))
@@ -728,7 +730,7 @@ public final class StoryNpcsCommands {
                 .then(panelCommands())
                 // P10-1: the unified authoring hub — a navigation shell routing
                 // to every parity-domain panel/editor.
-                .then(Commands.literal("hub").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("hub").requires(s -> OpLevel.has(s, 2))
                         .executes(StoryNpcsCommands::openHub))
                 // Follower commands (permission 0: available to players commanding their own hired followers)
                 .then(Commands.literal("follower")
@@ -750,7 +752,7 @@ public final class StoryNpcsCommands {
                         // P9-3 owner parity: report / reassign loaded follower owners
                         .then(Commands.literal("owner")
                                 .executes(StoryNpcsCommands::followerOwnerReport)
-                                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
                                         .executes(ctx -> followerOwnerReport(ctx))
                                         .then(Commands.argument("player", EntityArgument.player())
@@ -770,7 +772,7 @@ public final class StoryNpcsCommands {
      */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> schemaCommands() {
         return Commands.literal("schema")
-                .requires(source -> source.hasPermission(2))
+                .requires(source -> OpLevel.has(source, 2))
                 .then(Commands.literal("list").executes(StoryNpcsCommands::schemaList))
                 .then(Commands.literal("info").executes(StoryNpcsCommands::schemaInfo))
                 .then(Commands.literal("stop").executes(StoryNpcsCommands::schemaStop))
@@ -956,58 +958,58 @@ public final class StoryNpcsCommands {
                 .executes(StoryNpcsCommands::sendQuestHelp)
                 .then(Commands.literal("list").executes(StoryNpcsCommands::listQuests))
                 .then(Commands.literal("info")
-                        .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                        .then(Commands.argument("quest_id", IdentifierArgument.id())
                                 .suggests(QUEST_IDS)
                                 .executes(StoryNpcsCommands::infoQuest)));
 
-        var questIdStart = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdStart = Commands.argument("quest_id", IdentifierArgument.id())
                 .suggests(QUEST_IDS)
                 .executes(ctx -> startQuest(ctx, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> startQuest(ctx, EntityArgument.getPlayer(ctx, "player"))));
-        quest.then(Commands.literal("start").requires(s -> s.hasPermission(2)).then(questIdStart));
+        quest.then(Commands.literal("start").requires(s -> OpLevel.has(s, 2)).then(questIdStart));
 
-        var questIdComplete = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdComplete = Commands.argument("quest_id", IdentifierArgument.id())
                 .suggests(QUEST_IDS)
                 .executes(ctx -> completeQuest(ctx, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> completeQuest(ctx, EntityArgument.getPlayer(ctx, "player"))));
-        quest.then(Commands.literal("complete").requires(s -> s.hasPermission(2)).then(questIdComplete));
+        quest.then(Commands.literal("complete").requires(s -> OpLevel.has(s, 2)).then(questIdComplete));
 
         // Explicit reset — reopens a completed RESET-type quest (issue #8 parity:
         // quests whose repeat policy requires an operator reset).
-        var questIdReset = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdReset = Commands.argument("quest_id", IdentifierArgument.id())
                 .suggests(QUEST_IDS)
                 .executes(ctx -> resetQuest(ctx, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> resetQuest(ctx, EntityArgument.getPlayer(ctx, "player"))));
-        quest.then(Commands.literal("reset").requires(s -> s.hasPermission(2)).then(questIdReset));
+        quest.then(Commands.literal("reset").requires(s -> OpLevel.has(s, 2)).then(questIdReset));
 
         // P9-3: objective report + direct progress add (target /noppes quest)
-        var questIdObjectives = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdObjectives = Commands.argument("quest_id", IdentifierArgument.id())
                 .suggests(QUEST_IDS)
                 .executes(ctx -> reportQuestObjectives(ctx, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> reportQuestObjectives(ctx, EntityArgument.getPlayer(ctx, "player"))));
-        quest.then(Commands.literal("objectives").requires(s -> s.hasPermission(2)).then(questIdObjectives));
+        quest.then(Commands.literal("objectives").requires(s -> OpLevel.has(s, 2)).then(questIdObjectives));
 
-        var questIdProgress = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdProgress = Commands.argument("quest_id", IdentifierArgument.id())
                 .suggests(QUEST_IDS)
                 .then(Commands.argument("objective_id", StringArgumentType.word())
                         .then(Commands.argument("amount", IntegerArgumentType.integer(0))
                                 .executes(ctx -> setQuestProgress(ctx, null))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> setQuestProgress(ctx, EntityArgument.getPlayer(ctx, "player"))))));
-        quest.then(Commands.literal("progress").requires(s -> s.hasPermission(2)).then(questIdProgress));
+        quest.then(Commands.literal("progress").requires(s -> OpLevel.has(s, 2)).then(questIdProgress));
 
         // Authoring — create / set / objective / reward (issue #17)
-        var questIdCreate = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdCreate = Commands.argument("quest_id", IdentifierArgument.id())
                 .executes(ctx -> createQuest(ctx, null))
                 .then(Commands.argument("title", StringArgumentType.greedyString())
                         .executes(ctx -> createQuest(ctx, StringArgumentType.getString(ctx, "title"))));
-        quest.then(Commands.literal("create").requires(s -> s.hasPermission(2)).then(questIdCreate));
+        quest.then(Commands.literal("create").requires(s -> OpLevel.has(s, 2)).then(questIdCreate));
 
-        var questIdSet = Commands.argument("quest_id", ResourceLocationArgument.id()).suggests(QUEST_IDS);
+        var questIdSet = Commands.argument("quest_id", IdentifierArgument.id()).suggests(QUEST_IDS);
         questIdSet.then(Commands.literal("description")
                 .then(Commands.argument("value", StringArgumentType.greedyString())
                         .executes(ctx -> setQuestField(ctx, "description"))));
@@ -1019,10 +1021,10 @@ public final class StoryNpcsCommands {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 List.of("ONCE", "NORMAL", "REPEATABLE", "DAILY", "WEEKLY", "RESET", "INSTANT"), b))
                         .executes(ctx -> setQuestField(ctx, "repeatType"))));
-        quest.then(Commands.literal("set").requires(s -> s.hasPermission(2)).then(questIdSet));
+        quest.then(Commands.literal("set").requires(s -> OpLevel.has(s, 2)).then(questIdSet));
 
         var objectiveAdd = Commands.literal("add")
-                .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                .then(Commands.argument("quest_id", IdentifierArgument.id())
                         .suggests(QUEST_IDS)
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1031,15 +1033,15 @@ public final class StoryNpcsCommands {
                                         .then(Commands.argument("requiredCount", IntegerArgumentType.integer(1, 100000))
                                                 .executes(StoryNpcsCommands::addQuestObjective)))));
         var objectiveRemove = Commands.literal("remove")
-                .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                .then(Commands.argument("quest_id", IdentifierArgument.id())
                         .suggests(QUEST_IDS)
                         .then(Commands.argument("objective_id", StringArgumentType.word())
                                 .executes(StoryNpcsCommands::removeQuestObjective)));
-        quest.then(Commands.literal("objective").requires(s -> s.hasPermission(2))
+        quest.then(Commands.literal("objective").requires(s -> OpLevel.has(s, 2))
                 .then(objectiveAdd).then(objectiveRemove));
 
         var rewardAdd = Commands.literal("add")
-                .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                .then(Commands.argument("quest_id", IdentifierArgument.id())
                         .suggests(QUEST_IDS)
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -1048,23 +1050,23 @@ public final class StoryNpcsCommands {
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))
                                                 .executes(StoryNpcsCommands::addQuestReward)))));
         var rewardRemove = Commands.literal("remove")
-                .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                .then(Commands.argument("quest_id", IdentifierArgument.id())
                         .suggests(QUEST_IDS)
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .executes(StoryNpcsCommands::removeQuestReward)));
-        quest.then(Commands.literal("reward").requires(s -> s.hasPermission(2))
+        quest.then(Commands.literal("reward").requires(s -> OpLevel.has(s, 2))
                 .then(rewardAdd).then(rewardRemove));
 
         // GUI entry point — /storynpcs quest gui [quest_id]
-        var questIdGui = Commands.argument("quest_id", ResourceLocationArgument.id())
+        var questIdGui = Commands.argument("quest_id", IdentifierArgument.id())
                 .suggests(QUEST_IDS)
                 .executes(ctx -> openQuestGui(ctx, getNamespacedId(ctx, "quest_id")));
-        quest.then(Commands.literal("gui").requires(s -> s.hasPermission(2))
+        quest.then(Commands.literal("gui").requires(s -> OpLevel.has(s, 2))
                 .executes(ctx -> openQuestGui(ctx, null))
                 .then(questIdGui));
 
-        quest.then(Commands.literal("delete").requires(s -> s.hasPermission(2))
-                .then(Commands.argument("quest_id", ResourceLocationArgument.id())
+        quest.then(Commands.literal("delete").requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("quest_id", IdentifierArgument.id())
                         .suggests(QUEST_IDS)
                         .executes(StoryNpcsCommands::deleteQuest)));
 
@@ -1082,7 +1084,7 @@ public final class StoryNpcsCommands {
                 .then(Commands.literal("list")
                         .executes(ctx -> listMail(ctx, null))
                         .then(Commands.argument("player", EntityArgument.player())
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> OpLevel.has(source, 2))
                                 .executes(ctx -> listMail(ctx, EntityArgument.getPlayer(ctx, "player")))))
                 .then(Commands.literal("read")
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
@@ -1132,7 +1134,7 @@ public final class StoryNpcsCommands {
         var message = mail.get(index1Based - 1);
         var readResult = service.markMailRead(new com.storynpcs.service.PlayerProgressionActionRequest(
                 "mail.read", "command", player.getUUID(), player.getUUID(),
-                java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : -1),
+                java.util.UUID.randomUUID(), OpLevel.has(ctx.getSource(), 2) ? 2 : -1),
                 message.getId());
         if (!readResult.applied() && !readResult.decision().allowed()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text_3",
@@ -1158,7 +1160,7 @@ public final class StoryNpcsCommands {
         var message = mail.get(index1Based - 1);
         var deleteResult = service.deleteMail(new com.storynpcs.service.PlayerProgressionActionRequest(
                 "mail.delete", "command", player.getUUID(), player.getUUID(),
-                java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : -1),
+                java.util.UUID.randomUUID(), OpLevel.has(ctx.getSource(), 2) ? 2 : -1),
                 message.getId());
         if (!deleteResult.applied() && !deleteResult.decision().allowed()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text_3",
@@ -1174,49 +1176,49 @@ public final class StoryNpcsCommands {
                 .executes(StoryNpcsCommands::sendFactionHelp)
                 .then(Commands.literal("list").executes(StoryNpcsCommands::listFactions))
                 .then(Commands.literal("info")
-                        .then(Commands.argument("faction_id", ResourceLocationArgument.id())
+                        .then(Commands.argument("faction_id", IdentifierArgument.id())
                                 .suggests(FACTION_IDS)
                                 .executes(StoryNpcsCommands::infoFaction)));
 
-        var factionIdSet = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdSet = Commands.argument("faction_id", IdentifierArgument.id())
                 .suggests(FACTION_IDS)
                 .then(Commands.argument("points", IntegerArgumentType.integer())
                         .executes(ctx -> setFaction(ctx, null))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> setFaction(ctx, EntityArgument.getPlayer(ctx, "player")))));
-        faction.then(Commands.literal("set").requires(s -> s.hasPermission(2)).then(factionIdSet));
+        faction.then(Commands.literal("set").requires(s -> OpLevel.has(s, 2)).then(factionIdSet));
 
-        var factionIdAdjust = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdAdjust = Commands.argument("faction_id", IdentifierArgument.id())
                 .suggests(FACTION_IDS)
                 .then(Commands.argument("delta", IntegerArgumentType.integer())
                         .executes(ctx -> adjustFaction(ctx, null))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> adjustFaction(ctx, EntityArgument.getPlayer(ctx, "player")))));
-        faction.then(Commands.literal("adjust").requires(s -> s.hasPermission(2)).then(factionIdAdjust));
+        faction.then(Commands.literal("adjust").requires(s -> OpLevel.has(s, 2)).then(factionIdAdjust));
 
         // P9-3: reset standing to the faction's authored default; remove the entry
-        var factionIdReset = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdReset = Commands.argument("faction_id", IdentifierArgument.id())
                 .suggests(FACTION_IDS)
                 .executes(ctx -> resetFaction(ctx, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> resetFaction(ctx, EntityArgument.getPlayer(ctx, "player"))));
-        faction.then(Commands.literal("reset").requires(s -> s.hasPermission(2)).then(factionIdReset));
+        faction.then(Commands.literal("reset").requires(s -> OpLevel.has(s, 2)).then(factionIdReset));
 
-        var factionIdRemove = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdRemove = Commands.argument("faction_id", IdentifierArgument.id())
                 .suggests(FACTION_IDS)
                 .executes(ctx -> removeFaction(ctx, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> removeFaction(ctx, EntityArgument.getPlayer(ctx, "player"))));
-        faction.then(Commands.literal("remove").requires(s -> s.hasPermission(2)).then(factionIdRemove));
+        faction.then(Commands.literal("remove").requires(s -> OpLevel.has(s, 2)).then(factionIdRemove));
 
         // Authoring — create / configure (issue #18)
-        var factionIdCreate = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdCreate = Commands.argument("faction_id", IdentifierArgument.id())
                 .executes(ctx -> createFaction(ctx, null))
                 .then(Commands.argument("name", StringArgumentType.greedyString())
                         .executes(ctx -> createFaction(ctx, StringArgumentType.getString(ctx, "name"))));
-        faction.then(Commands.literal("create").requires(s -> s.hasPermission(2)).then(factionIdCreate));
+        faction.then(Commands.literal("create").requires(s -> OpLevel.has(s, 2)).then(factionIdCreate));
 
-        var factionIdConfigure = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdConfigure = Commands.argument("faction_id", IdentifierArgument.id())
                 .suggests(FACTION_IDS);
         factionIdConfigure.then(Commands.literal("defaultPoints")
                 .then(Commands.argument("value", IntegerArgumentType.integer())
@@ -1227,21 +1229,21 @@ public final class StoryNpcsCommands {
         factionIdConfigure.then(Commands.literal("friendlyThreshold")
                 .then(Commands.argument("value", IntegerArgumentType.integer())
                         .executes(ctx -> configureFaction(ctx, "friendlyThreshold"))));
-        faction.then(Commands.literal("configure").requires(s -> s.hasPermission(2)).then(factionIdConfigure));
+        faction.then(Commands.literal("configure").requires(s -> OpLevel.has(s, 2)).then(factionIdConfigure));
 
         // GUI entry point — /storynpcs faction gui [faction_id]
-        var factionIdGui = Commands.argument("faction_id", ResourceLocationArgument.id())
+        var factionIdGui = Commands.argument("faction_id", IdentifierArgument.id())
                 .suggests(FACTION_IDS)
                 .executes(ctx -> openFactionGui(ctx, getNamespacedId(ctx, "faction_id")));
-        faction.then(Commands.literal("gui").requires(s -> s.hasPermission(2))
+        faction.then(Commands.literal("gui").requires(s -> OpLevel.has(s, 2))
                 .executes(ctx -> openFactionGui(ctx, null))
                 .then(factionIdGui));
 
-        faction.then(Commands.literal("delete").requires(s -> s.hasPermission(2))
-                .then(Commands.argument("faction_id", ResourceLocationArgument.id())
+        faction.then(Commands.literal("delete").requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("faction_id", IdentifierArgument.id())
                         .suggests(FACTION_IDS)
                         .executes(StoryNpcsCommands::deleteFaction)
-                        .then(Commands.argument("fallback_id", ResourceLocationArgument.id())
+                        .then(Commands.argument("fallback_id", IdentifierArgument.id())
                                 .suggests(FACTION_IDS)
                                 .executes(StoryNpcsCommands::deleteFaction))));
 
@@ -1266,14 +1268,14 @@ public final class StoryNpcsCommands {
 
         // rule list <npc_id>
         rule.then(Commands.literal("list")
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .executes(StoryNpcsCommands::listNpcRules)));
 
         // rule remove <npc_id> <index>  (1-based, matching npc rule list output)
         rule.then(Commands.literal("remove")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .executes(StoryNpcsCommands::removeNpcRule))));
@@ -1298,7 +1300,7 @@ public final class StoryNpcsCommands {
                         List.of("hostile", "neutral", "friendly"), b));
         attachRuleActions(cStanding, "faction_standing", null);
         triggerArg.then(Commands.literal("faction_standing")
-                .then(Commands.argument("c_faction", ResourceLocationArgument.id())
+                .then(Commands.argument("c_faction", IdentifierArgument.id())
                         .suggests(FACTION_IDS)
                         .then(cStanding)));
 
@@ -1316,8 +1318,8 @@ public final class StoryNpcsCommands {
         }
 
         rule.then(Commands.literal("add")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .then(triggerArg)));
 
@@ -1340,13 +1342,13 @@ public final class StoryNpcsCommands {
         var ability = Commands.literal("ability");
 
         ability.then(Commands.literal("list")
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .executes(StoryNpcsCommands::listNpcAbilities)));
 
         ability.then(Commands.literal("remove")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .executes(StoryNpcsCommands::removeNpcAbility))));
@@ -1369,8 +1371,8 @@ public final class StoryNpcsCommands {
                 .executes(StoryNpcsCommands::addNpcAbility)
                 .then(triggerArg);
         ability.then(Commands.literal("add")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .then(typeArg)));
 
@@ -1382,8 +1384,8 @@ public final class StoryNpcsCommands {
                                 "duration_ticks", "amplifier", "bonus_damage"), b))
                 .then(valueArg);
         ability.then(Commands.literal("set")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .then(paramArg))));
@@ -1395,32 +1397,32 @@ public final class StoryNpcsCommands {
         var trade = Commands.literal("trade");
 
         // trade enable <npc_id> [market_name]
-        var npcEnable = Commands.argument("npc_id", ResourceLocationArgument.id())
+        var npcEnable = Commands.argument("npc_id", IdentifierArgument.id())
                 .suggests(NPC_IDS)
                 .executes(ctx -> enableTrader(ctx, null))
                 .then(Commands.argument("market_name", StringArgumentType.greedyString())
                         .executes(ctx -> enableTrader(ctx, StringArgumentType.getString(ctx, "market_name"))));
         trade.then(Commands.literal("enable")
-                .requires(s -> s.hasPermission(2))
+                .requires(s -> OpLevel.has(s, 2))
                 .then(npcEnable));
 
         // trade disable <npc_id>
         trade.then(Commands.literal("disable")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .executes(StoryNpcsCommands::disableTrader)));
 
         // trade list <npc_id>
         trade.then(Commands.literal("list")
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .executes(StoryNpcsCommands::listTrades)));
 
         // trade remove <npc_id> <index>  (1-based, matching npc trade list output)
         trade.then(Commands.literal("remove")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .executes(StoryNpcsCommands::removeTrade))));
@@ -1431,12 +1433,12 @@ public final class StoryNpcsCommands {
                 .then(Commands.argument("max_uses", IntegerArgumentType.integer(0))
                         .executes(ctx -> addTrade(ctx, IntegerArgumentType.getInteger(ctx, "max_uses"))));
         trade.then(Commands.literal("add")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
-                        .then(Commands.argument("offer_item", ResourceLocationArgument.id())
+                        .then(Commands.argument("offer_item", IdentifierArgument.id())
                                 .then(Commands.argument("offer_count", IntegerArgumentType.integer(1))
-                                        .then(Commands.argument("price_item", ResourceLocationArgument.id())
+                                        .then(Commands.argument("price_item", IdentifierArgument.id())
                                                 .then(priceCount))))));
 
         return trade;
@@ -1446,19 +1448,19 @@ public final class StoryNpcsCommands {
         var bank = Commands.literal("bank");
 
         // bank enable <npc_id> [bank_name]
-        var npcEnable = Commands.argument("npc_id", ResourceLocationArgument.id())
+        var npcEnable = Commands.argument("npc_id", IdentifierArgument.id())
                 .suggests(NPC_IDS)
                 .executes(ctx -> enableBanker(ctx, null))
                 .then(Commands.argument("bank_name", StringArgumentType.greedyString())
                         .executes(ctx -> enableBanker(ctx, StringArgumentType.getString(ctx, "bank_name"))));
         bank.then(Commands.literal("enable")
-                .requires(s -> s.hasPermission(2))
+                .requires(s -> OpLevel.has(s, 2))
                 .then(npcEnable));
 
         // bank disable <npc_id>
         bank.then(Commands.literal("disable")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                .requires(s -> OpLevel.has(s, 2))
+                .then(Commands.argument("npc_id", IdentifierArgument.id())
                         .suggests(NPC_IDS)
                         .executes(StoryNpcsCommands::disableBanker)));
 
@@ -1473,7 +1475,7 @@ public final class StoryNpcsCommands {
                                 .executes(ctx -> shareBankAccess(ctx,
                                         StringArgumentType.getString(ctx, "members")))));
         bank.then(Commands.literal("share")
-                .requires(s -> s.hasPermission(2))
+                .requires(s -> OpLevel.has(s, 2))
                 .then(shareOwner));
 
         return bank;
@@ -1521,7 +1523,7 @@ public final class StoryNpcsCommands {
         leaf.then(changeStance);
 
         var adjustFaction = Commands.literal("adjust_faction")
-                .then(Commands.argument("faction_id", ResourceLocationArgument.id())
+                .then(Commands.argument("faction_id", IdentifierArgument.id())
                         .suggests(FACTION_IDS)
                         .then(Commands.argument("delta", IntegerArgumentType.integer())
                                 .executes(ctx -> addNpcRule(ctx, cond, condOp, "adjust_faction"))));
@@ -1582,7 +1584,7 @@ public final class StoryNpcsCommands {
                 Component summary = Component.translatableEscape("command.storynpcs.reload_by_failed_validation_error_s",
                     source.getTextName(), result.getErrors().size());
                 for (var p : source.getServer().getPlayerList().getPlayers()) {
-                    if (p.hasPermissions(2) && p != source.getEntity()) {
+                    if (OpLevel.has(p, 2) && p != source.getEntity()) {
                         p.sendSystemMessage(summary);
                     }
                 }
@@ -1595,7 +1597,7 @@ public final class StoryNpcsCommands {
     }
 
     private static NamespacedId getNamespacedId(CommandContext<CommandSourceStack> ctx, String argName) {
-        ResourceLocation loc = ResourceLocationArgument.getId(ctx, argName);
+        Identifier loc = IdentifierArgument.getId(ctx, argName);
         return CommandSuggestionEngine.parseId(loc.toString())
                 .orElse(NamespacedId.of(loc.getNamespace(), loc.getPath()));
     }
@@ -1635,7 +1637,7 @@ public final class StoryNpcsCommands {
                     npc.getAi().getMovementType(), npc.getAi().getWalkingRange(), npc.getAi().isDoorInteract()), false);
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.dialogue_faction", npc.getDialogueId(), npc.getFactionId()), false);
         // Action row — one click instead of retyping the id into spawn/set/despawn/delete
-        if (ctx.getSource().hasPermission(2)) {
+        if (OpLevel.has(ctx.getSource(), 2)) {
             MutableComponent actions = Component.literal(" §7[ ")
                     .append(clickable("§aSpawn Here", "/storynpcs npc spawn " + id,
                             ClickEvent.Action.RUN_COMMAND, "Spawn '" + id + "' at your position"))
@@ -1701,7 +1703,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.name_generation_is_unavailable_on_this"));
             return 0;
         }
-        var cultureId = NamespacedId.of(ctx.getArgument("culture", net.minecraft.resources.ResourceLocation.class).toString());
+        var cultureId = NamespacedId.of(ctx.getArgument("culture", net.minecraft.resources.Identifier.class).toString());
         if (!service.cultures().contains(cultureId)) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_name_culture_available",
                     cultureId, service.cultures().stream()
@@ -2002,7 +2004,7 @@ public final class StoryNpcsCommands {
             live.discard();
             removed++;
         }
-        var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
@@ -2027,9 +2029,9 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var templateId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "template_id").toString());
+                IdentifierArgument.getId(ctx, "template_id").toString());
         var npcId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "npc_id").toString());
+                IdentifierArgument.getId(ctx, "npc_id").toString());
         var def = mod.getRegistry().getNpc(npcId).orElse(null);
         if (def == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_definition_not_found", npcId));
@@ -2065,7 +2067,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var templateId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "template_id").toString());
+                IdentifierArgument.getId(ctx, "template_id").toString());
         var template = mod.getRegistry().getTemplate(templateId).orElse(null);
         if (template == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
@@ -2109,7 +2111,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var templateId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "template_id").toString());
+                IdentifierArgument.getId(ctx, "template_id").toString());
         var template = mod.getRegistry().getTemplate(templateId).orElse(null);
         if (template == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
@@ -2140,7 +2142,7 @@ public final class StoryNpcsCommands {
                                       com.storynpcs.service.StoryNpcsApplicationService service,
                                       NamespacedId npcId, Vec3 pos) {
         var level = ctx.getSource().getLevel();
-        var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
@@ -2203,7 +2205,7 @@ public final class StoryNpcsCommands {
                 new com.storynpcs.service.MutationRequest("config.mutate", "command",
                         "config.mutate", com.storynpcs.domain.common.NamespacedId.of("storynpcs:config"),
                         mod.getRuntimeTunables().revision(), java.util.UUID.randomUUID(),
-                        ctx.getSource().hasPermission(2) ? 2 : 0),
+                        OpLevel.has(ctx.getSource(), 2) ? 2 : 0),
                 java.util.Map.of(key, value));
         if (!result.applied()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.config_set_rejected", result.formatReport(5)));
@@ -2222,7 +2224,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var dialogueId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "dialogue_id").toString());
+                IdentifierArgument.getId(ctx, "dialogue_id").toString());
         ServerPlayer subject;
         try {
             subject = EntityArgument.getPlayer(ctx, "player");
@@ -2235,7 +2237,7 @@ public final class StoryNpcsCommands {
                 mark ? "dialogue.mark.read" : "dialogue.mark.clear",
                 // "player" would limit an operator to their own read state.
                 "command", actorUuid, subject.getUUID(),
-                java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : 0);
+                java.util.UUID.randomUUID(), OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
         var result = mark
                 ? service.markDialogueRead(request, dialogueId)
                 : service.clearDialogueReadMarkers(request, dialogueId);
@@ -2265,7 +2267,7 @@ public final class StoryNpcsCommands {
         var request = com.storynpcs.service.FactionProgressionMutationRequest.set(
                 "command", actorUuid, player.getUUID(), id, faction.getDefaultPoints(),
                 service.currentFactionProgressionRevision(player.getUUID()), java.util.UUID.randomUUID(),
-                ctx.getSource().hasPermission(2) ? 2 : 0);
+                OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
         var result = service.mutateFactionProgression(request);
         if (!result.applied()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_reset_faction_standing", result.formatReport()));
@@ -2287,7 +2289,7 @@ public final class StoryNpcsCommands {
         var request = com.storynpcs.service.FactionProgressionMutationRequest.remove(
                 "command", actorUuid, player.getUUID(), id,
                 service.currentFactionProgressionRevision(player.getUUID()), java.util.UUID.randomUUID(),
-                ctx.getSource().hasPermission(2) ? 2 : 0);
+                OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
         var result = service.mutateFactionProgression(request);
         if (!result.applied()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_remove_faction_entry", result.formatReport()));
@@ -2364,7 +2366,7 @@ public final class StoryNpcsCommands {
         var level = ctx.getSource().getLevel();
         var start = npc.getStartPosition() != null ? npc.getStartPosition() : npc.blockPosition();
         var defId = npc.getDefinitionId();
-        var fresh = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        var fresh = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (fresh == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
@@ -2395,8 +2397,8 @@ public final class StoryNpcsCommands {
         var level = ctx.getSource().getLevel();
         var origin = ctx.getSource().getPosition();
         var box = new net.minecraft.world.phys.AABB(
-                origin.x - radius, level.getMinBuildHeight(), origin.z - radius,
-                origin.x + radius, level.getMaxBuildHeight(), origin.z + radius);
+                origin.x - radius, level.getMinY(), origin.z - radius,
+                origin.x + radius, level.getMaxY() + 1, origin.z + radius);
         int found = 0;
         for (var entity : level.getEntitiesOfClass(
                 com.storynpcs.entity.StoryNpcEntity.class, box)) {
@@ -2423,7 +2425,7 @@ public final class StoryNpcsCommands {
                         "playerdata.read",
                         actorUuid != null && actorUuid.equals(subject.getUUID()) ? "player" : "command",
                         actorUuid, subject.getUUID(), UUID.randomUUID(),
-                        ctx.getSource().hasPermission(2) ? 2 : 0));
+                        OpLevel.has(ctx.getSource(), 2) ? 2 : 0));
         if (!result.applied()) {
             String reason = result.authorization().decision() != null
                     ? result.authorization().decision().message() : "read denied";
@@ -2447,7 +2449,7 @@ public final class StoryNpcsCommands {
                         "playerdata.clear",
                         actorUuid != null && actorUuid.equals(subject.getUUID()) ? "player" : "command",
                         actorUuid, subject.getUUID(), UUID.randomUUID(),
-                        ctx.getSource().hasPermission(2) ? 2 : 0));
+                        OpLevel.has(ctx.getSource(), 2) ? 2 : 0));
         if (!result.applied()) {
             String reason = result.decision() != null ? result.decision().message() : "clear denied";
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", reason));
@@ -2521,7 +2523,7 @@ public final class StoryNpcsCommands {
             var request = com.storynpcs.service.FollowerStateMutationRequest.setOwner(
                     "player", player.getUUID(), player.getUUID(), npcId,
                     newOwner.getUUID(), java.util.UUID.randomUUID(),
-                    ctx.getSource().hasPermission(2) ? 2 : 0);
+                    OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = service.mutateFollowerState(request, role);
             if (result.applied()) changed++;
         }
@@ -2708,7 +2710,7 @@ public final class StoryNpcsCommands {
         }
 
         ServerLevel level = source.getLevel();
-        com.storynpcs.entity.StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        com.storynpcs.entity.StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) {
             source.sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
@@ -2739,7 +2741,7 @@ public final class StoryNpcsCommands {
             source.sendFailure(Component.translatable("command.storynpcs.a_fake_living_puppet_must_be"));
             return 0;
         }
-        ResourceLocation typeId = ResourceLocationArgument.getId(ctx, "entity_type");
+        Identifier typeId = IdentifierArgument.getId(ctx, "entity_type");
         var typeOpt = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(typeId);
         if (typeOpt.isEmpty()) {
             source.sendFailure(Component.translatableEscape("command.storynpcs.unknown_entity_type", typeId));
@@ -2749,7 +2751,7 @@ public final class StoryNpcsCommands {
         // A "fake living" must render as a living entity — probe the type so
         // markers/players/other non-living types can't leave invisible,
         // invulnerable, persistent ghosts behind.
-        var probe = typeOpt.get().create(level);
+        var probe = typeOpt.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (!(probe instanceof net.minecraft.world.entity.LivingEntity)) {
             source.sendFailure(Component.translatableEscape("command.storynpcs.is_not_a_living_entity_type", typeId));
             return 0;
@@ -2911,13 +2913,13 @@ public final class StoryNpcsCommands {
             if (!isTalkableDemo(reg, cast.get(i)) || isNearby(player, cast.get(i))) continue;
             double offset = (i - (cast.size() - 1) / 2.0) * 2.5;
             Vec3 at = player.position().add(look.scale(QUICKSTART_SPAWN_OFFSET + 1.5)).add(side.scale(offset));
-            Vec3 ground = findStandingRoom(player.serverLevel(), at);
+            Vec3 ground = findStandingRoom(player.level(), at);
             if (spawnDemoNpc(player, cast.get(i), ground != null ? ground : player.position())) spawned++;
         }
         boolean enemies = isNearby(player, QUICKSTART_ENEMY);
         if (!enemies && reg.getNpc(QUICKSTART_ENEMY).isPresent()) {
             for (int i = 0; i < QUICKSTART_ENEMIES; i++) {
-                Vec3 ground = findStandingRoom(player.serverLevel(), player.position()
+                Vec3 ground = findStandingRoom(player.level(), player.position()
                         .add(look.scale(QUICKSTART_ENEMY_DISTANCE + (i % 2) * 2.0)).add(side.scale((i - 1) * 3.0)));
                 enemies |= ground != null && spawnDemoNpc(player, QUICKSTART_ENEMY, ground);
             }
@@ -2941,8 +2943,8 @@ public final class StoryNpcsCommands {
             source.sendSuccess(() -> guideLine(2, "command.storynpcs.quickstart.services"), false);
         }
         source.sendSuccess(() -> guideLine(cast.size() > 1 ? 3 : 2, "command.storynpcs.quickstart.edit",
-                StoryNpcsItems.NPC_DIALOGUE_WAND.get().getDescription(),
-                StoryNpcsItems.NPC_WAND.get().getDescription()), false);
+                StoryNpcsItems.NPC_DIALOGUE_WAND.toStack().getHoverName(),
+                StoryNpcsItems.NPC_WAND.toStack().getHoverName()), false);
         source.sendSuccess(() -> clickable("", "/storynpcs quickstart remove", ClickEvent.Action.RUN_COMMAND,
                 "/storynpcs quickstart remove").append(Component.translatable("command.storynpcs.quickstart.cleanup"))
                 .withStyle(ChatFormatting.GRAY), false);
@@ -2955,20 +2957,20 @@ public final class StoryNpcsCommands {
     }
 
     private static boolean isNearby(ServerPlayer player, NamespacedId id) {
-        return !player.serverLevel().getEntitiesOfClass(StoryNpcEntity.class,
+        return !player.level().getEntitiesOfClass(StoryNpcEntity.class,
                 player.getBoundingBox().inflate(QUICKSTART_REUSE_RADIUS),
                 e -> id.toString().equals(e.getDefinitionId())).isEmpty();
     }
 
     private static boolean spawnDemoNpc(ServerPlayer player, NamespacedId id, Vec3 pos) {
-        StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(player.serverLevel());
+        StoryNpcEntity entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(player.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) return false;
         entity.setPos(pos.x, pos.y, pos.z);
         turnTowards(entity, player);
         entity.setDefinitionId(id.toString());
         entity.setStartPosition(entity.blockPosition());
         entity.addTag(QUICKSTART_TAG);
-        return player.serverLevel().addFreshEntity(entity);
+        return player.level().addFreshEntity(entity);
     }
 
     private static void turnTowards(StoryNpcEntity entity, ServerPlayer player) {
@@ -2983,7 +2985,7 @@ public final class StoryNpcsCommands {
      * level with the player. With a wall in the way, it is the player's own position.
      */
     private static Vec3 spotInFrontOf(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         Vec3 ahead = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(2.0));
         Vec3 ground = findStandingRoom(level, ahead);
         for (Vec3 spot : ground != null ? List.of(ground, ahead) : List.of(ahead)) {
@@ -3020,7 +3022,7 @@ public final class StoryNpcsCommands {
         int removed = 0;
         for (ServerLevel level : ctx.getSource().getServer().getAllLevels()) {
             for (var entity : com.google.common.collect.Lists.newArrayList(level.getAllEntities())) {
-                if (entity instanceof StoryNpcEntity && entity.getTags().contains(QUICKSTART_TAG)) {
+                if (entity instanceof StoryNpcEntity && entity.entityTags().contains(QUICKSTART_TAG)) {
                     entity.discard();
                     removed++;
                 }
@@ -3064,7 +3066,7 @@ public final class StoryNpcsCommands {
         if (!referencingNpcs.isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.referenced_by_npcs", referencingNpcs), false);
         }
-        if (ctx.getSource().hasPermission(2)) {
+        if (OpLevel.has(ctx.getSource(), 2)) {
             MutableComponent actions = Component.literal(" §7[ ")
                     .append(clickable("§bOpen Editor", "/storynpcs dialogue edit " + id,
                             ClickEvent.Action.RUN_COMMAND, "Open the visual editor for '" + id + "'"))
@@ -3151,7 +3153,7 @@ public final class StoryNpcsCommands {
         try {
             DialogueView view = mod(ctx).getApplicationService().startDialogue(
                     player.getUUID(), id, null,
-                    player.level().dimension().location().toString(),
+                    player.level().dimension().identifier().toString(),
                     player.getX(), player.getY(), player.getZ()
             );
             StoryNpcsNetwork.sendOpenDialogue(player, view);
@@ -3229,7 +3231,7 @@ public final class StoryNpcsCommands {
                     rew.getType(), rew.getTarget(), rew.getAmount()), false);
             }
         }
-        if (ctx.getSource().hasPermission(2)) {
+        if (OpLevel.has(ctx.getSource(), 2)) {
             MutableComponent actions = Component.literal(" §7[ ")
                     .append(clickable("§aStart Quest", "/storynpcs quest start " + id + " ",
                             ClickEvent.Action.SUGGEST_COMMAND, "Start quest '" + id + "' (pick a player)"))
@@ -3261,7 +3263,7 @@ public final class StoryNpcsCommands {
                     "command", actorUuid, player.getUUID(), id,
                     com.storynpcs.service.QuestProgressionMutationRequest.Action.START,
                     "", 0, service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID(),
-                    ctx.getSource().hasPermission(2) ? 2 : 0);
+                    OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (result.hasErrors()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_start_quest", result.formatReport()));
@@ -3290,7 +3292,7 @@ public final class StoryNpcsCommands {
         return new com.storynpcs.service.PlayerProgressionActionRequest(
                 operation, actor != null ? "player" : "command",
                 actor != null ? actor.getUUID() : null, subject.getUUID(),
-                UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : 0);
+                UUID.randomUUID(), OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
     }
 
     private static int teamResult(CommandContext<CommandSourceStack> ctx,
@@ -3428,7 +3430,7 @@ public final class StoryNpcsCommands {
             var request = com.storynpcs.service.QuestProgressionMutationRequest.reset(
                     "command", actorUuid, player.getUUID(), id,
                     service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID(),
-                    ctx.getSource().hasPermission(2) ? 2 : 0);
+                    OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (result.hasErrors()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_reset_quest", result.formatReport()));
@@ -3491,7 +3493,7 @@ public final class StoryNpcsCommands {
             var request = com.storynpcs.service.QuestProgressionMutationRequest.progress(
                     "command", actorUuid, player.getUUID(), id, objectiveId, amount,
                     service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID(),
-                    ctx.getSource().hasPermission(2) ? 2 : 0);
+                    OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (!result.applied()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_quest_progress", result.formatReport()));
@@ -3528,7 +3530,7 @@ public final class StoryNpcsCommands {
                     new com.storynpcs.service.QuestCompletionMutationRequest(
                             "command", actorUuid, player.getUUID(), id,
                             service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID(),
-                            ctx.getSource().hasPermission(2) ? 2 : 0));
+                            OpLevel.has(ctx.getSource(), 2) ? 2 : 0));
             ServerPlayer finalPlayer = player;
             CompletionFeedback feedback = completionFeedback(id, finalPlayer.getScoreboardName(), result);
             if (feedback.success()) {
@@ -4297,16 +4299,16 @@ public final class StoryNpcsCommands {
     private static int addTrade(CommandContext<CommandSourceStack> ctx, int maxUses) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
-        var offerItem = ResourceLocationArgument.getId(ctx, "offer_item");
-        var priceItem = ResourceLocationArgument.getId(ctx, "price_item");
+        var offerItem = IdentifierArgument.getId(ctx, "offer_item");
+        var priceItem = IdentifierArgument.getId(ctx, "price_item");
         int offerCount = IntegerArgumentType.getInteger(ctx, "offer_count");
         int priceCount = IntegerArgumentType.getInteger(ctx, "price_count");
 
-        if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(offerItem).isEmpty()) {
+        if (com.storynpcs.item.SavedItemData.item(offerItem).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_offer_item", offerItem));
             return 0;
         }
-        if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceItem).isEmpty()) {
+        if (com.storynpcs.item.SavedItemData.item(priceItem).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_price_item", priceItem));
             return 0;
         }
@@ -4436,7 +4438,7 @@ public final class StoryNpcsCommands {
                     ? actor.getUUID() : null;
             var request = new com.storynpcs.service.BankAccessMutationRequest(
                     "command", actorUuid, owner.getUUID(), policy, members,
-                    revision, UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : 0);
+                    revision, UUID.randomUUID(), OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = mod.getApplicationService().configureBankAccess(request, bankRepo);
             if (result.hasErrors() || !result.applied()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.vault_sharing_update_rejected", result.formatReport()));
@@ -4482,7 +4484,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "script_id").toString());
         var definition = mod.getRegistry().getScript(id).orElse(null);
         if (definition == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.script_not_found", id));
@@ -4520,7 +4522,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "script_id").toString());
         var hook = com.storynpcs.script.ScriptHook.fromName(
                 StringArgumentType.getString(ctx, "hook"));
         if (hook == null) {
@@ -4557,7 +4559,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "script_id").toString());
         if (!mod.getScriptRuntime().unquarantine(id.toString())) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.script_is_not_quarantined_or_not", id));
             return 0;
@@ -4589,7 +4591,7 @@ public final class StoryNpcsCommands {
         return new com.storynpcs.service.MutationRequest(
                 family + "." + action, actorType, capability, targetId,
                 service.currentRevision(family, targetId), java.util.UUID.randomUUID(),
-                source.hasPermission(2) ? 2 : 0);
+                OpLevel.has(source, 2) ? 2 : 0);
     }
 
     private static com.storynpcs.service.CanonicalMutationResult mutateNpc(
@@ -4762,7 +4764,7 @@ public final class StoryNpcsCommands {
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.default_points", f.getDefaultPoints()), false);
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.standing_thresholds_hostile_neutral_friendly",
                     f.getHostileThreshold(), f.getHostileThreshold(), f.getFriendlyThreshold() - 1, f.getFriendlyThreshold()), false);
-        if (ctx.getSource().hasPermission(2)) {
+        if (OpLevel.has(ctx.getSource(), 2)) {
             MutableComponent actions = Component.literal(" §7[ ")
                     .append(clickable("§bSet Points", "/storynpcs faction set " + id + " ",
                             ClickEvent.Action.SUGGEST_COMMAND, "Set points for faction '" + id + "'"))
@@ -4798,7 +4800,7 @@ public final class StoryNpcsCommands {
                     "command", actorUuid, player.getUUID(), id,
                     com.storynpcs.service.FactionProgressionMutationRequest.Action.SET, points,
                     service.currentFactionProgressionRevision(player.getUUID()), UUID.randomUUID(),
-                    ctx.getSource().hasPermission(2) ? 2 : 0);
+                    OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = service.mutateFactionProgression(request);
             if (result.hasErrors() || !result.applied()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_faction_points", result.formatReport()));
@@ -4834,7 +4836,7 @@ public final class StoryNpcsCommands {
                     "command", actorUuid, player.getUUID(), id,
                     com.storynpcs.service.FactionProgressionMutationRequest.Action.ADJUST, delta,
                     service.currentFactionProgressionRevision(player.getUUID()), UUID.randomUUID(),
-                    ctx.getSource().hasPermission(2) ? 2 : 0);
+                    OpLevel.has(ctx.getSource(), 2) ? 2 : 0);
             var result = service.mutateFactionProgression(request);
             if (result.hasErrors() || !result.applied()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_adjust_faction_points", result.formatReport()));
@@ -4861,7 +4863,7 @@ public final class StoryNpcsCommands {
         FormationType type = FormationType.fromString(formationStr);
 
         int updated = 0;
-        var entities = player.serverLevel().getEntitiesOfClass(
+        var entities = player.level().getEntitiesOfClass(
                 StoryNpcEntity.class,
                 player.getBoundingBox().inflate(64.0),
                 npc -> npc.getFollowerRole() != null && npc.getFollowerRole().isOwnedBy(player.getUUID())
@@ -4908,7 +4910,7 @@ public final class StoryNpcsCommands {
         }
 
         int updated = 0;
-        var entities = player.serverLevel().getEntitiesOfClass(
+        var entities = player.level().getEntitiesOfClass(
                 StoryNpcEntity.class,
                 player.getBoundingBox().inflate(64.0),
                 npc -> npc.getFollowerRole() != null && npc.getFollowerRole().isOwnedBy(player.getUUID())
@@ -4934,12 +4936,12 @@ public final class StoryNpcsCommands {
         return updated;
     }
 
-    private static int despawnNpc(CommandContext<CommandSourceStack> ctx, ResourceLocation targetNpcId, double radius) {
+    private static int despawnNpc(CommandContext<CommandSourceStack> ctx, Identifier targetNpcId, double radius) {
         CommandSourceStack source = ctx.getSource();
         Vec3 origin = source.getPosition();
         AABB box = new AABB(
-                origin.x - radius, source.getLevel().getMinBuildHeight(), origin.z - radius,
-                origin.x + radius, source.getLevel().getMaxBuildHeight(), origin.z + radius
+                origin.x - radius, source.getLevel().getMinY(), origin.z - radius,
+                origin.x + radius, source.getLevel().getMaxY() + 1, origin.z + radius
         );
         List<StoryNpcEntity> entities = source.getLevel().getEntitiesOfClass(StoryNpcEntity.class, box);
         int count = 0;
@@ -4969,14 +4971,14 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
-    private static int teleportNpc(CommandContext<CommandSourceStack> ctx, ResourceLocation targetNpcId,
+    private static int teleportNpc(CommandContext<CommandSourceStack> ctx, Identifier targetNpcId,
                                    net.minecraft.core.BlockPos pos) {
         CommandSourceStack source = ctx.getSource();
         var level = source.getLevel();
         List<StoryNpcEntity> entities = level.getEntitiesOfClass(StoryNpcEntity.class,
                 new AABB(
-                        source.getPosition().x - 512, level.getMinBuildHeight(), source.getPosition().z - 512,
-                        source.getPosition().x + 512, level.getMaxBuildHeight(), source.getPosition().z + 512),
+                        source.getPosition().x - 512, level.getMinY(), source.getPosition().z - 512,
+                        source.getPosition().x + 512, level.getMaxY() + 1, source.getPosition().z + 512),
                 npc -> targetNpcId.toString().equals(npc.getDefinitionId()) && npc.isAlive());
         if (entities.isEmpty()) {
             source.sendFailure(Component.translatableEscape("command.storynpcs.no_live_entity_found_within_512", targetNpcId));
@@ -4998,7 +5000,7 @@ public final class StoryNpcsCommands {
     }
 
     /** P8-2 path diagnostics: mode, waypoint count, and coordinates for an NPC. */
-    private static int pathList(CommandContext<CommandSourceStack> ctx, ResourceLocation targetNpcId) {
+    private static int pathList(CommandContext<CommandSourceStack> ctx, Identifier targetNpcId) {
         NpcDefinition def = requireNpc(ctx, "npc_id");
         if (def == null) {
             return 0;
@@ -5020,7 +5022,7 @@ public final class StoryNpcsCommands {
     }
 
     /** P8-2 canonical path editing: add/move/delete/mode/clear via npc.mutate. */
-    private static int pathMutate(CommandContext<CommandSourceStack> ctx, ResourceLocation targetNpcId,
+    private static int pathMutate(CommandContext<CommandSourceStack> ctx, Identifier targetNpcId,
                                   net.minecraft.core.BlockPos pos, PathOp op, int index, String mode) {
         NpcDefinition def = requireNpc(ctx, "npc_id");
         if (def == null) {
@@ -5110,7 +5112,7 @@ public final class StoryNpcsCommands {
             source.sendFailure(Component.translatable("command.storynpcs.only_players_can_recall_followers"));
             return 0;
         }
-        List<StoryNpcEntity> followers = player.serverLevel().getEntitiesOfClass(
+        List<StoryNpcEntity> followers = player.level().getEntitiesOfClass(
                 StoryNpcEntity.class,
                 player.getBoundingBox().inflate(256.0),
                 npc -> npc.getFollowerRole() != null && npc.getFollowerRole().isOwnedBy(player.getUUID())
@@ -5296,7 +5298,7 @@ public final class StoryNpcsCommands {
         java.util.List<String> playerContext = new java.util.ArrayList<>();
         if (player != null) {
             playerContext.add("position: " + player.blockPosition().toShortString()
-                    + " in " + player.level().dimension().location());
+                    + " in " + player.level().dimension().identifier());
             var repo = mod != null ? mod.getProgressionRepository() : null;
             if (repo != null) {
                 PlayerProgression prog = repo.getOrCreate(player.getUUID());
@@ -5433,10 +5435,10 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var locationId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "location_id").toString());
+                IdentifierArgument.getId(ctx, "location_id").toString());
         var result = service.requestTransport(new com.storynpcs.service.PlayerProgressionActionRequest(
                 "transport.request", "command", player.getUUID(), player.getUUID(),
-                java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : -1),
+                java.util.UUID.randomUUID(), OpLevel.has(ctx.getSource(), 2) ? 2 : -1),
                 locationId);
         if (!result.approved()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transport_refused", result.detail()));
@@ -5480,9 +5482,9 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var templateId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "template_id").toString());
+                IdentifierArgument.getId(ctx, "template_id").toString());
         var npcId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "npc_id").toString());
+                IdentifierArgument.getId(ctx, "npc_id").toString());
         var template = mod.getRegistry().getTemplate(templateId).orElse(null);
         if (template == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
@@ -5534,7 +5536,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "spawner_id").toString());
+                IdentifierArgument.getId(ctx, "spawner_id").toString());
         var rule = mod.getRegistry().getSpawnerRule(id).orElse(null);
         if (rule == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.spawner_not_found", id));
@@ -5562,9 +5564,9 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var spawnerId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "spawner_id").toString());
+                IdentifierArgument.getId(ctx, "spawner_id").toString());
         var templateId = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "template_id").toString());
+                IdentifierArgument.getId(ctx, "template_id").toString());
         if (mod.getRegistry().getTemplate(templateId).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
@@ -5574,7 +5576,7 @@ public final class StoryNpcsCommands {
         rule.setId(spawnerId);
         rule.setTemplateId(templateId);
         var pos = ctx.getSource().getPosition();
-        rule.setDimension(ctx.getSource().getLevel().dimension().location().toString());
+        rule.setDimension(ctx.getSource().getLevel().dimension().identifier().toString());
         rule.setAnchorX((int) Math.floor(pos.x));
         rule.setAnchorY((int) Math.floor(pos.y));
         rule.setAnchorZ((int) Math.floor(pos.z));
@@ -5597,7 +5599,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "spawner_id").toString());
+                IdentifierArgument.getId(ctx, "spawner_id").toString());
         var result = service.deleteSpawner(
                 commandMutationRequest(ctx, service, "spawner", "delete", id));
         if (!result.applied()) {
@@ -5617,7 +5619,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "template_id").toString());
+                IdentifierArgument.getId(ctx, "template_id").toString());
         var result = service.deleteTemplate(
                 commandMutationRequest(ctx, service, "template", "delete", id));
         if (!result.applied()) {
@@ -5656,7 +5658,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "tool_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "tool_id").toString());
         var tool = mod.getRegistry().getWorldTool(id).orElse(null);
         if (tool == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.world_tool_not_found", id));
@@ -5680,7 +5682,7 @@ public final class StoryNpcsCommands {
      * each leg's exact status.
      */
     private static int activateWorldTool(CommandContext<CommandSourceStack> ctx,
-                                         ResourceLocation toolLoc, net.minecraft.core.BlockPos pos) {
+                                         Identifier toolLoc, net.minecraft.core.BlockPos pos) {
         var mod = modOrNull(ctx);
         var source = ctx.getSource();
         if (mod == null || !(source.getEntity() instanceof ServerPlayer player)) {
@@ -5760,7 +5762,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "recipe_id").toString());
+                IdentifierArgument.getId(ctx, "recipe_id").toString());
         var recipe = mod.getRegistry().getRecipe(id).orElse(null);
         if (recipe == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.recipe_not_found", id));
@@ -5791,7 +5793,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(
-                ResourceLocationArgument.getId(ctx, "recipe_id").toString());
+                IdentifierArgument.getId(ctx, "recipe_id").toString());
         var result = service.deleteRecipe(
                 commandMutationRequest(ctx, service, "recipe", "delete", id));
         if (!result.applied()) {
@@ -5828,7 +5830,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "scene_id").toString());
         var scene = mod.getRegistry().getScene(id).orElse(null);
         if (scene == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_not_found", id));
@@ -5849,7 +5851,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_start_scenes"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "scene_id").toString());
         var scene = mod.getRegistry().getScene(id).orElse(null);
         if (scene == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_not_found", id));
@@ -5874,7 +5876,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "scene_id").toString());
         if (!mod.getSceneRuntime().cancel(id, "cancelled by " + ctx.getSource().getTextName())) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_is_not_running", id));
             return 0;
@@ -5903,7 +5905,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "scene_id").toString());
         mod.getSceneRuntime().cancel(id, "definition deleted");
         var result = service.deleteScene(
                 commandMutationRequest(ctx, service, "scene", "delete", id));
@@ -5946,8 +5948,8 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var ruleId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "rule_id").toString());
-        var npcId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "npc_id").toString());
+        var ruleId = NamespacedId.of(IdentifierArgument.getId(ctx, "rule_id").toString());
+        var npcId = NamespacedId.of(IdentifierArgument.getId(ctx, "npc_id").toString());
         var rule = mod.getRegistry().getTransform(ruleId).orElse(null);
         if (rule == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transform_not_found", ruleId));
@@ -6028,7 +6030,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "rule_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "rule_id").toString());
         var result = service.deleteTransform(
                 commandMutationRequest(ctx, service, "transform", "delete", id));
         if (!result.applied()) {
@@ -6064,7 +6066,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "rule_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "rule_id").toString());
         var result = service.deleteNaturalSpawn(
                 commandMutationRequest(ctx, service, "naturalspawn", "delete", id));
         if (!result.applied()) {
@@ -6101,7 +6103,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "layout_id").toString());
         var layout = mod.getRegistry().getGuiLayout(id).orElse(null);
         if (layout == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", id));
@@ -6135,7 +6137,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "layout_id").toString());
         var layout = mod.getRegistry().getGuiLayout(id).orElse(null);
         if (layout == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", id));
@@ -6182,7 +6184,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "layout_id").toString());
         var layout = mod.getRegistry().getGuiLayout(id).orElse(null);
         if (layout == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.layout_not_found", id));
@@ -6194,7 +6196,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         com.storynpcs.network.StoryNpcsNetwork.sendCustomGuiOpen(target, layout);
-        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.opened_gui_for", id, target.getGameProfile().getName()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.opened_gui_for", id, target.getGameProfile().name()), false);
         return 1;
     }
 
@@ -6217,7 +6219,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "layout_id").toString());
         var result = service.deleteGuiLayout(
                 commandMutationRequest(ctx, service, "guilayout", "delete", id));
         if (!result.applied()) {
@@ -6253,7 +6255,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "preset_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "preset_id").toString());
         var preset = mod.getRegistry().getModelPreset(id).orElse(null);
         if (preset == null) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.preset_not_found", id));
@@ -6277,7 +6279,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
-        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "preset_id").toString());
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "preset_id").toString());
         var result = service.deleteModelPreset(
                 commandMutationRequest(ctx, service, "modelpreset", "delete", id));
         if (!result.applied()) {
@@ -6315,7 +6317,7 @@ public final class StoryNpcsCommands {
             source.sendFailure(Component.translatable("command.storynpcs.player_context_required"));
             return 0;
         }
-        var layoutId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "layout_id").toString());
+        var layoutId = NamespacedId.of(IdentifierArgument.getId(ctx, "layout_id").toString());
         var elementName = StringArgumentType.getString(ctx, "element_name");
         int duration = IntegerArgumentType.getInteger(ctx, "duration_ticks");
         if (mod.getRegistry().getGuiLayout(layoutId).isEmpty()) {
@@ -6667,7 +6669,7 @@ public final class StoryNpcsCommands {
         mod.getRegistry().getAllDialogues().forEach(d -> existingIds.add(d.getId().toString()));
         mod.getRegistry().getAllQuests().forEach(q -> existingIds.add(q.getId().toString()));
         mod.getRegistry().getAllFactions().forEach(f -> existingIds.add(f.getId().toString()));
-        int permission = ctx.getSource().hasPermission(2) ? 2 : 0;
+        int permission = OpLevel.has(ctx.getSource(), 2) ? 2 : 0;
         var report = new com.storynpcs.authoring.ai.PatchPlanApplier(
                 mod.getApplicationService(), mod.getRegistry())
                 .apply(plan, com.storynpcs.authoring.ai.SchemaBundle.current(),

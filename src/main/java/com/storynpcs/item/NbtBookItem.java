@@ -15,7 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
-import java.util.List;
 
 /**
  * NBT Book — inspects a target entity's saved NBT (issue #148, target
@@ -38,10 +37,12 @@ public class NbtBookItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.storynpcs.nbt_book.tooltip.1").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.storynpcs.nbt_book.tooltip.2").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable("item.storynpcs.nbt_book.tooltip.1").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.storynpcs.nbt_book.tooltip.2").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, tooltipFlag);
     }
 
     @Override

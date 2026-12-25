@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Server to client: an NPC says a short line, shown in a bubble over its head. */
 public record ClientboundNpcSpeechPayload(int entityId, String text, int ticks) implements CustomPacketPayload {
@@ -14,7 +14,7 @@ public record ClientboundNpcSpeechPayload(int entityId, String text, int ticks) 
     public static final int MAX_TEXT = 1024;
 
     public static final Type<ClientboundNpcSpeechPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "npc_speech"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "npc_speech"));
 
     public static final StreamCodec<ByteBuf, ClientboundNpcSpeechPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ClientboundNpcSpeechPayload::entityId,

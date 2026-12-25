@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Sent from server to client to open the QuestEditorScreen.
@@ -36,7 +36,7 @@ public record ClientboundQuestEditorOpenPayload(
     }
 
     public static final Type<ClientboundQuestEditorOpenPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_editor_open"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_editor_open"));
 
     public static final StreamCodec<ByteBuf, ClientboundQuestEditorOpenPayload> STREAM_CODEC =
             MutationProtocolCodecs.registryPayload(StreamCodec.composite(

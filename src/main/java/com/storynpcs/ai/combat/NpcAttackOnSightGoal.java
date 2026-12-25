@@ -75,7 +75,7 @@ public class NpcAttackOnSightGoal extends Goal {
     }
 
     private boolean sensePreconditions() {
-        if (!npc.isAlive() || npc.isRemoved() || npc.level().isClientSide) {
+        if (!npc.isAlive() || npc.isRemoved() || npc.level().isClientSide()) {
             return false;
         }
         var mod = StoryNpcsAccess.mod(npc);
@@ -239,7 +239,7 @@ public class NpcAttackOnSightGoal extends Goal {
             return false;
         }
         var coordinator = mod.squadCoordinator(
-                level.dimension().location().toString(), ownFactionId);
+                level.dimension().identifier().toString(), ownFactionId);
 
         if (!allyEngagedTargets.isEmpty()) {
             candidates.removeIf(c -> allyEngagedTargets.contains(c.id()));

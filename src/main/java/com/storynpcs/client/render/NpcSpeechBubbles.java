@@ -1,20 +1,21 @@
 package com.storynpcs.client.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ClientboundNpcSpeechPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.joml.Matrix4f;
 
 import java.util.Iterator;
@@ -38,6 +39,9 @@ public final class NpcSpeechBubbles {
     private static final double FACE_TO_FACE_SQR = 4.5 * 4.5;
     private static final float FULL_SIZE_DISTANCE = 6.0F;
     private static final int FADE_TICKS = 6;
+    /** Bubbles are drawn after entities and name plates (order 0): first the paper, then the words. */
+    private static final int PAPER_ORDER = 10;
+    private static final int INK_ORDER = 11;
 
     private static final class Bubble {
         private final List<FormattedCharSequence> lines;
@@ -83,7 +87,7 @@ public final class NpcSpeechBubbles {
     /** Up close there is no room above the name on the screen, so the bubble takes its place. */
     static boolean coversName(Entity entity) {
         return isTalking(entity) && entity.position().distanceToSqr(
-                Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < FACE_TO_FACE_SQR;
+                Minecraft.getInstance().gameRenderer.getMainCamera().position()) < FACE_TO_FACE_SQR;
     }
 
     /** The bubble sits right on the name and title. */
@@ -93,18 +97,16 @@ public final class NpcSpeechBubbles {
         return speaker.getPosition(partialTick).add(0, speaker.getBbHeight() + plate, 0);
     }
 
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || BUBBLES.isEmpty()) return;
+    public static void onSubmitGeometry(SubmitCustomGeometryEvent event) {
+        if (BUBBLES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             BUBBLES.clear();
             return;
         }
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         double time = mc.level.getGameTime() + partial;
-        Vec3 camera = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
         for (Iterator<Map.Entry<Integer, Bubble>> it = BUBBLES.entrySet().iterator(); it.hasNext(); ) {
             var entry = it.next();
             Bubble bubble = entry.getValue();
@@ -115,22 +117,22 @@ public final class NpcSpeechBubbles {
             }
             Entity speaker = mc.level.getEntity(entry.getKey());
             if (speaker != null && speaker.isAlive()) bubble.position = above(speaker, partial);
-            if (bubble.position.distanceToSqr(camera) > MAX_DISTANCE_SQR) continue;
+            if (bubble.position.distanceToSqr(camera.pos) > MAX_DISTANCE_SQR) continue;
             float grow = Mth.clamp((float) (time - bubble.start) / FADE_TICKS, 0.2F, 1.0F);
             float shrink = Mth.clamp((float) (bubble.end - time) / FADE_TICKS, 0.0F, 1.0F);
             // Face to face, a full-size bubble would leave the top of the screen.
-            float near = Mth.clamp((float) bubble.position.distanceTo(camera) / FULL_SIZE_DISTANCE, 0.45F, 1.0F);
-            draw(bubble, Math.min(grow, shrink) * near, camera, event, pose, buffers, mc.font);
+            float near = Mth.clamp((float) bubble.position.distanceTo(camera.pos) / FULL_SIZE_DISTANCE, 0.45F, 1.0F);
+            submit(bubble, Math.min(grow, shrink) * near, camera, event.getPoseStack(),
+                    event.getSubmitNodeCollector(), mc.font);
         }
-        buffers.endBatch();
-        RenderSystem.enableDepthTest();
     }
 
-    private static void draw(Bubble bubble, float size, Vec3 camera, RenderLevelStageEvent event,
-                             PoseStack pose, MultiBufferSource buffers, Font font) {
+    private static void submit(Bubble bubble, float size, CameraRenderState camera, PoseStack pose,
+                               SubmitNodeCollector collector, Font font) {
         pose.pushPose();
-        pose.translate(bubble.position.x - camera.x, bubble.position.y - camera.y, bubble.position.z - camera.z);
-        pose.mulPose(event.getCamera().rotation());
+        pose.translate(bubble.position.x - camera.pos.x, bubble.position.y - camera.pos.y,
+                bubble.position.z - camera.pos.z);
+        pose.mulPose(camera.orientation);
         pose.scale(SCALE * size, -SCALE * size, SCALE * size);
         int height = bubble.lines.size() * (font.lineHeight + 1) - 1;
         // The tail's tip is the anchor; the box grows upwards from it.
@@ -138,8 +140,19 @@ public final class NpcSpeechBubbles {
         int right = left + bubble.width + 2 * PAD;
         int bottom = -6;
         int top = bottom - height - 2 * PAD;
-        Matrix4f matrix = pose.last().pose();
-        var fill = buffers.getBuffer(RenderType.textBackground());
+        collector.order(PAPER_ORDER).submitCustomGeometry(pose, RenderTypes.textBackground(),
+                (last, fill) -> paper(last.pose(), fill, left, top, right, bottom));
+        pose.translate(0.0F, 0.0F, 0.12F);
+        int y = top + PAD;
+        for (FormattedCharSequence line : bubble.lines) {
+            collector.order(INK_ORDER).submitText(pose, -font.width(line) / 2.0F, y, line, false,
+                    Font.DisplayMode.NORMAL, LightCoordsUtil.FULL_BRIGHT, INK, 0, 0);
+            y += font.lineHeight + 1;
+        }
+        pose.popPose();
+    }
+
+    private static void paper(Matrix4f matrix, VertexConsumer fill, int left, int top, int right, int bottom) {
         quad(fill, matrix, left - 1, top, right + 1, bottom, 0.0F, EDGE);
         quad(fill, matrix, left, top - 1, right, bottom + 1, 0.0F, EDGE);
         for (int row = 0; row < 4; row++) {
@@ -149,21 +162,13 @@ public final class NpcSpeechBubbles {
         for (int row = 0; row < 3; row++) {
             quad(fill, matrix, -3 + row, bottom + row, 3 - row, bottom + 1 + row, 0.06F, PAPER);
         }
-        pose.translate(0.0F, 0.0F, 0.12F);
-        int y = top + PAD;
-        for (FormattedCharSequence line : bubble.lines) {
-            font.drawInBatch(line, -font.width(line) / 2.0F, y, INK, false, pose.last().pose(), buffers,
-                    Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-            y += font.lineHeight + 1;
-        }
-        pose.popPose();
     }
 
-    private static void quad(com.mojang.blaze3d.vertex.VertexConsumer buffer, Matrix4f matrix,
+    private static void quad(VertexConsumer buffer, Matrix4f matrix,
                              float x0, float y0, float x1, float y1, float z, int color) {
-        buffer.addVertex(matrix, x0, y1, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
-        buffer.addVertex(matrix, x1, y1, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
-        buffer.addVertex(matrix, x1, y0, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
-        buffer.addVertex(matrix, x0, y0, z).setColor(color).setLight(LightTexture.FULL_BRIGHT);
+        buffer.addVertex(matrix, x0, y1, z).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT);
+        buffer.addVertex(matrix, x1, y1, z).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT);
+        buffer.addVertex(matrix, x1, y0, z).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT);
+        buffer.addVertex(matrix, x0, y0, z).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT);
     }
 }

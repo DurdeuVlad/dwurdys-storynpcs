@@ -7,7 +7,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public record ClientboundQuestTrackerPayload(List<QuestHudState.Entry> entries, 
     public static final int MAX_MARKS = 512;
 
     public static final Type<ClientboundQuestTrackerPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_tracker"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_tracker"));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, QuestHudState.Line> LINE = StreamCodec.composite(
             ComponentSerialization.TRUSTED_STREAM_CODEC, QuestHudState.Line::text,

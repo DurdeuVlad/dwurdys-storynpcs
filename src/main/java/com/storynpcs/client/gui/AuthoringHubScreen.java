@@ -9,9 +9,10 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.editor.hub.AuthoringHub;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -130,9 +131,9 @@ public class AuthoringHubScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         // Page indicator under the list, beside the < > buttons.
-        g.drawString(this.font,
+        g.text(this.font,
                 "page " + (page + 1) + "/" + pageCount() + "  (" + filtered.size() + " panels)",
                 contentLeft() + 50, contentBottom() - UiTheme.BUTTON_H + 3, UiTheme.TEXT_MUTED);
 
@@ -145,18 +146,18 @@ public class AuthoringHubScreen extends UiScreen {
         }
         AuthoringHub.Panel sel = hub.state().panel();
         int dy = contentTop() + UiTheme.BUTTON_H + UiTheme.PAD_M;
-        g.drawString(this.font, "§b" + sel.name().replace('_', ' '), detailX, dy, UiTheme.ACCENT);
+        g.text(this.font, "§b" + sel.name().replace('_', ' '), detailX, dy, UiTheme.ACCENT);
         dy += 12;
-        g.drawString(this.font,
+        g.text(this.font,
                 this.font.plainSubstrByWidth(AuthoringHub.preview(sel), detailW),
                 detailX, dy, UiTheme.TEXT_MUTED);
         dy += 16;
         for (AuthoringHub.Route route : AuthoringHub.routesFor(sel)) {
             if (dy > contentBottom() - 24) break;
-            g.drawString(this.font,
+            g.text(this.font,
                     this.font.plainSubstrByWidth("• " + route.description(), detailW),
                     detailX, dy, UiTheme.TEXT);
-            g.drawString(this.font,
+            g.text(this.font,
                     this.font.plainSubstrByWidth("   " + route.kind() + ": " + route.openPath(),
                             detailW),
                     detailX, dy + 9, UiTheme.TEXT_MUTED);
@@ -165,7 +166,7 @@ public class AuthoringHubScreen extends UiScreen {
         // Diagnostics — schema-path + repair-hint errors reported to the hub.
         for (AuthoringHub.FieldError err : hub.errors()) {
             if (dy > contentBottom() - 12) break;
-            g.drawString(this.font,
+            g.text(this.font,
                     this.font.plainSubstrByWidth(
                             "⚠ " + err.schemaPath() + ": " + err.message()
                                     + " - " + err.repairHint(),
@@ -177,12 +178,13 @@ public class AuthoringHubScreen extends UiScreen {
 
     /** Up/Down/Tab cycle the filtered list; Enter dispatches; PgUp/PgDn flip pages. */
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (getFocused() == searchBox && keyCode != GLFW.GLFW_KEY_ENTER
                 && keyCode != GLFW.GLFW_KEY_KP_ENTER
                 && keyCode != GLFW.GLFW_KEY_DOWN && keyCode != GLFW.GLFW_KEY_UP
                 && keyCode != GLFW.GLFW_KEY_PAGE_DOWN && keyCode != GLFW.GLFW_KEY_PAGE_UP) {
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            return super.keyPressed(event);
         }
         if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_TAB) {
             moveSelection(hub.cyclePanel(filtered, true));
@@ -204,7 +206,7 @@ public class AuthoringHubScreen extends UiScreen {
             dispatchSelected();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private void moveSelection(AuthoringHub.Panel panel) {

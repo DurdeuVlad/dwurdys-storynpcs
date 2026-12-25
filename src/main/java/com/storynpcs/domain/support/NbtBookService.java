@@ -140,7 +140,7 @@ public final class NbtBookService {
         if (out.size() >= MAX_ENTRIES) {
             return;
         }
-        for (String key : tag.getAllKeys()) {
+        for (String key : tag.keySet()) {
             if (out.size() >= MAX_ENTRIES) {
                 return;
             }
@@ -173,7 +173,7 @@ public final class NbtBookService {
     }
 
     private static String displayValue(Tag tag) {
-        String raw = tag.getAsString();
+        String raw = tag.asString().orElseGet(tag::toString);
         return raw.length() > MAX_VALUE_CHARS ? raw.substring(0, MAX_VALUE_CHARS) + "…" : raw;
     }
 

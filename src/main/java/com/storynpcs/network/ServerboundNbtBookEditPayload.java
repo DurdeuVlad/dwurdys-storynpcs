@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
@@ -29,7 +29,7 @@ public record ServerboundNbtBookEditPayload(
     }
 
     public static final Type<ServerboundNbtBookEditPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "nbt_book_edit"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "nbt_book_edit"));
 
     public static final StreamCodec<ByteBuf, ServerboundNbtBookEditPayload> STREAM_CODEC =
             MutationProtocolCodecs.versioned(StreamCodec.of(

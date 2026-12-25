@@ -6,13 +6,14 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.editor.form.EditorCatalog;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -116,7 +117,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
                     ? new EditorCatalog.Entry(entry.id(), entry.id().substring(entry.id().indexOf(':') + 1)) : entry);
         }
         String typed = search.trim();
-        if (acceptsTyped && typed.contains(":") && ResourceLocation.tryParse(typed) != null
+        if (acceptsTyped && typed.contains(":") && Identifier.tryParse(typed) != null
                 && all.stream().noneMatch(entry -> entry.id().equals(typed))) {
             found.add(new EditorCatalog.Entry(typed,
                     Component.translatable("gui.storynpcs.npc_form.picker.use_typed").getString()));
@@ -127,17 +128,18 @@ final class PickerScreen extends UiScreen implements ChildScreen {
 
     /** After typing, Enter takes the first match. */
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         boolean enter = keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
         if (enter && getFocused() instanceof EditBox && !search.isBlank() && list.firstRow() != null) {
             pick(list.firstRow().id());
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private void play(String id) {
-        ResourceLocation sound = ResourceLocation.tryParse(id);
+        Identifier sound = Identifier.tryParse(id);
         if (sound == null) return;
         stop();
         playing = SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1.0f);
@@ -155,13 +157,13 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (nothingFound) {
             int y = contentTop() + UiTheme.BUTTON_H + UiTheme.PAD_XL;
             Component message = Component.translatable(all.isEmpty()
                     ? "gui.storynpcs.npc_form.picker.none_yet" : "gui.storynpcs.npc_form.picker.nothing_found");
             for (var line : this.font.split(message, contentWidth() - 2 * UiTheme.PAD_L)) {
-                graphics.drawCenteredString(this.font, line, panelX + panelW / 2, y, UiTheme.TEXT_MUTED);
+                graphics.centeredText(this.font, line, panelX + panelW / 2, y, UiTheme.TEXT_MUTED);
                 y += this.font.lineHeight + 2;
             }
         }

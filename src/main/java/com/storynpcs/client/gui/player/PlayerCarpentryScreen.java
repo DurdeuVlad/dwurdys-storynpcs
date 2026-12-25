@@ -10,9 +10,9 @@ import com.storynpcs.domain.panel.PlayerPanels.CarpentryRow;
 import com.storynpcs.domain.panel.PlayerPanels.CarpentryView;
 import com.storynpcs.service.PlayerPanelViews;
 import com.storynpcs.network.ServerboundPanelActionPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -71,13 +71,13 @@ public class PlayerCarpentryScreen extends UiScreen {
             echo(Component.translatable("gui.storynpcs.player_carpentry.select_a_recipe_first"), 3000);
             return;
         }
-        PacketDistributor.sendToServer(new ServerboundPanelActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundPanelActionPayload(
                 sessionId, PlayerPanelViews.PANEL_CARPENTRY,
                 ServerboundPanelActionPayload.ACTION_CRAFT, row.id()));
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.player_carpentry.no_carpentry_recipes_authored"));
         }

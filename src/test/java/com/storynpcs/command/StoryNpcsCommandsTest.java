@@ -496,7 +496,7 @@ class StoryNpcsCommandsTest {
     private static CommandSourceStack opSource() {
         return new CommandSourceStack(net.minecraft.commands.CommandSource.NULL,
                 net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec2.ZERO,
-                null, 4, "test", null, null, null);
+                null, OpLevel.permissions(4), "test", null, null, null);
     }
 
     private static void assertSuggestions(CommandNode<CommandSourceStack> parent, String argName) {

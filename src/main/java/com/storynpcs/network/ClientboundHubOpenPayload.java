@@ -4,7 +4,7 @@ import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server → client: open the authoring hub (P10-1). Carries no payload — the
@@ -16,7 +16,7 @@ public final class ClientboundHubOpenPayload implements CustomPacketPayload {
     public static final ClientboundHubOpenPayload INSTANCE = new ClientboundHubOpenPayload();
 
     public static final Type<ClientboundHubOpenPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "hub_open"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "hub_open"));
 
     public static final StreamCodec<ByteBuf, ClientboundHubOpenPayload> STREAM_CODEC =
             StreamCodec.unit(INSTANCE);

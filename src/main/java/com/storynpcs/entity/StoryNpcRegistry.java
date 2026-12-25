@@ -13,6 +13,11 @@ public final class StoryNpcRegistry {
 
     private StoryNpcRegistry() {}
 
+    private static net.minecraft.resources.ResourceKey<EntityType<?>> key(String name) {
+        return net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, name));
+    }
+
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, StoryNpcs.MOD_ID);
 
@@ -21,7 +26,7 @@ public final class StoryNpcRegistry {
                     EntityType.Builder.of(StoryNpcEntity::new, MobCategory.MISC)
                             .sized(0.6F, 1.8F)
                             .clientTrackingRange(10)
-                            .build(StoryNpcs.MOD_ID + ":npc")
+                            .build(key("npc"))
             );
 
     public static final DeferredHolder<EntityType<?>, EntityType<NpcProjectileEntity>> NPC_PROJECTILE =
@@ -30,7 +35,7 @@ public final class StoryNpcRegistry {
                             .sized(0.5F, 0.5F)
                             .clientTrackingRange(4)
                             .updateInterval(20)
-                            .build(StoryNpcs.MOD_ID + ":npc_projectile")
+                            .build(key("npc_projectile"))
             );
 
     /** Transient seat for the mounter's sit workflow — never saved, self-cleans. */
@@ -40,7 +45,7 @@ public final class StoryNpcRegistry {
                             .sized(0.1F, 0.1F)
                             .clientTrackingRange(8)
                             .noSave()
-                            .build(StoryNpcs.MOD_ID + ":npc_chair_mount")
+                            .build(key("npc_chair_mount"))
             );
 
     /** Owner-bound display puppet rendered as another entity type (#148). */
@@ -49,7 +54,7 @@ public final class StoryNpcRegistry {
                     EntityType.Builder.of(FakeLivingEntity::new, MobCategory.MISC)
                             .sized(0.6F, 1.8F)
                             .clientTrackingRange(10)
-                            .build(StoryNpcs.MOD_ID + ":npc_fake_living")
+                            .build(key("npc_fake_living"))
             );
 
     public static void register(IEventBus modEventBus) {

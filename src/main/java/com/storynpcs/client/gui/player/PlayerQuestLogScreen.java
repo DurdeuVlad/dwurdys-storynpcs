@@ -9,7 +9,7 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
 import com.storynpcs.domain.panel.PlayerPanels.QuestRow;
 import com.storynpcs.runtime.quest.QuestHudState;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -77,7 +77,7 @@ public class PlayerQuestLogScreen extends UiScreen {
 
     private Component parse(String json) {
         try {
-            var parsed = Component.Serializer.fromJson(json, this.minecraft.level.registryAccess());
+            var parsed = com.storynpcs.network.ComponentJson.fromJson(json, this.minecraft.level.registryAccess());
             return parsed != null ? parsed : Component.empty();
         } catch (RuntimeException malformed) {
             return Component.literal(json);
@@ -85,7 +85,7 @@ public class PlayerQuestLogScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, Component.translatable(KEY + "empty"));
             return;
@@ -94,7 +94,7 @@ public class PlayerQuestLogScreen extends UiScreen {
         graphics.fill(contentLeft(), top - UiTheme.PAD_S, contentRight(), top - UiTheme.PAD_S + 1, UiTheme.BORDER);
         QuestRow row = list != null ? list.selectedRow() : null;
         if (row == null || row.details() == null) {
-            graphics.drawString(this.font, Component.translatable(KEY + "select"),
+            graphics.text(this.font, Component.translatable(KEY + "select"),
                     contentLeft(), top, UiTheme.TEXT_MUTED);
             return;
         }
@@ -117,10 +117,10 @@ public class PlayerQuestLogScreen extends UiScreen {
         graphics.disableScissor();
     }
 
-    private int drawWrapped(GuiGraphics graphics, Component text, int y, int indent, int color) {
+    private int drawWrapped(GuiGraphicsExtractor graphics, Component text, int y, int indent, int color) {
         if (text.getString().isBlank()) return y;
         for (var part : this.font.split(text, contentWidth() - indent)) {
-            graphics.drawString(this.font, part, contentLeft() + indent, y, color);
+            graphics.text(this.font, part, contentLeft() + indent, y, color);
             y += LINE_H;
         }
         return y;
