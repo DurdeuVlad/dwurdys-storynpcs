@@ -2,7 +2,7 @@ package com.storynpcs.mixin;
 
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.templates.TypeTemplate;
-import com.storynpcs.compat.WorldUpgradeIds;
+import com.storynpcs.entity.WorldUpgradeEntities;
 import net.minecraft.util.datafix.schemas.V1460;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,18 +14,19 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Tells Minecraft's world upgrade that StoryNPCs entities exist.
+ * Tells Minecraft's world upgrade that the NPCs exist.
  *
- * <p>The upgrade only understands entities from its own list. One unknown
- * entity makes it skip every entity of that chunk, vanilla ones included: names
- * turn into raw JSON, and armor and held items come out empty. There is no
- * event for this and the lists are built before mods load, so a mixin is the
- * only way in. Every later version copies the list of this one (1.13), which is
- * older than any world this mod can be in.
+ * <p>The upgrade only understands entities from its own list. One unknown entity
+ * makes it skip every entity stored with it in the same chunk, vanilla ones
+ * included: armor, held items, item frames and dropped items lose their
+ * enchantments, names and damage. There is no event for this and the list is built
+ * before mods register anything, so a mixin is the only way in. Every later version
+ * copies the list of this one (Minecraft 1.13), which is older than any world this
+ * mod can be in.
  */
 @Mixin(V1460.class)
 abstract class WorldUpgradeSchemaMixin {
-
+    /** Registers an entity that wears armor and holds items. */
     @Shadow
     protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name) {
         throw new AssertionError();
@@ -33,7 +34,7 @@ abstract class WorldUpgradeSchemaMixin {
 
     @Inject(method = "registerEntities", at = @At("RETURN"))
     private void storynpcs$addEntities(Schema schema,
-                                       CallbackInfoReturnable<Map<String, Supplier<TypeTemplate>>> result) {
-        WorldUpgradeIds.ENTITIES.forEach(id -> registerMob(schema, result.getReturnValue(), id));
+            CallbackInfoReturnable<Map<String, Supplier<TypeTemplate>>> result) {
+        WorldUpgradeEntities.IDS.forEach(id -> registerMob(schema, result.getReturnValue(), id));
     }
 }

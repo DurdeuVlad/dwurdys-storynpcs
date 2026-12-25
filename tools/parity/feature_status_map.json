@@ -1569,7 +1569,7 @@
     "registered": [],
     "tests": [],
     "absent": [
-     "pixelmon|cobblemon"
+     "@Mixin\\(targets|@Pseudo|requiredMods|pixelmon|cobblemon"
     ]
    }
   },
