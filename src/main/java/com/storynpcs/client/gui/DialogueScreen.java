@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -240,10 +240,15 @@ public class DialogueScreen extends UiScreen {
             graphics.fill(contentLeft(), contentTop(), railRight, railBottom, UiTheme.FIELD_BG);
             drawingPortrait = true;
             try {
-                InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
-                        contentLeft(), contentTop(), railRight, railBottom,
-                        Math.max(10, (railBottom - contentTop()) / 4), 0.0625f,
-                        mouseX, mouseY, portrait);
+                int size = Math.max(10, (railBottom - contentTop()) / 4);
+                int middleX = (contentLeft() + railRight) / 2;
+                int middleY = (contentTop() + railBottom) / 2;
+                // The figure is anchored at its feet, half its height below the middle of the rail.
+                int feet = middleY + Math.round((portrait.getBbHeight() / 2 + 0.0625f) * size);
+                graphics.enableScissor(contentLeft(), contentTop(), railRight, railBottom);
+                InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, middleX, feet, size,
+                        middleX - mouseX, middleY - mouseY, portrait);
+                graphics.disableScissor();
             } finally {
                 drawingPortrait = false;
             }

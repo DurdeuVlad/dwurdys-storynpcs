@@ -15,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
@@ -31,7 +32,7 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_dialogue_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
@@ -67,7 +68,7 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
                             "dialogue.create", "player:" + serverPlayer.getUUID(), "dialogue.mutate", dialogueId,
                             service.currentRevision("dialogue", dialogueId), java.util.UUID.randomUUID(), 2), title);
                     if (!result.applied() && mod.getRegistry().getDialogue(dialogueId).isEmpty()) {
-                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.failed_to_create_dialogue", result.formatReport(2)));
+                        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_create_dialogue", result.formatReport(2)));
                         return InteractionResult.FAIL;
                     }
                     boolean createdByThisAttempt = result.applied();
@@ -89,19 +90,19 @@ public class NpcDialogueWandItem extends Item implements CreatorToolItem {
                                             ? "The dialogue remains; safe cleanup was rejected: " + rollback.formatReport(2)
                                             : "The dialogue is already absent; no further cleanup was needed.";
                         }
-                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.failed_to_assign_dialogue", assignment.formatReport(2), compensation));
+                        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_assign_dialogue", assignment.formatReport(2), compensation));
                         return InteractionResult.FAIL;
                     }
-                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.created_assigned_dialogue", dialogueId));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.created_assigned_dialogue", dialogueId));
                 }
 
                 Optional<DialogueGraph> graphOpt = mod.getRegistry().getDialogue(dialogueId);
                 if (graphOpt.isPresent()) {
                     EditorOpener.openDialogue(serverPlayer, mod, graphOpt.get());
-                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.opening_visual_dialogue_editor_for", dialogueId));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.opening_visual_dialogue_editor_for", dialogueId));
                     return InteractionResult.SUCCESS;
                 } else {
-                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.could_not_load_dialogue_graph", dialogueId));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.could_not_load_dialogue_graph", dialogueId));
                     return InteractionResult.FAIL;
                 }
             }

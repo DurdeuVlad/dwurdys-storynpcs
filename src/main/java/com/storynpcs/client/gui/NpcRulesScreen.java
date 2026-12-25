@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.UiScreen;
@@ -49,7 +50,7 @@ public class NpcRulesScreen extends UiScreen {
     private record RuleRow(int ruleIndex, String label) {}
 
     public NpcRulesScreen(NpcEditSession session) {
-        super(Component.translatableEscape("gui.storynpcs.npc_rules.rules",
+        super(Component.translatable("gui.storynpcs.npc_rules.rules",
                     session.npc().getDisplay().getName()));
         this.model = new NpcRulesScreenModel(session.npc());
         this.session = session;
@@ -78,7 +79,7 @@ public class NpcRulesScreen extends UiScreen {
         if (!msg.isEmpty() && !msg.equals(lastEchoed)) {
             lastEchoed = msg;
             echo(Component.literal(msg)
-                    .withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT), 4000);
+                    .withStyle(UiCompat.color(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT)), 4000);
         }
     }
 
@@ -104,7 +105,7 @@ public class NpcRulesScreen extends UiScreen {
         if (filterHadFocus || !model.getListFilter().isEmpty()) {
             filterField.setFocused(true);
             this.setFocused(filterField);
-            filterField.moveCursorToEnd(false);
+            filterField.moveCursorToEnd();
         }
         filterField.setResponder(v -> {
             // A keystroke implies focus — remember it so rebuilds keep it.
@@ -160,7 +161,7 @@ public class NpcRulesScreen extends UiScreen {
         addFooterAction(Component.translatable("gui.storynpcs.npc_rules.back"), b ->
                 minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.npc_rules.click_a_rule_to_select_remove")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -269,7 +270,7 @@ public class NpcRulesScreen extends UiScreen {
                 if (!row.validate()) invalid = true;
             }
             if (invalid) {
-                echo(Component.translatable("gui.storynpcs.npc_rules.fix_the_highlighted_field_s").withColor(UiTheme.DANGER), 3000);
+                echo(Component.translatable("gui.storynpcs.npc_rules.fix_the_highlighted_field_s").withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
                 return;
             }
             String err = model.commitAdd();
@@ -286,7 +287,7 @@ public class NpcRulesScreen extends UiScreen {
             rebuildWidgets();
         });
         setStatus(Component.translatable("gui.storynpcs.npc_rules.pick_trigger_if_do_fill_the")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 

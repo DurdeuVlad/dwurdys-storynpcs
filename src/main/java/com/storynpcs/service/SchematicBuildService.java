@@ -309,7 +309,7 @@ public final class SchematicBuildService {
                 return false;
             }
             try {
-                blockEntity.loadWithComponents(record.data(), level.registryAccess());
+                blockEntity.load(record.data());
                 blockEntity.setChanged();
                 return true;
             } catch (Exception ignored) {

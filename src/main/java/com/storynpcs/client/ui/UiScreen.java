@@ -41,7 +41,6 @@ public abstract class UiScreen extends Screen {
     private Component status;
     private Component baseStatus;
     private long statusUntilMs = Long.MAX_VALUE;
-    private boolean suppressBackground;
 
     protected int panelX, panelY, panelW, panelH;
 
@@ -168,29 +167,10 @@ public abstract class UiScreen extends Screen {
 
     @Override
     public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics);
         renderChrome(graphics);
         renderContent(graphics, mouseX, mouseY, partialTick);
-        suppressBackground = true;
-        try {
-            super.render(graphics, mouseX, mouseY, partialTick);
-        } finally {
-            suppressBackground = false;
-        }
-    }
-
-    /**
-     * Runs the vanilla background exactly once per frame, at the top of
-     * {@link #render}. {@code super.render} may invoke it again after our
-     * content exists — the gate swallows that second call so the blur pass
-     * stays behind every StoryNPCs pixel.
-     */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (suppressBackground) {
-            return;
-        }
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     /** Called when a timed {@link #echo} clears — screens may restore a default status. */

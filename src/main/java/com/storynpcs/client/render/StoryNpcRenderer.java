@@ -39,7 +39,7 @@ import java.util.Optional;
 public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, EntityModel<StoryNpcEntity>> {
 
     public static final ResourceLocation DEFAULT_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/player/wide/steve.png");
+            new ResourceLocation("minecraft", "textures/entity/player/wide/steve.png");
 
     private final StoryNpcPlayerModel wideModel;
     private final StoryNpcPlayerModel slimModel;
@@ -220,7 +220,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             NpcDisplay display = defOpt.get().getDisplay();
             if (display != null) {
                 try {
-                    return ResourceLocation.parse(com.storynpcs.domain.npc.DisplayProjectionResolver
+                    return new ResourceLocation(com.storynpcs.domain.npc.DisplayProjectionResolver
                             .resolve(display).skinTexture().toString());
                 } catch (Exception ignored) {}
             }
@@ -308,8 +308,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             Component displayName,
             PoseStack poseStack,
             MultiBufferSource buffer,
-            int packedLight,
-            float partialTick
+            int packedLight
     ) {
         if (entity.isPreview() || NpcSpeechBubbles.coversName(entity)) return;
         // The dialogue screen draws this same entity as its portrait; the world
@@ -324,22 +323,20 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             // No render view yet (old server, oversized view): show the vanilla custom name the
             // server sets from the definition rather than nothing.
             if (entity.hasCustomName()) {
-                super.renderNameTag(entity, displayName, poseStack, buffer, packedLight, partialTick);
+                super.renderNameTag(entity, displayName, poseStack, buffer, packedLight);
             }
             return;
         }
         Component name = formatNameTag(definition, entity.isAggressive()).orElse(null);
         Component title = name == null ? null : formatTitle(definition).orElse(null);
         Component mark = formatMark(definition, playerMarks(entity)).orElse(null);
-        var anchor = entity.getAttachments().getNullable(net.minecraft.world.entity.EntityAttachment.NAME_TAG,
-                0, entity.getViewYRot(partialTick));
-        if (anchor == null || !net.neoforged.neoforge.client.ClientHooks.isNameplateInRenderDistance(
+        if (!net.minecraftforge.client.ForgeHooksClient.isNameplateInRenderDistance(
                 entity, this.entityRenderDispatcher.distanceToSqr(entity))) {
             return;
         }
         poseStack.pushPose();
-        poseStack.translate(anchor.x, anchor.y + 0.4, anchor.z);
-        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        poseStack.translate(0.0, entity.getBbHeight() + 0.4, 0.0);
+        poseStack.mulPose(com.storynpcs.client.ui.UiCompat.facing(this.entityRenderDispatcher.cameraOrientation()));
         // Lines stack upwards: title, name, mark.
         float y = 0.0F;
         if (title != null) y = drawPlateLine(title, y, 0.7F, true, poseStack, buffer, packedLight);

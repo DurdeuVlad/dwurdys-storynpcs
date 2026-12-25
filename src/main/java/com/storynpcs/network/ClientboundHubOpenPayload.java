@@ -2,8 +2,8 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -16,7 +16,7 @@ public final class ClientboundHubOpenPayload implements CustomPacketPayload {
     public static final ClientboundHubOpenPayload INSTANCE = new ClientboundHubOpenPayload();
 
     public static final Type<ClientboundHubOpenPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "hub_open"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "hub_open"));
 
     public static final StreamCodec<ByteBuf, ClientboundHubOpenPayload> STREAM_CODEC =
             StreamCodec.unit(INSTANCE);

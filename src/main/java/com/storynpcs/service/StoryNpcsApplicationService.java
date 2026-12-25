@@ -3676,8 +3676,10 @@ public class StoryNpcsApplicationService {
                     if (player == null) return false;
                     var objective = player.getScoreboard().getObjective(cond.getTarget().trim());
                     if (objective == null) return false;
-                    var score = player.getScoreboard().getPlayerScoreInfo(player, objective);
-                    return compare(score == null ? 0 : score.value(), cond.getOperator(),
+                    var scores = player.getScoreboard();
+                    String owner = player.getScoreboardName();
+                    return compare(scores.hasPlayerScore(owner, objective)
+                                    ? scores.getOrCreatePlayerScore(owner, objective).getScore() : 0, cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
                 }
                 case HAS_ITEM -> {
@@ -3722,13 +3724,13 @@ public class StoryNpcsApplicationService {
                         // Treat as a NeoForge permission node name ("modid.node.path" dot-form).
                         // Nodes must have been registered via PermissionGatherEvent.Nodes — querying an
                         // unregistered node throws, so look it up in the registered set first.
-                        for (var node : net.neoforged.neoforge.server.permission.PermissionAPI.getRegisteredNodes()) {
+                        for (var node : net.minecraftforge.server.permission.PermissionAPI.getRegisteredNodes()) {
                             if (node.getNodeName().equals(permTarget)
-                                    && node.getType() == net.neoforged.neoforge.server.permission.nodes.PermissionTypes.BOOLEAN) {
+                                    && node.getType() == net.minecraftforge.server.permission.nodes.PermissionTypes.BOOLEAN) {
                                 @SuppressWarnings("unchecked")
-                                var boolNode = (net.neoforged.neoforge.server.permission.nodes.PermissionNode<Boolean>) node;
+                                var boolNode = (net.minecraftforge.server.permission.nodes.PermissionNode<Boolean>) node;
                                 return Boolean.TRUE.equals(
-                                        net.neoforged.neoforge.server.permission.PermissionAPI.getPermission(player, boolNode));
+                                        net.minecraftforge.server.permission.PermissionAPI.getPermission(player, boolNode));
                             }
                         }
                         return false; // unregistered node — fail closed
@@ -6915,9 +6917,9 @@ public class StoryNpcsApplicationService {
         if (held.isEmpty()) return BankDepositOperationResult.rejected("EMPTY_MAIN_HAND");
 
         String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
-        String tag = held.getComponentsPatch().isEmpty()
+        String tag = !held.hasTag()
                 ? null
-                : held.save(player.level().registryAccess()).toString();
+                : held.save(new net.minecraft.nbt.CompoundTag()).toString();
         int count = held.getCount();
 
         final com.storynpcs.domain.role.banker.BankVault vault;
@@ -7127,14 +7129,13 @@ public class StoryNpcsApplicationService {
                 .getKey(held.getItem()).toString();
         if (!intent.itemId().equals(itemId)) return false;
         if (intent.tag() == null || intent.tag().isBlank()) {
-            return held.getComponentsPatch().isEmpty();
+            return !held.hasTag();
         }
         try {
             var parsed = net.minecraft.nbt.TagParser.parseTag(intent.tag());
-            var expected = net.minecraft.world.item.ItemStack.parse(
-                    player.level().registryAccess(), parsed).orElse(null);
+            var expected = com.storynpcs.compat.ItemData.read(parsed);
             return expected != null
-                    && net.minecraft.world.item.ItemStack.isSameItemSameComponents(held, expected);
+                    && net.minecraft.world.item.ItemStack.isSameItemSameTags(held, expected);
         } catch (Exception ignored) {
             return false;
         }
@@ -8945,8 +8946,7 @@ public class StoryNpcsApplicationService {
         if (item.getTag() != null && !item.getTag().isBlank()) {
             try {
                 var parsed = net.minecraft.nbt.TagParser.parseTag(item.getTag());
-                stack = net.minecraft.world.item.ItemStack.parse(
-                        player.level().registryAccess(), parsed).orElse(null);
+                stack = com.storynpcs.compat.ItemData.read(parsed);
                 if (stack != null) {
                     stack.setCount(item.getCount());
                 }

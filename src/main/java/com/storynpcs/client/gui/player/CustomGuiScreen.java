@@ -12,7 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -89,7 +89,7 @@ public class CustomGuiScreen extends UiScreen {
                 default -> { }
             }
         }
-        setStatus(Component.translatableEscape("gui.storynpcs.custom_gui.element_s",
+        setStatus(Component.translatable("gui.storynpcs.custom_gui.element_s",
                     Math.max(0, model.entries().size() - 1), (clipped > 0 ? ", " + clipped + " clipped" : "")));
         addFooterAction(Component.translatable("gui.storynpcs.custom_gui.close"), b -> onClose());
     }

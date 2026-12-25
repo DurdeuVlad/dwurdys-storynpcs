@@ -2,9 +2,9 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.ByteBufCodecs;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /** Server to client: an NPC says a short line, shown in a bubble over its head. */
@@ -14,7 +14,7 @@ public record ClientboundNpcSpeechPayload(int entityId, String text, int ticks) 
     public static final int MAX_TEXT = 1024;
 
     public static final Type<ClientboundNpcSpeechPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "npc_speech"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "npc_speech"));
 
     public static final StreamCodec<ByteBuf, ClientboundNpcSpeechPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ClientboundNpcSpeechPayload::entityId,

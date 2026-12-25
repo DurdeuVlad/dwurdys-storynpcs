@@ -4,15 +4,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** "New quest" and "Quest completed" pop-ups in the style of advancements. */
 public final class QuestToast implements Toast {
 
-    private static final ResourceLocation BACKGROUND =
-            ResourceLocation.withDefaultNamespace("toast/advancement");
     private static final long DISPLAY_MILLIS = 5000L;
     private static final int TEXT_W = 125;
 
@@ -29,7 +26,7 @@ public final class QuestToast implements Toast {
     @Override
     public Visibility render(GuiGraphics g, ToastComponent toasts, long visibleFor) {
         var font = toasts.getMinecraft().font;
-        g.blitSprite(BACKGROUND, 0, 0, width(), height());
+        g.blit(TEXTURE, 0, 0, 0, 0, width(), height());
         g.drawString(font, Component.translatable(completed
                 ? "quest.storynpcs.toast.completed" : "quest.storynpcs.toast.started"),
                 30, 7, completed ? 0xFFFF88FF : 0xFFFFFF00, false);

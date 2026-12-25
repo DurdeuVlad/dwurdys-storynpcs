@@ -15,7 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.Map;
@@ -96,7 +96,7 @@ public class NpcTradeScreen extends UiScreen {
         selected = selectedKey == null ? -1
                 : RowKeys.indexOf(listings(), NpcTradeScreen::listingKey, selectedKey);
         applyPendingDisabled(isPending());
-        setStatus(Component.translatableEscape("gui.storynpcs.npc_trade.listing_s", listings().size()));
+        setStatus(Component.translatable("gui.storynpcs.npc_trade.listing_s", listings().size()));
     }
 
     private List<TradeListing> listings() {
@@ -135,7 +135,7 @@ public class NpcTradeScreen extends UiScreen {
     protected void initContent() {
         int maxScroll = Math.max(0, listings().size() - maxVisibleRows());
         scrollOffset = Math.min(scrollOffset, maxScroll);
-        setStatus(Component.translatableEscape("gui.storynpcs.npc_trade.listing_s", listings().size()));
+        setStatus(Component.translatable("gui.storynpcs.npc_trade.listing_s", listings().size()));
         addFooterAction(Component.translatable("gui.storynpcs.npc_trade.buy"), b -> buySelected());
         addFooterAction(Component.translatable("gui.storynpcs.npc_trade.close"), b -> onClose());
     }
@@ -369,14 +369,14 @@ public class NpcTradeScreen extends UiScreen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         int maxScroll = Math.max(0, listings().size() - maxVisibleRows());
         int next = scrollOffset + (scrollY < 0 ? 1 : -1);
         if (next >= 0 && next <= maxScroll) {
             scrollOffset = next;
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override

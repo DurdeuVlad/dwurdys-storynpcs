@@ -2,8 +2,8 @@ package com.storynpcs;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
 
 /**
  * Internal lifecycle resolver for StoryNPCs runtime adapters. This public
@@ -21,8 +21,9 @@ public final class StoryNpcsAccess {
 
     /** Nullable resolution from a level/level-accessor. */
     public static StoryNpcs mod(LevelAccessor level) {
-        return level instanceof IAttachmentHolder holder
-                ? holder.getExistingDataOrNull(StoryNpcsAttachments.MOD_HANDLE)
+        return level instanceof Level holder
+                ? holder.getCapability(StoryNpcsAttachments.MOD_HANDLE)
+                        .map(StoryNpcsAttachments.Handle::mod).orElse(null)
                 : null;
     }
 

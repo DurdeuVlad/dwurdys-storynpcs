@@ -40,24 +40,25 @@ public class NpcRenderLayer extends RenderLayer<StoryNpcEntity, EntityModel<Stor
         // whole humanoid model at jacket inflation. Tint multiplies the pass,
         // matching the target's colored-cloak behavior.
         if (projection.cloakTexture() != null) {
-            ResourceLocation texture = ResourceLocation.parse(projection.cloakTexture().toString());
+            ResourceLocation texture = new ResourceLocation(projection.cloakTexture().toString());
             VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(texture));
-            int tintArgb = 0xFF000000 | (projection.tint() & 0xFFFFFF);
+            int tint = projection.tint();
             poseStack.pushPose();
             poseStack.scale(OVERLAY_INFLATION, OVERLAY_INFLATION, OVERLAY_INFLATION);
             this.getParentModel().renderToBuffer(poseStack, consumer, packedLight,
-                    LivingEntityRenderer.getOverlayCoords(entity, 0.0f), tintArgb);
+                    LivingEntityRenderer.getOverlayCoords(entity, 0.0f), (tint >> 16 & 255) / 255f,
+                    (tint >> 8 & 255) / 255f, (tint & 255) / 255f, 1f);
             poseStack.popPose();
         }
 
         // Overlay texture: eyes and other details on top of the skin. With
         // "overlay glow" on it ignores scene lighting, otherwise it is lit normally.
         if (projection.glowTexture() != null) {
-            ResourceLocation texture = ResourceLocation.parse(projection.glowTexture().toString());
+            ResourceLocation texture = new ResourceLocation(projection.glowTexture().toString());
             VertexConsumer consumer = buffer.getBuffer(projection.overlayGlowing()
                     ? RenderType.eyes(texture) : RenderType.entityTranslucent(texture));
             this.getParentModel().renderToBuffer(poseStack, consumer, packedLight,
-                    LivingEntityRenderer.getOverlayCoords(entity, 0.0f), 0xFFFFFFFF);
+                    LivingEntityRenderer.getOverlayCoords(entity, 0.0f), 1f, 1f, 1f, 1f);
         }
     }
 }

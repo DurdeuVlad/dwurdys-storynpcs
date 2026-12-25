@@ -90,7 +90,7 @@ Basis: [CUSTOMNPCS_FEATURE_COMPARISON.md](CUSTOMNPCS_FEATURE_COMPARISON.md) Part
 - **Non-goals:** world-edit-class tooling; runtime schematic authoring UI.
 - **Dependencies:** #73 P6-4, #85 P9-3.
 - **Verification:** per-structure load/build fixture, malformed/oversize rejection, bounded build fixture, command parity entries.
-- **Status:** delivered — the pinned jar actually ships **28** `.schematic` files (the "27" figures here and in the filed issue were a miscount); all 28 are bundled at `data/storynpcs/schematics/` and covered by `BundledSchematicTest` (per-structure load + 4-rotation build). Redistribution terms resolved: the jar declares `license="CC BY-NC"` — assets ship with `ATTRIBUTION.txt` crediting Noppes (non-commercial use only). Remaining honest gap: no live `ServerLevel` chunk-placement fixture.
+- **Status:** delivered — the pinned jar actually ships **28** `.schematic` files (the "27" figures here and in the filed issue were a miscount); all 28 are bundled at `data/storynpcs/schematics/` and covered by `BundledSchematicTest` (per-structure load + 4-rotation build). Redistribution terms resolved: the jar declares `license="CC BY-NC"` — assets ship with `attribution.txt` crediting Noppes (non-commercial use only). Remaining honest gap: no live `ServerLevel` chunk-placement fixture.
 
 ### Issue G-B4 — Implement player-facing screen suite
 

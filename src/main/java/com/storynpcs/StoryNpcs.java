@@ -15,13 +15,12 @@ import com.storynpcs.domain.role.follower.FollowerGroup;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 
@@ -108,7 +107,7 @@ public class StoryNpcs {
      * Test / headless constructor. The returned instance is self-contained —
      * callers hold the reference; nothing is published to any global channel.
      */
-    private StoryNpcs() {
+    private StoryNpcs(boolean testing) {
         this.registry = new DefinitionRegistry();
         this.loader = new YamlDefinitionLoader(registry);
         this.eventPublisher = new EventPublisher();
@@ -139,10 +138,11 @@ public class StoryNpcs {
     }
 
     public static StoryNpcs createForTesting() {
-        return new StoryNpcs();
+        return new StoryNpcs(true);
     }
 
-    public StoryNpcs(IEventBus modEventBus, ModContainer modContainer) {
+    public StoryNpcs() {
+        IEventBus modEventBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
         LOGGER.info("Dwurdy's StoryNPCs initializing...");
         // #125/ADR-008: the pinned script engine must resolve at boot — fail
         // loudly rather than degrade the script host silently (P9-2 consumes it).
@@ -179,36 +179,36 @@ public class StoryNpcs {
         StoryNpcRegistry.register(modEventBus);
         com.storynpcs.item.StoryNpcsItems.register(modEventBus);
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
-        StoryNpcsAttachments.register(modEventBus);
-        modEventBus.addListener(StoryNpcsNetwork::register);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            com.storynpcs.client.StoryNpcsClient.init(modEventBus, modContainer);
+        modEventBus.addListener(StoryNpcsAttachments::register);
+        StoryNpcsNetwork.register();
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
+            com.storynpcs.client.StoryNpcsClient.init(modEventBus);
         }
 
         // Publish this instance onto every loaded level — server dimensions and
         // the client world — as a lookup handle. Consumers resolve the mod from
         // the lifecycle objects they already hold via StoryNpcsAccess; no
         // mutable static singleton exists.
-        NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
-        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopped);
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedIn);
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedOut);
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onLevelSave); // VULN-53: save on world auto-save
-        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
-        NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
-        NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
-        NeoForge.EVENT_BUS.addListener(this::onLinkedNpcLeave);
-        NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDamage);
-        NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDeath);
-        NeoForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcHitboxHandler::onEntitySize);
-        NeoForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcEntity::onLivingKnockback);
-        NeoForge.EVENT_BUS.addListener(this::onServerTick);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+        MinecraftForge.EVENT_BUS.addGenericListener(net.minecraft.world.level.Level.class, this::onAttachToLevel);
+        MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopped);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onLevelSave); // VULN-53: save on world auto-save
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
+        MinecraftForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
+        MinecraftForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
+        MinecraftForge.EVENT_BUS.addListener(this::onLinkedNpcLeave);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDamage);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDeath);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcHitboxHandler::onEntitySize);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.entity.StoryNpcEntity::onLivingKnockback);
+        MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
                 questWorldTracker::onLivingDeath);
-        NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
+        MinecraftForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
     }
 
@@ -220,7 +220,8 @@ public class StoryNpcs {
      * only consult the resolved capability gates instead of re-scanning the
      * actor set.
      */
-    private void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+    private void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         scriptScheduler.beginTick();
         MinecraftServer server = event.getServer();
         // P9-2: due script timers dispatch inside this tick's aggregate window.
@@ -271,7 +272,7 @@ public class StoryNpcs {
     }
 
     /** A link ends only when one of its NPCs is really gone, never on unload. */
-    private void onLinkedNpcLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+    private void onLinkedNpcLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc)
                 || npc.getRemovalReason() == null || !npc.getRemovalReason().shouldDestroy()
@@ -322,16 +323,14 @@ public class StoryNpcs {
     }
 
     /**
-     * Publishes this mod instance onto every level as it loads — the overworld
+     * Publishes this mod instance onto every level as it is created — the overworld
      * and each dimension on the server, and the client world on the client —
      * so level-scoped consumers can resolve it through {@link StoryNpcsAccess}.
      * The handle lives and dies with the level itself: a world unload discards
      * the reference with it.
      */
-    private void onLevelLoad(net.neoforged.neoforge.event.level.LevelEvent.Load event) {
-        if (event.getLevel() instanceof net.neoforged.neoforge.attachment.IAttachmentHolder holder) {
-            holder.setData(StoryNpcsAttachments.MOD_HANDLE, this);
-        }
+    private void onAttachToLevel(net.minecraftforge.event.AttachCapabilitiesEvent<net.minecraft.world.level.Level> event) {
+        StoryNpcsAttachments.attach(event, this);
     }
 
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {

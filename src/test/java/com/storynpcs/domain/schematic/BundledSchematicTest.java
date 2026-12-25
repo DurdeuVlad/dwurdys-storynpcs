@@ -64,7 +64,7 @@ class BundledSchematicTest {
         try (var stream = java.nio.file.Files.list(
                 java.nio.file.Path.of(java.net.URI.create(url.toExternalForm())))) {
             // Only .schematic payloads are catalog entries — licensing notices
-            // (ATTRIBUTION.txt) and other metadata files are not structures.
+            // (attribution.txt) and other metadata files are not structures.
             stream.filter(java.nio.file.Files::isRegularFile)
                     .map(p -> p.getFileName().toString())
                     .filter(n -> n.endsWith(".schematic"))

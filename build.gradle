@@ -1,44 +1,48 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.78'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
 }
 
-version = project.mod_version
+// Branch ver/1.20.1: Minecraft 1.20.1, Forge 47, Java 17.
+// main carries the NeoForge 1.21.1 line; both keep the mod id storynpcs.
+version = "${project.mod_version}+mc${project.minecraft_version}"
 group = project.mod_group_id
 
 base {
     archivesName = project.mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = project.neo_version
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
 
     runs {
         client {
             client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
         server {
             server()
             programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
         gameTestServer {
             // moddev-gradle has no gameTestServer() shorthand (unlike client()/server());
-            // 'gameTestServer' is nonetheless a real run type NeoForge's userdev config
-            // defines (main class + args resolved from that config at this neo_version).
+            // 'gameTestServer' is nonetheless a real run type Forge's userdev config
+            // defines (main class + args resolved from that config at this forge_version).
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            gameDirectory = file('run/gametest')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
         liveBenchmark {
             // #126: same gameTestServer type, plus the benchmark flag and an
             // absolute report dir so artifacts land in docs/parity/reports.
             // No client port is bound — the 25565/25566 concern is avoided.
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            gameDirectory = file('run/gametest')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'storynpcs.liveBenchmark', 'true'
             systemProperty 'storynpcs.benchmarkReportDir',
                     file("${rootDir}/docs/parity/reports").absolutePath
@@ -94,24 +98,59 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
     testImplementation 'org.assertj:assertj-core:3.26.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testImplementation files(sourceSets.main.compileClasspath)
+    // Compile only: this path carries an older log4j that would break logging at run time.
+    testCompileOnly files(sourceSets.main.compileClasspath)
     testRuntimeOnly files(sourceSets.main.runtimeClasspath)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '5000'])
 }
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    // The development jar of Minecraft and Forge keeps Forge's signature files
+    // while its classes differ from the signed ones, so a plain JVM refuses it
+    // ("SHA-256 digest error"). Test against copies without those files.
+    doFirst {
+        def outDir = layout.buildDirectory.dir('unsigned-test-jars').get().asFile
+        outDir.mkdirs()
+        classpath = files(classpath.files.collect { File f ->
+            if (!f.name.endsWith('.jar') || !f.isFile())
+                return f
+            def zf = new java.util.zip.ZipFile(f)
+            boolean signed = zf.entries().toList().any {
+                it.name ==~ /META-INF\/[^\/]+\.(SF|RSA|DSA|EC)/
+            }
+            zf.close()
+            if (!signed)
+                return f
+            def out = new File(outDir, f.name)
+            if (!out.exists() || out.lastModified() < f.lastModified()) {
+                ant.zip(destfile: out) {
+                    zipfileset(src: f) {
+                        exclude(name: 'META-INF/*.SF')
+                        exclude(name: 'META-INF/*.RSA')
+                        exclude(name: 'META-INF/*.DSA')
+                        exclude(name: 'META-INF/*.EC')
+                    }
+                }
+            }
+            return out
+        })
+    }
 }
 
 var replaceProperties = [
         minecraft_version: minecraft_version,
         minecraft_version_range: minecraft_version_range,
-        neo_version: neo_version,
-        neo_version_range: neo_version_range,
+        forge_version_range: forge_version_range,
         loader_version_range: loader_version_range,
         mod_id: mod_id,
         mod_name: mod_name,
         mod_license: mod_license,
-        mod_version: mod_version,
+        mod_version: project.version,
         mod_authors: mod_authors,
         mod_description: mod_description
 ]
@@ -119,7 +158,7 @@ var replaceProperties = [
 tasks.named('processResources', ProcessResources).configure {
     inputs.properties replaceProperties
 
-    filesMatching('META-INF/neoforge.mods.toml') {
+    filesMatching('META-INF/mods.toml') {
         expand replaceProperties
     }
 }
@@ -128,4 +167,19 @@ tasks.matching { it.name == 'runServer' }.configureEach {
     standardInput = System.in
 }
 
-
+// 1.20.1 keeps the GameTest world between runs at fixed positions, so what
+// one run leaves behind would fail the next. Forge 1.20.1 also builds it from
+// server.properties, so ask for the flat world the tests are written for:
+// otherwise they run inside solid rock, below a random sea.
+tasks.matching { it.name in ['runGameTestServer', 'runLiveBenchmark'] }.configureEach {
+    doFirst {
+        delete file('run/gametest/world')
+        file('run/gametest').mkdirs()
+        file('run/gametest/server.properties').text = '''\
+level-type=minecraft\\:flat
+generate-structures=false
+level-seed=0
+online-mode=false
+'''
+    }
+}

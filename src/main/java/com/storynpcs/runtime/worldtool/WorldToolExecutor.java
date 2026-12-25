@@ -154,7 +154,7 @@ public final class WorldToolExecutor {
 
             @Override
             public void setBlock(BlockPos pos, String blockId) {
-                var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(blockId))
+                var block = BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(blockId))
                         .orElseThrow(() -> new IllegalArgumentException("unknown block: " + blockId));
                 level.setBlock(pos, block.defaultBlockState(), 3);
             }

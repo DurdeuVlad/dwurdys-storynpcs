@@ -15,7 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -50,7 +50,7 @@ public class PlayerTransportScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.translatableEscape("gui.storynpcs.player_transport.destination_s", rows().size()));
+        setStatus(Component.translatable("gui.storynpcs.player_transport.destination_s", rows().size()));
         SelectableList<TransportRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H,

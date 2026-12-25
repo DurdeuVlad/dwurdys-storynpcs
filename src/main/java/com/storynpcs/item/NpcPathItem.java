@@ -37,7 +37,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_path.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_path.tooltip.2").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
@@ -61,7 +61,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                     mod.getRuntimeSessions(serverPlayer.getServer()).selectPathNpc(serverPlayer.getUUID(), id);
                     String name = defOpt.get().getDisplay() != null ? defOpt.get().getDisplay().getName() : id.toString();
                     int points = defOpt.get().getAi() != null ? defOpt.get().getAi().getWaypointPath().size() : 0;
-                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_selected_current_waypoints_right", name, id, points));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_selected_current_waypoints_right", name, id, points));
                     return InteractionResult.SUCCESS;
                 }
             }
@@ -96,7 +96,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
 
         var npcOpt = mod.getRegistry().getNpc(id);
         if (npcOpt.isEmpty()) {
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_selected_npc_is_not", id));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_selected_npc_is_not", id));
             return InteractionResult.FAIL;
         }
 
@@ -117,12 +117,12 @@ public class NpcPathItem extends Item implements CreatorToolItem {
             }
         });
         if (!added[0]) {
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_path_for_is_full",
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_path_for_is_full",
                     id, com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS, com.storynpcs.domain.ai.WaypointPath.MAX_WAYPOINTS));
             return InteractionResult.FAIL;
         }
         if (result.hasErrors()) {
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_failed_to_persist_path", result.formatReport(2)));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_failed_to_persist_path", result.formatReport(2)));
             return InteractionResult.FAIL;
         }
 
@@ -141,7 +141,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                 java.util.Optional.ofNullable(def.getAi()))
                 .map(ai -> ai.getWaypointPath().size()).orElse(0);
         CreatorToolAudit.publish(mod, serverPlayer, "path", "waypoint.add", id.toString(), "applied");
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_added_waypoint_at_for",
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_added_waypoint_at_for",
                     count, targetPos.getX(), targetPos.getY(), targetPos.getZ(), id));
         return InteractionResult.SUCCESS;
     }
@@ -170,10 +170,10 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                         });
                         if (!result.hasErrors()) {
                             CreatorToolAudit.publish(mod, serverPlayer, "path", "waypoint.clear", id.toString(), "applied");
-                            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_cleared_all_waypoints_for", id));
+                            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_cleared_all_waypoints_for", id));
                             return InteractionResultHolder.success(player.getItemInHand(hand));
                         }
-                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_failed_to_clear_path", result.formatReport(2)));
+                        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_failed_to_clear_path", result.formatReport(2)));
                         return InteractionResultHolder.fail(player.getItemInHand(hand));
                     }
                 }

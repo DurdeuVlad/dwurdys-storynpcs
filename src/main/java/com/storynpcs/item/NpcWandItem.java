@@ -38,7 +38,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.2").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
@@ -81,7 +81,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
                 "npc.create", "player:" + serverPlayer.getUUID(), "npc.mutate", id,
                 service.currentRevision("npc", id), java.util.UUID.randomUUID(), 2), def);
         if (!result.applied()) {
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.failed_to_scaffold_npc", result.formatReport(3)));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_scaffold_npc", result.formatReport(3)));
             return InteractionResult.FAIL;
         }
 
@@ -99,7 +99,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
         // Open the in-game editor immediately on the admin's client
         EditorOpener.openNpc(serverPlayer, mod, def, true);
 
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.created_and_spawned_opened_editor", defaultName, id));
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.created_and_spawned_opened_editor", defaultName, id));
         return InteractionResult.SUCCESS;
     }
 
@@ -123,7 +123,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
                     EditorOpener.openNpc(serverPlayer, mod, defOpt.get(), false);
                     return InteractionResult.SUCCESS;
                 } else {
-                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_definition_is_not_loaded_2", npc.getDefinitionId()));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.npc_definition_is_not_loaded_2", npc.getDefinitionId()));
                     return InteractionResult.FAIL;
                 }
             }
@@ -135,7 +135,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         if (entity instanceof StoryNpcEntity npc && player.hasPermissions(2) && !player.level().isClientSide()) {
             npc.discard();
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.despawned_npc", npc.getName().getString()));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.despawned_npc", npc.getName().getString()));
             return true;
         }
         return super.onLeftClickEntity(stack, player, entity);

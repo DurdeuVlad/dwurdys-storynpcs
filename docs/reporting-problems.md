@@ -6,7 +6,7 @@ Two commands, no permission needed:
 
 | Command | What it does |
 |---|---|
-| `/storynpcs report <what happened>` | Saves a report with mod, Minecraft and NeoForge versions, loaded content, broken definitions, your position and quest state |
+| `/storynpcs report <what happened>` | Saves a report with mod, Minecraft and Forge versions, loaded content, broken definitions, your position and quest state |
 | `/storynpcs feedback <text>` | Saves a one-line note |
 
 Run the report right where the problem happened, then tell your server owner. Add a screenshot if you can.

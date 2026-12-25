@@ -15,7 +15,7 @@ import com.storynpcs.network.ServerboundMailActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.Objects;
@@ -88,7 +88,7 @@ public class PlayerMailScreen extends UiScreen {
         if (list != null && !composing) {
             list.setRows(rows());
         }
-        setStatus(Component.translatableEscape("gui.storynpcs.player_mail.message_s", rows().size()));
+        setStatus(Component.translatable("gui.storynpcs.player_mail.message_s", rows().size()));
     }
 
     private List<MailRow> rows() {
@@ -149,7 +149,7 @@ public class PlayerMailScreen extends UiScreen {
             initCompose();
             return;
         }
-        setStatus(Component.translatableEscape("gui.storynpcs.player_mail.message_s", rows().size()));
+        setStatus(Component.translatable("gui.storynpcs.player_mail.message_s", rows().size()));
         int listH = Math.max(UiTheme.ROW_H,
                 contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S);
         list = new SelectableList<>(

@@ -2,11 +2,10 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.runtime.quest.QuestHudState;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import io.netty.buffer.ByteBuf;
+import com.storynpcs.compat.net.ByteBufCodecs;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
@@ -19,28 +18,28 @@ public record ClientboundQuestTrackerPayload(List<QuestHudState.Entry> entries, 
     public static final int MAX_MARKS = 512;
 
     public static final Type<ClientboundQuestTrackerPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_tracker"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "quest_tracker"));
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, QuestHudState.Line> LINE = StreamCodec.composite(
-            ComponentSerialization.TRUSTED_STREAM_CODEC, QuestHudState.Line::text,
+    private static final StreamCodec<ByteBuf, QuestHudState.Line> LINE = StreamCodec.composite(
+            ByteBufCodecs.COMPONENT, QuestHudState.Line::text,
             ByteBufCodecs.VAR_INT, QuestHudState.Line::current,
             ByteBufCodecs.VAR_INT, QuestHudState.Line::required,
             QuestHudState.Line::new);
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, QuestHudState.Entry> ENTRY = StreamCodec.composite(
-            ComponentSerialization.TRUSTED_STREAM_CODEC, QuestHudState.Entry::title,
+    private static final StreamCodec<ByteBuf, QuestHudState.Entry> ENTRY = StreamCodec.composite(
+            ByteBufCodecs.COMPONENT, QuestHudState.Entry::title,
             LINE.apply(ByteBufCodecs.list(MAX_ENTRIES)), QuestHudState.Entry::lines,
             QuestHudState.Entry::new);
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, List<String>> IDS =
-            ByteBufCodecs.STRING_UTF8.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list(MAX_MARKS));
+    private static final StreamCodec<ByteBuf, List<String>> IDS =
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(MAX_MARKS));
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, QuestHudState.Marks> MARKS = StreamCodec.composite(
+    private static final StreamCodec<ByteBuf, QuestHudState.Marks> MARKS = StreamCodec.composite(
             IDS, QuestHudState.Marks::closedQuests,
             IDS, QuestHudState.Marks::turnIns,
             QuestHudState.Marks::new);
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundQuestTrackerPayload> STREAM_CODEC =
+    public static final StreamCodec<ByteBuf, ClientboundQuestTrackerPayload> STREAM_CODEC =
             StreamCodec.composite(
                     ENTRY.apply(ByteBufCodecs.list(MAX_ENTRIES)), ClientboundQuestTrackerPayload::entries,
                     MARKS, ClientboundQuestTrackerPayload::marks,

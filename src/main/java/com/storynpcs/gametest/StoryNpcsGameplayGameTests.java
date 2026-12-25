@@ -29,8 +29,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Set;
@@ -124,7 +124,7 @@ public final class StoryNpcsGameplayGameTests {
 
     /** What the NPC said to the player so far. A mock client has no bubbles, so it gets the lines as chat. */
     private static List<String> heard(ServerPlayer player, StoryNpcEntity npc) {
-        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.connection.channel();
         channel.runPendingTasks();
         return channel.outboundMessages().stream()
                 .filter(ClientboundSystemChatPacket.class::isInstance)
@@ -257,19 +257,20 @@ public final class StoryNpcsGameplayGameTests {
         });
         var area = npc.getBoundingBox().inflate(3);
         int[] collected = {0};
-        Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> vacuum = event -> {
+        Consumer<net.minecraftforge.event.entity.EntityJoinLevelEvent> vacuum = event -> {
             if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
                     && area.contains(item.position())) {
                 collected[0] += item.getItem().getCount();
                 item.getItem().setCount(0);
             }
         };
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, vacuum);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                net.minecraftforge.eventbus.api.EventPriority.NORMAL, false,
+                net.minecraftforge.event.entity.EntityJoinLevelEvent.class, vacuum);
         try {
             npc.hurt(npc.damageSources().generic(), Float.MAX_VALUE);
         } finally {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(vacuum);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(vacuum);
         }
         helper.assertTrue(collected[0] == 2, "the drop should have been collected once, got " + collected[0]);
         helper.succeed();
@@ -543,7 +544,7 @@ public final class StoryNpcsGameplayGameTests {
     // ---- the first minute ----
 
     /** Runs in its own batch: installing the demo reloads every definition from disk. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "quickstart")
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "quickstart")
     public static void quickstartBuildsAndRemovesTheDemoScene(GameTestHelper helper) {
         withPlayer(helper, player -> {
             // Alone in the sky, so the scene does not touch the other tests.
@@ -560,13 +561,20 @@ public final class StoryNpcsGameplayGameTests {
             player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
             var commands = level.getServer().getCommands();
             var source = player.createCommandSourceStack().withPermission(2);
-            helper.runAfterDelay(20, () -> {
+            helper.startSequence().thenWaitUntil(() -> {
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -2; z <= 4; z++) {
+                        helper.assertTrue(StoryNpcsTestWorld.awake(level, new net.minecraft.world.level.ChunkPos(
+                                (floor.getX() >> 4) + x, (floor.getZ() >> 4) + z)), "the chunks should wake up");
+                    }
+                }
+            }).thenExecute(() -> {
                 player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
                 commands.performPrefixedCommand(source, "storynpcs quickstart");
                 // Running it again reuses the scene and never duplicates it.
                 commands.performPrefixedCommand(source, "storynpcs quickstart");
-                var area = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(
-                        floor.offset(-20, -10, -20), floor.offset(20, 10, 45));
+                var area = new net.minecraft.world.phys.AABB(
+                        floor.offset(-20, -10, -20), floor.offset(21, 11, 46));
                 var names = level.getEntitiesOfClass(StoryNpcEntity.class, area).stream()
                         .map(StoryNpcEntity::getDefinitionId).sorted().toList();
                 helper.assertTrue(names.equals(List.of("storynpcs:goblin_raider", "storynpcs:goblin_raider",
@@ -576,8 +584,7 @@ public final class StoryNpcsGameplayGameTests {
                 helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, area).isEmpty(),
                         "the demo scene should be gone");
                 leave(player);
-                helper.succeed();
-            });
+            }).thenSucceed();
         });
     }
 
@@ -599,7 +606,7 @@ public final class StoryNpcsGameplayGameTests {
 
     @SuppressWarnings("removal")
     private static void withPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         body.accept(player);
     }

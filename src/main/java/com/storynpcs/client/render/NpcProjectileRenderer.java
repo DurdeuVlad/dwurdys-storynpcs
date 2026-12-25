@@ -33,7 +33,7 @@ public class NpcProjectileRenderer extends ArrowRenderer<NpcProjectileEntity> {
         }
         poseStack.pushPose();
         // Billboard the authored item to the camera, like a thrown item.
-        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        poseStack.mulPose(com.storynpcs.client.ui.UiCompat.facing(this.entityRenderDispatcher.cameraOrientation()));
         Minecraft.getInstance().getItemRenderer().renderStatic(
                 stack, ItemDisplayContext.GROUND, packedLight, OverlayTexture.NO_OVERLAY,
                 poseStack, buffer, entity.level(), entity.getId());

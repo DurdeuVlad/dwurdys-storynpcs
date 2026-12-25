@@ -1,27 +1,27 @@
 package com.storynpcs.client;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Per-player display settings ({@code config/storynpcs-client.toml}, also in the Mods screen). */
 public final class StoryNpcsClientConfig {
 
     public enum Side { LEFT, RIGHT }
 
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.BooleanValue SHOW_TRACKER;
-    public static final ModConfigSpec.EnumValue<Side> TRACKER_SIDE;
-    public static final ModConfigSpec.DoubleValue TRACKER_HEIGHT;
-    public static final ModConfigSpec.IntValue TRACKER_MAX_QUESTS;
-    public static final ModConfigSpec.DoubleValue TRACKER_SCALE;
-    public static final ModConfigSpec.BooleanValue SHOW_TOASTS;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue SHOW_TRACKER;
+    public static final ForgeConfigSpec.EnumValue<Side> TRACKER_SIDE;
+    public static final ForgeConfigSpec.DoubleValue TRACKER_HEIGHT;
+    public static final ForgeConfigSpec.IntValue TRACKER_MAX_QUESTS;
+    public static final ForgeConfigSpec.DoubleValue TRACKER_SCALE;
+    public static final ForgeConfigSpec.BooleanValue SHOW_TOASTS;
 
-    public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
+    public static final ForgeConfigSpec.BooleanValue DOWNLOAD_SKINS;
 
     /** Set by the "Show" button of the NPC editor. */
-    public static final ModConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
+    public static final ForgeConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
 
     static {
-        var b = new ModConfigSpec.Builder();
+        var b = new ForgeConfigSpec.Builder();
         b.translation("storynpcs.configuration.quests").push("quests");
         SHOW_TRACKER = b.comment("Show quests in progress on the screen.")
                 .translation("storynpcs.configuration.showTracker").define("showTracker", true);

@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui.player;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.hud.QuestTrackerLayer;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -56,7 +57,7 @@ public class PlayerQuestLogScreen extends UiScreen {
                 selection, scroll);
         list.setRows(rows());
         if (selection.selected() == null && !rows().isEmpty()) {
-            selection.select(rows().getFirst().questId());
+            selection.select(rows().get(0).questId());
         }
         addRenderableWidget(list);
         addFooterAction(Component.translatable("gui.storynpcs.close"), b -> onClose());
@@ -70,14 +71,14 @@ public class PlayerQuestLogScreen extends UiScreen {
         };
         String status = row.pendingCompletion() ? "pending"
                 : String.valueOf(row.status()).toLowerCase(java.util.Locale.ROOT);
-        return Component.literal(row.title()).withColor(color)
+        return Component.literal(row.title()).withStyle(UiCompat.color(color))
                 .append(Component.literal("  "))
-                .append(Component.translatable(KEY + "status." + status).withColor(UiTheme.TEXT_MUTED));
+                .append(Component.translatable(KEY + "status." + status).withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
     }
 
     private Component parse(String json) {
         try {
-            var parsed = Component.Serializer.fromJson(json, this.minecraft.level.registryAccess());
+            var parsed = Component.Serializer.fromJson(json);
             return parsed != null ? parsed : Component.empty();
         } catch (RuntimeException malformed) {
             return Component.literal(json);

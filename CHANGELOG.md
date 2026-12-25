@@ -4,6 +4,27 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0+mc1.20.1] - 2026-12-25
+
+The first StoryNPCs for Minecraft 1.20.1, on Forge 47.1.10 or newer and on
+NeoForge 47.1. It has everything 1.2.0 has on Minecraft 1.21.1.
+
+### Added
+
+- **Minecraft 1.20.1.** The same NPCs, conversations, quests, shops, factions,
+  jobs, companions, editors and commands as on 1.21.1.
+- **The same files.** NPC, conversation and quest files made on 1.21.1 load on
+  1.20.1. Names, lore, enchantments, dye, damage and potions of their items are
+  translated. An item that only exists in 1.21 cannot be shown.
+- A settings screen under Mods, StoryNPCs, Config.
+
+### Fixed
+
+- Riders sit at the right height on NPCs and on seats made with the NPC
+  Mounter.
+- The server log no longer complains about a file name in the bundled
+  buildings.
+
 ## [1.2.0] - 2026-12-24
 
 Conversations are now written like a script. Worlds and definition files from

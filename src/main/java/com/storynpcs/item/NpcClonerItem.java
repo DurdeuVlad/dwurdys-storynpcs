@@ -36,7 +36,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_cloner.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_cloner.tooltip.2").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
@@ -59,7 +59,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
                     }
                     mod.getRuntimeSessions(serverPlayer.getServer()).selectCloneTemplate(serverPlayer.getUUID(), def.getId());
                     String name = def.getDisplay() != null ? def.getDisplay().getName() : def.getId().toString();
-                    serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_captured_template_right_click", name, def.getId()));
+                    serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_captured_template_right_click", name, def.getId()));
                     return InteractionResult.SUCCESS;
                 } else {
                     serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_target_npc_has_no"));
@@ -97,7 +97,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         }
 
         if (mod.getRegistry().getNpc(templateId).isEmpty()) {
-            serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_captured_template_is_no", templateId));
+            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_captured_template_is_no", templateId));
             return InteractionResult.FAIL;
         }
 
@@ -116,7 +116,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
         entity.setStartPosition(entity.blockPosition());
         serverPlayer.serverLevel().addFreshEntity(entity);
 
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_cloner_spawned_clone_of_at",
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_cloner_spawned_clone_of_at",
                     templateId, spawnPos.getX(), spawnPos.getY(), spawnPos.getZ()));
         return InteractionResult.SUCCESS;
     }

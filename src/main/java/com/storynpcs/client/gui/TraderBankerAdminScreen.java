@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.widgets.FlatButton;
@@ -52,7 +53,7 @@ public class TraderBankerAdminScreen extends UiScreen {
     private record ListingRow(int index, String label) {}
 
     public TraderBankerAdminScreen(NpcEditSession session) {
-        super(Component.translatableEscape("gui.storynpcs.trader_banker_admin.trade_bank_admin",
+        super(Component.translatable("gui.storynpcs.trader_banker_admin.trade_bank_admin",
                     session.npc().getDisplay().getName()));
         this.model = new TraderBankerAdminScreenModel(session.npc());
         this.session = session;
@@ -76,7 +77,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         if (!msg.isEmpty() && !msg.equals(lastEchoed)) {
             lastEchoed = msg;
             echo(Component.literal(msg)
-                    .withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT), 4000);
+                    .withStyle(UiCompat.color(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT)), 4000);
         }
     }
 
@@ -170,7 +171,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
                 minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.select_a_listing_edit_or_remove")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -242,7 +243,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             }
             if (invalid) {
                 echo(Component.translatable("gui.storynpcs.trader_banker_admin.fix_the_highlighted_field_s")
-                        .withColor(UiTheme.DANGER), 3000);
+                        .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
                 return;
             }
             String err = model.commitListing();
@@ -259,7 +260,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         setStatus(Component.literal(model.isAddingListing()
                         ? tr("gui.storynpcs.trader_banker_admin.new_listing_offer_on_the_left")
                         : tr("gui.storynpcs.trader_banker_admin.editing_listing_uses_counter_is_preserved"))
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 
@@ -319,7 +320,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             }
             if (invalid) {
                 echo(Component.translatable("gui.storynpcs.trader_banker_admin.fix_the_highlighted_field_s")
-                        .withColor(UiTheme.DANGER), 3000);
+                        .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
                 return;
             }
             String err = model.commitBankerConfig();
@@ -332,7 +333,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
                 minecraft.setScreen(new NpcEditorScreen(session)));
         setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.bank_tab_config_save_persists_via")
-                .withColor(UiTheme.TEXT_MUTED));
+                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         syncStatus();
     }
 

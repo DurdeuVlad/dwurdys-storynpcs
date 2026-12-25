@@ -43,7 +43,7 @@ public class PlayerAchievementsScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.translatableEscape("gui.storynpcs.player_achievements.earned", rows().size()));
+        setStatus(Component.translatable("gui.storynpcs.player_achievements.earned", rows().size()));
         SelectableList<AchievementRow, String> list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), UiTheme.ROW_H + 2,

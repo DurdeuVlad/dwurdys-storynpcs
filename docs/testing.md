@@ -18,7 +18,7 @@ This is the default tier and, per `AGENTS.md`, mandatory for every domain
 model, validator, and service operation. It runs in milliseconds and needs
 no Minecraft server or client.
 
-## Tier 2 — NeoForge GameTest (`src/main/java/com/storynpcs/gametest`, run via `./gradlew runGameTestServer`)
+## Tier 2 — Forge GameTest (`src/main/java/com/storynpcs/gametest`, run via `./gradlew runGameTestServer`)
 
 Use when a change can only be verified against a live, ticking Minecraft
 world: entity spawning, AI goals, world-mutating commands, or anything

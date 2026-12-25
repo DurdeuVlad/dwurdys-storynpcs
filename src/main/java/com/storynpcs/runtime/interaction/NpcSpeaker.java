@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /** Decides when one NPC says its authored lines and sends them to the players who can see it. */
@@ -75,13 +75,13 @@ public final class NpcSpeaker {
         String text = line.length() > ClientboundNpcSpeechPayload.MAX_TEXT
                 ? line.substring(0, ClientboundNpcSpeechPayload.MAX_TEXT) : line;
         // Without the bubble the line still arrives, as chat.
-        boolean bubble = player.connection.hasChannel(ClientboundNpcSpeechPayload.TYPE);
+        boolean bubble = PacketDistributor.canReceive(player);
         if (bubble) {
             PacketDistributor.sendToPlayer(player, new ClientboundNpcSpeechPayload(
-                    npc.getId(), text, Math.clamp(40 + text.length() * 2L, 60, 240)));
+                    npc.getId(), text, net.minecraft.util.Mth.clamp(40 + text.length() * 2, 60, 240)));
         }
         if (chat || !bubble) {
-            player.sendSystemMessage(Component.translatableEscape(
+            player.sendSystemMessage(Component.translatable(
                     "message.storynpcs.npc_says", npc.getName(), text));
         }
     }

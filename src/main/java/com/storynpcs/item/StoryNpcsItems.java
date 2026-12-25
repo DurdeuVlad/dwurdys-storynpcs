@@ -7,9 +7,9 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class StoryNpcsItems {
 
@@ -21,34 +21,34 @@ public final class StoryNpcsItems {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, StoryNpcs.MOD_ID);
 
-    public static final DeferredHolder<Item, NpcWandItem> NPC_WAND =
+    public static final RegistryObject<NpcWandItem> NPC_WAND =
             ITEMS.register("npc_wand", () -> new NpcWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
-    public static final DeferredHolder<Item, NpcClonerItem> NPC_CLONER =
+    public static final RegistryObject<NpcClonerItem> NPC_CLONER =
             ITEMS.register("npc_cloner", () -> new NpcClonerItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
-    public static final DeferredHolder<Item, NpcPathItem> NPC_PATH =
+    public static final RegistryObject<NpcPathItem> NPC_PATH =
             ITEMS.register("npc_path", () -> new NpcPathItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
-    public static final DeferredHolder<Item, NpcMounterItem> NPC_MOUNTER =
+    public static final RegistryObject<NpcMounterItem> NPC_MOUNTER =
             ITEMS.register("npc_mounter", () -> new NpcMounterItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
-    public static final DeferredHolder<Item, NpcDialogueWandItem> NPC_DIALOGUE_WAND =
+    public static final RegistryObject<NpcDialogueWandItem> NPC_DIALOGUE_WAND =
             ITEMS.register("npc_dialogue_wand", () -> new NpcDialogueWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
-    public static final DeferredHolder<Item, NbtBookItem> NBT_BOOK =
+    public static final RegistryObject<NbtBookItem> NBT_BOOK =
             ITEMS.register("nbt_book", () -> new NbtBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 
-    public static final DeferredHolder<Item, NpcTeleporterItem> NPC_TELEPORTER =
+    public static final RegistryObject<NpcTeleporterItem> NPC_TELEPORTER =
             ITEMS.register("npc_teleporter", () -> new NpcTeleporterItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
-    public static final DeferredHolder<Item, NpcRemoverItem> NPC_REMOVER =
+    public static final RegistryObject<NpcRemoverItem> NPC_REMOVER =
             ITEMS.register("npc_remover", () -> new NpcRemoverItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
-    public static final DeferredHolder<Item, NpcSoulStoneItem> NPC_SOULSTONE =
+    public static final RegistryObject<NpcSoulStoneItem> NPC_SOULSTONE =
             ITEMS.register("npc_soulstone", () -> new NpcSoulStoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> STORYNPCS_TAB =
+    public static final RegistryObject<CreativeModeTab> STORYNPCS_TAB =
             CREATIVE_MODE_TABS.register("storynpcs_tab", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.storynpcs"))
                     .icon(() -> new ItemStack(NPC_WAND.get()))

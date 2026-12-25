@@ -294,7 +294,7 @@ class QuestProgressionMutationTest {
     void concurrentProgressCommitsKeepTheirNotificationGroupsTogether() throws Exception {
         UUID player = UUID.randomUUID();
         NamespacedId questId = NamespacedId.of("storynpcs:collect_wood");
-        registry.getQuest(questId).orElseThrow().getObjectives().getFirst()
+        registry.getQuest(questId).orElseThrow().getObjectives().get(0)
                 .setRequiredCount(QuestProgressState.MAX_OBJECTIVE_COUNT);
         service.startQuest(player, questId);
         publishedEvents.clear();

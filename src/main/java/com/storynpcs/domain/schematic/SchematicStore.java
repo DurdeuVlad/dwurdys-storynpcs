@@ -2,7 +2,7 @@ package com.storynpcs.domain.schematic;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -131,7 +131,7 @@ public final class SchematicStore {
         // 2. Bundled resource.
         if (server != null) {
             for (String ext : new String[]{".schem", ".schematic"}) {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+                ResourceLocation id = new ResourceLocation(
                         NAMESPACE, BUNDLED_DIR + "/" + name + ext);
                 var resource = server.getResourceManager().getResource(id);
                 if (resource.isEmpty()) {

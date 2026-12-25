@@ -222,7 +222,7 @@ public final class NpcJobRuntime {
                         continue;
                     }
                     if (state.getBlock() instanceof BonemealableBlock bonemealable
-                            && bonemealable.isValidBonemealTarget(level, pos, state)) {
+                            && bonemealable.isValidBonemealTarget(level, pos, state, false)) {
                         bonemealable.performBonemeal(level, level.random, pos, state);
                         if (++applied >= FARMER_MAX_APPLY_PER_CYCLE) {
                             break outer;

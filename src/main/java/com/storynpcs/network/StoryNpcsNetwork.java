@@ -8,16 +8,21 @@ import com.storynpcs.service.MutationRequest;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.storynpcs.compat.net.PacketDistributor;
+import com.storynpcs.compat.net.PayloadChannel;
+import com.storynpcs.compat.net.PayloadRegistrar;
 
 import java.util.List;
 
 public class StoryNpcsNetwork {
-    public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned("1.2.0");
+    /** Server and clients must have the same one. */
+    public static final String VERSION = "1.2.0";
 
+    public static void register() {
+        PayloadChannel.open(StoryNpcsNetwork::registerPackets);
+    }
+
+    private static void registerPackets(PayloadRegistrar registrar) {
         registrar.playToServer(
                 ServerboundDialogueChoosePayload.TYPE,
                 ServerboundDialogueChoosePayload.STREAM_CODEC,
@@ -398,11 +403,11 @@ public class StoryNpcsNetwork {
         if (edit.isEmpty()) {
             var result = com.storynpcs.domain.support.NbtBookService.describeEdit(
                     payload.path(), payload.value());
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.text", result.message()));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.text", result.message()));
             return;
         }
         com.storynpcs.domain.support.NbtBookService.applyEdit(target, edit.get());
-        player.sendSystemMessage(Component.translatableEscape("message.storynpcs.applied", payload.path(), payload.value().strip()));
+        player.sendSystemMessage(Component.translatable("message.storynpcs.applied", payload.path(), payload.value().strip()));
         sendNbtBookOpen(player, target, false); // refresh the open view (unthrottled)
     }
 
@@ -514,15 +519,14 @@ public class StoryNpcsNetwork {
             com.storynpcs.StoryNpcs mod, ServerPlayer player,
             com.storynpcs.domain.quest.Quest quest,
             com.storynpcs.domain.progression.QuestProgressState state) {
-        var registries = player.registryAccess();
         return new com.storynpcs.domain.panel.PlayerPanels.QuestDetails(
                 quest.getDescription() == null ? "" : quest.getDescription(),
                 mod.getQuestWorldTracker().logLines(player, quest, state).stream()
                         .map(l -> new com.storynpcs.domain.panel.PlayerPanels.QuestLine(
-                                Component.Serializer.toJson(l.text(), registries), l.current(), l.required()))
+                                Component.Serializer.toJson(l.text()), l.current(), l.required()))
                         .toList(),
                 com.storynpcs.runtime.quest.QuestText.rewards(quest, mod.getRegistry()).stream()
-                        .map(r -> Component.Serializer.toJson(r, registries)).toList());
+                        .map(r -> Component.Serializer.toJson(r)).toList());
     }
 
     private static void handleMailAction(ServerPlayer player, ServerboundMailActionPayload payload) {
@@ -597,7 +601,7 @@ public class StoryNpcsNetwork {
             }
             sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_MAIL, payload.requestId());
         } else if (result != null && result.decision() != null && !result.decision().allowed()) {
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.mail_action_rejected", result.decision().code()), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.mail_action_rejected", result.decision().code()), true);
         }
     }
 
@@ -945,10 +949,10 @@ public class StoryNpcsNetwork {
             return;
         }
         if (result.approved()) {
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.transporting_to",
+            player.sendSystemMessage(Component.translatable("message.storynpcs.transporting_to",
                     result.destinationName(), (result.feeCharged() > 0 ? " (fee " + result.feeCharged() + ")" : "")), true);
         } else {
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.transport_denied", result.detail()), true);
+            player.sendSystemMessage(Component.translatable("message.storynpcs.transport_denied", result.detail()), true);
         }
     }
 
@@ -1544,7 +1548,7 @@ public class StoryNpcsNetwork {
         }
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_not_found", npcIdRaw));
+            player.sendSystemMessage(Component.translatable("message.storynpcs.npc_not_found", npcIdRaw));
             return null;
         }
         if (!isNpcNearby(player, npcId)) {
@@ -1594,7 +1598,7 @@ public class StoryNpcsNetwork {
                             payload.requestId(), -1), listing)
                     .applied();
             if (ok) {
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.traded",
+                player.sendSystemMessage(Component.translatable("message.storynpcs.traded",
                     com.storynpcs.domain.role.trader.TradeSummaries.describe(listing)), true);
             } else {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.trade_failed_sold_out_insufficient_payment"), true);
@@ -1673,10 +1677,10 @@ public class StoryNpcsNetwork {
                         com.storynpcs.service.BankOperationRequest.Action.DEPOSIT_HELD,
                         payload.tab(), -1, null, 0, payload.requestId(), -1, vaultOwner), bankRepo, null);
                 if (!deposit.accepted()) {
-                    player.sendSystemMessage(Component.translatableEscape("message.storynpcs.deposit_failed", deposit.code()), true);
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.deposit_failed", deposit.code()), true);
                     break;
                 }
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.deposit_in_tab",
+                player.sendSystemMessage(Component.translatable("message.storynpcs.deposit_in_tab",
                     deposit.outcome().name().toLowerCase(), banker.getBankName(), (payload.tab() + 1)), true);
             }
             case "withdraw" -> {
@@ -1689,10 +1693,10 @@ public class StoryNpcsNetwork {
                     break;
                 }
                 if (!withdrawal.accepted() || withdrawal.item() == null) {
-                    player.sendSystemMessage(Component.translatableEscape("message.storynpcs.withdrawal_failed", withdrawal.code()), true);
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.withdrawal_failed", withdrawal.code()), true);
                     break;
                 }
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.withdrew_x",
+                player.sendSystemMessage(Component.translatable("message.storynpcs.withdrew_x",
                     withdrawal.item().getCount(), withdrawal.item().getItemId()), true);
             }
             case "unlock_tab" -> {
@@ -1705,7 +1709,7 @@ public class StoryNpcsNetwork {
                     player.sendSystemMessage(Component.translatable("message.storynpcs.tab_unlock_failed_max_tabs_reached"), true);
                     break;
                 }
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.unlocked_a_new_vault_tab_in", banker.getBankName()), true);
+                player.sendSystemMessage(Component.translatable("message.storynpcs.unlocked_a_new_vault_tab_in", banker.getBankName()), true);
             }
             default -> player.sendSystemMessage(Component.translatable("message.storynpcs.unknown_bank_action"), true);
             }

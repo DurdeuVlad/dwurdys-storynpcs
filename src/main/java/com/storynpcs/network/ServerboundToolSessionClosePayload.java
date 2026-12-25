@@ -2,8 +2,8 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.storynpcs.compat.net.StreamCodec;
+import com.storynpcs.compat.net.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.UUID;
@@ -25,7 +25,7 @@ public record ServerboundToolSessionClosePayload(
     }
 
     public static final Type<ServerboundToolSessionClosePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "tool_session_close"));
+            new Type<>(new ResourceLocation(StoryNpcs.MOD_ID, "tool_session_close"));
 
     public static final StreamCodec<ByteBuf, ServerboundToolSessionClosePayload> STREAM_CODEC =
             MutationProtocolCodecs.versioned(StreamCodec.of(

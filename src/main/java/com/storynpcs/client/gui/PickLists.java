@@ -25,7 +25,7 @@ final class PickLists {
     static Component text(FormText text) {
         if (text.key() == null) return Component.literal(text.literal());
         Object[] args = text.args().stream().map(arg -> arg instanceof FormText nested ? text(nested) : arg).toArray();
-        return Component.translatableEscape(text.key(), args);
+        return Component.translatable(text.key(), args);
     }
 
     static List<EditorCatalog.Entry> entries(Source source, EditorCatalog catalog) {

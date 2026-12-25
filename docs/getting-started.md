@@ -4,7 +4,7 @@ From a fresh install to your own NPC in about five minutes. Content authors can 
 
 ## Requirements
 
-- Minecraft **1.21.1**, NeoForge **21.1.x** (built against 21.1.248), Java 21
+- Minecraft **1.20.1**, Forge **47.1.10 or newer** (built against 47.1.33; NeoForge 47.1 for 1.20.1 works too), Java 17
 - The StoryNPCs jar from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/storynpcs) or [GitHub Releases](https://github.com/DurdeuVlad/dwurdys-storynpcs/releases)
 
 Put the jar in `mods/` on the server **and** on every client.

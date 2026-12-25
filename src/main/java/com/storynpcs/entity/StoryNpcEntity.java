@@ -38,7 +38,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 
 import java.util.Optional;
 
@@ -135,6 +135,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     public StoryNpcEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.setMaxUpStep(1.0625F);
         this.threatManager.setAggroEventSink(this::publishAggroChange);
     }
 
@@ -164,8 +165,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
-                .add(Attributes.FOLLOW_RANGE, 32.0D)
-                .add(Attributes.STEP_HEIGHT, 1.0625D);
+                .add(Attributes.FOLLOW_RANGE, 32.0D);
     }
 
     /**
@@ -655,55 +655,59 @@ public class StoryNpcEntity extends PathfinderMob {
         lastCompanionEffectSignature = signature;
         applyCompanionModifier(COMPANION_STAGE_DAMAGE_MOD, Attributes.ATTACK_DAMAGE,
                 projection.stageMultiplier() - 1.0,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL);
         applyCompanionModifier(COMPANION_STAGE_HEALTH_MOD, Attributes.MAX_HEALTH,
                 projection.stageMultiplier() - 1.0,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL);
         applyCompanionModifier(COMPANION_TALENT_DAMAGE_MOD, Attributes.ATTACK_DAMAGE,
                 projection.damageBonus(),
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION);
         applyCompanionModifier(COMPANION_TALENT_ARMOR_MOD, Attributes.ARMOR,
                 projection.armorBonus(),
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION);
         applyCompanionModifier(COMPANION_TALENT_SPEED_MOD, Attributes.MOVEMENT_SPEED,
                 projection.speedBonusFraction(),
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE);
         if (this.getHealth() > this.getMaxHealth()) {
             this.setHealth(this.getMaxHealth());
         }
     }
 
     private static final net.minecraft.resources.ResourceLocation COMPANION_STAGE_DAMAGE_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_stage_damage");
+            new net.minecraft.resources.ResourceLocation("storynpcs:companion_stage_damage");
     private static final net.minecraft.resources.ResourceLocation COMPANION_STAGE_HEALTH_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_stage_health");
+            new net.minecraft.resources.ResourceLocation("storynpcs:companion_stage_health");
     private static final net.minecraft.resources.ResourceLocation COMPANION_TALENT_DAMAGE_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_talent_damage");
+            new net.minecraft.resources.ResourceLocation("storynpcs:companion_talent_damage");
     private static final net.minecraft.resources.ResourceLocation COMPANION_TALENT_ARMOR_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_talent_armor");
+            new net.minecraft.resources.ResourceLocation("storynpcs:companion_talent_armor");
     private static final net.minecraft.resources.ResourceLocation COMPANION_TALENT_SPEED_MOD =
-            net.minecraft.resources.ResourceLocation.parse("storynpcs:companion_talent_speed");
+            new net.minecraft.resources.ResourceLocation("storynpcs:companion_talent_speed");
 
     private void applyCompanionModifier(net.minecraft.resources.ResourceLocation id,
-            net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+            net.minecraft.world.entity.ai.attributes.Attribute attribute,
             double amount,
             net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) {
         var attr = this.getAttribute(attribute);
         if (attr == null) {
             return;
         }
-        var existing = attr.getModifier(id);
+        // 1.20.1 names modifiers by UUID; derive a fixed one from our id.
+        var key = java.util.UUID.nameUUIDFromBytes(
+                id.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var existing = attr.getModifier(key);
         if (Math.abs(amount) < 1.0e-9) {
             if (existing != null) {
-                attr.removeModifier(id);
+                attr.removeModifier(key);
             }
             return;
         }
-        if (existing != null && Math.abs(existing.amount() - amount) < 1.0e-9) {
+        if (existing != null && Math.abs(existing.getAmount() - amount) < 1.0e-9) {
             return;
         }
-        attr.addOrUpdateTransientModifier(
-                new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, amount, operation));
+        attr.removeModifier(key);
+        attr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                key, id.toString(), amount, operation));
     }
 
     /** Effective carried-item capacity for this companion (P6-5; wave-2 UI consumes it). */
@@ -800,7 +804,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     ? net.minecraft.resources.ResourceLocation.tryParse(bardRole.getBuffEffect().toString())
                     : null;
             var buff = buffRl != null
-                    ? net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(buffRl).orElse(null)
+                    ? net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getOptional(buffRl).orElse(null)
                     : null;
             if (buff != null) {
                 double r2 = bardRole.getEffectRadiusBlocks() * bardRole.getEffectRadiusBlocks();
@@ -846,14 +850,14 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DEFINITION_ID, "");
-        builder.define(CLIENT_VIEW, "");
-        builder.define(ANIMATION_STANCE, com.storynpcs.domain.npc.NpcAi.AnimationStance.NORMAL.ordinal());
-        builder.define(EMOTE, com.storynpcs.domain.npc.NpcEmote.NONE.ordinal());
-        builder.define(EMOTE_ELAPSED, 0);
-        builder.define(EMOTE_TICKS_TOTAL, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DEFINITION_ID, "");
+        this.entityData.define(CLIENT_VIEW, "");
+        this.entityData.define(ANIMATION_STANCE, com.storynpcs.domain.npc.NpcAi.AnimationStance.NORMAL.ordinal());
+        this.entityData.define(EMOTE, com.storynpcs.domain.npc.NpcEmote.NONE.ordinal());
+        this.entityData.define(EMOTE_ELAPSED, 0);
+        this.entityData.define(EMOTE_TICKS_TOTAL, 0);
     }
 
     /**
@@ -1098,6 +1102,19 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
+    protected void positionRider(net.minecraft.world.entity.Entity rider,
+                                 net.minecraft.world.entity.Entity.MoveFunction move) {
+        com.storynpcs.compat.SeatHeight.place(this, rider, move);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose,
+                                         net.minecraft.world.entity.EntityDimensions size) {
+        var hitbox = projectedHitbox();
+        return hitbox != null ? hitbox.eyeHeight() : super.getStandingEyeHeight(pose, size);
+    }
+
+    @Override
     public boolean isPushable() {
         Optional<NpcDefinition> def = getDefinition();
         if (def.isPresent() && def.get().getDisplay() != null
@@ -1108,7 +1125,7 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     public static void onLivingKnockback(
-            net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event) {
+            net.minecraftforge.event.entity.living.LivingKnockBackEvent event) {
         if (!(event.getEntity() instanceof StoryNpcEntity npc) || npc.level().isClientSide) {
             return;
         }
@@ -1177,7 +1194,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     // busting still requires the navigator to route to doors.
                     groundNav.setCanOpenDoors(def.getAi().isDoorInteract() || def.getAi().isDoorBust());
                 }
-                this.setPathfindingMalus(PathType.WATER, def.getAi().isAvoidWater() ? -1.0F : 0.0F);
+                this.setPathfindingMalus(BlockPathTypes.WATER, def.getAi().isAvoidWater() ? -1.0F : 0.0F);
                 this.threatManager.setAggroDurationTicks(def.getAi().getAggroDurationTicks());
                 if (!isHiddenDefeat()) {
                     // A hidden statue re-asserts its own posture — a definition
@@ -1309,8 +1326,8 @@ public class StoryNpcEntity extends PathfinderMob {
     /**
      * Resolves an authored {@code NpcItemStack} to a live ItemStack: item id,
      * bounded count, and — when authored — the server-authored
-     * {@code components} payload applied as a {@code DataComponentPatch} (JSON
-     * serialized against the registry context, never client-provided NBT).
+     * {@code components} payload applied through
+     * {@link com.storynpcs.compat.ItemData} (never client-provided NBT).
      * Unknown items resolve null; unparseable component payloads are dropped
      * with a warn-once and the un-enchanted item still applies — a broken
      * payload must not silently delete the authored item.
@@ -1331,17 +1348,11 @@ public class StoryNpcEntity extends PathfinderMob {
             return null;
         }
         var stack = new net.minecraft.world.item.ItemStack(item,
-                Math.min(authored.count(), item.getDefaultMaxStackSize()));
+                Math.min(authored.count(), item.getMaxStackSize()));
         var components = authored.components();
         if (components != null && !components.isBlank()) {
             try {
-                var ops = this.level().registryAccess()
-                        .createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
-                var patch = net.minecraft.core.component.DataComponentPatch.CODEC
-                        .decode(ops, com.google.gson.JsonParser.parseString(components))
-                        .getOrThrow()
-                        .getFirst();
-                stack.applyComponents(patch);
+                com.storynpcs.compat.ItemData.apply(stack, components);
             } catch (RuntimeException e) {
                 if (unresolvableEquipmentItems.add(context + "=" + authored.itemId() + "#components")) {
                     com.storynpcs.StoryNpcs.LOGGER.warn(
@@ -1628,14 +1639,14 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    protected void dropAllDeathLoot(net.minecraft.server.level.ServerLevel level,
-                                    DamageSource source) {
+    protected void dropAllDeathLoot(DamageSource source) {
+        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         if (this.deathDropsResolved) {
             // A resolved corpse reloading mid-window never re-rolls.
             return;
         }
         this.deathDropsResolved = true;
-        super.dropAllDeathLoot(level, source);
+        super.dropAllDeathLoot(source);
         var mod = StoryNpcsAccess.mod(this);
         var inventory = mod != null
                 ? state.resolveDefinition(mod.getRegistry())
@@ -2017,9 +2028,8 @@ public class StoryNpcEntity extends PathfinderMob {
      * dimension.
      */
     @Override
-    public boolean canChangeDimensions(net.minecraft.world.level.Level oldLevel,
-                                       net.minecraft.world.level.Level newLevel) {
-        return hiddenDefeatTicksLeft == 0 && super.canChangeDimensions(oldLevel, newLevel);
+    public boolean canChangeDimensions() {
+        return hiddenDefeatTicksLeft == 0 && super.canChangeDimensions();
     }
 
     public FollowerRole getFollowerRole() {
@@ -2088,7 +2098,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 if (isHiddenFrom(serverPlayer)) return InteractionResult.FAIL;
                 String refusal = getDefinition().map(d -> d.getAvailability().getRefusal()).orElse("");
                 if (refusal.isEmpty()) {
-                    serverPlayer.sendSystemMessage(Component.translatableEscape(
+                    serverPlayer.sendSystemMessage(Component.translatable(
                             "message.storynpcs.npc_not_available", this.getName().getString()), true);
                 } else {
                     speaker.tell(serverPlayer, refusal.replace("@player", serverPlayer.getName().getString())
@@ -2155,10 +2165,10 @@ public class StoryNpcEntity extends PathfinderMob {
                         return InteractionResult.SUCCESS;
                     }
                     if (serverPlayer.hasPermissions(2)) {
-                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_has_no_dialogue_configured_or",
+                        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.npc_has_no_dialogue_configured_or",
                     this.getName().getString(), getDefinitionId()));
                     } else {
-                        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.has_nothing_to_say", this.getName().getString()), true);
+                        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.has_nothing_to_say", this.getName().getString()), true);
                     }
                     return InteractionResult.SUCCESS;
                 }
@@ -2357,7 +2367,7 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         // VULN-50: Prevent any player from leashing StoryNPCs — all leash requests are rejected
         return false;
     }
@@ -2452,7 +2462,7 @@ public class StoryNpcEntity extends PathfinderMob {
         var stats = getDefinition().map(d -> d.getStats()).orElse(null);
         var immunities = stats != null ? stats.getImmunities() : null;
         if (immunities != null && immunities.isPotion()
-                && effectInstance.getEffect().value().getCategory()
+                && effectInstance.getEffect().getCategory()
                         == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
             return false;
         }

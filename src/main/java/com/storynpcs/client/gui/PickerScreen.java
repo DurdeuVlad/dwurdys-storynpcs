@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.ScrollState;
@@ -70,7 +71,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
         EditBox box = new EditBox(this.font, contentLeft(), contentTop(), contentWidth(), UiTheme.BUTTON_H,
                 Component.translatable("gui.storynpcs.npc_form.picker.search"));
         box.setMaxLength(512);
-        box.setHint(Component.translatable("gui.storynpcs.npc_form.picker.search").withColor(UiTheme.TEXT_MUTED));
+        box.setHint(Component.translatable("gui.storynpcs.npc_form.picker.search").withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
         box.setValue(search);
         box.setResponder(text -> {
             search = text;

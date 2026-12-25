@@ -16,38 +16,39 @@ import com.storynpcs.network.ClientboundNpcEditorOpenPayload;
 import com.storynpcs.network.ClientboundNpcSaveResultPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class StoryNpcsClient {
 
     private StoryNpcsClient() {}
 
     /** Client-only wiring: renderers, quest tracker, keys, settings screen. */
-    public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
+    public static void init(net.minecraftforge.eventbus.api.IEventBus modBus) {
         modBus.addListener(StoryNpcsClient::registerRenderers);
         modBus.addListener(StoryNpcsKeys::register);
-        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+        modBus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
                         manager -> com.storynpcs.client.render.NpcSkins.clear()));
-        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
-                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                                com.storynpcs.StoryNpcs.MOD_ID, "quest_tracker"),
+        modBus.addListener((net.minecraftforge.client.event.RegisterGuiOverlaysEvent event) ->
+                event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(),
+                        "quest_tracker",
                         new com.storynpcs.client.hud.QuestTrackerLayer()));
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) mod.getQuestHud().clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
                 });
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
-        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
-                (net.neoforged.neoforge.client.gui.IConfigScreenFactory)
-                        net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+        var context = net.minecraftforge.fml.ModLoadingContext.get();
+        context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
+        context.registerExtensionPoint(
+                net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
+                        (mc, parent) -> new com.storynpcs.client.gui.ClientSettingsScreen(parent)));
     }
 
     public static void updateQuestTracker(com.storynpcs.network.ClientboundQuestTrackerPayload payload) {
@@ -130,7 +131,7 @@ public final class StoryNpcsClient {
             PayloadBoundRequestId requestIds = new PayloadBoundRequestId();
             var model = new com.storynpcs.editor.DialogueEditorScreenModel(graph, g -> {
                 String submittedJson = com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(g);
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                com.storynpcs.compat.net.PacketDistributor.sendToServer(
                         new com.storynpcs.network.ServerboundDialogueSavePayload(
                                 payload.dialogueId(), submittedJson, expectedRevision[0],
                                 requestIds.forPayload(submittedJson)));

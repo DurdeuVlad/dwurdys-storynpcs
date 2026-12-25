@@ -1,12 +1,12 @@
 package com.storynpcs.client.render;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.storynpcs.client.StoryNpcsClientConfig;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.DisplayProjectionResolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.HttpTexture;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 
@@ -32,7 +32,7 @@ public final class NpcSkins {
     public record Skin(ResourceLocation texture, boolean slim) {}
 
     private static final Skin DEFAULT = new Skin(
-            ResourceLocation.parse(DisplayProjectionResolver.DEFAULT_SKIN.toString()), false);
+            new ResourceLocation(DisplayProjectionResolver.DEFAULT_SKIN.toString()), false);
 
     private static final Map<ResourceLocation, Skin> FILES = new HashMap<>();
     private static final Map<String, CompletableFuture<Optional<GameProfile>>> PLAYERS = new HashMap<>();
@@ -44,7 +44,7 @@ public final class NpcSkins {
         if (projection == null) return DEFAULT;
         if (!projection.skinPlayer().isEmpty()) return player(projection.skinPlayer());
         if (!projection.skinUrl().isEmpty()) return download(projection.skinUrl());
-        return file(ResourceLocation.parse(projection.skinTexture().toString()));
+        return file(new ResourceLocation(projection.skinTexture().toString()));
     }
 
     /** Forgets what was found, so changed resource packs and skins show up. */
@@ -62,12 +62,22 @@ public final class NpcSkins {
 
     private static Skin player(String name) {
         Optional<GameProfile> profile = PLAYERS
-                .computeIfAbsent(name.toLowerCase(Locale.ROOT), key -> SkullBlockEntity.fetchGameProfile(name)
-                        .exceptionally(offline -> Optional.empty()))
+                .computeIfAbsent(name.toLowerCase(Locale.ROOT), key -> fetchProfile(name))
                 .getNow(Optional.empty());
         if (profile.isEmpty()) return DEFAULT;
-        PlayerSkin skin = Minecraft.getInstance().getSkinManager().getInsecureSkin(profile.get());
-        return new Skin(skin.texture(), skin.model() == PlayerSkin.Model.SLIM);
+        var skins = Minecraft.getInstance().getSkinManager();
+        var texture = skins.getInsecureSkinInformation(profile.get()).get(MinecraftProfileTexture.Type.SKIN);
+        if (texture == null) return DEFAULT;
+        return new Skin(skins.registerTexture(texture, MinecraftProfileTexture.Type.SKIN),
+                "slim".equals(texture.getMetadata("model")));
+    }
+
+    /** Looks the player up in the background; the answer arrives on the render thread. */
+    private static CompletableFuture<Optional<GameProfile>> fetchProfile(String name) {
+        CompletableFuture<Optional<GameProfile>> found = new CompletableFuture<>();
+        SkullBlockEntity.updateGameprofile(new GameProfile(null, name), profile ->
+                found.complete(Optional.ofNullable(profile).filter(p -> p.getProperties().containsKey("textures"))));
+        return found;
     }
 
     private static Skin download(String url) {
@@ -75,7 +85,7 @@ public final class NpcSkins {
         return DOWNLOADS.computeIfAbsent(url, address -> {
             Minecraft mc = Minecraft.getInstance();
             String key = UUID.nameUUIDFromBytes(address.getBytes(StandardCharsets.UTF_8)).toString();
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("storynpcs", "web_skins/" + key);
+            ResourceLocation id = new ResourceLocation("storynpcs", "web_skins/" + key);
             Path cached = mc.gameDirectory.toPath().resolve("storynpcs-cache").resolve("skins").resolve(key);
             mc.getTextureManager().register(id,
                     new HttpTexture(cached.toFile(), address, DEFAULT.texture(), true, null));

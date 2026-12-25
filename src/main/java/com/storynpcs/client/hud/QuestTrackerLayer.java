@@ -4,20 +4,20 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.client.StoryNpcsClientConfig;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.runtime.quest.QuestHudState;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** Draws the quests in progress at the side of the screen. */
-public final class QuestTrackerLayer implements LayeredDraw.Layer {
+public final class QuestTrackerLayer implements IGuiOverlay {
 
     private static final int MAX_TEXT_WIDTH = 150;
     private static final int LINE_H = 10;
@@ -28,9 +28,9 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
     private record Row(FormattedCharSequence text, int color, int indent) {}
 
     @Override
-    public void render(GuiGraphics g, DeltaTracker delta) {
+    public void render(ForgeGui gui, GuiGraphics g, float partialTick, int width0, int height0) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()
+        if (mc.level == null || mc.options.hideGui || mc.options.renderDebug
                 || !StoryNpcsClientConfig.SHOW_TRACKER.get()) {
             return;
         }

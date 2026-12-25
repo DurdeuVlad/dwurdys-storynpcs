@@ -12,9 +12,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -89,7 +89,7 @@ public class WorldLifecycleHandler {
      * the whole session. Reconciliation is idempotent: an already-bound
      * projection rebinds as a refresh.
      */
-    public void onEntityJoinLevel(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+    public void onEntityJoinLevel(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
             return;
@@ -112,7 +112,7 @@ public class WorldLifecycleHandler {
         }
     }
 
-    public void onLevelSave(net.neoforged.neoforge.event.level.LevelEvent.Save event) {
+    public void onLevelSave(net.minecraftforge.event.level.LevelEvent.Save event) {
         // VULN-53: Save all online player data on every world auto-save, not just server shutdown
         if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel
                 && serverLevel.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) {
@@ -581,7 +581,7 @@ public class WorldLifecycleHandler {
      * Runs after the last level has been saved and closed, when nothing can
      * reach world state any more.
      */
-    public void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+    public void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         mod.resetWorldScope();
         worldDir = null;
     }
@@ -776,7 +776,7 @@ public class WorldLifecycleHandler {
             return;
         }
         int errorCount = result.getErrors().size();
-        sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.definition_load_failed_error_s_previous", errorCount));
+        sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.storynpcs.definition_load_failed_error_s_previous", errorCount));
         result.getErrors().stream().limit(MAX_DIAGNOSTIC_LINES)
                 .forEach(d -> {
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("§7  - " + d));
@@ -785,7 +785,7 @@ public class WorldLifecycleHandler {
                 });
         int extra = errorCount - MAX_DIAGNOSTIC_LINES;
         if (extra > 0) {
-            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.and_more_see_the_server_log", extra));
+            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.storynpcs.and_more_see_the_server_log", extra));
         }
     }
 

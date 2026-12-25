@@ -43,7 +43,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
         var mod = StoryNpcsAccess.mod(serverPlayer);
         mod.getRuntimeSessions(serverPlayer.getServer())
                 .selectTeleportEntity(serverPlayer.getUUID(), target.getId());
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_teleporter_selected_right_click_a", target.getName().getString()));
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_selected_right_click_a", target.getName().getString()));
         return InteractionResult.SUCCESS;
     }
 
@@ -79,7 +79,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
         npc.teleportTo(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5);
         CreatorToolAudit.publish(mod, serverPlayer, "teleporter", "teleport",
                 npc.getName().getString(), "applied");
-        serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_teleporter_teleported_to",
+        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_teleported_to",
                     npc.getName().getString(), targetPos.getX(), targetPos.getY(), targetPos.getZ()));
         return InteractionResult.SUCCESS;
     }

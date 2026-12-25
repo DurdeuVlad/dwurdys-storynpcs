@@ -10,7 +10,7 @@ import com.storynpcs.domain.schematic.SchematicStore;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Collection;

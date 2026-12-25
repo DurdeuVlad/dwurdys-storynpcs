@@ -12,7 +12,7 @@ import com.storynpcs.service.PlayerPanelViews;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -48,7 +48,7 @@ public class PlayerCarpentryScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        setStatus(Component.translatableEscape("gui.storynpcs.player_carpentry.recipes", rows().size()));
+        setStatus(Component.translatable("gui.storynpcs.player_carpentry.recipes", rows().size()));
         list = new SelectableList<>(
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), ROW_H,

@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.editor.VisualEdge;
@@ -56,7 +57,7 @@ final class DialogueTryScreen extends DialogueScreen implements ChildScreen {
     @Override
     protected void initContent() {
         super.initContent();
-        setStatus(Component.translatable("gui.storynpcs.npc_form.dialog.trying").withColor(UiTheme.WARNING));
+        setStatus(Component.translatable("gui.storynpcs.npc_form.dialog.trying").withStyle(UiCompat.color(UiTheme.WARNING)));
     }
 
     @Override

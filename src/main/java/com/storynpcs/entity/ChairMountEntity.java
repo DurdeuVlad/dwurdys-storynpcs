@@ -1,5 +1,6 @@
 package com.storynpcs.entity;
 
+import com.storynpcs.compat.SeatHeight;
 import com.storynpcs.domain.support.SupportEntityRules;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,7 +28,7 @@ public class ChairMountEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     @Override
@@ -51,6 +52,11 @@ public class ChairMountEntity extends Entity {
     @Override
     public boolean canBeCollidedWith() {
         return false;
+    }
+
+    @Override
+    protected void positionRider(Entity rider, MoveFunction move) {
+        SeatHeight.place(this, rider, move);
     }
 
     @Override
