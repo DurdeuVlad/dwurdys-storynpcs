@@ -10,6 +10,7 @@ import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.domain.role.trader.TradeSummaries;
 import com.storynpcs.domain.role.trader.TraderRole;
+import com.storynpcs.compat.ItemData;
 import com.storynpcs.network.ServerboundTradeExecutePayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -201,6 +202,7 @@ public class NpcTradeScreen extends UiScreen {
         graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.trader_buys"), left, contentTop() + 2, UiTheme.TEXT_MUTED);
         graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.trader_sells"), sellColX, contentTop() + 2, UiTheme.TEXT_MUTED);
 
+        ItemStack hoveredOffer = null;
         int visible = Math.min(listings.size() - scrollOffset, maxVisibleRows());
         int bandBottom = rowsTop() + visible * ROW_H;
         graphics.enableScissor(contentLeft(), rowsTop(), contentRight(), bandBottom);
@@ -221,14 +223,15 @@ public class NpcTradeScreen extends UiScreen {
             // Left column — the price: what the trader buys from the player.
             int px = left;
             px += itemLabel(graphics, px, y, buyColW,
-                    listing.getPriceItemId(), Math.max(1, listing.getPriceCount()));
+                    listing.getPriceItemId(), listing.getPriceItemData(), Math.max(1, listing.getPriceCount()));
             String secondaryId = listing.getSecondaryPriceItemId();
             if (secondaryId != null && !secondaryId.isBlank()
                     && listing.getSecondaryPriceCount() > 0 && px + 12 < left + buyColW) {
                 graphics.drawString(this.font, "+", px + 2, y + 5, UiTheme.TEXT_MUTED);
                 px += 10;
                 itemLabel(graphics, px, y, left + buyColW - px,
-                        secondaryId, Math.max(1, listing.getSecondaryPriceCount()));
+                        secondaryId, listing.getSecondaryPriceItemData(),
+                        Math.max(1, listing.getSecondaryPriceCount()));
             }
             graphics.drawString(this.font, "->", left + buyColW + 6, y + 5, UiTheme.TEXT_MUTED);
 
@@ -240,16 +243,19 @@ public class NpcTradeScreen extends UiScreen {
             int reasonW = reason != null ? this.font.width(reason) + 8 : 0;
 
             int sx = sellColX;
-            ItemStack offerStack = itemStack(listing.getOfferItemId());
+            ItemStack offerStack = itemStack(listing.getOfferItemId(), listing.getOfferItemData());
             if (offerStack != null && sellColW - reasonW >= 18) {
                 graphics.renderItem(offerStack, sx, y + 1);
                 sx += 18;
             }
-            String offerLabel = Math.max(1, listing.getOfferCount()) + "x " + itemName(listing.getOfferItemId());
+            String offerLabel = Math.max(1, listing.getOfferCount()) + "x " + itemName(listing.getOfferItemId(), listing.getOfferItemData());
             if (listing.getMaxUses() > 0) {
                 int usesLeft = Math.max(0, listing.getMaxUses() - listing.getUses());
                 // getUses() counts purchases made; show what is still for sale.
                 offerLabel += " §7(" + usesLeft + "/" + listing.getMaxUses() + " left)";
+            }
+            if (offerStack != null && hover && mouseX >= sellColX && mouseX < sellColX + sellColW) {
+                hoveredOffer = offerStack;
             }
             offerLabel = this.font.plainSubstrByWidth(offerLabel,
                     Math.max(0, sellColX + sellColW - reasonW - sx));
@@ -262,6 +268,9 @@ public class NpcTradeScreen extends UiScreen {
             }
         }
         graphics.disableScissor();
+        if (hoveredOffer != null) {
+            graphics.renderTooltip(this.font, hoveredOffer, mouseX, mouseY);
+        }
 
         if (listings.isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.npc_trade.no_stock_an_admin_can_add"));
@@ -336,35 +345,41 @@ public class NpcTradeScreen extends UiScreen {
      * Renders an item icon + "Nx name" clipped to {@code maxW}; returns the
      * width consumed so a second price item can follow on the same row.
      */
-    private int itemLabel(GuiGraphics graphics, int x, int y, int maxW, String itemId, int count) {
+    private int itemLabel(GuiGraphics graphics, int x, int y, int maxW, String itemId, String data, int count) {
         if (maxW <= 0 || itemId == null || itemId.isBlank()) {
             return 0;
         }
         int used = 0;
-        ItemStack stack = itemStack(itemId);
+        ItemStack stack = itemStack(itemId, data);
         if (stack != null && maxW >= 18) {
             graphics.renderItem(stack, x, y + 1);
             used += 18;
         }
-        String label = this.font.plainSubstrByWidth(count + "x " + itemName(itemId),
+        String label = this.font.plainSubstrByWidth(count + "x " + itemName(itemId, data),
                 Math.max(0, maxW - used));
         graphics.drawString(this.font, label, x + used, y + 5, UiTheme.TEXT);
         return used + this.font.width(label);
     }
 
-    private static String itemName(String itemId) {
-        ItemStack stack = itemStack(itemId);
+    private static String itemName(String itemId, String data) {
+        ItemStack stack = itemStack(itemId, data);
         return stack != null ? stack.getHoverName().getString() : itemId;
     }
 
-    private static ItemStack itemStack(String itemId) {
+    private static ItemStack itemStack(String itemId, String data) {
         if (itemId == null || itemId.isBlank()) {
             return null;
         }
         ResourceLocation rl = ResourceLocation.tryParse(itemId);
         if (rl == null) return null;
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl)
-                .map(ItemStack::new)
+                .map(item -> {
+                    try {
+                        return ItemData.stack(item, 1, data);
+                    } catch (RuntimeException unreadable) {
+                        return new ItemStack(item);
+                    }
+                })
                 .orElse(null);
     }
 

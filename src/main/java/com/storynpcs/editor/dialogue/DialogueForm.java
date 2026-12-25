@@ -29,6 +29,7 @@ public final class DialogueForm extends FormInput {
     /** Values of the "Then" row, beside {@link #LINE} followed by the id of a line. */
     static final String NEW = "new";
     static final String END = "end";
+    static final String OTHER = "other";
     static final String LINE = "line:";
 
     /** What the form shows: a line, one of its answers, or with neither the conversation itself. */
@@ -170,31 +171,44 @@ public final class DialogueForm extends FormInput {
         else if (page.line() != null) removeLine(page.line());
     }
 
-    /** What happens after an answer: {@link #NEW}, {@link #END}, or {@link #LINE} and an id. */
+    /** What happens after an answer: {@link #NEW}, {@link #END}, {@link #OTHER}, or {@link #LINE} and an id. */
     void setNext(VisualEdge answer, String next) {
         switch (next) {
             case END -> end(answer);
+            case OTHER -> {
+                if (answer.opened() == null) leave(answer, DialogueAction.Type.OPEN_DIALOGUE);
+            }
             case NEW -> openLine(newLineAfter(answer).getId());
             default -> leadTo(answer, next.substring(LINE.length()));
         }
     }
 
     String next(VisualEdge answer) {
+        if (answer.opened() != null) return OTHER;
         if (answer.endsConversation()) return END;
         return layout().getNodes().containsKey(answer.getTargetNodeId()) ? LINE + answer.getTargetNodeId() : "";
     }
 
-    /** Closing has to be the last thing an answer does: opening a shop needs the conversation. */
     private void end(VisualEdge answer) {
-        if (!answer.endsConversation()) {
-            answer.getActions().add(new DialogueAction(DialogueAction.Type.CLOSE_DIALOGUE, "", ""));
-        }
+        if (!answer.endsConversation() || answer.opened() != null) leave(answer, DialogueAction.Type.CLOSE_DIALOGUE);
+    }
+
+    /** Leaving has to be the last thing an answer does: opening a shop needs the conversation. */
+    private void leave(VisualEdge answer, DialogueAction.Type how) {
+        answer.getActions().removeIf(DialogueForm::leaves);
+        answer.getActions().add(new DialogueAction(how, "", ""));
         answer.setTargetNodeId(answer.getSourceNodeId());
         layout().recalculateCycles();
     }
 
+    /** Said by the "Then" row, not by a row of its own. */
+    static boolean leaves(DialogueAction action) {
+        return action != null && (action.getType() == DialogueAction.Type.CLOSE_DIALOGUE
+                || action.getType() == DialogueAction.Type.OPEN_DIALOGUE);
+    }
+
     public void leadTo(VisualEdge answer, String lineId) {
-        answer.getActions().removeIf(a -> a != null && a.getType() == DialogueAction.Type.CLOSE_DIALOGUE);
+        answer.getActions().removeIf(DialogueForm::leaves);
         answer.setTargetNodeId(lineId);
         layout().recalculateCycles();
     }

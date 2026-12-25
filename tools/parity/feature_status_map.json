@@ -1666,14 +1666,14 @@
    "feature": "CustomNPCs world/data import",
    "status": "partial",
    "issue": "#91 P11-1",
-   "summary": "migration/ package + /storynpcs import",
+   "summary": "migration/cnpc/ reads clones, dialogs, quests, factions, markets and bank.dat; /storynpcs import customnpcs",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/migration/DefinitionImporter.java",
      "src/main/java/com/storynpcs/migration/ImportPlan.java",
      "src/main/java/com/storynpcs/migration/ImportReport.java",
      "src/main/java/com/storynpcs/migration/FieldMappingRegistry.java",
-     "src/main/java/com/storynpcs/migration/CnpcTextExportTranslator.java"
+     "src/main/java/com/storynpcs/migration/cnpc/CnpcTranslator.java"
     ],
     "wired": [
      {
@@ -1684,7 +1684,8 @@
     "registered": [],
     "tests": [
      "src/test/java/com/storynpcs/migration/MigrationImportTest.java",
-     "src/test/java/com/storynpcs/migration/CnpcTextExportImportTest.java"
+     "src/test/java/com/storynpcs/migration/CnpcTextExportImportTest.java",
+     "src/test/java/com/storynpcs/migration/cnpc/CnpcTranslatorTest.java"
     ],
     "absent": []
    }
