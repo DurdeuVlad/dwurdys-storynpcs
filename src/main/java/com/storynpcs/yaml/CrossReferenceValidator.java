@@ -62,6 +62,12 @@ public class CrossReferenceValidator {
                 result.addError("REF_NPC_FACTION_MISSING",
                         String.format("NPC '%s' references unknown faction '%s'", npc.getId(), npc.getFactionId()));
             }
+            for (NamespacedId dialogueId : npc.getMoreDialogues()) {
+                if (dialogueId != null && registry.getDialogue(dialogueId).isEmpty()) {
+                    result.addError("REF_NPC_DIALOGUE_MISSING",
+                            String.format("NPC '%s' references unknown dialogue '%s'", npc.getId(), dialogueId));
+                }
+            }
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
                     result.addWarning("REF_NPC_MARK_QUEST_MISSING",
@@ -102,6 +108,9 @@ public class CrossReferenceValidator {
             }
 
             for (DialogueNode node : graph.getNodes().values()) {
+                for (DialogueAction action : node.getActions()) {
+                    validateAction(graph.getId(), action, registry, result);
+                }
                 if (node.getOptions() != null) {
                     for (DialogueEdge edge : node.getOptions()) {
                         if (edge.getText() == null || edge.getText().isBlank()) {
@@ -317,6 +326,19 @@ public class CrossReferenceValidator {
             } catch (Exception e) {
                 result.addError("GRAPH_ACTION_INVALID_ID",
                         String.format("Dialogue '%s' action has invalid target quest id '%s'", graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.OPEN_DIALOGUE) {
+            // A warning: two conversations can lead to each other, and one of them is always saved first.
+            boolean known;
+            try {
+                known = registry.getDialogue(NamespacedId.of(action.getTarget())).isPresent();
+            } catch (RuntimeException malformed) {
+                known = false;
+            }
+            if (!known) {
+                result.addWarning("GRAPH_ACTION_DIALOGUE_NOT_FOUND",
+                        String.format("Dialogue '%s' has an option for unknown dialogue '%s', so it never shows",
+                                graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
             try {

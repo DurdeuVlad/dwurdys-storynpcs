@@ -1,5 +1,6 @@
 package com.storynpcs.domain.quest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class QuestReward {
@@ -19,6 +20,11 @@ public class QuestReward {
     @JsonProperty
     private int amount = 1;
 
+    /** ITEM only: name, enchantments and other data of the item, as in {@link com.storynpcs.domain.npc.NpcItemStack}. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String itemData = "";
+
     public QuestReward() {}
 
     public QuestReward(Type type, String target, int amount) {
@@ -32,6 +38,9 @@ public class QuestReward {
 
     public String getTarget() { return target; }
     public void setTarget(String target) { this.target = target; }
+
+    public String getItemData() { return itemData; }
+    public void setItemData(String itemData) { this.itemData = itemData == null ? "" : itemData; }
 
     public int getAmount() { return amount; }
     public void setAmount(int amount) { this.amount = amount; }

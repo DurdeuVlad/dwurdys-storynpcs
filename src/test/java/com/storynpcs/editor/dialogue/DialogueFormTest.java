@@ -297,6 +297,9 @@ class DialogueFormTest {
     void tryout() {
         var full = form(everything());
         full.layout().getEdges().get(0).setTargetNodeId("start");
+        assertThat(full.layout().getEdges().get(0).endsConversation()).as("goes on with another one").isTrue();
+        full.layout().getEdges().get(0).getActions()
+                .removeIf(action -> action.getType() == DialogueAction.Type.OPEN_DIALOGUE);
         var tryout = new DialogueTryout(full, full.page().line());
         assertEquals(2, tryout.answers().size());
         assertNotNull(tryout.note(tryout.answers().get(0)));

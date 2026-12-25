@@ -49,9 +49,16 @@ public class VisualEdge {
     public String getTextKey() { return textKey; }
     public void setTextKey(String textKey) { this.textKey = textKey != null ? textKey : ""; }
 
-    /** Whether the conversation closes when a player picks this. */
+    /** Whether this conversation is over when a player picks this, also when another one takes its place. */
     public boolean endsConversation() {
-        return actions.stream().anyMatch(a -> a != null && a.getType() == DialogueAction.Type.CLOSE_DIALOGUE);
+        return actions.stream().anyMatch(a -> a != null && a.getType() == DialogueAction.Type.CLOSE_DIALOGUE)
+                || opened() != null;
+    }
+
+    /** The action that goes on with another conversation, or null. */
+    public DialogueAction opened() {
+        return actions.stream().filter(a -> a != null && a.getType() == DialogueAction.Type.OPEN_DIALOGUE)
+                .findFirst().orElse(null);
     }
 
     public List<DialogueCondition> getConditions() { return conditions; }

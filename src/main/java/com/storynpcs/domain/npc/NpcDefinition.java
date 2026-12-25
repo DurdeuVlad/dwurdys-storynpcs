@@ -25,6 +25,11 @@ public class NpcDefinition {
     @JsonProperty
     private NamespacedId dialogueId;
 
+    /** Tried in this order while {@link #dialogueId} and those before are not available to the player. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private List<NamespacedId> moreDialogues = new ArrayList<>();
+
     @JsonProperty
     private NamespacedId factionId;
 
@@ -106,6 +111,18 @@ public class NpcDefinition {
 
     public NpcAi getAi() { return ai; }
     public void setAi(NpcAi ai) { this.ai = ai; }
+
+    public List<NamespacedId> getMoreDialogues() { return moreDialogues; }
+    public void setMoreDialogues(List<NamespacedId> moreDialogues) {
+        this.moreDialogues = moreDialogues == null ? new ArrayList<>() : moreDialogues;
+    }
+
+    /** Every conversation of this NPC, in the order they are tried. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public List<NamespacedId> getDialogues() {
+        return java.util.stream.Stream.concat(java.util.stream.Stream.ofNullable(dialogueId),
+                moreDialogues.stream().filter(java.util.Objects::nonNull)).distinct().toList();
+    }
 
     public NamespacedId getDialogueId() { return dialogueId; }
     public void setDialogueId(NamespacedId dialogueId) { this.dialogueId = dialogueId; }

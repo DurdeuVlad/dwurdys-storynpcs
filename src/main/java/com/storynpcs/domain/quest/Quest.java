@@ -49,6 +49,11 @@ public class Quest {
     @JsonProperty
     private String description = "";
 
+    /** What the player is told when the quest is done. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private String completionText = "";
+
     @JsonProperty
     private String category = "general";
 
@@ -79,6 +84,11 @@ public class Quest {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getCompletionText() { return completionText; }
+    public void setCompletionText(String completionText) {
+        this.completionText = completionText == null ? "" : completionText;
+    }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }

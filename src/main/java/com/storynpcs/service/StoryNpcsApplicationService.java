@@ -1010,7 +1010,42 @@ public class StoryNpcsApplicationService {
                 UUID.randomUUID(), -1), dialogueId, session.getCurrentNodeId(), progression);
 
         eventPublisher.publish(new DialogueOpenEvent(playerUuid, dialogueId, session.getCurrentNodeId()));
+        return sayLine(session, progression);
+    }
+
+    /** Whether the conversation exists and its availability conditions hold for this player. */
+    public boolean isDialogueAvailable(UUID playerUuid, NamespacedId dialogueId) {
+        return isAvailable(dialogueId, progressionRepository.getOrCreate(playerUuid));
+    }
+
+    private boolean isAvailable(NamespacedId dialogueId, PlayerProgression progression) {
+        return registry.getDialogue(dialogueId)
+                .map(graph -> evalConditions(graph.getAvailability(), progression, null)).orElse(false);
+    }
+
+    /** Does what the current line does by itself, then shows it with the answers that hold after that. */
+    private DialogueView sayLine(DialogueSession session, PlayerProgression progression) {
+        DialogueNode line = session.getCurrentNode();
+        boolean open = session.isActive(); // a last line has already ended the session
+        if (line != null) {
+            for (DialogueAction action : line.getActions()) {
+                if (action != null && action.getType() != null && action.getType().worksOnLine()) {
+                    executeAction(session.getPlayerUuid(), action);
+                }
+            }
+        }
+        if (open && !session.isActive()) {
+            return DialogueView.closed(session.getDialogueId());
+        }
         return buildDialogueView(session, progression);
+    }
+
+    /** The conversation an answer goes on with, if it leaves this one. */
+    private static Optional<NamespacedId> openedDialogue(DialogueEdge edge) {
+        if (edge.getActions() == null) return Optional.empty();
+        return edge.getActions().stream()
+                .filter(action -> action != null && action.getType() == DialogueAction.Type.OPEN_DIALOGUE)
+                .findFirst().map(action -> NamespacedId.of(action.getTarget().trim()));
     }
 
     /** A dialogue choice asked for the speaker's service screen. */
@@ -1114,6 +1149,18 @@ public class StoryNpcsApplicationService {
                 executeAction(playerUuid, action);
             }
         }
+        Optional<NamespacedId> opened = openedDialogue(chosen);
+        if (opened.isPresent()) {
+            eventPublisher.publish(new DialogueOptionSelectEvent(playerUuid, session.getDialogueId(),
+                    fromNodeId, toNodeId, optionIndex));
+            DialogueSession current = activeSessions.get(playerUuid);
+            if (current != null && current != session) {
+                return DialogueView.closed(session.getDialogueId()); // a command among the actions opened something else
+            }
+            endSession(playerUuid, session, DialogueClosedEvent.Reason.SERVER_CLOSE);
+            return startDialogue(playerUuid, opened.get(), session.getNpcEntityUuid(), session.getDimensionId(),
+                    session.getOriginX(), session.getOriginY(), session.getOriginZ());
+        }
         if (!session.isActive()) {
             return DialogueView.closed(session.getDialogueId());
         }
@@ -1126,7 +1173,7 @@ public class StoryNpcsApplicationService {
                 UUID.randomUUID(), -1), session.getDialogueId(), toNodeId, progression);
 
         // buildDialogueView tears down terminal sessions itself (GRAPH_END).
-        return buildDialogueView(session, progression);
+        return sayLine(session, progression);
     }
 
     private static DialogueChoiceProtocol.ChoiceToken parseChoiceToken(String text) {
@@ -3417,7 +3464,7 @@ public class StoryNpcsApplicationService {
     public List<NamespacedId> findNpcsReferencingDialogue(NamespacedId dialogueId) {
         if (dialogueId == null) return List.of();
         return registry.getAllNpcs().stream()
-                .filter(npc -> dialogueId.equals(npc.getDialogueId()))
+                .filter(npc -> npc.getDialogues().contains(dialogueId))
                 .map(NpcDefinition::getId)
                 .toList();
     }
@@ -3487,7 +3534,7 @@ public class StoryNpcsApplicationService {
                     case POSTMAN -> "Mail";
                     default -> null;
                 };
-                case CLOSE_DIALOGUE -> null;
+                case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
             };
             if (label != null && !parts.contains(label)) {
                 parts.add(label);
@@ -3532,6 +3579,15 @@ public class StoryNpcsApplicationService {
         }
     }
 
+    /** Fills in {@code @player} and {@code @npc}, as in the lines an NPC says without a conversation. */
+    private String personal(String text, DialogueSession session) {
+        if (text == null || text.indexOf('@') < 0) return text;
+        var player = minecraftServer == null ? null
+                : minecraftServer.getPlayerList().getPlayer(session.getPlayerUuid());
+        String filled = player == null ? text : text.replace("@player", player.getName().getString());
+        return session.getNpcDisplayName() == null ? filled : filled.replace("@npc", session.getNpcDisplayName());
+    }
+
     private DialogueView buildDialogueView(DialogueSession session, PlayerProgression progression) {
         String speaker = speakerLabel(session);
         DialogueNode node = session.getCurrentNode();
@@ -3541,13 +3597,14 @@ public class StoryNpcsApplicationService {
             // identity-remove cannot evict a different session for this player.
             endSession(session.getPlayerUuid(), session, DialogueClosedEvent.Reason.GRAPH_END);
             return new DialogueView(session.getDialogueId(), node != null ? node.getId() : "",
-                    node != null ? node.getText() : "", node != null ? node.getSound() : "", List.of(), true,
+                    node != null ? personal(node.getText(), session) : "", node != null ? node.getSound() : "", List.of(), true,
                     speaker, List.of(), List.of());
         }
 
         // VULN-46: pass session so onceOnly options are filtered after first selection
         List<DialogueEdge> availableEdges = getAvailableEdges(node, progression, session);
-        List<String> optionTexts = availableEdges.stream().map(DialogueEdge::getText).toList();
+        List<String> optionTexts = availableEdges.stream()
+                .map(edge -> personal(edge.getText(), session)).toList();
         List<String> optionHints = availableEdges.stream().map(this::optionHint).toList();
 
         // Issue one single-use opaque token per rendered option (P5-2): the
@@ -3565,7 +3622,7 @@ public class StoryNpcsApplicationService {
         }
         session.setIssuedTokens(tokens);
 
-        return new DialogueView(session.getDialogueId(), node.getId(), node.getText(), node.getSound(),
+        return new DialogueView(session.getDialogueId(), node.getId(), personal(node.getText(), session), node.getSound(),
                 optionTexts, false, speaker, optionHints, tokenTexts);
     }
 
@@ -3578,7 +3635,9 @@ public class StoryNpcsApplicationService {
                     && session.hasSelectedOption(onceOnlyKey(node, edge))) {
                 continue;
             }
-            if (evalConditions(edge.getConditions(), progression, session)) {
+            // An answer that goes on with another conversation is only there while that one can be had.
+            if (evalConditions(edge.getConditions(), progression, session)
+                    && openedDialogue(edge).map(id -> isAvailable(id, progression)).orElse(true)) {
                 result.add(edge);
             }
         }
@@ -3855,6 +3914,7 @@ public class StoryNpcsApplicationService {
                     }
                 }
                 case CLOSE_DIALOGUE -> closeDialogue(playerUuid);
+                case OPEN_DIALOGUE -> { } // advanceAlongEdge, once everything else is done
                 default -> System.err.println("[StoryNPCs] Unhandled dialogue action type: " + action.getType());
             }
         } catch (Exception e) {
@@ -5726,8 +5786,8 @@ public class StoryNpcsApplicationService {
             case ITEM -> {
                 var itemRl = net.minecraft.resources.ResourceLocation.tryParse(reward.getTarget().trim());
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).orElseThrow();
-                net.minecraft.world.item.ItemStack stack =
-                        new net.minecraft.world.item.ItemStack(item, Math.max(1, reward.getAmount()));
+                net.minecraft.world.item.ItemStack stack = com.storynpcs.item.SavedItemData.stack(
+                        player.registryAccess(), item, Math.max(1, reward.getAmount()), reward.getItemData());
                 if (player.getInventory().add(stack)) {
                     return;
                 }
@@ -5749,7 +5809,7 @@ public class StoryNpcsApplicationService {
                 }
                 try {
                     enqueueItemRemainderMail(playerUuid, questId,
-                            remainderMailItems(NamespacedId.of(itemRl.toString()), remainder, ""),
+                            remainderMailItems(NamespacedId.of(itemRl.toString()), remainder, reward.getItemData()),
                             minecraftServer.overworld().getGameTime());
                 } catch (IOException mailFailure) {
                     throw new IllegalStateException(
@@ -5847,6 +5907,14 @@ public class StoryNpcsApplicationService {
                 continue;
             }
             var stack = new net.minecraft.world.item.ItemStack(item, mailItem.count());
+            if (!mailItem.components().isBlank()) {
+                try {
+                    com.storynpcs.item.SavedItemData.apply(player.registryAccess(), stack, mailItem.components());
+                } catch (RuntimeException unreadable) {
+                    com.storynpcs.StoryNpcs.LOGGER.warn("Quest mail {}: {} is delivered without its data, {}",
+                            mail.mailId(), mailItem.itemId(), unreadable.getMessage());
+                }
+            }
             boolean placed;
             try {
                 placed = player.getInventory().add(stack);
@@ -6359,7 +6427,8 @@ public class StoryNpcsApplicationService {
                 priceItem = resolvedPrice;
                 required = Math.max(1, trade.getPriceCount());
                 int held = player.getInventory().items.stream()
-                        .filter(s -> !s.isEmpty() && s.getItem() == resolvedPrice)
+                        .filter(s -> com.storynpcs.item.SavedItemData.matches(
+                                player.registryAccess(), s, resolvedPrice, trade.getPriceItemData()))
                         .mapToInt(net.minecraft.world.item.ItemStack::getCount)
                         .sum();
                 if (held < required) {
@@ -6382,7 +6451,8 @@ public class StoryNpcsApplicationService {
                 secondaryItem = resolvedSecondary;
                 secondaryRequired = trade.getSecondaryPriceCount();
                 int heldSecondary = player.getInventory().items.stream()
-                        .filter(s -> !s.isEmpty() && s.getItem() == resolvedSecondary)
+                        .filter(s -> com.storynpcs.item.SavedItemData.matches(
+                                player.registryAccess(), s, resolvedSecondary, trade.getSecondaryPriceItemData()))
                         .mapToInt(net.minecraft.world.item.ItemStack::getCount)
                         .sum();
                 if (heldSecondary < secondaryRequired) {
@@ -6414,7 +6484,8 @@ public class StoryNpcsApplicationService {
                 if (priceItem != null) {
                     int toRemove = required;
                     for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-                        if (!slot.isEmpty() && slot.getItem() == priceItem && toRemove > 0) {
+                        if (toRemove > 0 && com.storynpcs.item.SavedItemData.matches(
+                                player.registryAccess(), slot, priceItem, trade.getPriceItemData())) {
                             int take = Math.min(slot.getCount(), toRemove);
                             slot.shrink(take);
                             toRemove -= take;
@@ -6432,7 +6503,8 @@ public class StoryNpcsApplicationService {
                 if (secondaryItem != null) {
                     int toRemove = secondaryRequired;
                     for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-                        if (!slot.isEmpty() && slot.getItem() == secondaryItem && toRemove > 0) {
+                        if (toRemove > 0 && com.storynpcs.item.SavedItemData.matches(
+                                player.registryAccess(), slot, secondaryItem, trade.getSecondaryPriceItemData())) {
                             int take = Math.min(slot.getCount(), toRemove);
                             slot.shrink(take);
                             toRemove -= take;
@@ -6444,8 +6516,9 @@ public class StoryNpcsApplicationService {
                     }
                 }
                 if (offerItem != null) {
-                    net.minecraft.world.item.ItemStack offerStack =
-                            new net.minecraft.world.item.ItemStack(offerItem, Math.max(1, trade.getOfferCount()));
+                    net.minecraft.world.item.ItemStack offerStack = com.storynpcs.item.SavedItemData.stack(
+                            player.registryAccess(), offerItem, Math.max(1, trade.getOfferCount()),
+                            trade.getOfferItemData());
                     inventory.add(offerStack);
                     if (!offerStack.isEmpty()) {
                         // P7-1 / P5-5 overflow policy: anything the inventory
@@ -6463,7 +6536,7 @@ public class StoryNpcsApplicationService {
                             enqueueItemRemainderMail(playerUuid, npcId,
                                     remainderMailItems(
                                             NamespacedId.of(trade.getOfferItemId().trim()),
-                                            offerStack.getCount(), null),
+                                            offerStack.getCount(), trade.getOfferItemData()),
                                     minecraftServer.overworld().getGameTime());
                         } catch (java.io.IOException mailFailure) {
                             // Checked IO must land in the RuntimeException
