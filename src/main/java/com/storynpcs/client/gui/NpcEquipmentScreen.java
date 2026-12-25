@@ -2,7 +2,6 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
-import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -12,6 +11,7 @@ import com.storynpcs.domain.npc.NpcInventory.ItemSlot;
 import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.editor.NpcEquipmentScreenModel;
 import com.storynpcs.editor.NpcEquipmentScreenModel.Slot;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.editor.npc.NpcEditSession;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -170,7 +170,7 @@ public class NpcEquipmentScreen extends UiScreen {
         String id = text.trim();
         ResourceLocation key = ResourceLocation.tryParse(id);
         boolean known = key != null && !id.isEmpty()
-                && BuiltInRegistries.ITEM.getOptional(key).filter(item -> item != Items.AIR).isPresent();
+                && SavedItemData.item(key).filter(item -> item != Items.AIR).isPresent();
         mark(itemField, known || id.isEmpty());
         if (id.isEmpty()) {
             model.clear(model.getSelected());
@@ -256,14 +256,12 @@ public class NpcEquipmentScreen extends UiScreen {
     private ItemStack icon(NpcItemStack authored) {
         return icons.computeIfAbsent(authored, key -> {
             ResourceLocation id = ResourceLocation.tryParse(key.itemId().toString());
-            var item = id != null ? BuiltInRegistries.ITEM.getOptional(id).orElse(null) : null;
+            var item = id != null ? SavedItemData.item(id).orElse(null) : null;
             if (item == null || item == Items.AIR) return new ItemStack(Items.BARRIER);
             ItemStack stack = new ItemStack(item, key.count());
             if (!key.components().isBlank()) {
                 try {
-                    var ops = minecraft.player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-                    DataComponentPatch.CODEC.parse(ops, JsonParser.parseString(key.components()))
-                            .result().ifPresent(stack::applyComponents);
+                    SavedItemData.apply(minecraft.player.registryAccess(), stack, key.components());
                 } catch (RuntimeException malformed) {
                     // The plain item is still the right picture; the server reports the payload.
                 }

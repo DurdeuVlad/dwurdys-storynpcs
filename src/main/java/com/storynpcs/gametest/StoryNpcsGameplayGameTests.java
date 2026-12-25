@@ -275,6 +275,81 @@ public final class StoryNpcsGameplayGameTests {
         helper.succeed();
     }
 
+    private static final String OLD_SWORD_TAG = "{Damage:100,Enchantments:[{id:\"minecraft:sharpness\",lvl:5s},"
+            + "{id:\"minecraft:sweeping\",lvl:3s}],display:{Name:'{\"text\":\"Dawnbreaker\"}'}}";
+
+    /** A vault from a Minecraft 1.20.1 world holds items in the format of that version. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void bankItemsFromMinecraft1201KeepTheirData(GameTestHelper helper) {
+        withPlayer(helper, player -> {
+            StoryNpcs mod = StoryNpcsAccess.mod(player);
+            var bank = mod.getBankRepository();
+            bank.transact(player.getUUID(), vault -> {
+                vault.deposit(0, 0, "minecraft:netherite_sword", 1,
+                        "{Count:1b,id:\"minecraft:netherite_sword\",tag:" + OLD_SWORD_TAG + "}");
+                vault.deposit(0, 1, "minecraft:paper", 16,
+                        "{Count:16b,id:\"minecraft:paper\",tag:{display:{Name:'{\"text\":\"Ticket\"}'}}}");
+                vault.deposit(0, 2, "minecraft:scute", 5, null); // now minecraft:turtle_scute
+                return com.storynpcs.persistence.BankRepository.BankMutation.changed(true);
+            });
+            for (int slot = 0; slot < 3; slot++) {
+                var result = mod.getApplicationService().withdrawAndDeliverFromBank(player.getUUID(), bank, 0, slot);
+                helper.assertTrue(result.accepted(), "slot " + slot + ": " + result);
+            }
+            var inventory = player.getInventory();
+            assertDawnbreaker(helper, inventory.items.stream()
+                    .filter(i -> i.is(Items.NETHERITE_SWORD)).findFirst().orElseThrow());
+            ItemStack paper = inventory.items.stream().filter(i -> i.is(Items.PAPER)).findFirst().orElseThrow();
+            helper.assertTrue(paper.getCount() == 16 && paper.getHoverName().getString().equals("Ticket"),
+                    "paper is " + paper + " " + paper.getComponentsPatch());
+            helper.assertTrue(inventory.countItem(Items.TURTLE_SCUTE) == 5, "renamed item");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    /** An NPC file from Minecraft 1.20.1 holds the item tag of that version. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void npcItemsFromMinecraft1201KeepTheirData(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "moved", def -> {
+            var inventory = new com.storynpcs.domain.npc.NpcInventory();
+            inventory.equip(com.storynpcs.domain.npc.NpcInventory.ItemSlot.RIGHT_HAND,
+                    com.storynpcs.domain.npc.NpcItemStack.of(
+                            NamespacedId.of("minecraft:netherite_sword"), 1, OLD_SWORD_TAG));
+            inventory.equip(com.storynpcs.domain.npc.NpcInventory.ItemSlot.CHESTPLATE,
+                    com.storynpcs.domain.npc.NpcItemStack.of(NamespacedId.of("minecraft:leather_chestplate"), 1,
+                            "{Damage:0,display:{color:16711680}}"));
+            def.setInventory(inventory);
+        });
+        npc.applyDefinition();
+        assertDawnbreaker(helper, npc.getMainHandItem());
+        var color = npc.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)
+                .get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+        helper.assertTrue(color != null && color.rgb() == 0xFF0000, "tunic color is " + color);
+
+        // The current format still works, and a mistake in it is not hidden in custom data.
+        var registries = helper.getLevel().registryAccess();
+        ItemStack stack = new ItemStack(Items.STONE);
+        com.storynpcs.item.SavedItemData.apply(registries, stack, "{\"minecraft:custom_name\":\"\\\"Rock\\\"\"}");
+        helper.assertTrue(stack.getHoverName().getString().equals("Rock"), "name is " + stack.getHoverName());
+        ItemStack plain = new ItemStack(Items.STONE);
+        try {
+            com.storynpcs.item.SavedItemData.apply(registries, plain, "{\"minecraft:custom_nam\":\"x\"}");
+            helper.fail("a wrong component name should be reported");
+        } catch (IllegalStateException expected) {
+            helper.assertTrue(plain.getComponentsPatch().isEmpty(), "the item stays plain");
+        }
+        helper.succeed();
+    }
+
+    private static void assertDawnbreaker(GameTestHelper helper, ItemStack sword) {
+        var sharpness = helper.getLevel().registryAccess().holderOrThrow(
+                net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        helper.assertTrue(sword.getHoverName().getString().equals("Dawnbreaker")
+                        && sword.getEnchantmentLevel(sharpness) == 5 && sword.getDamageValue() == 100,
+                "sword is " + sword + " " + sword.getComponentsPatch());
+    }
+
     /** Reaching the end of a path in the tick a newer one is queued used to crash the server. */
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void pathMayEndWhileANewOneIsQueued(GameTestHelper helper) {

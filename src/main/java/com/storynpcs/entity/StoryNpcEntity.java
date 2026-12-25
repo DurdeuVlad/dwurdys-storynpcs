@@ -1309,8 +1309,8 @@ public class StoryNpcEntity extends PathfinderMob {
     /**
      * Resolves an authored {@code NpcItemStack} to a live ItemStack: item id,
      * bounded count, and — when authored — the server-authored
-     * {@code components} payload applied as a {@code DataComponentPatch} (JSON
-     * serialized against the registry context, never client-provided NBT).
+     * {@code components} payload applied through
+     * {@link com.storynpcs.item.SavedItemData} (never client-provided NBT).
      * Unknown items resolve null; unparseable component payloads are dropped
      * with a warn-once and the un-enchanted item still applies — a broken
      * payload must not silently delete the authored item.
@@ -1320,7 +1320,7 @@ public class StoryNpcEntity extends PathfinderMob {
         var rl = net.minecraft.resources.ResourceLocation.tryParse(
                 authored.itemId().toString());
         var item = rl != null
-                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl).orElse(null)
+                ? com.storynpcs.item.SavedItemData.item(rl).orElse(null)
                 : null;
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
             if (unresolvableEquipmentItems.add(context + "=" + authored.itemId())) {
@@ -1335,13 +1335,7 @@ public class StoryNpcEntity extends PathfinderMob {
         var components = authored.components();
         if (components != null && !components.isBlank()) {
             try {
-                var ops = this.level().registryAccess()
-                        .createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
-                var patch = net.minecraft.core.component.DataComponentPatch.CODEC
-                        .decode(ops, com.google.gson.JsonParser.parseString(components))
-                        .getOrThrow()
-                        .getFirst();
-                stack.applyComponents(patch);
+                com.storynpcs.item.SavedItemData.apply(this.level().registryAccess(), stack, components);
             } catch (RuntimeException e) {
                 if (unresolvableEquipmentItems.add(context + "=" + authored.itemId() + "#components")) {
                     com.storynpcs.StoryNpcs.LOGGER.warn(
