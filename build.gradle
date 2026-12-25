@@ -100,6 +100,8 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    // Minecraft's own upgrade rules for data from before 1.13 need several hundred MB.
+    maxHeapSize = '2g'
 }
 
 // Several tests read sources, docs and example packs by their path in the repository;
