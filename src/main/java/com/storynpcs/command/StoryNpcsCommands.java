@@ -2085,7 +2085,13 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.clone_spawn_rejected", create.formatReport(5)));
             return 0;
         }
-        return spawnNpcEntity(ctx, mod, service, npcId, spawnPos);
+        int spawned = spawnNpcEntity(ctx, mod, service, npcId, spawnPos);
+        if (spawned > 0) {
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawned_at",
+                    npcId, String.format("%.1f", spawnPos.x), String.format("%.1f", spawnPos.y),
+                    String.format("%.1f", spawnPos.z)), true);
+        }
+        return spawned;
     }
 
     /** {@code template grid <template_id> <length> <width> [pos]} — bounded clone grid. */
@@ -2227,7 +2233,8 @@ public final class StoryNpcsCommands {
         var actorUuid = ctx.getSource().getEntity() instanceof ServerPlayer actor ? actor.getUUID() : null;
         var request = new com.storynpcs.service.PlayerProgressionActionRequest(
                 mark ? "dialogue.mark.read" : "dialogue.mark.clear",
-                actorUuid != null ? "player" : "command", actorUuid, subject.getUUID(),
+                // "player" would limit an operator to their own read state.
+                "command", actorUuid, subject.getUUID(),
                 java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : 0);
         var result = mark
                 ? service.markDialogueRead(request, dialogueId)
@@ -3476,9 +3483,15 @@ public final class StoryNpcsCommands {
             var service = mod(ctx).getApplicationService();
             UUID actorUuid = ctx.getSource().getEntity() instanceof ServerPlayer actor
                     ? actor.getUUID() : null;
+            // The request adds to the count while the command names the final value. The revision
+            // is read first, so progress made in between rejects the request.
+            long revision = service.currentQuestProgressionRevision(player.getUUID());
+            int current = mod(ctx).getProgressionRepository().getOrCreate(player.getUUID())
+                    .peekQuestState(id).getCount(objectiveId);
             var request = com.storynpcs.service.QuestProgressionMutationRequest.progress(
-                    "command", actorUuid, player.getUUID(), id, objectiveId, amount,
-                    service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID());
+                    "command", actorUuid, player.getUUID(), id, objectiveId, amount - current,
+                    revision, UUID.randomUUID(),
+                    ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (!result.applied()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_quest_progress", result.formatReport()));

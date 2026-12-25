@@ -236,7 +236,7 @@ public class ProgressionRepository {
     /**
      * Remove a player's progression record entirely (P9-4 admin player-data
      * remove): evicts the cached instance under its lock so a stale copy can
-     * never be re-flushed, then deletes the durable file.
+     * never be re-flushed, then deletes the durable file and its backups.
      */
     public boolean delete(UUID playerUuid) throws IOException {
         if (playerUuid == null) return false;
@@ -250,8 +250,14 @@ public class ProgressionRepository {
                 cache.remove(playerUuid);
             }
             unavailableRecords.remove(playerUuid);
-            return java.nio.file.Files.deleteIfExists(
-                    storageDirectory.resolve(playerUuid.toString() + ".json"));
+            // Loading restores a missing record from its newest backup, so the backups go
+            // too, oldest first: an interrupted delete then leaves the record as it was.
+            DurableJsonStore store = store(playerUuid);
+            boolean existed = false;
+            for (int generation = DurableJsonStore.BACKUP_RETENTION; generation >= 1; generation--) {
+                existed |= Files.deleteIfExists(store.backup(generation));
+            }
+            return Files.deleteIfExists(storageDirectory.resolve(playerUuid + ".json")) || existed;
         }
     }
 
