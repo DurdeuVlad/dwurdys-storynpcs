@@ -680,7 +680,7 @@ public final class StoryNpcsGameplayGameTests {
     // ---- the first minute ----
 
     /** Runs in its own batch: installing the demo reloads every definition from disk. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "quickstart")
+    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "quickstart")
     public static void quickstartBuildsAndRemovesTheDemoScene(GameTestHelper helper) {
         withPlayer(helper, player -> {
             // Alone in the sky, so the scene does not touch the other tests.
@@ -697,7 +697,16 @@ public final class StoryNpcsGameplayGameTests {
             player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
             var commands = level.getServer().getCommands();
             var source = player.createCommandSourceStack().withPermission(2);
-            helper.runAfterDelay(20, () -> {
+            // Loading takes a few ticks, more on a busy machine, and NPCs in a chunk that is
+            // still loading cannot be found yet.
+            helper.startSequence().thenWaitUntil(() -> {
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -2; z <= 4; z++) {
+                        helper.assertTrue(level.isPositionEntityTicking(floor.offset(x * 16, 0, z * 16)),
+                                "the ground of the demo scene is still loading");
+                    }
+                }
+            }).thenExecute(() -> {
                 player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
                 commands.performPrefixedCommand(source, "storynpcs quickstart");
                 // Running it again reuses the scene and never duplicates it.
@@ -713,8 +722,7 @@ public final class StoryNpcsGameplayGameTests {
                 helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, area).isEmpty(),
                         "the demo scene should be gone");
                 leave(player);
-                helper.succeed();
-            });
+            }).thenSucceed();
         });
     }
 
