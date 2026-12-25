@@ -77,9 +77,9 @@ public class WitnessProtectionManager {
 
         // 3. Witnessed assault on an innocent entity/player. Whoever stands in
         // the sweep of a sword aimed at a monster or an enemy was not assaulted.
-        if (isInnocentVictim(victim)
-                && !(aimedAtBeside(attackerPlayer, victim) instanceof LivingEntity aimedAt
-                        && (aimedAt instanceof Enemy || isAfter(aimedAt, attackerPlayer)))) {
+        LivingEntity aimedAt = aimedAtBeside(attackerPlayer, victim);
+        boolean sweptByAccident = aimedAt instanceof Enemy || aimedAt != null && isAfter(aimedAt, attackerPlayer);
+        if (isInnocentVictim(victim) && !sweptByAccident) {
             handleWitnessedAssault(victim, attackerPlayer, gameTime);
         }
     }
