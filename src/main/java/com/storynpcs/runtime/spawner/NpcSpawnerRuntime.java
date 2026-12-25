@@ -184,7 +184,9 @@ public final class NpcSpawnerRuntime {
                 state.setDeaths(state.getDeaths() + 1);
             }
             publish(spawnerId, npc.getUUID(), NpcSpawnerLifecycleEvent.Kind.RELEASED_DEATH);
-        } else if (reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+        } else if (reason == null || reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+            // A chunk that unloads hides its entities first: they leave the level
+            // here with no reason set, and are only marked as unloaded afterwards.
             if (npc.getPersistentData().getBoolean(StoryNpcEntity.TRANSIENT_KEY)) {
                 state.release(uuid);
                 publish(spawnerId, npc.getUUID(),
@@ -293,6 +295,10 @@ public final class NpcSpawnerRuntime {
                 // Follow live edits of the rule's unload policy.
                 entity.getPersistentData().putBoolean(
                         StoryNpcEntity.TRANSIENT_KEY, rule.isCleanupOnChunkUnload());
+                // Worlds moved from Minecraft 1.20.1 before 1.3.1 lost this mark.
+                if (!entity.getPersistentData().contains(OWNER_KEY)) {
+                    entity.getPersistentData().putString(OWNER_KEY, rule.getId().toString());
+                }
                 if (state.getMissingSince().remove(uuid) != null) {
                     changed = true;
                 }
