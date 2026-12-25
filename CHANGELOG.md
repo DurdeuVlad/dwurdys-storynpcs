@@ -4,6 +4,38 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.3] - 2026-12-25
+
+Only the server needs this update, and single player worlds: it works with players on
+1.3.1 and 1.3.2.
+
+### Fixed
+
+- Guards walked up to the player and attacked them instead of the enemy. An NPC with
+  `attackOnSight` and `targetFactionIds: [goblins]` also attacked every player whom the
+  goblins hate. Only the NPC's own faction decides now whether a player is an enemy.
+- The sweep of a sword turned the guards next to you against you. In a shared fight a
+  sweep no longer hurts or pushes NPCs on your side, and hits that land on them by
+  accident are forgiven. Outside of a shared fight they still defend themselves.
+- When several guards of one faction met a single boss, one fought and the others stood
+  by. They all fight now. With several enemies they still spread out first.
+- Hired companions did nothing when you attacked a hostile NPC. They only knew monsters.
+- An NPC could give up a long fight in the middle when its enemy never hit it back.
+- After a server start, NPC scripts could be lost without a word. The first run of a script
+  is slow, and all other scripts of that moment were dropped: a hit, a kill or a talk did
+  not count, timers never came, and often only one script got its `init`. They wait for
+  the next tick now.
+- On a slow server a good `tick` script could be stopped right after the start, until a
+  reload. The slow first runs no longer count against a script. When a script is stopped,
+  the server log says so.
+- `/storynpcs script trigger` said "did not run" about a script that ran, but slowly.
+
+### Changed
+
+- Hired companions step in as soon as someone goes after you or another companion of
+  yours, not only after the first blow. They finish one enemy before they turn to the
+  next, and they never attack the player who hired them.
+
 ## [1.3.2] - 2026-12-25
 
 Only the server needs this update, and single player worlds: it works with players on 1.3.1.
