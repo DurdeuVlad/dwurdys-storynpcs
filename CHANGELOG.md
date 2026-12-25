@@ -21,6 +21,14 @@ Only the server needs this update, and single player worlds: it works with playe
   by. They all fight now. With several enemies they still spread out first.
 - Hired companions did nothing when you attacked a hostile NPC. They only knew monsters.
 - An NPC could give up a long fight in the middle when its enemy never hit it back.
+- After a server start, NPC scripts could be lost without a word. The first run of a script
+  is slow, and all other scripts of that moment were dropped: a hit, a kill or a talk did
+  not count, timers never came, and often only one script got its `init`. They wait for
+  the next tick now.
+- On a slow server a good `tick` script could be stopped right after the start, until a
+  reload. The slow first runs no longer count against a script. When a script is stopped,
+  the server log says so.
+- `/storynpcs script trigger` said "did not run" about a script that ran, but slowly.
 
 ### Changed
 
