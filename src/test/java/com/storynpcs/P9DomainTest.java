@@ -68,17 +68,13 @@ class P9DomainTest {
 
     @Test
     void schedulerAggregatesBudgetAndQuarantinesRepeatOffenders() {
-        ScriptScheduler scheduler = new ScriptScheduler();
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        ScriptScheduler scheduler = new ScriptScheduler(null, now::get);
         UUID script = UUID.randomUUID();
         scheduler.register(script, UUID.randomUUID());
         scheduler.beginTick();
-        // Actual-charging semantics: each dispatch spends its real elapsed
-        // time against the 4ms window — a ~0.9ms spin (deterministic under
-        // any timer granularity) drains it in 4-6 dispatches, then defers.
-        Runnable spends900us = () -> {
-            long end = System.nanoTime() + 900_000L;
-            while (System.nanoTime() < end) { /* deliberate spin */ }
-        };
+        // Each dispatch spends its real time of the 4 ms window: five times 0.9 ms fill it.
+        Runnable spends900us = () -> now.addAndGet(900_000L);
         int ran = 0;
         ScriptScheduler.DispatchOutcome last = null;
         for (int i = 0; i < 8; i++) {
@@ -86,7 +82,7 @@ class P9DomainTest {
             if (last instanceof ScriptScheduler.DispatchOutcome.Skipped) break;
             ran++;
         }
-        assertThat(ran).isBetween(4, 6);
+        assertThat(ran).isEqualTo(5);
         assertThat(last).isInstanceOf(ScriptScheduler.DispatchOutcome.Skipped.class);
 
         // Over-budget runner → consecutive failures → quarantined.
