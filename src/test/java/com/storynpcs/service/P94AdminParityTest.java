@@ -179,6 +179,28 @@ class P94AdminParityTest {
     }
 
     @Test
+    void playerDataClearAlsoDeletesTheBackups() throws Exception {
+        var directory = tempDir.resolve("progression");
+        var service = service(new ProgressionRepository(directory));
+        var player = UUID.randomUUID();
+        // Every save keeps the one before it as a backup; loading would bring it back.
+        for (int points = 100; points <= 500; points += 100) {
+            service.mutateFactionProgression(FactionProgressionMutationRequest.set(
+                    "command", null, player, NamespacedId.of("storynpcs:villagers"), points,
+                    service.currentFactionProgressionRevision(player), UUID.randomUUID(), 2));
+        }
+        assertThat(Files.exists(directory.resolve(player + ".json.bak.3"))).isTrue();
+
+        assertThat(service.adminClearPlayerData(new PlayerProgressionActionRequest(
+                "playerdata.clear", "command", null, player, UUID.randomUUID(), 2)).applied()).isTrue();
+
+        assertThat(new ProgressionRepository(directory).getOrCreate(player).getFactionPoints()).isEmpty();
+        try (var files = Files.list(directory)) {
+            assertThat(files.filter(file -> file.getFileName().toString().startsWith(player.toString()))).isEmpty();
+        }
+    }
+
+    @Test
     void playerDataClearDeniedForCrossPlayerLowPermission() throws Exception {
         var service = service();
         var self = UUID.randomUUID();
