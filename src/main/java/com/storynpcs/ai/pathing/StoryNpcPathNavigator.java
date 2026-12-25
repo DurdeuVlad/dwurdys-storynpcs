@@ -172,6 +172,15 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         super.stop();
     }
 
+    /** Path requests also run between two ticks of the NPC, when it has its authored hitbox. */
+    @Override
+    protected net.minecraft.world.level.pathfinder.Path createPath(java.util.Set<BlockPos> targets, int range,
+                                                                   boolean above, int accuracy, float maxDistance) {
+        return this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc
+                ? npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, maxDistance))
+                : super.createPath(targets, range, above, accuracy, maxDistance);
+    }
+
     @Override
     protected PathFinder createPathFinder(int maxVisitedNodes) {
         this.nodeEvaluator = new StoryNpcNodeEvaluator();

@@ -122,6 +122,61 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    // ---- size ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "size")
+    public static void hitboxFollowsTheAuthoredSize(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "sized", def -> def.getDisplay().setModelSize(30));
+        assertHitbox(helper, npc, 3.6F, 11.8F);
+        helper.runAfterDelay(5, () -> {
+            assertHitbox(helper, npc, 3.6F, 11.8F);
+            resize(npc, "sized", 1);
+            helper.succeedWhen(() -> assertHitbox(helper, npc, 0.12F, 0.36F));
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "size")
+    public static void giantStillWalksUnderALowCeiling(GameTestHelper helper) {
+        for (int x = 0; x < 3; x++) {
+            for (int z = 0; z < 3; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 3, z), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        StoryNpcEntity npc = npc(helper, "indoors", def -> {
+            def.getDisplay().setModelSize(30);
+            def.getAi().setTacticalStance(com.storynpcs.domain.npc.TacticalStance.AGGRESSIVE);
+        });
+        var start = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
+        var goal = helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
+        npc.moveTo(start.x, start.y, start.z);
+        float health = npc.getHealth();
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(npc.position().distanceTo(start) < 0.1, "it stays where it was put");
+            npc.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.0);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(npc.position().distanceTo(goal) < 1.0, "it walks across the room");
+                helper.assertTrue(npc.getHealth() == health, "the ceiling does not hurt it");
+            });
+        });
+    }
+
+    private static void resize(StoryNpcEntity npc, String name, int size) {
+        var service = StoryNpcsAccess.mod(npc).getApplicationService();
+        NamespacedId id = NamespacedId.of("storynpcs:test/play_" + name);
+        NpcDefinition changed = new NpcDefinition(id, name);
+        changed.getDisplay().setModelSize(size);
+        service.deleteNpc(id);
+        service.createNpc(changed);
+    }
+
+    private static void assertHitbox(GameTestHelper helper, StoryNpcEntity npc, float width, float height) {
+        var box = npc.getBoundingBox();
+        helper.assertTrue(Math.abs(box.getXsize() - width) < 0.01 && Math.abs(box.getYsize() - height) < 0.01
+                        && Math.abs(npc.getBbHeight() - height) < 0.01,
+                "hitbox should be " + width + " x " + height + ", is " + box.getXsize() + " x " + box.getYsize());
+    }
+
     /** What the NPC said to the player so far. A mock client has no bubbles, so it gets the lines as chat. */
     private static List<String> heard(ServerPlayer player, StoryNpcEntity npc) {
         var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.connection.channel();
