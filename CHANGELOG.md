@@ -6,11 +6,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.3.1] - 2026-12-25
 
-Works with 1.3.0 on the other side: servers and players can update separately, only
-servers and single player worlds need the fix.
+Update the server and all players together: 1.3.1 does not connect to 1.3.0 or older.
 
 ### Fixed
 
+- An older client could join a 1.3.0 server. When it saved an NPC, a quest or a
+  conversation in an editor, the new settings of 1.3.0 were lost: extra conversations of
+  an NPC, item data, actions of a line and the text of a finished quest. Different
+  versions no longer connect, and the game says that the mod does not match.
 - Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) made too many. As soon as
   one of their NPCs walked into a part of the world that then unloaded, the spawner sent
   another one, and later both stood there. An NPC in an unloaded place keeps its slot now.
@@ -22,8 +25,9 @@ Extra NPCs that are already in your world stay there; remove them by hand.
 
 ## [1.3.0] - 2026-12-25
 
-Bring your CustomNPCs world over. Update the server and all players together: 1.3.0
-does not connect to 1.2.x. Worlds from 1.2.x open as they are.
+Bring your CustomNPCs world over. Update the server and all players together: players on
+1.2.x can still join, but saving in an old editor removes the new settings (fixed in
+1.3.1). Worlds from 1.2.x open as they are.
 
 ### Added
 
