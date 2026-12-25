@@ -29,7 +29,10 @@ public interface CnpcItemReader {
             ResourceLocation id = ResourceLocation.tryParse(raw.id());
             Item item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
             if (item == null) return new CnpcItem(raw.id(), raw.count(), raw.data(), false);
-            String data = ItemData.writeSpecial(ItemData.stack(item, 1, raw.data()));
+            // Not the JSON of the file: that has only one kind of number and would turn {kind:1b} into {kind:1}.
+            CompoundTag components = saved.getCompound("components");
+            String said = components.isEmpty() ? raw.data() : components.toString();
+            String data = ItemData.writeSpecial(ItemData.stack(item, 1, said));
             return new CnpcItem(id.toString(), raw.count(), data, true);
         });
     }

@@ -25,6 +25,13 @@ class ItemDataTest {
     }
 
     @Test
+    void customDataKeepsItsKindsOfNumbers() throws Exception {
+        CompoundTag token = TagParser.parseTag("{kind:1b,token:500}");
+        assertEquals(token, convert("{\"minecraft:custom_data\":\"{kind:1b,token:500}\"}"));
+        assertEquals(token, convert("{\"minecraft:custom_data\":{kind:1b,token:500}}"));
+    }
+
+    @Test
     void enchantmentsBecomeAListOfIdsAndLevels() throws Exception {
         var list = convert("""
                 {"minecraft:enchantments":{"levels":{"minecraft:sharpness":5,"minecraft:sweeping_edge":2}}}""")

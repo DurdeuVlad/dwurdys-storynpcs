@@ -1,5 +1,6 @@
 package com.storynpcs.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.compat.ItemData;
 import com.storynpcs.migration.cnpc.CnpcItemReader;
@@ -9,6 +10,8 @@ import com.storynpcs.yaml.YamlDefinitionLoader;
 import com.storynpcs.domain.common.ValidationResult;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -58,5 +61,28 @@ public final class CnpcImportGameTests {
                     "only the enchanted sword counts as the enchanted sword");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "gametest/empty_3x3x3", batch = "cnpcimport")
+    public static void importedPriceTakesTheTokenOfADatapack(GameTestHelper helper) {
+        ItemStack held = ItemData.read(nbt("{id:\"minecraft:paper\",Count:1b,tag:{token:500,kind:1b}}"));
+        // The same token in files of CustomNPCs for 1.20.1 and for 1.21.1.
+        for (String file : List.of("{id:\"minecraft:paper\",Count:1b,tag:{token:500,kind:1b}}",
+                "{id:\"minecraft:paper\",count:1,components:{\"minecraft:custom_data\":{token:500,kind:1b}}}")) {
+            String data = CnpcItemReader.ofServer().read(nbt(file)).orElseThrow().data();
+            helper.assertTrue(ItemData.matches(held, Items.PAPER, data), "the same token, asked as " + data);
+            helper.assertFalse(ItemData.matches(ItemData.read(nbt(
+                    "{id:\"minecraft:paper\",Count:1b,tag:{token:501,kind:1b}}")), Items.PAPER, data), "another token");
+            helper.assertFalse(ItemData.matches(new ItemStack(Items.PAPER), Items.PAPER, data), "plain paper");
+        }
+        helper.succeed();
+    }
+
+    private static CompoundTag nbt(String text) {
+        try {
+            return TagParser.parseTag(text);
+        } catch (CommandSyntaxException e) {
+            throw new IllegalArgumentException(text, e);
+        }
     }
 }
