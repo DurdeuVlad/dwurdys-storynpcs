@@ -72,8 +72,33 @@ public final class SavedItemData {
         if (stack.isEmpty() || stack.getItem() != item) {
             return false;
         }
-        return data == null || data.isBlank()
-                || ItemStack.isSameItemSameComponents(stack, stack(registries, item, 1, data));
+        if (data == null || data.isBlank()) {
+            return true;
+        }
+        ItemStack wanted = stack(registries, item, 1, data);
+        if (ItemStack.isSameItemSameComponents(stack, wanted)) {
+            return true;
+        }
+        Optional<ItemStack> held = asText(registries, stack);
+        Optional<ItemStack> asked = asText(registries, wanted);
+        return held.isPresent() && asked.isPresent() && ItemStack.isSameItemSameComponents(held.get(), asked.get());
+    }
+
+    /**
+     * The stack as it comes back from the text of a definition. JSON has only one kind of
+     * number, so custom data of other mods and datapacks ({@code token: 500}) returns with
+     * the smallest number type that fits and would no longer equal the original. Empty when
+     * the stack holds something that cannot be written as text.
+     */
+    private static Optional<ItemStack> asText(HolderLookup.Provider registries, ItemStack stack) {
+        var json = registries.createSerializationContext(JsonOps.INSTANCE);
+        return DataComponentPatch.CODEC.encodeStart(json, stack.getComponentsPatch())
+                .flatMap(components -> DataComponentPatch.CODEC.parse(json, components))
+                .result().map(patch -> {
+                    ItemStack copy = new ItemStack(stack.getItem());
+                    copy.applyComponents(patch);
+                    return copy;
+                });
     }
 
     /** The item with this id, also when Minecraft renamed it after 1.20.1. */

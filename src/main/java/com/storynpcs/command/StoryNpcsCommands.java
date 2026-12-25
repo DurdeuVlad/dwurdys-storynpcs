@@ -6622,7 +6622,7 @@ public final class StoryNpcsCommands {
                         com.storynpcs.migration.ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, packageName,
                         com.storynpcs.migration.ImportSource.CURRENT_FORMAT_VERSION, folder.normalize().toString()),
                 policy, files, sink,
-                com.storynpcs.migration.cnpc.CnpcItemReader.of(source.getServer().registryAccess()));
+                com.storynpcs.migration.cnpc.CnpcItemReader.of(source.getServer()));
         var report = dryRun ? importer.dryRun(plan) : importer.apply(plan, sink);
         if (!dryRun) {
             service.notifyDialogueDefinitionsReloaded();

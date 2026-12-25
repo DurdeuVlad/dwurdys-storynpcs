@@ -248,13 +248,21 @@ final class CnpcDialogs {
         return answer;
     }
 
-    static void command(String command, String key, CnpcNotes notes, List<Map<String, Object>> actions) {
+    private void command(String command, String key, CnpcNotes notes, List<Map<String, Object>> actions) {
         String converted = CnpcText.command(command);
         if (converted.isEmpty()) return;
         actions.add(CnpcConditions.action("EXECUTE_COMMAND", converted, ""));
+        checkCommand(command, converted, key, export.items, notes);
+    }
+
+    /** Commands are copied as they are; tells which ones do nothing here until somebody changes them. */
+    static void checkCommand(String original, String converted, String key, CnpcItemReader game, CnpcNotes notes) {
         if (CnpcText.needsCustomNpcs(converted)) {
-            notes.lost(key, "the command \"" + command.trim() + "\" needs CustomNPCs; it was copied, but change it "
+            notes.lost(key, "the command \"" + original.trim() + "\" needs CustomNPCs; it was copied, but change it "
                     + "before you remove that mod");
+        } else if (!game.understands(converted)) {
+            notes.lost(key, "the command \"" + original.trim() + "\", which this game does not understand (written "
+                    + "for an older Minecraft, or for a mod that is missing): it was copied, but change it");
         }
     }
 

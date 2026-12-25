@@ -181,10 +181,7 @@ final class CnpcQuests {
         String command = CnpcText.command(tag.getString("QuestCommand"));
         if (!command.isEmpty()) {
             out.add(reward("COMMAND", command, 1));
-            if (CnpcText.needsCustomNpcs(command)) {
-                notes.lost("QuestCommand", "the command \"" + tag.getString("QuestCommand").trim() + "\" needs "
-                        + "CustomNPCs; it was copied, but change it before you remove that mod");
-            }
+            CnpcDialogs.checkCommand(tag.getString("QuestCommand"), command, "QuestCommand", export.items, notes);
         }
         int next = CnpcNbt.number(tag, "NextQuestId", -1);
         if (next >= 0) {
