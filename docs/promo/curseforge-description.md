@@ -35,7 +35,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 ## Getting started
 
-1. Install StoryNPCs on the server **and** on every client (NeoForge 1.21.1, Java 21). It needs nothing else.
+1. Install StoryNPCs on the server **and** on every client (NeoForge on Minecraft 26.1.2 or 1.21.1, or Forge on Minecraft 1.20.1). It needs nothing else.
 2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up.
 3. `/storynpcs npc create <id> [name]` writes a new NPC file and spawns it. `/storynpcs hub` opens the Authoring Hub.
 4. Players use `/storynpcs me` to see their quests and faction standing, and `/storynpcs report <what happened>` to save a problem report for the server owner.
@@ -44,6 +44,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 - **Tested** on a dedicated server with several players, and in a pack with 190 other mods, including a memory test.
 - **Crowds:** hundreds of NPCs are fine. Thousands in one place will slow a server down. Measured numbers are in the release notes on GitHub.
+- **Updating Minecraft?** NPCs with their gear, bank items, quests, faction points and shops come along from 1.20.1 to 1.21.1 and from 1.21.1 to 26.1.2, checked on real servers. Make a copy of the world first.
 - **Coming from CustomNPCs?** StoryNPCs covers most of what it does, but it is not a verified drop-in replacement, because the two were never compared side by side. The import reads NPC clone text exports only.
 - **Translations:** in-game text is in one language file. A few technical editor messages are English only.
 
