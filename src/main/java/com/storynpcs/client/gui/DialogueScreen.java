@@ -3,6 +3,7 @@ package com.storynpcs.client.gui;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.widgets.FlatButton;
+import com.storynpcs.client.gui.model.PortraitFit;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -238,11 +239,20 @@ public class DialogueScreen extends UiScreen {
             int railBottom = Math.max(contentTop() + 1, optionsTop() - UiTheme.PAD_S);
             int railRight = contentLeft() + PORTRAIT_W;
             graphics.fill(contentLeft(), contentTop(), railRight, railBottom, UiTheme.FIELD_BG);
+            // The entity's own box does not follow the size set in the editor, so ask the projection.
+            var look = portrait instanceof StoryNpcEntity npc ? npc.displayProjection() : null;
+            float ownHeight = portrait.getBbHeight() / portrait.getScale();
+            float height = look != null ? look.hitbox().height() : ownHeight;
+            float width = look != null
+                    ? PortraitFit.drawnWidth(look.hitbox().width(), look.variant().isHumanoid())
+                    : PortraitFit.drawnWidth(portrait.getBbWidth() / portrait.getScale(), false);
             drawingPortrait = true;
             try {
+                // Vanilla centres the entity by its own box; the offset moves it to its real middle.
                 InventoryScreen.renderEntityInInventoryFollowsMouse(graphics,
                         contentLeft(), contentTop(), railRight, railBottom,
-                        Math.max(10, (railBottom - contentTop()) / 4), 0.0625f,
+                        PortraitFit.pixelsPerBlock(PORTRAIT_W, railBottom - contentTop(), width, height),
+                        (height - ownHeight) / 2,
                         mouseX, mouseY, portrait);
             } finally {
                 drawingPortrait = false;
