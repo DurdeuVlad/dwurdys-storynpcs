@@ -4545,6 +4545,16 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
         }
+        if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Deferred) {
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.script_waits", hook.jsName(), id), true);
+            return 1;
+        }
+        if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.OverBudget late
+                && late.metric().equals(com.storynpcs.script.ScriptScheduler.ELAPSED_METRIC)) {
+            // The time is checked after the run: the script did all its work.
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.script_ran_late", hook.jsName(), id), true);
+            return 1;
+        }
         String reason = switch (outcome) {
             case com.storynpcs.script.ScriptScheduler.DispatchOutcome.Skipped s -> s.reason();
             case com.storynpcs.script.ScriptScheduler.DispatchOutcome.OverBudget o -> "over budget: " + o.metric();

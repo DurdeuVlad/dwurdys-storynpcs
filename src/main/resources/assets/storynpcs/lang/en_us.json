@@ -347,6 +347,8 @@
   "command.storynpcs.scripts_reloaded_enabled": "§a[StoryNPCs] Scripts reloaded - %s enabled.",
   "command.storynpcs.unknown_hook_expected_one_of": "[StoryNPCs] Unknown hook - expected one of %s",
   "command.storynpcs.triggered_on": "§a[StoryNPCs] Triggered %s on %s",
+  "command.storynpcs.script_waits": "§e[StoryNPCs] %s on %s runs in a moment: scripts have used up the time of this tick",
+  "command.storynpcs.script_ran_late": "§e[StoryNPCs] Triggered %s on %s. It ran, but took longer than the time limit. That is normal for the first run after a server start. A script that is too slow 3 times in a row is stopped",
   "command.storynpcs.script_did_not_run": "[StoryNPCs] Script %s did not run: %s",
   "command.storynpcs.script_is_not_quarantined_or_not": "[StoryNPCs] Script is not quarantined (or not registered): %s",
   "command.storynpcs.script_unquarantined": "§a[StoryNPCs] Script unquarantined: %s",
