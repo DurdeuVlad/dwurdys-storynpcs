@@ -3,10 +3,7 @@ package com.storynpcs.migration;
 /**
  * P11-1: declared import sources. Only explicitly supported formats are
  * accepted; everything else fails closed with a named reason instead of a
- * silent guess. The supplied CustomNPCs JAR is an engine artifact — creator
- * world NBT/binary formats stay UNSUPPORTED until real samples exist. The
- * text-export (SNBT clone) surface is verified by the corpus committed under
- * {@code src/test/resources/fixtures/customnpcs/} (#194).
+ * silent guess.
  */
 public record ImportSource(Kind kind, String sourceId, int formatVersion, String origin) {
 
@@ -20,10 +17,9 @@ public record ImportSource(Kind kind, String sourceId, int formatVersion, String
         /** CustomNPCs world NBT / binary saves — no verified format evidence exists. */
         TARGET_WORLD_NBT,
         /**
-         * CustomNPCs text export (SNBT clone files). #194: verified against a
-         * real export corpus ({@code src/test/resources/fixtures/customnpcs/}).
-         * Clone documents translate to {@code npc} definitions; dialogs/quests
-         * quarantine until their mapping is defined.
+         * Files of a CustomNPCs world: clones, dialogs, quests, markets and,
+         * read from {@code .dat} files, factions and banks. Checked against
+         * files saved by the mod ({@code src/test/resources/fixtures/customnpcs/}).
          */
         CUSTOMNPCS_TEXT_EXPORT
     }

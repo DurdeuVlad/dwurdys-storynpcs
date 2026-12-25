@@ -1040,6 +1040,11 @@ public class StoryNpcsApplicationService {
         return buildDialogueView(session, progression);
     }
 
+    private boolean hasQuestRunning(UUID playerUuid, NamespacedId questId) {
+        return progressionRepository.getOrCreate(playerUuid).peekQuestState(questId).getStatus()
+                == QuestProgressState.Status.IN_PROGRESS;
+    }
+
     /** The conversation an answer goes on with, if it leaves this one. */
     private static Optional<NamespacedId> openedDialogue(DialogueEdge edge) {
         if (edge.getActions() == null) return Optional.empty();
@@ -3811,6 +3816,7 @@ public class StoryNpcsApplicationService {
             switch (action.getType()) {
                 case START_QUEST -> {
                     NamespacedId qid = NamespacedId.of(action.getTarget());
+                    if (hasQuestRunning(playerUuid, qid)) break; // the line was read again
                     if (registry.getQuest(qid).isPresent()) {
                         CanonicalMutationResult started = mutateQuestProgression(QuestProgressionMutationRequest.start(
                                 "dialogue", playerUuid, playerUuid, qid,
@@ -3825,6 +3831,7 @@ public class StoryNpcsApplicationService {
                 }
                 case ADVANCE_QUEST -> {
                     NamespacedId qid = NamespacedId.of(action.getTarget());
+                    if (!hasQuestRunning(playerUuid, qid)) break; // nothing to count for yet, or done
                     if (registry.getQuest(qid).isPresent()) {
                         String obj = (action.getValue() != null && !action.getValue().isBlank()) ? action.getValue().trim() : "obj";
                         CanonicalMutationResult progressed = mutateQuestProgression(QuestProgressionMutationRequest.progress(
