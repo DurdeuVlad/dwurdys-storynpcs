@@ -8,10 +8,12 @@ import com.storynpcs.item.SavedItemData;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
 import java.util.Optional;
 
@@ -69,6 +71,12 @@ public interface CnpcItemReader {
                 JsonElement json = DataComponentPatch.CODEC.encodeStart(
                         registries.createSerializationContext(JsonOps.INSTANCE),
                         stack.getComponentsPatch()).getOrThrow();
+                // JSON has only one kind of number. As text, custom data keeps {token:500} and {kind:1b}
+                // apart, and a datapack still knows the item that a shop or quest hands out.
+                CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+                if (custom != null) {
+                    json.getAsJsonObject().addProperty("minecraft:custom_data", custom.copyTag().toString());
+                }
                 data = JSON.toJson(json);
             }
             String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();

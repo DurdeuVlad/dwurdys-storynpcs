@@ -102,21 +102,29 @@ public final class SavedItemData {
             return true;
         }
         ItemStack wanted = stack(registries, item, 1, data);
-        return ItemStack.isSameItemSameComponents(stack, wanted)
-                || ItemStack.isSameItemSameComponents(asText(registries, stack), wanted);
+        if (ItemStack.isSameItemSameComponents(stack, wanted)) {
+            return true;
+        }
+        Optional<ItemStack> held = asText(registries, stack);
+        Optional<ItemStack> asked = asText(registries, wanted);
+        return held.isPresent() && asked.isPresent() && ItemStack.isSameItemSameComponents(held.get(), asked.get());
     }
 
     /**
      * The stack as it comes back from the text of a definition. JSON has only one kind of
      * number, so custom data of other mods and datapacks ({@code token: 500}) returns with
-     * the smallest number type that fits and would no longer equal the original.
+     * the smallest number type that fits and would no longer equal the original. Empty when
+     * the stack holds something that cannot be written as text.
      */
-    private static ItemStack asText(HolderLookup.Provider registries, ItemStack stack) {
-        JsonElement components = DataComponentPatch.CODEC.encodeStart(
-                registries.createSerializationContext(JsonOps.INSTANCE), stack.getComponentsPatch()).getOrThrow();
-        ItemStack copy = new ItemStack(stack.getItem());
-        copy.applyComponents(parse(registries, components));
-        return copy;
+    private static Optional<ItemStack> asText(HolderLookup.Provider registries, ItemStack stack) {
+        var json = registries.createSerializationContext(JsonOps.INSTANCE);
+        return DataComponentPatch.CODEC.encodeStart(json, stack.getComponentsPatch())
+                .flatMap(components -> DataComponentPatch.CODEC.parse(json, components))
+                .result().map(patch -> {
+                    ItemStack copy = new ItemStack(stack.getItem());
+                    copy.applyComponents(patch);
+                    return copy;
+                });
     }
 
     /** The item with this id, also when Minecraft renamed it after 1.20.1. */
