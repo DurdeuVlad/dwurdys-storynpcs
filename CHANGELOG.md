@@ -4,6 +4,20 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.7+mc1.20.1] - 2026-12-25
+
+Works with 1.2.0 to 1.2.4 for Minecraft 1.20.1 on the other side: servers and players can
+update separately, only servers and single player worlds need the fix. There is no 1.2.5
+or 1.2.6 for 1.20.1: those only fixed worlds that move to 1.21.1.
+
+### Fixed
+
+- The soulstone keeps the NPC in creative mode. The second click removed the NPC, but
+  the stone stayed empty, so there was nothing to put back down. Survival was fine.
+
+An NPC that disappeared this way is not lost: its settings are still saved, and
+`/storynpcs npc spawn` with its id puts it back.
+
 ## [1.2.4+mc1.20.1] - 2026-12-25
 
 Works with 1.2.0, 1.2.1 and 1.2.3 for Minecraft 1.20.1 on the other side: servers and players can update

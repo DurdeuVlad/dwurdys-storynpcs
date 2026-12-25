@@ -68,7 +68,8 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_soulstone_this_npc_has_no"));
             return InteractionResult.FAIL;
         }
-        bindNpcId(stack, npcId);
+        // In creative mode {@code stack} is a copy, so the NPC would be gone without a trace.
+        bindNpcId(player.getItemInHand(hand), npcId);
         String name = npc.getName().getString();
         npc.discard();
         CreatorToolAudit.publish(mod, serverPlayer, "soulstone", "capture", npcId, "applied");
