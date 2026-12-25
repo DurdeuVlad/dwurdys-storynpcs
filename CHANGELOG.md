@@ -36,6 +36,17 @@ does not connect to 1.2.x. Worlds from 1.2.x open as they are.
 NPCs that stand in the world but were never saved as clones, scripts, scenes, transport
 locations, recipes, player progress and what players keep in banks. Skins that ship with
 CustomNPCs show only while it is installed.
+## [1.2.6] - 2026-12-25
+
+Replaces 1.2.5: please do not use that one. Works with 1.2.0 to 1.2.5 on the other
+side; servers and single player worlds need this update.
+
+### Fixed
+
+- 1.2.5 could stop the game from loading anything saved before Minecraft 1.13. That
+  includes old structure files that other mods and datapacks bring along: the first one
+  failed to load, and the next one could freeze the server or world. The fix from 1.2.5
+  stays: mobs near an NPC keep their gear when a world moves from Minecraft 1.20.1.
 
 ## [1.2.5] - 2026-12-25
 

@@ -54,6 +54,16 @@ jobs:
       - name: Build Mod Jar
         run: ./gradlew build --stacktrace
 
+      # The unit tests above never start Minecraft. These run on a real headless
+      # server, so a bug that only shows in the game (as in 1.2.5) stops the merge.
+      # The time limit turns a frozen server into a failure, and the log check makes
+      # sure that tests really ran.
+      - name: Run Game Tests (headless server)
+        run: |
+          set -o pipefail
+          timeout --kill-after=15s 900 ./gradlew runGameTestServer --stacktrace 2>&1 | tee game-tests.log
+          grep -E 'All [1-9][0-9]* required tests passed' game-tests.log
+
       - name: Upload Test Results
         uses: actions/upload-artifact@v4
         if: always()
@@ -62,6 +72,9 @@ jobs:
           path: |
             build/reports/tests/test/
             build/reports/parity/
+            game-tests.log
+            run/logs/latest.log
+            run/crash-reports/
 
       - name: Upload Mod Jar Artifact
         uses: actions/upload-artifact@v4
