@@ -94,10 +94,24 @@ public final class CnpcImportGameTests {
         String token = "{id:\"minecraft:paper\",count:1,components:{\"minecraft:custom_data\":{token:500,kind:1b}}}";
         String data = CnpcItemReader.of(registries).read(nbt(token)).orElseThrow().data();
         ItemStack held = SavedItemData.readStack(registries, nbt(token)).orElseThrow();
-        helper.assertTrue(SavedItemData.matches(registries, held, Items.PAPER, data), "the same token, asked as " + data);
         ItemStack other = SavedItemData.readStack(registries, nbt(token.replace("500", "501"))).orElseThrow();
-        helper.assertFalse(SavedItemData.matches(registries, other, Items.PAPER, data), "another token");
-        helper.assertFalse(SavedItemData.matches(registries, new ItemStack(Items.PAPER), Items.PAPER, data), "plain paper");
+        // What 1.3.0 and 1.3.1 wrote, and what a person writes by hand.
+        String plain = "{\"minecraft:custom_data\":{\"token\":500,\"kind\":1}}";
+        helper.assertTrue(SavedItemData.matches(registries, SavedItemData.stack(registries, Items.PAPER, 1, plain),
+                Items.PAPER, data), "a token that a shop of 1.3.1 handed out");
+        for (String asked : List.of(data, plain)) {
+            helper.assertTrue(SavedItemData.matches(registries, held, Items.PAPER, asked), "the same token, asked as " + asked);
+            helper.assertFalse(SavedItemData.matches(registries, other, Items.PAPER, asked), "another token");
+            helper.assertFalse(SavedItemData.matches(registries, new ItemStack(Items.PAPER), Items.PAPER, asked), "plain paper");
+        }
+        helper.assertTrue(ItemStack.isSameItemSameComponents(held, SavedItemData.stack(registries, Items.PAPER, 1, data)),
+                "a shop hands out the same token that the datapack made, from " + data);
+        // NPC files of StoryNPCs 1.3.2 for Minecraft 1.21.1, after the world moved here.
+        ItemStack named = SavedItemData.stack(registries, Items.PAPER, 1,
+                "{\"minecraft:custom_name\":\"\\\"Coin\\\"\",\"minecraft:custom_data\":\"{kind:1b,token:500}\"}");
+        helper.assertValueEqual(named.getHoverName().getString(), "Coin", "name of a coin from 1.21.1");
+        helper.assertValueEqual(named.get(DataComponents.CUSTOM_DATA), held.get(DataComponents.CUSTOM_DATA),
+                "data of a coin from 1.21.1");
         helper.succeed();
     }
 
