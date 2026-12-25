@@ -3,6 +3,7 @@ package com.storynpcs.client.gui;
 import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.ui.widgets.FlatButton;
+import com.storynpcs.client.gui.model.PortraitFit;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
@@ -238,13 +239,19 @@ public class DialogueScreen extends UiScreen {
             int railBottom = Math.max(contentTop() + 1, optionsTop() - UiTheme.PAD_S);
             int railRight = contentLeft() + PORTRAIT_W;
             graphics.fill(contentLeft(), contentTop(), railRight, railBottom, UiTheme.FIELD_BG);
+            // The entity's own box does not follow the size set in the editor, so ask the projection.
+            var look = portrait instanceof StoryNpcEntity npc ? npc.displayProjection() : null;
+            float height = look != null ? look.hitbox().height() : portrait.getBbHeight();
+            float width = look != null
+                    ? PortraitFit.drawnWidth(look.hitbox().width(), look.variant().isHumanoid())
+                    : PortraitFit.drawnWidth(portrait.getBbWidth(), false);
             drawingPortrait = true;
             try {
-                int size = Math.max(10, (railBottom - contentTop()) / 4);
+                int size = PortraitFit.pixelsPerBlock(PORTRAIT_W, railBottom - contentTop(), width, height);
                 int middleX = (contentLeft() + railRight) / 2;
                 int middleY = (contentTop() + railBottom) / 2;
                 // The figure is anchored at its feet, half its height below the middle of the rail.
-                int feet = middleY + Math.round((portrait.getBbHeight() / 2 + 0.0625f) * size);
+                int feet = middleY + Math.round(height / 2 * size);
                 graphics.enableScissor(contentLeft(), contentTop(), railRight, railBottom);
                 InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, middleX, feet, size,
                         middleX - mouseX, middleY - mouseY, portrait);
