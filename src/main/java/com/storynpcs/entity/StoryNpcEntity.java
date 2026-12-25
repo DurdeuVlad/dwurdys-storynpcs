@@ -137,6 +137,7 @@ public class StoryNpcEntity extends PathfinderMob {
         super(type, level);
         this.setMaxUpStep(1.0625F);
         this.threatManager.setAggroEventSink(this::publishAggroChange);
+        this.threatManager.setNeverFights(id -> followerRole != null && followerRole.isOwnedBy(id));
     }
 
     /** Every threat-target transition is observable with its reason. */
@@ -229,6 +230,7 @@ public class StoryNpcEntity extends PathfinderMob {
             lastWageOutcome = null;
             companionWageLedger.setLastChargedPeriod(-1);
             this.getNavigation().stop();
+            this.threatManager.forgive(owner); // a quarrel from before the hiring is over
             if (owner == null) {
                 followerRole.setState(FollowerRole.State.STAYING);
                 returnHome();
@@ -299,6 +301,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // P3-3: sight-based target acquisition for attackOnSight definitions —
         // feeds chosen targets through the canonical threat pipeline.
         this.targetSelector.addGoal(1, new com.storynpcs.ai.combat.NpcAttackOnSightGoal(this));
+        this.targetSelector.addGoal(1, new com.storynpcs.ai.combat.NpcDefendOwnerGoal(this));
         // P3-2: authored ranged attack — fires volleys at the threat target
         // inside the authored range/LOS envelope. Flagless, like acquisition.
         this.targetSelector.addGoal(2, new com.storynpcs.ai.combat.NpcRangedAttackGoal(this));
@@ -511,6 +514,10 @@ public class StoryNpcEntity extends PathfinderMob {
     public void fireAbilitiesOnAttack(LivingEntity target) {
         if (this.level().isClientSide || target == null || !target.isAlive()) {
             return;
+        }
+        // Landing blows keeps the fight alive: calming down is for an enemy that got away.
+        if (threatManager.getCurrentTarget().filter(target.getUUID()::equals).isPresent()) {
+            threatManager.addThreat(target.getUUID(), 1);
         }
         var abilities = getDefinition().map(NpcDefinition::getAbilities).orElse(java.util.List.of());
         if (abilities.isEmpty()) {
@@ -2475,9 +2482,20 @@ public class StoryNpcEntity extends PathfinderMob {
         return false;
     }
 
+    /** A sweeping sword pushes before it hurts. */
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (this.level().isClientSide || this.level().players().stream().noneMatch(player ->
+                player.distanceToSqr(this) < 16 * 16
+                        && com.storynpcs.ai.combat.WitnessProtectionManager.isSparedBySweep(this, player))) {
+            super.knockback(strength, x, z);
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
+        if (isInvulnerableTo(source) || source.getDirectEntity() instanceof Player player
+                && com.storynpcs.ai.combat.WitnessProtectionManager.isSparedBySweep(this, player)) {
             return false;
         }
         // P9-2: damaged hook — budgeted; runs before threat/ability outcomes so
