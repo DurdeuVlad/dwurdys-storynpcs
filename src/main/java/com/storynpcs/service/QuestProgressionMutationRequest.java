@@ -66,6 +66,14 @@ public record QuestProgressionMutationRequest(
                 Action.PROGRESS, objectiveId, amount, expectedRevision, requestId, -1);
     }
 
+    /** Progress request that carries the caller's proven permission level, for the command path. */
+    public static QuestProgressionMutationRequest progress(
+            String actorType, UUID actorId, UUID playerUuid, NamespacedId questId,
+            String objectiveId, int amount, long expectedRevision, UUID requestId, int permissionLevel) {
+        return new QuestProgressionMutationRequest(actorType, actorId, playerUuid, questId,
+                Action.PROGRESS, objectiveId, amount, expectedRevision, requestId, permissionLevel);
+    }
+
     public static QuestProgressionMutationRequest reset(
             String actorType, UUID actorId, UUID playerUuid, NamespacedId questId,
             long expectedRevision, UUID requestId, int permissionLevel) {

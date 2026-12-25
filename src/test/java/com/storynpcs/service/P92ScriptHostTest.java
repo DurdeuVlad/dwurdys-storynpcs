@@ -235,7 +235,7 @@ class P92ScriptHostTest {
         org.junit.jupiter.api.Assertions.assertThrows(
                 ScriptBudget.BudgetExceeded.class, () -> meter.allocate(1));
         // Host-level: log() charges its bounded payload — a small loop completes.
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(relaxedScheduler());
         runtime.register(script("storynpcs:fat", "1",
                 "function interact() { for (var i = 0; i < 20; i++) { storynpcs.log('x'); } }",
                 List.of("interact"), List.of()));
