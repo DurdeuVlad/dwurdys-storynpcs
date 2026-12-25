@@ -28,11 +28,12 @@ public class CrossReferenceValidator {
      * (#233). A save that fixes nothing still cannot make things worse.
      */
     public static ValidationResult validateChange(DefinitionRegistry before, DefinitionRegistry after) {
+        ValidationResult proposed = validate(after);
+        if (!proposed.hasErrors()) return proposed; // nothing to compare; an import saves thousands of times
         java.util.Set<String> existing = new HashSet<>();
         for (DiagnosticError e : validate(before).getErrors()) {
             existing.add(e.code() + "\u0000" + e.message());
         }
-        ValidationResult proposed = validate(after);
         ValidationResult result = ValidationResult.valid();
         for (DiagnosticError d : proposed.getDiagnostics()) {
             boolean preExisting = d.severity() == DiagnosticError.Severity.ERROR

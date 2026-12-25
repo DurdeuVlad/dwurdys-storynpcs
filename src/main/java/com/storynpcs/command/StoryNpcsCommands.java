@@ -6573,6 +6573,8 @@ public final class StoryNpcsCommands {
     /** The folder CustomNPCs keeps in a world, and the import name that means it. */
     private static final String CUSTOMNPCS_FOLDER = "customnpcs";
     private static final int IMPORT_LOSSES_IN_CHAT = 12;
+    /** More definitions than this take the server about ten seconds or longer. */
+    private static final int LARGE_IMPORT = 1000;
 
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestImports(
             CommandContext<CommandSourceStack> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
@@ -6618,7 +6620,7 @@ public final class StoryNpcsCommands {
         var importer = new com.storynpcs.migration.DefinitionImporter();
         var plan = importer.plan(new com.storynpcs.migration.ImportSource(
                         com.storynpcs.migration.ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, packageName,
-                        com.storynpcs.migration.ImportSource.CURRENT_FORMAT_VERSION, folder.toString()),
+                        com.storynpcs.migration.ImportSource.CURRENT_FORMAT_VERSION, folder.normalize().toString()),
                 policy, files, sink,
                 com.storynpcs.migration.cnpc.CnpcItemReader.of(source.getServer().registryAccess()));
         var report = dryRun ? importer.dryRun(plan) : importer.apply(plan, sink);
@@ -6673,6 +6675,10 @@ public final class StoryNpcsCommands {
         if (dryRun && worked) {
             source.sendSuccess(() -> Component.translatable("command.storynpcs.import.clones_only")
                     .withStyle(net.minecraft.ChatFormatting.GRAY), false);
+            if (report.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.WOULD_APPLY) > LARGE_IMPORT) {
+                source.sendSuccess(() -> Component.translatable("command.storynpcs.import.large")
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+            }
             String command = "/storynpcs import " + packageName + (policy
                     == com.storynpcs.migration.ConflictPolicy.SKIP ? "" : " " + policy.name().toLowerCase(java.util.Locale.ROOT)) + " apply";
             source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.how_to_apply",

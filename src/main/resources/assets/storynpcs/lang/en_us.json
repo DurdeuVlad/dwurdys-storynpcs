@@ -497,6 +497,7 @@
   "command.storynpcs.import.preview": "[StoryNPCs] Found files of CustomNPCs. Can be brought over: %s. Nothing has been changed yet.",
   "command.storynpcs.import.done": "[StoryNPCs] Brought over from CustomNPCs: %s.",
   "command.storynpcs.import.already_here": "Already here and left as they are: %s.",
+  "command.storynpcs.import.large": "This is a big import. The server stands still while it runs, which can take a minute: do it when nobody is playing. If it is interrupted, run it again and it carries on.",
   "command.storynpcs.import.lost": "Not brought over:",
   "command.storynpcs.import.lost_more": " - and %s more, see the full list",
   "command.storynpcs.import.report": "Full list: %s",

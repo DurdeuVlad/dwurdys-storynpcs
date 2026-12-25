@@ -3529,7 +3529,8 @@ public class StoryNpcsApplicationService {
                 case COMPLETE_QUEST -> "Complete quest";
                 case ADJUST_FACTION -> factionHint(action);
                 case GIVE_ITEM -> "Item: " + itemName(action.getTarget());
-                case EXECUTE_COMMAND -> "Command";
+                // what a command does is for the author to say in the answer itself
+                case EXECUTE_COMMAND -> null;
                 case OPEN_ROLE -> switch (com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
                     case TRADER -> "Trade";

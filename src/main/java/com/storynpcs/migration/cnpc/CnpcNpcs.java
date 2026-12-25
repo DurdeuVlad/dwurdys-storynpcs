@@ -146,8 +146,8 @@ final class CnpcNpcs {
                 default -> { }
             }
             if (texture.startsWith("customnpcs:")) {
-                notes.lost("Texture", "its skin comes with CustomNPCs (" + texture.substring("customnpcs:".length())
-                        + "): without that mod it shows the default skin until you pick another");
+                notes.lost("Texture", "the skin is part of CustomNPCs: without that mod the default skin shows "
+                        + "until you pick another");
             }
         }
 
@@ -549,9 +549,9 @@ final class CnpcNpcs {
             if (transforms) notes.lost("TransformIsActive", "its second look or behaviour for the night");
             for (String key : tag.getAllKeys().stream().sorted().toList()) {
                 if (NOT_THE_CHARACTER.contains(key) || key.contains(":")) {
-                    notes.ignored(key, "belongs to the living entity");
+                    notes.ignored(key, "only about the living entity");
                 } else if (MINOR.contains(key)) {
-                    notes.ignored(key, "a small setting without a counterpart");
+                    notes.ignored(key, "small settings without a counterpart");
                 }
             }
         }

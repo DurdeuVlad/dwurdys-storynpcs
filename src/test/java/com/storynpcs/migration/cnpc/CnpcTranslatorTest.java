@@ -446,4 +446,18 @@ class CnpcTranslatorTest {
         run();
         assertThat(dialog(3).getNodes().get("dialog_3").getText()).isEqualTo("two\nlines");
     }
+
+    @Test
+    void aLossManyShareIsToldOnce() {
+        for (String name : List.of("Ana", "Bo", "Cy", "Di", "Ed")) {
+            npc(name, ", \"Texture\": \"customnpcs:textures/entity/humanmale/steve.png\", \"Motion\": [], \"Air\": 300s"
+                    + ("Bo".equals(name) ? ", \"LinkedNpcName\": \"Guard\"" : ""));
+        }
+        ImportReport report = run();
+        assertThat(losses(report)).hasSize(2)
+                .first().asString().startsWith("Ana, Bo, Cy and 2 more: the skin is part of CustomNPCs");
+        assertThat(losses(report).get(1)).isEqualTo("Bo: the link to the NPC \"Guard\"");
+        assertThat(new CnpcImportSummary(report).fullText())
+                .contains("  left out, only about the living entity: Air, Motion\n");
+    }
 }
