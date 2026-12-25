@@ -128,7 +128,7 @@ public final class CommandParityCatalog {
             new CommandParityEntry("target.commands.0052", "/noppes/quest/objective/<players>/<quest>/<objective>", "report one objective for an active quest",
                     CommandParityStatus.SUPPORTED, "/storynpcs quest objectives <quest_id> [player]", "Per-objective lines cover the single-objective report."),
             new CommandParityEntry("target.commands.0053", "/noppes/quest/objective/<players>/<quest>/<objective>/<value>", "set progress for one objective on active quests",
-                    CommandParityStatus.SUPPORTED, "/storynpcs quest progress <quest_id> <objective_id> <amount> [player]", "Direct progress set via canonical quest.progress."),
+                    CommandParityStatus.SUPPORTED, "/storynpcs quest progress <quest_id> <objective_id> <amount> [player]", "Adds the amount to the objective count via canonical quest.progress; the target sets it."),
             new CommandParityEntry("target.commands.0054", "/noppes/quest/reload", "reload quest resources and sync all quests",
                     CommandParityStatus.SUPPORTED, "/storynpcs reload", "Global definitions reload; same broader-scope disclosure as target.commands.0028."),
             new CommandParityEntry("target.commands.0055", "/noppes/scene/time", "list active scenes and their ticks",

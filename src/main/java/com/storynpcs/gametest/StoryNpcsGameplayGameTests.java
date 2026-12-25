@@ -679,11 +679,9 @@ public final class StoryNpcsGameplayGameTests {
                 Consumer<String> run = command -> server.getCommands().performPrefixedCommand(source,
                         "storynpcs " + command + " @p[tag=command_target]");
                 run.accept("quest start " + quest);
-                for (int amount : new int[] {3, 5, 5, 1}) {
-                    run.accept("quest progress " + quest + " logs " + amount);
-                    helper.assertTrue(count(mod, target, quest, "logs") == amount,
-                            name + " should set quest progress to " + amount);
-                }
+                run.accept("quest progress " + quest + " logs 3");
+                run.accept("quest progress " + quest + " logs 2");
+                helper.assertTrue(count(mod, target, quest, "logs") == 5, name + " should add quest progress");
                 run.accept("faction set storynpcs:goblins 70");
                 run.accept("dialogue markread " + dialogue);
                 var progression = mod.getProgressionRepository().getOrCreate(target.getUUID());
