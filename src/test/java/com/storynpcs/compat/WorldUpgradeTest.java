@@ -106,6 +106,24 @@ class WorldUpgradeTest {
         }
     }
 
+    /** Items that carry a saved mob or container inside them take a path of their own. */
+    @Test
+    void oldItemsKeepTheMobOrContainerInside() throws Exception {
+        String egg = "{id:\"minecraft:spawn_egg\",Count:1b,tag:{EntityTag:{id:\"minecraft:zombie\",HandItems:["
+                + "{id:\"minecraft:diamond_sword\",Count:1b,tag:{ench:[{id:16s,lvl:4s}]}},{}]}}}";
+        String chest = "{id:\"minecraft:chest\",Count:1b,tag:{BlockEntityTag:{id:\"minecraft:chest\","
+                + "Items:[{Slot:0b,id:\"minecraft:diamond\",Count:12b}]}}}";
+        for (int version : new int[] {500, 1343, 1459, 1460, 1469, 1470}) {
+            String newEgg = upgradeInTime(References.ITEM_STACK, egg, version).toString();
+            String newChest = upgradeInTime(References.ITEM_STACK, chest, version).toString();
+            if (version == 1343) {
+                assertTrue(newEgg.contains("minecraft:sharpness"), "the mob in the spawn egg keeps its sword: " + newEgg);
+                assertTrue(newChest.contains("minecraft:diamond") && newChest.contains("12"),
+                        "the chest item keeps its content: " + newChest);
+            }
+        }
+    }
+
     private static Tag upgradeInTime(DSL.TypeReference type, String saved, int version) throws Exception {
         CompoundTag tag = TagParser.parseCompoundFully(saved);
         return CompletableFuture.supplyAsync(() -> DataFixers.getDataFixer().update(type,
