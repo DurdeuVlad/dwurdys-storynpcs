@@ -1,5 +1,6 @@
 package com.storynpcs.editor.npc;
 
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
@@ -194,6 +195,14 @@ final class FormRows extends RowBuilder {
                 value -> npc.setDialogueId(id(value))));
         hinted(add(npc.getDialogueId() == null ? "talk.create_dialogue" : "talk.edit_dialogue", Kind.ACTION)
                 .action(npc.getDialogueId() == null ? Action.CREATE_DIALOGUE : Action.EDIT_DIALOGUE));
+        List<NamespacedId> more = npc.getMoreDialogues();
+        if (npc.getDialogueId() != null || !more.isEmpty()) {
+            advanced = more.isEmpty();
+            hinted(header("talk.header.more"));
+            idList("talk.more", Source.DIALOGUE, 12, new LinkedHashSet<>(more),
+                    chosen -> npc.setMoreDialogues(new ArrayList<>(chosen)));
+            advanced = false;
+        }
 
         hinted(header("talk.header.lines"));
         for (NpcVoice.Moment moment : NpcVoice.Moment.values()) {

@@ -1,5 +1,6 @@
 package com.storynpcs.domain.role.trader;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.storynpcs.domain.common.NamespacedId;
@@ -34,6 +35,22 @@ public class TradeListing {
 
     @JsonProperty
     private int secondaryPriceCount = 0;
+
+    /**
+     * Data of the items (name, enchantments, lore), as in {@link com.storynpcs.domain.npc.NpcItemStack}.
+     * The sold item gets it; an item in payment must have exactly it. Blank sells a plain item and takes any.
+     */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String offerItemData = "";
+
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String priceItemData = "";
+
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String secondaryPriceItemData = "";
 
     @JsonProperty
     private int maxUses = 0; // 0 = unlimited
@@ -85,6 +102,15 @@ public class TradeListing {
 
     public String getOfferItemId() { return offerItemId; }
     public void setOfferItemId(String offerItemId) { this.offerItemId = offerItemId; }
+
+    public String getOfferItemData() { return offerItemData; }
+    public void setOfferItemData(String offerItemData) { this.offerItemData = offerItemData == null ? "" : offerItemData; }
+
+    public String getPriceItemData() { return priceItemData; }
+    public void setPriceItemData(String priceItemData) { this.priceItemData = priceItemData == null ? "" : priceItemData; }
+
+    public String getSecondaryPriceItemData() { return secondaryPriceItemData; }
+    public void setSecondaryPriceItemData(String secondaryPriceItemData) { this.secondaryPriceItemData = secondaryPriceItemData == null ? "" : secondaryPriceItemData; }
 
     public int getOfferCount() { return offerCount; }
     public void setOfferCount(int offerCount) { this.offerCount = offerCount; }
@@ -232,9 +258,9 @@ public class TradeListing {
      */
     String contractIdentity() {
         String identity = legacyContractIdentity();
-        return hasTwoInputs()
-                ? identity + "|" + secondaryPriceItemId.trim() + "|" + secondaryPriceCount
-                : identity;
+        if (hasTwoInputs()) identity += "|" + secondaryPriceItemId.trim() + "|" + secondaryPriceCount;
+        String data = offerItemData + "|" + priceItemData + "|" + secondaryPriceItemData;
+        return data.length() == 2 ? identity : identity + "|data|" + data;
     }
 
     private String legacyContractIdentity() {

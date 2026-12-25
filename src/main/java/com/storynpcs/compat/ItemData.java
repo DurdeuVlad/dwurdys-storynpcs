@@ -7,6 +7,7 @@ import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -36,6 +37,32 @@ public final class ItemData {
         if (!tag.isEmpty()) {
             stack.getOrCreateTag().merge(tag);
         }
+    }
+
+    /** A stack of {@code item} with this data; blank data makes a plain one. */
+    public static ItemStack stack(Item item, int count, String data) {
+        ItemStack stack = new ItemStack(item, count);
+        if (data != null && !data.isBlank()) apply(stack, data);
+        return stack;
+    }
+
+    /** Whether {@code stack} is the item, with exactly this data unless it is blank. */
+    public static boolean matches(ItemStack stack, Item item, String data) {
+        if (stack.isEmpty() || stack.getItem() != item) return false;
+        return data == null || data.isBlank()
+                || withoutNoDamage(stack).equals(withoutNoDamage(stack(item, 1, data)));
+    }
+
+    /** The stack's data as text, without the "Damage: 0" that every new tool carries on this version. */
+    public static String writeSpecial(ItemStack stack) {
+        CompoundTag tag = withoutNoDamage(stack);
+        return tag.isEmpty() ? "" : tag.toString();
+    }
+
+    private static CompoundTag withoutNoDamage(ItemStack stack) {
+        CompoundTag tag = stack.getTag() == null ? new CompoundTag() : stack.getTag().copy();
+        if (tag.contains("Damage") && tag.getInt("Damage") == 0) tag.remove("Damage");
+        return tag;
     }
 
     /** A stack written by {@link ItemStack#save}, or null when its item does not exist. */

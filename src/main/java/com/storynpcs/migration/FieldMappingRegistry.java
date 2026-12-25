@@ -18,6 +18,8 @@ public final class FieldMappingRegistry {
         MIGRATED,
         /** Recognized target field with no StoryNPCs equivalent — reported, never silently dropped. */
         UNSUPPORTED,
+        /** Runtime data or a trifle; nothing an author would miss. */
+        IGNORED,
         /** Field not in the registry — the document fails closed. */
         UNKNOWN,
         /** Envelope metadata consumed by the schema layer, not a content field. */
@@ -46,10 +48,11 @@ public final class FieldMappingRegistry {
                     // NPC-attached role sections loadable since P6/P8 slices —
                     // importer must not quarantine valid NPC docs carrying them.
                     "job", "companion", "bard", "healer", "postman", "transporter",
+                    "moreDialogues", "voice", "availability", "abilities",
                     // P9-2: typed hook bindings — values migrate as namespaced ids.
                     "scripts"),
             "dialogue", Set.of("id", "title", "titleKey", "availability", "entryNodeId", "nodes"),
-            "quest", Set.of("id", "title", "description", "category", "repeatType",
+            "quest", Set.of("id", "title", "description", "completionText", "category", "repeatType",
                     "prerequisites", "objectives", "rewards"),
             "faction", Set.of("id", "name", "defaultPoints", "hostileThreshold",
                     "friendlyThreshold", "color", "passive", "relationships"),
