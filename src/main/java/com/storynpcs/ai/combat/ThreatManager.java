@@ -32,6 +32,27 @@ public class ThreatManager {
     // it per definition refresh. Floor matches NpcAi's own lower bound.
     private int aggroDurationTicks = 400;
     private volatile AggroEventSink aggroEventSink;
+    private java.util.function.Predicate<UUID> neverFights = id -> false;
+
+    /** How long, in ticks, a shared fight still excuses stray hits after the enemy fell. */
+    private static final int COMRADE_TICKS = 100;
+    private final Map<UUID, Long> comrades = new ConcurrentHashMap<>();
+
+    /** Notes that this player just helped to bring down the NPC's enemy. */
+    public void rememberComrade(UUID playerUuid, long currentTick) {
+        comrades.values().removeIf(since -> currentTick - since > COMRADE_TICKS);
+        comrades.put(playerUuid, currentTick);
+    }
+
+    public boolean isComrade(UUID playerUuid, long currentTick) {
+        Long since = comrades.get(playerUuid);
+        return since != null && currentTick - since <= COMRADE_TICKS;
+    }
+
+    /** Names those who can never become a target, such as the employer of a companion. */
+    public void setNeverFights(java.util.function.Predicate<UUID> neverFights) {
+        this.neverFights = neverFights;
+    }
 
     /** Optional sink for target-change reasons; a null sink keeps prior silent behavior. */
     public void setAggroEventSink(AggroEventSink sink) {
@@ -104,7 +125,7 @@ public class ThreatManager {
     }
 
     public void addThreat(UUID targetUuid, int amount) {
-        if (targetUuid == null || amount <= 0) return;
+        if (targetUuid == null || amount <= 0 || neverFights.test(targetUuid)) return;
         threatTable.merge(targetUuid, amount, (a, b) -> (int) Math.min(100_000, (long) a + b));
         this.aggroTimer = Math.max(this.aggroTimer, aggroDurationTicks);
         recalculateTarget();
@@ -177,6 +198,7 @@ public class ThreatManager {
 
     public void clearAll() {
         strikes.clear();
+        comrades.clear();
         threatTable.clear();
         setCurrentTarget(null, "THREAT_CLEARED");
         aggroTimer = 0;

@@ -505,6 +505,175 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    // ---- fighting side by side ----
+
+    private static final NamespacedId GUARDS = NamespacedId.of("storynpcs:test/play_guards");
+    private static final NamespacedId RAIDERS = NamespacedId.of("storynpcs:test/play_raiders");
+
+    private static StoryNpcEntity raider(GameTestHelper helper, String name) {
+        // Like the goblins of the demo scene, the raiders hate every player from the start.
+        StoryNpcsAccess.mod(helper.getLevel()).getApplicationService().saveFaction(
+                new com.storynpcs.domain.faction.Faction(RAIDERS, "Raiders", 0, 500, 1500));
+        StoryNpcEntity raider = npc(helper, name, def -> {
+            def.setFactionId(RAIDERS);
+            def.getStats().setMaxHealth(1000);
+        });
+        raider.setNoAi(true);
+        return raider;
+    }
+
+    private static StoryNpcEntity guard(GameTestHelper helper, String name) {
+        StoryNpcsAccess.mod(helper.getLevel()).getApplicationService().createFaction(GUARDS, "Guards");
+        return npc(helper, name, def -> {
+            def.setFactionId(GUARDS);
+            def.getStats().setMaxHealth(1000);
+            def.getAi().setAttackOnSight(true);
+            def.getAi().setTargetFactionIds(Set.of(RAIDERS));
+            def.getAi().setStrikeTolerance(0);
+        });
+    }
+
+    private static boolean fights(StoryNpcEntity npc, net.minecraft.world.entity.Entity foe) {
+        return npc.getThreatManager().getCurrentTarget().filter(foe.getUUID()::equals).isPresent();
+    }
+
+    /** What the server does for one swing of a sword with a sweep, for a fake player whose hits need no aim. */
+    private static void swing(ServerPlayer player, StoryNpcEntity aimedAt, StoryNpcEntity beside) {
+        hit(player, aimedAt);
+        hit(player, beside);
+        player.setLastHurtMob(aimedAt);
+    }
+
+    /** Whoever hunted the raiders also attacked every player the raiders hate. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void guardLeavesPlayersAloneWhomItsEnemiesHate(GameTestHelper helper) {
+        StoryNpcEntity guard = guard(helper, "calm_guard");
+        withSurvivalPlayer(helper, player -> {
+            helper.onEachTick(() -> helper.assertFalse(guard.getThreatManager().getThreatTable()
+                    .containsKey(player.getUUID()), "the guard must not attack the player"));
+            helper.runAfterDelay(60, () -> {
+                leave(player);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** One guard used to take the boss while the others stood by. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void everyGuardFightsALoneBoss(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "lone_boss");
+        List<StoryNpcEntity> guards = List.of(guard(helper, "squad_1"), guard(helper, "squad_2"),
+                guard(helper, "squad_3"));
+        withSurvivalPlayer(helper, player -> helper.succeedWhen(() -> {
+            for (StoryNpcEntity guard : guards) {
+                helper.assertTrue(fights(guard, boss), guard.getDefinitionId() + " should fight the boss");
+            }
+            leave(player);
+        }));
+    }
+
+    /** The sweep of a sword used to turn the guards around it against the player. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void sweepingSwordDoesNotTurnAGuard(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "swept_boss");
+        StoryNpcEntity guard = guard(helper, "swept_guard");
+        withSurvivalPlayer(helper, player -> {
+            swing(player, boss, guard); // before the guard has even seen the boss
+            helper.assertFalse(fights(guard, player), "the first sweep must not turn the guard");
+            for (int i = 1; i <= 8; i++) {
+                helper.runAfterDelay(i * 13L, () -> swing(player, boss, guard));
+            }
+            helper.runAfterDelay(110, () -> {
+                helper.assertTrue(guard.getHealth() == guard.getMaxHealth(), "a sweep spares the guard");
+                helper.assertTrue(fights(guard, boss), "the guard should still fight the boss");
+                helper.assertFalse(guard.getThreatManager().getThreatTable().containsKey(player.getUUID()),
+                        "the guard should hold nothing against the player");
+                leave(player);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Allies step in front of each other; the gap between two enemies must not count either. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void hitsBetweenComradesAreForgivenOnlyAroundTheFight(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "shared_boss");
+        StoryNpcEntity guard = guard(helper, "blocking_guard");
+        boss.getThreatManager().setAggroDurationTicks(4000);
+        withSurvivalPlayer(helper, player -> {
+            guard.getThreatManager().addThreat(boss.getUUID(), 100_000);
+            boss.getThreatManager().addThreat(player.getUUID(), 100_000);
+            for (int i = 0; i < 6; i++) {
+                hit(player, guard);
+            }
+            helper.assertTrue(fights(guard, boss), "a guard hit in the crush should fight on");
+            boss.hurt(boss.damageSources().generic(), Float.MAX_VALUE);
+            hit(player, guard);
+            helper.assertFalse(fights(guard, player), "nor should it turn right after the enemy fell");
+            helper.runAfterDelay(110, () -> {
+                hit(player, guard);
+                helper.assertTrue(guard.getThreatManager().getThreatTable().containsKey(player.getUUID()),
+                        "long after the fight a hit is an attack again");
+                leave(player);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Somebody else's fight is no licence to kill the guard. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "side_by_side")
+    public static void guardInItsOwnFightStillAnswersHits(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "strangers_boss");
+        StoryNpcEntity guard = guard(helper, "betrayed_guard");
+        withSurvivalPlayer(helper, player -> {
+            guard.getThreatManager().addThreat(boss.getUUID(), 100);
+            hit(player, guard);
+            helper.assertTrue(guard.getThreatManager().getThreatTable().containsKey(player.getUUID()),
+                    "a guard without tolerance should answer the first hit");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    private static void hit(ServerPlayer player, StoryNpcEntity npc) {
+        npc.invulnerableTime = 0;
+        npc.hurt(player.damageSources().playerAttack(player), 1.0f);
+        player.setLastHurtMob(npc);
+    }
+
+    /** Hired companions used to answer only to monsters, never to a hostile NPC their owner hits. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void companionJoinsItsOwnerAgainstABossNpc(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "provoked_boss");
+        boss.getDefinition().orElseThrow().getAi().setStrikeTolerance(0);
+        StoryNpcEntity companion = npc(helper, "sword_for_hire", def -> def.setCompanion(new CompanionProfile()));
+        withSurvivalPlayer(helper, player -> {
+            hire(helper, companion, player);
+            swing(player, boss, companion);
+            helper.assertTrue(fights(companion, boss), "the companion should fight the boss");
+            helper.assertTrue(companion.getHealth() == companion.getMaxHealth(), "a sweep spares the companion");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void companionStepsInBeforeTheFirstBlow(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "stalking_boss");
+        StoryNpcEntity companion = npc(helper, "watchful", def -> def.setCompanion(new CompanionProfile()));
+        withSurvivalPlayer(helper, player -> {
+            companion.getThreatManager().addThreat(player.getUUID(), 100);
+            hire(helper, companion, player);
+            boss.getThreatManager().addThreat(player.getUUID(), 1000);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(fights(companion, boss), "the companion should go for whoever is after its owner");
+                companion.getThreatManager().addThreat(player.getUUID(), 5000);
+                helper.assertTrue(fights(companion, boss), "a companion never turns on its owner");
+                leave(player);
+            });
+        });
+    }
+
     // ---- transporters ----
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
@@ -837,6 +1006,21 @@ public final class StoryNpcsGameplayGameTests {
     @SuppressWarnings("removal")
     private static void withPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        body.accept(player);
+    }
+
+    /** Like {@link #withPlayer}, but not in creative mode, where nothing fights back. */
+    private static void withSurvivalPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "test-fighter"), false);
+        var server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
+                cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
         player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         body.accept(player);
     }
