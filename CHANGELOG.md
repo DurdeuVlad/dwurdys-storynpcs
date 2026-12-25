@@ -4,6 +4,22 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-25
+
+Works with 1.3.0 on the other side: servers and players can update separately, only
+servers and single player worlds need the fix.
+
+### Fixed
+
+- Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) made too many. As soon as
+  one of their NPCs walked into a part of the world that then unloaded, the spawner sent
+  another one, and later both stood there. An NPC in an unloaded place keeps its slot now.
+- NPCs of such spawners forgot their spawner when a world moved from Minecraft 1.20.1.
+  With `respawnOnDeath: false` they came back after death although they must not. They
+  stay with their spawner now, also in worlds that were already moved.
+
+Extra NPCs that are already in your world stay there; remove them by hand.
+
 ## [1.3.0] - 2026-12-25
 
 Bring your CustomNPCs world over. Update the server and all players together: 1.3.0
@@ -36,6 +52,7 @@ does not connect to 1.2.x. Worlds from 1.2.x open as they are.
 NPCs that stand in the world but were never saved as clones, scripts, scenes, transport
 locations, recipes, player progress and what players keep in banks. Skins that ship with
 CustomNPCs show only while it is installed.
+
 ## [1.2.7] - 2026-12-25
 
 Works with 1.2.0 to 1.2.6 on the other side: servers and players can update separately,

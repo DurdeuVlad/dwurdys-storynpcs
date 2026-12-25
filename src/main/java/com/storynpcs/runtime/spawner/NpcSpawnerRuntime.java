@@ -295,7 +295,7 @@ public final class NpcSpawnerRuntime {
                 // Follow live edits of the rule's unload policy.
                 entity.getPersistentData().putBoolean(
                         StoryNpcEntity.TRANSIENT_KEY, rule.isCleanupOnChunkUnload());
-                // Worlds moved from Minecraft 1.20.1 before 1.2.8 lost this mark.
+                // Worlds moved from Minecraft 1.20.1 before 1.3.1 lost this mark.
                 if (!entity.getPersistentData().contains(OWNER_KEY)) {
                     entity.getPersistentData().putString(OWNER_KEY, rule.getId().toString());
                 }
