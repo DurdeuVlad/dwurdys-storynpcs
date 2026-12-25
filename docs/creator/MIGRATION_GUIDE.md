@@ -36,6 +36,12 @@ did (quests, faction points) and what they keep in banks. Skins that ship with
 CustomNPCs belong to that mod: without it those NPCs wear the default skin until you
 pick another. Skins from links, player names and resource packs come over.
 
+**Commands.** Dialogs and quests of CustomNPCs can run commands. They are copied as they
+are. Minecraft 1.20.5 changed how a command names item data (`iron_axe{Damage:3}` is
+`iron_axe[damage=3]`) and gave some items new names (`scute` is `turtle_scute`). The import
+names each command that no longer works, also those of a mod that is missing, so that you
+can change it in the editor.
+
 Running the import again leaves everything that is already here alone. To overwrite it,
 use `/storynpcs import customnpcs replace apply`.
 

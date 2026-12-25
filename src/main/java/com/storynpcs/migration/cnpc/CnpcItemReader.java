@@ -5,26 +5,53 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import com.storynpcs.item.SavedItemData;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
 import java.util.Optional;
 
-/** Reads the item stacks in CustomNPCs files, of this Minecraft version and of 1.20.1. */
+/** What the running game makes of CustomNPCs files, which are from this Minecraft version or from 1.20.1. */
 @FunctionalInterface
 public interface CnpcItemReader {
 
     /** Empty for an empty slot. */
     Optional<CnpcItem> read(CompoundTag stack);
 
+    /** Whether the running game understands a command, written as for the server console. */
+    default boolean understands(String command) {
+        return true;
+    }
+
     /** Component texts such as names keep characters like {@code <} and {@code '} readable. */
     Gson JSON = new GsonBuilder().disableHtmlEscaping().create();
 
-    /** Converts with the items of the running server. */
+    /** Converts with the items of the running server, and tries commands with its command list. */
+    static CnpcItemReader of(MinecraftServer server) {
+        CnpcItemReader items = of(server.registryAccess());
+        return new CnpcItemReader() {
+            @Override
+            public Optional<CnpcItem> read(CompoundTag stack) {
+                return items.read(stack);
+            }
+
+            @Override
+            public boolean understands(String command) {
+                // Only parsed, never run.
+                return Commands.getParseException(server.getCommands().getDispatcher().parse(
+                        command.replace("%player%", "Player"), server.createCommandSourceStack())) == null;
+            }
+        };
+    }
+
+    /** Converts with these items, and takes every command as good. */
     static CnpcItemReader of(HolderLookup.Provider registries) {
         return saved -> {
             Optional<CnpcItem> raw = unchecked().read(saved);
@@ -42,6 +69,12 @@ public interface CnpcItemReader {
                 JsonElement json = DataComponentPatch.CODEC.encodeStart(
                         registries.createSerializationContext(JsonOps.INSTANCE),
                         stack.getComponentsPatch()).getOrThrow();
+                // JSON has only one kind of number. As text, custom data keeps {token:500} and {kind:1b}
+                // apart, and a datapack still knows the item that a shop or quest hands out.
+                CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+                if (custom != null) {
+                    json.getAsJsonObject().addProperty("minecraft:custom_data", custom.copyTag().toString());
+                }
                 data = JSON.toJson(json);
             }
             String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();

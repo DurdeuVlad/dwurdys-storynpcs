@@ -4,6 +4,27 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-25
+
+Only the server needs this update, and single player worlds: it works with players on 1.3.1.
+
+### Fixed
+
+- Shops and quests refused the right item when it carries number data from a datapack or
+  another mod, for example a coin with `{token:500}`. They take it now. Shops and quests
+  you already have work without a change.
+- Shops and quests brought over from CustomNPCs handed out such items with a changed kind
+  of number, so the datapack did not know its own coin and it did not stack. The import
+  keeps the data exactly now. If you already imported such a shop, run
+  `/storynpcs import customnpcs replace apply` once. That overwrites everything imported,
+  also what you changed in the editor since.
+
+### Added
+
+- `/storynpcs import customnpcs` names commands in dialogs and quests that no longer work,
+  for example `/give @dp minecraft:scute`, which is `minecraft:turtle_scute` since
+  Minecraft 1.20.5. They are copied as they are, so that you can change them in the editor.
+
 ## [1.3.1] - 2026-12-25
 
 Update the server and all players together: 1.3.1 does not connect to 1.3.0 or older.
