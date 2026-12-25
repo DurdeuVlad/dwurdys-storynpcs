@@ -16,19 +16,26 @@ import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.item.StoryNpcsItems;
 import com.storynpcs.service.FollowerStateMutationRequest;
 import com.storynpcs.service.PlayerProgressionActionRequest;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -689,6 +696,50 @@ public final class StoryNpcsGameplayGameTests {
             leave(operator);
             helper.succeed();
         }));
+    }
+
+    // ---- creator tools ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soulstone")
+    public static void soulstoneKeepsTheNpcInCreative(GameTestHelper helper) {
+        soulstoneMovesTheNpc(helper, GameType.CREATIVE);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soulstone")
+    public static void soulstoneKeepsTheNpcInSurvival(GameTestHelper helper) {
+        soulstoneMovesTheNpc(helper, GameType.SURVIVAL);
+    }
+
+    /** Clicks the way the server handles a real click: in creative the game hands the item a copy of the stack. */
+    private static void soulstoneMovesTheNpc(GameTestHelper helper, GameType mode) {
+        StoryNpcEntity npc = npc(helper, "moved_in_" + mode.getName(), def -> {});
+        withPlayer(helper, player -> {
+            var players = player.getServer().getPlayerList();
+            // The test server gives its own operators level 0, so ask for level 2 by name.
+            players.getOps().add(new ServerOpListEntry(player.getGameProfile(), 2, false));
+            try {
+                player.setGameMode(mode);
+                player.setItemInHand(InteractionHand.MAIN_HAND,
+                        new ItemStack(StoryNpcsItems.NPC_SOULSTONE.get()));
+                player.interactOn(npc, InteractionHand.MAIN_HAND);
+                helper.assertTrue(npc.isAlive(), "the first click only asks for confirmation");
+                player.interactOn(npc, InteractionHand.MAIN_HAND);
+                helper.assertTrue(npc.isRemoved(), "the second click picks the NPC up");
+
+                BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+                player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(),
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false));
+                var placed = helper.getLevel().getEntitiesOfClass(StoryNpcEntity.class, new AABB(floor).inflate(2),
+                        other -> npc.getDefinitionId().equals(other.getDefinitionId()));
+                helper.assertTrue(placed.size() == 1,
+                        "the stone puts the same NPC back down, found " + placed.size());
+            } finally {
+                players.deop(player.getGameProfile());
+                leave(player);
+            }
+            helper.succeed();
+        });
     }
 
     // ---- fixtures ----
