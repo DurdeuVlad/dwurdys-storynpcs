@@ -30,7 +30,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Everything is a file.** `world/storynpcs/definitions` holds every NPC, dialogue, quest and faction as YAML you can read, diff, version and copy into another world.
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
 - **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
-- **Import from CustomNPCs.** `/storynpcs import` reads CustomNPCs clone exports. It runs as a dry run first, then applies with rollback if anything fails.
+- **Import from CustomNPCs.** `/storynpcs import customnpcs` brings over saved clones with their looks, stats, items, roles and shops, and your dialogs, quests and factions. It first shows what will come over and lists what will not. Your CustomNPCs files are never changed.
 - **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, a typed Java API and bounded scripts.
 
 ## Getting started
@@ -44,7 +44,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 - **Tested** on a dedicated server with several players, and in a pack with 190 other mods, including a memory test.
 - **Crowds:** hundreds of NPCs are fine. Thousands in one place will slow a server down. Measured numbers are in the release notes on GitHub.
-- **Coming from CustomNPCs?** StoryNPCs covers most of what it does, but it is not a verified drop-in replacement, because the two were never compared side by side. The import reads NPC clone text exports only.
+- **Coming from CustomNPCs?** StoryNPCs covers most of what it does and imports your content. NPCs that stand in the world must be saved as clones first. Scripts, scenes, transport locations and items inside bank accounts do not come over, and the skins that ship with CustomNPCs only show while that mod is installed. The import tells you about each NPC that loses something.
 - **Translations:** in-game text is in one language file. A few technical editor messages are English only.
 
 Source, changelog and issues: [https://github.com/DurdeuVlad/dwurdys-storynpcs](https://github.com/DurdeuVlad/dwurdys-storynpcs)

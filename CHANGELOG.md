@@ -4,6 +4,39 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-25
+
+Bring your CustomNPCs world over. Update the server and all players together: 1.3.0
+does not connect to 1.2.x. Worlds from 1.2.x open as they are.
+
+### Added
+
+- `/storynpcs import customnpcs` reads the files CustomNPCs keeps in the world: saved
+  clones, dialogs, quests, factions, markets and bank settings. First it shows what can
+  come over and what cannot, in plain words; `/storynpcs import customnpcs apply` does
+  it. The files of CustomNPCs are only read, and the full list is saved in
+  `world/storynpcs/import-reports/`. CustomNPCs may be installed or already removed.
+  How to: `docs/creator/MIGRATION_GUIDE.md`.
+- An NPC can have several conversations. The first one whose conditions fit the player
+  opens, so an NPC can greet a stranger and thank a friend.
+- An answer can lead into another conversation, and a line can start a quest, run a
+  command or change faction points as soon as the NPC says it.
+- Shops, quest rewards and wanted quest items keep names, enchantments and other item
+  data.
+- A quest can have a text for when it is done.
+
+### Fixed
+
+- `/storynpcs import` answered "Package contains no YAML documents" to every CustomNPCs
+  export, although this page and the README promised it would read them.
+- Answers that run a command no longer show "[Command]" to players.
+
+### Not brought over from CustomNPCs
+
+NPCs that stand in the world but were never saved as clones, scripts, scenes, transport
+locations, recipes, player progress and what players keep in banks. Skins that ship with
+CustomNPCs show only while it is installed.
+
 ## [1.2.5] - 2026-12-25
 
 For worlds that move from Minecraft 1.20.1 to 1.21.1. Works with 1.2.0 to 1.2.4
