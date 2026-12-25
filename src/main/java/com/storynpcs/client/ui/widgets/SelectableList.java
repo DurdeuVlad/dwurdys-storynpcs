@@ -1,9 +1,11 @@
 package com.storynpcs.client.ui.widgets;
 
 import com.storynpcs.client.ui.UiTheme;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -145,7 +147,7 @@ public class SelectableList<T, K> extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int bandBottom = getY() + visibleRows() * rowHeight;
         net.minecraft.client.gui.Font font = net.minecraft.client.Minecraft.getInstance().font;
         graphics.enableScissor(getX(), getY(), getX() + getWidth(), bandBottom);
@@ -166,11 +168,11 @@ public class SelectableList<T, K> extends AbstractWidget {
             Component label = labelOf.apply(row);
             Component detail = detailOf != null && rowHeight >= 20 ? detailOf.apply(row) : null;
             int labelY = detail != null ? ry + 2 : ry + (rowHeight - 8) / 2;
-            graphics.drawString(font, label == null ? Component.empty() : label,
+            graphics.text(font, label == null ? Component.empty() : label,
                     getX() + UiTheme.PAD_S, labelY,
                     selected ? UiTheme.ACCENT : UiTheme.TEXT);
             if (detail != null) {
-                graphics.drawString(font, detail,
+                graphics.text(font, detail,
                         getX() + UiTheme.PAD_S, ry + rowHeight - 10, UiTheme.TEXT_MUTED);
             }
         }
@@ -191,7 +193,10 @@ public class SelectableList<T, K> extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (active && visible && button == 0
                 && mouseX >= getX() && mouseX < getX() + getWidth()
                 && mouseY >= getY() && mouseY < getY() + getHeight()) {
@@ -210,7 +215,7 @@ public class SelectableList<T, K> extends AbstractWidget {
             }
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -222,7 +227,8 @@ public class SelectableList<T, K> extends AbstractWidget {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
                     || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER
@@ -248,7 +254,7 @@ public class SelectableList<T, K> extends AbstractWidget {
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

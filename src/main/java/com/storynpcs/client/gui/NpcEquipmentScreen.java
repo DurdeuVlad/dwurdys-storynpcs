@@ -13,13 +13,15 @@ import com.storynpcs.editor.NpcEquipmentScreenModel;
 import com.storynpcs.editor.NpcEquipmentScreenModel.Slot;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.editor.npc.NpcEditSession;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -168,7 +170,7 @@ public class NpcEquipmentScreen extends UiScreen {
     private void onItemTyped(String text) {
         if (syncing) return;
         String id = text.trim();
-        ResourceLocation key = ResourceLocation.tryParse(id);
+        Identifier key = Identifier.tryParse(id);
         boolean known = key != null && !id.isEmpty()
                 && SavedItemData.item(key).filter(item -> item != Items.AIR).isPresent();
         mark(itemField, known || id.isEmpty());
@@ -200,21 +202,24 @@ public class NpcEquipmentScreen extends UiScreen {
     }
 
     /** The outlines vanilla draws in empty armour and shield slots. */
-    private static ResourceLocation outline(Slot slot) {
+    private static Identifier outline(Slot slot) {
         if (slot == null || slot.isDrop()) return null;
         return switch (slot.equipment()) {
             case HELMET -> InventoryMenu.EMPTY_ARMOR_SLOT_HELMET;
             case CHESTPLATE -> InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE;
             case LEGGINGS -> InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS;
             case BOOTS -> InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS;
-            case RIGHT_HAND -> ResourceLocation.withDefaultNamespace("item/empty_slot_sword");
+            case RIGHT_HAND -> Identifier.withDefaultNamespace("item/empty_slot_sword");
             case LEFT_HAND -> InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
             case PROJECTILE -> null;
         };
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         Cell cell = cellAt(mouseX, mouseY);
         if (cell != null && (button == 0 || button == 1)) {
             if (cell.slot() != null) {
@@ -229,7 +234,7 @@ public class NpcEquipmentScreen extends UiScreen {
             syncFields();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private Cell cellAt(double mouseX, double mouseY) {
@@ -255,7 +260,7 @@ public class NpcEquipmentScreen extends UiScreen {
 
     private ItemStack icon(NpcItemStack authored) {
         return icons.computeIfAbsent(authored, key -> {
-            ResourceLocation id = ResourceLocation.tryParse(key.itemId().toString());
+            Identifier id = Identifier.tryParse(key.itemId().toString());
             var item = id != null ? SavedItemData.item(id).orElse(null) : null;
             if (item == null || item == Items.AIR) return new ItemStack(Items.BARRIER);
             ItemStack stack = new ItemStack(item, key.count());
@@ -271,7 +276,7 @@ public class NpcEquipmentScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         int left = contentLeft();
         text(g, left, equipmentY, tr("gui.storynpcs.npc_equipment.equipment"));
         text(g, left, dropsY + 3, tr("gui.storynpcs.npc_equipment.drops"));
@@ -286,15 +291,14 @@ public class NpcEquipmentScreen extends UiScreen {
             g.fill(cell.x() + 1, cell.y() + 1, cell.x() + CELL - 1, cell.y() + CELL - 1, UiTheme.FIELD_BG);
             ItemStack stack = stackIn(cell);
             if (!stack.isEmpty()) {
-                g.renderItem(stack, cell.x() + 1, cell.y() + 1);
-                g.renderItemDecorations(this.font, stack, cell.x() + 1, cell.y() + 1);
+                g.item(stack, cell.x() + 1, cell.y() + 1);
+                g.itemDecorations(this.font, stack, cell.x() + 1, cell.y() + 1);
             } else if (outline(cell.slot()) != null) {
-                g.blit(cell.x() + 1, cell.y() + 1, 0, 16, 16, minecraft
-                        .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(outline(cell.slot())));
+                g.blitSprite(RenderPipelines.GUI_TEXTURED, outline(cell.slot()), cell.x() + 1, cell.y() + 1, 16, 16);
             }
             if (cell.contains(mouseX, mouseY)) {
                 g.fill(cell.x() + 1, cell.y() + 1, cell.x() + CELL - 1, cell.y() + CELL - 1, UiTheme.ROW_HOVER);
-                setTooltipForNextRenderPass(tooltip(cell, stack));
+                g.setTooltipForNextFrame(this.font, tooltip(cell, stack), mouseX, mouseY);
             }
         }
     }
@@ -317,8 +321,8 @@ public class NpcEquipmentScreen extends UiScreen {
                 : tr("gui.storynpcs.npc_equipment.slot." + slot.equipment().name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    private void text(GuiGraphics g, int x, int y, String text) {
-        g.drawString(this.font, text, x, y, UiTheme.TEXT_MUTED);
+    private void text(GuiGraphicsExtractor g, int x, int y, String text) {
+        g.text(this.font, text, x, y, UiTheme.TEXT_MUTED);
     }
 
     /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */

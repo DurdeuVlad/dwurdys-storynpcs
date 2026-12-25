@@ -2,7 +2,7 @@ package com.storynpcs.client.ui.widgets;
 
 import com.storynpcs.client.ui.UiTheme;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -51,10 +51,10 @@ public final class StatusEcho {
     }
 
     /** Draws the current message left-aligned at (x, y) if one is live. */
-    public void render(GuiGraphics graphics, Font font, int x, int y, long nowMillis) {
+    public void render(GuiGraphicsExtractor graphics, Font font, int x, int y, long nowMillis) {
         Message m = current(nowMillis);
         if (m != null) {
-            graphics.drawString(font, m.text(), x, y, colorFor(m.severity()));
+            graphics.text(font, m.text(), x, y, colorFor(m.severity()));
         }
     }
 }

@@ -2,8 +2,9 @@ package com.storynpcs.client.ui.widgets;
 
 import com.storynpcs.client.ui.UiTheme;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -49,17 +50,20 @@ public class FlatButton extends Button {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 1 && onRightClick != null && active && visible && clicked(mouseX, mouseY)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+        if (button == 1 && onRightClick != null && active && visible && isMouseOver(mouseX, mouseY)) {
             playDownSound(Minecraft.getInstance().getSoundManager());
             onRightClick.run();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         boolean lit = active && isHoveredOrFocused();
         int left = getX();
         int top = getY();
@@ -67,15 +71,20 @@ public class FlatButton extends Button {
         int bottom = top + getHeight();
         graphics.fill(left, top, right, bottom, chosen ? UiTheme.CONTROL_CHOSEN
                 : lit ? UiTheme.CONTROL_HOVER : UiTheme.SURFACE_RAISED);
-        graphics.renderOutline(left, top, getWidth(), getHeight(),
+        graphics.outline(left, top, getWidth(), getHeight(),
                 chosen || lit ? UiTheme.ACCENT : UiTheme.CONTROL_BORDER);
         int color = active || chosen ? UiTheme.TEXT : UiTheme.TEXT_DISABLED;
         var font = Minecraft.getInstance().font;
         int textTop = top + (getHeight() - font.lineHeight) / 2 + 1;
-        if (leftAligned && font.width(getMessage()) <= getWidth() - 2 * UiTheme.PAD_S) {
-            graphics.drawString(font, getMessage(), left + UiTheme.PAD_S, textTop, color);
+        // The plain message: getMessage() greys it out by itself when the button is inactive.
+        if (leftAligned && font.width(this.message) <= getWidth() - 2 * UiTheme.PAD_S) {
+            graphics.text(font, this.message, left + UiTheme.PAD_S, textTop, color);
         } else {
-            renderScrollingString(graphics, font, UiTheme.PAD_XS, color);
+            Component label = this.message.copy().withStyle(style -> style.getColor() == null
+                    ? style.withColor(color & 0xFFFFFF) : style);
+            extractScrollingStringOverContents(
+                    graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE),
+                    label, UiTheme.PAD_XS);
         }
     }
 }

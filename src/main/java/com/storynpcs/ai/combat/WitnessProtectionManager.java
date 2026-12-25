@@ -82,7 +82,8 @@ public class WitnessProtectionManager {
         if (foe == owner || foe instanceof ServerPlayer p && (p.isCreative() || p.isSpectator())
                 || foe instanceof StoryNpcEntity other && isOwnedBy(other, owner)
                 || foe instanceof net.minecraft.world.entity.OwnableEntity pet
-                        && owner.getUUID().equals(pet.getOwnerUUID())) {
+                        && pet.getOwnerReference() != null
+                        && owner.getUUID().equals(pet.getOwnerReference().getUUID())) {
             return;
         }
         for (StoryNpcEntity npc : owner.level().getEntitiesOfClass(StoryNpcEntity.class,
@@ -375,7 +376,7 @@ public class WitnessProtectionManager {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity deceased = event.getEntity();
-        if (deceased == null || deceased.level().isClientSide) return;
+        if (deceased == null || deceased.level().isClientSide()) return;
         java.util.UUID deadUuid = deceased.getUUID();
         // Clear threat across all nearby StoryNPCs within 64 blocks
         deceased.level().getEntitiesOfClass(

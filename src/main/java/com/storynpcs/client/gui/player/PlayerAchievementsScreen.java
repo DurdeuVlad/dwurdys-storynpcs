@@ -9,7 +9,7 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.AchievementRow;
 import com.storynpcs.domain.panel.PlayerPanels.AchievementView;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -55,7 +55,7 @@ public class PlayerAchievementsScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.player_achievements.nothing_earned_yet_complete_a_quest"));
         }

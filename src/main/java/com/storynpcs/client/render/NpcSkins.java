@@ -1,14 +1,15 @@
 package com.storynpcs.client.render;
 
-import com.mojang.authlib.GameProfile;
+import com.storynpcs.StoryNpcs;
 import com.storynpcs.client.StoryNpcsClientConfig;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.DisplayProjectionResolver;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.HttpTexture;
-import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.client.renderer.texture.SkinTextureDownloader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.component.ResolvableProfile;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +17,6 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -29,14 +29,14 @@ import java.util.concurrent.CompletableFuture;
 public final class NpcSkins {
 
     /** A resolved texture and whether it was drawn for slim arms. */
-    public record Skin(ResourceLocation texture, boolean slim) {}
+    public record Skin(Identifier texture, boolean slim) {}
 
     private static final Skin DEFAULT = new Skin(
-            ResourceLocation.parse(DisplayProjectionResolver.DEFAULT_SKIN.toString()), false);
+            Identifier.parse(DisplayProjectionResolver.DEFAULT_SKIN.toString()), false);
 
-    private static final Map<ResourceLocation, Skin> FILES = new HashMap<>();
-    private static final Map<String, CompletableFuture<Optional<GameProfile>>> PLAYERS = new HashMap<>();
-    private static final Map<String, Skin> DOWNLOADS = new HashMap<>();
+    private static final Map<Identifier, Skin> FILES = new HashMap<>();
+    private static final Map<String, CompletableFuture<Skin>> PLAYERS = new HashMap<>();
+    private static final Map<String, CompletableFuture<Skin>> DOWNLOADS = new HashMap<>();
 
     private NpcSkins() {}
 
@@ -44,7 +44,7 @@ public final class NpcSkins {
         if (projection == null) return DEFAULT;
         if (!projection.skinPlayer().isEmpty()) return player(projection.skinPlayer());
         if (!projection.skinUrl().isEmpty()) return download(projection.skinUrl());
-        return file(ResourceLocation.parse(projection.skinTexture().toString()));
+        return file(Identifier.parse(projection.skinTexture().toString()));
     }
 
     /** Forgets what was found, so changed resource packs and skins show up. */
@@ -54,20 +54,23 @@ public final class NpcSkins {
         DOWNLOADS.clear();
     }
 
-    private static Skin file(ResourceLocation texture) {
+    private static Skin file(Identifier texture) {
         return FILES.computeIfAbsent(texture, id ->
                 Minecraft.getInstance().getResourceManager().getResource(id).isPresent()
                         ? new Skin(id, false) : DEFAULT);
     }
 
     private static Skin player(String name) {
-        Optional<GameProfile> profile = PLAYERS
-                .computeIfAbsent(name.toLowerCase(Locale.ROOT), key -> SkullBlockEntity.fetchGameProfile(name)
-                        .exceptionally(offline -> Optional.empty()))
-                .getNow(Optional.empty());
-        if (profile.isEmpty()) return DEFAULT;
-        PlayerSkin skin = Minecraft.getInstance().getSkinManager().getInsecureSkin(profile.get());
-        return new Skin(skin.texture(), skin.model() == PlayerSkin.Model.SLIM);
+        return PLAYERS.computeIfAbsent(name.toLowerCase(Locale.ROOT), key ->
+                        Minecraft.getInstance().playerSkinRenderCache()
+                                .lookup(ResolvableProfile.createUnresolved(name))
+                                .thenApply(found -> found.map(info -> of(info.playerSkin())).orElse(DEFAULT))
+                                .exceptionally(offline -> DEFAULT))
+                .getNow(DEFAULT);
+    }
+
+    private static Skin of(PlayerSkin skin) {
+        return new Skin(skin.body().texturePath(), skin.model() == PlayerModelType.SLIM);
     }
 
     private static Skin download(String url) {
@@ -75,12 +78,16 @@ public final class NpcSkins {
         return DOWNLOADS.computeIfAbsent(url, address -> {
             Minecraft mc = Minecraft.getInstance();
             String key = UUID.nameUUIDFromBytes(address.getBytes(StandardCharsets.UTF_8)).toString();
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("storynpcs", "web_skins/" + key);
+            Identifier id = Identifier.fromNamespaceAndPath("storynpcs", "web_skins/" + key);
             Path cached = mc.gameDirectory.toPath().resolve("storynpcs-cache").resolve("skins").resolve(key);
-            mc.getTextureManager().register(id,
-                    new HttpTexture(cached.toFile(), address, DEFAULT.texture(), true, null));
-            return new Skin(id, false);
-        });
+            return new SkinTextureDownloader(mc.getProxy(), mc.getTextureManager(), mc)
+                    .downloadAndRegisterSkin(id, cached, address, true)
+                    .thenApply(texture -> new Skin(texture.texturePath(), false))
+                    .exceptionally(failure -> {
+                        StoryNpcs.LOGGER.warn("Could not load the NPC skin {}: {}", address, failure.toString());
+                        return DEFAULT;
+                    });
+        }).getNow(DEFAULT);
     }
 
     /** Servers choose the address, so it must not point into the player's own network. */

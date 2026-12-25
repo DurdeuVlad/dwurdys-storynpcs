@@ -24,6 +24,6 @@ public final class EntityDataRevision {
 
     /** Read the stored revision; pre-marker saves read as {@link #PRE_MARKER}. */
     public static int read(CompoundTag tag) {
-        return tag.contains(KEY) ? tag.getInt(KEY) : PRE_MARKER;
+        return tag.getIntOr(KEY, PRE_MARKER);
     }
 }

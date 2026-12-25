@@ -110,7 +110,7 @@ public final class SceneRuntime {
                     return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
                 }
             }
-            var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+            var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (entity == null || !place(entity, level, defId, center, idx)) {
                 rollbackSpawned(session);
                 return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
@@ -132,7 +132,7 @@ public final class SceneRuntime {
                           NamespacedId defId, BlockPos center, int idx) {
         entity.setDefinitionId(defId.toString());
         var pos = center.offset((idx % 3) - 1, 0, (idx / 3) % 3 - 1);
-        entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+        entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         entity.getPersistentData().putString("storynpcs:scene_owner", defId.toString());
         return level.addFreshEntity(entity);
     }

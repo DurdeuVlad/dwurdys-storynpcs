@@ -65,7 +65,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
     }
 
     private boolean shouldBypassQueue() {
-        if (this.level.isClientSide
+        if (this.level.isClientSide()
                 || !(this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
             return true;
         }
@@ -92,7 +92,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         // Deterministic pseudo-key for the level so PathTarget stays honest;
         // the monotonic revision lets cancelStale drop superseded generations.
         var levelKey = java.util.UUID.nameUUIDFromBytes(
-                this.level.dimension().location().toString()
+                this.level.dimension().identifier().toString()
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var outcome = scheduler.submit(new com.storynpcs.sim.PathScheduler.PathRequest(
                 requestId, npc.getUUID(),
@@ -325,7 +325,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
                 for (int dy = 1; dy >= -1; dy--) {
                     testPos.set(nearPos.getX() + dx, nearPos.getY() + dy, nearPos.getZ() + dz);
                     if (isSafeStandPosition(testPos)) {
-                        this.mob.moveTo(testPos.getX() + 0.5D, testPos.getY(), testPos.getZ() + 0.5D, this.mob.getYRot(), this.mob.getXRot());
+                        this.mob.snapTo(testPos.getX() + 0.5D, testPos.getY(), testPos.getZ() + 0.5D, this.mob.getYRot(), this.mob.getXRot());
                         this.mob.getNavigation().stop();
                         return true;
                     }

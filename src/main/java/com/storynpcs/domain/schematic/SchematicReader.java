@@ -47,17 +47,17 @@ public final class SchematicReader {
         // so non-spec writers do not produce "unrecognized" failures.
         // Tag-type checks keep the shapes unambiguous: a v3 "Blocks" is a
         // compound, a legacy "Blocks" is a byte array.
-        CompoundTag body = root.contains("Schematic", Tag.TAG_COMPOUND)
-                ? root.getCompound("Schematic") : root;
-        if (body.contains("Palette", Tag.TAG_COMPOUND)
-                && body.contains("BlockData", Tag.TAG_BYTE_ARRAY)) {
+        CompoundTag body = has(root, "Schematic", Tag.TAG_COMPOUND)
+                ? root.getCompoundOrEmpty("Schematic") : root;
+        if (has(body, "Palette", Tag.TAG_COMPOUND)
+                && has(body, "BlockData", Tag.TAG_BYTE_ARRAY)) {
             return readSponge(source, body, body, "BlockData");
         }
-        if (body.contains("Blocks", Tag.TAG_COMPOUND)) {
-            return readSponge(source, body, body.getCompound("Blocks"), "Data");
+        if (has(body, "Blocks", Tag.TAG_COMPOUND)) {
+            return readSponge(source, body, body.getCompoundOrEmpty("Blocks"), "Data");
         }
-        if (root.contains("Blocks", Tag.TAG_BYTE_ARRAY)
-                && root.contains("Data", Tag.TAG_BYTE_ARRAY)) {
+        if (has(root, "Blocks", Tag.TAG_BYTE_ARRAY)
+                && has(root, "Data", Tag.TAG_BYTE_ARRAY)) {
             return readLegacy(source, root);
         }
         throw new SchematicParseException(source,
@@ -99,7 +99,7 @@ public final class SchematicReader {
     private static Schematic readSponge(String source, CompoundTag body, CompoundTag container,
                                         String blockDataKey)
             throws SchematicParseException {
-        int version = body.getInt("Version");
+        int version = body.getIntOr("Version", 0);
         boolean nested = container != body;
         // The nested container is defined by v3 — anything else fail-closes.
         // The flat layout keeps accepting v1-v3: flat v1 differs only in the
@@ -116,8 +116,8 @@ public final class SchematicReader {
         int length = dim(source, body, "Length");
         int[] blocks = requireIndexArray(source, width, height, length);
 
-        CompoundTag paletteTag = container.getCompound("Palette");
-        int paletteMax = container.getInt("PaletteMax");
+        CompoundTag paletteTag = container.getCompoundOrEmpty("Palette");
+        int paletteMax = container.getIntOr("PaletteMax", 0);
         if (paletteTag.size() > MAX_PALETTE || paletteMax > MAX_PALETTE) {
             throw new SchematicParseException(source, "palette exceeds bound " + MAX_PALETTE);
         }
@@ -129,8 +129,8 @@ public final class SchematicReader {
                     + paletteTag.size());
         }
         String[] palette = new String[paletteTag.size()];
-        for (String name : paletteTag.getAllKeys()) {
-            int index = paletteTag.getInt(name);
+        for (String name : paletteTag.keySet()) {
+            int index = paletteTag.getIntOr(name, 0);
             if (index < 0 || index >= palette.length) {
                 throw new SchematicParseException(source,
                         "palette index out of range for '" + name + "'");
@@ -150,7 +150,7 @@ public final class SchematicReader {
             diagnostics.add(holes + " unassigned palette index(es) treated as air");
         }
 
-        byte[] blockData = container.getByteArray(blockDataKey);
+        byte[] blockData = container.getByteArray(blockDataKey).orElse(new byte[0]);
         if (blockData.length == 0) {
             throw new SchematicParseException(source, "missing " + blockDataKey);
         }
@@ -159,7 +159,7 @@ public final class SchematicReader {
         // v1 named the block-entity section "TileEntities" — read whichever
         // the container carries so accepting flat v1 does not silently drop
         // the payloads (the section was renamed to "BlockEntities" in v2).
-        String blockEntitiesKey = container.contains("BlockEntities", Tag.TAG_LIST)
+        String blockEntitiesKey = has(container, "BlockEntities", Tag.TAG_LIST)
                 ? "BlockEntities" : "TileEntities";
         List<Schematic.BlockEntityRecord> blockEntities = readBlockEntities(
                 source, container, blockEntitiesKey, width, height, length, diagnostics);
@@ -215,12 +215,12 @@ public final class SchematicReader {
         int height = dim(source, root, "Height");
         int length = dim(source, root, "Length");
 
-        byte[] rawBlocks = root.getByteArray("Blocks");
+        byte[] rawBlocks = root.getByteArray("Blocks").orElse(new byte[0]);
         if (rawBlocks.length == 0) {
             throw new SchematicParseException(source, "missing Blocks");
         }
-        byte[] rawData = root.getByteArray("Data");
-        byte[] rawAdd = root.getByteArray("AddBlocks");
+        byte[] rawData = root.getByteArray("Data").orElse(new byte[0]);
+        byte[] rawAdd = root.getByteArray("AddBlocks").orElse(new byte[0]);
         int expected = width * height * length;
         if (rawBlocks.length != expected) {
             throw new SchematicParseException(source,
@@ -295,10 +295,7 @@ public final class SchematicReader {
 
     private static int dim(String source, CompoundTag root, String key)
             throws SchematicParseException {
-        int value = root.contains(key) ? root.getInt(key) : 0;
-        if (value == 0) {
-            value = root.getShort(key);
-        }
+        int value = root.getIntOr(key, 0);
         if (value <= 0 || value > Schematic.MAX_DIMENSION) {
             throw new SchematicParseException(source,
                     key + "=" + value + " outside [1," + Schematic.MAX_DIMENSION + "]");
@@ -323,7 +320,7 @@ public final class SchematicReader {
         if (!root.contains(key)) {
             return List.of();
         }
-        ListTag list = root.getList(key, Tag.TAG_COMPOUND);
+        ListTag list = root.getListOrEmpty(key);
         if (list.size() > MAX_BLOCK_ENTITIES) {
             throw new SchematicParseException(source,
                     key + " has " + list.size() + " entries (max " + MAX_BLOCK_ENTITIES + ")");
@@ -332,7 +329,7 @@ public final class SchematicReader {
         int dropped = 0;
         for (Tag tag : list) {
             if (!(tag instanceof CompoundTag entry)) continue;
-            int[] pos = entry.getIntArray("Pos");
+            int[] pos = entry.getIntArray("Pos").orElse(new int[0]);
             boolean spongePos = pos.length == 3;
             int x, y, z;
             if (spongePos) {
@@ -341,9 +338,9 @@ public final class SchematicReader {
                 z = pos[2];
             } else if (entry.contains("x") && entry.contains("y") && entry.contains("z")) {
                 // Legacy TileEntities carry x/y/z fields.
-                x = entry.getInt("x");
-                y = entry.getInt("y");
-                z = entry.getInt("z");
+                x = entry.getIntOr("x", 0);
+                y = entry.getIntOr("y", 0);
+                z = entry.getIntOr("z", 0);
             } else {
                 dropped++;
                 continue;
@@ -354,14 +351,14 @@ public final class SchematicReader {
                 dropped++;
                 continue;
             }
-            String id = entry.contains("Id") ? entry.getString("Id")
-                    : entry.getString("id");
+            String id = entry.contains("Id") ? entry.getStringOr("Id", "")
+                    : entry.getStringOr("id", "");
             if (id.isEmpty()) continue;
             CompoundTag data;
-            if (spongePos && entry.contains("Data", Tag.TAG_COMPOUND)) {
+            if (spongePos && has(entry, "Data", Tag.TAG_COMPOUND)) {
                 // Spec-conformant Sponge entries nest the block-entity payload
                 // under a "Data" compound — apply that, not a wrapper.
-                data = entry.getCompound("Data").copy();
+                data = entry.getCompoundOrEmpty("Data").copy();
             } else {
                 // Flattened entries (legacy TileEntities and hand-built or
                 // pre-Data Sponge records) carry payload fields alongside the
@@ -381,6 +378,11 @@ public final class SchematicReader {
                     + " malformed/out-of-footprint block-entity entries");
         }
         return out;
+    }
+
+    private static boolean has(CompoundTag tag, String key, byte type) {
+        Tag value = tag.get(key);
+        return value != null && value.getId() == type;
     }
 
     private SchematicReader() {}

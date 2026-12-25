@@ -10,10 +10,10 @@ import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.role.banker.BankVault;
 import com.storynpcs.domain.role.banker.BankerRole;
 import com.storynpcs.network.ServerboundBankActionPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -161,7 +161,7 @@ public class NpcBankScreen extends UiScreen {
             case "unlock_tab" -> tr("gui.storynpcs.npc_bank.unlocking");
             default -> tr("gui.storynpcs.npc_bank.working");
         }, System.currentTimeMillis(), requestId);
-        PacketDistributor.sendToServer(new ServerboundBankActionPayload(npcId, action, tab, slot,
+        ClientPacketDistributor.sendToServer(new ServerboundBankActionPayload(npcId, action, tab, slot,
                 sessionId, requestId));
         applyPendingDisabled(true);
     }
@@ -192,9 +192,9 @@ public class NpcBankScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         String tabLabel = tr("gui.storynpcs.npc_bank.tab", (currentTab + 1), unlockedTabs());
-        graphics.drawString(this.font, tabLabel,
+        graphics.text(this.font, tabLabel,
                 unlockedTabs() > 1 ? contentLeft() + 22 : contentLeft(),
                 contentTop() + 3, UiTheme.TEXT_MUTED);
 
@@ -207,11 +207,11 @@ public class NpcBankScreen extends UiScreen {
             var item = items.get(scrollOffset + i);
             int y = rowsTop() + i * ROW_H;
             int x = contentLeft();
-            var rl = net.minecraft.resources.ResourceLocation.tryParse(item.getItemId());
+            var rl = net.minecraft.resources.Identifier.tryParse(item.getItemId());
             var icon = rl == null ? null : com.storynpcs.item.SavedItemData
                     .item(rl).map(net.minecraft.world.item.ItemStack::new).orElse(null);
             if (icon != null) {
-                graphics.renderItem(icon, x, y + 1);
+                graphics.item(icon, x, y + 1);
                 x += 18;
             }
             String label = item.getCount() + "x " + itemName(item.getItemId());
@@ -219,20 +219,20 @@ public class NpcBankScreen extends UiScreen {
             if (this.font.width(label) > labelW) {
                 label = this.font.plainSubstrByWidth(label, Math.max(0, labelW));
             }
-            graphics.drawString(this.font, label, x, y + 5, UiTheme.TEXT);
+            graphics.text(this.font, label, x, y + 5, UiTheme.TEXT);
         }
         graphics.disableScissor();
 
         if (items.isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.npc_bank.empty_hold_an_item_and_press"));
         } else if (items.size() > maxVisibleRows()) {
-            graphics.drawString(this.font, tr("gui.storynpcs.npc_bank.scroll_for_more"),
+            graphics.text(this.font, tr("gui.storynpcs.npc_bank.scroll_for_more"),
                     contentLeft(), contentBottom() - 9, UiTheme.TEXT_MUTED);
         }
     }
 
     private static String itemName(String itemId) {
-        var rl = net.minecraft.resources.ResourceLocation.tryParse(itemId);
+        var rl = net.minecraft.resources.Identifier.tryParse(itemId);
         if (rl == null) return itemId;
         return com.storynpcs.item.SavedItemData.item(rl)
                 .map(i -> new net.minecraft.world.item.ItemStack(i).getHoverName().getString())

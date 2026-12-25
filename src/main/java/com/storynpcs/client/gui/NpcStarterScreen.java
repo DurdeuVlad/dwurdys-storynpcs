@@ -10,7 +10,7 @@ import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.npc.NpcStarter;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -89,5 +89,5 @@ public final class NpcStarterScreen extends UiScreen {
     public void tick() { preview.tick(); }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {}
 }

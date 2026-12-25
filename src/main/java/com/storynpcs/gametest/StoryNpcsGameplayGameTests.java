@@ -1,5 +1,6 @@
 package com.storynpcs.gametest;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
@@ -20,7 +21,6 @@ import com.storynpcs.service.FollowerStateMutationRequest;
 import com.storynpcs.service.PlayerProgressionActionRequest;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
@@ -29,8 +29,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 import java.util.List;
 import java.util.Set;
@@ -42,8 +42,6 @@ import java.util.function.Consumer;
  * that work for you, transporters that take you places, and quests that notice
  * what you do. Each test uses a real server player in the live world.
  */
-@GameTestHolder(StoryNpcs.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StoryNpcsGameplayGameTests {
 
     private static final String TEMPLATE = "gametest/empty_3x3x3";
@@ -62,7 +60,7 @@ public final class StoryNpcsGameplayGameTests {
             def.setVoice(voice);
         });
         withPlayer(helper, player -> {
-            npc.interact(player, InteractionHand.MAIN_HAND);
+            npc.interact(player, InteractionHand.MAIN_HAND, npc.position());
             helper.assertTrue(heard(player, npc).equals(
                             List.of("Hello " + player.getName().getString() + ", I am talker")),
                     "a click makes it talk, heard " + heard(player, npc));
@@ -88,7 +86,7 @@ public final class StoryNpcsGameplayGameTests {
         });
         withPlayer(helper, player -> {
             helper.assertFalse(npc.broadcastToPlayer(player), "the client never learns about a hidden NPC");
-            helper.assertTrue(!npc.interact(player, InteractionHand.MAIN_HAND).consumesAction(),
+            helper.assertTrue(!npc.interact(player, InteractionHand.MAIN_HAND, npc.position()).consumesAction(),
                     "a hidden NPC cannot be used");
             player.setExperienceLevels(5);
             helper.succeedWhen(() -> {
@@ -111,7 +109,7 @@ public final class StoryNpcsGameplayGameTests {
         });
         withPlayer(helper, player -> {
             helper.assertFalse(npc.isHiddenFrom(player), "it is still there to see");
-            npc.interact(player, InteractionHand.MAIN_HAND);
+            npc.interact(player, InteractionHand.MAIN_HAND, npc.position());
             helper.assertTrue(heard(player, npc).equals(
                             List.of("Come back later, " + player.getName().getString() + ".")),
                     "it turns the player away, heard " + heard(player, npc));
@@ -149,7 +147,7 @@ public final class StoryNpcsGameplayGameTests {
         });
         var start = helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
         var goal = helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
-        npc.moveTo(start.x, start.y, start.z);
+        npc.snapTo(start.x, start.y, start.z);
         float health = npc.getHealth();
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(npc.position().distanceTo(start) < 0.1, "it stays where it was put");
@@ -208,7 +206,7 @@ public final class StoryNpcsGameplayGameTests {
                 helper.getLevel().setChunkForced((site.getX() >> 4) + x, (site.getZ() >> 4) + z, true);
             }
         }
-        npc.moveTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5);
+        npc.snapTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5);
         helper.succeedWhen(() -> {
             int blocks = 0;
             for (BlockPos pos : BlockPos.betweenClosed(site, site.offset(8, 6, 8))) {
@@ -247,9 +245,9 @@ public final class StoryNpcsGameplayGameTests {
         String id = template.getDefinitionId();
         template.discard();
         withPlayer(helper, player -> {
-            player.moveTo(player.getX(), player.getY() + 20, player.getZ(), 90.0F, 0.0F);
-            player.getServer().getCommands().performPrefixedCommand(
-                    player.createCommandSourceStack().withPermission(2), "storynpcs npc spawn " + id);
+            player.snapTo(player.getX(), player.getY() + 20, player.getZ(), 90.0F, 0.0F);
+            player.level().getServer().getCommands().performPrefixedCommand(
+                    player.createCommandSourceStack().withPermission(OpLevel.permissions(2)), "storynpcs npc spawn " + id);
             var found = helper.getLevel().getEntitiesOfClass(StoryNpcEntity.class,
                     player.getBoundingBox().inflate(4), e -> id.equals(e.getDefinitionId()));
             helper.assertTrue(found.size() == 1, "one NPC should appear, got " + found.size());
@@ -352,9 +350,9 @@ public final class StoryNpcsGameplayGameTests {
                 helper.assertTrue(result.accepted(), "slot " + slot + ": " + result);
             }
             var inventory = player.getInventory();
-            assertDawnbreaker(helper, inventory.items.stream()
+            assertDawnbreaker(helper, inventory.getNonEquipmentItems().stream()
                     .filter(i -> i.is(Items.NETHERITE_SWORD)).findFirst().orElseThrow());
-            ItemStack paper = inventory.items.stream().filter(i -> i.is(Items.PAPER)).findFirst().orElseThrow();
+            ItemStack paper = inventory.getNonEquipmentItems().stream().filter(i -> i.is(Items.PAPER)).findFirst().orElseThrow();
             helper.assertTrue(paper.getCount() == 16 && paper.getHoverName().getString().equals("Ticket"),
                     "paper is " + paper + " " + paper.getComponentsPatch());
             helper.assertTrue(inventory.countItem(Items.TURTLE_SCUTE) == 5, "renamed item");
@@ -483,9 +481,12 @@ public final class StoryNpcsGameplayGameTests {
             helper.runAfterDelay(5, () -> {
                 npc.getFollowerRole().setState(FollowerRole.State.GUARDING);
                 helper.runAfterDelay(5, () -> {
-                    var saved = npc.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-                    StoryNpcEntity loaded = StoryNpcRegistry.STORY_NPC.get().create(helper.getLevel());
-                    loaded.load(saved);
+                    var problems = net.minecraft.util.ProblemReporter.DISCARDING;
+                    var registries = helper.getLevel().registryAccess();
+                    var saved = TagValueOutput.createWithContext(problems, registries);
+                    npc.saveWithoutId(saved);
+                    StoryNpcEntity loaded = StoryNpcRegistry.STORY_NPC.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                    loaded.load(TagValueInput.create(problems, registries, saved.buildResult()));
                     helper.assertTrue(loaded.getFollowerRole() != null
                             && loaded.getFollowerRole().isOwnedBy(player.getUUID()), "the owner is saved");
                     helper.assertTrue(loaded.getFollowerRole().getState() == FollowerRole.State.GUARDING,
@@ -514,7 +515,7 @@ public final class StoryNpcsGameplayGameTests {
         level.setBlockAndUpdate(far.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         for (NamespacedId id : List.of(harbor, notOffered)) {
             mod.getRegistry().registerTransportLocation(new TransportLocation(id, "Far Harbor",
-                    level.dimension().location().toString(), far.getX() + 0.5, far.getY(), far.getZ() + 0.5));
+                    level.dimension().identifier().toString(), far.getX() + 0.5, far.getY(), far.getZ() + 0.5));
         }
         StoryNpcEntity npc = npc(helper, "ferryman",
                 def -> def.setTransporter(new TransporterRole(Set.of(harbor), 0)));
@@ -523,7 +524,7 @@ public final class StoryNpcsGameplayGameTests {
             var refused = service.requestTransport(trip(player), notOffered, role);
             helper.assertFalse(refused.approved(), "an NPC only sells its own destinations");
             var remote = service.requestTransport(trip(player), harbor);
-            helper.assertTrue(remote.approved() == player.hasPermissions(2),
+            helper.assertTrue(remote.approved() == OpLevel.has(player, 2),
                     "without the NPC only operators may travel: " + remote.detail());
             player.teleportTo(npc.getX(), npc.getY(), npc.getZ());
             var result = service.requestTransport(trip(player), harbor, role);
@@ -547,7 +548,7 @@ public final class StoryNpcsGameplayGameTests {
         NamespacedId id = NamespacedId.of("storynpcs:test/nether_camp");
         StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
         mod.getRegistry().registerTransportLocation(new TransportLocation(id, "Nether Camp",
-                nether.dimension().location().toString(), 0.5, landing.getY(), 0.5));
+                nether.dimension().identifier().toString(), 0.5, landing.getY(), 0.5));
         StoryNpcEntity npc = npc(helper, "nether_guide",
                 def -> def.setTransporter(new TransporterRole(Set.of(id), 0)));
         withPlayer(helper, player -> {
@@ -555,7 +556,7 @@ public final class StoryNpcsGameplayGameTests {
             player.mainSupportingBlockPos = java.util.Optional.of(oldFloor);
             var result = mod.getApplicationService().requestTransport(trip(player), id,
                     npc.getDefinition().orElseThrow().getTransporter());
-            helper.assertTrue(result.approved() && player.serverLevel() == nether,
+            helper.assertTrue(result.approved() && player.level() == nether,
                     "the trip should succeed: " + result.detail());
             BlockPos floor = player.getOnPos();
             leave(player);
@@ -624,8 +625,8 @@ public final class StoryNpcsGameplayGameTests {
                     "the mark hides once the quest is accepted");
             helper.assertFalse(tracker.marksFor(player).turnIns().contains(npc.getDefinitionId()),
                     "nothing to hand in yet");
-            player.moveTo(npc.getX(), npc.getY(), npc.getZ());
-            npc.interact(player, InteractionHand.MAIN_HAND);
+            player.snapTo(npc.getX(), npc.getY(), npc.getZ());
+            npc.interact(player, InteractionHand.MAIN_HAND, npc.position());
             helper.assertTrue(count(mod, player, quest, "report") == 0,
                     "reporting back does not count before the work is done");
             player.getInventory().add(new ItemStack(Items.WHEAT, 5));
@@ -634,7 +635,7 @@ public final class StoryNpcsGameplayGameTests {
             helper.runAfterDelay(45, () -> {
                 helper.assertTrue(player.getInventory().countItem(Items.WHEAT) == 5,
                         "items stay with the player until the hand-over");
-                npc.interact(player, InteractionHand.MAIN_HAND);
+                npc.interact(player, InteractionHand.MAIN_HAND, npc.position());
                 helper.assertTrue(completed(mod, player, quest), "handing over finishes the quest");
                 helper.assertTrue(player.getInventory().countItem(Items.WHEAT) == 2,
                         "exactly three wheat are taken");
@@ -654,13 +655,13 @@ public final class StoryNpcsGameplayGameTests {
                         spot.getX() + "," + spot.getY() + "," + spot.getZ() + ",4", 1));
         withPlayer(helper, player -> {
             player.setNoGravity(true);
-            player.moveTo(spot.getX() + 60, spot.getY(), spot.getZ());
+            player.snapTo(spot.getX() + 60, spot.getY(), spot.getZ());
             start(helper, mod, player, quest);
             player.getInventory().add(new ItemStack(Items.APPLE, 2));
             helper.runAfterDelay(45, () -> {
                 helper.assertTrue(count(mod, player, quest, "apples") == 2, "carried apples count");
                 helper.assertTrue(count(mod, player, quest, "spot") == 0, "not there yet");
-                player.moveTo(spot.getX(), spot.getY(), spot.getZ());
+                player.snapTo(spot.getX(), spot.getY(), spot.getZ());
                 helper.succeedWhen(() -> {
                     helper.assertTrue(completed(mod, player, quest), "arriving finishes the quest");
                     helper.assertTrue(player.getInventory().countItem(Items.APPLE) == 2, "apples are kept");
@@ -687,11 +688,11 @@ public final class StoryNpcsGameplayGameTests {
             for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-6, 0, -6), floor.offset(6, 0, 32))) {
                 level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             }
-            player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
+            player.snapTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
             var commands = level.getServer().getCommands();
-            var source = player.createCommandSourceStack().withPermission(2);
+            var source = player.createCommandSourceStack().withPermission(OpLevel.permissions(2));
             helper.runAfterDelay(20, () -> {
-                player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
+                player.snapTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
                 commands.performPrefixedCommand(source, "storynpcs quickstart");
                 // Running it again reuses the scene and never duplicates it.
                 commands.performPrefixedCommand(source, "storynpcs quickstart");
@@ -727,9 +728,9 @@ public final class StoryNpcsGameplayGameTests {
             var server = helper.getLevel().getServer();
             var sources = new java.util.LinkedHashMap<String, net.minecraft.commands.CommandSourceStack>();
             sources.put("console", server.createCommandSourceStack());
-            sources.put("command block", server.createCommandSourceStack().withPermission(2));
-            sources.put("mob", server.createCommandSourceStack().withEntity(npc).withPermission(2));
-            sources.put("operator", operator.createCommandSourceStack().withPermission(2));
+            sources.put("command block", server.createCommandSourceStack().withPermission(OpLevel.permissions(2)));
+            sources.put("mob", server.createCommandSourceStack().withEntity(npc).withPermission(OpLevel.permissions(2)));
+            sources.put("operator", operator.createCommandSourceStack().withPermission(OpLevel.permissions(2)));
             sources.forEach((name, source) -> {
                 Consumer<String> run = command -> server.getCommands().performPrefixedCommand(source,
                         "storynpcs " + command + " @p[tag=command_target]");
@@ -778,12 +779,12 @@ public final class StoryNpcsGameplayGameTests {
     @SuppressWarnings("removal")
     private static void withPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         body.accept(player);
     }
 
     private static void leave(ServerPlayer player) {
-        player.getServer().getPlayerList().remove(player);
+        player.level().getServer().getPlayerList().remove(player);
     }
 
     private static void hire(GameTestHelper helper, StoryNpcEntity npc, ServerPlayer player) {

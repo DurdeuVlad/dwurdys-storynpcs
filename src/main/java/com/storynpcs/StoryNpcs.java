@@ -180,8 +180,9 @@ public class StoryNpcs {
         com.storynpcs.item.StoryNpcsItems.register(modEventBus);
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
+        com.storynpcs.gametest.GameTestRegistration.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+        if (net.neoforged.fml.loading.FMLEnvironment.getDist().isClient()) {
             com.storynpcs.client.StoryNpcsClient.init(modEventBus, modContainer);
         }
 

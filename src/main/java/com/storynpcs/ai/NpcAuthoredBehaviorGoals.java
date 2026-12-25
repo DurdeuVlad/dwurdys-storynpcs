@@ -102,7 +102,7 @@ public final class NpcAuthoredBehaviorGoals {
             if (npc.getTarget() != null || npc.getThreatManager().getCurrentTarget().isPresent()) {
                 return false;
             }
-            if (!npc.level().isDay() || !npc.level().canSeeSky(npc.blockPosition())) {
+            if (!npc.level().isBrightOutside() || !npc.level().canSeeSky(npc.blockPosition())) {
                 return false;
             }
             var shelter = findShelteredBlock(npc, ai.getWalkingRange());
@@ -144,7 +144,7 @@ public final class NpcAuthoredBehaviorGoals {
             if (npc.getTarget() != null || npc.getThreatManager().getCurrentTarget().isPresent()) {
                 return false; // idle-only, like SeekShadeGoal
             }
-            if (npc.level().isDay() && !npc.level().isRaining()
+            if (npc.level().isBrightOutside() && !npc.level().isRaining()
                     && !npc.level().canSeeSky(npc.blockPosition())) {
                 return false; // already sheltered in calm daylight
             }

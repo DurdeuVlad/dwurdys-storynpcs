@@ -11,11 +11,11 @@ import com.storynpcs.domain.panel.PlayerPanels.TransportRow;
 import com.storynpcs.domain.panel.PlayerPanels.TransportView;
 import com.storynpcs.network.ServerboundTransportSelectPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -77,7 +77,7 @@ public class PlayerTransportScreen extends UiScreen {
             echo(Component.translatable("gui.storynpcs.player_transport.that_destination_is_locked"), 2_000);
             return;
         }
-        PacketDistributor.sendToServer(new ServerboundTransportSelectPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundTransportSelectPayload(
                 sessionId, UUID.randomUUID(), row.id()));
         Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
@@ -85,7 +85,7 @@ public class PlayerTransportScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.player_transport.no_transport_destinations_available"));
         }

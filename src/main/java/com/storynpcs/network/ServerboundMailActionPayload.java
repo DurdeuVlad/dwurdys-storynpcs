@@ -4,7 +4,7 @@ import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
@@ -44,7 +44,7 @@ public record ServerboundMailActionPayload(
     }
 
     public static final Type<ServerboundMailActionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "mail_action"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "mail_action"));
 
     public static final StreamCodec<ByteBuf, ServerboundMailActionPayload> STREAM_CODEC =
             MutationProtocolCodecs.rolePayload(StreamCodec.composite(

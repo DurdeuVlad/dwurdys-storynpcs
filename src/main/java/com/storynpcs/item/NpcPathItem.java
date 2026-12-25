@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.ai.Waypoint;
@@ -13,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -22,7 +22,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-import java.util.List;
 
 /**
  * NPC Moving Path — Authors patrol routes by clicking waypoints in the world.
@@ -37,10 +36,12 @@ public class NpcPathItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_path.tooltip.1").withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("item.storynpcs.npc_path.tooltip.2").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag tooltipFlag) {
+        tooltip.accept(Component.translatable("item.storynpcs.npc_path.tooltip.1").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.storynpcs.npc_path.tooltip.2").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, tooltipFlag);
     }
 
     @Override
@@ -50,7 +51,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                 return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)) {
+            if (player instanceof ServerPlayer serverPlayer && OpLevel.has(serverPlayer, 2)) {
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
                     NamespacedId id = defOpt.get().getId();
@@ -58,7 +59,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                     if (mod == null) {
                         return InteractionResult.FAIL;
                     }
-                    mod.getRuntimeSessions(serverPlayer.getServer()).selectPathNpc(serverPlayer.getUUID(), id);
+                    mod.getRuntimeSessions(serverPlayer.level().getServer()).selectPathNpc(serverPlayer.getUUID(), id);
                     String name = defOpt.get().getDisplay() != null ? defOpt.get().getDisplay().getName() : id.toString();
                     int points = defOpt.get().getAi() != null ? defOpt.get().getAi().getWaypointPath().size() : 0;
                     serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_selected_current_waypoints_right", name, id, points));
@@ -78,7 +79,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use"));
             }
@@ -88,7 +89,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
         StoryNpcs mod = StoryNpcsAccess.mod(player);
         if (mod == null) return InteractionResult.FAIL;
 
-        NamespacedId id = mod.getRuntimeSessions(serverPlayer.getServer()).selectedPathNpc(serverPlayer.getUUID());
+        NamespacedId id = mod.getRuntimeSessions(serverPlayer.level().getServer()).selectedPathNpc(serverPlayer.getUUID());
         if (id == null) {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_pather_no_npc_selected_right"));
             return InteractionResult.FAIL;
@@ -127,8 +128,8 @@ public class NpcPathItem extends Item implements CreatorToolItem {
         }
 
         // Live refresh in-world entities
-        if (serverPlayer.getServer() != null) {
-            for (net.minecraft.server.level.ServerLevel sl : serverPlayer.getServer().getAllLevels()) {
+        if (serverPlayer.level().getServer() != null) {
+            for (net.minecraft.server.level.ServerLevel sl : serverPlayer.level().getServer().getAllLevels()) {
                 for (net.minecraft.world.entity.Entity entity : sl.getAllEntities()) {
                     if (entity instanceof StoryNpcEntity sne && id.toString().equals(sne.getDefinitionId())) {
                         sne.applyDefinition();
@@ -147,14 +148,14 @@ public class NpcPathItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && serverPlayer.isShiftKeyDown()) {
-            if (!serverPlayer.hasPermissions(2)) {
+            if (!OpLevel.has(serverPlayer, 2)) {
                 serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_clear"));
-                return InteractionResultHolder.fail(player.getItemInHand(hand));
+                return InteractionResult.FAIL;
             }
             StoryNpcs mod = StoryNpcsAccess.mod(player);
-            NamespacedId id = mod == null ? null : mod.getRuntimeSessions(serverPlayer.getServer()).selectedPathNpc(serverPlayer.getUUID());
+            NamespacedId id = mod == null ? null : mod.getRuntimeSessions(serverPlayer.level().getServer()).selectedPathNpc(serverPlayer.getUUID());
             if (id != null) {
                 if (mod != null) {
                     var npcOpt = mod.getRegistry().getNpc(id);
@@ -171,10 +172,10 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                         if (!result.hasErrors()) {
                             CreatorToolAudit.publish(mod, serverPlayer, "path", "waypoint.clear", id.toString(), "applied");
                             serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_cleared_all_waypoints_for", id));
-                            return InteractionResultHolder.success(player.getItemInHand(hand));
+                            return InteractionResult.SUCCESS;
                         }
                         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_pather_failed_to_clear_path", result.formatReport(2)));
-                        return InteractionResultHolder.fail(player.getItemInHand(hand));
+                        return InteractionResult.FAIL;
                     }
                 }
             }

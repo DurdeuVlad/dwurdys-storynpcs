@@ -12,7 +12,7 @@ import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.npc.NpcForm;
 import com.storynpcs.network.ServerboundNpcSavePayload;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +42,7 @@ public class NpcEditorScreen extends FormScreen {
     /** Sends the session's NPC to the server; the open screen gets the answer. */
     static void send(NpcEditSession session) {
         NpcEditSession.Submission save = session.submit();
-        PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
+        ClientPacketDistributor.sendToServer(new ServerboundNpcSavePayload(
                 save.npcId(), save.json(), save.expectedRevision(), save.requestId()));
     }
 

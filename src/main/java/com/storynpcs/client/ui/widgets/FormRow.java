@@ -2,7 +2,7 @@ package com.storynpcs.client.ui.widgets;
 
 import com.storynpcs.client.ui.UiTheme;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -82,11 +82,11 @@ public final class FormRow {
                 + UiTheme.PAD_XS;
     }
 
-    public void render(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, label, x, y + 2,
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.text(font, label, x, y + 2,
                 error != null ? UiTheme.DANGER : UiTheme.TEXT_MUTED);
         if (error != null) {
-            graphics.drawString(font, Component.literal(error),
+            graphics.text(font, Component.literal(error),
                     editBox.getX(), editBox.getY() + editBox.getHeight() + 1, UiTheme.DANGER);
         }
     }

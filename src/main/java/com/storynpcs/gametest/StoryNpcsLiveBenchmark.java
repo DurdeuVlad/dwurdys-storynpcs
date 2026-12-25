@@ -15,15 +15,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Issue #126 — live-runtime certification evidence. Executes the three P4-3
@@ -62,8 +59,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *       that is the honest definition of MSPT on a real server.</li>
  * </ul>
  */
-@GameTestHolder(StoryNpcs.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StoryNpcsLiveBenchmark {
 
     private static final boolean ENABLED =

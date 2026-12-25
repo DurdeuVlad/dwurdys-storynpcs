@@ -9,7 +9,7 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.FactionPanelView;
 import com.storynpcs.domain.panel.PlayerPanels.FactionRow;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -65,7 +65,7 @@ public class PlayerFactionPanelScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.player_faction_panel.no_factions_exist_on_this_server"));
         }

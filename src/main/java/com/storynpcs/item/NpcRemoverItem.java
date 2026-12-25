@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.network.chat.Component;
@@ -28,14 +29,14 @@ public class NpcRemoverItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player,
                                                   LivingEntity target, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof StoryNpcEntity npc) || !npc.isAlive()) {
             return InteractionResult.PASS;
         }
         var mod = StoryNpcsAccess.mod(serverPlayer);
-        var sessions = mod.getRuntimeSessions(serverPlayer.getServer());
+        var sessions = mod.getRuntimeSessions(serverPlayer.level().getServer());
         long now = System.currentTimeMillis();
         if (sessions.consumeToolConfirmation(serverPlayer.getUUID(), "remover",
                 npc.getId(), now) != null) {

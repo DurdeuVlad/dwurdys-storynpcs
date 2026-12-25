@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -223,7 +223,7 @@ public final class NpcJobRuntime {
                     }
                     if (state.getBlock() instanceof BonemealableBlock bonemealable
                             && bonemealable.isValidBonemealTarget(level, pos, state)) {
-                        bonemealable.performBonemeal(level, level.random, pos, state);
+                        bonemealable.performBonemeal(level, level.getRandom(), pos, state);
                         if (++applied >= FARMER_MAX_APPLY_PER_CYCLE) {
                             break outer;
                         }
@@ -251,13 +251,13 @@ public final class NpcJobRuntime {
         var wanted = new java.util.HashSet<ChunkPos>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                wanted.add(new ChunkPos(center.x + dx, center.z + dz));
+                wanted.add(new ChunkPos(center.x() + dx, center.z() + dz));
             }
         }
         var forced = npc.jobForcedChunks();
         for (var pos : wanted) {
             forced.add(pos);
-            level.setChunkForced(pos.x, pos.z, true);
+            level.setChunkForced(pos.x(), pos.z(), true);
         }
         var it = forced.iterator();
         while (it.hasNext()) {
@@ -283,7 +283,7 @@ public final class NpcJobRuntime {
                 e -> e != owner && e.jobForcedChunks().contains(pos))) {
             return;
         }
-        level.setChunkForced(pos.x, pos.z, false);
+        level.setChunkForced(pos.x(), pos.z(), false);
     }
 
     /**
@@ -309,8 +309,8 @@ public final class NpcJobRuntime {
         int alive = 0;
         for (var e : level.getAllEntities()) {
             if (e instanceof StoryNpcEntity && e.isAlive()
-                    && e.getPersistentData().hasUUID(JOB_SPAWNER_KEY)
-                    && npc.getUUID().equals(e.getPersistentData().getUUID(JOB_SPAWNER_KEY))) {
+                    && com.storynpcs.entity.SavedTags.uuid(e.getPersistentData(), JOB_SPAWNER_KEY)
+                            .filter(npc.getUUID()::equals).isPresent()) {
                 alive++;
             }
         }
@@ -320,14 +320,14 @@ public final class NpcJobRuntime {
             BlockPos pos = null;
             for (int attempt = 0; attempt < SPAWNER_MAX_OFFSET_TRIES; attempt++) {
                 var candidate = npc.blockPosition().offset(
-                        level.random.nextInt((int) radius * 2 + 1) - (int) radius,
+                        level.getRandom().nextInt((int) radius * 2 + 1) - (int) radius,
                         0,
-                        level.random.nextInt((int) radius * 2 + 1) - (int) radius);
+                        level.getRandom().nextInt((int) radius * 2 + 1) - (int) radius);
                 var ground = level.getHeightmapPos(
                         net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                         candidate);
                 if (level.getWorldBorder().isWithinBounds(ground)
-                        && !level.getBlockState(ground).isSolidRender(level, ground)) {
+                        && !level.getBlockState(ground).isSolidRender()) {
                     pos = ground;
                     break;
                 }
@@ -335,14 +335,14 @@ public final class NpcJobRuntime {
             if (pos == null) {
                 break;
             }
-            var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+            var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             if (spawned == null) {
                 break;
             }
             spawned.setDefinitionId(config.getSpawnDefinitionId().toString());
-            spawned.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                    level.random.nextFloat() * 360.0f, 0.0f);
-            spawned.getPersistentData().putUUID(JOB_SPAWNER_KEY, npc.getUUID());
+            spawned.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                    level.getRandom().nextFloat() * 360.0f, 0.0f);
+            com.storynpcs.entity.SavedTags.putUuid(spawned.getPersistentData(), JOB_SPAWNER_KEY, npc.getUUID());
             // Not saved with the chunk: the job refills them, so an unloaded
             // copy can never come back on top of its replacement.
             spawned.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);

@@ -6,11 +6,11 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.yaml.DefinitionRegistry;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +69,7 @@ public final class QuestText {
             return Component.translatable(KEY + "faction_member",
                     faction(target.substring(QuestTargets.FACTION_PREFIX.length()), registry));
         }
-        var id = ResourceLocation.tryParse(QuestTargets.namespaced(target));
+        var id = Identifier.tryParse(QuestTargets.namespaced(target));
         var type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
         return type != null ? type.getDescription() : npc(target, registry);
     }
@@ -77,9 +77,9 @@ public final class QuestText {
     static Component item(String target) {
         if (target == null) return Component.empty();
         if (target.startsWith("#")) return Component.literal(pretty(target.substring(1)));
-        var id = ResourceLocation.tryParse(target.trim());
+        var id = Identifier.tryParse(target.trim());
         var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-        return item != null ? item.getDescription() : Component.literal(pretty(target));
+        return item != null ? Component.translatable(item.getDescriptionId()) : Component.literal(pretty(target));
     }
 
     private static Component npc(String target, DefinitionRegistry registry) {
@@ -111,7 +111,7 @@ public final class QuestText {
                     (long) place.x() + ", " + (long) place.y() + ", " + (long) place.z());
             case BIOME, DIMENSION, STRUCTURE -> {
                 String kind = place.kind().name().toLowerCase(Locale.ROOT);
-                var id = ResourceLocation.tryParse(place.id());
+                var id = Identifier.tryParse(place.id());
                 yield id == null ? Component.literal(pretty(place.id().substring(1)))
                         : Component.translatableWithFallback(Util.makeDescriptionId(kind, id), pretty(place.id()));
             }

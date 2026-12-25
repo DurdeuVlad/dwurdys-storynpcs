@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
  * <p>Build via {@link #builder}: the wrapped {@link Button.OnPress} fires
  * after the busy flag is set, so handlers can stay synchronous-looking.
  */
-public class BusyButton extends Button {
+public class BusyButton extends Button.Plain {
 
     private final BusyState busy = new BusyState();
     private final Component idleLabel;
@@ -58,11 +58,11 @@ public class BusyButton extends Button {
     }
 
     @Override
-    public void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (busyDisabled && busy.expired(System.currentTimeMillis())) {
             syncState();
         }
-        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
     }
 
     public static Builder builder(Component label, Component busyLabel, OnPress onPress) {

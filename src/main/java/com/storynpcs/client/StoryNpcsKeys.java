@@ -1,8 +1,10 @@
 package com.storynpcs.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.storynpcs.StoryNpcs;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -11,7 +13,8 @@ import org.lwjgl.glfw.GLFW;
 /** Player keys: quest log (K), companions and tracker toggle (unbound). */
 public final class StoryNpcsKeys {
 
-    private static final String CATEGORY = "key.categories.storynpcs";
+    private static final KeyMapping.Category CATEGORY =
+            new KeyMapping.Category(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "keys"));
 
     private static final KeyMapping QUEST_LOG = key("quest_log", GLFW.GLFW_KEY_K);
     private static final KeyMapping COMPANIONS = key("companions", GLFW.GLFW_KEY_UNKNOWN);
@@ -25,6 +28,7 @@ public final class StoryNpcsKeys {
     }
 
     public static void register(RegisterKeyMappingsEvent event) {
+        event.registerCategory(CATEGORY);
         event.register(QUEST_LOG);
         event.register(COMPANIONS);
         event.register(TOGGLE_TRACKER);

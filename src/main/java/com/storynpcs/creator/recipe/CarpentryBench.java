@@ -1,7 +1,7 @@
 package com.storynpcs.creator.recipe;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +74,7 @@ public final class CarpentryBench {
             if (stack.isEmpty()) {
                 continue;
             }
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
             available.merge(key.toString(), stack.getCount(), Integer::sum);
         }
         if (!hasIngredients(available, recipe)) {
@@ -114,7 +114,7 @@ public final class CarpentryBench {
     }
 
     private static Item resolveItem(String itemId) {
-        ResourceLocation rl = ResourceLocation.tryParse(itemId == null ? "" : itemId);
+        Identifier rl = Identifier.tryParse(itemId == null ? "" : itemId);
         return rl == null ? null : BuiltInRegistries.ITEM.getOptional(rl).orElse(null);
     }
 }

@@ -3,7 +3,7 @@ package com.storynpcs.client.render;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
 import com.storynpcs.domain.npc.NpcEmote;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import org.junit.jupiter.api.DisplayName;

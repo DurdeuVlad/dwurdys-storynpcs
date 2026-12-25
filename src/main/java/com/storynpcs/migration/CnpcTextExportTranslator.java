@@ -78,7 +78,7 @@ public final class CnpcTextExportTranslator {
      * reported as UNSUPPORTED mappings.
      */
     public static Translation translateClone(String snbt) throws CommandSyntaxException {
-        CompoundTag tag = TagParser.parseTag(snbt == null ? "" : snbt);
+        CompoundTag tag = TagParser.parseCompoundFully(snbt == null ? "" : snbt);
         if (tag == null || tag.isEmpty()) {
             throw CommandSyntaxException.BUILT_IN_EXCEPTIONS
                     .dispatcherParseException().create("empty clone document");
@@ -87,7 +87,7 @@ public final class CnpcTextExportTranslator {
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("schemaVersion", 1);
 
-        String name = tag.getString("Name");
+        String name = tag.getStringOr("Name", "");
         String slug = slugify(name);
         doc.put("id", "cnpc:" + slug);
 
@@ -95,23 +95,23 @@ public final class CnpcTextExportTranslator {
         Map<String, Object> stats = new LinkedHashMap<>();
         Map<String, Object> melee = new LinkedHashMap<>();
 
-        for (String key : tag.getAllKeys()) {
+        for (String key : tag.keySet()) {
             switch (key) {
                 case "Name" -> {
                     display.put("name", name);
                     mapped(mappings, key, "display.name");
                 }
                 case "Title" -> {
-                    display.put("title", tag.getString(key));
+                    display.put("title", tag.getStringOr(key, ""));
                     mapped(mappings, key, "display.title");
                 }
                 case "Texture" -> {
-                    display.put("skinTexture", tag.getString(key));
+                    display.put("skinTexture", tag.getStringOr(key, ""));
                     mapped(mappings, key, "display.skinTexture");
                 }
                 case "SkinUrl" -> {
-                    if (tag.getBoolean("UsingSkinUrl") && !tag.getString(key).isBlank()) {
-                        display.put("skinUrl", tag.getString(key));
+                    if (tag.getBooleanOr("UsingSkinUrl", false) && !tag.getStringOr(key, "").isBlank()) {
+                        display.put("skinUrl", tag.getStringOr(key, ""));
                         display.put("skinSource", "URL");
                         mapped(mappings, key, "display.skinUrl + display.skinSource=URL");
                     } else {
@@ -121,11 +121,11 @@ public final class CnpcTextExportTranslator {
                 case "UsingSkinUrl" -> unsupported(mappings, key,
                         "consumed with SkinUrl when active");
                 case "ShowName" -> {
-                    display.put("showNameMode", tag.getInt(key));
+                    display.put("showNameMode", tag.getIntOr(key, 0));
                     mapped(mappings, key, "display.showNameMode");
                 }
                 case "MaxHealth" -> {
-                    stats.put("maxHealth", tag.getFloat(key));
+                    stats.put("maxHealth", tag.getFloatOr(key, 0.0f));
                     mapped(mappings, key, "stats.maxHealth");
                 }
                 case "MoveSpeed" -> {
@@ -133,40 +133,40 @@ public final class CnpcTextExportTranslator {
                     // stores the MC attribute scale (0–5). Normalized by /20
                     // so CNPC 5 → 0.25, matching the vanilla default.
                     stats.put("movementSpeed",
-                            Math.min(tag.getFloat(key) / 20.0f, 5.0f));
+                            Math.min(tag.getFloatOr(key, 0.0f) / 20.0f, 5.0f));
                     mapped(mappings, key,
                             "stats.movementSpeed - CNPC scale normalized /20 (5 → 0.25)");
                 }
                 case "AttackStrenght" -> {
-                    stats.put("attackDamage", tag.getFloat(key));
+                    stats.put("attackDamage", tag.getFloatOr(key, 0.0f));
                     mapped(mappings, key, "stats.attackDamage - CNPC key spelling preserved");
                 }
                 case "AttackRange" -> {
-                    melee.put("attackRange", tag.getFloat(key));
+                    melee.put("attackRange", tag.getFloatOr(key, 0.0f));
                     mapped(mappings, key, "stats.melee.attackRange");
                 }
                 case "AttackSpeed" -> {
-                    melee.put("attackDelayTicks", tag.getInt(key));
+                    melee.put("attackDelayTicks", tag.getIntOr(key, 0));
                     mapped(mappings, key, "stats.melee.attackDelayTicks - CNPC tick interval");
                 }
                 case "AggroRange" -> {
-                    stats.put("aggroRange", tag.getInt(key));
+                    stats.put("aggroRange", tag.getIntOr(key, 0));
                     mapped(mappings, key, "stats.aggroRange");
                 }
                 case "HealthRegen" -> {
-                    stats.put("healthRegenPerSecond", tag.getFloat(key));
+                    stats.put("healthRegenPerSecond", tag.getFloatOr(key, 0.0f));
                     mapped(mappings, key, "stats.healthRegenPerSecond - CNPC rate preserved raw");
                 }
                 case "CombatRegen" -> {
-                    stats.put("combatRegenPerSecond", tag.getFloat(key));
+                    stats.put("combatRegenPerSecond", tag.getFloatOr(key, 0.0f));
                     mapped(mappings, key, "stats.combatRegenPerSecond - CNPC rate preserved raw");
                 }
                 case "RespawnTime" -> {
-                    stats.put("respawnTimeSeconds", tag.getInt(key));
+                    stats.put("respawnTimeSeconds", tag.getIntOr(key, 0));
                     mapped(mappings, key, "stats.respawnTimeSeconds - CNPC units preserved raw");
                 }
                 case "FactionID" -> {
-                    doc.put("factionId", "cnpc:faction_" + tag.getInt(key));
+                    doc.put("factionId", "cnpc:faction_" + tag.getIntOr(key, 0));
                     mapped(mappings, key, "factionId - numeric CNPC faction id namespaced");
                 }
                 default -> {

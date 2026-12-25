@@ -26,17 +26,19 @@ public final class StoryNpcsClient {
     public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
         modBus.addListener(StoryNpcsClient::registerRenderers);
         modBus.addListener(StoryNpcsKeys::register);
-        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+        modBus.addListener((net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) ->
+                event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                        com.storynpcs.StoryNpcs.MOD_ID, "npc_skins"),
+                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener)
                         manager -> com.storynpcs.client.render.NpcSkins.clear()));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
                 event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(
                                 com.storynpcs.StoryNpcs.MOD_ID, "quest_tracker"),
                         new com.storynpcs.client.hud.QuestTrackerLayer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
+                com.storynpcs.client.render.NpcSpeechBubbles::onSubmitGeometry);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
@@ -59,7 +61,7 @@ public final class StoryNpcsClient {
     public static void showQuestToast(com.storynpcs.network.ClientboundQuestToastPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         if (!StoryNpcsClientConfig.SHOW_TOASTS.get()) return;
-        mc.getToasts().addToast(new com.storynpcs.client.hud.QuestToast(payload.completed(), payload.title()));
+        mc.getToastManager().addToast(new com.storynpcs.client.hud.QuestToast(payload.completed(), payload.title()));
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 payload.completed() ? net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP
                         : net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
@@ -78,7 +80,7 @@ public final class StoryNpcsClient {
     /** Opens the NBT book viewer/editor when the server sends the open payload (#148). */
     public static void openNbtBook(com.storynpcs.network.ClientboundNbtBookOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             // A post-edit refresh must update the open screen, not replace it —
             // replacing would drop scroll position and the in-flight edit row.
             if (mc.screen instanceof com.storynpcs.client.gui.NbtBookScreen open
@@ -94,7 +96,7 @@ public final class StoryNpcsClient {
 
     public static void openDialogue(ClientboundDialogueOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             DialogueScreen screen = DialogueScreen.create(
                     payload.dialogueId(),
                     payload.nodeId(),
@@ -118,7 +120,7 @@ public final class StoryNpcsClient {
      */
     public static void openDialogueEditor(ClientboundDialogueEditorOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             var graph = com.storynpcs.domain.dialogue.DialogueGraphSerde.fromJson(payload.graphJson()).orElse(null);
             if (graph == null) {
                 if (mc.player != null) {
@@ -130,7 +132,7 @@ public final class StoryNpcsClient {
             PayloadBoundRequestId requestIds = new PayloadBoundRequestId();
             var model = new com.storynpcs.editor.DialogueEditorScreenModel(graph, g -> {
                 String submittedJson = com.storynpcs.domain.dialogue.DialogueGraphSerde.toJson(g);
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                         new com.storynpcs.network.ServerboundDialogueSavePayload(
                                 payload.dialogueId(), submittedJson, expectedRevision[0],
                                 requestIds.forPayload(submittedJson)));
@@ -148,7 +150,7 @@ public final class StoryNpcsClient {
      */
     public static void handleDialogueSaveResult(com.storynpcs.network.ClientboundDialogueSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             DialogueEditorScreen editor = ChildScreen.find(DialogueEditorScreen.class, mc.screen);
             if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
@@ -159,7 +161,7 @@ public final class StoryNpcsClient {
 
     public static void openNpcEditor(ClientboundNpcEditorOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             var defOpt = NpcDefinitionSerde.fromJson(payload.npcJson());
             if (defOpt.isPresent()) {
                 var catalog = com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson());
@@ -177,7 +179,7 @@ public final class StoryNpcsClient {
 
     public static void handleNpcSaveResult(ClientboundNpcSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             NpcEditorScreen editor = ChildScreen.find(NpcEditorScreen.class, mc.screen);
             if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
@@ -197,7 +199,7 @@ public final class StoryNpcsClient {
 
     public static void openQuestEditor(com.storynpcs.network.ClientboundQuestEditorOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             java.util.List<com.storynpcs.domain.quest.Quest> quests =
                     com.storynpcs.domain.quest.QuestSerde.fromJsonList(payload.questsJson());
             mc.setScreen(new com.storynpcs.client.gui.QuestEditorScreen(quests, payload.questId(),
@@ -207,7 +209,7 @@ public final class StoryNpcsClient {
 
     public static void handleQuestSaveResult(com.storynpcs.network.ClientboundQuestSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             if (mc.screen instanceof com.storynpcs.client.gui.QuestEditorScreen editor) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         com.storynpcs.domain.quest.QuestSerde.fromJsonList(payload.questsJson()),
@@ -218,7 +220,7 @@ public final class StoryNpcsClient {
 
     public static void openFactionEditor(com.storynpcs.network.ClientboundFactionEditorOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             java.util.List<com.storynpcs.domain.faction.Faction> factions =
                     com.storynpcs.domain.faction.FactionSerde.fromJsonList(payload.factionsJson());
             mc.setScreen(new com.storynpcs.client.gui.FactionEditorScreen(factions, payload.factionId(),
@@ -228,7 +230,7 @@ public final class StoryNpcsClient {
 
     public static void handleFactionSaveResult(com.storynpcs.network.ClientboundFactionSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             if (mc.screen instanceof com.storynpcs.client.gui.FactionEditorScreen editor) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         com.storynpcs.domain.faction.FactionSerde.fromJsonList(payload.factionsJson()),
@@ -240,7 +242,7 @@ public final class StoryNpcsClient {
     /** Opens the trade screen for a trader-role NPC (server pushes role + faction scores as JSON). */
     public static void openTrade(com.storynpcs.network.ClientboundTradeOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             var trader = com.storynpcs.domain.role.RoleSerde.traderFromJson(payload.traderJson()).orElse(null);
             var scores = com.storynpcs.domain.role.RoleSerde.scoresFromJson(payload.factionScoresJson());
             if (trader == null) {
@@ -270,7 +272,7 @@ public final class StoryNpcsClient {
     public static void openPlayerPanel(
             com.storynpcs.network.ClientboundPlayerPanelPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             // Refresh contract (issue #201): a re-issued mail view for an
             // already-open screen updates it in place — scroll, selection,
             // and compose state survive; pending actions are acknowledged.
@@ -359,7 +361,7 @@ public final class StoryNpcsClient {
     public static void openCustomGui(
             com.storynpcs.network.ClientboundCustomGuiOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             var layout = com.storynpcs.domain.role.RoleSerde.fromJson(payload.layoutJson(),
                             com.storynpcs.creator.gui.CustomGuiLayout.class)
                     .orElse(null);
@@ -377,7 +379,7 @@ public final class StoryNpcsClient {
     /** Opens the bank screen for a banker-role NPC (server pushes role + the player's vault as JSON). */
     public static void openBank(com.storynpcs.network.ClientboundBankOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             var banker = com.storynpcs.domain.role.RoleSerde.bankerFromJson(payload.bankerJson()).orElse(null);
             var vault = com.storynpcs.domain.role.RoleSerde.vaultFromJson(payload.vaultJson()).orElse(null);
             if (banker == null || vault == null) {
@@ -399,12 +401,12 @@ public final class StoryNpcsClient {
     /** Opens the authoring hub — a stateless navigation shell (P10-1). */
     public static void openHub() {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> mc.setScreen(new com.storynpcs.client.gui.AuthoringHubScreen()));
+        mc.execute(() -> mc.setScreen(new com.storynpcs.client.gui.AuthoringHubScreen()));
     }
 
     public static void closeDialogue() {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> {
+        mc.execute(() -> {
             if (mc.screen instanceof DialogueScreen) {
                 mc.setScreen(null);
             }

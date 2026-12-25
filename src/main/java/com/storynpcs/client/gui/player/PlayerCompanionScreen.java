@@ -9,10 +9,10 @@ import com.storynpcs.domain.panel.PlayerPanels.CompanionRow;
 import com.storynpcs.domain.panel.PlayerPanels.CompanionView;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import com.storynpcs.service.PlayerPanelViews;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
@@ -79,7 +79,7 @@ public class PlayerCompanionScreen extends UiScreen {
             echo(Component.translatable(KEY + "select"), 3000);
             return;
         }
-        PacketDistributor.sendToServer(new ServerboundPanelActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundPanelActionPayload(
                 sessionId, PlayerPanelViews.PANEL_COMPANIONS, action, row.entityUuid()));
     }
 
@@ -123,7 +123,7 @@ public class PlayerCompanionScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (rows().isEmpty()) {
             renderEmpty(graphics, Component.translatable(KEY + "empty"));
         }

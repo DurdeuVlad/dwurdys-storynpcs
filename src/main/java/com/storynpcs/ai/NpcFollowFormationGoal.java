@@ -211,7 +211,7 @@ public class NpcFollowFormationGoal extends Goal {
                 for (int dy = 2; dy >= -2; dy--) {
                     pos.set(targetX + dx, targetY + dy, targetZ + dz);
                     if (isSafeTeleportTarget(level, pos)) {
-                        npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, leader.getYRot(), 0.0F);
+                        npc.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, leader.getYRot(), 0.0F);
                         npc.getNavigation().stop();
                         return true;
                     }

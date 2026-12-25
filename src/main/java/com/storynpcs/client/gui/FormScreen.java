@@ -9,11 +9,13 @@ import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormInput;
 import com.storynpcs.editor.form.FormText;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -252,8 +254,8 @@ abstract class FormScreen extends UiScreen {
 
     private void addParagraph(FormField field, int y) {
         Component label = PickLists.text(field.label());
-        MultiLineEditBox box = new MultiLineEditBox(this.font, formX, y, fieldX + fieldW - formX,
-                PARAGRAPH_ROWS * ROW_H - UiTheme.PAD_S, label, label);
+        MultiLineEditBox box = MultiLineEditBox.builder().setX(formX).setY(y).setPlaceholder(label)
+                .build(this.font, fieldX + fieldW - formX, PARAGRAPH_ROWS * ROW_H - UiTheme.PAD_S, label);
         box.setValue(input().value(field));
         box.setValueListener(text -> {
             input().set(field, text);
@@ -371,9 +373,9 @@ abstract class FormScreen extends UiScreen {
 
     /** A click that rebuilt the rows would otherwise leave the keyboard with a button that is gone. */
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         wantsFocus = null;
-        boolean used = super.mouseClicked(mouseX, mouseY, button);
+        boolean used = super.mouseClicked(event, doubleClick);
         if (wantsFocus != null && children().contains(wantsFocus)) setFocused(wantsFocus);
         else if (getFocused() != null && !children().contains(getFocused())) setFocused(null);
         return used;
@@ -389,8 +391,9 @@ abstract class FormScreen extends UiScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_S && hasControlDown()) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_S && event.hasControlDownWithQuirk()) {
             save();
             return true;
         }
@@ -398,7 +401,7 @@ abstract class FormScreen extends UiScreen {
             if (scroll.page(keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1)) rebuildRows();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     /** Unsaved work is only dropped by closing twice. */
@@ -419,7 +422,7 @@ abstract class FormScreen extends UiScreen {
     // ---- drawing ----
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int divider = formX - UiTheme.PAD_S;
         graphics.fill(divider, contentTop(), divider + 1, contentBottom(), UiTheme.BORDER);
         forEachRowInView((field, y) -> drawRow(graphics, field, y, mouseX, mouseY));
@@ -433,33 +436,34 @@ abstract class FormScreen extends UiScreen {
         }
     }
 
-    private void drawRow(GuiGraphics graphics, FormField field, int y, int mouseX, int mouseY) {
+    private void drawRow(GuiGraphicsExtractor graphics, FormField field, int y, int mouseX, int mouseY) {
         if (field.kind() == FormField.Kind.PARAGRAPH) return;
         FormText error = input().error(field);
         Component label = PickLists.text(field.label());
         int textY = y + (UiTheme.BUTTON_H - this.font.lineHeight) / 2 + 1;
         switch (field.kind()) {
-            case HEADER -> graphics.drawString(this.font, label, formX, textY, UiTheme.ACCENT);
-            case NOTE -> graphics.drawString(this.font,
+            case HEADER -> graphics.text(this.font, label, formX, textY, UiTheme.ACCENT);
+            case NOTE -> graphics.text(this.font,
                     clipped(label, fieldX + fieldW - formX), formX, textY, UiTheme.TEXT_MUTED);
             case ACTION -> { }
-            default -> graphics.drawString(this.font, clipped(label, fieldX - formX - UiTheme.PAD_S), formX, textY,
+            default -> graphics.text(this.font, clipped(label, fieldX - formX - UiTheme.PAD_S), formX, textY,
                     error != null ? UiTheme.DANGER : UiTheme.TEXT_MUTED);
         }
         if (field.unit() != null) {
-            graphics.drawString(this.font, PickLists.text(field.unit()), fieldX + fieldW - UNIT_W + UiTheme.PAD_S,
+            graphics.text(this.font, PickLists.text(field.unit()), fieldX + fieldW - UNIT_W + UiTheme.PAD_S,
                     textY, UiTheme.TEXT_MUTED);
         }
         if (field.kind() == FormField.Kind.COLOR && error == null) {
             int swatch = 0xFF000000 | Integer.parseInt(input().value(field).replace("#", ""), 16);
             graphics.fill(fieldX - 13, y + 2, fieldX - 3, y + 12, swatch);
-            graphics.renderOutline(fieldX - 13, y + 2, 10, 10, UiTheme.CONTROL_BORDER);
+            graphics.outline(fieldX - 13, y + 2, 10, 10, UiTheme.CONTROL_BORDER);
         }
         boolean hovered = mouseX >= formX && mouseX < fieldX + fieldW && mouseY >= y && mouseY < y + UiTheme.BUTTON_H;
-        if (hovered) explain(field, label, error, mouseX);
+        if (hovered) explain(graphics, field, label, error, mouseX, mouseY);
     }
 
-    private void explain(FormField field, Component label, FormText error, int mouseX) {
+    private void explain(GuiGraphicsExtractor graphics, FormField field, Component label, FormText error,
+                         int mouseX, int mouseY) {
         FormText explained = error != null ? error : field.hint();
         if (explained == null && mouseX >= fieldX) {
             FormText whole = field.kind() == FormField.Kind.TEXT ? FormText.literal(input().value(field))
@@ -469,9 +473,9 @@ abstract class FormScreen extends UiScreen {
             }
         }
         if (explained != null) {
-            setTooltipForNextRenderPass(this.font.split(PickLists.text(explained), 200));
+            graphics.setTooltipForNextFrame(this.font, this.font.split(PickLists.text(explained), 200), mouseX, mouseY);
         } else if (this.font.width(label) > fieldX - formX - UiTheme.PAD_S && field.holdsValue()) {
-            setTooltipForNextRenderPass(label);
+            graphics.setTooltipForNextFrame(this.font, label, mouseX, mouseY);
         }
     }
 

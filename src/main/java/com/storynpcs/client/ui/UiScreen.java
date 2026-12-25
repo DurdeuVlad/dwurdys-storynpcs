@@ -3,7 +3,7 @@ package com.storynpcs.client.ui;
 import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.layout.Rect;
 import com.storynpcs.client.ui.layout.UiFrames;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -17,10 +17,9 @@ import java.util.List;
  * replacing the "content floats on dimmed world" pattern flagged in the beta
  * audit (D1).
  *
- * <p>Render order is fixed and guarded: the world background/blur pass runs
- * exactly once, before any StoryNPCs pixels exist, so the post-process blur
- * can never smear panel content (the defect reported in #197). Subclass
- * content renders inside {@link #renderContent}; vanilla widgets render last.
+ * <p>Render order is fixed: the game draws the background and its blur in a
+ * layer of its own before {@link #extractRenderState}, so the blur can never
+ * smear panel content (the defect reported in #197). Subclass content renders inside {@link #renderContent}; vanilla widgets render last.
  *
  * <p>Subclass contract: implement {@link #renderContent} for the body, and
  * {@link #initContent} (not {@code init} — it is final so panel metrics always
@@ -41,7 +40,6 @@ public abstract class UiScreen extends Screen {
     private Component status;
     private Component baseStatus;
     private long statusUntilMs = Long.MAX_VALUE;
-    private boolean suppressBackground;
 
     protected int panelX, panelY, panelW, panelH;
 
@@ -79,7 +77,7 @@ public abstract class UiScreen extends Screen {
     protected void postInit() {}
 
     /** Body rendering between header and footer; default is empty. */
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {}
 
     /**
      * Register a footer button; laid out right-aligned in the footer row.
@@ -167,38 +165,18 @@ public abstract class UiScreen extends Screen {
     protected int contentBottom() { return footerTop() - UiTheme.PAD_S; }
 
     @Override
-    public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+    public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         renderChrome(graphics);
         renderContent(graphics, mouseX, mouseY, partialTick);
-        suppressBackground = true;
-        try {
-            super.render(graphics, mouseX, mouseY, partialTick);
-        } finally {
-            suppressBackground = false;
-        }
-    }
-
-    /**
-     * Runs the vanilla background exactly once per frame, at the top of
-     * {@link #render}. {@code super.render} may invoke it again after our
-     * content exists — the gate swallows that second call so the blur pass
-     * stays behind every StoryNPCs pixel.
-     */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (suppressBackground) {
-            return;
-        }
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     /** Called when a timed {@link #echo} clears — screens may restore a default status. */
     protected void onStatusExpired() {}
 
     /** Shared empty-state line, centered in the content band. */
-    protected void renderEmpty(GuiGraphics graphics, String message) {
-        graphics.drawCenteredString(this.font, "§7" + message,
+    protected void renderEmpty(GuiGraphicsExtractor graphics, String message) {
+        graphics.centeredText(this.font, "§7" + message,
                 panelX + panelW / 2, contentTop() + UiTheme.PAD_M * 2, UiTheme.TEXT_MUTED);
     }
 
@@ -206,22 +184,22 @@ public abstract class UiScreen extends Screen {
     protected int titleRoom() { return contentWidth(); }
 
     /** Localized empty state, wrapped to the panel width. */
-    protected void renderEmpty(GuiGraphics graphics, Component message) {
+    protected void renderEmpty(GuiGraphicsExtractor graphics, Component message) {
         int y = contentTop() + UiTheme.PAD_M * 2;
         for (var line : this.font.split(message, contentWidth() - UiTheme.PAD_L * 2)) {
-            graphics.drawCenteredString(this.font, line, panelX + panelW / 2, y, UiTheme.TEXT_MUTED);
+            graphics.centeredText(this.font, line, panelX + panelW / 2, y, UiTheme.TEXT_MUTED);
             y += this.font.lineHeight + 2;
         }
     }
 
-    private void renderChrome(GuiGraphics graphics) {
+    private void renderChrome(GuiGraphicsExtractor graphics) {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);
         String title = getTitle().getString();
         if (this.font.width(title) > titleRoom()) {
             title = this.font.plainSubstrByWidth(title, titleRoom() - this.font.width("…")) + "…";
         }
-        graphics.drawCenteredString(this.font, title,
+        graphics.centeredText(this.font, title,
                 panelX + panelW / 2, panelY + (UiTheme.HEADER_H - 8) / 2, UiTheme.TEXT);
         graphics.fill(panelX, panelY + UiTheme.HEADER_H, panelX + panelW,
                 panelY + UiTheme.HEADER_H + 1, UiTheme.BORDER);
@@ -248,7 +226,7 @@ public abstract class UiScreen extends Screen {
                 text = "";
             }
             if (!text.isEmpty()) {
-                graphics.drawString(this.font, Component.literal(text).withStyle(status.getStyle()), contentLeft(),
+                graphics.text(this.font, Component.literal(text).withStyle(status.getStyle()), contentLeft(),
                         ft + (UiTheme.FOOTER_H - 8) / 2 + 1, UiTheme.TEXT_MUTED);
             }
         }

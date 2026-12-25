@@ -11,7 +11,7 @@ import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -126,7 +126,7 @@ public final class NpcSpawnerRuntime {
                 || !(event.getEntity() instanceof StoryNpcEntity npc)) {
             return;
         }
-        String ownerId = npc.getPersistentData().getString(OWNER_KEY);
+        String ownerId = npc.getPersistentData().getStringOr(OWNER_KEY, "");
         if (ownerId.isEmpty() || store.get() == null) {
             return;
         }
@@ -161,7 +161,7 @@ public final class NpcSpawnerRuntime {
                 || !(event.getEntity() instanceof StoryNpcEntity npc)) {
             return;
         }
-        String ownerId = npc.getPersistentData().getString(OWNER_KEY);
+        String ownerId = npc.getPersistentData().getStringOr(OWNER_KEY, "");
         if (ownerId == null || ownerId.isEmpty()) {
             return;
         }
@@ -185,13 +185,13 @@ public final class NpcSpawnerRuntime {
             }
             publish(spawnerId, npc.getUUID(), NpcSpawnerLifecycleEvent.Kind.RELEASED_DEATH);
         } else if (reason == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
-            if (npc.getPersistentData().getBoolean(StoryNpcEntity.TRANSIENT_KEY)) {
+            if (npc.getPersistentData().getBooleanOr(StoryNpcEntity.TRANSIENT_KEY, false)) {
                 state.release(uuid);
                 publish(spawnerId, npc.getUUID(),
                         NpcSpawnerLifecycleEvent.Kind.RELEASED_UNLOAD_CLEANUP);
             } else {
                 // Kept: the actor is on disk and rebinds when its chunk loads.
-                state.getUnloadedChunks().put(uuid, npc.chunkPosition().toLong());
+                state.getUnloadedChunks().put(uuid, npc.chunkPosition().pack());
             }
         } else {
             state.release(uuid);
@@ -242,7 +242,7 @@ public final class NpcSpawnerRuntime {
             }
             return;
         }
-        var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (spawned == null) {
             if (changed) {
                 save(state);
@@ -250,8 +250,8 @@ public final class NpcSpawnerRuntime {
             return;
         }
         spawned.setDefinitionId(definitionId.toString());
-        spawned.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                level.random.nextFloat() * 360.0f, 0.0f);
+        spawned.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                level.getRandom().nextFloat() * 360.0f, 0.0f);
         spawned.getPersistentData().putString(OWNER_KEY, rule.getId().toString());
         spawned.getPersistentData().putBoolean(
                 StoryNpcEntity.TRANSIENT_KEY, rule.isCleanupOnChunkUnload());
@@ -306,7 +306,7 @@ public final class NpcSpawnerRuntime {
             }
             Long lastChunk = state.getUnloadedChunks().get(uuid);
             long homeChunk = lastChunk != null ? lastChunk
-                    : net.minecraft.world.level.ChunkPos.asLong(
+                    : net.minecraft.world.level.ChunkPos.pack(
                             rule.getAnchorX() >> 4, rule.getAnchorZ() >> 4);
             if (!level.areEntitiesLoaded(homeChunk)) {
                 state.getMissingSince().remove(uuid);
@@ -408,7 +408,7 @@ public final class NpcSpawnerRuntime {
                     net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     candidate);
             if (level.getWorldBorder().isWithinBounds(ground)
-                    && !level.getBlockState(ground).isSolidRender(level, ground)) {
+                    && !level.getBlockState(ground).isSolidRender()) {
                 return ground;
             }
         }
@@ -416,14 +416,14 @@ public final class NpcSpawnerRuntime {
     }
 
     private ServerLevel levelFor(MinecraftServer server, SpawnerRule rule) {
-        ResourceLocation dim;
+        Identifier dim;
         try {
-            dim = ResourceLocation.parse(rule.getDimension());
+            dim = Identifier.parse(rule.getDimension());
         } catch (RuntimeException e) {
             return null;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            if (level.dimension().location().equals(dim)) {
+            if (level.dimension().identifier().equals(dim)) {
                 return level;
             }
         }

@@ -19,10 +19,10 @@ import com.storynpcs.editor.QuestEditorScreenModel.Mode;
 import com.storynpcs.editor.QuestEditorScreenModel.RowKind;
 import com.storynpcs.network.ServerboundQuestDeletePayload;
 import com.storynpcs.network.ServerboundQuestSavePayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -290,7 +290,7 @@ public class QuestEditorScreen extends UiScreen {
                         pendingDeleteId = cur.getId().toString();
                         UUID requestId = deleteRequestId.forPayload(
                                 "quest-delete\n" + cur.getId() + "\n" + revision);
-                        PacketDistributor.sendToServer(new ServerboundQuestDeletePayload(
+                        ClientPacketDistributor.sendToServer(new ServerboundQuestDeletePayload(
                                 cur.getId().toString(), revision, requestId));
                         model.setStatus(tr("gui.storynpcs.quest_editor.deleting"), false);
                     }
@@ -539,7 +539,7 @@ public class QuestEditorScreen extends UiScreen {
         pendingSaveId = model.getEditing() != null && model.getEditing().getId() != null
                 ? model.getEditing().getId().toString() : null;
         UUID requestId = saveRequestId.forPayload(submittedJson);
-        PacketDistributor.sendToServer(new ServerboundQuestSavePayload(
+        ClientPacketDistributor.sendToServer(new ServerboundQuestSavePayload(
                 submittedJson, model.expectedRevision(), requestId));
         syncStatus();
     }
@@ -547,7 +547,7 @@ public class QuestEditorScreen extends UiScreen {
     // ── Rendering ───────────────────────────────────────────────────────────
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         for (FormRow row : fieldRows) {
             row.render(g, mouseX, mouseY);
         }
@@ -559,11 +559,11 @@ public class QuestEditorScreen extends UiScreen {
                         : tr("gui.storynpcs.quest_editor.no_quests_defined_yet_create_one"));
             } else if (!model.getListFilter().isBlank()
                     && quests.size() < model.questCount()) {
-                g.drawString(this.font, quests.size() + " of " + model.questCount(),
+                g.text(this.font, quests.size() + " of " + model.questCount(),
                         contentLeft(), contentTop() + 3, UiTheme.TEXT_MUTED);
             }
         } else if (model.getRowKind() != RowKind.NONE) {
-            g.drawString(this.font, model.getRowKind() == RowKind.OBJECTIVE
+            g.text(this.font, model.getRowKind() == RowKind.OBJECTIVE
                             ? tr("gui.storynpcs.quest_editor.edit_objective") : tr("gui.storynpcs.quest_editor.edit_reward"),
                     contentLeft(), contentTop() + 2, UiTheme.ACCENT);
         }

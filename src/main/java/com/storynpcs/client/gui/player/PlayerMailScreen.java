@@ -12,10 +12,10 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.MailRow;
 import com.storynpcs.domain.panel.PlayerPanels.MailView;
 import com.storynpcs.network.ServerboundMailActionPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.Objects;
@@ -199,7 +199,7 @@ public class PlayerMailScreen extends UiScreen {
         if (row == null || row.id() == null) return;
         UUID requestId = requestIds.idFor("read:" + row.id());
         pending.begin(tr("gui.storynpcs.player_mail.marking_read"), System.currentTimeMillis(), requestId);
-        PacketDistributor.sendToServer(new ServerboundMailActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_MARK_READ, row.id(), "", ""));
     }
 
@@ -208,7 +208,7 @@ public class PlayerMailScreen extends UiScreen {
         if (row == null || row.id() == null) return;
         UUID requestId = requestIds.idFor("delete:" + row.id());
         pending.begin(tr("gui.storynpcs.player_mail.deleting"), System.currentTimeMillis(), requestId);
-        PacketDistributor.sendToServer(new ServerboundMailActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_DELETE, row.id(), "", ""));
     }
 
@@ -223,7 +223,7 @@ public class PlayerMailScreen extends UiScreen {
         UUID requestId = requestIds.idFor("send:" + recipientBox.getValue().trim()
                 + "|" + subjectBox.getValue() + "|" + bodyBox.getValue());
         pending.begin(tr("gui.storynpcs.player_mail.sending"), System.currentTimeMillis(), requestId);
-        PacketDistributor.sendToServer(new ServerboundMailActionPayload(
+        ClientPacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_SEND,
                 recipientBox.getValue().trim(), subjectBox.getValue(), bodyBox.getValue()));
         composing = false;
@@ -236,7 +236,7 @@ public class PlayerMailScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (composing) return;
         if (rows().isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.player_mail.your_mailbox_is_empty"));
@@ -247,15 +247,15 @@ public class PlayerMailScreen extends UiScreen {
                 contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S) + UiTheme.PAD_S;
         MailRow row = selectedRow();
         if (row == null) {
-            graphics.drawString(this.font, tr("gui.storynpcs.player_mail.select_a_message_to_read"),
+            graphics.text(this.font, tr("gui.storynpcs.player_mail.select_a_message_to_read"),
                     contentLeft(), detailTop, UiTheme.TEXT_MUTED);
             return;
         }
         graphics.enableScissor(contentLeft(), detailTop, contentRight(), contentBottom());
-        graphics.drawString(this.font, tr("gui.storynpcs.player_mail.from_subject", row.sender(), row.subject()), contentLeft(), detailTop, UiTheme.TEXT);
+        graphics.text(this.font, tr("gui.storynpcs.player_mail.from_subject", row.sender(), row.subject()), contentLeft(), detailTop, UiTheme.TEXT);
         int ry = detailTop + 11;
         for (String line : wrap(String.valueOf(row.body()), 62)) {
-            graphics.drawString(this.font, "§7" + line, contentLeft(), ry, UiTheme.TEXT_MUTED);
+            graphics.text(this.font, "§7" + line, contentLeft(), ry, UiTheme.TEXT_MUTED);
             ry += 10;
             if (ry > contentBottom() - 9) break;
         }

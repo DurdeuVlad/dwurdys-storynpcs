@@ -70,7 +70,7 @@ public final class NaturalSpawnRuntime {
             }
         }
         var random = RandomSource.create(
-                level.dimension().location().toString().hashCode() * 31L + nowTick);
+                level.dimension().identifier().toString().hashCode() * 31L + nowTick);
         var picked = weightedPick(eligible, random);
         if (picked == null) {
             return 0;
@@ -87,7 +87,7 @@ public final class NaturalSpawnRuntime {
     }
 
     private List<NaturalSpawnRule> rulesFor(ServerLevel level) {
-        String dim = level.dimension().location().toString();
+        String dim = level.dimension().identifier().toString();
         var out = new ArrayList<NaturalSpawnRule>();
         for (var rule : registry.get().getAllNaturalSpawns()) {
             if (rule.getDimensionId() == null
@@ -143,17 +143,17 @@ public final class NaturalSpawnRuntime {
             }
             var ground = level.getHeightmapPos(
                     net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    new BlockPos(x, level.getMinBuildHeight(), z));
-            if (ground.getY() <= level.getMinBuildHeight()) {
+                    new BlockPos(x, level.getMinY(), z));
+            if (ground.getY() <= level.getMinY()) {
                 continue;
             }
             if (!level.getWorldBorder().isWithinBounds(ground)
-                    || level.getBlockState(ground).isSolidRender(level, ground)) {
+                    || level.getBlockState(ground).isSolidRender()) {
                 continue;
             }
             if (rule.getBiomeId() != null
                     && !level.getBiome(ground).unwrapKey()
-                            .map(k -> k.location().toString().equals(rule.getBiomeId().toString()))
+                            .map(k -> k.identifier().toString().equals(rule.getBiomeId().toString()))
                             .orElse(false)) {
                 continue;
             }
@@ -196,13 +196,13 @@ public final class NaturalSpawnRuntime {
 
     private boolean spawn(NaturalSpawnRule rule, ServerLevel level,
                           NamespacedId defId, BlockPos pos) {
-        var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (entity == null) {
             return false;
         }
         entity.setDefinitionId(defId.toString());
-        entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                level.random.nextFloat() * 360.0f, 0.0f);
+        entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                level.getRandom().nextFloat() * 360.0f, 0.0f);
         entity.getPersistentData().putString(TAG_PREFIX + rule.getId(), "1");
         // Ambient NPCs live like vanilla mobs: they despawn far from players
         // and are not written to disk, so exploring cannot pile them up.
@@ -227,7 +227,7 @@ public final class NaturalSpawnRuntime {
         var out = new ArrayList<EntityView>();
         for (var entity : level.getAllEntities()) {
             if (entity instanceof StoryNpcEntity) {
-                out.add(new EntityView(entity.getPersistentData().getAllKeys().stream()
+                out.add(new EntityView(entity.getPersistentData().keySet().stream()
                         .filter(k -> k.startsWith(TAG_PREFIX))
                         .collect(java.util.stream.Collectors.toSet())));
             }

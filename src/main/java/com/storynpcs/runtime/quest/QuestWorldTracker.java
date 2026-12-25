@@ -20,7 +20,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -205,30 +205,31 @@ public final class QuestWorldTracker {
     private static ServerPlayer playerBehind(Entity killer) {
         if (killer instanceof FakePlayer) return null;
         if (killer instanceof ServerPlayer player) return player;
-        if (killer == null || killer.getServer() == null) return null;
+        if (killer == null || killer.level().getServer() == null) return null;
         UUID owner = killer instanceof StoryNpcEntity npc && npc.getFollowerRole() != null
                 ? npc.getFollowerRole().getOwnerUuid()
-                : killer instanceof OwnableEntity pet ? pet.getOwnerUUID() : null;
-        return owner == null ? null : killer.getServer().getPlayerList().getPlayer(owner);
+                : killer instanceof OwnableEntity pet && pet.getOwnerReference() != null
+                        ? pet.getOwnerReference().getUUID() : null;
+        return owner == null ? null : killer.level().getServer().getPlayerList().getPlayer(owner);
     }
 
     private static boolean hasTag(LivingEntity victim, String tag) {
-        ResourceLocation id = ResourceLocation.tryParse(tag);
-        return id != null && victim.getType().is(TagKey.create(Registries.ENTITY_TYPE, id));
+        Identifier id = Identifier.tryParse(tag);
+        return id != null && victim.is(TagKey.create(Registries.ENTITY_TYPE, id));
     }
 
     private static boolean isItem(ItemStack stack, String target) {
         if (stack.isEmpty() || target == null) return false;
         boolean tag = target.startsWith("#");
-        ResourceLocation id = ResourceLocation.tryParse(tag ? target.substring(1) : target.trim());
+        Identifier id = Identifier.tryParse(tag ? target.substring(1) : target.trim());
         if (id == null) return false;
         return tag ? stack.is(TagKey.create(Registries.ITEM, id))
                 : BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id);
     }
 
     private static List<ItemStack> carried(ServerPlayer player) {
-        List<ItemStack> stacks = new ArrayList<>(player.getInventory().items);
-        stacks.addAll(player.getInventory().offhand);
+        List<ItemStack> stacks = new ArrayList<>(player.getInventory().getNonEquipmentItems());
+        stacks.add(player.getOffhandItem());
         return stacks;
     }
 
@@ -252,9 +253,9 @@ public final class QuestWorldTracker {
     private boolean isAt(ServerPlayer player, String target) {
         var place = QuestTargets.parsePlace(target).orElse(null);
         if (place == null) return false;
-        var level = player.serverLevel();
+        var level = player.level();
         BlockPos pos = player.blockPosition();
-        String dimension = level.dimension().location().toString();
+        String dimension = level.dimension().identifier().toString();
         return switch (place.kind()) {
             case TRANSPORT_LOCATION -> mod.getRegistry().getTransportLocation(NamespacedId.of(place.id()))
                     .map(l -> (l.getDimensionId() == null ? "minecraft:overworld" : l.getDimensionId().toString())
@@ -273,9 +274,9 @@ public final class QuestWorldTracker {
     private static <T> boolean matches(Holder<T> holder, String idOrTag,
                                        net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> registry) {
         if (idOrTag.startsWith("#")) {
-            return holder.is(TagKey.create(registry, ResourceLocation.parse(idOrTag.substring(1))));
+            return holder.is(TagKey.create(registry, Identifier.parse(idOrTag.substring(1))));
         }
-        return holder.is(ResourceLocation.parse(idOrTag));
+        return holder.is(Identifier.parse(idOrTag));
     }
 
     // ---- progress ----

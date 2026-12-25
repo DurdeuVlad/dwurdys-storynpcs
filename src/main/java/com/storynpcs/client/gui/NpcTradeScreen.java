@@ -11,11 +11,13 @@ import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.domain.role.trader.TradeSummaries;
 import com.storynpcs.domain.role.trader.TraderRole;
 import com.storynpcs.network.ServerboundTradeExecutePayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.Map;
@@ -169,7 +171,7 @@ public class NpcTradeScreen extends UiScreen {
         }
         UUID requestId = requestIds.idFor(String.valueOf(selected));
         pending.begin(tr("gui.storynpcs.npc_trade.buying"), System.currentTimeMillis(), requestId);
-        PacketDistributor.sendToServer(new ServerboundTradeExecutePayload(npcId, selected, sessionId,
+        ClientPacketDistributor.sendToServer(new ServerboundTradeExecutePayload(npcId, selected, sessionId,
                 requestId));
         applyPendingDisabled(true);
     }
@@ -191,15 +193,15 @@ public class NpcTradeScreen extends UiScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         List<TradeListing> listings = listings();
         int left = contentLeft();
         int buyColW = buyColW();
         int sellColX = sellColX();
         int sellColW = sellColW();
 
-        graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.trader_buys"), left, contentTop() + 2, UiTheme.TEXT_MUTED);
-        graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.trader_sells"), sellColX, contentTop() + 2, UiTheme.TEXT_MUTED);
+        graphics.text(this.font, tr("gui.storynpcs.npc_trade.trader_buys"), left, contentTop() + 2, UiTheme.TEXT_MUTED);
+        graphics.text(this.font, tr("gui.storynpcs.npc_trade.trader_sells"), sellColX, contentTop() + 2, UiTheme.TEXT_MUTED);
 
         int visible = Math.min(listings.size() - scrollOffset, maxVisibleRows());
         int bandBottom = rowsTop() + visible * ROW_H;
@@ -225,12 +227,12 @@ public class NpcTradeScreen extends UiScreen {
             String secondaryId = listing.getSecondaryPriceItemId();
             if (secondaryId != null && !secondaryId.isBlank()
                     && listing.getSecondaryPriceCount() > 0 && px + 12 < left + buyColW) {
-                graphics.drawString(this.font, "+", px + 2, y + 5, UiTheme.TEXT_MUTED);
+                graphics.text(this.font, "+", px + 2, y + 5, UiTheme.TEXT_MUTED);
                 px += 10;
                 itemLabel(graphics, px, y, left + buyColW - px,
                         secondaryId, Math.max(1, listing.getSecondaryPriceCount()));
             }
-            graphics.drawString(this.font, "->", left + buyColW + 6, y + 5, UiTheme.TEXT_MUTED);
+            graphics.text(this.font, "->", left + buyColW + 6, y + 5, UiTheme.TEXT_MUTED);
 
             // Right column — the offer: what the trader sells to the player.
             int score = listing.getRequiredFaction() != null
@@ -242,7 +244,7 @@ public class NpcTradeScreen extends UiScreen {
             int sx = sellColX;
             ItemStack offerStack = itemStack(listing.getOfferItemId());
             if (offerStack != null && sellColW - reasonW >= 18) {
-                graphics.renderItem(offerStack, sx, y + 1);
+                graphics.item(offerStack, sx, y + 1);
                 sx += 18;
             }
             String offerLabel = Math.max(1, listing.getOfferCount()) + "x " + itemName(listing.getOfferItemId());
@@ -253,11 +255,11 @@ public class NpcTradeScreen extends UiScreen {
             }
             offerLabel = this.font.plainSubstrByWidth(offerLabel,
                     Math.max(0, sellColX + sellColW - reasonW - sx));
-            graphics.drawString(this.font, offerLabel, sx, y + 5,
+            graphics.text(this.font, offerLabel, sx, y + 5,
                     isSel ? UiTheme.ACCENT : UiTheme.TEXT);
 
             if (reason != null) {
-                graphics.drawString(this.font, reason,
+                graphics.text(this.font, reason,
                         contentRight() - this.font.width(reason), y + 5, UiTheme.DANGER);
             }
         }
@@ -266,13 +268,16 @@ public class NpcTradeScreen extends UiScreen {
         if (listings.isEmpty()) {
             renderEmpty(graphics, tr("gui.storynpcs.npc_trade.no_stock_an_admin_can_add"));
         } else if (listings.size() > maxVisibleRows()) {
-            graphics.drawString(this.font, tr("gui.storynpcs.npc_trade.scroll_for_more", (scrollOffset + 1), Math.min(listings.size(), scrollOffset + maxVisibleRows()), listings.size()),
+            graphics.text(this.font, tr("gui.storynpcs.npc_trade.scroll_for_more", (scrollOffset + 1), Math.min(listings.size(), scrollOffset + maxVisibleRows()), listings.size()),
                     contentLeft(), contentBottom() - 9, UiTheme.TEXT_MUTED);
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         int bandBottom = Math.min(rowsTop() + maxVisibleRows() * ROW_H, contentBottom());
         if (button == 0
                 && mouseX >= contentLeft() && mouseX < contentRight()
@@ -288,11 +293,12 @@ public class NpcTradeScreen extends UiScreen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
                 || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER
                 || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) {
@@ -300,7 +306,7 @@ public class NpcTradeScreen extends UiScreen {
                 buySelected();
                 return true;
             }
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            return super.keyPressed(event);
         }
         int max = listings().size() - 1;
         int delta = switch (keyCode) {
@@ -320,7 +326,7 @@ public class NpcTradeScreen extends UiScreen {
             ensureSelectedVisible();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private void ensureSelectedVisible() {
@@ -336,19 +342,19 @@ public class NpcTradeScreen extends UiScreen {
      * Renders an item icon + "Nx name" clipped to {@code maxW}; returns the
      * width consumed so a second price item can follow on the same row.
      */
-    private int itemLabel(GuiGraphics graphics, int x, int y, int maxW, String itemId, int count) {
+    private int itemLabel(GuiGraphicsExtractor graphics, int x, int y, int maxW, String itemId, int count) {
         if (maxW <= 0 || itemId == null || itemId.isBlank()) {
             return 0;
         }
         int used = 0;
         ItemStack stack = itemStack(itemId);
         if (stack != null && maxW >= 18) {
-            graphics.renderItem(stack, x, y + 1);
+            graphics.item(stack, x, y + 1);
             used += 18;
         }
         String label = this.font.plainSubstrByWidth(count + "x " + itemName(itemId),
                 Math.max(0, maxW - used));
-        graphics.drawString(this.font, label, x + used, y + 5, UiTheme.TEXT);
+        graphics.text(this.font, label, x + used, y + 5, UiTheme.TEXT);
         return used + this.font.width(label);
     }
 
@@ -361,7 +367,7 @@ public class NpcTradeScreen extends UiScreen {
         if (itemId == null || itemId.isBlank()) {
             return null;
         }
-        ResourceLocation rl = ResourceLocation.tryParse(itemId);
+        Identifier rl = Identifier.tryParse(itemId);
         if (rl == null) return null;
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl)
                 .map(ItemStack::new)

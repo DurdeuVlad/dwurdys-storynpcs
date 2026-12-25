@@ -17,6 +17,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.lwjgl.glfw.GLFW;
@@ -242,17 +243,18 @@ public class DialogueEditorScreen extends FormScreen implements ChildScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (hasControlDown() && keyCode == GLFW.GLFW_KEY_Z) {
-            if (hasShiftDown()) redo();
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        if (event.hasControlDownWithQuirk() && keyCode == GLFW.GLFW_KEY_Z) {
+            if (event.hasShiftDown()) redo();
             else undo();
             return true;
         }
-        if (hasControlDown() && keyCode == GLFW.GLFW_KEY_Y) {
+        if (event.hasControlDownWithQuirk() && keyCode == GLFW.GLFW_KEY_Y) {
             redo();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

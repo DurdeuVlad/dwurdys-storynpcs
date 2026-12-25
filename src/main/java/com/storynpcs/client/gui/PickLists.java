@@ -6,7 +6,7 @@ import com.storynpcs.editor.form.FormText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Comparator;
 import java.util.List;
@@ -29,7 +29,7 @@ final class PickLists {
     }
 
     static List<EditorCatalog.Entry> entries(Source source, EditorCatalog catalog) {
-        Stream<ResourceLocation> ids = switch (source) {
+        Stream<Identifier> ids = switch (source) {
             case ITEM -> BuiltInRegistries.ITEM.keySet().stream()
                     .filter(id -> !id.getPath().equals("air"));
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.keySet().stream();
@@ -43,7 +43,7 @@ final class PickLists {
             default -> null;
         };
         if (ids == null) return catalog.of(source);
-        return ids.map(ResourceLocation::toString)
+        return ids.map(Identifier::toString)
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
                 .sorted(Comparator.comparing((EditorCatalog.Entry entry) -> !entry.id().startsWith("storynpcs:"))
                         .thenComparing(EditorCatalog.Entry::label, String.CASE_INSENSITIVE_ORDER))
@@ -52,10 +52,10 @@ final class PickLists {
 
     /** A readable name for a chosen id; the id itself when it has none. */
     static String label(Source source, String id, EditorCatalog catalog) {
-        ResourceLocation key = ResourceLocation.tryParse(id);
+        Identifier key = Identifier.tryParse(id);
         if (key == null) return id;
         return switch (source) {
-            case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(i -> i.getDescription().getString()).orElse(id);
+            case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(i -> net.minecraft.network.chat.Component.translatable(i.getDescriptionId()).getString()).orElse(id);
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
@@ -64,7 +64,7 @@ final class PickLists {
         };
     }
 
-    private static String skin(ResourceLocation key) {
+    private static String skin(Identifier key) {
         String file = key.getPath().substring(key.getPath().lastIndexOf('/') + 1).replace(".png", "");
         if (key.getNamespace().equals("storynpcs") && SHIPPED_SKINS.contains(file)) {
             return Component.translatable("gui.storynpcs.npc_form.skin." + file).getString();

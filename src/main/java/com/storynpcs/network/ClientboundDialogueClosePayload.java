@@ -4,11 +4,11 @@ import com.storynpcs.StoryNpcs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public record ClientboundDialogueClosePayload() implements CustomPacketPayload {
     public static final Type<ClientboundDialogueClosePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "dialogue_close"));
+            new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "dialogue_close"));
 
     public static final ClientboundDialogueClosePayload INSTANCE = new ClientboundDialogueClosePayload();
 

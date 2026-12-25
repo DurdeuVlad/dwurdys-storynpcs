@@ -1,5 +1,6 @@
 package com.storynpcs.network;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.DiagnosticHints;
@@ -335,18 +336,21 @@ public class StoryNpcsNetwork {
         if (mod == null || target == null) {
             return;
         }
-        if (applyThrottle && mod.getRuntimeSessions(player.getServer()).throttleToolAction(
+        if (applyThrottle && mod.getRuntimeSessions(player.level().getServer()).throttleToolAction(
                 player.getUUID(), System.currentTimeMillis(), 250L)) {
             return;
         }
-        if (target instanceof net.minecraft.world.entity.player.Player && !player.hasPermissions(2)) {
+        if (target instanceof net.minecraft.world.entity.player.Player && !OpLevel.has(player, 2)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.reading_a_players_nbt_requires_operator"));
             return;
         }
-        CompoundTag tag = target.saveWithoutId(new CompoundTag());
+        var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, target.registryAccess());
+        target.saveWithoutId(output);
+        CompoundTag tag = output.buildResult();
         var entries = com.storynpcs.domain.support.NbtBookService.buildView(tag);
-        boolean canEdit = player.hasPermissions(2);
-        var sessionId = mod.getRuntimeSessions(player.getServer()).openEntitySession(
+        boolean canEdit = OpLevel.has(player, 2);
+        var sessionId = mod.getRuntimeSessions(player.level().getServer()).openEntitySession(
                 player.getUUID(), com.storynpcs.item.NbtBookItem.SESSION_KIND, target.getId());
         PacketDistributor.sendToPlayer(player, new ClientboundNbtBookOpenPayload(
                 target.getId(), target.getName().getString(),
@@ -361,7 +365,7 @@ public class StoryNpcsNetwork {
         if (mod == null) {
             return;
         }
-        mod.getRuntimeSessions(player.getServer()).closeEntitySession(
+        mod.getRuntimeSessions(player.level().getServer()).closeEntitySession(
                 player.getUUID(), payload.kind(), payload.sessionId());
     }
 
@@ -376,14 +380,14 @@ public class StoryNpcsNetwork {
         if (mod == null) {
             return;
         }
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.nbt_book_edits_require_operator_level"));
             return;
         }
         if (!player.isAlive() || player.isSpectator()) {
             return;
         }
-        if (!mod.getRuntimeSessions(player.getServer()).isEntitySession(player.getUUID(),
+        if (!mod.getRuntimeSessions(player.level().getServer()).isEntitySession(player.getUUID(),
                 com.storynpcs.item.NbtBookItem.SESSION_KIND, payload.entityId(), payload.sessionId())) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.nbt_book_session_is_stale_reopen"));
             return;
@@ -442,7 +446,7 @@ public class StoryNpcsNetwork {
                 || !com.storynpcs.service.PlayerPanelViews.PANEL_IDS.contains(panel)) {
             return;
         }
-        var sessions = mod.getRuntimeSessions(player.getServer());
+        var sessions = mod.getRuntimeSessions(player.level().getServer());
         var progression = mod.getProgressionRepository() != null
                 ? mod.getProgressionRepository().getOrCreate(player.getUUID()) : null;
         if (progression == null) {
@@ -470,7 +474,7 @@ public class StoryNpcsNetwork {
                 // destinations nobody sells (operators see everything).
                 var visible = service.listTransports(player.getUUID()).stream()
                         .filter(l -> via != null ? via.offers(l.getId())
-                                : player.hasPermissions(2) || !service.isSoldByTransporter(l.getId()))
+                                : OpLevel.has(player, 2) || !service.isSoldByTransporter(l.getId()))
                         .toList();
                 var unlocked = new java.util.HashSet<com.storynpcs.domain.common.NamespacedId>();
                 for (var l : service.listAvailableTransportLocations(player.getUUID())) {
@@ -519,10 +523,10 @@ public class StoryNpcsNetwork {
                 quest.getDescription() == null ? "" : quest.getDescription(),
                 mod.getQuestWorldTracker().logLines(player, quest, state).stream()
                         .map(l -> new com.storynpcs.domain.panel.PlayerPanels.QuestLine(
-                                Component.Serializer.toJson(l.text(), registries), l.current(), l.required()))
+                                ComponentJson.toJson(l.text(), registries), l.current(), l.required()))
                         .toList(),
                 com.storynpcs.runtime.quest.QuestText.rewards(quest, mod.getRegistry()).stream()
-                        .map(r -> Component.Serializer.toJson(r, registries)).toList());
+                        .map(r -> ComponentJson.toJson(r, registries)).toList());
     }
 
     private static void handleMailAction(ServerPlayer player, ServerboundMailActionPayload payload) {
@@ -531,7 +535,7 @@ public class StoryNpcsNetwork {
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
         if (mod == null || service == null) return;
-        var sessions = mod.getRuntimeSessions(player.getServer());
+        var sessions = mod.getRuntimeSessions(player.level().getServer());
         if (!sessions.isPanelSession(player.getUUID(),
                 com.storynpcs.service.PlayerPanelViews.PANEL_MAIL, payload.sessionId())) {
             return; // stale session — fail closed
@@ -547,7 +551,7 @@ public class StoryNpcsNetwork {
                     default -> "mail.unknown";
                 },
                 "player", player.getUUID(), player.getUUID(), payload.requestId(),
-                player.hasPermissions(2) ? 2 : 0);
+                OpLevel.has(player, 2) ? 2 : 0);
         com.storynpcs.service.AuthorizedActionResult result;
         switch (payload.action()) {
             case ServerboundMailActionPayload.ACTION_MARK_READ -> {
@@ -572,16 +576,14 @@ public class StoryNpcsNetwork {
                 // Resolve the recipient server-side — the client only names a
                 // player; unknown names fail before any mailbox write. The
                 // rejection is generic so it does not echo the queried name.
-                var profile = player.getServer().getProfileCache() != null
-                        ? player.getServer().getProfileCache().get(payload.target())
-                        : java.util.Optional.<com.mojang.authlib.GameProfile>empty();
-                java.util.UUID recipient = profile.map(p -> p.getId()).orElse(null);
+                java.util.UUID recipient = player.level().getServer().services().nameToIdCache()
+                        .get(payload.target()).map(net.minecraft.server.players.NameAndId::id).orElse(null);
                 if (recipient == null) {
                     player.sendSystemMessage(Component.translatable("message.storynpcs.mail_could_not_be_delivered"), true);
                     return;
                 }
                 result = service.sendMail(request, recipient,
-                        player.getGameProfile().getName(), payload.subject(), payload.body());
+                        player.getGameProfile().name(), payload.subject(), payload.body());
             }
             default -> {
                 return;
@@ -611,7 +613,7 @@ public class StoryNpcsNetwork {
     private static java.util.List<com.storynpcs.domain.panel.PlayerPanels.CompanionRow>
             companionRows(ServerPlayer player) {
         var rows = new java.util.ArrayList<com.storynpcs.domain.panel.PlayerPanels.CompanionRow>();
-        for (var entity : player.serverLevel().getAllEntities()) {
+        for (var entity : player.level().getAllEntities()) {
             if (!(entity instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
                 continue;
             }
@@ -643,7 +645,7 @@ public class StoryNpcsNetwork {
             hireRows(ServerPlayer player) {
         var rows = new java.util.ArrayList<com.storynpcs.domain.panel.PlayerPanels.HireRow>();
         var box = player.getBoundingBox().inflate(32.0);
-        for (var npc : player.serverLevel().getEntitiesOfClass(
+        for (var npc : player.level().getEntitiesOfClass(
                 com.storynpcs.entity.StoryNpcEntity.class, box)) {
             if (!npc.isHireable()) {
                 continue; // only unowned NPCs are hireable
@@ -672,7 +674,7 @@ public class StoryNpcsNetwork {
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
         if (mod == null || service == null) return;
-        var sessions = mod.getRuntimeSessions(player.getServer());
+        var sessions = mod.getRuntimeSessions(player.level().getServer());
         if (!sessions.isPanelSession(player.getUUID(), payload.panel(), payload.sessionId())) {
             return; // stale session — fail closed
         }
@@ -733,7 +735,7 @@ public class StoryNpcsNetwork {
         } catch (IllegalArgumentException e) {
             return;
         }
-        var entity = player.serverLevel().getEntity(entityUuid);
+        var entity = player.level().getEntity(entityUuid);
         if (!(entity instanceof com.storynpcs.entity.StoryNpcEntity npc) || !npc.isAlive()
                 || !npc.isHireable() || npc.distanceToSqr(player) > 32.0 * 32.0) {
             player.sendSystemMessage(Component.translatable(
@@ -812,7 +814,7 @@ public class StoryNpcsNetwork {
 
     private static net.minecraft.world.entity.Entity resolveEntity(ServerPlayer player, String rawUuid) {
         try {
-            return player.serverLevel().getEntity(java.util.UUID.fromString(rawUuid));
+            return player.level().getEntity(java.util.UUID.fromString(rawUuid));
         } catch (IllegalArgumentException malformed) {
             return null;
         }
@@ -854,7 +856,7 @@ public class StoryNpcsNetwork {
         if (mod == null || layout == null) {
             return;
         }
-        var sessionId = mod.getRuntimeSessions(player.getServer())
+        var sessionId = mod.getRuntimeSessions(player.level().getServer())
                 .openPanelSession(player.getUUID(), "custom_gui:" + layout.getId());
         String layoutJson = com.storynpcs.domain.role.RoleSerde.toJson(layout);
         PacketDistributor.sendToPlayer(player, new ClientboundCustomGuiOpenPayload(
@@ -879,7 +881,7 @@ public class StoryNpcsNetwork {
         if (isRoleActionThrottled(player)) return;
         var mod = StoryNpcsAccess.mod(player);
         if (mod == null || mod.getEventPublisher() == null) return;
-        var sessions = mod.getRuntimeSessions(player.getServer());
+        var sessions = mod.getRuntimeSessions(player.level().getServer());
         String sessionKey = "custom_gui:" + payload.layoutId();
         if (!sessions.isPanelSession(player.getUUID(), sessionKey, payload.sessionId())) {
             return; // stale session — fail closed
@@ -907,7 +909,7 @@ public class StoryNpcsNetwork {
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
         if (mod == null || service == null) return;
-        var sessions = mod.getRuntimeSessions(player.getServer());
+        var sessions = mod.getRuntimeSessions(player.level().getServer());
         if (!sessions.isPanelSession(player.getUUID(),
                 com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT, payload.sessionId())) {
             return; // stale session — fail closed
@@ -923,13 +925,13 @@ public class StoryNpcsNetwork {
         }
         var request = new com.storynpcs.service.PlayerProgressionActionRequest(
                 "transport.request", "player", player.getUUID(), player.getUUID(),
-                payload.requestId(), player.hasPermissions(2) ? 2 : 0);
+                payload.requestId(), OpLevel.has(player, 2) ? 2 : 0);
         // The trip is bought from the NPC the panel was opened at, so that NPC
         // must still be there and still sell it.
         var npcUuid = sessions.panelNpc(player.getUUID());
         com.storynpcs.domain.role.transporter.TransporterRole via = null;
         if (npcUuid != null) {
-            var seller = player.serverLevel().getEntity(npcUuid);
+            var seller = player.level().getEntity(npcUuid);
             via = seller instanceof com.storynpcs.entity.StoryNpcEntity npc && npc.isAlive()
                     && npc.distanceToSqr(player) <= 12.0 * 12.0
                     ? npc.getDefinition().map(com.storynpcs.domain.npc.NpcDefinition::getTransporter).orElse(null)
@@ -953,7 +955,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleFactionSave(ServerPlayer player, ServerboundFactionSavePayload payload) {
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             sendFactionSaveResult(player, false, "Insufficient permissions - faction editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
@@ -988,7 +990,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleFactionDelete(ServerPlayer player, ServerboundFactionDeletePayload payload) {
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             sendFactionSaveResult(player, false, "Insufficient permissions - faction deletion requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
@@ -1033,7 +1035,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleQuestSave(ServerPlayer player, ServerboundQuestSavePayload payload) {
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             sendQuestSaveResult(player, false, "Insufficient permissions - quest editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
@@ -1068,7 +1070,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleQuestDelete(ServerPlayer player, ServerboundQuestDeletePayload payload) {
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             sendQuestSaveResult(player, false, "Insufficient permissions - quest deletion requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
@@ -1114,7 +1116,7 @@ public class StoryNpcsNetwork {
 
     private static void handleDialogueSave(ServerPlayer player, ServerboundDialogueSavePayload payload) {
         // Editor saves are an admin operation — same gate as /storynpcs dialogue edit.
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             sendSaveResult(player, false, "Insufficient permissions - dialogue editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
@@ -1164,7 +1166,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleNpcSave(ServerPlayer player, ServerboundNpcSavePayload payload) {
-        if (!player.hasPermissions(2)) {
+        if (!OpLevel.has(player, 2)) {
             sendNpcSaveResult(player, false, "Insufficient permissions - NPC editing requires operator level 2.",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
@@ -1196,7 +1198,7 @@ public class StoryNpcsNetwork {
         String generatedName = null;
         if (!payload.randomizeNameCulture().isBlank()) {
             var nameService = StoryNpcsAccess.mod(player)
-                    .getNameGenerationService(player.getServer());
+                    .getNameGenerationService(player.level().getServer());
             long seed = player.level().getGameTime();
             // "*" lets the server pick a culture — deterministic under the
             // same seed and catalog.
@@ -1258,8 +1260,8 @@ public class StoryNpcsNetwork {
                     payload.requestId(), "VALIDATION_REJECTED", mutation.revision());
         } else {
             // Live refresh all in-world entities of this definition
-            if (mutation.newlyApplied() && player.getServer() != null) {
-                for (net.minecraft.server.level.ServerLevel level : player.getServer().getAllLevels()) {
+            if (mutation.newlyApplied() && player.level().getServer() != null) {
+                for (net.minecraft.server.level.ServerLevel level : player.level().getServer().getAllLevels()) {
                     for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
                         if (entity instanceof com.storynpcs.entity.StoryNpcEntity npc && id.toString().equals(npc.getDefinitionId())) {
                             npc.applyDefinition();
@@ -1291,7 +1293,7 @@ public class StoryNpcsNetwork {
     private static boolean isRoleActionThrottled(ServerPlayer player) {
         long now = System.currentTimeMillis();
         var mod = StoryNpcsAccess.mod(player);
-        return mod != null && mod.getRuntimeSessions(player.getServer()).throttleRoleAction(
+        return mod != null && mod.getRuntimeSessions(player.level().getServer()).throttleRoleAction(
                 player.getUUID(), now, ROLE_ACTION_MIN_INTERVAL_MILLIS);
     }
 
@@ -1316,10 +1318,10 @@ public class StoryNpcsNetwork {
             sendCloseDialogue(player);
             return;
         }
-        if (!mod.getRuntimeSessions(player.getServer()).acceptRequest(player.getUUID(), payload.requestId())) {
+        if (!mod.getRuntimeSessions(player.level().getServer()).acceptRequest(player.getUUID(), payload.requestId())) {
             return;
         }
-        if (mod != null && mod.getRuntimeSessions(player.getServer()).throttleDialogueChoice(
+        if (mod != null && mod.getRuntimeSessions(player.level().getServer()).throttleDialogueChoice(
                 player.getUUID(), System.currentTimeMillis(), 100)) {
             return;
         }
@@ -1332,7 +1334,7 @@ public class StoryNpcsNetwork {
                 if (sessionOpt.isPresent()) {
                     var session = sessionOpt.get();
                     if (session.hasLocation()) {
-                        String currentDim = player.level().dimension().location().toString();
+                        String currentDim = player.level().dimension().identifier().toString();
                         if (!currentDim.equals(session.getDimensionId())) {
                             service.closeDialogue(player.getUUID());
                             sendCloseDialogue(player);
@@ -1358,7 +1360,7 @@ public class StoryNpcsNetwork {
                     service.closeDialogue(player.getUUID());
                     sendCloseDialogue(player);
                     var npcUuid = roleRequest.get().npcEntityUuid();
-                    var speaker = npcUuid == null ? null : player.serverLevel().getEntity(npcUuid);
+                    var speaker = npcUuid == null ? null : player.level().getEntity(npcUuid);
                     if (!(speaker instanceof com.storynpcs.entity.StoryNpcEntity npc)
                             || !com.storynpcs.runtime.interaction.NpcRoleOpener.open(
                                     player, npc, roleRequest.get().kind())) {
@@ -1443,7 +1445,7 @@ public class StoryNpcsNetwork {
         if (mod == null || npc.getTrader() == null) return;
         var trader = com.storynpcs.domain.role.RoleSerde.copyTrader(npc.getTrader());
         var tradeState = mod.getTradeStateRepository();
-        var server = player.getServer();
+        var server = player.level().getServer();
         if (tradeState != null) {
             for (var listing : trader.getListings()) {
                 try {
@@ -1464,7 +1466,7 @@ public class StoryNpcsNetwork {
                 }
             }
         }
-        var sessionId = mod.getRuntimeSessions(player.getServer()).openRoleSession(
+        var sessionId = mod.getRuntimeSessions(player.level().getServer()).openRoleSession(
                 player.getUUID(), "trade", npc.getId());
         java.util.Map<String, Integer> scores = new java.util.HashMap<>();
         if (mod.getProgressionRepository() != null) {
@@ -1501,11 +1503,11 @@ public class StoryNpcsNetwork {
         var vault = mod.getBankRepository().getOrCreate(vaultOwner);
         if (!vaultOwner.equals(player.getUUID())
                 && !vault.canAccess(player.getUUID())
-                && !player.hasPermissions(2)) {
+                && !OpLevel.has(player, 2)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.you_are_not_a_member_of"), true);
             return;
         }
-        var sessionId = mod.getRuntimeSessions(player.getServer()).openRoleSession(
+        var sessionId = mod.getRuntimeSessions(player.level().getServer()).openRoleSession(
                 player.getUUID(), "bank", npc.getId());
         PacketDistributor.sendToPlayer(player, new ClientboundBankOpenPayload(
                 npc.getId().toString(),
@@ -1527,7 +1529,7 @@ public class StoryNpcsNetwork {
     /** True when a live entity of the given definition is within interaction range of the player. */
     private static boolean isNpcNearby(ServerPlayer player, com.storynpcs.domain.common.NamespacedId npcId) {
         var box = player.getBoundingBox().inflate(8.0);
-        return !player.serverLevel().getEntitiesOfClass(
+        return !player.level().getEntitiesOfClass(
                 com.storynpcs.entity.StoryNpcEntity.class, box,
                 e -> npcId.toString().equals(e.getDefinitionId())).isEmpty();
     }
@@ -1564,13 +1566,13 @@ public class StoryNpcsNetwork {
         } catch (Exception e) {
             return;
         }
-        if (!mod.getRuntimeSessions(player.getServer()).isRoleSession(
+        if (!mod.getRuntimeSessions(player.level().getServer()).isRoleSession(
                 player.getUUID(), "trade", requestedNpc, payload.sessionId())) {
             return;
         }
         // Trade has a durable request journal; duplicate IDs must reach the
         // canonical service so a lost response can be classified as REPLAYED.
-        mod.getRuntimeSessions(player.getServer()).admitRequest(player.getUUID(), payload.requestId());
+        mod.getRuntimeSessions(player.level().getServer()).admitRequest(player.getUUID(), payload.requestId());
         var npc = resolveRoleNpc(player, payload.npcId());
         if (npc == null) return;
         var trader = npc.getTrader();
@@ -1619,11 +1621,11 @@ public class StoryNpcsNetwork {
         } catch (Exception e) {
             return;
         }
-        if (!mod.getRuntimeSessions(player.getServer()).isRoleSession(
+        if (!mod.getRuntimeSessions(player.level().getServer()).isRoleSession(
                 player.getUUID(), "bank", requestedNpc, payload.sessionId())) {
             return;
         }
-        var requestAdmission = mod.getRuntimeSessions(player.getServer())
+        var requestAdmission = mod.getRuntimeSessions(player.level().getServer())
                 .admitRequest(player.getUUID(), payload.requestId());
         // Journaled actions (deposits, withdrawals, unlocks) bypass the
         // in-memory duplicate window: the durable journal classifies the

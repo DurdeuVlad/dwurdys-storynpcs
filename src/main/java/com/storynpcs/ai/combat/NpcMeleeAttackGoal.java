@@ -199,7 +199,7 @@ public class NpcMeleeAttackGoal extends Goal {
                 && combatPeriod > 0) {
             attackCooldown = Math.max(authoredAttackDelayTicks(), combatPeriod);
             this.npc.swing(InteractionHand.MAIN_HAND);
-            boolean hit = this.npc.doHurtTarget(target);
+            boolean hit = this.npc.doHurtTarget((net.minecraft.server.level.ServerLevel) this.npc.level(), target);
             applyAuthoredOnHitEffect(target);
             if (hit) {
                 this.npc.fireAbilitiesOnAttack(target);
@@ -224,7 +224,7 @@ public class NpcMeleeAttackGoal extends Goal {
         double len = Math.sqrt(dx * dx + dz * dz);
         if (len < 0.001) return;
         npc.setDeltaMovement(npc.getDeltaMovement().add(dx / len * 0.45, 0.35, dz / len * 0.45));
-        npc.hasImpulse = true;
+        npc.needsSync = true;
         leapReadyTick = now + 60; // bounded cadence — one leap per 3s
     }
 
@@ -247,11 +247,11 @@ public class NpcMeleeAttackGoal extends Goal {
         if (melee == null || melee.getEffectId().isBlank() || melee.getEffectDurationTicks() <= 0) {
             return;
         }
-        var rl = net.minecraft.resources.ResourceLocation.tryParse(melee.getEffectId());
+        var rl = net.minecraft.resources.Identifier.tryParse(melee.getEffectId());
         if (rl == null) {
             return;
         }
-        net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(rl).ifPresent(holder ->
+        net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(rl).ifPresent(holder ->
                 target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                         holder, melee.getEffectDurationTicks(), melee.getEffectAmplifier()), npc));
     }

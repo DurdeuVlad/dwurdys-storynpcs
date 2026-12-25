@@ -63,7 +63,7 @@ public final class EditorOpener {
         entries.put(Source.TRANSPORT,
                 entries(registry.getAllTransportLocations(), limit, t -> t.getId(), t -> t.getName()));
         entries.put(Source.SCRIPT, entries(registry.getAllScripts(), limit, s -> s.getId(), s -> ""));
-        entries.put(Source.SCHEMATIC, entries(SchematicStore.list(player.getServer()), limit,
+        entries.put(Source.SCHEMATIC, entries(SchematicStore.list(player.level().getServer()), limit,
                 name -> NamespacedId.of(SchematicStore.NAMESPACE, name), name -> ""));
         return new EditorCatalog(entries, names(player, mod));
     }
@@ -78,7 +78,7 @@ public final class EditorOpener {
 
     /** A handful of names from every name list of this server, in random order. */
     private static List<String> names(ServerPlayer player, StoryNpcs mod) {
-        var service = mod.getNameGenerationService(player.getServer());
+        var service = mod.getNameGenerationService(player.level().getServer());
         List<NamespacedId> cultures = service == null ? List.of() : new ArrayList<>(service.cultures());
         List<String> names = new ArrayList<>();
         if (cultures.isEmpty()) return names;

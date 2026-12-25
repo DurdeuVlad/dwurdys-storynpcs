@@ -12,7 +12,7 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.NpcRulesScreenModel;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -349,7 +349,7 @@ public class NpcRulesScreen extends UiScreen {
     // ── Rendering ───────────────────────────────────────────────────────────
 
     @Override
-    protected void renderContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    protected void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         if (model.isAddMode()) {
             for (FormRow row : argRows) {
                 row.render(g, mouseX, mouseY);
@@ -363,7 +363,7 @@ public class NpcRulesScreen extends UiScreen {
             renderEmpty(g, tr("gui.storynpcs.npc_rules.no_rules_match_the_filter"));
         }
         if (ruleList != null && ruleList.scroll().maxOffset() > 0) {
-            g.drawString(this.font, "§7" + model.filteredRuleIndices().size() + " rules",
+            g.text(this.font, "§7" + model.filteredRuleIndices().size() + " rules",
                     contentLeft(), contentTop() + 2, UiTheme.TEXT_MUTED);
         }
     }

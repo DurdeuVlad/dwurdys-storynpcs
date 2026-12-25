@@ -1,11 +1,12 @@
 package com.storynpcs.entity;
 
 import com.storynpcs.domain.support.SupportEntityRules;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Transient seat entity (issue #148, target {@code EntityChairMount}): an
@@ -31,11 +32,17 @@ public class ChairMountEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput input) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
+    }
+
+    @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level,
+                              net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
     }
 
     @Override
@@ -49,14 +56,14 @@ public class ChairMountEntity extends Entity {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         return false;
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide
+        if (!this.level().isClientSide()
                 && SupportEntityRules.chairShouldDiscard(getPassengers().size(), this.tickCount)) {
             discard();
         }

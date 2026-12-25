@@ -1,5 +1,6 @@
 package com.storynpcs.item;
 
+import com.storynpcs.command.OpLevel;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -8,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +30,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
     }
 
     private boolean allowed(Player player) {
-        return player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2);
+        return player instanceof ServerPlayer serverPlayer && OpLevel.has(serverPlayer, 2);
     }
 
     @Override
@@ -41,7 +41,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
         }
         var serverPlayer = (ServerPlayer) player;
         var mod = StoryNpcsAccess.mod(serverPlayer);
-        mod.getRuntimeSessions(serverPlayer.getServer())
+        mod.getRuntimeSessions(serverPlayer.level().getServer())
                 .selectTeleportEntity(serverPlayer.getUUID(), target.getId());
         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.storynpcs_teleporter_selected_right_click_a", target.getName().getString()));
         return InteractionResult.SUCCESS;
@@ -51,7 +51,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
             return InteractionResult.PASS;
         }
         // Sneak-click on a block falls through to use() — it clears the
@@ -63,7 +63,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
             return InteractionResult.PASS;
         }
         var mod = StoryNpcsAccess.mod(serverPlayer);
-        var sessions = mod.getRuntimeSessions(serverPlayer.getServer());
+        var sessions = mod.getRuntimeSessions(serverPlayer.level().getServer());
         Integer entityId = sessions.selectedTeleportEntity(serverPlayer.getUUID());
         if (entityId == null) {
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_right_click_an_npc"));
@@ -85,15 +85,15 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         // Sneak + use clears a dangling selection without a world hit.
-        if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)
+        if (player instanceof ServerPlayer serverPlayer && OpLevel.has(serverPlayer, 2)
                 && player.isShiftKeyDown()) {
-            StoryNpcsAccess.mod(serverPlayer).getRuntimeSessions(serverPlayer.getServer())
+            StoryNpcsAccess.mod(serverPlayer).getRuntimeSessions(serverPlayer.level().getServer())
                     .clearSelectedTeleportEntity(serverPlayer.getUUID());
             serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.storynpcs_teleporter_selection_cleared"));
-            return InteractionResultHolder.success(player.getItemInHand(hand));
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResultHolder.pass(player.getItemInHand(hand));
+        return InteractionResult.PASS;
     }
 }
