@@ -525,8 +525,8 @@ public final class StoryNpcsGameTests {
             var owned = level.getEntities(
                     net.minecraft.world.level.entity.EntityTypeTest.forClass(StoryNpcEntity.class),
                     watch, e -> spawnerId.toString().equals(
-                            e.getPersistentData().getString(
-                                    com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY)));
+                            e.getPersistentData().getStringOr(
+                                    com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY, "")));
             helper.assertFalse(owned.isEmpty(),
                     "spawner must produce an owned actor within the interval");
             helper.assertTrue(owned.size() == 1,
