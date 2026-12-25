@@ -4,6 +4,30 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] - 2026-12-25
+
+Works with 1.2.0, 1.2.1 and 1.2.2 on the other side: servers and players can
+update separately. Players need the update to see the portrait fix.
+
+### Fixed
+
+- `/storynpcs quest progress` works from the server console and from command
+  blocks, and for an operator who names another player. It was refused with
+  "requires permission level 2".
+- The portrait in the conversation window shows the whole NPC at any size. A giant
+  NPC showed only its leg, and a tiny one was a dot.
+- `/storynpcs dialogue markread` and `unmarkread` work for an operator who names
+  another player.
+- `/storynpcs playerdata clear` really clears the player's data. It said so, but the
+  old data came back from a backup file. One copy stays on disk, and the reply says
+  how to undo the clear.
+
+### Changed
+
+- `/storynpcs quest progress` still adds to the count, and now says so: "Added 2 to
+  objective ... (now 5)". It used to say "Set".
+- `/storynpcs template spawn` says what it spawned and where.
+
 ## [1.2.2] - 2026-12-25
 
 For worlds that move from Minecraft 1.20.1 to 1.21.1. Works with 1.2.0 and 1.2.1
