@@ -179,25 +179,49 @@ class P94AdminParityTest {
     }
 
     @Test
-    void playerDataClearAlsoDeletesTheBackups() throws Exception {
+    void playerDataClearIsFinalButKeepsOneCopyAndLeavesOthersAlone() throws Exception {
         var directory = tempDir.resolve("progression");
         var service = service(new ProgressionRepository(directory));
         var player = UUID.randomUUID();
+        var bystander = UUID.randomUUID();
+        var faction = NamespacedId.of("storynpcs:villagers");
         // Every save keeps the one before it as a backup; loading would bring it back.
         for (int points = 100; points <= 500; points += 100) {
-            service.mutateFactionProgression(FactionProgressionMutationRequest.set(
-                    "command", null, player, NamespacedId.of("storynpcs:villagers"), points,
-                    service.currentFactionProgressionRevision(player), UUID.randomUUID(), 2));
+            for (var subject : java.util.List.of(player, bystander)) {
+                service.mutateFactionProgression(FactionProgressionMutationRequest.set(
+                        "command", null, subject, faction, points,
+                        service.currentFactionProgressionRevision(subject), UUID.randomUUID(), 2));
+            }
         }
-        assertThat(Files.exists(directory.resolve(player + ".json.bak.3"))).isTrue();
+        var othersBefore = filesOf(directory, bystander);
+        assertThat(othersBefore).hasSize(4);
 
-        assertThat(service.adminClearPlayerData(new PlayerProgressionActionRequest(
-                "playerdata.clear", "command", null, player, UUID.randomUUID(), 2)).applied()).isTrue();
+        // A second clear finds nothing to move and must keep the copy.
+        for (int i = 0; i < 2; i++) {
+            assertThat(service.adminClearPlayerData(new PlayerProgressionActionRequest(
+                    "playerdata.clear", "command", null, player, UUID.randomUUID(), 2)).applied()).isTrue();
+        }
 
-        assertThat(new ProgressionRepository(directory).getOrCreate(player).getFactionPoints()).isEmpty();
+        var fresh = new ProgressionRepository(directory);
+        assertThat(fresh.getOrCreate(player).getFactionPoints()).isEmpty();
+        assertThat(fresh.factionProgressionSnapshots(faction)).containsOnlyKeys(player, bystander);
+        assertThat(filesOf(directory, player)).containsOnlyKeys(player + ".json.cleared");
+        assertThat(filesOf(directory, bystander)).isEqualTo(othersBefore);
+
+        // Undo: the admin renames the copy while the player is offline.
+        Files.move(fresh.clearedCopy(player), directory.resolve(player + ".json"));
+        assertThat(new ProgressionRepository(directory).getOrCreate(player).getFactionPoints())
+                .containsEntry(faction, 500);
+    }
+
+    private static java.util.Map<String, String> filesOf(java.nio.file.Path directory, UUID player) throws Exception {
+        var contents = new java.util.TreeMap<String, String>();
         try (var files = Files.list(directory)) {
-            assertThat(files.filter(file -> file.getFileName().toString().startsWith(player.toString()))).isEmpty();
+            for (var file : files.filter(f -> f.getFileName().toString().startsWith(player.toString())).toList()) {
+                contents.put(file.getFileName().toString(), Files.readString(file));
+            }
         }
+        return contents;
     }
 
     @Test
