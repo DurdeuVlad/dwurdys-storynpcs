@@ -433,15 +433,20 @@ public final class StoryNpcsGameplayGameTests {
 
     // ---- fighting side by side ----
 
-    private static final NamespacedId GUARDS = NamespacedId.of("storynpcs:test/play_guards");
-    private static final NamespacedId RAIDERS = NamespacedId.of("storynpcs:test/play_raiders");
+    /** Each test has its own factions: guards see the raiders of the test next door, and would fight those. */
+    private static NamespacedId faction(GameTestHelper helper, String name) {
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        return NamespacedId.of("storynpcs:test/play_" + name + "_"
+                + Integer.toHexString(corner.getX()) + "_" + Integer.toHexString(corner.getZ()));
+    }
 
     private static StoryNpcEntity raider(GameTestHelper helper, String name) {
+        NamespacedId raiders = faction(helper, "raiders");
         // Like the goblins of the demo scene, the raiders hate every player from the start.
         StoryNpcsAccess.mod(helper.getLevel()).getApplicationService().saveFaction(
-                new com.storynpcs.domain.faction.Faction(RAIDERS, "Raiders", 0, 500, 1500));
+                new com.storynpcs.domain.faction.Faction(raiders, "Raiders", 0, 500, 1500));
         StoryNpcEntity raider = npc(helper, name, def -> {
-            def.setFactionId(RAIDERS);
+            def.setFactionId(raiders);
             def.getStats().setMaxHealth(1000);
         });
         raider.setNoAi(true);
@@ -449,12 +454,13 @@ public final class StoryNpcsGameplayGameTests {
     }
 
     private static StoryNpcEntity guard(GameTestHelper helper, String name) {
-        StoryNpcsAccess.mod(helper.getLevel()).getApplicationService().createFaction(GUARDS, "Guards");
+        NamespacedId guards = faction(helper, "guards");
+        StoryNpcsAccess.mod(helper.getLevel()).getApplicationService().createFaction(guards, "Guards");
         return npc(helper, name, def -> {
-            def.setFactionId(GUARDS);
+            def.setFactionId(guards);
             def.getStats().setMaxHealth(1000);
             def.getAi().setAttackOnSight(true);
-            def.getAi().setTargetFactionIds(Set.of(RAIDERS));
+            def.getAi().setTargetFactionIds(Set.of(faction(helper, "raiders")));
             def.getAi().setStrikeTolerance(0);
         });
     }
