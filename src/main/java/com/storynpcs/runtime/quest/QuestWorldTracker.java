@@ -124,7 +124,7 @@ public final class QuestWorldTracker {
                     boolean ready = true;
                     for (QuestObjective earlier : before) {
                         if (active.done(earlier)) continue;
-                        if (isHandOver(earlier) && held(player, earlier.getTarget()) >= earlier.getRequiredCount()) {
+                        if (isHandOver(earlier) && held(player, earlier) >= earlier.getRequiredCount()) {
                             toHandOver.add(earlier);
                         } else {
                             ready = false;
@@ -174,7 +174,7 @@ public final class QuestWorldTracker {
                     QuestObjective o = objectives.get(i);
                     if (active.done(o)) continue;
                     if (o.getType() == QuestObjective.Type.COLLECT_ITEM) {
-                        int held = held(player, o.getTarget());
+                        int held = held(player, o);
                         if (!o.isConsume()) {
                             // The most carried at once counts, so a player may
                             // store or use the items after gathering them.
@@ -234,10 +234,20 @@ public final class QuestWorldTracker {
         return stacks;
     }
 
-    private static int held(ServerPlayer player, String target) {
+    /** Whether the item is the one asked for, with its name and other data when the objective sets them. */
+    private static boolean counts(ServerPlayer player, ItemStack stack, QuestObjective objective) {
+        if (!isItem(stack, objective.getTarget())) return false;
+        try {
+            return SavedItemData.matches(player.registryAccess(), stack, stack.getItem(), objective.getItemData());
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
+
+    private static int held(ServerPlayer player, QuestObjective objective) {
         int total = 0;
         for (ItemStack stack : carried(player)) {
-            if (isItem(stack, target)) total += stack.getCount();
+            if (counts(player, stack, objective)) total += stack.getCount();
         }
         return total;
     }
@@ -323,7 +333,7 @@ public final class QuestWorldTracker {
         List<ItemStack> taken = new ArrayList<>();
         for (ItemStack stack : carried(player)) {
             if (missing <= 0) break;
-            if (isItem(stack, objective.getTarget())) {
+            if (counts(player, stack, objective)) {
                 ItemStack part = stack.split(Math.min(missing, stack.getCount()));
                 missing -= part.getCount();
                 taken.add(part);
@@ -373,6 +383,10 @@ public final class QuestWorldTracker {
             List<Component> rewards = QuestText.rewards(quest, mod.getRegistry());
             player.sendSystemMessage(Component.translatable("quest.storynpcs.completed", QuestText.title(quest))
                     .withStyle(ChatFormatting.GOLD));
+            if (!quest.getCompletionText().isBlank()) {
+                player.sendSystemMessage(Component.literal(quest.getCompletionText()
+                        .replace("@player", player.getName().getString())));
+            }
             for (Component reward : rewards) {
                 player.sendSystemMessage(Component.literal("  ").append(reward).withStyle(ChatFormatting.GREEN));
             }
@@ -443,7 +457,7 @@ public final class QuestWorldTracker {
         for (Active active : quests) {
             for (QuestObjective o : active.quest().getObjectives()) {
                 if (active.done(o)
-                        || isHandOver(o) && held(player, o.getTarget()) >= o.getRequiredCount()) continue;
+                        || isHandOver(o) && held(player, o) >= o.getRequiredCount()) continue;
                 if (o.getType() == QuestObjective.Type.TALK_TO_NPC && o.getTarget() != null) {
                     out.add(o.getTarget().trim());
                 }
@@ -464,7 +478,7 @@ public final class QuestWorldTracker {
 
     /** Hand-over items count as soon as they are carried, although not yet taken. */
     private static int visibleCount(ServerPlayer player, Active active, QuestObjective o) {
-        int count = active.done(o) || !isHandOver(o) ? active.count(o) : held(player, o.getTarget());
+        int count = active.done(o) || !isHandOver(o) ? active.count(o) : held(player, o);
         return Math.min(count, o.getRequiredCount());
     }
 

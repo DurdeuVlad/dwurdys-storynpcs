@@ -28,6 +28,7 @@ final class DialogueWords {
             case EXECUTE_COMMAND -> FormText.of("dialog.extra.command");
             case OPEN_ROLE -> FormText.of("dialog.extra.service", FormText.of("option.dialog_service."
                     + NpcRoleKind.parse(target).orElse(NpcRoleKind.AUTO).name().toLowerCase(Locale.ROOT)));
+            case OPEN_DIALOGUE -> FormText.of("dialog.extra.other", name(Source.DIALOGUE, target, catalog));
             case CLOSE_DIALOGUE -> FormText.of("dialog.then.end");
         };
     }

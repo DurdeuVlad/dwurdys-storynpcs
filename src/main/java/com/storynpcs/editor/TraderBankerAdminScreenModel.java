@@ -207,12 +207,22 @@ public final class TraderBankerAdminScreenModel {
             // Preserve the listing's runtime "uses" counter across an in-place edit —
             // the admin never edits it directly, so it must not reset to zero.
             built.setUses(currentUsesForEditingListing());
+            keepItemData(getListings().get(editingIndex), built);
             trader.removeListing(editingIndex);
             trader.addListingAt(editingIndex, built);
         }
         editingListing = false;
         editingIndex = -1;
         return null;
+    }
+
+    /** The form has no row for item data, so it stays with an item until another item is chosen. */
+    private static void keepItemData(TradeListing before, TradeListing after) {
+        if (after.getOfferItemId().equals(before.getOfferItemId())) after.setOfferItemData(before.getOfferItemData());
+        if (after.getPriceItemId().equals(before.getPriceItemId())) after.setPriceItemData(before.getPriceItemData());
+        if (java.util.Objects.equals(after.getSecondaryPriceItemId(), before.getSecondaryPriceItemId())) {
+            after.setSecondaryPriceItemData(before.getSecondaryPriceItemData());
+        }
     }
 
     /** Removes the 0-based listing index. Returns an error string or null. */

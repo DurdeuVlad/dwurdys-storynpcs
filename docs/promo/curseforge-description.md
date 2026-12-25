@@ -30,12 +30,12 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Everything is a file.** `world/storynpcs/definitions` holds every NPC, dialogue, quest and faction as YAML you can read, diff, version and copy into another world.
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
 - **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
-- **Import from CustomNPCs.** `/storynpcs import` reads CustomNPCs clone exports. It runs as a dry run first, then applies with rollback if anything fails.
+- **Import from CustomNPCs** (for worlds from 1.21.1 and 1.20.1, also after you move them to 26.1.2). `/storynpcs import customnpcs` brings over saved clones with their looks, stats, items, roles and shops, and your dialogs, quests and factions. It first shows what will come over and lists what will not. Your CustomNPCs files are never changed.
 - **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, a typed Java API and bounded scripts.
 
 ## Getting started
 
-1. Install StoryNPCs on the server **and** on every client (NeoForge 1.21.1, Java 21). It needs nothing else.
+1. Install StoryNPCs on the server **and** on every client (NeoForge on Minecraft 26.1.2 or 1.21.1, or Forge on Minecraft 1.20.1). It needs nothing else.
 2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up.
 3. `/storynpcs npc create <id> [name]` writes a new NPC file and spawns it. `/storynpcs hub` opens the Authoring Hub.
 4. Players use `/storynpcs me` to see their quests and faction standing, and `/storynpcs report <what happened>` to save a problem report for the server owner.
@@ -44,7 +44,8 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 - **Tested** on a dedicated server with several players, and in a pack with 190 other mods, including a memory test.
 - **Crowds:** hundreds of NPCs are fine. Thousands in one place will slow a server down. Measured numbers are in the release notes on GitHub.
-- **Coming from CustomNPCs?** StoryNPCs covers most of what it does, but it is not a verified drop-in replacement, because the two were never compared side by side. The import reads NPC clone text exports only.
+- **Updating Minecraft?** NPCs with their gear, bank items, quests, faction points and shops come along from 1.20.1 to 1.21.1 and from 1.21.1 to 26.1.2, checked on real servers. Make a copy of the world first.
+- **Coming from CustomNPCs?** StoryNPCs covers most of what it does and imports your content. NPCs that stand in the world must be saved as clones first. Scripts, scenes, transport locations and items inside bank accounts do not come over, and the skins that ship with CustomNPCs only show while that mod is installed. The import tells you about each NPC that loses something.
 - **Translations:** in-game text is in one language file. A few technical editor messages are English only.
 
 Source, changelog and issues: [https://github.com/DurdeuVlad/dwurdys-storynpcs](https://github.com/DurdeuVlad/dwurdys-storynpcs)

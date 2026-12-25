@@ -62,6 +62,14 @@ public final class DialogueGraphValidator {
         // every edge must name a node that exists, and condition/action fields
         // must satisfy the semantics the runtime evaluator/executor implement.
         for (DialogueNode node : graph.getNodes().values()) {
+            for (DialogueAction action : node.getActions()) {
+                String where = "node '" + node.getId() + "' action";
+                checkAction(result, where, action);
+                if (action != null && action.getType() != null && !action.getType().worksOnLine()) {
+                    result.addError("DIALOGUE_BAD_NODE_ACTION",
+                            where + " " + action.getType() + " only works on an option");
+                }
+            }
             if (node.getOptions() == null) {
                 continue;
             }
@@ -229,6 +237,8 @@ public final class DialogueGraphValidator {
                             + "' (use trader, banker, transporter, companion, item_giver, postman, or leave blank)");
                 }
             }
+            case OPEN_DIALOGUE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "dialogue");
             case CLOSE_DIALOGUE -> { /* no fields required */ }
         }
     }
@@ -278,10 +288,11 @@ public final class DialogueGraphValidator {
         return visited;
     }
 
-    /** An option that closes the conversation goes nowhere, whatever it names as its target. */
+    /** An option that closes the conversation or opens another one goes nowhere, whatever it names as its target. */
     private static boolean closes(DialogueEdge edge) {
         return edge.getActions() != null && edge.getActions().stream()
-                .anyMatch(action -> action != null && action.getType() == DialogueAction.Type.CLOSE_DIALOGUE);
+                .anyMatch(action -> action != null && (action.getType() == DialogueAction.Type.CLOSE_DIALOGUE
+                        || action.getType() == DialogueAction.Type.OPEN_DIALOGUE));
     }
 
     /** Three-color DFS from entry; nodes that lie on a back-edge cycle are collected. */

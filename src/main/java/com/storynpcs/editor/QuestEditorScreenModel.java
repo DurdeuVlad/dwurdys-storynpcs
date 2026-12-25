@@ -210,6 +210,7 @@ public final class QuestEditorScreenModel {
         } catch (Exception ignored) { }
     }
     public void setDescription(String v) { if (editing != null) { editing.setDescription(v); touch(); } }
+    public void setCompletionText(String v) { if (editing != null) { editing.setCompletionText(v); touch(); } }
     public void setCategory(String v) { if (editing != null) { editing.setCategory(v); touch(); } }
     public void setRepeatType(Quest.RepeatType v) { if (editing != null) { editing.setRepeatType(v); touch(); } }
 
@@ -265,6 +266,7 @@ public final class QuestEditorScreenModel {
             if (rowIndex >= 0 && rowIndex < editing.getObjectives().size()) {
                 o = editing.getObjectives().get(rowIndex);
                 o.setType(type);
+                if (!t.equals(o.getTarget())) o.setItemData("");
                 o.setTarget(t);
                 o.setRequiredCount(count);
             } else {
@@ -284,6 +286,7 @@ public final class QuestEditorScreenModel {
             if (rowIndex >= 0 && rowIndex < editing.getRewards().size()) {
                 QuestReward r = editing.getRewards().get(rowIndex);
                 r.setType(type);
+                if (!t.equals(r.getTarget())) r.setItemData("");
                 r.setTarget(t);
                 r.setAmount(count);
             } else {

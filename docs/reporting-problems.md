@@ -22,7 +22,7 @@ Open an issue at [DurdeuVlad/dwurdys-storynpcs](https://github.com/DurdeuVlad/dw
 ## Known limits, no need to report
 
 - Behaviour has not been verified side by side with CustomNPCs.
-- The CustomNPCs import reads NPC clone text exports. Dialogues, quests and binary `.dat` stores are listed as unsupported.
+- The CustomNPCs import brings over saved clones, dialogs, quests, factions and shops. NPCs that were never saved as clones, scripts, scenes, transport locations and player progress stay behind. Something missing that the import did not list is a bug: please report it with the list from `world/storynpcs/import-reports/`.
 - Some technical editor messages and definition diagnostics are English only.
 - With thousands of NPCs in combat at once, the server can fall below 20 ticks per second. See the numbers in the [release notes](RELEASE-NOTES.md).
 
