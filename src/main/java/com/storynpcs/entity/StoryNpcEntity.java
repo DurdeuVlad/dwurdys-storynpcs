@@ -264,6 +264,29 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    /**
+     * Forge on Minecraft 1.20.1 saved an entity's persistent data under this name.
+     * NeoForge reads only its own and drops the old one with the next save, so the
+     * marks that tie an NPC to its spawner are taken over while it is loaded.
+     */
+    private static final String FORGE_1201_DATA = "ForgeData";
+    private static final java.util.Set<String> SPAWNER_MARKS = java.util.Set.of(
+            com.storynpcs.runtime.spawner.NpcSpawnerRuntime.OWNER_KEY,
+            com.storynpcs.runtime.job.NpcJobRuntime.JOB_SPAWNER_KEY,
+            TRANSIENT_KEY, NATURAL_KEY);
+
+    @Override
+    public void load(CompoundTag saved) {
+        super.load(saved);
+        CompoundTag old = saved.getCompound(FORGE_1201_DATA);
+        CompoundTag current = getPersistentData();
+        for (String key : old.getAllKeys()) {
+            if ((SPAWNER_MARKS.contains(key) || key.startsWith("storynpcs:")) && !current.contains(key)) {
+                current.put(key, old.get(key).copy());
+            }
+        }
+    }
+
     /** Whether a spawner created this NPC and is responsible for replacing it after death. */
     public boolean isSpawnerManaged() {
         CompoundTag data = getPersistentData();
