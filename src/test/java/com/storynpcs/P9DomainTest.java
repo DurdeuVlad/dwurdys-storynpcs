@@ -199,7 +199,7 @@ class P9DomainTest {
                 Thread.currentThread().interrupt();
             }
         };
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < ScriptScheduler.WARM_UP_RUNS + 3; i++) {
             scheduler.beginTick();
             var outcome = scheduler.dispatch(script, ScriptHook.TICK, slow);
             // The callback never touched a meter — the scheduler's own

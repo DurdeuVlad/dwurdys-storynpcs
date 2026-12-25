@@ -25,7 +25,7 @@ import java.util.UUID;
  * Periodic sight-based target acquisition (P3-3). Resolves the authored
  * {@code attackOnSight} contract into concrete candidates — factioned NPCs via
  * {@code targetFactionIds} plus the inter-faction relationship matrix, players
- * via their standing toward the NPC's faction and every listed target faction —
+ * via their standing toward the NPC's own faction —
  * then feeds the winning target through the existing threat pipeline so melee
  * engagement, aggro events, and the 32-block leash all stay canonical.
  */
@@ -161,7 +161,7 @@ public class NpcAttackOnSightGoal extends Goal {
             if (distSq > rangeSq || !npc.hasLineOfSight(entity)) {
                 continue;
             }
-            if (entity instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            if (entity instanceof Player p && (p.isCreative() || p.isSpectator() || isEmployer(npc, p))) {
                 continue;
             }
             if (entity instanceof StoryNpcEntity otherNpc) {
@@ -183,7 +183,7 @@ public class NpcAttackOnSightGoal extends Goal {
                     continue; // nobody is attacked by an NPC they cannot see
                 }
                 boolean hostileStanding = playerHostileStanding(
-                        player.getUUID(), ownFactionId, ai, registry, mod);
+                        player.getUUID(), ownFactionId, registry, mod);
                 candidates.add(new TargetingPolicy.Candidate(
                         entity.getUUID(), null, distSq,
                         entity.getHealth(), entity.getMaxHealth(),
@@ -227,8 +227,8 @@ public class NpcAttackOnSightGoal extends Goal {
      * by an ally, or claimed by another actor's live assignment, are removed
      * from my candidate set; an assignment I already hold and which is still
      * live is reused rather than churned. When the round allocates nothing
-     * to me (candidates exhausted by higher-priority squadmates), I stay
-     * idle — no duplicate targets, no lost threat.
+     * to me (more of us than of them), I join a squadmate's fight: a lone
+     * boss is fought by the whole squad, not by one guard while the rest watch.
      */
     private boolean acquireSquadTarget(StoryNpcs mod, ServerLevel level, NpcAi ai,
                                        java.util.List<TargetingPolicy.Candidate> candidates,
@@ -238,6 +238,7 @@ public class NpcAttackOnSightGoal extends Goal {
         if (ownFactionId == null) {
             return false;
         }
+        var everyone = java.util.List.copyOf(candidates);
         var coordinator = mod.squadCoordinator(
                 level.dimension().identifier().toString(), ownFactionId);
 
@@ -272,7 +273,7 @@ public class NpcAttackOnSightGoal extends Goal {
             candidates.removeIf(c -> claimedByOthers.contains(c.id()));
         }
         if (candidates.isEmpty()) {
-            return false;
+            return joinASquadmate(ai, ownFactionId, everyone);
         }
 
         var squad = new LinkedHashSet<UUID>(idleSquadmates);
@@ -289,7 +290,14 @@ public class NpcAttackOnSightGoal extends Goal {
                     npc.getThreatManager().addThreat(a.targetId(), SIGHT_THREAT);
                     return true;
                 })
-                .orElse(false);
+                .orElseGet(() -> joinASquadmate(ai, ownFactionId, everyone));
+    }
+
+    private boolean joinASquadmate(NpcAi ai, NamespacedId ownFactionId,
+                                   java.util.List<TargetingPolicy.Candidate> everyone) {
+        var chosen = TargetingPolicy.chooseTarget(ai, ownFactionId, false, relationships(), everyone);
+        chosen.ifPresent(target -> npc.getThreatManager().addThreat(target, SIGHT_THREAT));
+        return chosen.isPresent();
     }
 
     private int threatOf(UUID entityUuid) {
@@ -297,49 +305,58 @@ public class NpcAttackOnSightGoal extends Goal {
         return entry != null ? entry : 0;
     }
 
-    /** Whether this NPC attacks the player on sight because of faction standing. */
-    static boolean isEnemy(StoryNpcEntity npc, Player player) {
+    /** Whether this NPC attacks the other NPC on sight because of its faction. */
+    static boolean isEnemy(StoryNpcEntity npc, StoryNpcEntity other) {
         var mod = StoryNpcsAccess.mod(npc);
         var registry = mod != null ? mod.getRegistry() : null;
         NpcAi ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);
-        if (registry == null || ai == null || !ai.isAttackOnSight()) {
+        if (registry == null || ai == null) {
             return false;
         }
         NamespacedId faction = npc.getState().getFactionId(registry).orElse(null);
         boolean passive = faction != null && registry.getFaction(faction)
                 .map(com.storynpcs.domain.faction.Faction::isPassive).orElse(false);
-        return !passive && playerHostileStanding(player.getUUID(), faction, ai, registry, mod);
+        return TargetingPolicy.isEligible(ai, faction, passive,
+                FactionRelationshipProvider.fromFactions(registry.getAllFactions()),
+                new TargetingPolicy.Candidate(other.getUUID(),
+                        other.getState().getFactionId(registry).orElse(null),
+                        0, other.getHealth(), other.getMaxHealth(), 0, false));
+    }
+
+    private static boolean isEmployer(StoryNpcEntity npc, Player player) {
+        return npc.getFollowerRole() != null && npc.getFollowerRole().isOwnedBy(player.getUUID());
+    }
+
+    /** Whether this NPC attacks the player on sight because of faction standing. */
+    static boolean isEnemy(StoryNpcEntity npc, Player player) {
+        var mod = StoryNpcsAccess.mod(npc);
+        var registry = mod != null ? mod.getRegistry() : null;
+        NpcAi ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);
+        if (registry == null || ai == null || !ai.isAttackOnSight() || isEmployer(npc, player)) {
+            return false;
+        }
+        NamespacedId faction = npc.getState().getFactionId(registry).orElse(null);
+        boolean passive = faction != null && registry.getFaction(faction)
+                .map(com.storynpcs.domain.faction.Faction::isPassive).orElse(false);
+        return !passive && playerHostileStanding(player.getUUID(), faction, registry, mod);
     }
 
     /**
-     * A player is a hostile-standing target when their points against the NPC's
-     * own faction — or any authored target faction — fall below that faction's
-     * hostile threshold. Standing is read from durable progression; a missing
-     * record resolves to each faction's authored default.
+     * Whether the NPC's own faction considers the player an enemy. Being hated by
+     * a faction the NPC fights says nothing: whoever the goblins hate is no enemy
+     * of the guard who hunts goblins. Standing is read from durable progression; a
+     * missing record resolves to the faction's authored default.
      */
     static boolean playerHostileStanding(UUID playerUuid, NamespacedId ownFactionId,
-                                          NpcAi ai,
                                           com.storynpcs.yaml.DefinitionRegistry registry,
                                           StoryNpcs mod) {
         var progressionRepo = mod.getProgressionRepository();
-        if (progressionRepo == null) {
+        if (progressionRepo == null || ownFactionId == null) {
             return false;
         }
-        var progression = progressionRepo.getOrCreate(playerUuid);
-        Set<NamespacedId> factionsToCheck = new LinkedHashSet<>(ai.getTargetFactionIds());
-        if (ownFactionId != null) {
-            factionsToCheck.add(ownFactionId);
-        }
-        for (NamespacedId factionId : factionsToCheck) {
-            var faction = registry.getFaction(factionId);
-            int hostileThreshold = faction
-                    .map(com.storynpcs.domain.faction.Faction::getHostileThreshold).orElse(500);
-            int defaultPoints = faction
-                    .map(com.storynpcs.domain.faction.Faction::getDefaultPoints).orElse(1000);
-            if (progression.getFactionScore(factionId, defaultPoints) < hostileThreshold) {
-                return true;
-            }
-        }
-        return false;
+        return registry.getFaction(ownFactionId)
+                .map(faction -> progressionRepo.getOrCreate(playerUuid)
+                        .getFactionScore(ownFactionId, faction.getDefaultPoints()) < faction.getHostileThreshold())
+                .orElse(false);
     }
 }

@@ -393,6 +393,143 @@ class P92ScriptHostTest {
                         .findFirst().orElse("")));
     }
 
+    // ── nothing is lost when a tick has no time left ─────────────────────────
+
+    /** Log lines of scripts whose every run takes {@code costNanos} on a clock of the test. */
+    private ScriptRuntime slowRuntime(List<String> log, ScriptScheduler[] schedulerOut, long costNanos) {
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var scheduler = new ScriptScheduler(null, now::get);
+        schedulerOut[0] = scheduler;
+        try {
+            return new ScriptRuntime(service(), scheduler, line -> {
+                now.addAndGet(costNanos);
+                log.add(line.substring(line.indexOf("] ") + 2));
+            });
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static ScriptDefinition logger(String name, ScriptHook hook) {
+        return script("storynpcs:" + name, "1", "function " + hook.jsName()
+                + "() { storynpcs.log('" + name + " ' + context.npcId()); }",
+                List.of(hook.jsName()), List.of());
+    }
+
+    @Test
+    void hookBehindASlowScriptRunsInTheNextTick() {
+        var log = new ArrayList<String>();
+        var scheduler = new ScriptScheduler[1];
+        // 6 ms: over the 5 ms limit, as a first run after a server start can be.
+        var runtime = slowRuntime(log, scheduler, 6_000_000L);
+        for (String name : List.of("a", "b", "c")) runtime.register(logger(name, ScriptHook.DAMAGED));
+        scheduler[0].beginTick();
+        var outcomes = runtime.dispatch(ScriptHook.DAMAGED, ctx(ScriptHook.DAMAGED));
+        assertThat(outcomes.get("storynpcs:a"))
+                .isEqualTo(new ScriptScheduler.DispatchOutcome.OverBudget("elapsed_nanos"));
+        assertThat(outcomes.get("storynpcs:b")).isEqualTo(new ScriptScheduler.DispatchOutcome.Deferred());
+        assertThat(log).containsExactly("a storynpcs:npc1");
+        // Still one slow script per tick, in the order of the events, each once.
+        for (int tick = 1; tick <= 4; tick++) {
+            scheduler[0].beginTick();
+            runtime.tick(tick);
+            assertThat(log).hasSize(Math.min(3, 1 + tick));
+        }
+        assertThat(log).containsExactly("a storynpcs:npc1", "b storynpcs:npc1", "c storynpcs:npc1");
+    }
+
+    @Test
+    void everyScriptGetsItsInitWhenScriptsLoad() {
+        var log = new ArrayList<String>();
+        var scheduler = new ScriptScheduler[1];
+        var runtime = slowRuntime(log, scheduler, 6_000_000L);
+        runtime.reload(List.of(logger("a", ScriptHook.INIT), logger("b", ScriptHook.INIT),
+                logger("c", ScriptHook.INIT)));
+        assertThat(log).containsExactly("a null", "b null", "c null");
+        assertThat(runtime.tickNanosUsed()).isZero();
+    }
+
+    @Test
+    void dueTimerWaitsWhenTheTickHasNoTimeLeft() {
+        var log = new ArrayList<String>();
+        var scheduler = new ScriptScheduler[1];
+        var runtime = slowRuntime(log, scheduler, 4_000_000L);
+        for (String name : List.of("a", "b")) {
+            runtime.register(logger(name, ScriptHook.TIMER));
+            assertThat(runtime.startTimer("storynpcs:" + name, "t", 1)).isTrue();
+        }
+        scheduler[0].beginTick();
+        runtime.tick(1);
+        assertThat(log).hasSize(1);
+        scheduler[0].beginTick();
+        runtime.tick(2);
+        assertThat(log).containsExactlyInAnyOrder("a null", "b null");
+    }
+
+    /** Seen on a slow 1.20.1 server: the first ticks of a good script were late, and it was stopped. */
+    @Test
+    void lateFirstTicksAfterAServerStartDoNotStopAGoodScript() {
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var scheduler = new ScriptScheduler(null, now::get);
+        var id = UUID.randomUUID();
+        scheduler.register(id, id);
+        for (long cost : new long[] {36_000_000L, 2_000_000L, 1_800_000L, 300_000L}) {
+            scheduler.beginTick();
+            scheduler.dispatch(id, ScriptHook.TICK, () -> now.addAndGet(cost));
+        }
+        assertThat(scheduler.isActive(id)).isTrue();
+        assertThat(scheduler.handleOf(id).consecutiveFailures()).isZero();
+    }
+
+    @Test
+    void scriptThatIsAlwaysTooSlowIsStillStopped() {
+        var log = new ArrayList<String>();
+        var scheduler = new ScriptScheduler[1];
+        var runtime = slowRuntime(log, scheduler, 6_000_000L);
+        runtime.register(logger("slow", ScriptHook.INTERACT));
+        scheduler[0].beginTick();
+        for (int i = 0; i < 10; i++) runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
+        for (int tick = 1; tick <= 30; tick++) {
+            runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
+            scheduler[0].beginTick();
+            runtime.tick(tick);
+        }
+        // The 10 runs in which being late is forgiven, 3 failures, the log line of the stop.
+        assertThat(log).hasSize(ScriptScheduler.WARM_UP_RUNS + 3 + 1);
+        assertThat(log.get(log.size() - 1)).contains("stopped", "elapsed_nanos", "unquarantine");
+        assertThat(runtime.status("storynpcs:slow").status())
+                .isEqualTo(ScriptScheduler.Status.QUARANTINED);
+    }
+
+    @Test
+    void waitingHooksAreBoundedAndTickHooksDoNotWait() {
+        var log = new ArrayList<String>();
+        var scheduler = new ScriptScheduler[1];
+        var runtime = slowRuntime(log, scheduler, 4_000_000L);
+        runtime.register(logger("event", ScriptHook.INTERACT));
+        runtime.register(logger("ticker", ScriptHook.TICK));
+        scheduler[0].beginTick();
+        runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
+        assertThat(runtime.dispatch(ScriptHook.TICK, ctx(ScriptHook.TICK)).get("storynpcs:ticker"))
+                .isInstanceOf(ScriptScheduler.DispatchOutcome.Skipped.class);
+        for (int i = 0; i < ScriptRuntime.MAX_DEFERRED; i++) {
+            assertThat(runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT)).get("storynpcs:event"))
+                    .isEqualTo(new ScriptScheduler.DispatchOutcome.Deferred());
+        }
+        log.clear();
+        for (int i = 0; i < 2; i++) {
+            assertThat(runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT)).get("storynpcs:event"))
+                    .isInstanceOf(ScriptScheduler.DispatchOutcome.Skipped.class);
+        }
+        assertThat(log).singleElement().asString().contains("Further runs are dropped");
+        // A reload starts clean: nothing from before it runs afterwards.
+        runtime.reload(List.of(logger("event", ScriptHook.INTERACT)));
+        log.clear();
+        scheduler[0].beginTick();
+        runtime.tick(1);
+        assertThat(log).isEmpty();
+    }
+
     // ── reload + versioning ──────────────────────────────────────────────────
 
     @Test

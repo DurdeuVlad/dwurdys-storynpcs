@@ -1,6 +1,8 @@
 package com.storynpcs.script;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,11 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
 
     /** Per-script named-timer bound — timers are a resource like any other. */
     public static final int MAX_TIMERS_PER_SCRIPT = 8;
+    /** Hook runs that may wait for a later tick; what comes on top is dropped and logged. */
+    public static final int MAX_DEFERRED = 1_024;
+
+    /** A hook that found the tick window spent. The context holds only plain strings. */
+    private record DeferredDispatch(String scriptId, ScriptHook hook, ScriptContext context) {}
 
     private final StoryNpcsApplicationService service;
     private final ScriptScheduler scheduler;
@@ -42,6 +49,9 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     private final Map<String, ScriptDefinition> registered = new LinkedHashMap<>();
     /** scriptId → (timer name → due tick). Timers are in-memory dispatch state. */
     private final Map<String, Map<String, Long>> timers = new ConcurrentHashMap<>();
+    /** Hooks waiting for a tick with time left, oldest first. */
+    private final Deque<DeferredDispatch> deferred = new ArrayDeque<>();
+    private boolean overflowLogged;
     private long nowTick;
 
     public ScriptRuntime(StoryNpcsApplicationService service, ScriptScheduler scheduler,
@@ -78,8 +88,9 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
         // first dispatched hook's wall-clock window.
         host.precompile(definition);
         if (definition.isEnabled() && definition.getHooks().contains(ScriptHook.INIT.jsName())) {
-            dispatchOne(definition, ScriptHook.INIT,
-                    context(ScriptHook.INIT, null, null, null, null, null, null));
+            // One run cannot reach the failure count that stops a script.
+            scheduler.dispatchAtLoad(uuid, ScriptHook.INIT, body(definition, ScriptHook.INIT,
+                    context(ScriptHook.INIT, null, null, null, null, null, null)));
         }
         return true;
     }
@@ -96,7 +107,7 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
 
     /**
      * Definition reload (YAML re-read or canonical save): drops every
-     * registered script, evicts compiled units, clears timers, and
+     * registered script, evicts compiled units, clears timers and waiting hooks, and
      * re-registers enabled definitions. Bumped {@code version}s recompile;
      * unchanged definitions reuse the host's compiled-unit cache.
      */
@@ -107,6 +118,8 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
         registered.clear();
         host.evictAll();
         timers.clear();
+        deferred.clear();
+        overflowLogged = false;
         int count = 0;
         for (ScriptDefinition definition : definitions) {
             if (definition.isEnabled() && register(definition)) {
@@ -163,12 +176,14 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     }
 
     /**
-     * Server-tick timer drain — called from the mod's tick driver AFTER
+     * Server-tick drain of waiting hooks, then of due timers — called from the mod's tick driver AFTER
      * {@link ScriptScheduler#beginTick()} opens the aggregate window, so due
      * timer dispatches spend against this tick's budget like any other hook.
+     * Waiting hooks go first, so hooks of one script keep their order.
      */
     public synchronized void tick(long gameTime) {
         nowTick = gameTime;
+        runDeferred();
         List<Map.Entry<String, Map.Entry<String, Long>>> due = new ArrayList<>();
         for (var perScript : timers.entrySet()) {
             synchronized (perScript.getValue()) {
@@ -263,15 +278,62 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
 
     private DispatchOutcome dispatchOne(ScriptDefinition definition, ScriptHook hook,
                                         ScriptContext context) {
+        UUID uuid = ScriptHostApi.actorUuidFor(definition.getId().toString());
+        // A hit, a kill, a talk or a timer happens once: dropping its hook would lose
+        // it for good, for example behind another script's slow first run after a
+        // server start. A tick hook comes again by itself, so it is not kept.
+        if (hook != ScriptHook.TICK && scheduler.isActive(uuid) && scheduler.tickWindowSpent()) {
+            return defer(new DeferredDispatch(definition.getId().toString(), hook, context));
+        }
+        boolean wasActive = scheduler.isActive(uuid);
+        DispatchOutcome outcome = scheduler.dispatch(uuid, hook, body(definition, hook, context));
+        if (wasActive && !scheduler.isActive(uuid)) {
+            String reason = outcome instanceof DispatchOutcome.OverBudget over
+                    ? "over the limit: " + over.metric()
+                    : outcome instanceof DispatchOutcome.Skipped skipped ? skipped.reason() : outcome.toString();
+            log(definition.getId().toString(), "stopped after failing several times in a row (" + reason
+                    + "). Start it again with /storynpcs script unquarantine or /storynpcs script reload");
+        }
+        return outcome;
+    }
+
+    private DispatchOutcome defer(DeferredDispatch dispatch) {
+        if (deferred.size() >= MAX_DEFERRED) {
+            if (!overflowLogged) {
+                overflowLogged = true;
+                logOutput.accept("[StoryNPCs:script] Scripts take more time than a tick allows and "
+                        + MAX_DEFERRED + " runs are waiting. Further runs are dropped, first "
+                        + dispatch.hook().jsName() + " of " + dispatch.scriptId());
+            }
+            return new DispatchOutcome.Skipped("too many scripts are waiting");
+        }
+        deferred.addLast(dispatch);
+        return new DispatchOutcome.Deferred();
+    }
+
+    /** Runs waiting hooks, oldest first, for as long as this tick has time left. */
+    private void runDeferred() {
+        while (!deferred.isEmpty() && !scheduler.tickWindowSpent()) {
+            DeferredDispatch next = deferred.pollFirst();
+            ScriptDefinition definition = registered.get(next.scriptId());
+            if (definition != null) {
+                dispatchOne(definition, next.hook(), next.context());
+            }
+        }
+        if (deferred.isEmpty()) {
+            overflowLogged = false;
+        }
+    }
+
+    private Runnable body(ScriptDefinition definition, ScriptHook hook, ScriptContext context) {
         String scriptId = definition.getId().toString();
-        UUID uuid = ScriptHostApi.actorUuidFor(scriptId);
-        return scheduler.dispatch(uuid, hook, () -> {
+        return () -> {
             Meter meter = new Meter(ScriptBudget.forHook(hook));
             ScriptHostApi api = new ScriptHostApi(scriptId, context, meter,
                     java.util.Set.copyOf(definition.getCapabilities()),
                     service, this, this);
             host.invoke(definition, hook, api, context, meter);
-        });
+        };
     }
 
     private static ScriptContext context(ScriptHook hook, String npcId, String playerUuid,

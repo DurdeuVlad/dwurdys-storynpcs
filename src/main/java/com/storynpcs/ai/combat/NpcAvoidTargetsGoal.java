@@ -96,7 +96,7 @@ public class NpcAvoidTargetsGoal extends Goal {
                         entity.getHealth(), entity.getMaxHealth(), 0, false);
             } else if (entity instanceof Player player) {
                 boolean hostile = NpcAttackOnSightGoal.playerHostileStanding(
-                        player.getUUID(), ownFactionId, ai, registry, mod);
+                        player.getUUID(), ownFactionId, registry, mod);
                 c = new TargetingPolicy.Candidate(entity.getUUID(), null, distSq,
                         entity.getHealth(), entity.getMaxHealth(), 0, hostile);
             } else {
