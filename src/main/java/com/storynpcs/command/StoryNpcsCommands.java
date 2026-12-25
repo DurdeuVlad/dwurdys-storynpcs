@@ -983,7 +983,7 @@ public final class StoryNpcsCommands {
                         .executes(ctx -> resetQuest(ctx, EntityArgument.getPlayer(ctx, "player"))));
         quest.then(Commands.literal("reset").requires(s -> s.hasPermission(2)).then(questIdReset));
 
-        // P9-3: objective report + direct progress set (target /noppes quest)
+        // P9-3: objective report + direct progress add (target /noppes quest)
         var questIdObjectives = Commands.argument("quest_id", ResourceLocationArgument.id())
                 .suggests(QUEST_IDS)
                 .executes(ctx -> reportQuestObjectives(ctx, null))
@@ -2085,7 +2085,13 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.clone_spawn_rejected", create.formatReport(5)));
             return 0;
         }
-        return spawnNpcEntity(ctx, mod, service, npcId, spawnPos);
+        int spawned = spawnNpcEntity(ctx, mod, service, npcId, spawnPos);
+        if (spawned > 0) {
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.spawned_at",
+                    npcId, String.format("%.1f", spawnPos.x), String.format("%.1f", spawnPos.y),
+                    String.format("%.1f", spawnPos.z)), true);
+        }
+        return spawned;
     }
 
     /** {@code template grid <template_id> <length> <width> [pos]} — bounded clone grid. */
@@ -2227,7 +2233,8 @@ public final class StoryNpcsCommands {
         var actorUuid = ctx.getSource().getEntity() instanceof ServerPlayer actor ? actor.getUUID() : null;
         var request = new com.storynpcs.service.PlayerProgressionActionRequest(
                 mark ? "dialogue.mark.read" : "dialogue.mark.clear",
-                actorUuid != null ? "player" : "command", actorUuid, subject.getUUID(),
+                // "player" would limit an operator to their own read state.
+                "command", actorUuid, subject.getUUID(),
                 java.util.UUID.randomUUID(), ctx.getSource().hasPermission(2) ? 2 : 0);
         var result = mark
                 ? service.markDialogueRead(request, dialogueId)
@@ -2429,7 +2436,7 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
-    /** {@code playerdata clear [player]} — delete the durable progression record. */
+    /** {@code playerdata clear [player]} — start over; one copy stays on disk for undoing a mistake. */
     private static int playerDataClear(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         var subject = resolvePlayer(ctx, target);
         if (subject == null) return 0;
@@ -2452,6 +2459,11 @@ public final class StoryNpcsCommands {
                     "playerdata.clear", actorUuid, subject.getUUID().toString(), "record deleted"));
         }
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cleared_stored_data_for", subject.getScoreboardName()), true);
+        var copy = mod.getProgressionRepository().clearedCopy(subject.getUUID());
+        if (java.nio.file.Files.exists(copy)) {
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.cleared_data_copy",
+                    copy.normalize().toString(), subject.getUUID() + ".json"), false);
+        }
         return 1;
     }
 
@@ -3465,7 +3477,7 @@ public final class StoryNpcsCommands {
         return objectives.size();
     }
 
-    /** {@code quest progress <quest_id> <objective_id> <amount> [player]} — canonical progress set. */
+    /** {@code quest progress <quest_id> <objective_id> <amount> [player]} — adds to the count. */
     private static int setQuestProgress(CommandContext<CommandSourceStack> ctx, ServerPlayer targetPlayer) {
         ServerPlayer player = resolvePlayer(ctx, targetPlayer);
         if (player == null) return 0;
@@ -3478,15 +3490,18 @@ public final class StoryNpcsCommands {
                     ? actor.getUUID() : null;
             var request = com.storynpcs.service.QuestProgressionMutationRequest.progress(
                     "command", actorUuid, player.getUUID(), id, objectiveId, amount,
-                    service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID());
+                    service.currentQuestProgressionRevision(player.getUUID()), UUID.randomUUID(),
+                    ctx.getSource().hasPermission(2) ? 2 : 0);
             var result = service.mutateQuestProgression(request);
             if (!result.applied()) {
                 ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_quest_progress", result.formatReport()));
                 return 0;
             }
             ServerPlayer finalPlayer = player;
-            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_objective_progress_to_on_quest",
-                    objectiveId, amount, id, finalPlayer.getScoreboardName()), true);
+            int count = mod(ctx).getProgressionRepository().getOrCreate(player.getUUID())
+                    .peekQuestState(id).getCount(objectiveId);
+            ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_objective_progress",
+                    amount, objectiveId, id, finalPlayer.getScoreboardName(), count), true);
             return 1;
         } catch (Exception e) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.failed_to_set_quest_progress", e.getMessage()));

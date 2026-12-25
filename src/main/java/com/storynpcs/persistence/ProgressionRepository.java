@@ -233,10 +233,16 @@ public class ProgressionRepository {
         }
     }
 
+    /** Where {@link #delete} leaves the last cleared record. Nothing loads it; an admin can rename it back. */
+    public Path clearedCopy(UUID playerUuid) {
+        return storageDirectory.resolve(playerUuid + ".json.cleared");
+    }
+
     /**
      * Remove a player's progression record entirely (P9-4 admin player-data
      * remove): evicts the cached instance under its lock so a stale copy can
-     * never be re-flushed, then deletes the durable file.
+     * never be re-flushed, then moves the durable file to
+     * {@link #clearedCopy} and deletes its backups.
      */
     public boolean delete(UUID playerUuid) throws IOException {
         if (playerUuid == null) return false;
@@ -250,8 +256,19 @@ public class ProgressionRepository {
                 cache.remove(playerUuid);
             }
             unavailableRecords.remove(playerUuid);
-            return java.nio.file.Files.deleteIfExists(
-                    storageDirectory.resolve(playerUuid.toString() + ".json"));
+            // Loading restores a missing record from its backups, so they go too. The newest
+            // file is moved last: an interrupted delete then leaves the record as it was.
+            DurableJsonStore store = store(playerUuid);
+            var files = new java.util.ArrayDeque<Path>();
+            files.add(storageDirectory.resolve(playerUuid + ".json"));
+            for (int generation = 1; generation <= DurableJsonStore.BACKUP_RETENTION; generation++) {
+                files.add(store.backup(generation));
+            }
+            files.removeIf(Files::notExists);
+            if (files.isEmpty()) return false;
+            while (files.size() > 1) Files.delete(files.removeLast());
+            Files.move(files.remove(), clearedCopy(playerUuid), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return true;
         }
     }
 
