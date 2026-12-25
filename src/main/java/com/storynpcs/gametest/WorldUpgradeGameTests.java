@@ -81,7 +81,19 @@ public final class WorldUpgradeGameTests {
         String zombie = "{id:\"minecraft:zombie\",HandItems:[{id:\"minecraft:diamond_sword\",Count:1b,"
                 + "tag:{ench:[{id:16s,lvl:4s}]}},{}]}";
         String structure = "{size:[I;1,1,1],palette:[{Name:\"minecraft:air\"}],blocks:[],entities:[{nbt:" + zombie + "}]}";
+        // Items that carry a saved mob or container inside them take a path of their own.
+        String egg = "{id:\"minecraft:spawn_egg\",Count:1b,tag:{EntityTag:" + zombie + "}}";
+        String chest = "{id:\"minecraft:chest\",Count:1b,tag:{BlockEntityTag:{id:\"minecraft:chest\","
+                + "Items:[{Slot:0b,id:\"minecraft:diamond\",Count:12b}]}}}";
         for (int version : new int[] {500, 1343}) {
+            String upgradedEgg = upgradeInTime(References.ITEM_STACK, egg, version).toString();
+            String upgradedChest = upgradeInTime(References.ITEM_STACK, chest, version).toString();
+            if (version == 1343) {
+                helper.assertTrue(upgradedEgg.contains("minecraft:sharpness"),
+                        "a spawn egg from Minecraft 1.12.2 keeps the gear of its mob, got " + upgradedEgg);
+                helper.assertTrue(upgradedChest.contains("minecraft:diamond") && upgradedChest.contains("12"),
+                        "a filled chest item from Minecraft 1.12.2 keeps its content, got " + upgradedChest);
+            }
             upgradeInTime(References.STRUCTURE, structure, version);
             String upgraded = upgradeInTime(References.ENTITY, zombie, version).toString();
             // Version 500 still used the entity id "Zombie", so only 1343 knows this mob.
