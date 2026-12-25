@@ -49,20 +49,12 @@ class BundledSchematicTest {
 
     @Test
     void bundledDirectoryMatchesExpectedCatalog() throws IOException {
-        // Test classpath resolves main resources as files — guard both a
-        // dropped asset and an undocumented extra file landing in the bundle.
-        // G-E1 (#158): the `file` protocol is a Gradle-test-classpath contract —
-        // directory enumeration needs a jar-aware strategy under a jar-packaged
-        // runner; the load/parse coverage above is classpath-protocol agnostic.
-        var url = BundledSchematicTest.class.getClassLoader().getResource(RESOURCE_DIR);
-        assertThat(url).as("bundled schematics resource dir").isNotNull();
-        assertThat(url.getProtocol())
-                .as("Gradle test classpath must expose resources as files (documented "
-                        + "Gradle-only assumption, #158 - jar runners need jar-aware enumeration)")
-                .isEqualTo("file");
+        // Guards both a dropped asset and an undocumented extra file landing in
+        // the bundle. Folders cannot be listed through the loader's class path,
+        // so this looks at the sources; the test above loads them from the class path.
         var names = new TreeSet<String>();
         try (var stream = java.nio.file.Files.list(
-                java.nio.file.Path.of(java.net.URI.create(url.toExternalForm())))) {
+                java.nio.file.Path.of("src/main/resources", RESOURCE_DIR))) {
             // Only .schematic payloads are catalog entries — licensing notices
             // (ATTRIBUTION.txt) and other metadata files are not structures.
             stream.filter(java.nio.file.Files::isRegularFile)

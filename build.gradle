@@ -50,6 +50,13 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // Since 26.1 Minecraft's version, commands and data fixers only work once the
+    // loader has started, so the unit tests run inside it.
+    unitTest {
+        enable()
+        testedMod = mods."${project.mod_id}"
+    }
 }
 
 repositories {
@@ -93,6 +100,14 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+}
+
+// Several tests read sources, docs and example packs by their path in the repository;
+// the plugin moves the tests to a folder under build, so this has to run after it.
+afterEvaluate {
+    tasks.named('test', Test) {
+        workingDir = projectDir
+    }
 }
 
 var replaceProperties = [

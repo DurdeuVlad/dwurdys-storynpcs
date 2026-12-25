@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -67,7 +69,7 @@ class WandTooltipTest {
     void testWandsOverrideAppendHoverText() throws Exception {
         for (Class<? extends Item> wand : WANDS.keySet()) {
             wand.getDeclaredMethod("appendHoverText",
-                    ItemStack.class, Item.TooltipContext.class, List.class, TooltipFlag.class);
+                    ItemStack.class, Item.TooltipContext.class, TooltipDisplay.class, Consumer.class, TooltipFlag.class);
         }
     }
 

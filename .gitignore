@@ -17,3 +17,7 @@ run/
 __pycache__/
 
 !docs/promo/out/
+
+# Written by the loader when the unit tests run
+/.cache/
+/config/

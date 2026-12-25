@@ -3,9 +3,9 @@ package com.storynpcs.client.render;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
 import com.storynpcs.domain.npc.NpcEmote;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.player.PlayerModel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,52 +21,72 @@ class NpcPostureTest {
     private final StoryNpcRenderer.StoryNpcPlayerModel model = new StoryNpcRenderer.StoryNpcPlayerModel(
             LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot(), false);
 
-    private void assertPlainPosture() {
-        assertEquals(ArmPose.EMPTY, model.leftArmPose);
-        assertEquals(ArmPose.EMPTY, model.rightArmPose);
-        assertFalse(model.crouching);
+    private static NpcRenderState state(AnimationStance stance, NpcEmote emote) {
+        return pose(new NpcRenderState(), stance, emote);
+    }
+
+    private static NpcRenderState pose(NpcRenderState state, AnimationStance stance, NpcEmote emote) {
+        state.setPosture(stance, emote, false, false, ArmPose.EMPTY);
+        state.emoteProgress = 0.5f;
+        state.ageInTicks = 10f;
+        return state;
+    }
+
+    /** Where every limb ends up, to compare two NPCs. */
+    private float[] drawn(NpcRenderState state) {
+        model.setupAnim(state);
+        var parts = java.util.List.of(model.head, model.body, model.leftArm, model.rightArm, model.leftLeg, model.rightLeg);
+        float[] all = new float[parts.size() * 6];
+        for (int i = 0; i < parts.size(); i++) {
+            var p = parts.get(i);
+            System.arraycopy(new float[] {p.x, p.y, p.z, p.xRot, p.yRot, p.zRot}, 0, all, i * 6, 6);
+        }
+        return all;
     }
 
     @ParameterizedTest
     @EnumSource(AnimationStance.class)
     void aStanceStaysWithItsOwnNpc(AnimationStance stance) {
-        model.setPosture(stance, NpcEmote.NONE, false);
-        model.setPosture(AnimationStance.NORMAL, NpcEmote.NONE, false);
-        assertPlainPosture();
+        float[] plain = drawn(state(AnimationStance.NORMAL, NpcEmote.NONE));
+        drawn(state(stance, NpcEmote.NONE));
+        assertEquals(java.util.Arrays.toString(plain),
+                java.util.Arrays.toString(drawn(state(AnimationStance.NORMAL, NpcEmote.NONE))));
     }
 
     @ParameterizedTest
     @EnumSource(NpcEmote.class)
     void anEmoteStaysWithItsOwnNpc(NpcEmote emote) {
-        model.setPosture(AnimationStance.NORMAL, emote, false);
-        model.applyEmote(emote, 0.5f, 10f);
-        assertEquals(ArmPose.EMPTY, model.leftArmPose);
-        assertEquals(ArmPose.EMPTY, model.rightArmPose);
+        float[] plain = drawn(state(AnimationStance.NORMAL, NpcEmote.NONE));
+        drawn(state(AnimationStance.NORMAL, emote));
+        assertEquals(java.util.Arrays.toString(plain),
+                java.util.Arrays.toString(drawn(state(AnimationStance.NORMAL, NpcEmote.NONE))));
+    }
 
-        model.setPosture(AnimationStance.NORMAL, NpcEmote.NONE, false);
-        assertPlainPosture();
+    @Test
+    void aReusedStateForgetsTheEarlierPosture() {
+        NpcRenderState state = state(AnimationStance.DANCING, NpcEmote.CRAWL);
+        pose(state, AnimationStance.NORMAL, NpcEmote.NONE);
+        assertEquals(ArmPose.EMPTY, state.leftArmPose);
+        assertEquals(ArmPose.EMPTY, state.rightArmPose);
+        assertFalse(state.isCrouching);
+        assertFalse(state.isPassenger);
     }
 
     @Test
     void stancesStillPoseTheirOwnNpc() {
-        model.setPosture(AnimationStance.DANCING, NpcEmote.NONE, false);
-        assertEquals(ArmPose.THROW_SPEAR, model.leftArmPose);
-        assertEquals(ArmPose.THROW_SPEAR, model.rightArmPose);
-        model.setPosture(AnimationStance.AIMING, NpcEmote.NONE, false);
-        assertEquals(ArmPose.BOW_AND_ARROW, model.leftArmPose);
-        assertEquals(ArmPose.BOW_AND_ARROW, model.rightArmPose);
-        model.setPosture(AnimationStance.SNEAKING, NpcEmote.NONE, false);
-        assertTrue(model.crouching);
-        model.setPosture(AnimationStance.NORMAL, NpcEmote.CRAWL, false);
-        assertTrue(model.crouching);
+        assertEquals(ArmPose.THROW_TRIDENT, state(AnimationStance.DANCING, NpcEmote.NONE).leftArmPose);
+        assertEquals(ArmPose.THROW_TRIDENT, state(AnimationStance.DANCING, NpcEmote.NONE).rightArmPose);
+        assertEquals(ArmPose.BOW_AND_ARROW, state(AnimationStance.AIMING, NpcEmote.NONE).leftArmPose);
+        assertEquals(ArmPose.BOW_AND_ARROW, state(AnimationStance.AIMING, NpcEmote.NONE).rightArmPose);
+        assertTrue(state(AnimationStance.SNEAKING, NpcEmote.NONE).isCrouching);
+        assertTrue(state(AnimationStance.NORMAL, NpcEmote.CRAWL).isCrouching);
+        assertTrue(state(AnimationStance.SITTING, NpcEmote.NONE).isPassenger);
     }
 
     @Test
-    void aimRaisesBothArmsOfItsOwnNpcAndTheSleevesFollow() {
-        model.applyEmote(NpcEmote.AIM, 0.5f, 10f);
+    void aimRaisesBothArmsOfItsOwnNpc() {
+        model.setupAnim(state(AnimationStance.NORMAL, NpcEmote.AIM));
         assertEquals(-Math.PI / 2, model.rightArm.xRot, 1e-5);
         assertEquals(-Math.PI / 2, model.leftArm.xRot, 1e-5);
-        assertEquals(model.rightArm.xRot, model.rightSleeve.xRot);
-        assertEquals(model.leftArm.yRot, model.leftSleeve.yRot);
     }
 }

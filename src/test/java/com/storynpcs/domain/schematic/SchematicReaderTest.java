@@ -174,7 +174,7 @@ class SchematicReaderTest {
         var be = s.blockEntities().get(0);
         assertThat(be.id()).isEqualTo("minecraft:chest");
         assertThat(be.x()).isEqualTo(0);
-        assertThat(be.data().getString("LootTable"))
+        assertThat(be.data().getStringOr("LootTable", ""))
                 .isEqualTo("minecraft:chests/simple_dungeon");
         assertThat(be.data().contains("Data")).isFalse();
         assertThat(be.data().contains("Id")).isFalse();
@@ -187,7 +187,7 @@ class SchematicReaderTest {
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
                 new java.io.ByteArrayInputStream(bytes),
                 net.minecraft.nbt.NbtAccounter.unlimitedHeap());
-        root.getCompound("Schematic").putInt("Version", 2); // nested container claims v2
+        root.getCompoundOrEmpty("Schematic").putInt("Version", 2); // nested container claims v2
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         net.minecraft.nbt.NbtIo.writeCompressed(root, out);
         assertThatThrownBy(() -> SchematicReader.read("badv.schem", out.toByteArray()))
@@ -203,7 +203,7 @@ class SchematicReaderTest {
         CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(
                 new java.io.ByteArrayInputStream(bytes),
                 net.minecraft.nbt.NbtAccounter.unlimitedHeap());
-        CompoundTag schematic = root.getCompound("Schematic");
+        CompoundTag schematic = root.getCompoundOrEmpty("Schematic");
         ListTag entities = new ListTag();
         CompoundTag ent = new CompoundTag();
         ent.putString("Id", "minecraft:creeper");
@@ -267,7 +267,7 @@ class SchematicReaderTest {
         assertThat(s.paletteNameAt(0, 0, 0)).contains("minecraft:chest");
         assertThat(s.blockEntities()).hasSize(1);
         assertThat(s.blockEntities().get(0).id()).isEqualTo("minecraft:chest");
-        assertThat(s.blockEntities().get(0).data().getString("LootTable"))
+        assertThat(s.blockEntities().get(0).data().getStringOr("LootTable", ""))
                 .isEqualTo("minecraft:chests/simple_dungeon");
         assertThat(s.diagnostics()).noneMatch(d -> d.contains("PaletteMax"));
     }
@@ -437,7 +437,7 @@ class SchematicReaderTest {
         Schematic s = SchematicReader.read("loot.schematic", out.toByteArray());
         assertThat(s.blockEntities()).hasSize(1);
         assertThat(s.blockEntities().get(0).id()).isEqualTo("minecraft:chest");
-        assertThat(s.blockEntities().get(0).data().getString("LootTable"))
+        assertThat(s.blockEntities().get(0).data().getStringOr("LootTable", ""))
                 .isEqualTo("minecraft:chests/simple_dungeon");
     }
 
