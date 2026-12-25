@@ -27,7 +27,8 @@ import java.util.function.Consumer;
 public final class GameTestRegistration {
 
     private static final List<Class<?>> SUITES = List.of(
-            StoryNpcsGameTests.class, StoryNpcsGameplayGameTests.class, StoryNpcsLiveBenchmark.class);
+            StoryNpcsGameTests.class, StoryNpcsGameplayGameTests.class, StoryNpcsLiveBenchmark.class,
+            SpawnerOwnershipGameTests.class);
 
     private GameTestRegistration() {}
 
