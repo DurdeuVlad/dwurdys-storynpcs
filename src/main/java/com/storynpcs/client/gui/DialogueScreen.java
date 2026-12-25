@@ -239,7 +239,7 @@ public class DialogueScreen extends UiScreen {
             int railBottom = Math.max(contentTop() + 1, optionsTop() - UiTheme.PAD_S);
             int railRight = contentLeft() + PORTRAIT_W;
             graphics.fill(contentLeft(), contentTop(), railRight, railBottom, UiTheme.FIELD_BG);
-            // The entity's own box does not follow the size set in the editor, so ask the projection.
+            // A big NPC's own box reaches further up, so ask the projection.
             var look = portrait instanceof StoryNpcEntity npc ? npc.displayProjection() : null;
             float ownHeight = portrait.getBbHeight() / portrait.getScale();
             float height = look != null ? look.hitbox().height() : ownHeight;

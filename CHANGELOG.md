@@ -4,6 +4,27 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] - 2026-12-25
+
+Works with 1.2.0 to 1.2.3 on the other side: servers and players can update
+separately. The fix needs the update on both sides.
+
+### Fixed
+
+- An NPC's hitbox matches the size set in the editor. A giant can be clicked and hit
+  anywhere on its body and no longer only at its feet, and a tiny NPC is no longer
+  hit in the air above it. Golem, dragon, slime, crystal and pony shapes get a
+  hitbox of their own size too.
+- The name and the speech bubble of a big NPC sit above its head and no longer inside
+  its body.
+
+Resized NPCs in your world walk as before: a giant still fits through the doors and
+under the ceilings of the place you put it in. Melee reach stays the number of blocks
+set in the editor.
+
+Known limit, from Minecraft itself: at some heights in the world, an arrow at the head
+of an NPC more than about five blocks tall still flies through.
+
 ## [1.2.3] - 2026-12-25
 
 Works with 1.2.0, 1.2.1 and 1.2.2 on the other side: servers and players can

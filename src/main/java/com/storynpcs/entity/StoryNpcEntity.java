@@ -1017,6 +1017,7 @@ public class StoryNpcEntity extends PathfinderMob {
         NpcDefinition def = getDefinition().orElse(null);
         if (def == clientViewSource && def != null) return;
         clientViewSource = def;
+        updateHitbox();
         String json = def == null ? "" : com.storynpcs.domain.npc.NpcClientView.toJson(def);
         if (!json.equals(this.entityData.get(CLIENT_VIEW))) {
             this.entityData.set(CLIENT_VIEW, json);
@@ -1035,7 +1036,7 @@ public class StoryNpcEntity extends PathfinderMob {
         this.entityData.set(CLIENT_VIEW, com.storynpcs.domain.npc.NpcClientView.toJson(definition));
         if (definition.getAi() != null) applyAnimationStance(definition.getAi().getAnimationStance());
         if (definition.getInventory() != null) applyEquipmentProjection(definition.getInventory());
-        this.refreshDimensions();
+        updateHitbox();
     }
 
     /** One-shot init-hook latch — scripts init on the first live server tick. */
@@ -1085,6 +1086,109 @@ public class StoryNpcEntity extends PathfinderMob {
         Optional<NpcDefinition> def = getRenderDefinition();
         if (def.isEmpty() || def.get().getDisplay() == null) return null;
         return displayProjectionCache.projectionFor(getUUID(), def.get().getDisplay());
+    }
+
+    /** The hitbox of the authored size; null while the NPC has the size of its entity type. */
+    private com.storynpcs.domain.npc.DisplayProjection.ProjectedHitbox authoredHitbox;
+    private static final float HEAD_ABOVE_BOX = 0.2F;
+    /** Above zero while the NPC itself moves, see {@link #withWalkingBody}. */
+    private int walkingBody = 0;
+
+    /** Takes over the hitbox of the current definition, or on a client of the synced view. */
+    private void updateHitbox() {
+        var hitbox = projectedHitbox();
+        var body = this.getType().getDimensions();
+        if (hitbox != null && Math.abs(hitbox.width() - body.width()) < 1.0E-4F
+                && Math.abs(hitbox.height() - body.height()) < 1.0E-4F) {
+            hitbox = null;
+        }
+        if (hitbox != null && hitbox.height() > body.height() && displayProjection().variant().isHumanoid()) {
+            // The head of a player-shaped model ends 0.2 blocks above the box. That grows with the
+            // size, and a giant's forehead and name plate would be left out.
+            float above = HEAD_ABOVE_BOX * (hitbox.height() / body.height() - 1.0F);
+            hitbox = new com.storynpcs.domain.npc.DisplayProjection.ProjectedHitbox(
+                    hitbox.width(), hitbox.height() + above, hitbox.eyeHeight(), hitbox.solid());
+        }
+        if (!java.util.Objects.equals(hitbox, authoredHitbox)) {
+            authoredHitbox = hitbox;
+            this.refreshDimensions();
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (CLIENT_VIEW.equals(key) && this.level().isClientSide) updateHitbox();
+    }
+
+    /** What others click, hit and see over: the authored size, or the normal body while it walks. */
+    net.minecraft.world.entity.EntityDimensions currentSize() {
+        var type = this.getType().getDimensions();
+        var body = type.scale(this.getScale());
+        return authoredHitbox == null || walkingBody > 0 ? body
+                : body.scale(authoredHitbox.width() / type.width(), authoredHitbox.height() / type.height());
+    }
+
+    /**
+     * Eyes of a small NPC are at its own height, or shots at it would pass over it. A big one keeps
+     * the eyes of a normal body: other mobs look for the eyes, which would be inside the ceiling of
+     * every room lower than the NPC.
+     */
+    float eyeHeightFor(float normal) {
+        return authoredHitbox == null || walkingBody > 0 ? normal
+                : Math.min(normal, authoredHitbox.eyeHeight() * this.getScale());
+    }
+
+    /**
+     * Runs {@code action} while this NPC has the body of a normal-sized one. Walking, path finding,
+     * pushing and suffocation go by that body whatever the authored size is: a giant still gets
+     * through the doors and under the ceilings of the place it was put in, and a tiny NPC does not
+     * slip out through a gap. Only what others do to the NPC goes by its authored size.
+     */
+    public <T> T withWalkingBody(java.util.function.Supplier<T> action) {
+        if (authoredHitbox == null) return action.get();
+        if (walkingBody++ == 0) this.refreshDimensions();
+        try {
+            return action.get();
+        } finally {
+            if (--walkingBody == 0) this.refreshDimensions();
+        }
+    }
+
+    @Override
+    public void tick() {
+        withWalkingBody(() -> {
+            super.tick();
+            return null;
+        });
+    }
+
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, net.minecraft.world.phys.Vec3 movement) {
+        withWalkingBody(() -> {
+            super.move(type, movement);
+            return null;
+        });
+    }
+
+    /** Others bump into the normal body, not into the whole space a giant takes up. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity other) {
+        if (authoredHitbox == null || withWalkingBody(this::getBoundingBox).intersects(other.getBoundingBox())) {
+            super.push(other);
+        }
+    }
+
+    /** Vanilla moves a mob that grows to a free spot; an NPC stays where it was put. */
+    @Override
+    public void refreshDimensions() {
+        boolean physicsOff = this.noPhysics;
+        this.noPhysics = true;
+        try {
+            super.refreshDimensions();
+        } finally {
+            this.noPhysics = physicsOff;
+        }
     }
 
     /**
