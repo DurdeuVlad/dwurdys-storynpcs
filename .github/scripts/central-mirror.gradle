@@ -7,6 +7,14 @@ def useMirror = { repos ->
       repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
   }
 }
+// The plugin portal passes libraries on to Maven Central, so plugins ask the
+// mirror first. This has to be set before settings.gradle applies its plugins.
+beforeSettings { settings ->
+  settings.pluginManagement.repositories {
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    gradlePluginPortal()
+  }
+}
 settingsEvaluated { settings -> useMirror(settings.pluginManagement.repositories) }
 allprojects { project ->
   useMirror(project.repositories)

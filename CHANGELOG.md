@@ -4,6 +4,18 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1+mc1.20.1] - 2026-12-25
+
+Works with 1.2.0 on the other side: servers and players can update separately.
+
+### Fixed
+
+- One NPC that danced, aimed, waved or pointed no longer raises the arms of the
+  other NPCs around it, with their swords and shields in front of their faces.
+- One sneaking or crawling NPC no longer makes the others sneak.
+- Sleeves and jackets in the outer layer of a skin move with the arms and body
+  during an emote.
+
 ## [1.2.0+mc1.20.1] - 2026-12-25
 
 The first StoryNPCs for Minecraft 1.20.1, on Forge 47.1.10 or newer and on
