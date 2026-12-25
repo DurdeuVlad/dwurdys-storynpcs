@@ -32,6 +32,7 @@ public final class ScriptScheduler {
 
     private final Map<UUID, ScriptHandle> scripts = new LinkedHashMap<>();
     private final com.storynpcs.admin.RuntimeTunablesView tunables; // nullable — live budget source
+    private final java.util.function.LongSupplier clock;
     private long tickNanosUsed;
 
     public ScriptScheduler() {
@@ -40,7 +41,14 @@ public final class ScriptScheduler {
 
     /** Live-budget scheduler: budget constants resolve per dispatch. */
     public ScriptScheduler(com.storynpcs.admin.RuntimeTunablesView tunables) {
+        this(tunables, System::nanoTime);
+    }
+
+    /** With a clock of its own, so tests of the time limits do not depend on the machine. */
+    public ScriptScheduler(com.storynpcs.admin.RuntimeTunablesView tunables,
+                           java.util.function.LongSupplier nanoClock) {
         this.tunables = tunables;
+        this.clock = java.util.Objects.requireNonNull(nanoClock, "nanoClock");
     }
 
     private long tickAggregateNanos() {
@@ -104,7 +112,7 @@ public final class ScriptScheduler {
         if (remaining <= 0) {
             return new DispatchOutcome.Skipped("aggregate tick budget exhausted");
         }
-        long startedNanos = System.nanoTime();
+        long startedNanos = clock.getAsLong();
         try {
             runner.run();
         } catch (ScriptBudget.BudgetExceeded over) {
@@ -143,7 +151,7 @@ public final class ScriptScheduler {
      * budget) keeps many fast dispatches inside one tick.
      */
     private long chargeActual(long startedNanos, long hookBudget) {
-        long elapsedNanos = System.nanoTime() - startedNanos;
+        long elapsedNanos = clock.getAsLong() - startedNanos;
         tickNanosUsed += Math.min(elapsedNanos, hookBudget);
         return elapsedNanos;
     }

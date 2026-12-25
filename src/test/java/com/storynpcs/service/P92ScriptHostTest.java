@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,34 +35,6 @@ class P92ScriptHostTest {
 
     @TempDir
     Path tempDir;
-
-    /**
-     * One-time engine warmup for the whole fork. Rhino's interpreter and the
-     * canonical service path pay JVM class-load/JIT cost on their first use;
-     * billing that to a per-hook wall budget would flake every first dispatch.
-     * Production absorbs the same cost at definition-load precompilation.
-     */
-    @BeforeAll
-    static void warmEngine() throws Exception {
-        var dir = java.nio.file.Files.createTempDirectory("p92-warm");
-        var registry = new DefinitionRegistry();
-        registry.registerFaction(new com.storynpcs.domain.faction.Faction(
-                NamespacedId.of("storynpcs:villagers"), "Villagers", 0, 0, 2000));
-        var service = new StoryNpcsApplicationService(registry,
-                new ProgressionRepository(dir), new EventPublisher());
-        var runtime = new ScriptRuntime(service, new ScriptScheduler(), line -> {});
-        var warm = script("storynpcs:warmup", "1",
-                "function interact() {"
-                        + " storynpcs.factionAdjust(context.playerUuid(), 'storynpcs:villagers', 0);"
-                        + " storynpcs.log('w'); }",
-                List.of("interact"), List.of("faction.progress.adjust"));
-        runtime.register(warm);
-        var ctx = ScriptRuntime.entityContext(ScriptHook.INTERACT, "storynpcs:warm",
-                UUID.randomUUID().toString(), "minecraft:overworld");
-        for (int i = 0; i < 4; i++) {
-            runtime.dispatch(ScriptHook.INTERACT, ctx);
-        }
-    }
 
     // ── YAML family + validation ─────────────────────────────────────────────
 
@@ -148,7 +119,7 @@ class P92ScriptHostTest {
 
     @Test
     void sandboxDeniesJavaPackageAccess() {
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         runtime.register(script("storynpcs:esc1", "1",
                 "function interact() { var f = new Packages.java.io.File('/etc/passwd'); }",
                 List.of("interact"), List.of()));
@@ -161,7 +132,7 @@ class P92ScriptHostTest {
 
     @Test
     void sandboxDeniesClassEscapeViaGetClass() {
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         runtime.register(script("storynpcs:esc2", "1",
                 "function interact() { storynpcs.getClass().forName('java.lang.Runtime'); }",
                 List.of("interact"), List.of()));
@@ -173,7 +144,7 @@ class P92ScriptHostTest {
 
     @Test
     void sandboxDeniesE4XAndJavaImporter() {
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         // E4X is disabled at the context level — the literal fails to parse at compile time.
         runtime.register(script("storynpcs:esc3", "1",
                 "var x = <foo/>; function interact() {}",
@@ -187,7 +158,7 @@ class P92ScriptHostTest {
 
     @Test
     void instructionBudgetStopsRunawayLoop() {
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         runtime.register(script("storynpcs:loop", "1",
                 "function tick() { while (true) { var x = 1 + 1; } }",
                 List.of("tick"), List.of()));
@@ -200,7 +171,7 @@ class P92ScriptHostTest {
 
     @Test
     void recursionDepthCapConvertsToCatchableFailure() {
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         runtime.register(script("storynpcs:deep", "1",
                 "function f(n) { return f(n + 1); } function interact() { f(0); }",
                 List.of("interact"), List.of()));
@@ -212,7 +183,7 @@ class P92ScriptHostTest {
 
     @Test
     void canonicalOpQuotaEnforced() {
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         StringBuilder source = new StringBuilder("function interact() { ");
         for (int i = 0; i < 33; i++) {
             source.append("storynpcs.cancelTimer('x'); ");
@@ -235,7 +206,7 @@ class P92ScriptHostTest {
         org.junit.jupiter.api.Assertions.assertThrows(
                 ScriptBudget.BudgetExceeded.class, () -> meter.allocate(1));
         // Host-level: log() charges its bounded payload — a small loop completes.
-        var runtime = runtime(relaxedScheduler());
+        var runtime = runtime(stoppedClock());
         runtime.register(script("storynpcs:fat", "1",
                 "function interact() { for (var i = 0; i < 20; i++) { storynpcs.log('x'); } }",
                 List.of("interact"), List.of()));
@@ -249,7 +220,7 @@ class P92ScriptHostTest {
         // A loop of host calls still burns interpreter instructions — 2048
         // iterations over the 100k standard budget is stopped, not allowed to
         // hammer the canonical path unboundedly.
-        var runtime = runtime(new ScriptScheduler());
+        var runtime = runtime(stoppedClock());
         runtime.register(script("storynpcs:spam", "1",
                 "function interact() { for (var i = 0; i < 2048; i++) { storynpcs.cancelTimer('x'); } }",
                 List.of("interact"), List.of()));
@@ -265,7 +236,7 @@ class P92ScriptHostTest {
     @Test
     void ungrantedScriptCannotMutateProgression() throws Exception {
         var harness = harness();
-        var runtime = runtime(harness.service(), relaxedScheduler());
+        var runtime = runtime(harness.service(), stoppedClock());
         var player = UUID.randomUUID();
         runtime.register(script("storynpcs:sneaky", "1",
                 "function interact() { storynpcs.factionAdjust(context.playerUuid(), 'storynpcs:villagers', 100); }",
@@ -282,7 +253,7 @@ class P92ScriptHostTest {
     @Test
     void grantedScriptMutatesThroughCanonicalPath() throws Exception {
         var harness = harness();
-        var runtime = runtime(harness.service(), relaxedScheduler());
+        var runtime = runtime(harness.service(), stoppedClock());
         var player = UUID.randomUUID();
         runtime.register(script("storynpcs:ally", "1",
                 "function interact() { storynpcs.factionAdjust(context.playerUuid(), 'storynpcs:villagers', 25); }",
@@ -299,15 +270,12 @@ class P92ScriptHostTest {
 
     @Test
     void repeatedFailuresQuarantineAndUnquarantine() {
-        var scheduler = new ScriptScheduler();
+        var scheduler = stoppedClock();
         var runtime = runtime(scheduler);
         runtime.register(script("storynpcs:fragile", "1",
                 "function interact() { throw 'boom'; }",
                 List.of("interact"), List.of()));
         for (int i = 0; i < 3; i++) {
-            // Production dispatches entity hooks inside per-tick windows; a
-            // cold-engine throw can legitimately consume a whole window, so
-            // each measured failure needs its own or it reads as Skipped.
             scheduler.beginTick();
             runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
         }
@@ -326,10 +294,8 @@ class P92ScriptHostTest {
     @Test
     void oneScriptFailureNeverStopsAnother() {
         var log = new ArrayList<String>();
-        // Both scripts share one tick window — the semantic under test — so
-        // the relaxed aggregate keeps a cold-engine throw from starving the
-        // sibling dispatch.
-        var tagged = runtimeWithLog(log, relaxedScheduler());
+        // Both scripts share one tick window.
+        var tagged = runtimeWithLog(log, stoppedClock());
         tagged.register(script("storynpcs:bad", "1",
                 "function interact() { throw 'x'; }", List.of("interact"), List.of()));
         tagged.register(script("storynpcs:good", "1",
@@ -343,14 +309,12 @@ class P92ScriptHostTest {
     @Test
     void timerSchedulesAndFiresTimerHook() {
         var log = new ArrayList<String>();
-        var scheduler = new ScriptScheduler();
+        var scheduler = stoppedClock();
         var runtime = runtimeWithLog(log, scheduler);
         runtime.register(script("storynpcs:clock", "1",
                 "function init() { storynpcs.startTimer('pulse', 10); }"
                         + " function timer() { storynpcs.log('fired:' + context.timerName()); }",
                 List.of("init", "timer"), List.of()));
-        // Production opens a fresh aggregate window per tick; a cold init
-        // could otherwise starve the timer dispatch in the same window.
         scheduler.beginTick();
         runtime.tick(9);
         assertThat(log).noneMatch(l -> l.contains("fired:"));
@@ -365,29 +329,43 @@ class P92ScriptHostTest {
 
     // ── aggregate budget + ordering ──────────────────────────────────────────
 
+    /** One nanosecond over the limit fails a script, exactly the limit does not. */
+    @Test
+    void timeLimitOfEachHookIsExact() {
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var limits = Map.of(ScriptHook.TICK, ScriptScheduler.TICK_HOOK_NANOS,
+                ScriptHook.INTERACT, ScriptScheduler.STANDARD_HOOK_NANOS);
+        limits.forEach((hook, limit) -> {
+            var scheduler = new ScriptScheduler(null, now::get);
+            var id = UUID.randomUUID();
+            scheduler.register(id, id);
+            scheduler.beginTick();
+            assertThat(scheduler.dispatch(id, hook, () -> now.addAndGet(limit)))
+                    .isInstanceOf(ScriptScheduler.DispatchOutcome.Completed.class);
+            scheduler.beginTick();
+            assertThat(scheduler.dispatch(id, hook, () -> now.addAndGet(limit + 1)))
+                    .isEqualTo(new ScriptScheduler.DispatchOutcome.OverBudget("elapsed_nanos"));
+        });
+    }
+
     @Test
     void aggregateTickBudgetDefersExcessDispatches() {
-        // Scheduler-level determinism: a 500µs window and a runner that sleeps
-        // past it — the first dispatch charges the whole window, the second
-        // defers without a failure. No engine timing involved.
+        // The window an operator set (0.5 ms), used up by the first script.
         var tunables = new RuntimeTunables();
         tunables.restore(Map.of(
                 RuntimeTunables.SCRIPT_TICK_AGGREGATE_NANOS, "500000",
                 RuntimeTunables.SCRIPT_TICK_HOOK_NANOS, "500000"), 1);
-        var scheduler = new ScriptScheduler(tunables.readOnlyView());
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var scheduler = new ScriptScheduler(tunables.readOnlyView(), now::get);
         var a = UUID.randomUUID();
         var b = UUID.randomUUID();
         scheduler.register(a, a);
         scheduler.register(b, b);
         scheduler.beginTick();
-        Runnable busy = () -> {
-            try { Thread.sleep(2); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        };
         Runnable fast = () -> { };
-        var first = scheduler.dispatch(a, ScriptHook.TICK, busy);
+        assertThat(scheduler.dispatch(a, ScriptHook.TICK, () -> now.addAndGet(500_000L)))
+                .isInstanceOf(ScriptScheduler.DispatchOutcome.Completed.class);
         var second = scheduler.dispatch(b, ScriptHook.TICK, fast);
-        // The busy dispatch may complete or trip its wall budget — either way
-        // it charged ≥ the 500µs window; the second dispatch must defer.
         assertThat(second).isInstanceOf(ScriptScheduler.DispatchOutcome.Skipped.class);
         assertThat(((ScriptScheduler.DispatchOutcome.Skipped) second).reason())
                 .isEqualTo("aggregate tick budget exhausted");
@@ -400,7 +378,7 @@ class P92ScriptHostTest {
     @Test
     void initRunsAtRegistrationBeforeOtherHooks() {
         var log = new ArrayList<String>();
-        var scheduler = relaxedScheduler();
+        var scheduler = stoppedClock();
         var runtime = runtimeWithLog(log, scheduler);
         runtime.register(script("storynpcs:order", "1",
                 "function init() { storynpcs.log('init'); }"
@@ -422,7 +400,7 @@ class P92ScriptHostTest {
         var log = new ArrayList<String>();
         // Relaxed window: the test proves reload identity/versioning, not
         // budget behavior — a cold recompile must not starve the v2 dispatch.
-        var runtime = runtimeWithLog(log, relaxedScheduler());
+        var runtime = runtimeWithLog(log, stoppedClock());
         var v1 = script("storynpcs:ver", "1",
                 "function interact() { storynpcs.log('v1'); }", List.of("interact"), List.of());
         var v2 = script("storynpcs:ver", "2",
@@ -438,7 +416,7 @@ class P92ScriptHostTest {
     @Test
     void dispatchForOnlyReachesBoundScripts() {
         var log = new ArrayList<String>();
-        var runtime = runtimeWithLog(log, new ScriptScheduler());
+        var runtime = runtimeWithLog(log, stoppedClock());
         runtime.register(script("storynpcs:bound", "1",
                 "function tick() { storynpcs.log('bound'); }", List.of("tick"), List.of()));
         runtime.register(script("storynpcs:other", "1",
@@ -452,7 +430,7 @@ class P92ScriptHostTest {
     @Test
     void triggerArgsReachScriptContext() {
         var log = new ArrayList<String>();
-        var runtime = runtimeWithLog(log, relaxedScheduler());
+        var runtime = runtimeWithLog(log, stoppedClock());
         runtime.register(script("storynpcs:echo", "1",
                 "function interact() { storynpcs.log('args:' + context.args()); }",
                 List.of("interact"), List.of()));
@@ -530,16 +508,12 @@ class P92ScriptHostTest {
     }
 
     /**
-     * A scheduler with a 50ms standard-hook wall — mutation-path tests prove
-     * grant enforcement and canonical routing, not wall-clock numbers (which
-     * have dedicated fixtures). Cold JIT would otherwise flake the 5ms bound.
+     * The real limits on a clock that stands still: these tests are about what a
+     * script may do, so a busy machine must not fail them. The time limits have
+     * tests of their own, with a clock those tests move.
      */
-    private static ScriptScheduler relaxedScheduler() {
-        var tunables = new RuntimeTunables();
-        tunables.restore(Map.of(
-                RuntimeTunables.SCRIPT_STANDARD_HOOK_NANOS, "50000000",
-                RuntimeTunables.SCRIPT_TICK_AGGREGATE_NANOS, "100000000"), 1);
-        return new ScriptScheduler(tunables.readOnlyView());
+    private static ScriptScheduler stoppedClock() {
+        return new ScriptScheduler(null, () -> 0L);
     }
 
     private ScriptRuntime runtime(ScriptScheduler scheduler) {
