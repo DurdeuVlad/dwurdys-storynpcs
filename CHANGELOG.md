@@ -4,6 +4,23 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.5] - 2026-12-25
+
+For worlds that move from Minecraft 1.20.1 to 1.21.1. Works with 1.2.0 to 1.2.4
+on the other side: servers and players can update separately, only the server
+needs the fix.
+
+### Fixed
+
+- Mobs near an NPC keep their gear when the world moves from Minecraft 1.20.1. One
+  NPC in a chunk made the game skip its upgrade for everything else there: weapons
+  and armor on zombies and armor stands, items in item frames and items on the
+  ground lost their enchantments, names and damage. The NPC's own gear did too.
+
+Update StoryNPCs before you open the old world. Places nobody has visited since the
+move are still saved in the old form and come through fine; items that already lost
+their data stay plain.
+
 ## [1.2.4] - 2026-12-25
 
 Works with 1.2.0 to 1.2.3 on the other side: servers and players can update
