@@ -643,6 +643,54 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /**
+     * The console, a command block, a mob behind {@code execute as} and an operator may all
+     * change another player. A command must pass on the permission level it was run with. Runs in its own batch: a wider first batch puts
+     * the other tests beside new neighbours, some of which build outside their plot.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "commands")
+    public static void commandsChangeAnotherPlayerFromEverySource(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "bystander", def -> {});
+        StoryNpcs mod = StoryNpcsAccess.mod(npc);
+        NamespacedId quest = quest(helper, mod, "console", objective("logs", QuestObjective.Type.CUSTOM, "logs", 8));
+        String dialogue = "storynpcs:merchant_dialogue";
+        withPlayer(helper, target -> withPlayer(helper, operator -> {
+            target.addTag("command_target");
+            var server = helper.getLevel().getServer();
+            var sources = new java.util.LinkedHashMap<String, net.minecraft.commands.CommandSourceStack>();
+            sources.put("console", server.createCommandSourceStack());
+            sources.put("command block", server.createCommandSourceStack().withPermission(2));
+            sources.put("mob", server.createCommandSourceStack().withEntity(npc).withPermission(2));
+            sources.put("operator", operator.createCommandSourceStack().withPermission(2));
+            sources.forEach((name, source) -> {
+                Consumer<String> run = command -> server.getCommands().performPrefixedCommand(source,
+                        "storynpcs " + command + " @p[tag=command_target]");
+                run.accept("quest start " + quest);
+                run.accept("quest progress " + quest + " logs 3");
+                run.accept("quest progress " + quest + " logs 2");
+                helper.assertTrue(count(mod, target, quest, "logs") == 5, name + " should add quest progress");
+                run.accept("faction set storynpcs:goblins 70");
+                run.accept("dialogue markread " + dialogue);
+                var progression = mod.getProgressionRepository().getOrCreate(target.getUUID());
+                helper.assertTrue(progression.getFactionScore(NamespacedId.of("storynpcs:goblins"), 0) == 70,
+                        name + " should set faction points");
+                helper.assertTrue(progression.hasVisitedDialogueNode(NamespacedId.of(dialogue), "greeting"),
+                        name + " should mark a dialogue as read");
+                run.accept("dialogue unmarkread " + dialogue);
+                helper.assertFalse(progression.hasVisitedDialogueNode(NamespacedId.of(dialogue), "greeting"),
+                        name + " should clear the read state");
+                run.accept("playerdata clear");
+                helper.assertTrue(mod.getProgressionRepository().getOrCreate(target.getUUID()).getQuests().isEmpty(),
+                        name + " should clear the player's data for good");
+            });
+            helper.assertTrue(mod.getProgressionRepository().getOrCreate(operator.getUUID()).getQuests().isEmpty(),
+                    "the operator's own data stays untouched");
+            leave(target);
+            leave(operator);
+            helper.succeed();
+        }));
+    }
+
     // ---- fixtures ----
 
     private static StoryNpcEntity npc(GameTestHelper helper, String name, Consumer<NpcDefinition> setup) {
