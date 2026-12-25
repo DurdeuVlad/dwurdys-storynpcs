@@ -126,6 +126,7 @@ public class DialogueGraphLayout {
             n.setSound(node.getSound());
             n.setSpeaker(node.getSpeaker());
             n.setTextKey(node.getTextKey());
+            n.setActions(copyActions(node.getActions()));
             copy.addNode(n);
         }
         for (VisualEdge edge : edges) {
@@ -141,16 +142,20 @@ public class DialogueGraphLayout {
                                 condition.getOperator(), condition.getValue()));
             }
             e.setConditions(copiedConditions);
-            List<com.storynpcs.domain.dialogue.DialogueAction> copiedActions = new ArrayList<>();
-            for (var action : edge.getActions()) {
-                copiedActions.add(action == null ? null
-                        : new com.storynpcs.domain.dialogue.DialogueAction(
-                                action.getType(), action.getTarget(), action.getValue()));
-            }
-            e.setActions(copiedActions);
+            e.setActions(copyActions(edge.getActions()));
             copy.edges.add(e);
         }
         copy.recalculateCycles();
+        return copy;
+    }
+
+    private static List<com.storynpcs.domain.dialogue.DialogueAction> copyActions(
+            List<com.storynpcs.domain.dialogue.DialogueAction> actions) {
+        List<com.storynpcs.domain.dialogue.DialogueAction> copy = new ArrayList<>();
+        for (var action : actions) {
+            copy.add(action == null ? null : new com.storynpcs.domain.dialogue.DialogueAction(
+                    action.getType(), action.getTarget(), action.getValue()));
+        }
         return copy;
     }
 
@@ -206,6 +211,7 @@ public class DialogueGraphLayout {
             vNode.setSound(domainNode.getSound() != null ? domainNode.getSound() : "");
             vNode.setSpeaker(domainNode.getSpeaker() != null ? domainNode.getSpeaker() : "");
             vNode.setTextKey(domainNode.getTextKey());
+            vNode.setActions(new ArrayList<>(domainNode.getActions()));
             layout.addNode(vNode);
 
             if (domainNode.getOptions() == null) {
@@ -241,6 +247,7 @@ public class DialogueGraphLayout {
             domainNode.setSound(vNode.getSound() != null ? vNode.getSound() : "");
             domainNode.setSpeaker(vNode.getSpeaker() != null ? vNode.getSpeaker() : "");
             domainNode.setTextKey(vNode.getTextKey());
+            domainNode.setActions(new ArrayList<>(vNode.getActions()));
             graph.addNode(domainNode);
         }
 

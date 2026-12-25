@@ -21,6 +21,8 @@ import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.migration.ImportPlan.Step;
+import com.storynpcs.migration.cnpc.CnpcItemReader;
+import com.storynpcs.migration.cnpc.CnpcTranslator;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
 
@@ -69,78 +71,100 @@ public final class DefinitionImporter {
 
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
+    /** Definitions that others refer to come first, because every single save checks its references. */
+    private static final List<String> APPLY_ORDER = List.of("faction", "quest", "dialogue", "npc", "template");
+
     /** Full conflict-aware plan; source documents are snapshotted into the returned plan. */
     public ImportPlan plan(ImportSource source, ConflictPolicy policy,
                            Map<String, Map<String, String>> documents, ImportSink sink) {
+        return plan(source, policy, documents, sink, CnpcItemReader.unchecked());
+    }
+
+    /** @param items reads the item stacks in CustomNPCs files; other sources do not need it */
+    public ImportPlan plan(ImportSource source, ConflictPolicy policy,
+                           Map<String, Map<String, String>> documents, ImportSink sink, CnpcItemReader items) {
         if (ImportSource.support(source.kind()) != ImportSource.Support.SUPPORTED) {
             return new ImportPlan(source, policy, List.of(), false,
                     ImportSource.unsupportedReason(source.kind()));
         }
-        List<Step> steps = new ArrayList<>();
         Map<Integer, String> sourceDocuments = new LinkedHashMap<>();
-        // Scratch registry: probe loads accumulate package IDs so intra-package
-        // duplicates are rejected exactly like a definitions-directory load.
-        YamlDefinitionLoader probeLoader = new YamlDefinitionLoader(new DefinitionRegistry());
-        // IDs claimed by this plan (APPLY_NEW + renamed) — renames within one
+        List<Step> planned = source.kind() == ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT
+                ? planCustomNpcs(documents, sink, items, sourceDocuments)
+                : planDefinitions(documents, sourceDocuments);
+        // IDs claimed by this plan (APPLY_NEW + renamed): renames within one
         // plan can never collide with each other.
         java.util.Set<String> claimed = new java.util.HashSet<>();
-        int seq = 0;
-        Map<String, List<FieldMappingRegistry.FieldMapping>> cnpcFields = Map.of();
-        if (source.kind() == ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT) {
-            // #194: CNPC text exports arrive as SNBT keyed by export family
-            // ("clones", "dialogs", "quests", ...). Clone docs translate to
-            // normalized npc YAML; every other family quarantines with an
-            // explicit re-scope reason rather than guessing a mapping.
-            Map<String, Map<String, String>> normalized = new LinkedHashMap<>();
-            Map<String, List<FieldMappingRegistry.FieldMapping>> translated = new LinkedHashMap<>();
-            for (String family : sortedKeys(documents)) {
-                for (String file : sortedKeys(documents.get(family))) {
-                    if (!"clones".equals(family)) {
-                        steps.add(new Step(seq++, family, file, null, Step.Resolution.QUARANTINE,
-                                null, List.of(), List.of(),
-                                "CustomNPCs '" + family + "' text export not mapped - "
-                                        + "clone files only (#194 scope)"));
-                        continue;
-                    }
-                    try {
-                        var translation = CnpcTextExportTranslator.translateClone(
-                                documents.get(family).get(file));
-                        normalized.computeIfAbsent("npc", k -> new LinkedHashMap<>())
-                                .put(file, translation.yaml());
-                        translated.put(file, translation.mappings());
-                    } catch (Exception e) {
-                        steps.add(new Step(seq++, family, file, null, Step.Resolution.QUARANTINE,
-                                null, List.of(), List.of(),
-                                "unparseable CNPC SNBT clone: " + e.getMessage()));
-                    }
-                }
-            }
-            documents = normalized;
-            cnpcFields = translated;
-        }
-        for (String family : sortedKeys(documents)) {
-            for (String file : sortedKeys(documents.get(family))) {
-                Step step = FAMILIES.contains(family)
-                        ? planDocument(seq, family, file, documents.get(family).get(file),
-                                probeLoader, sourceDocuments)
-                        : new Step(seq, family, file, null, Step.Resolution.QUARANTINE, null,
-                                List.of(), "unknown definition family - nothing applied from this document");
-                List<FieldMappingRegistry.FieldMapping> cnpc = cnpcFields.get(file);
-                if (cnpc != null && step.fieldMappings() != null) {
-                    List<FieldMappingRegistry.FieldMapping> merged = new ArrayList<>(cnpc);
-                    merged.addAll(step.fieldMappings());
-                    step = new Step(step.sequence(), step.family(), step.sourceName(),
-                            step.definitionId(), step.resolution(), step.resolvedId(),
-                            merged, step.referencedResources(), step.detail());
-                }
-                steps.add(resolveConflict(step, policy, sink, claimed));
-                seq++;
-            }
+        List<Step> steps = new ArrayList<>();
+        for (Step step : planned) {
+            steps.add(resolveConflict(step, policy, sink, claimed));
         }
         boolean abort = steps.stream().anyMatch(s -> s.resolution() == Step.Resolution.ABORT);
         return new ImportPlan(source, policy, List.copyOf(steps), true,
                 abort ? "conflict under FAIL policy - import aborted before any write" : "",
                 sourceDocuments);
+    }
+
+    private List<Step> planDefinitions(Map<String, Map<String, String>> documents,
+                                       Map<Integer, String> sourceDocuments) {
+        List<Step> steps = new ArrayList<>();
+        // Scratch registry: probe loads accumulate package IDs so intra-package
+        // duplicates are rejected exactly like a definitions-directory load.
+        YamlDefinitionLoader probeLoader = new YamlDefinitionLoader(new DefinitionRegistry());
+        List<String> families = documents.keySet().stream()
+                .sorted(Comparator.comparingInt(DefinitionImporter::applyOrder)
+                        .thenComparing(Comparator.naturalOrder())).toList();
+        for (String family : families) {
+            for (String file : sortedKeys(documents.get(family))) {
+                steps.add(FAMILIES.contains(family)
+                        ? planDocument(steps.size(), family, file, documents.get(family).get(file),
+                                probeLoader, sourceDocuments)
+                        : new Step(steps.size(), family, file, null, Step.Resolution.QUARANTINE, null,
+                                List.of(), "unknown definition family - nothing applied from this document"));
+            }
+        }
+        return steps;
+    }
+
+    /**
+     * CustomNPCs files are translated together, because an NPC, its dialogs and
+     * their quests refer to each other by number. When a translated definition
+     * turns out invalid, the rest is translated again without it, so that nothing
+     * refers to something that will not be there.
+     */
+    private List<Step> planCustomNpcs(Map<String, Map<String, String>> files, ImportSink sink,
+                                      CnpcItemReader items, Map<Integer, String> sourceDocuments) {
+        Map<String, Step> refused = new LinkedHashMap<>();
+        while (true) {
+            CnpcTranslator.Result result = CnpcTranslator.translate(files, items, sink::contains, refused.keySet());
+            YamlDefinitionLoader probeLoader = new YamlDefinitionLoader(new DefinitionRegistry());
+            List<Step> steps = new ArrayList<>();
+            sourceDocuments.clear();
+            int before = refused.size();
+            List<CnpcTranslator.Translated> ordered = result.definitions().stream()
+                    .sorted(Comparator.comparingInt(d -> applyOrder(d.family()))).toList();
+            for (CnpcTranslator.Translated definition : ordered) {
+                Step step = planDocument(steps.size(), definition.family(), definition.name(),
+                        definition.yaml(), probeLoader, sourceDocuments);
+                List<FieldMappingRegistry.FieldMapping> fields = new ArrayList<>(definition.notes());
+                fields.addAll(step.fieldMappings());
+                step = new Step(step.sequence(), step.family(), step.sourceName(), step.definitionId(),
+                        step.resolution(), step.resolvedId(), fields, step.referencedResources(), step.detail());
+                if (step.resolution() == Step.Resolution.QUARANTINE) refused.put(definition.source(), step);
+                steps.add(step);
+            }
+            if (refused.size() > before) continue;
+            result.refused().forEach(file -> steps.add(new Step(steps.size(), file.family(), file.source(), null,
+                    Step.Resolution.QUARANTINE, null, List.of(), file.reason())));
+            refused.values().forEach(step -> steps.add(new Step(steps.size(), step.family(), step.sourceName(),
+                    step.definitionId(), step.resolution(), null, step.fieldMappings(),
+                    step.referencedResources(), step.detail())));
+            return steps;
+        }
+    }
+
+    private static int applyOrder(String family) {
+        int order = APPLY_ORDER.indexOf(family);
+        return order < 0 ? APPLY_ORDER.size() : order;
     }
 
     private Step planDocument(int seq, String family, String file, String content,
@@ -275,6 +299,7 @@ public final class DefinitionImporter {
         }
         List<Integer> applied = new ArrayList<>();
         List<Runnable> undo = new ArrayList<>();
+        java.util.Set<Integer> incomplete = new java.util.LinkedHashSet<>();
         for (int i = 0; i < plan.steps().size(); i++) {
             Step s = plan.steps().get(i);
             switch (s.resolution()) {
@@ -294,7 +319,7 @@ public final class DefinitionImporter {
                     try {
                         Object prior = s.resolution() == Step.Resolution.APPLY_REPLACE
                                 ? snapshotOf(s, sink) : null;
-                        saveStep(plan, s, sink);
+                        if (saveStep(plan, s, sink, false)) incomplete.add(i);
                         applied.add(i);
                         final Object snapshot = prior;
                         undo.add(() -> rollbackStep(s, sink, snapshot));
@@ -302,6 +327,18 @@ public final class DefinitionImporter {
                                 s.family(), s.sourceName(), s.definitionId(), s.resolvedId(),
                                 ImportReport.StepResult.Outcome.APPLIED, s.fieldMappings(),
                                 s.referencedResources(), s.detail()));
+                        boolean lastFaction = "faction".equals(s.family())
+                                && plan.steps().stream().skip(i + 1L).noneMatch(later ->
+                                        "faction".equals(later.family()) && later.resolvedId() != null);
+                        if (lastFaction) {
+                            for (int waiting : incomplete) {
+                                Step faction = plan.steps().get(waiting);
+                                Object partial = sink.snapshot("faction", faction.resolvedId());
+                                saveStep(plan, faction, sink, true);
+                                applied.add(waiting);
+                                undo.add(() -> sink.restore("faction", faction.resolvedId(), partial));
+                            }
+                        }
                     } catch (RuntimeException e) {
                         results.set(i, new ImportReport.StepResult(
                                 s.family(), s.sourceName(), s.definitionId(), s.resolvedId(),
@@ -359,7 +396,14 @@ public final class DefinitionImporter {
                 : sink.snapshot(s.family(), s.resolvedId());
     }
 
-    private void saveStep(ImportPlan plan, Step step, ImportSink sink) {
+    /**
+     * Factions may name each other as enemies, so whichever is saved first names
+     * one that is not there yet. It is saved without that relationship, and again
+     * once all factions are there.
+     *
+     * @return whether a relationship had to be left out
+     */
+    private boolean saveStep(ImportPlan plan, Step step, ImportSink sink, boolean allFactionsSaved) {
         String content = plan.sourceDocument(step.sequence());
         if (content == null) {
             throw new IllegalStateException("plan step " + step.sequence() + " has no source document");
@@ -374,11 +418,21 @@ public final class DefinitionImporter {
         if (step.resolution() == Step.Resolution.APPLY_RENAME) {
             retargetId(definition, step.family(), step.resolvedId());
         }
+        boolean leftOut = false;
+        if (definition instanceof Faction faction && !allFactionsSaved) {
+            var later = plan.steps().stream().filter(other -> "faction".equals(other.family()))
+                    .map(Step::definitionId).filter(java.util.Objects::nonNull)
+                    .filter(id -> !sink.contains("faction", id)).toList();
+            var present = new LinkedHashMap<>(faction.getRelationships());
+            leftOut = present.keySet().removeAll(later);
+            if (leftOut) faction.setRelationships(present);
+        }
         if ("template".equals(step.family())) {
             sink.saveTemplate((NpcTemplate) definition);
         } else {
             sink.save(step.family(), step.resolvedId(), definition);
         }
+        return leftOut;
     }
 
     private ImportReport stalePlanReport(ImportPlan plan, Step conflictingStep) {

@@ -402,7 +402,10 @@ public final class StoryNpcsCommands {
                 .then(Commands.literal("import")
                         .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.argument("package", StringArgumentType.word())
+                                .suggests(StoryNpcsCommands::suggestImports)
                                 .executes(ctx -> runImport(ctx, "skip", true))
+                                .then(Commands.literal("apply")
+                                        .executes(ctx -> runImport(ctx, "skip", false)))
                                 .then(Commands.argument("policy", StringArgumentType.word())
                                         .suggests((ctx, sb) -> sb.suggest("skip").suggest("fail")
                                                 .suggest("replace").suggest("rename").buildFuture())
@@ -6491,10 +6494,13 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var server = ctx.getSource().getServer();
-        var importDir = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
-                .resolve("storynpcs").resolve("import").resolve(packageName);
+        var worldDir = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        var importDir = worldDir.resolve("storynpcs").resolve("import").resolve(packageName);
+        if (CUSTOMNPCS_FOLDER.equals(packageName) && !java.nio.file.Files.isDirectory(importDir)) {
+            importDir = worldDir.resolve(CUSTOMNPCS_FOLDER); // the mod's own folder of this world, only read
+        }
         if (!java.nio.file.Files.isDirectory(importDir)) {
-            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.import_package_not_found", importDir));
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.import_package_not_found", importDir.toString()));
             return 0;
         }
         java.util.Map<String, java.util.Map<String, String>> documents = new java.util.TreeMap<>();
@@ -6519,8 +6525,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         if (documents.isEmpty()) {
-            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.package_contains_no_yaml_documents", importDir));
-            return 0;
+            return importCustomNpcs(ctx, mod, packageName, importDir, policy, dryRun);
         }
         var definitionsRoot = mod.getLoader().getLastLoadedRootPath();
         if (definitionsRoot == null) {
@@ -6565,6 +6570,124 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.text", report.failureReason()));
         }
         return report.steps().isEmpty() ? 0 : 1;
+    }
+
+    /** The folder CustomNPCs keeps in a world, and the import name that means it. */
+    private static final String CUSTOMNPCS_FOLDER = "customnpcs";
+    private static final int IMPORT_LOSSES_IN_CHAT = 12;
+    /** More definitions than this take the server about ten seconds or longer. */
+    private static final int LARGE_IMPORT = 1000;
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestImports(
+            CommandContext<CommandSourceStack> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        var worldDir = ctx.getSource().getServer()
+                .getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        var names = new java.util.TreeSet<String>();
+        if (java.nio.file.Files.isDirectory(worldDir.resolve(CUSTOMNPCS_FOLDER))) names.add(CUSTOMNPCS_FOLDER);
+        try (var folders = java.nio.file.Files.list(worldDir.resolve("storynpcs").resolve("import"))) {
+            folders.filter(java.nio.file.Files::isDirectory).forEach(folder -> names.add(folder.getFileName().toString()));
+        } catch (java.io.IOException nothingToImport) {
+            // no import folder yet
+        }
+        return net.minecraft.commands.SharedSuggestionProvider.suggest(names, builder);
+    }
+
+    /** Files of CustomNPCs: tells in plain words what comes over and what does not. */
+    private static int importCustomNpcs(CommandContext<CommandSourceStack> ctx, StoryNpcs mod, String packageName,
+                                        java.nio.file.Path folder, com.storynpcs.migration.ConflictPolicy policy,
+                                        boolean dryRun) {
+        var source = ctx.getSource();
+        java.util.Map<String, java.util.Map<String, String>> files;
+        try {
+            files = com.storynpcs.migration.cnpc.CnpcFolder.read(folder);
+        } catch (java.io.IOException | java.io.UncheckedIOException e) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.could_not_read_import_package", e.getMessage()));
+            return 0;
+        }
+        if (files.isEmpty()) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.import.nothing", folder.toString()));
+            return 0;
+        }
+        if (policy == com.storynpcs.migration.ConflictPolicy.RENAME) {
+            // Renamed NPCs would still open the conversations of the first import.
+            source.sendFailure(Component.translatable("command.storynpcs.import.no_rename"));
+            return 0;
+        }
+        if (mod.getLoader().getLastLoadedRootPath() == null) {
+            source.sendFailure(Component.translatable("command.storynpcs.definitions_root_unknown_world_not_fully"));
+            return 0;
+        }
+        var service = mod.getApplicationService();
+        var sink = new com.storynpcs.migration.RegistryImportSink(service, mod.getRegistry());
+        var importer = new com.storynpcs.migration.DefinitionImporter();
+        var plan = importer.plan(new com.storynpcs.migration.ImportSource(
+                        com.storynpcs.migration.ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, packageName,
+                        com.storynpcs.migration.ImportSource.CURRENT_FORMAT_VERSION, folder.normalize().toString()),
+                policy, files, sink,
+                com.storynpcs.migration.cnpc.CnpcItemReader.of(source.getServer()));
+        var report = dryRun ? importer.dryRun(plan) : importer.apply(plan, sink);
+        if (!dryRun) {
+            service.notifyDialogueDefinitionsReloaded();
+            service.notifyRecipesLoaded("import");
+        }
+        var summary = new com.storynpcs.migration.cnpc.CnpcImportSummary(report);
+        boolean worked = report.failureReason().isBlank();
+        if (!worked) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.import.failed", report.failureReason()));
+        } else if (dryRun) {
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.preview",
+                    summary.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.WOULD_APPLY)), false);
+        } else {
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.done",
+                    summary.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.APPLIED)), true);
+        }
+        if (summary.any(com.storynpcs.migration.ImportReport.StepResult.Outcome.SKIPPED) && worked) {
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.already_here",
+                    summary.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.SKIPPED))
+                    .withStyle(net.minecraft.ChatFormatting.GRAY), false);
+        }
+        if (worked) {
+            var losses = summary.losses();
+            if (!losses.isEmpty()) {
+                source.sendSuccess(() -> Component.translatable("command.storynpcs.import.lost")
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+            }
+            for (var loss : losses.subList(0, Math.min(losses.size(), IMPORT_LOSSES_IN_CHAT))) {
+                source.sendSuccess(() -> Component.literal(" - ")
+                        .append(Component.literal(loss.name()).withStyle(net.minecraft.ChatFormatting.WHITE))
+                        .append(": " + String.join("; ", loss.what()))
+                        .withStyle(net.minecraft.ChatFormatting.GRAY), false);
+            }
+            if (losses.size() > IMPORT_LOSSES_IN_CHAT) {
+                int more = losses.size() - IMPORT_LOSSES_IN_CHAT;
+                source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.lost_more", more)
+                        .withStyle(net.minecraft.ChatFormatting.GRAY), false);
+            }
+        }
+        var reportFile = source.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("storynpcs").resolve("import-reports").resolve(packageName + ".txt").normalize();
+        try {
+            java.nio.file.Files.createDirectories(reportFile.getParent());
+            java.nio.file.Files.writeString(reportFile, summary.fullText());
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.report", reportFile.toString())
+                    .withStyle(net.minecraft.ChatFormatting.GRAY), false);
+        } catch (java.io.IOException e) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.import.report_failed", e.getMessage()));
+        }
+        if (dryRun && worked) {
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.import.clones_only")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY), false);
+            if (report.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.WOULD_APPLY) > LARGE_IMPORT) {
+                source.sendSuccess(() -> Component.translatable("command.storynpcs.import.large")
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+            }
+            String command = "/storynpcs import " + packageName + (policy
+                    == com.storynpcs.migration.ConflictPolicy.SKIP ? "" : " " + policy.name().toLowerCase(java.util.Locale.ROOT)) + " apply";
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.how_to_apply",
+                    Component.literal(command).withStyle(style -> style.withColor(net.minecraft.ChatFormatting.GREEN)
+                            .withClickEvent(new ClickEvent.SuggestCommand(command)))), false);
+        }
+        return worked ? 1 : 0;
     }
 
     // ── P2-2 persistence store manifest ─────────────────────────────────────

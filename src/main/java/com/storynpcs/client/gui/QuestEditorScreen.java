@@ -267,9 +267,10 @@ public class QuestEditorScreen extends UiScreen {
         row(contentLeft() + catW + UiTheme.PAD_M, y,
                 Math.max(60, contentRight() - contentLeft() - catW - UiTheme.PAD_M),
                 Math.min(70, contentWidth() / 5), tr("gui.storynpcs.quest_editor.description"), "optional",
-                () -> q.getDescription() != null ? q.getDescription() : "",
-                model::setDescription, null);
-        y = nextY;
+                () -> shown(q.getDescription()), text -> model.setDescription(typed(text)), null);
+        y = row(contentLeft(), nextY, contentWidth(), labelW,
+                tr("gui.storynpcs.quest_editor.when_done"), tr("gui.storynpcs.quest_editor.when_done.hint"),
+                () -> shown(q.getCompletionText()), text -> model.setCompletionText(typed(text)), null);
 
         // Union objectives+rewards list: headers unselectable, "+ add" rows
         // selectable-and-activatable, data rows activate into the row editor.
@@ -374,14 +375,27 @@ public class QuestEditorScreen extends UiScreen {
         rebuildWidgets();
     }
 
+    private static final int MAX_TEXT = 4096;
+
+    /** Line breaks as {@code \\n}, since a text box has one line. */
+    private static String shown(String text) { return text == null ? "" : text.replace("\n", "\\n"); }
+    private static String typed(String text) { return text.replace("\\n", "\n"); }
+
     private int row(int x, int y, int w, int labelW, String label, String hint,
                     java.util.function.Supplier<String> seed,
                     java.util.function.Consumer<String> responder, FieldValidator check) {
         FormRow formRow = new FormRow(this.font, Component.literal(label), Component.literal(hint));
-        formRow.editBox().setMaxLength(256);
+        formRow.editBox().setMaxLength(MAX_TEXT);
         formRow.setValue(seed.get());
+        String seeded = formRow.value();
         FieldValidator validator = check == null ? v -> null : check;
-        formRow.setValidator(v -> { responder.accept(v); return validator.validate(v); });
+        boolean[] edited = {false};
+        formRow.setValidator(v -> {
+            // Only what the author typed is written back, never the text as this box shows it.
+            edited[0] |= !v.equals(seeded);
+            if (edited[0]) responder.accept(v);
+            return validator.validate(v);
+        });
         int nextY = formRow.layout(x, y, w, labelW);
         addRenderableWidget(formRow.editBox());
         fieldRows.add(formRow);

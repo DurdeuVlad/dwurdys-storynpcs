@@ -4,6 +4,40 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.1+mc26.1.2] - 2026-12-25
+
+For Minecraft 26.1.2. Everything 1.3.1 has on Minecraft 1.21.1, above all the import from
+CustomNPCs. Update the server and all players together: this version does not connect to
+1.2.8 or older. Worlds from 1.2.x open as they are.
+
+### Added
+
+- `/storynpcs import customnpcs` brings your CustomNPCs world over. CustomNPCs does not
+  exist for Minecraft 26.1.2, but the files it keeps in the world are still there after you
+  move a world from 1.21.1 or 1.20.1: saved clones, dialogs, quests, factions, markets and
+  bank settings. The command first shows what can come over and what cannot;
+  `/storynpcs import customnpcs apply` does it. Your files are only read. How to, and how to
+  keep the skins of CustomNPCs: `docs/creator/MIGRATION_GUIDE.md`.
+- The import names commands in dialogs and quests that Minecraft 26.1.2 no longer
+  understands, for example `/gamerule doDaylightCycle false`. Items that have a new name
+  since then come over under the new one.
+- An NPC can have several conversations. The first one whose conditions fit the player opens.
+- An answer can lead into another conversation, and a line can start a quest, run a command
+  or change faction points as soon as the NPC says it.
+- Shops, quest rewards and wanted quest items keep names, enchantments and other item data.
+- A quest can have a text for when it is done.
+
+### Fixed
+
+- Shops and quests take items with data of a datapack or another mod, such as special
+  coins, as payment. In 1.3.1 for Minecraft 1.21.1 they can refuse the right item.
+- Answers that run a command no longer show "[Command]" to players.
+
+### Not brought over from CustomNPCs
+
+NPCs that stand in the world but were never saved as clones, scripts, scenes, transport
+locations, recipes, player progress and what players keep in banks.
+
 ## [1.2.8+mc26.1.2] - 2026-12-25
 
 For Minecraft 26.1.2. Works with 1.2.6 on the other side: servers and players can update
@@ -44,6 +78,72 @@ Make a copy of the world first, as for every Minecraft update.
   stayed empty.
 - NPCs with the dragon shape show their neck and tail, and the crystal shape stands on
   the ground.
+
+## [1.3.1] - 2026-12-25
+
+Update the server and all players together: 1.3.1 does not connect to 1.3.0 or older.
+
+### Fixed
+
+- An older client could join a 1.3.0 server. When it saved an NPC, a quest or a
+  conversation in an editor, the new settings of 1.3.0 were lost: extra conversations of
+  an NPC, item data, actions of a line and the text of a finished quest. Different
+  versions no longer connect, and the game says that the mod does not match.
+- Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) made too many. As soon as
+  one of their NPCs walked into a part of the world that then unloaded, the spawner sent
+  another one, and later both stood there. An NPC in an unloaded place keeps its slot now.
+- NPCs of such spawners forgot their spawner when a world moved from Minecraft 1.20.1.
+  With `respawnOnDeath: false` they came back after death although they must not. They
+  stay with their spawner now, also in worlds that were already moved.
+
+Extra NPCs that are already in your world stay there; remove them by hand.
+
+## [1.3.0] - 2026-12-25
+
+Bring your CustomNPCs world over. Update the server and all players together: players on
+1.2.x can still join, but saving in an old editor removes the new settings (fixed in
+1.3.1). Worlds from 1.2.x open as they are.
+
+### Added
+
+- `/storynpcs import customnpcs` reads the files CustomNPCs keeps in the world: saved
+  clones, dialogs, quests, factions, markets and bank settings. First it shows what can
+  come over and what cannot, in plain words; `/storynpcs import customnpcs apply` does
+  it. The files of CustomNPCs are only read, and the full list is saved in
+  `world/storynpcs/import-reports/`. CustomNPCs may be installed or already removed.
+  How to: `docs/creator/MIGRATION_GUIDE.md`.
+- An NPC can have several conversations. The first one whose conditions fit the player
+  opens, so an NPC can greet a stranger and thank a friend.
+- An answer can lead into another conversation, and a line can start a quest, run a
+  command or change faction points as soon as the NPC says it.
+- Shops, quest rewards and wanted quest items keep names, enchantments and other item
+  data.
+- A quest can have a text for when it is done.
+
+### Fixed
+
+- `/storynpcs import` answered "Package contains no YAML documents" to every CustomNPCs
+  export, although this page and the README promised it would read them.
+- Answers that run a command no longer show "[Command]" to players.
+
+### Not brought over from CustomNPCs
+
+NPCs that stand in the world but were never saved as clones, scripts, scenes, transport
+locations, recipes, player progress and what players keep in banks. Skins that ship with
+CustomNPCs show only while it is installed.
+
+## [1.2.7] - 2026-12-25
+
+Works with 1.2.0 to 1.2.6 on the other side: servers and players can update separately,
+only servers and single player worlds need the fix.
+
+### Fixed
+
+- The soulstone keeps the NPC in creative mode. The second click removed the NPC, but
+  the stone stayed empty, so there was nothing to put back down. Survival was fine.
+
+An NPC that disappeared this way is not lost: its settings are still saved, and
+`/storynpcs npc spawn` with its id puts it back.
 
 ## [1.2.6] - 2026-12-25
 

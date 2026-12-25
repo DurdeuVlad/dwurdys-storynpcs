@@ -84,6 +84,41 @@ public final class SavedItemData {
         stack.applyComponents(patch);
     }
 
+    /** A stack of {@code item} with this data; blank data makes a plain one. */
+    public static ItemStack stack(HolderLookup.Provider registries, Item item, int count, String data) {
+        ItemStack stack = new ItemStack(item, count);
+        if (data != null && !data.isBlank()) {
+            apply(registries, stack, data);
+        }
+        return stack;
+    }
+
+    /** Whether {@code stack} is the item, with exactly this data unless it is blank. */
+    public static boolean matches(HolderLookup.Provider registries, ItemStack stack, Item item, String data) {
+        if (stack.isEmpty() || stack.getItem() != item) {
+            return false;
+        }
+        if (data == null || data.isBlank()) {
+            return true;
+        }
+        ItemStack wanted = stack(registries, item, 1, data);
+        return ItemStack.isSameItemSameComponents(stack, wanted)
+                || ItemStack.isSameItemSameComponents(asText(registries, stack), wanted);
+    }
+
+    /**
+     * The stack as it comes back from the text of a definition. JSON has only one kind of
+     * number, so custom data of other mods and datapacks ({@code token: 500}) returns with
+     * the smallest number type that fits and would no longer equal the original.
+     */
+    private static ItemStack asText(HolderLookup.Provider registries, ItemStack stack) {
+        JsonElement components = DataComponentPatch.CODEC.encodeStart(
+                registries.createSerializationContext(JsonOps.INSTANCE), stack.getComponentsPatch()).getOrThrow();
+        ItemStack copy = new ItemStack(stack.getItem());
+        copy.applyComponents(parse(registries, components));
+        return copy;
+    }
+
     /** The item with this id, also when Minecraft renamed it after 1.20.1. */
     public static Optional<Item> item(Identifier id) {
         Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);

@@ -28,11 +28,12 @@ public class CrossReferenceValidator {
      * (#233). A save that fixes nothing still cannot make things worse.
      */
     public static ValidationResult validateChange(DefinitionRegistry before, DefinitionRegistry after) {
+        ValidationResult proposed = validate(after);
+        if (!proposed.hasErrors()) return proposed; // nothing to compare; an import saves thousands of times
         java.util.Set<String> existing = new HashSet<>();
         for (DiagnosticError e : validate(before).getErrors()) {
             existing.add(e.code() + "\u0000" + e.message());
         }
-        ValidationResult proposed = validate(after);
         ValidationResult result = ValidationResult.valid();
         for (DiagnosticError d : proposed.getDiagnostics()) {
             boolean preExisting = d.severity() == DiagnosticError.Severity.ERROR
@@ -61,6 +62,12 @@ public class CrossReferenceValidator {
             if (npc.getFactionId() != null && registry.getFaction(npc.getFactionId()).isEmpty()) {
                 result.addError("REF_NPC_FACTION_MISSING",
                         String.format("NPC '%s' references unknown faction '%s'", npc.getId(), npc.getFactionId()));
+            }
+            for (NamespacedId dialogueId : npc.getMoreDialogues()) {
+                if (dialogueId != null && registry.getDialogue(dialogueId).isEmpty()) {
+                    result.addError("REF_NPC_DIALOGUE_MISSING",
+                            String.format("NPC '%s' references unknown dialogue '%s'", npc.getId(), dialogueId));
+                }
             }
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
@@ -102,6 +109,9 @@ public class CrossReferenceValidator {
             }
 
             for (DialogueNode node : graph.getNodes().values()) {
+                for (DialogueAction action : node.getActions()) {
+                    validateAction(graph.getId(), action, registry, result);
+                }
                 if (node.getOptions() != null) {
                     for (DialogueEdge edge : node.getOptions()) {
                         if (edge.getText() == null || edge.getText().isBlank()) {
@@ -317,6 +327,19 @@ public class CrossReferenceValidator {
             } catch (Exception e) {
                 result.addError("GRAPH_ACTION_INVALID_ID",
                         String.format("Dialogue '%s' action has invalid target quest id '%s'", graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.OPEN_DIALOGUE) {
+            // A warning: two conversations can lead to each other, and one of them is always saved first.
+            boolean known;
+            try {
+                known = registry.getDialogue(NamespacedId.of(action.getTarget())).isPresent();
+            } catch (RuntimeException malformed) {
+                known = false;
+            }
+            if (!known) {
+                result.addWarning("GRAPH_ACTION_DIALOGUE_NOT_FOUND",
+                        String.format("Dialogue '%s' has an option for unknown dialogue '%s', so it never shows",
+                                graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
             try {

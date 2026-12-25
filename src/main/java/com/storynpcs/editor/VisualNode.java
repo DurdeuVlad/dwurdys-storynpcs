@@ -1,11 +1,17 @@
 package com.storynpcs.editor;
 
+import com.storynpcs.domain.dialogue.DialogueAction;
+
+import java.util.ArrayList;
+import java.util.List;
+
 public class VisualNode {
     private String id;
     private String text;
     private String sound = "";
     private String speaker = "";
     private String textKey = "";
+    private List<DialogueAction> actions = new ArrayList<>();
     private double x;
     private double y;
     private double width = 160;
@@ -32,6 +38,11 @@ public class VisualNode {
 
     public String getTextKey() { return textKey; }
     public void setTextKey(String textKey) { this.textKey = textKey != null ? textKey : ""; }
+
+    public List<DialogueAction> getActions() { return actions; }
+    public void setActions(List<DialogueAction> actions) {
+        this.actions = actions != null ? actions : new ArrayList<>();
+    }
 
     public String getText() { return text; }
     public void setText(String text) { this.text = text; }

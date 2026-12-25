@@ -509,7 +509,7 @@ class P6P9WiringTest {
 
     @Test
     void scriptScheduler_dispatchRunsRunnerAndTracksBudget() {
-        var scheduler = new com.storynpcs.script.ScriptScheduler();
+        var scheduler = new com.storynpcs.script.ScriptScheduler(null, () -> 0L);
         var scriptId = UUID.randomUUID();
         scheduler.register(scriptId, UUID.randomUUID());
         scheduler.beginTick();

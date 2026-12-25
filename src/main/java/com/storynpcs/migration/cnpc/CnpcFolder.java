@@ -1,0 +1,88 @@
+package com.storynpcs.migration.cnpc;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Finds the files of CustomNPCs in a folder: the {@code customnpcs} folder of a
+ * world, a copy of it, or single files that somebody shared. Nothing is changed
+ * in it.
+ */
+public final class CnpcFolder {
+
+    private static final long MAX_FILE_BYTES = 16L * 1024 * 1024;
+
+    private CnpcFolder() {}
+
+    /** Folder of CustomNPCs to path to SNBT text; empty when there is none of its files. */
+    public static Map<String, Map<String, String>> read(Path root) throws IOException {
+        Map<String, Map<String, String>> files = new TreeMap<>();
+        List<Path> found;
+        try (var walk = Files.walk(root, 8)) {
+            found = walk.filter(Files::isRegularFile).sorted().toList();
+        }
+        for (Path file : found) {
+            String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+            String path = root.relativize(file).toString().replace('\\', '/');
+            if (name.endsWith(".json")) {
+                String text = Files.size(file) > MAX_FILE_BYTES ? "" : text(file);
+                String family = family(path, text);
+                if (family != null) files.computeIfAbsent(family, f -> new TreeMap<>()).put(path, text);
+            } else if (name.equals("factions.dat") || name.equals("bank.dat")) {
+                files.computeIfAbsent(name.equals("bank.dat") ? "banks" : "factions", f -> new TreeMap<>())
+                        .put(path, binary(file));
+            }
+        }
+        return files;
+    }
+
+    private static String text(Path file) throws IOException {
+        // Old worlds have files in the encoding of the computer that wrote them; a wrong letter beats no import.
+        String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        return text.startsWith("\uFEFF") ? text.substring(1) : text;
+    }
+
+    private static String binary(Path file) {
+        try {
+            CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.create(MAX_FILE_BYTES * 4));
+            return tag.toString();
+        } catch (IOException | RuntimeException damaged) {
+            return ""; // reported as a file that cannot be read
+        }
+    }
+
+    /** What kind of file it is, or null when CustomNPCs did not write it. */
+    static String family(String path, String text) {
+        if (("/" + path).matches("(?i).*/(playerdata|linkednpcs|scripts|recipes)/.*")) return null;
+        if (has(text, "DialogText") && has(text, "DialogTitle")) return "dialogs";
+        if (has(text, "CompleterNpc") || has(text, "QuestCompletion")) return "quests";
+        if (has(text, "NpcJob") || text.contains("\"customnpcs:customnpc") || text.contains("\"customnpcs:npc")) {
+            return "clones";
+        }
+        if (has(text, "TraderSold")) return "markets";
+        // A damaged file still has its folder to go by.
+        String folders = "/" + path.toLowerCase(Locale.ROOT);
+        for (String family : List.of("clones", "dialogs", "quests", "markets")) {
+            if (folders.contains("/" + family + "/")) return family;
+        }
+        return null;
+    }
+
+    private static boolean has(String text, String key) {
+        return text.contains("\"" + key + "\"") || text.contains(key + ":");
+    }
+
+    static String baseName(String path) {
+        return path.substring(path.lastIndexOf('/') + 1).replaceFirst("\\.[A-Za-z]+$", "");
+    }
+}

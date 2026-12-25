@@ -37,6 +37,10 @@ registered `EntityType` and drives a definition through the actual
 a direct registry poke, per `AGENTS.md`'s Canonical Operation Parity rule),
 then asserts on the resulting live entity/world state.
 
+GitHub runs these for every pull request and every push to `main` (the step
+"Run Game Tests" in `.github/workflows/ci.yml`). A failed or frozen test stops the
+check; the server log is in the `junit-test-reports` download of that run.
+
 ### Adding a new GameTest
 
 - Add methods to `StoryNpcsGameTests` (or a new `@GameTestHolder(StoryNpcs.MOD_ID)` class under the same package).

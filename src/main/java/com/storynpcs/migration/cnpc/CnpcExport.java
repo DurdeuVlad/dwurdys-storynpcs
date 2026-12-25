@@ -1,0 +1,154 @@
+package com.storynpcs.migration.cnpc;
+
+import com.storynpcs.domain.common.NamespacedId;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BiPredicate;
+
+/** Everything one import brings along, so that NPCs, dialogs, quests and factions can refer to each other. */
+final class CnpcExport {
+
+    /** A file: where it lies in the package, and what it says. */
+    record Document(String path, CompoundTag tag) {
+
+        /** The folder it lies in, which is the category in CustomNPCs. */
+        String category() {
+            String[] parts = path.replace('\\', '/').split("/");
+            return parts.length > 1 ? parts[parts.length - 2] : "";
+        }
+
+        /** CustomNPCs uses the file name as the id. */
+        int id(String key) {
+            String name = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+                    .replaceFirst("\\.[A-Za-z]+$", "");
+            return name.matches("\\d{1,9}") ? Integer.parseInt(name) : CnpcNbt.number(tag, key, -1);
+        }
+    }
+
+    record Faction(int id, String path, CompoundTag tag) {
+        int neutral() { return CnpcNbt.number(tag, "NeutralPoints", 500); }
+        int friendly() { return CnpcNbt.number(tag, "FriendlyPoints", 1500); }
+    }
+
+    final Map<Integer, Document> dialogs = new TreeMap<>();
+    final Map<Integer, Document> quests = new TreeMap<>();
+    final Map<Integer, Faction> factions = new TreeMap<>();
+    /** Id of the NPC to its file, in file order. */
+    final Map<String, Document> npcs = new LinkedHashMap<>();
+    final Map<String, CompoundTag> markets = new TreeMap<>();
+    final Map<Integer, CompoundTag> banks = new TreeMap<>();
+    final CnpcItemReader items;
+    /** Files that cannot be read: path to reason. */
+    final Map<String, String> unreadable = new TreeMap<>();
+    final Map<String, String> unreadableFamily = new TreeMap<>();
+    /** Files that hold nothing StoryNPCs can use: path to what they are. */
+    final Map<String, String> unused = new TreeMap<>();
+
+    private final Map<String, String> npcByName = new LinkedHashMap<>();
+    private boolean factionsListed;
+    private final BiPredicate<String, NamespacedId> present;
+
+    CnpcExport(Map<String, Map<String, String>> files, CnpcItemReader items,
+               BiPredicate<String, NamespacedId> present, Set<String> without) {
+        this.items = items;
+        this.present = present;
+        files.forEach((family, documents) -> new TreeMap<>(documents).forEach((path, text) -> {
+            if (without.contains(path)) return;
+            CompoundTag tag;
+            try {
+                tag = TagParser.parseCompoundFully(text == null ? "" : text);
+                if (tag.isEmpty()) throw new IllegalArgumentException("the file is empty");
+            } catch (Exception malformed) {
+                unreadable.put(path, malformed.getMessage());
+                unreadableFamily.put(path, family);
+                return;
+            }
+            add(family, new Document(path, tag));
+        }));
+        factions.values().removeIf(faction -> without.contains(faction.path()));
+        Set<String> taken = new LinkedHashSet<>();
+        List<Document> clones = new ArrayList<>(npcs.values());
+        npcs.clear();
+        for (Document clone : clones) {
+            String id = CnpcText.id(CnpcText.unique(CnpcText.slug(clone.tag().getStringOr("Name", "")), taken));
+            npcs.put(id, clone);
+            npcByName.putIfAbsent(clone.tag().getStringOr("Name", "").trim(), id);
+        }
+    }
+
+    private void add(String family, Document document) {
+        CompoundTag tag = document.tag();
+        switch (family) {
+            case "clones" -> npcs.put(document.path(), document);
+            case "dialogs" -> put(dialogs, document, "DialogId", "dialog");
+            case "quests" -> put(quests, document, "Id", "quest");
+            case "markets" -> markets.put(CnpcFolder.baseName(document.path()), tag);
+            case "factions" -> {
+                factionsListed = true;
+                for (CompoundTag faction : CnpcNbt.compounds(tag, "NPCFactions")) {
+                    int id = faction.getIntOr("Slot", 0);
+                    factions.put(id, new Faction(id, document.path() + "#" + id, faction));
+                }
+            }
+            case "banks" -> CnpcNbt.compounds(tag, "Data").forEach(bank -> banks.put(bank.getIntOr("BankID", 0), bank));
+            default -> unused.put(document.path(), family);
+        }
+    }
+
+    private void put(Map<Integer, Document> known, Document document, String key, String what) {
+        int id = document.id(key);
+        if (id < 0) {
+            unreadable.put(document.path(), "the file name is not the number of a " + what);
+            unreadableFamily.put(document.path(), what + "s");
+        } else if (known.putIfAbsent(id, document) != null) {
+            unreadable.put(document.path(), "there is another " + what + " with the number " + id);
+            unreadableFamily.put(document.path(), what + "s");
+        }
+    }
+
+    boolean hasDialog(int id) {
+        return dialogs.containsKey(id) || present.test("dialogue", NamespacedId.of(CnpcText.dialogId(id)));
+    }
+
+    boolean hasQuest(int id) {
+        return quests.containsKey(id) || present.test("quest", NamespacedId.of(CnpcText.questId(id)));
+    }
+
+    /** CustomNPCs starts every world with the factions 0 to 2, so files may use them without a list. */
+    boolean hasFaction(int id) {
+        if (factions.containsKey(id)) return true;
+        if (id < 0) return false;
+        if (present.test("faction", NamespacedId.of(CnpcText.factionId(id)))) return true;
+        if (id > 2 || factionsListed) return false;
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("Slot", id);
+        tag.putString("Name", List.of("Friendly", "Neutral", "Aggressive").get(id));
+        tag.putInt("Color", List.of(0x00DD00, 0xF2DD00, 0xDD0000).get(id));
+        tag.putInt("DefaultPoints", List.of(2000, 1000, 0).get(id));
+        factions.put(id, new Faction(id, "standard faction " + tag.getStringOr("Name", ""), tag));
+        return true;
+    }
+
+    Faction faction(int id) {
+        return hasFaction(id) ? factions.get(id) : null;
+    }
+
+    /** The imported NPC with this name, or null. */
+    String npcNamed(String name) {
+        return name == null ? null : npcByName.get(name.trim());
+    }
+
+    /** "Dialog 12 (Hello)": what the player sees in the CustomNPCs editor. */
+    static String title(String what, int id, CompoundTag tag, String key) {
+        String title = tag == null ? "" : tag.getStringOr(key, "").trim();
+        return what + " " + id + (title.isEmpty() ? "" : " \"" + title + "\"");
+    }
+}
