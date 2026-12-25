@@ -46,11 +46,14 @@ Status: P9-1 `MERGED` (#179), #125 engine pin `MERGED` (#178), P9-3 `MERGED` (#1
   failure/quarantine path instead of crashing the tick.
 - `ScriptScheduler`: 4ms aggregate per tick charged on ACTUAL elapsed time (TICK hooks 1ms, others
   5ms; all three tunable via `RuntimeTunables` script.* keys), consecutive-failure quarantine
-  (3 strikes), unquarantine, observable handles, ≤4096 registered scripts.
+  (3 strikes), unquarantine, observable handles, ≤4096 registered scripts. Finishing late is no
+  strike in the first 10 runs of a script, because the first runs after a server start are slow.
 - `ScriptRuntime`: registration-time precompile (compile cost absorbed at load, not billed to the
   first dispatch), INIT fires at registration, reload drops/evicts/clears and re-registers enabled
   definitions (bumped `version` recompiles), named timers ≤8/script fired on the overworld clock
-  inside the aggregate window, `dispatch`/`dispatchFor`/`dispatchScript` surfaces.
+  inside the aggregate window, `dispatch`/`dispatchFor`/`dispatchScript` surfaces. A hook that finds
+  the window spent waits for the next tick (≤1,024 waiting, oldest first); `tick` hooks are skipped.
+  INIT at registration has no tick window, so every script gets it.
 - `ScriptHostApi` — the only script-reachable object: free read views + `log`, timers, and
   canonical progression ops (`factionSet|Adjust|Remove`, `questStart|Progress|Reset|Complete`,
   `markDialogueRead`, `clearDialogueReadMarkers`, `unlockTransport`, `sendMail`). Every mutation

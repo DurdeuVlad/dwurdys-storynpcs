@@ -4545,6 +4545,21 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
         }
+        // With the text itself: clients of an older 1.3.x, which may join, do not have these two lines.
+        if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Deferred) {
+            ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("command.storynpcs.script_waits",
+                    "§e[StoryNPCs] %s on %s runs in a moment: scripts have used up the time of this tick",
+                    hook.jsName(), id.toString()), true);
+            return 1;
+        }
+        if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.OverBudget late
+                && late.metric().equals(com.storynpcs.script.ScriptScheduler.ELAPSED_METRIC)) {
+            // The time is checked after the run: the script did all its work.
+            ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("command.storynpcs.script_ran_late",
+                    "§e[StoryNPCs] Triggered %s on %s. It ran, but took longer than the time limit. That is normal for the first run after a server start. A script that is too slow 3 times in a row is stopped",
+                    hook.jsName(), id.toString()), true);
+            return 1;
+        }
         String reason = switch (outcome) {
             case com.storynpcs.script.ScriptScheduler.DispatchOutcome.Skipped s -> s.reason();
             case com.storynpcs.script.ScriptScheduler.DispatchOutcome.OverBudget o -> "over budget: " + o.metric();
