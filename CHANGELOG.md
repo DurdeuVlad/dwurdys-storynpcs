@@ -4,6 +4,23 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-25
+
+For worlds that move from Minecraft 1.20.1 to 1.21.1. Works with 1.2.0 and 1.2.1
+on the other side: servers and players can update separately.
+
+### Fixed
+
+- Items in a bank keep their enchantments, names, potion effects, dye and
+  contents when the world moves from Minecraft 1.20.1. They came out plain, and a
+  full shulker box came out empty.
+- NPCs keep the enchantments, names and dye of what they wear, hold and drop.
+- Scutes in a bank and in NPC items are found under their new name, turtle
+  scute. Such a stack could not be taken out of the bank.
+
+Items still in the bank are safe and come out right with this version, also when
+the world has already moved. What was taken out before stays plain.
+
 ## [1.2.1] - 2026-12-25
 
 Works with 1.2.0 on the other side: servers and players can update separately.

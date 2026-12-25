@@ -1,0 +1,108 @@
+package com.storynpcs.item;
+
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Optional;
+
+/**
+ * Reads the items StoryNPCs keeps in its own files: bank vaults and the
+ * equipment and drops of NPCs. A world or NPC file from StoryNPCs for Minecraft
+ * 1.20.1 holds them in the format of that version. Minecraft converts its own
+ * files when a world moves to a newer version, but not those of mods, and it
+ * reads an old stack as a plain item without an error. So old items go through
+ * the same conversion here as the player's inventory does.
+ */
+public final class SavedItemData {
+
+    private static final int DATA_VERSION_1_20_1 = 3465;
+
+    private SavedItemData() {}
+
+    /** A stack written by {@link ItemStack#save}; empty when it does not exist here. */
+    public static Optional<ItemStack> readStack(HolderLookup.Provider registries, CompoundTag saved) {
+        return ItemStack.parse(registries, currentFormat(saved));
+    }
+
+    /**
+     * Puts the data of an NPC's item (name, enchantments, dye) on {@code stack}.
+     * The text holds data components as JSON, or the item tag of Minecraft 1.20.1.
+     *
+     * @throws RuntimeException when the text is neither; the stack is then unchanged
+     */
+    public static void apply(HolderLookup.Provider registries, ItemStack stack, String text) {
+        DataComponentPatch patch;
+        try {
+            patch = DataComponentPatch.CODEC.parse(
+                    registries.createSerializationContext(JsonOps.INSTANCE),
+                    JsonParser.parseString(text)).getOrThrow();
+        } catch (RuntimeException notComponents) {
+            patch = oldData(registries, stack, text).orElseThrow(() -> notComponents);
+        }
+        stack.applyComponents(patch);
+    }
+
+    /** The item with this id, also when Minecraft renamed it after 1.20.1. */
+    public static Optional<Item> item(ResourceLocation id) {
+        Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);
+        if (item.isPresent()) {
+            return item;
+        }
+        Tag renamed = update(References.ITEM_NAME, StringTag.valueOf(id.toString()));
+        return Optional.ofNullable(ResourceLocation.tryParse(renamed.getAsString()))
+                .flatMap(BuiltInRegistries.ITEM::getOptional);
+    }
+
+    /** Minecraft 1.20.5 turned "Count" into "count" and "tag" into "components". */
+    static CompoundTag currentFormat(CompoundTag saved) {
+        if (!saved.contains("Count", Tag.TAG_ANY_NUMERIC) || saved.contains("count")) {
+            return saved;
+        }
+        return (CompoundTag) update(References.ITEM_STACK, saved.copy());
+    }
+
+    private static Optional<DataComponentPatch> oldData(HolderLookup.Provider registries, ItemStack stack, String text) {
+        if (!looksLikeOldTag(text)) {
+            return Optional.empty();
+        }
+        CompoundTag old = new CompoundTag();
+        try {
+            old.put("tag", TagParser.parseTag(text));
+        } catch (CommandSyntaxException malformed) {
+            return Optional.empty();
+        }
+        old.putString("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        old.putByte("Count", (byte) 1);
+        return readStack(registries, old).map(ItemStack::getComponentsPatch);
+    }
+
+    /**
+     * Minecraft writes tag names without quotes, while components are written as
+     * JSON with quotes. This keeps a mistake in components a reported mistake:
+     * the conversion accepts any name and would hide it in the item's custom data.
+     */
+    static boolean looksLikeOldTag(String text) {
+        return text.matches("(?s)\\s*\\{\\s*[A-Za-z0-9._+-]+\\s*:.*");
+    }
+
+    private static Tag update(com.mojang.datafixers.DSL.TypeReference type, Tag old) {
+        return DataFixers.getDataFixer().update(type, new Dynamic<>(NbtOps.INSTANCE, old),
+                DATA_VERSION_1_20_1, SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+    }
+}

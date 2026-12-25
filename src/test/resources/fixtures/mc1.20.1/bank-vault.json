@@ -1,0 +1,49 @@
+{
+  "schemaVersion" : 1,
+  "data" : {
+    "playerUuid" : "661775ba-2779-3e23-98be-da2143088f15",
+    "unlockedTabs" : 1,
+    "accessPolicy" : "PRIVATE",
+    "sharedMemberUuids" : [ ],
+    "tabs" : {
+      "0" : [ {
+        "slot" : 0,
+        "itemId" : "minecraft:netherite_sword",
+        "count" : 1,
+        "tag" : "{Count:1b,id:\"minecraft:netherite_sword\",tag:{Damage:100,Enchantments:[{id:\"minecraft:sharpness\",lvl:5s},{id:\"minecraft:sweeping\",lvl:3s}],display:{Lore:['{\"text\":\"Old blade\"}'],Name:'{\"text\":\"Dawnbreaker\",\"color\":\"gold\"}'}}}"
+      }, {
+        "slot" : 1,
+        "itemId" : "minecraft:potion",
+        "count" : 1,
+        "tag" : "{Count:1b,id:\"minecraft:potion\",tag:{Potion:\"minecraft:strong_healing\"}}"
+      }, {
+        "slot" : 2,
+        "itemId" : "minecraft:enchanted_book",
+        "count" : 1,
+        "tag" : "{Count:1b,id:\"minecraft:enchanted_book\",tag:{StoredEnchantments:[{id:\"minecraft:mending\",lvl:1s}]}}"
+      }, {
+        "slot" : 3,
+        "itemId" : "minecraft:shulker_box",
+        "count" : 1,
+        "tag" : "{Count:1b,id:\"minecraft:shulker_box\",tag:{BlockEntityTag:{Items:[{Count:32b,Slot:0b,id:\"minecraft:diamond\"}]}}}"
+      }, {
+        "slot" : 4,
+        "itemId" : "minecraft:paper",
+        "count" : 16,
+        "tag" : "{Count:16b,id:\"minecraft:paper\",tag:{display:{Name:'{\"text\":\"Ticket\"}'},somemod:{energy:500}}}"
+      }, {
+        "slot" : 5,
+        "itemId" : "minecraft:diamond",
+        "count" : 64,
+        "tag" : null
+      }, {
+        "slot" : 6,
+        "itemId" : "minecraft:leather_chestplate",
+        "count" : 1,
+        "tag" : "{Count:1b,id:\"minecraft:leather_chestplate\",tag:{Damage:0,display:{color:16711680}}}"
+      } ]
+    },
+    "operationMarkers" : { },
+    "revision" : 21
+  }
+}

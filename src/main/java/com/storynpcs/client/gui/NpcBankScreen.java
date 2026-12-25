@@ -208,8 +208,8 @@ public class NpcBankScreen extends UiScreen {
             int y = rowsTop() + i * ROW_H;
             int x = contentLeft();
             var rl = net.minecraft.resources.ResourceLocation.tryParse(item.getItemId());
-            var icon = rl == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getOptional(rl).map(net.minecraft.world.item.ItemStack::new).orElse(null);
+            var icon = rl == null ? null : com.storynpcs.item.SavedItemData
+                    .item(rl).map(net.minecraft.world.item.ItemStack::new).orElse(null);
             if (icon != null) {
                 graphics.renderItem(icon, x, y + 1);
                 x += 18;
@@ -234,7 +234,7 @@ public class NpcBankScreen extends UiScreen {
     private static String itemName(String itemId) {
         var rl = net.minecraft.resources.ResourceLocation.tryParse(itemId);
         if (rl == null) return itemId;
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl)
+        return com.storynpcs.item.SavedItemData.item(rl)
                 .map(i -> new net.minecraft.world.item.ItemStack(i).getHoverName().getString())
                 .orElse(itemId);
     }

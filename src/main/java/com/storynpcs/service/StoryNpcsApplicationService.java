@@ -7131,7 +7131,7 @@ public class StoryNpcsApplicationService {
         }
         try {
             var parsed = net.minecraft.nbt.TagParser.parseTag(intent.tag());
-            var expected = net.minecraft.world.item.ItemStack.parse(
+            var expected = com.storynpcs.item.SavedItemData.readStack(
                     player.level().registryAccess(), parsed).orElse(null);
             return expected != null
                     && net.minecraft.world.item.ItemStack.isSameItemSameComponents(held, expected);
@@ -8945,7 +8945,7 @@ public class StoryNpcsApplicationService {
         if (item.getTag() != null && !item.getTag().isBlank()) {
             try {
                 var parsed = net.minecraft.nbt.TagParser.parseTag(item.getTag());
-                stack = net.minecraft.world.item.ItemStack.parse(
+                stack = com.storynpcs.item.SavedItemData.readStack(
                         player.level().registryAccess(), parsed).orElse(null);
                 if (stack != null) {
                     stack.setCount(item.getCount());
@@ -8958,7 +8958,7 @@ public class StoryNpcsApplicationService {
         } else {
             var rl = net.minecraft.resources.ResourceLocation.tryParse(item.getItemId());
             var itemOpt = rl != null
-                    ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl)
+                    ? com.storynpcs.item.SavedItemData.item(rl)
                     : java.util.Optional.<net.minecraft.world.item.Item>empty();
             stack = itemOpt.map(i -> new net.minecraft.world.item.ItemStack(i, item.getCount()))
                     .orElse(net.minecraft.world.item.ItemStack.EMPTY);
