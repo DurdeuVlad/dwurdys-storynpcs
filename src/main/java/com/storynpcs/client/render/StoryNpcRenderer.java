@@ -2,6 +2,7 @@ package com.storynpcs.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.storynpcs.domain.npc.DisplayProjection;
+import com.storynpcs.domain.npc.NpcAi.AnimationStance;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
@@ -121,9 +122,10 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
 
     /**
      * Humanoid model that consumes the authored resting stance and active
-     * emote (P3-1) inside {@code setupAnim} — {@code LivingEntityRenderer}
-     * rewrites the pose fields every frame, so authored overrides are applied
-     * after vanilla setup.
+     * emote (P3-1) inside {@code setupAnim}. One model instance draws every NPC
+     * of its family, and {@code LivingEntityRenderer} only resets some of its
+     * fields, so {@link #setPosture} sets the rest for each NPC, as vanilla's
+     * {@code PlayerRenderer.setModelProperties} does for each player.
      */
     static final class StoryNpcPlayerModel extends PlayerModel<StoryNpcEntity> {
         StoryNpcPlayerModel(net.minecraft.client.model.geom.ModelPart root, boolean slim) {
@@ -133,24 +135,30 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         @Override
         public void setupAnim(StoryNpcEntity entity, float limbSwing, float limbSwingAmount,
                               float ageInTicks, float netHeadYaw, float headPitch) {
-            var stance = entity.animationStance();
-            this.riding = this.riding
-                    || stance == com.storynpcs.domain.npc.NpcAi.AnimationStance.SITTING;
-            this.crouching = this.crouching
-                    || stance == com.storynpcs.domain.npc.NpcAi.AnimationStance.SNEAKING;
-            switch (stance) {
-                case DANCING -> {
-                    this.leftArmPose = this.rightArmPose =
-                            net.minecraft.client.model.HumanoidModel.ArmPose.THROW_SPEAR;
-                }
-                case AIMING -> {
-                    this.leftArmPose = this.rightArmPose =
-                            net.minecraft.client.model.HumanoidModel.ArmPose.BOW_AND_ARROW;
-                }
-                default -> { }
-            }
+            NpcEmote emote = entity.activeEmote();
+            setPosture(entity.animationStance(), emote, entity.isCrouching());
             super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            NpcEmoteAnimator.apply(this, entity.activeEmote(), entity.emoteProgress(), ageInTicks);
+            applyEmote(emote, entity.emoteProgress(), ageInTicks);
+        }
+
+        /** Sets every posture field vanilla leaves alone, so none carries over from the NPC drawn before. */
+        void setPosture(AnimationStance stance, NpcEmote emote, boolean sneaking) {
+            // LivingEntityRenderer has already set riding for this NPC.
+            this.riding = this.riding || stance == AnimationStance.SITTING;
+            this.crouching = sneaking || stance == AnimationStance.SNEAKING || emote == NpcEmote.CRAWL;
+            this.leftArmPose = this.rightArmPose = switch (stance) {
+                case DANCING -> ArmPose.THROW_SPEAR;
+                case AIMING -> ArmPose.BOW_AND_ARROW;
+                default -> ArmPose.EMPTY;
+            };
+        }
+
+        void applyEmote(NpcEmote emote, float progress, float ageInTicks) {
+            NpcEmoteAnimator.apply(this, emote, progress, ageInTicks);
+            // Vanilla lined the outer skin layer up before the emote moved the limbs.
+            this.leftSleeve.copyFrom(this.leftArm);
+            this.rightSleeve.copyFrom(this.rightArm);
+            this.jacket.copyFrom(this.body);
         }
     }
 

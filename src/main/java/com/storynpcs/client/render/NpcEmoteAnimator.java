@@ -10,7 +10,9 @@ import net.minecraft.util.Mth;
  * after vanilla + stance setup inside {@code setupAnim}. Mirrors the target's
  * ten {@code Ani*} emotes at the pose level — no target animation code is
  * copied. Emote rotations blend over the resting pose and fade in/out at the
- * edges so the vanilla gait is never dampened.
+ * edges so the vanilla gait is never dampened. Only part rotations change here:
+ * the model is shared by all NPCs, and a pose field set after {@code setupAnim}
+ * would show on the next NPC instead of this one.
  */
 public final class NpcEmoteAnimator {
 
@@ -36,12 +38,10 @@ public final class NpcEmoteAnimator {
         float wave = Mth.sin(ageInTicks * 0.35f);
         switch (emote) {
             case WAVE -> {
-                model.rightArmPose = HumanoidModel.ArmPose.THROW_SPEAR;
                 model.rightArm.xRot = -(float) Math.PI * 0.9f;
                 model.rightArm.zRot = wave * 0.45f;
             }
             case POINT -> {
-                model.rightArmPose = HumanoidModel.ArmPose.THROW_SPEAR;
                 model.rightArm.xRot = -(float) Math.PI / 2f;
                 model.rightArm.zRot = 0f;
             }
@@ -67,10 +67,13 @@ public final class NpcEmoteAnimator {
                 model.hat.xRot = wave * 0.4f;
             }
             case AIM -> {
-                model.leftArmPose = model.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+                // Same angles as the aiming stance: both arms follow the head.
+                model.rightArm.xRot = model.leftArm.xRot = -(float) Math.PI / 2f + model.head.xRot;
+                model.rightArm.yRot = model.head.yRot - 0.5f;
+                model.leftArm.yRot = model.head.yRot + 0.1f;
             }
             case CRAWL -> {
-                model.crouching = true;
+                // The model is already crouching: see StoryNpcPlayerModel.setPosture.
                 model.body.xRot = 0.65f;
                 model.head.xRot = -0.35f;
                 model.hat.xRot = -0.35f;

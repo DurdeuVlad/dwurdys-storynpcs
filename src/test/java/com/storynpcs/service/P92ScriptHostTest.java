@@ -452,7 +452,7 @@ class P92ScriptHostTest {
     @Test
     void triggerArgsReachScriptContext() {
         var log = new ArrayList<String>();
-        var runtime = runtimeWithLog(log, new ScriptScheduler());
+        var runtime = runtimeWithLog(log, relaxedScheduler());
         runtime.register(script("storynpcs:echo", "1",
                 "function interact() { storynpcs.log('args:' + context.args()); }",
                 List.of("interact"), List.of()));
