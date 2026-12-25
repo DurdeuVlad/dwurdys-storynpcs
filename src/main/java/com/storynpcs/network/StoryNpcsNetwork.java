@@ -15,8 +15,11 @@ import com.storynpcs.compat.net.PayloadRegistrar;
 import java.util.List;
 
 public class StoryNpcsNetwork {
-    /** Server and clients must have the same one. */
-    public static final String VERSION = "1.2.0";
+    /**
+     * Client and server only connect when this is the same on both sides. Raise it with every minor
+     * version of the mod: an older editor drops the settings it does not know and saves without them.
+     */
+    public static final String VERSION = "1.3.0";
 
     public static void register() {
         PayloadChannel.open(StoryNpcsNetwork::registerPackets);
