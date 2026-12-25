@@ -58,6 +58,24 @@ public final class SavedItemData {
         stack.applyComponents(patch);
     }
 
+    /** A stack of {@code item} with this data; blank data makes a plain one. */
+    public static ItemStack stack(HolderLookup.Provider registries, Item item, int count, String data) {
+        ItemStack stack = new ItemStack(item, count);
+        if (data != null && !data.isBlank()) {
+            apply(registries, stack, data);
+        }
+        return stack;
+    }
+
+    /** Whether {@code stack} is the item, with exactly this data unless it is blank. */
+    public static boolean matches(HolderLookup.Provider registries, ItemStack stack, Item item, String data) {
+        if (stack.isEmpty() || stack.getItem() != item) {
+            return false;
+        }
+        return data == null || data.isBlank()
+                || ItemStack.isSameItemSameComponents(stack, stack(registries, item, 1, data));
+    }
+
     /** The item with this id, also when Minecraft renamed it after 1.20.1. */
     public static Optional<Item> item(ResourceLocation id) {
         Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);

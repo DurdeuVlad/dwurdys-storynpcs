@@ -8,6 +8,7 @@ import com.storynpcs.service.DialogueView;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -120,7 +121,7 @@ public class StoryNpcState {
     }
 
     public boolean canInteract(DefinitionRegistry registry) {
-        return getDialogueId(registry).isPresent();
+        return resolveDefinition(registry).map(npc -> !npc.getDialogues().isEmpty()).orElse(false);
     }
 
     public Optional<DialogueView> interact(UUID playerUuid, StoryNpcsApplicationService service, DefinitionRegistry registry) {
@@ -132,15 +133,21 @@ public class StoryNpcState {
         if (playerUuid == null || service == null || registry == null) {
             return Optional.empty();
         }
-        Optional<NamespacedId> dialogueIdOpt = getDialogueId(registry);
-        if (dialogueIdOpt.isEmpty()) {
-            return Optional.empty();
-        }
+        List<NamespacedId> dialogues = resolveDefinition(registry).map(NpcDefinition::getDialogues).orElse(List.of());
         try {
-            DialogueView view = service.startDialogue(playerUuid, dialogueIdOpt.get(), npcUuid, dimensionId, x, y, z);
-            return Optional.ofNullable(view);
+            for (NamespacedId dialogue : dialogues) {
+                if (service.isDialogueAvailable(playerUuid, dialogue)) {
+                    return Optional.ofNullable(service.startDialogue(
+                            playerUuid, dialogue, npcUuid, dimensionId, x, y, z));
+                }
+            }
+            // Refused here too, so that listeners hear of it as before.
+            if (!dialogues.isEmpty()) {
+                service.startDialogue(playerUuid, dialogues.get(0), npcUuid, dimensionId, x, y, z);
+            }
         } catch (Exception e) {
             return Optional.empty();
         }
+        return Optional.empty();
     }
 }

@@ -15,10 +15,10 @@ creator world data:
   `STORYNPCS_JSON_PACKAGE`, `TEMPLATE_PACKAGE` are supported;
   `TARGET_WORLD_NBT` remains `UNSUPPORTED_NEEDS_EVIDENCE` with a named reason.
   `CUSTOMNPCS_TEXT_EXPORT` became `SUPPORTED` in #194 — clone SNBT documents
-  translate to `npc` definitions (`CnpcTextExportTranslator`, verified against
-  the real corpus in `src/test/resources/fixtures/customnpcs/`); CNPC
-  `dialogs/`/`quests`/`*.dat` families quarantine with explicit re-scope
-  reasons.
+  translate to `npc` definitions, verified against the real corpus in
+  `src/test/resources/fixtures/customnpcs/`. Since 1.3.0 `migration/cnpc/`
+  also translates `dialogs/`, `quests/`, `markets/`, `factions.dat` and
+  `bank.dat`; the command could not read any of these files before.
 - `FieldMappingRegistry`: every top-level field classified
   `DIRECT` / `MIGRATED` / `UNSUPPORTED` / `UNKNOWN` / `ENVELOPE` with a
   `P0-1` evidence reference. `scripts`/`linkedData`/`scriptData` are reported

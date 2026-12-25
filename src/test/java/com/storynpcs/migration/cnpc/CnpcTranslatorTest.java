@@ -1,0 +1,463 @@
+package com.storynpcs.migration.cnpc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueAction;
+import com.storynpcs.domain.dialogue.DialogueEdge;
+import com.storynpcs.domain.dialogue.DialogueGraph;
+import com.storynpcs.domain.dialogue.DialogueNode;
+import com.storynpcs.domain.faction.Faction;
+import com.storynpcs.domain.faction.FactionStanding;
+import com.storynpcs.domain.npc.NpcAi;
+import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcDisplay;
+import com.storynpcs.domain.npc.NpcInventory;
+import com.storynpcs.domain.npc.NpcStats;
+import com.storynpcs.domain.npc.NpcVoice;
+import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.quest.QuestObjective;
+import com.storynpcs.domain.quest.QuestReward;
+import com.storynpcs.migration.ConflictPolicy;
+import com.storynpcs.migration.DefinitionImporter;
+import com.storynpcs.migration.ImportReport;
+import com.storynpcs.migration.ImportSource;
+import com.storynpcs.persistence.ProgressionRepository;
+import com.storynpcs.migration.RegistryImportSink;
+import com.storynpcs.service.StoryNpcsApplicationService;
+import com.storynpcs.yaml.DefinitionRegistry;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Small CustomNPCs worlds, saved through the same service as the game uses, so a
+ * reference to something missing fails here too.
+ */
+class CnpcTranslatorTest {
+
+    @TempDir
+    Path progress;
+
+    private final DefinitionRegistry registry = new DefinitionRegistry();
+    private final Map<String, Map<String, String>> files = new TreeMap<>();
+
+    private ImportReport run() {
+        var service = new StoryNpcsApplicationService(registry, new ProgressionRepository(progress),
+                new com.storynpcs.api.event.EventPublisher());
+        var importer = new DefinitionImporter();
+        var sink = new RegistryImportSink(service, registry);
+        var source = new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test");
+        ImportReport report = importer.apply(importer.plan(source, ConflictPolicy.SKIP, files, sink), sink);
+        assertThat(report.failureReason()).isEmpty();
+        return report;
+    }
+
+    private static List<String> losses(ImportReport report) {
+        return new CnpcImportSummary(report).losses().stream().map(CnpcImportSummary.Loss::line).toList();
+    }
+
+    private void npc(String name, String more) {
+        files.computeIfAbsent("clones", f -> new LinkedHashMap<>())
+                .put("clones/1/" + name + files.get("clones").size() + ".json", "{\"Name\": \"" + name + "\"" + more + "}");
+    }
+
+    private void dialog(int id, String text, String more) {
+        files.computeIfAbsent("dialogs", f -> new LinkedHashMap<>()).put("dialogs/Town/" + id + ".json",
+                "{\"DialogId\": " + id + ", \"DialogTitle\": \"T" + id + "\", \"DialogText\": \"" + text + "\"" + more + "}");
+    }
+
+    private void quest(int id, String more) {
+        files.computeIfAbsent("quests", f -> new LinkedHashMap<>()).put("quests/Town/" + id + ".json",
+                "{\"Title\": \"Q" + id + "\", \"Text\": \"Do it\"" + more + "}");
+    }
+
+    private static String options(int... targets) {
+        StringBuilder out = new StringBuilder(", \"Options\": [");
+        for (int i = 0; i < targets.length; i++) {
+            out.append(i == 0 ? "" : ", ").append("{\"OptionSlot\": ").append(i).append(", \"Option\": {\"Title\": \"to ")
+                    .append(targets[i]).append("\", \"OptionType\": 1, \"DialogColor\": 14737632, \"Dialog\": ")
+                    .append(targets[i]).append("}}");
+        }
+        return out.append("]").toString();
+    }
+
+    private static String talksAbout(int... dialogs) {
+        StringBuilder out = new StringBuilder(", \"NPCDialogOptions\": [");
+        for (int i = 0; i < dialogs.length; i++) {
+            out.append(i == 0 ? "" : ", ").append("{\"DialogSlot\": ").append(i)
+                    .append(", \"NPCDialog\": {\"Dialog\": ").append(dialogs[i]).append(", \"OptionType\": 1}}");
+        }
+        return out.append("]").toString();
+    }
+
+    private static NamespacedId id(String path) {
+        return NamespacedId.of("cnpc:" + path);
+    }
+
+    private NpcDefinition npc(String path) { return registry.getNpc(id(path)).orElseThrow(); }
+    private DialogueGraph dialog(int id) { return registry.getDialogue(id("dialog_" + id)).orElseThrow(); }
+    private Quest quest(int id) { return registry.getQuest(id("quest_" + id)).orElseThrow(); }
+
+    private static DialogueEdge answer(DialogueGraph graph, int dialog, int index) {
+        return graph.getNodes().get("dialog_" + dialog).getOptions().get(index);
+    }
+
+    // ---- dialogs ----
+
+    @Test
+    @DisplayName("Dialogs that follow each other become the lines of one conversation, a circle included")
+    void oneConversation() {
+        npc("Mara", talksAbout(1));
+        dialog(1, "Hello @p", options(2, 3));
+        dialog(2, "Yes", options(4));
+        dialog(3, "No", "");
+        dialog(4, "Again?", options(1));
+        run();
+
+        assertThat(registry.getAllDialogues()).hasSize(1);
+        DialogueGraph graph = dialog(1);
+        assertThat(graph.getEntryNodeId()).isEqualTo("dialog_1");
+        assertThat(graph.getNodes()).containsOnlyKeys("dialog_1", "dialog_2", "dialog_3", "dialog_4");
+        assertThat(graph.getNodes().get("dialog_1").getText()).isEqualTo("Hello @player");
+        assertThat(answer(graph, 1, 0).getTargetNodeId()).isEqualTo("dialog_2");
+        assertThat(answer(graph, 4, 0).getTargetNodeId()).as("back to the start").isEqualTo("dialog_1");
+        assertThat(npc("mara").getDialogueId()).isEqualTo(id("dialog_1"));
+        assertThat(npc("mara").getMoreDialogues()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A dialog that several conversations lead to is there once, and answers go on with it")
+    void sharedDialog() {
+        npc("Mara", talksAbout(1, 2));
+        dialog(1, "A", options(3));
+        dialog(2, "B", options(3));
+        dialog(3, "Shared", options(4));
+        dialog(4, "After it", "");
+        run();
+
+        assertThat(registry.getAllDialogues()).hasSize(3);
+        assertThat(dialog(3).getNodes()).containsOnlyKeys("dialog_3", "dialog_4");
+        for (int start : new int[] {1, 2}) {
+            assertThat(answer(dialog(start), start, 0).getActions()).singleElement().satisfies(action -> {
+                assertThat(action.getType()).isEqualTo(DialogueAction.Type.OPEN_DIALOGUE);
+                assertThat(action.getTarget()).isEqualTo("cnpc:dialog_3");
+            });
+        }
+        assertThat(npc("mara").getMoreDialogues()).containsExactly(id("dialog_2"));
+    }
+
+    @Test
+    @DisplayName("Dialogs that only lead to each other are not forgotten")
+    void circleWithoutStart() {
+        dialog(7, "Tick", options(8));
+        dialog(8, "Tock", options(7));
+        run();
+        assertThat(registry.getAllDialogues()).hasSize(1);
+        assertThat(dialog(7).getNodes()).containsOnlyKeys("dialog_7", "dialog_8");
+    }
+
+    @Test
+    @DisplayName("A dialog that a condition asks about stays a conversation of its own")
+    void askedForByCondition() {
+        npc("Mara", talksAbout(1));
+        dialog(1, "A", options(2, 3));
+        dialog(2, "Secret", "");
+        dialog(3, "Knows it", ", \"AvailabilityDialog\": 1, \"AvailabilityDialogId\": 2");
+        run();
+        assertThat(registry.getAllDialogues()).hasSize(2);
+        assertThat(answer(dialog(1), 1, 1).getConditions()).singleElement().satisfies(condition -> {
+            assertThat(condition.getType().name()).isEqualTo("DIALOGUE_SEEN");
+            assertThat(condition.getTarget()).isEqualTo("cnpc:dialog_2");
+        });
+    }
+
+    @Test
+    @DisplayName("What a dialog does happens when its line is said, and each kind of answer ends as it did")
+    void effectsAndAnswers() {
+        npc("Mara", talksAbout(1));
+        quest(5, "");
+        dialog(1, "&aHi &z", ", \"DialogQuest\": 5, \"DialogCommand\": \"/give @dp minecraft:apple\", "
+                + "\"DialogSound\": \"minecraft:block.bell.use\", "
+                + "\"OptionFactions1\": 1, \"OptionFaction1Points\": 40, \"DecreaseFaction1Points\": 1b, "
+                + "\"Options\": ["
+                + "{\"OptionSlot\": 0, \"Option\": {\"Title\": \"Bye\", \"OptionType\": 0, \"DialogColor\": 16711680}},"
+                + "{\"OptionSlot\": 1, \"Option\": {\"Title\": \"Shop\", \"OptionType\": 3}},"
+                + "{\"OptionSlot\": 2, \"Option\": {\"Title\": \"Boom\", \"OptionType\": 4, \"DialogCommand\": \"/summon minecraft:pig ~ ~ ~\"}},"
+                + "{\"OptionSlot\": 3, \"Option\": {\"Title\": \"Off\", \"OptionType\": 2}},"
+                + "{\"OptionSlot\": 4, \"Option\": {\"Title\": \"Gone\", \"OptionType\": 1, \"Dialog\": 99}}]");
+        ImportReport report = run();
+
+        DialogueNode line = dialog(1).getNodes().get("dialog_1");
+        assertThat(line.getText()).isEqualTo("\u00a7aHi &z");
+        assertThat(line.getSound()).isEqualTo("minecraft:block.bell.use");
+        assertThat(line.getActions()).extracting(a -> a.getType() + " " + a.getTarget() + " " + a.getValue())
+                .containsExactly("START_QUEST cnpc:quest_5 ", "EXECUTE_COMMAND give %player% minecraft:apple ",
+                        "ADJUST_FACTION cnpc:faction_1 -40");
+        assertThat(line.getOptions()).extracting(DialogueEdge::getText).containsExactly("\u00a74Bye", "Shop", "Boom");
+        assertThat(line.getOptions().get(1).getActions()).extracting(DialogueAction::getType)
+                .containsExactly(DialogueAction.Type.OPEN_ROLE, DialogueAction.Type.CLOSE_DIALOGUE);
+        assertThat(line.getOptions().get(2).getActions().get(0).getTarget())
+                .isEqualTo("execute at %player% run summon minecraft:pig ~ ~ ~");
+        assertThat(losses(report)).anyMatch(loss -> loss.contains("\"Gone\"") && loss.contains("dialog 99"));
+        assertThat(registry.getFaction(id("faction_1")).orElseThrow().getName()).isEqualTo("Neutral");
+    }
+
+    @Test
+    @DisplayName("Conditions keep their meaning")
+    void conditions() {
+        npc("Mara", talksAbout(1));
+        quest(2, "");
+        dialog(1, "Only then", ", \"AvailabilityQuest\": 1, \"AvailabilityQuestId\": 2, "
+                + "\"AvailabilityQuest2\": 4, \"AvailabilityQuest2Id\": 2, "
+                + "\"AvailabilityFaction\": 1, \"AvailabilityFactionId\": 0, \"AvailabilityFactionStance\": 0, "
+                + "\"AvailabilityFaction2\": 2, \"AvailabilityFaction2Id\": 0, \"AvailabilityFaction2Stance\": 2, "
+                + "\"AvailabilityDayTime\": 1, \"AvailabilityMinPlayerLevel\": 7, "
+                + "\"AvailabilityScoreboardObjective\": \"fame\", \"AvailabilityScoreboardType\": 2, \"AvailabilityScoreboardValue\": 3, "
+                + "\"AvailabilityQuest3\": 1, \"AvailabilityQuest3Id\": 77");
+        ImportReport report = run();
+        assertThat(dialog(1).getAvailability())
+                .extracting(c -> c.getType() + " " + c.getTarget() + " " + c.getOperator() + " " + c.getValue())
+                .containsExactly("QUEST_STATUS cnpc:quest_2 == COMPLETED", "QUEST_STATUS cnpc:quest_2 != IN_PROGRESS",
+                        "FACTION_STANDING cnpc:faction_0 == FRIENDLY", "FACTION_POINTS cnpc:faction_0 >= 500",
+                        "SCOREBOARD fame > 3", "TIME_OF_DAY NIGHT == ", "PLAYER_LEVEL LEVEL >= 7");
+        assertThat(losses(report)).anyMatch(loss -> loss.contains("quest 77"));
+    }
+
+    // ---- quests ----
+
+    @Test
+    @DisplayName("A quest asks for the same, is handed in to the same NPC and gives the same")
+    void itemQuest() {
+        npc("Old Tom", "");
+        quest(1, ", \"Type\": 0, \"CompleteText\": \"Thanks, {player}\", \"CompleterNpc\": \"Old Tom\", \"LeaveItems\": 0b, "
+                + "\"Items\": {\"NpcMiscInv\": [{\"Slot\": 0b, \"id\": \"minecraft:oak_log\", \"count\": 5}, "
+                + "{\"Slot\": 1b, \"id\": \"minecraft:oak_log\", \"Count\": 3b}]}, \"QuestRepeat\": 4, \"RewardExp\": 20, "
+                + "\"Rewards\": {\"NpcMiscInv\": [{\"Slot\": 0b, \"id\": \"minecraft:emerald\", \"count\": 2, "
+                + "\"components\": {\"minecraft:custom_name\": \"\\\"Gem\\\"\"}}]}, "
+                + "\"QuestFactionPoints\": {\"OptionFactions1\": 0, \"OptionFaction1Points\": 10}, "
+                + "\"QuestCommand\": \"say hi {player}\", \"NextQuestId\": 2");
+        quest(2, ", \"Type\": 2, \"QuestCompletion\": 1, \"QuestDialogs\": [{\"Slot\": \"minecraft:zombie\", \"Value\": 4}, "
+                + "{\"Slot\": \"Old Tom\", \"Value\": 1}, {\"Slot\": \"Nobody\", \"Value\": 1}]");
+        ImportReport report = run();
+
+        Quest quest = quest(1);
+        assertThat(quest.getCompletionText()).isEqualTo("Thanks, @player");
+        assertThat(quest.getRepeatType()).isEqualTo(Quest.RepeatType.DAILY);
+        assertThat(quest.getObjectives()).extracting(o -> o.getType() + " " + o.getTarget() + " " + o.getRequiredCount())
+                .containsExactly("COLLECT_ITEM minecraft:oak_log 8", "TALK_TO_NPC cnpc:old_tom 1");
+        assertThat(quest.getObjectives().get(0).isConsume()).isTrue();
+        assertThat(quest.getRewards()).extracting(r -> r.getType() + " " + r.getTarget() + " " + r.getAmount())
+                .containsExactly("EXPERIENCE xp 20", "ITEM minecraft:emerald 2", "FACTION_POINTS cnpc:faction_0 10",
+                        "COMMAND say hi %player% 1", "COMMAND storynpcs quest start cnpc:quest_2 %player% 1");
+        assertThat(quest.getRewards().get(1).getType()).isEqualTo(QuestReward.Type.ITEM);
+        assertThat(quest.getRewards().get(1).getItemData()).isEqualTo("{\"minecraft:custom_name\":\"\\\"Gem\\\"\"}");
+        assertThat(quest(2).getObjectives()).extracting(o -> o.getType() + " " + o.getTarget() + " " + o.getRequiredCount())
+                .containsExactly("KILL_ENTITY minecraft:zombie 4", "KILL_ENTITY cnpc:old_tom 1");
+        assertThat(losses(report)).anyMatch(loss -> loss.contains("\"Nobody\""));
+    }
+
+    @Test
+    @DisplayName("A quest to read dialogs is advanced by the lines themselves")
+    void dialogQuest() {
+        npc("Mara", talksAbout(1));
+        quest(3, ", \"Type\": 1, \"QuestCompletion\": 1, \"QuestDialogs\": [{\"Slot\": 0, \"Integer\": 2}]");
+        dialog(1, "Hello", ", \"DialogQuest\": 3" + options(2));
+        dialog(2, "The story", "");
+        run();
+        assertThat(quest(3).getObjectives()).singleElement().satisfies(objective -> {
+            assertThat(objective.getType()).isEqualTo(QuestObjective.Type.CUSTOM);
+            assertThat(objective.getId()).isEqualTo("dialog_2");
+        });
+        assertThat(dialog(1).getNodes().get("dialog_2").getActions()).singleElement().satisfies(action -> {
+            assertThat(action.getType()).isEqualTo(DialogueAction.Type.ADVANCE_QUEST);
+            assertThat(action.getValue()).isEqualTo("dialog_2");
+        });
+    }
+
+    @Test
+    @DisplayName("A quest without anything to do still comes over, with a note")
+    void emptyQuest() {
+        quest(9, ", \"Type\": 0, \"CompleterNpc\": \"Somebody\"");
+        assertThat(losses(run())).anyMatch(loss -> loss.startsWith("Quest 9") && loss.contains("add an objective")
+                && loss.contains("Somebody"));
+        assertThat(quest(9).getObjectives()).hasSize(1);
+    }
+
+    // ---- factions ----
+
+    @Test
+    @DisplayName("Two factions can be each other's enemies")
+    void enemies() {
+        files.put("factions", Map.of("factions.dat", "{NPCFactions: ["
+                + "{Slot: 3, Name: \"Town\", Color: 255, NeutralPoints: 100, FriendlyPoints: 900, DefaultPoints: 1000, AttackFactions: [{Integer: 4}]},"
+                + "{Slot: 4, Name: \"Raiders\", Color: 16711680, NeutralPoints: 500, FriendlyPoints: 1500, DefaultPoints: 0, HideFaction: 1b, AttackFactions: [{Integer: 3}]}]}"));
+        npc("Guard", ", \"FactionID\": 3, \"AttackOtherFactions\": 1b");
+        npc("Raider", ", \"FactionID\": 4, \"AttackOtherFactions\": 1b");
+        npc("Lost", ", \"FactionID\": 1");
+        ImportReport report = run();
+        Faction town = registry.getFaction(id("faction_3")).orElseThrow();
+        Faction raiders = registry.getFaction(id("faction_4")).orElseThrow();
+        assertThat(town.getRelationships()).containsExactly(Map.entry(id("faction_4"), FactionStanding.HOSTILE));
+        assertThat(raiders.getRelationships()).containsExactly(Map.entry(id("faction_3"), FactionStanding.HOSTILE));
+        assertThat(town.getStandingForPoints(town.getDefaultPoints())).isEqualTo(FactionStanding.FRIENDLY);
+        assertThat(raiders.getStandingForPoints(raiders.getDefaultPoints())).isEqualTo(FactionStanding.HOSTILE);
+        assertThat(npc("lost").getFactionId()).as("deleted in CustomNPCs").isNull();
+        assertThat(losses(report)).anyMatch(loss -> loss.contains("hidden from players"));
+    }
+
+    // ---- NPCs ----
+
+    @Test
+    @DisplayName("Looks, fighting, behaviour, voice and drops")
+    void npcSettings() {
+        npc("\u0218tefan", ", \"id\": \"customnpcs:customnpcalex\", \"Size\": 8, \"UsingSkinUrl\": 1b, "
+                + "\"SkinUsername\": {name: \"Notch\"}, \"MaxHealth\": 80, \"AttackStrenght\": 9, \"MoveSpeed\": 6, "
+                + "\"PotionEffect\": 19, \"PotionDuration\": 4, \"PotionAmp\": 1, \"SpawnCycle\": 0, "
+                + "\"MovingState\": 2, \"MovingPatern\": 1, \"MovingPathNew\": [{Array: [I; 1, 64, 2]}, {Array: [I; 5, 64, 2]}], "
+                + "\"DoorInteract\": 0, \"OnAttack\": 3, \"MoveState\": 1, \"BossBar\": 1, \"BossColor\": 2, "
+                + "\"NpcLines\": {\"Lines\": [{\"Line\": \"Psst @p\", \"Song\": \"\", \"Slot\": 0}]}, "
+                + "\"NpcStepSound\": \"minecraft:block.wool.step\", "
+                + "\"Weapons\": [{\"Slot\": 0b, \"id\": \"minecraft:bow\", \"count\": 1}, {\"Slot\": 1b, \"id\": \"minecraft:arrow\", \"count\": 1}], "
+                + "\"pSpeed\": 20, \"pDamage\": 7, \"BurstCount\": 3, "
+                + "\"NpcInv\": [{\"Slot\": 4b, \"id\": \"minecraft:gold_ingot\", \"count\": 3}], "
+                + "\"DropChance\": [{\"Slot\": 4, \"Integer\": 0.2f}], \"MinExp\": 2, \"MaxExp\": 6, "
+                + "\"Scripts\": [{\"Script\": \"function init(){}\"}]");
+        ImportReport report = run();
+        NpcDefinition npc = npc("stefan");
+        assertThat(npc.getDisplay().getName()).isEqualTo("\u0218tefan");
+        assertThat(npc.getDisplay().getModelSize()).isEqualTo(8);
+        assertThat(npc.getDisplay().getVariant().wire()).isEqualTo("alex");
+        assertThat(npc.getDisplay().getSkinSource()).isEqualTo(NpcDisplay.SkinSource.PLAYER);
+        assertThat(npc.getDisplay().getSkinPlayer()).isEqualTo("Notch");
+        assertThat(npc.getDisplay().getBossBarColor()).isEqualTo(NpcDisplay.BossBarColor.RED);
+        assertThat(npc.getStats().getMaxHealth()).isEqualTo(80);
+        assertThat(npc.getStats().getMovementSpeed()).isEqualTo(0.3);
+        assertThat(npc.getStats().getDefeat().getMode()).as("comes back, as in CustomNPCs")
+                .isEqualTo(NpcStats.Defeat.Mode.HIDE);
+        assertThat(npc.getStats().getMelee().getEffectId()).isEqualTo("minecraft:poison");
+        assertThat(npc.getStats().getMelee().getEffectDurationTicks()).isEqualTo(80);
+        assertThat(npc.getStats().getRanged().isEnabled()).isTrue();
+        assertThat(npc.getStats().getRanged().getProjectileSpeed()).isEqualTo(2.0);
+        assertThat(npc.getAi().getMovementType()).isEqualTo(NpcAi.MovementType.PATHING);
+        assertThat(npc.getAi().getWaypointPath().getWaypoints()).hasSize(2);
+        assertThat(npc.getAi().isAttackOnSight()).isFalse();
+        assertThat(npc.getAi().isDoorBust()).isTrue();
+        assertThat(npc.getAi().getAnimationStance()).isEqualTo(NpcAi.AnimationStance.SITTING);
+        assertThat(npc.getVoice().linesFor(NpcVoice.Moment.IDLE)).containsExactly("Psst @player");
+        assertThat(npc.getVoice().soundFor(NpcVoice.Cue.STEP)).contains("minecraft:block.wool.step");
+        assertThat(npc.getInventory().getEquipment()).containsOnlyKeys(NpcInventory.ItemSlot.RIGHT_HAND,
+                NpcInventory.ItemSlot.PROJECTILE);
+        assertThat(npc.getInventory().getDrops().get(0).getItem().count()).isEqualTo(3);
+        assertThat(npc.getInventory().getDrops().get(0).getChancePercent()).isEqualTo(1);
+        assertThat(losses(report)).singleElement().asString()
+                .contains("bursts of 3").contains("scripts").contains("0.2%");
+    }
+
+    @Test
+    @DisplayName("A shop has its second price, merges a price split over both slots, and names offers it cannot keep")
+    void shop() {
+        files.put("markets", Map.of("markets/Smith.json", "{\"TraderSold\": {\"NpcMiscInv\": ["
+                + "{\"Slot\": 0b, \"id\": \"minecraft:iron_sword\", \"count\": 1}, {\"Slot\": 1b, \"id\": \"minecraft:bread\", \"count\": 4},"
+                + "{\"Slot\": 2b, \"id\": \"minecraft:cake\", \"count\": 1}]}, \"TraderCurrency\": {\"NpcMiscInv\": ["
+                + "{\"Slot\": 0b, \"id\": \"minecraft:emerald\", \"count\": 5}, {\"Slot\": 18b, \"id\": \"minecraft:coal\", \"count\": 2},"
+                + "{\"Slot\": 1b, \"id\": \"minecraft:emerald\", \"count\": 1}, {\"Slot\": 19b, \"id\": \"minecraft:emerald\", \"count\": 2}]}}"));
+        npc("Smith", ", \"Role\": 1, \"TraderMarket\": \"Smith\"");
+        ImportReport report = run();
+        assertThat(npc("smith").getTrader().getListings())
+                .extracting(l -> l.getOfferCount() + " " + l.getOfferItemId() + " for " + l.getPriceCount() + " "
+                        + l.getPriceItemId() + " + " + l.getSecondaryPriceCount() + " " + l.getSecondaryPriceItemId())
+                .containsExactly("1 minecraft:iron_sword for 5 minecraft:emerald + 2 minecraft:coal",
+                        "4 minecraft:bread for 3 minecraft:emerald + 0 null");
+        assertThat(losses(report)).anyMatch(loss -> loss.contains("minecraft:cake") && loss.contains("no price"));
+    }
+
+    @Test
+    @DisplayName("The dialog role becomes a conversation, after the NPC's own dialogs")
+    void dialogRole() {
+        npc("Mara", ", \"Role\": 7, \"RoleDialog\": \"Ask me\", \"RoleOptions\": [{\"Slot\": 1, \"Value\": \"Who are you?\"}], "
+                + "\"RoleOptionTexts\": [{\"Slot\": 1, \"Value\": \"Mara.\"}]" + talksAbout(1));
+        dialog(1, "Busy", "");
+        run();
+        assertThat(npc("mara").getDialogueId()).isEqualTo(id("dialog_1"));
+        assertThat(npc("mara").getMoreDialogues()).containsExactly(id("mara_talk"));
+        DialogueGraph talk = registry.getDialogue(id("mara_talk")).orElseThrow();
+        assertThat(talk.getNodes().get("answer_1").getText()).isEqualTo("Mara.");
+    }
+
+    @Test
+    @DisplayName("Two NPCs with one name both come over")
+    void sameName() {
+        npc("Guard", "");
+        npc("Guard", "");
+        run();
+        assertThat(registry.getAllNpcs()).extracting(n -> n.getId().toString())
+                .containsExactlyInAnyOrder("cnpc:guard", "cnpc:guard_2");
+    }
+
+    @Test
+    @DisplayName("A damaged file does not stop the others, and is named")
+    void damagedFile() {
+        npc("Mara", talksAbout(1, 2));
+        dialog(1, "Fine", "");
+        dialog(2, "Broken", ", \"DialogSound\": ");
+        ImportReport report = run();
+        assertThat(npc("mara").getDialogueId()).isEqualTo(id("dialog_1"));
+        assertThat(losses(report)).anyMatch(loss -> loss.startsWith("dialogs/Town/2.json: not brought over"))
+                .anyMatch(loss -> loss.startsWith("Mara: ") && loss.contains("dialog 2"));
+    }
+
+    @Test
+    @DisplayName("Importing twice changes nothing the second time")
+    void again() {
+        npc("Mara", talksAbout(1));
+        dialog(1, "Hi", "");
+        run();
+        npc("mara").getDisplay().setTitle("edited");
+        ImportReport second = run();
+        assertThat(second.count(ImportReport.StepResult.Outcome.APPLIED)).isZero();
+        assertThat(npc("mara").getDisplay().getTitle()).isEqualTo("edited");
+    }
+
+    // ---- folder ----
+
+    @Test
+    @DisplayName("Files are recognised by what they say, wherever they lie; other files are left alone")
+    void folder(@TempDir Path root) throws Exception {
+        Files.createDirectories(root.resolve("npcs"));
+        Files.createDirectories(root.resolve("playerdata"));
+        Files.writeString(root.resolve("npcs/Bram.json"), "{\"Name\": \"Bram\", \"NpcJob\": 0}");
+        Files.writeString(root.resolve("3.json"), "{\"DialogTitle\": \"a\", \"DialogText\": \"two\nlines\"}");
+        Files.writeString(root.resolve("notes.json"), "{\"hello\": 1}");
+        Files.writeString(root.resolve("playerdata/x.json"), "{\"DialogTitle\": 1, \"DialogText\": 1}");
+        var factions = new net.minecraft.nbt.CompoundTag();
+        factions.put("NPCFactions", new net.minecraft.nbt.ListTag());
+        net.minecraft.nbt.NbtIo.writeCompressed(factions, root.resolve("factions.dat"));
+        var read = CnpcFolder.read(root);
+        assertThat(read).containsOnlyKeys("clones", "dialogs", "factions");
+        files.putAll(read);
+        run();
+        assertThat(dialog(3).getNodes().get("dialog_3").getText()).isEqualTo("two\nlines");
+    }
+
+    @Test
+    void aLossManyShareIsToldOnce() {
+        for (String name : List.of("Ana", "Bo", "Cy", "Di", "Ed")) {
+            npc(name, ", \"Texture\": \"customnpcs:textures/entity/humanmale/steve.png\", \"Motion\": [], \"Air\": 300s"
+                    + ("Bo".equals(name) ? ", \"LinkedNpcName\": \"Guard\"" : ""));
+        }
+        ImportReport report = run();
+        assertThat(losses(report)).hasSize(2)
+                .first().asString().startsWith("Ana, Bo, Cy and 2 more: the skin is part of CustomNPCs");
+        assertThat(losses(report).get(1)).isEqualTo("Bo: the link to the NPC \"Guard\"");
+        assertThat(new CnpcImportSummary(report).fullText())
+                .contains("  left out, only about the living entity: Air, Motion\n");
+    }
+}

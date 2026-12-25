@@ -1,5 +1,6 @@
 package com.storynpcs.domain.quest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class QuestObjective {
@@ -43,6 +44,14 @@ public class QuestObjective {
     @JsonProperty
     private boolean consume = false;
 
+    /**
+     * COLLECT_ITEM only: the name, enchantments and other data an item must have to count, as in
+     * {@link com.storynpcs.domain.npc.NpcItemStack}; blank accepts any.
+     */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String itemData = "";
+
     public QuestObjective() {}
 
     public QuestObjective(String id, Type type, String target, int requiredCount) {
@@ -69,6 +78,9 @@ public class QuestObjective {
 
     public boolean isConsume() { return consume; }
     public void setConsume(boolean consume) { this.consume = consume; }
+
+    public String getItemData() { return itemData; }
+    public void setItemData(String itemData) { this.itemData = itemData == null ? "" : itemData; }
 
     public String getCustomType() { return customType; }
     public void setCustomType(String customType) { this.customType = customType == null ? "" : customType; }

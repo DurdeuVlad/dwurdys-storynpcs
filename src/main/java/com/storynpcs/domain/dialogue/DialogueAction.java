@@ -12,7 +12,14 @@ public class DialogueAction {
         EXECUTE_COMMAND,
         /** Opens the NPC's service screen; target names it (trader, banker, ...), blank picks the first. */
         OPEN_ROLE,
-        CLOSE_DIALOGUE
+        /** Goes on with another conversation of the same NPC; the answer is hidden while that one is unavailable. */
+        OPEN_DIALOGUE,
+        CLOSE_DIALOGUE;
+
+        /** Whether a line can do this by itself: it must not lead away from the line that is being said. */
+        public boolean worksOnLine() {
+            return this != OPEN_ROLE && this != OPEN_DIALOGUE && this != CLOSE_DIALOGUE;
+        }
     }
 
     @JsonProperty(required = true)

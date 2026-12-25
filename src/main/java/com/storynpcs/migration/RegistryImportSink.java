@@ -35,7 +35,13 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
 
     @Override
     public boolean contains(String family, NamespacedId id) {
-        return snapshot(family, id) != null;
+        return switch (family) {
+            case "npc" -> registry.getNpc(id).isPresent();
+            case "dialogue" -> registry.getDialogue(id).isPresent();
+            case "quest" -> registry.getQuest(id).isPresent();
+            case "faction" -> registry.getFaction(id).isPresent();
+            default -> false;
+        };
     }
 
     @Override

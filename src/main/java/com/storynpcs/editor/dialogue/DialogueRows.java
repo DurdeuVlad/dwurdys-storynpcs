@@ -52,7 +52,7 @@ final class DialogueRows extends RowBuilder {
         String id = form.lineId(line);
         FormField says = header("dialog.header.says");
         if (!line.getSpeaker().isBlank()) says.label(FormText.of("dialog.header.speaker_says", line.getSpeaker()));
-        add(id + ".text", Kind.PARAGRAPH).label(FormText.of("dialog.text")).required()
+        add(id + ".text", Kind.PARAGRAPH).label(FormText.of("dialog.text")).hint(FormText.of("dialog.text.hint")).required()
                 .bind(line::getText, value -> {
                     if (value.length() > MAX_LINE) throw new FormException(FormText.of("dialog.error.too_long", MAX_LINE));
                     line.setText(value);
@@ -70,6 +70,10 @@ final class DialogueRows extends RowBuilder {
             if (extras != null) add(form.answerId(answer) + ".extras", Kind.NOTE).label(extras);
         }
         if (answers.size() < MAX_ANSWERS) add("dialog.add_answer", Kind.ACTION).run(() -> form.addAnswer(line));
+
+        advanced = line.getActions().isEmpty();
+        header("dialog.header.line_actions");
+        actions(id, line.getActions(), true);
 
         advanced = true;
         header("dialog.header.line");
@@ -103,6 +107,7 @@ final class DialogueRows extends RowBuilder {
         List<Option> options = new ArrayList<>();
         options.add(new Option(DialogueForm.NEW, FormText.of("dialog.then.new")));
         options.add(new Option(DialogueForm.END, FormText.of("dialog.then.end")));
+        options.add(new Option(DialogueForm.OTHER, FormText.of("dialog.then.other")));
         for (DialogueForm.OutlineRow row : form.outline(null)) {
             options.add(new Option(DialogueForm.LINE + row.lineId(),
                     row.text().isEmpty() ? FormText.of("dialog.empty") : FormText.literal(row.text())));
@@ -115,6 +120,11 @@ final class DialogueRows extends RowBuilder {
         } else {
             then.side(FormText.literal("+"), FormText.of("dialog.write_next"),
                     () -> form.setNext(answer, DialogueForm.NEW));
+        }
+        DialogueAction opened = answer.opened();
+        if (opened != null) {
+            pick(form.answerId(answer) + ".other", Source.DIALOGUE, opened::getTarget, opened::setTarget).required()
+                    .label(FormText.of("dialog.other")).hint(FormText.of("dialog.other.hint"));
         }
         return then;
     }
@@ -131,18 +141,7 @@ final class DialogueRows extends RowBuilder {
                 .label(FormText.of("dialog.once")).hint(FormText.of("dialog.once.hint"));
 
         header("dialog.header.actions");
-        List<DialogueAction> actions = answer.getActions();
-        int shown = 0;
-        for (DialogueAction action : List.copyOf(actions)) {
-            if (action.getType() != DialogueAction.Type.CLOSE_DIALOGUE) action(id + ".do." + shown++, actions, action);
-        }
-        if (shown < MAX_EXTRAS) {
-            add("dialog.add_action", Kind.ACTION).run(() -> {
-                // Closing stays last, see DialogueForm.end.
-                int at = answer.endsConversation() ? closing(actions) : actions.size();
-                actions.add(at, fresh(DialogueAction.Type.START_QUEST));
-            });
-        }
+        actions(id, answer.getActions(), false);
 
         header("dialog.header.conditions");
         conditions(id + ".if", answer.getConditions(), MAX_EXTRAS, answer::setConditions);
@@ -157,11 +156,20 @@ final class DialogueRows extends RowBuilder {
         add("dialog.delete_answer", Kind.ACTION).run(() -> form.removeAnswer(answer));
     }
 
-    private static int closing(List<DialogueAction> actions) {
-        for (int i = 0; i < actions.size(); i++) {
-            if (actions.get(i).getType() == DialogueAction.Type.CLOSE_DIALOGUE) return i;
+    /** One row per action and one to add another; {@code onLine} leaves out what only an answer can do. */
+    private void actions(String id, List<DialogueAction> actions, boolean onLine) {
+        int shown = 0;
+        for (DialogueAction action : List.copyOf(actions)) {
+            if (!DialogueForm.leaves(action)) action(id + ".do." + shown++, actions, action, onLine);
         }
-        return actions.size();
+        if (shown < MAX_EXTRAS) {
+            add("dialog.add_action", Kind.ACTION).run(() -> {
+                // Leaving stays last, see DialogueForm.leave.
+                int at = 0;
+                while (at < actions.size() && !DialogueForm.leaves(actions.get(at))) at++;
+                actions.add(at, fresh(DialogueAction.Type.START_QUEST));
+            });
+        }
     }
 
     /** An action as it starts out: complete except for what only the author can choose. */
@@ -173,9 +181,9 @@ final class DialogueRows extends RowBuilder {
         });
     }
 
-    private void action(String id, List<DialogueAction> actions, DialogueAction action) {
+    private void action(String id, List<DialogueAction> actions, DialogueAction action, boolean onLine) {
         List<DialogueAction.Type> types = Arrays.stream(DialogueAction.Type.values())
-                .filter(type -> type != DialogueAction.Type.CLOSE_DIALOGUE).toList();
+                .filter(type -> type.worksOnLine() || !onLine && type == DialogueAction.Type.OPEN_ROLE).toList();
         choice(id + ".type", "dialog_action", types.toArray(DialogueAction.Type[]::new), action::getType, type -> {
             DialogueAction changed = fresh(type);
             // Another step of the same quest is the likely reason to change this.
@@ -213,7 +221,7 @@ final class DialogueRows extends RowBuilder {
                     .bind(() -> NpcRoleKind.parse(target.get()).orElse(NpcRoleKind.AUTO).name(),
                             value -> setTarget.accept(value.equals(NpcRoleKind.AUTO.name())
                                     ? "" : value.toLowerCase(Locale.ROOT)));
-            case CLOSE_DIALOGUE -> { }
+            case OPEN_DIALOGUE, CLOSE_DIALOGUE -> { }
         }
     }
 
@@ -232,7 +240,7 @@ final class DialogueRows extends RowBuilder {
     private FormText extras(VisualEdge answer) {
         List<FormText> parts = new ArrayList<>();
         for (DialogueAction action : answer.getActions()) {
-            if (action.getType() != DialogueAction.Type.CLOSE_DIALOGUE) parts.add(DialogueWords.of(action, form.catalog()));
+            if (!DialogueForm.leaves(action)) parts.add(DialogueWords.of(action, form.catalog()));
         }
         if (!answer.getConditions().isEmpty()) parts.add(DialogueWords.onlyIf(answer.getConditions(), form.catalog()));
         if (answer.isOnceOnly()) parts.add(FormText.of("dialog.extra.once"));

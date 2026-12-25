@@ -34,7 +34,7 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 - Everything is a file in `world/storynpcs/definitions/`. Edit it while the server runs, then `/storynpcs reload`. Files are checked first, and a broken file is reported by name instead of being loaded.
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
-- `/storynpcs import` reads CustomNPCs clone exports (SNBT text). It does a dry run first.
+- **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over your saved clones, dialogs, quests, factions and shops. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
 
 ## For mod developers
 

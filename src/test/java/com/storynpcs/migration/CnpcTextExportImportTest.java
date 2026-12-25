@@ -13,16 +13,18 @@ import org.junit.jupiter.api.Test;
 
 import com.storynpcs.creator.template.NpcTemplate;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueGraph;
+import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcInventory;
+import com.storynpcs.domain.npc.NpcVoice;
+import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.migration.FieldMappingRegistry.Action;
 import com.storynpcs.migration.ImportPlan.Step;
 import com.storynpcs.migration.ImportReport.StepResult;
+import com.storynpcs.migration.cnpc.CnpcImportSummary;
 
-/**
- * #194: real CustomNPCs text-export corpus — clone SNBT translates to
- * StoryNPCs npc definitions; unmapped CNPC families quarantine with explicit
- * re-scope reasons.
- */
+/** Files that CustomNPCs saved in a real world, through the whole importer. */
 class CnpcTextExportImportTest {
 
     private static final class FakeSink implements DefinitionImporter.ImportSink {
@@ -91,8 +93,6 @@ class CnpcTextExportImportTest {
         assertThat(step.family()).isEqualTo("npc");
         assertThat(step.resolution()).isEqualTo(Step.Resolution.APPLY_NEW);
         assertThat(step.definitionId().toString()).isEqualTo("cnpc:dorian");
-        // Every CNPC field is accounted for — mapped ones carry a target note,
-        // the rest are reported UNSUPPORTED, never silently dropped.
         assertThat(step.fieldMappings())
                 .anySatisfy(m -> {
                     assertThat(m.fieldPath()).isEqualTo("cnpc:Name");
@@ -100,6 +100,10 @@ class CnpcTextExportImportTest {
                 })
                 .anySatisfy(m -> {
                     assertThat(m.fieldPath()).isEqualTo("cnpc:TraderSold");
+                    assertThat(m.action()).isEqualTo(Action.MIGRATED);
+                })
+                .anySatisfy(m -> {
+                    assertThat(m.fieldPath()).isEqualTo("cnpc:FactionID");
                     assertThat(m.action()).isEqualTo(Action.UNSUPPORTED);
                 })
                 .noneMatch(m -> m.action() == Action.UNKNOWN);
@@ -124,29 +128,49 @@ class CnpcTextExportImportTest {
         assertThat(dorian.getDisplay().getTitle()).isEqualTo("FIERAR");
         assertThat(dorian.getStats().getMaxHealth()).isEqualTo(20.0);
         assertThat(dorian.getStats().getAggroRange()).isEqualTo(16);
-        assertThat(dorian.getFactionId().toString()).isEqualTo("cnpc:faction_3");
+        assertThat(dorian.getFactionId()).as("faction 3 is not in the package").isNull();
+        assertThat(dorian.getTrader().getListings()).hasSize(14);
+        var offer = dorian.getTrader().getListings().get(0);
+        assertThat(offer.getOfferItemId()).isEqualTo("adys_decorations:brass_coin");
+        assertThat(offer.getPriceItemId()).isEqualTo("create:zinc_ingot");
+        assertThat(offer.getPriceCount()).isEqualTo(64);
+        NpcDefinition cavaler = (NpcDefinition) sink.defs.get("npc|cnpc:cavaler");
+        assertThat(cavaler.getInventory().getEquipment().get(NpcInventory.ItemSlot.HELMET).itemId().toString())
+                .isEqualTo("magistuarmoryaddon:dark_late_sallet");
+        assertThat(cavaler.getInventory().getEquipment().get(NpcInventory.ItemSlot.LEFT_HAND).components())
+                .contains("supplementaries:dragon");
+        assertThat(cavaler.getCompanion()).isNotNull();
+        assertThat(cavaler.getJob().getType()).isEqualTo(JobType.GUARD);
+        assertThat(cavaler.getVoice().linesFor(NpcVoice.Moment.INTERACT)).containsExactly("Ziua buna, @player.");
     }
 
     @Test
-    void unmappedCnpcFamiliesQuarantineWithReason() {
+    void realDialogAndQuestComeOver() {
         Map<String, Map<String, String>> documents = new LinkedHashMap<>();
         documents.put("clones", Map.of("Imp.json", fixture("clones/Imp.json")));
-        documents.put("dialogs", Map.of("36.json", fixture("dialogs/36.json")));
-        documents.put("quests", Map.of("16.json", fixture("quests/16.json")));
+        documents.put("dialogs", Map.of("dialogs/Dodel/36.json", fixture("dialogs/36.json")));
+        documents.put("quests", Map.of("quests/Dodel/16.json", fixture("quests/16.json")));
 
-        ImportPlan plan = importer.plan(cnpcSource(), ConflictPolicy.FAIL, documents, sink);
+        ImportReport report = importer.apply(
+                importer.plan(cnpcSource(), ConflictPolicy.FAIL, documents, sink), sink);
 
-        assertThat(plan.applicable()).isTrue();
-        assertThat(plan.steps()).hasSize(3);
-        assertThat(plan.steps())
-                .filteredOn(s -> s.family().equals("dialogs") || s.family().equals("quests"))
-                .allSatisfy(s -> {
-                    assertThat(s.resolution()).isEqualTo(Step.Resolution.QUARANTINE);
-                    assertThat(s.detail()).contains("not mapped");
-                });
-        assertThat(plan.steps())
-                .filteredOn(s -> s.family().equals("npc"))
-                .allSatisfy(s -> assertThat(s.resolution()).isEqualTo(Step.Resolution.APPLY_NEW));
+        assertThat(report.succeeded()).isTrue();
+        assertThat(report.steps()).extracting(StepResult::family).containsExactly("quest", "dialogue", "npc");
+        DialogueGraph dialog = (DialogueGraph) sink.defs.get("dialogue|cnpc:dialog_36");
+        assertThat(dialog.getTitle()).isEqualTo("Basic Dodel");
+        assertThat(dialog.getNodes().get("dialog_36").getOptions()).as("both answers lead to missing dialogs").isEmpty();
+        Quest quest = (Quest) sink.defs.get("quest|cnpc:quest_16");
+        assertThat(quest.getCategory()).isEqualTo("Dodel");
+        assertThat(quest.getCompletionText()).startsWith("Esti foarte iscusit");
+        assertThat(quest.getObjectives()).singleElement().satisfies(objective -> {
+            assertThat(objective.getTarget()).isEqualTo("minecraft:spruce_log");
+            assertThat(objective.getRequiredCount()).isEqualTo(32);
+            assertThat(objective.isConsume()).isFalse();
+        });
+        assertThat(new CnpcImportSummary(report).losses()).extracting(CnpcImportSummary.Loss::line)
+                .anyMatch(line -> line.startsWith("Dialog 36 \"Basic Dodel\": the answer"))
+                .anyMatch(line -> line.startsWith("Quest 16") && line.contains("Dodel"))
+                .anyMatch(line -> line.startsWith("Imp: ") && line.contains("only by night"));
     }
 
     @Test
@@ -158,7 +182,7 @@ class CnpcTextExportImportTest {
 
         assertThat(plan.steps()).singleElement().satisfies(s -> {
             assertThat(s.resolution()).isEqualTo(Step.Resolution.QUARANTINE);
-            assertThat(s.detail()).contains("unparseable CNPC SNBT");
+            assertThat(s.detail()).contains("cannot be read");
         });
     }
 
@@ -171,7 +195,7 @@ class CnpcTextExportImportTest {
 
         assertThat(plan.steps()).singleElement().satisfies(s -> {
             assertThat(s.resolution()).isEqualTo(Step.Resolution.APPLY_NEW);
-            assertThat(s.definitionId().toString()).isEqualTo("cnpc:unnamed_clone");
+            assertThat(s.definitionId().toString()).isEqualTo("cnpc:npc");
         });
     }
 }

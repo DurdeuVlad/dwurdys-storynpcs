@@ -29,7 +29,7 @@ The recorded runs are in `docs/parity/reports/benchmark-live-*.json`. Numbers fr
 ## Known limits
 
 - **Not a verified drop-in replacement for CustomNPCs.** Its behaviour was never compared side by side with the original, so rows in the parity manifest stay `UNVERIFIED_TARGET_RUNTIME` and the parity gate stays `BLOCKED`.
-- **CustomNPCs import is partial.** NPC clone text exports import, with a list of fields that could not be carried over. Dialogues and quests are set aside with a reason. Binary `.dat` stores are not supported.
+- **CustomNPCs import does not bring everything.** Since 1.3.0 it reads saved clones, dialogs, quests, factions, shops and bank settings, and lists what did not come over. Before 1.3.0 the command could not read CustomNPCs files at all.
 - **Some text is English only**: technical status messages in the editors, and definition diagnostics.
 - **Scripts and templates are written in YAML.** The Authoring Hub names the folder for each. Jobs were YAML only until 1.1.0 added them to the NPC editor.
 - **Skins from web links and player names need internet access** on the player's side. Without it, NPCs show a default skin.
