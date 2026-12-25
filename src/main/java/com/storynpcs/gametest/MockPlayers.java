@@ -15,6 +15,10 @@ final class MockPlayers {
     private MockPlayers() {}
 
     static ServerPlayer join(GameTestHelper helper) {
+        return join(helper, true);
+    }
+
+    static ServerPlayer join(GameTestHelper helper, boolean creative) {
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "test-mock-player")) {
@@ -25,7 +29,7 @@ final class MockPlayers {
 
             @Override
             public boolean isCreative() {
-                return true;
+                return creative;
             }
         };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
