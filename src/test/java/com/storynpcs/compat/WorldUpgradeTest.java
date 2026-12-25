@@ -1,5 +1,6 @@
 package com.storynpcs.compat;
 
+import com.mojang.datafixers.DSL;
 import com.mojang.serialization.Dynamic;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.entity.WorldUpgradeEntities;
@@ -8,6 +9,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
@@ -18,8 +20,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Moving a world from an older Minecraft keeps what stands beside an NPC and what the NPC carries")
 class WorldUpgradeTest {
@@ -74,6 +79,39 @@ class WorldUpgradeTest {
                 assertEquals("minecraft:diamond_helmet", equipment.getCompoundOrEmpty("head").getStringOr("id", ""), who);
             }
         }
+    }
+
+    /**
+     * Structure files of other mods are often this old, or carry no version at all (which
+     * counts as 500). A wrong entry in the upgrade makes the first of them throw and the
+     * next one wait forever, so each gets a time limit.
+     */
+    @Test
+    void dataFromBefore113StillUpgrades() throws Exception {
+        String zombie = "{id:\"minecraft:zombie\",HandItems:[{id:\"minecraft:diamond_sword\",Count:1b,"
+                + "tag:{ench:[{id:16s,lvl:4s}]}},{}]}";
+        String structure = "{size:[I;1,1,1],palette:[{Name:\"minecraft:air\"}],blocks:[],entities:[{nbt:" + zombie + "}]}";
+        String chunk = "{Level:{xPos:0,zPos:0,Sections:[],Entities:[" + zombie + "],TileEntities:[]}}";
+        for (int version : new int[] {500, 1343, 1459, 1460, 1469, 1470}) {
+            upgradeInTime(References.STRUCTURE, structure, version);
+            upgradeInTime(References.CHUNK, chunk, version);
+            String upgraded = upgradeInTime(References.ENTITY, zombie, version).toString();
+            // Version 500 still used the entity id "Zombie", so only later ones know this mob.
+            if (version > 500) {
+                assertTrue(upgraded.contains("mainhand"), "the zombie of version " + version + " keeps its sword: " + upgraded);
+            }
+            if (version == 1343) {
+                assertTrue(upgraded.contains("minecraft:sharpness"), "the sword from 1.12.2 stays enchanted: " + upgraded);
+            }
+        }
+    }
+
+    private static Tag upgradeInTime(DSL.TypeReference type, String saved, int version) throws Exception {
+        CompoundTag tag = TagParser.parseCompoundFully(saved);
+        return CompletableFuture.supplyAsync(() -> DataFixers.getDataFixer().update(type,
+                new Dynamic<Tag>(NbtOps.INSTANCE, tag), version,
+                SharedConstants.getCurrentVersion().dataVersion().version()).getValue())
+                .get(30, TimeUnit.SECONDS);
     }
 
     @Test

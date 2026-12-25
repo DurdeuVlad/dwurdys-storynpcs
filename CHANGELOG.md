@@ -4,10 +4,10 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.2.5+mc26.1.2] - 2026-12-25
+## [1.2.6+mc26.1.2] - 2026-12-25
 
 First release for Minecraft 26.1.2 (NeoForge 26.1.2.71 or newer, Java 25). It has
-everything 1.2.5 has on Minecraft 1.21.1. Server and players both need this version.
+everything 1.2.6 has on Minecraft 1.21.1. Server and players both need this version.
 
 Your world from Minecraft 1.21.1 or 1.20.1 comes along: NPCs with their gear and drops,
 bank items with names, enchantments and contents, quests, faction points and shops.
@@ -28,6 +28,18 @@ Make a copy of the world first, as for every Minecraft update.
   stayed empty.
 - NPCs with the dragon shape show their neck and tail, and the crystal shape stands on
   the ground.
+
+## [1.2.6] - 2026-12-25
+
+Replaces 1.2.5: please do not use that one. Works with 1.2.0 to 1.2.5 on the other
+side; servers and single player worlds need this update.
+
+### Fixed
+
+- 1.2.5 could stop the game from loading anything saved before Minecraft 1.13. That
+  includes old structure files that other mods and datapacks bring along: the first one
+  failed to load, and the next one could freeze the server or world. The fix from 1.2.5
+  stays: mobs near an NPC keep their gear when a world moves from Minecraft 1.20.1.
 
 ## [1.2.5] - 2026-12-25
 
