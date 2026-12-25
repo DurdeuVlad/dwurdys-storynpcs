@@ -20,8 +20,8 @@ synthesized or hand-edited content.
 | `clones/Dorian both trades.json` | Named NPC with `Title`, `Texture`, `Role`/`TraderSold`/`TraderCurrency` fields, faction link |
 | `clones/Cavaler.json` | Guard-style NPC with weapons/armor and resistances |
 | `clones/Imp.json` | Creature variant (`CreatureType`, non-humanoid display) |
-| `dialogs/36.json` | CNPC dialog document — translated since 1.3.0 |
-| `quests/16.json` | CNPC quest document — translated since 1.3.0 |
+| `dialogs/36.json` | CNPC dialog document, translated since 1.3.0 |
+| `quests/16.json` | CNPC quest document, translated since 1.3.0 |
 
 Importer support: `com.storynpcs.migration.cnpc` translates `clones/`,
 `dialogs/` and `quests/`, and also `markets/`, `factions.dat` and `bank.dat`,
