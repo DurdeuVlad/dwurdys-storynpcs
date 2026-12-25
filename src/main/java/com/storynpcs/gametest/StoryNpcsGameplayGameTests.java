@@ -16,19 +16,26 @@ import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.item.StoryNpcsItems;
 import com.storynpcs.service.FollowerStateMutationRequest;
 import com.storynpcs.service.PlayerProgressionActionRequest;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -673,7 +680,7 @@ public final class StoryNpcsGameplayGameTests {
     // ---- the first minute ----
 
     /** Runs in its own batch: installing the demo reloads every definition from disk. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "quickstart")
+    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "quickstart")
     public static void quickstartBuildsAndRemovesTheDemoScene(GameTestHelper helper) {
         withPlayer(helper, player -> {
             // Alone in the sky, so the scene does not touch the other tests.
@@ -690,7 +697,16 @@ public final class StoryNpcsGameplayGameTests {
             player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
             var commands = level.getServer().getCommands();
             var source = player.createCommandSourceStack().withPermission(2);
-            helper.runAfterDelay(20, () -> {
+            // Loading takes a few ticks, more on a busy machine, and NPCs in a chunk that is
+            // still loading cannot be found yet.
+            helper.startSequence().thenWaitUntil(() -> {
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -2; z <= 4; z++) {
+                        helper.assertTrue(level.isPositionEntityTicking(floor.offset(x * 16, 0, z * 16)),
+                                "the ground of the demo scene is still loading");
+                    }
+                }
+            }).thenExecute(() -> {
                 player.moveTo(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 0.5, 0.0F, 0.0F);
                 commands.performPrefixedCommand(source, "storynpcs quickstart");
                 // Running it again reuses the scene and never duplicates it.
@@ -706,8 +722,7 @@ public final class StoryNpcsGameplayGameTests {
                 helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, area).isEmpty(),
                         "the demo scene should be gone");
                 leave(player);
-                helper.succeed();
-            });
+            }).thenSucceed();
         });
     }
 
@@ -757,6 +772,50 @@ public final class StoryNpcsGameplayGameTests {
             leave(operator);
             helper.succeed();
         }));
+    }
+
+    // ---- creator tools ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soulstone")
+    public static void soulstoneKeepsTheNpcInCreative(GameTestHelper helper) {
+        soulstoneMovesTheNpc(helper, GameType.CREATIVE);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soulstone")
+    public static void soulstoneKeepsTheNpcInSurvival(GameTestHelper helper) {
+        soulstoneMovesTheNpc(helper, GameType.SURVIVAL);
+    }
+
+    /** Clicks the way the server handles a real click: in creative the game hands the item a copy of the stack. */
+    private static void soulstoneMovesTheNpc(GameTestHelper helper, GameType mode) {
+        StoryNpcEntity npc = npc(helper, "moved_in_" + mode.getName(), def -> {});
+        withPlayer(helper, player -> {
+            var players = player.getServer().getPlayerList();
+            // The test server gives its own operators level 0, so ask for level 2 by name.
+            players.getOps().add(new ServerOpListEntry(player.getGameProfile(), 2, false));
+            try {
+                player.setGameMode(mode);
+                player.setItemInHand(InteractionHand.MAIN_HAND,
+                        new ItemStack(StoryNpcsItems.NPC_SOULSTONE.get()));
+                player.interactOn(npc, InteractionHand.MAIN_HAND);
+                helper.assertTrue(npc.isAlive(), "the first click only asks for confirmation");
+                player.interactOn(npc, InteractionHand.MAIN_HAND);
+                helper.assertTrue(npc.isRemoved(), "the second click picks the NPC up");
+
+                BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
+                player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(),
+                        InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false));
+                var placed = helper.getLevel().getEntitiesOfClass(StoryNpcEntity.class, new AABB(floor).inflate(2),
+                        other -> npc.getDefinitionId().equals(other.getDefinitionId()));
+                helper.assertTrue(placed.size() == 1,
+                        "the stone puts the same NPC back down, found " + placed.size());
+            } finally {
+                players.deop(player.getGameProfile());
+                leave(player);
+            }
+            helper.succeed();
+        });
     }
 
     // ---- fixtures ----
