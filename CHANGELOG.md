@@ -14,6 +14,11 @@ Update the server and all players together: 1.3.1 does not connect to 1.3.0 or o
   conversation in an editor, the new settings of 1.3.0 were lost: extra conversations of
   an NPC, item data, actions of a line and the text of a finished quest. Different
   versions no longer connect, and the game says that the mod does not match.
+- Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) made too many. As soon as
+  one of their NPCs walked into a part of the world that then unloaded, the spawner sent
+  another one, and later both stood there. An NPC in an unloaded place keeps its slot now.
+
+Extra NPCs that are already in your world stay there; remove them by hand.
 
 ## [1.3.0+mc1.20.1] - 2026-12-25
 
