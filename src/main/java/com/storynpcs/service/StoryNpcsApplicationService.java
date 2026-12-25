@@ -3694,7 +3694,7 @@ public class StoryNpcsApplicationService {
                     try { required = Math.max(1, Integer.parseInt(cond.getValue().trim())); } catch (Exception ignored) {}
                     net.minecraft.resources.Identifier itemRl = net.minecraft.resources.Identifier.tryParse(cond.getTarget());
                     if (itemRl == null) return false;
-                    var itemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl);
+                    var itemOpt = com.storynpcs.item.SavedItemData.item(itemRl);
                     if (itemOpt.isEmpty()) return false;
                     final int req = required;
                     final net.minecraft.world.item.Item targetItem = itemOpt.get();
@@ -3815,7 +3815,7 @@ public class StoryNpcsApplicationService {
                     net.minecraft.resources.Identifier itemRl = net.minecraft.resources.Identifier.tryParse(
                             action.getTarget() != null ? action.getTarget().trim() : "");
                     if (itemRl == null) { System.err.println("[StoryNPCs] GIVE_ITEM: invalid item id: " + action.getTarget()); break; }
-                    var itemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl);
+                    var itemOpt = com.storynpcs.item.SavedItemData.item(itemRl);
                     if (itemOpt.isEmpty()) { System.err.println("[StoryNPCs] GIVE_ITEM: unknown item: " + itemRl); break; }
                     int amount = 1;
                     try { amount = Math.max(1, Integer.parseInt(action.getValue().trim())); } catch (Exception ignored) {}
@@ -5726,7 +5726,7 @@ public class StoryNpcsApplicationService {
             }
             case ITEM -> {
                 var itemRl = net.minecraft.resources.Identifier.tryParse(reward.getTarget().trim());
-                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).orElseThrow();
+                var item = com.storynpcs.item.SavedItemData.item(itemRl).orElseThrow();
                 net.minecraft.world.item.ItemStack stack =
                         new net.minecraft.world.item.ItemStack(item, Math.max(1, reward.getAmount()));
                 if (player.getInventory().add(stack)) {
@@ -5835,7 +5835,7 @@ public class StoryNpcsApplicationService {
             var mailItem = items.get(i);
             var rl = net.minecraft.resources.Identifier.tryParse(mailItem.itemId().toString());
             var item = rl != null
-                    ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl).orElse(null)
+                    ? com.storynpcs.item.SavedItemData.item(rl).orElse(null)
                     : null;
             if (item == null) {
                 // An unresolvable item id (e.g. a removed content pack) must not
@@ -6033,7 +6033,7 @@ public class StoryNpcsApplicationService {
                                 return QuestCompletionResult.rejected("PLAYER_OFFLINE");
                             }
                             var itemRl = net.minecraft.resources.Identifier.tryParse(reward.getTarget().trim());
-                            if (itemRl == null || net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).isEmpty()) {
+                            if (itemRl == null || com.storynpcs.item.SavedItemData.item(itemRl).isEmpty()) {
                                 return QuestCompletionResult.rejected("ITEM_NOT_FOUND");
                             }
                         }
@@ -6354,7 +6354,7 @@ public class StoryNpcsApplicationService {
             if (trade.getPriceItemId() != null && !trade.getPriceItemId().isBlank()) {
                 var priceRl = net.minecraft.resources.Identifier.tryParse(trade.getPriceItemId().trim());
                 if (priceRl == null) return false;
-                var priceItemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceRl);
+                var priceItemOpt = com.storynpcs.item.SavedItemData.item(priceRl);
                 if (priceItemOpt.isEmpty()) return false;
                 final var resolvedPrice = priceItemOpt.get();
                 priceItem = resolvedPrice;
@@ -6377,7 +6377,7 @@ public class StoryNpcsApplicationService {
                 var secondaryRl = net.minecraft.resources.Identifier.tryParse(
                         trade.getSecondaryPriceItemId().trim());
                 if (secondaryRl == null) return false;
-                var secondaryOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(secondaryRl);
+                var secondaryOpt = com.storynpcs.item.SavedItemData.item(secondaryRl);
                 if (secondaryOpt.isEmpty()) return false;
                 final var resolvedSecondary = secondaryOpt.get();
                 secondaryItem = resolvedSecondary;
@@ -6395,7 +6395,7 @@ public class StoryNpcsApplicationService {
             if (trade.getOfferItemId() != null && !trade.getOfferItemId().isBlank()) {
                 var offerRl = net.minecraft.resources.Identifier.tryParse(trade.getOfferItemId().trim());
                 if (offerRl == null) return false; // broken listing — never charge the player
-                var offerOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(offerRl);
+                var offerOpt = com.storynpcs.item.SavedItemData.item(offerRl);
                 if (offerOpt.isEmpty()) return false; // unregistered offer item — abort before payment
                 offerItem = offerOpt.get();
             }

@@ -1,6 +1,6 @@
 package com.storynpcs.creator.recipe;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import com.storynpcs.item.SavedItemData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -69,13 +69,11 @@ public final class CarpentryBench {
         // Phase 1: verify — count matching stacks per ingredient.
         Map<String, Integer> available = new LinkedHashMap<>();
         var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack stack = inv.getItem(i);
-            if (stack.isEmpty()) {
-                continue;
+        for (String itemId : required.keySet()) {
+            Item item = resolveItem(itemId);
+            if (item != null) {
+                available.put(itemId, inv.countItem(item));
             }
-            Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            available.merge(key.toString(), stack.getCount(), Integer::sum);
         }
         if (!hasIngredients(available, recipe)) {
             return CraftResult.MISSING_INGREDIENTS;
@@ -115,6 +113,6 @@ public final class CarpentryBench {
 
     private static Item resolveItem(String itemId) {
         Identifier rl = Identifier.tryParse(itemId == null ? "" : itemId);
-        return rl == null ? null : BuiltInRegistries.ITEM.getOptional(rl).orElse(null);
+        return rl == null ? null : SavedItemData.item(rl).orElse(null);
     }
 }

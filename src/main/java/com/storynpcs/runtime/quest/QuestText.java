@@ -5,6 +5,7 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -78,7 +79,7 @@ public final class QuestText {
         if (target == null) return Component.empty();
         if (target.startsWith("#")) return Component.literal(pretty(target.substring(1)));
         var id = Identifier.tryParse(target.trim());
-        var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        var item = id == null ? null : SavedItemData.item(id).orElse(null);
         return item != null ? Component.translatable(item.getDescriptionId()) : Component.literal(pretty(target));
     }
 

@@ -1569,7 +1569,7 @@
     "registered": [],
     "tests": [],
     "absent": [
-     "@Mixin|mixins\\.json|pixelmon|cobblemon"
+     "pixelmon|cobblemon"
     ]
    }
   },

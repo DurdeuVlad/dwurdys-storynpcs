@@ -24,6 +24,7 @@ public class NpcRenderState extends HumanoidRenderState {
     boolean slim;
     /** The player looking must not see this NPC at all, held items and name included. */
     boolean hidden;
+    AnimationStance stance = AnimationStance.NORMAL;
     NpcEmote emote = NpcEmote.NONE;
     float emoteProgress;
 
@@ -40,10 +41,9 @@ public class NpcRenderState extends HumanoidRenderState {
         this.emote = emote;
         this.isPassenger = riding || stance == AnimationStance.SITTING;
         this.isCrouching = sneaking || stance == AnimationStance.SNEAKING || emote == NpcEmote.CRAWL;
-        this.leftArmPose = this.rightArmPose = switch (stance) {
-            case DANCING -> ArmPose.THROW_TRIDENT;
-            case AIMING -> ArmPose.BOW_AND_ARROW;
-            default -> restingArms;
-        };
+        this.stance = stance;
+        // The model poses the arms for the dancing and aiming stance itself.
+        boolean stanceMovesArms = stance == AnimationStance.DANCING || stance == AnimationStance.AIMING;
+        this.leftArmPose = this.rightArmPose = stanceMovesArms ? ArmPose.EMPTY : restingArms;
     }
 }

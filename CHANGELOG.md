@@ -4,6 +4,31 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.4+mc26.1.2] - 2026-12-25
+
+First release for Minecraft 26.1.2 (NeoForge 26.1.2.71 or newer, Java 25). It has
+everything 1.2.4 has on Minecraft 1.21.1. Server and players both need this version.
+
+Your world from Minecraft 1.21.1 or 1.20.1 comes along: NPCs with their gear and drops,
+bank items with names, enchantments and contents, quests, faction points and shops.
+Make a copy of the world first, as for every Minecraft update.
+
+### Added
+
+- Quests, shops, carpentry recipes, world tools and schematics that name an item or
+  block by an id Minecraft has changed since (for example `minecraft:chain`, now
+  `minecraft:iron_chain`) find it under its new name.
+
+### Fixed
+
+- Moving a world to a newer Minecraft keeps the names, armor and held items of the
+  animals, monsters and armor stands that stand near an NPC. Minecraft skips the
+  conversion of everything in a chunk that holds an entity it does not know.
+- The soulstone keeps the captured NPC in creative mode. The NPC vanished and the stone
+  stayed empty.
+- NPCs with the dragon shape show their neck and tail, and the crystal shape stands on
+  the ground.
+
 ## [1.2.4] - 2026-12-25
 
 Works with 1.2.0 to 1.2.3 on the other side: servers and players can update

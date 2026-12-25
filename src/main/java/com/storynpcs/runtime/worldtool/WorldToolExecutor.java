@@ -5,6 +5,7 @@ import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.creator.world.WorldToolDefinition;
 import com.storynpcs.creator.world.WorldToolOpsCatalog;
 import com.storynpcs.domain.quest.QuestMail;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.persistence.WorldToolBindingStore;
 
 import net.minecraft.core.BlockPos;
@@ -154,7 +155,7 @@ public final class WorldToolExecutor {
 
             @Override
             public void setBlock(BlockPos pos, String blockId) {
-                var block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(blockId))
+                var block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(SavedItemData.blockName(blockId)))
                         .orElseThrow(() -> new IllegalArgumentException("unknown block: " + blockId));
                 level.setBlock(pos, block.defaultBlockState(), 3);
             }

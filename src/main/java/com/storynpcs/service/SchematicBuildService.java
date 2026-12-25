@@ -281,10 +281,23 @@ public final class SchematicBuildService {
         private BlockState resolveOrNull(
                 net.minecraft.core.HolderLookup<net.minecraft.world.level.block.Block> registry,
                 String name) {
+            BlockState state = parseOrNull(registry, name);
+            if (state != null) {
+                return state;
+            }
+            // Files from an older Minecraft may use a name that changed since.
+            int properties = name.indexOf('[');
+            String block = properties < 0 ? name : name.substring(0, properties);
+            String renamed = com.storynpcs.item.SavedItemData.blockName(block);
+            return renamed.equals(block) ? null : parseOrNull(registry, renamed + name.substring(block.length()));
+        }
+
+        private static BlockState parseOrNull(
+                net.minecraft.core.HolderLookup<net.minecraft.world.level.block.Block> registry,
+                String name) {
             try {
-                var parsed = net.minecraft.commands.arguments.blocks.BlockStateParser
-                        .parseForBlock(registry, name, false);
-                return parsed.blockState();
+                return net.minecraft.commands.arguments.blocks.BlockStateParser
+                        .parseForBlock(registry, name, false).blockState();
             } catch (Exception e) {
                 return null;
             }

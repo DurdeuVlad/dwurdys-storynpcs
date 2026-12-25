@@ -2,7 +2,7 @@
 
 **Put real characters in your Minecraft world: NPCs with a name, a skin, branching conversations, quests, shops, factions and jobs.** Build them in game with editors and wands, or write them as YAML files that live in the world folder. Both ways produce the same files, so a whole town can ship with your server or modpack.
 
-Minecraft 1.21.1, NeoForge 21.1.x, Java 21. Install it on the server and on every client. It needs no other mod.
+Minecraft 26.1.2, NeoForge 26.1.2.71 or newer, Java 25. This branch is the 26.1.2 line; the `main` branch is for Minecraft 1.21.1. Install it on the server and on every client. It needs no other mod.
 
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/storynpcs) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [Report a problem](docs/reporting-problems.md)
 

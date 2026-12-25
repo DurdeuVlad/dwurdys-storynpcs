@@ -3,6 +3,7 @@ package com.storynpcs.client.gui;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.item.SavedItemData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -55,7 +56,7 @@ final class PickLists {
         Identifier key = Identifier.tryParse(id);
         if (key == null) return id;
         return switch (source) {
-            case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(i -> net.minecraft.network.chat.Component.translatable(i.getDescriptionId()).getString()).orElse(id);
+            case ITEM -> SavedItemData.item(key).map(i -> net.minecraft.network.chat.Component.translatable(i.getDescriptionId()).getString()).orElse(id);
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;

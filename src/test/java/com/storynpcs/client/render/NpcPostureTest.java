@@ -74,13 +74,27 @@ class NpcPostureTest {
 
     @Test
     void stancesStillPoseTheirOwnNpc() {
-        assertEquals(ArmPose.THROW_TRIDENT, state(AnimationStance.DANCING, NpcEmote.NONE).leftArmPose);
-        assertEquals(ArmPose.THROW_TRIDENT, state(AnimationStance.DANCING, NpcEmote.NONE).rightArmPose);
-        assertEquals(ArmPose.BOW_AND_ARROW, state(AnimationStance.AIMING, NpcEmote.NONE).leftArmPose);
-        assertEquals(ArmPose.BOW_AND_ARROW, state(AnimationStance.AIMING, NpcEmote.NONE).rightArmPose);
         assertTrue(state(AnimationStance.SNEAKING, NpcEmote.NONE).isCrouching);
         assertTrue(state(AnimationStance.NORMAL, NpcEmote.CRAWL).isCrouching);
         assertTrue(state(AnimationStance.SITTING, NpcEmote.NONE).isPassenger);
+    }
+
+    @ParameterizedTest
+    @EnumSource(net.minecraft.world.entity.HumanoidArm.class)
+    void danceAndAimStancesRaiseBothArms(net.minecraft.world.entity.HumanoidArm mainArm) {
+        NpcRenderState dancing = state(AnimationStance.DANCING, NpcEmote.NONE);
+        dancing.mainArm = mainArm;
+        model.setupAnim(dancing);
+        assertEquals(-Math.PI, model.rightArm.xRot, 0.1);
+        assertEquals(-Math.PI, model.leftArm.xRot, 0.1);
+
+        NpcRenderState aiming = state(AnimationStance.AIMING, NpcEmote.NONE);
+        aiming.mainArm = mainArm;
+        model.setupAnim(aiming);
+        assertEquals(-Math.PI / 2, model.rightArm.xRot, 0.1);
+        assertEquals(-Math.PI / 2, model.leftArm.xRot, 0.1);
+        assertEquals(-0.5, model.rightArm.yRot, 1e-5);
+        assertEquals(0.1, model.leftArm.yRot, 1e-5);
     }
 
     @Test

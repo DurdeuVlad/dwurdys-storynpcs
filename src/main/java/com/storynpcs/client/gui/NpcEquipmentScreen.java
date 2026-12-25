@@ -201,7 +201,7 @@ public class NpcEquipmentScreen extends UiScreen {
         else rejected.add(box);
     }
 
-    /** The outlines vanilla draws in empty armour and shield slots. */
+    /** The outlines vanilla draws in empty armour, weapon and shield slots. */
     private static Identifier outline(Slot slot) {
         if (slot == null || slot.isDrop()) return null;
         return switch (slot.equipment()) {
@@ -209,7 +209,7 @@ public class NpcEquipmentScreen extends UiScreen {
             case CHESTPLATE -> InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE;
             case LEGGINGS -> InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS;
             case BOOTS -> InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS;
-            case RIGHT_HAND -> Identifier.withDefaultNamespace("item/empty_slot_sword");
+            case RIGHT_HAND -> Identifier.withDefaultNamespace("container/slot/sword");
             case LEFT_HAND -> InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
             case PROJECTILE -> null;
         };

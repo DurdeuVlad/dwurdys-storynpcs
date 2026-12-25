@@ -369,7 +369,7 @@ public class NpcTradeScreen extends UiScreen {
         }
         Identifier rl = Identifier.tryParse(itemId);
         if (rl == null) return null;
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl)
+        return com.storynpcs.item.SavedItemData.item(rl)
                 .map(ItemStack::new)
                 .orElse(null);
     }

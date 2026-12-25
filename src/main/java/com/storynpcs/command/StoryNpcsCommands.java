@@ -4304,11 +4304,11 @@ public final class StoryNpcsCommands {
         int offerCount = IntegerArgumentType.getInteger(ctx, "offer_count");
         int priceCount = IntegerArgumentType.getInteger(ctx, "price_count");
 
-        if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(offerItem).isEmpty()) {
+        if (com.storynpcs.item.SavedItemData.item(offerItem).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_offer_item", offerItem));
             return 0;
         }
-        if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceItem).isEmpty()) {
+        if (com.storynpcs.item.SavedItemData.item(priceItem).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_price_item", priceItem));
             return 0;
         }

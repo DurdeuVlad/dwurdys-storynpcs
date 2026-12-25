@@ -29,7 +29,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.EntityAttachment;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
 import net.neoforged.neoforge.client.ClientHooks;
 
 import java.util.EnumMap;
@@ -71,7 +73,7 @@ public class StoryNpcRenderer
         models.put(NpcVariant.GOLEM, new GenericNpcModel(context.bakeLayer(ModelLayers.IRON_GOLEM)));
         models.put(NpcVariant.DRAGON, new GenericNpcModel(context.bakeLayer(ModelLayers.ENDER_DRAGON)));
         models.put(NpcVariant.SLIME, new GenericNpcModel(context.bakeLayer(ModelLayers.SLIME)));
-        models.put(NpcVariant.CRYSTAL, new GenericNpcModel(context.bakeLayer(ModelLayers.END_CRYSTAL)));
+        models.put(NpcVariant.CRYSTAL, new CrystalNpcModel(context.bakeLayer(ModelLayers.END_CRYSTAL)));
         models.put(NpcVariant.PONY, new GenericNpcModel(context.bakeLayer(ModelLayers.HORSE)));
         return models;
     }
@@ -154,6 +156,9 @@ public class StoryNpcRenderer
     static final class StoryNpcPlayerModel extends HumanoidModel<NpcRenderState> {
         /** Half a pixel: slim arms are one pixel narrower than wide ones. */
         private static final float SLIM_HAND_OFFSET = 0.5F;
+        /** How far each arm turns away from the look direction while aiming, in radians. */
+        private static final float AIM_FRONT_ARM_TURN = 0.5F;
+        private static final float AIM_BACK_ARM_TURN = 0.1F;
 
         private final boolean slim;
 
@@ -165,7 +170,29 @@ public class StoryNpcRenderer
         @Override
         public void setupAnim(NpcRenderState state) {
             super.setupAnim(state);
+            poseStanceArms(state);
             NpcEmoteAnimator.apply(this, state.emote, state.emoteProgress, state.ageInTicks);
+        }
+
+        /**
+         * Raises both arms for the dancing and aiming stance. The vanilla arm
+         * poses for this move only the main arm when no item is in use, so the
+         * stance is laid over the walk swing here.
+         */
+        private void poseStanceArms(NpcRenderState state) {
+            switch (state.stance) {
+                case DANCING -> {
+                    rightArm.xRot -= Mth.PI;
+                    leftArm.xRot -= Mth.PI;
+                }
+                case AIMING -> {
+                    rightArm.xRot += head.xRot - Mth.HALF_PI;
+                    leftArm.xRot += head.xRot - Mth.HALF_PI;
+                    rightArm.yRot += head.yRot - AIM_FRONT_ARM_TURN;
+                    leftArm.yRot += head.yRot + AIM_BACK_ARM_TURN;
+                }
+                default -> { }
+            }
         }
 
         @Override
@@ -192,6 +219,30 @@ public class StoryNpcRenderer
     static final class GenericNpcModel extends EntityModel<NpcRenderState> {
         GenericNpcModel(ModelPart root) {
             super(root);
+        }
+    }
+
+    /** The crystal mesh is laid out for its own renderer, which does not turn it upside down as ours does. */
+    static final class CrystalNpcModel extends EntityModel<NpcRenderState> {
+        private static final float BASE_Y = 20.0F;
+        private static final float GLASS_Y = 9.0F;
+        private static final float TURN_PER_TICK = 0.05F;
+
+        private final ModelPart base;
+        private final ModelPart glass;
+
+        CrystalNpcModel(ModelPart root) {
+            super(root);
+            this.base = root.getChild("base");
+            this.glass = root.getChild("outer_glass");
+        }
+
+        @Override
+        public void setupAnim(NpcRenderState state) {
+            super.setupAnim(state);
+            base.y = BASE_Y;
+            glass.y = GLASS_Y;
+            glass.yRot = state.ageInTicks * TURN_PER_TICK;
         }
     }
 
@@ -239,6 +290,16 @@ public class StoryNpcRenderer
             }
         }
         return DEFAULT_TEXTURE;
+    }
+
+    /**
+     * A lying NPC always points the same way, whatever its yaw. Minecraft 1.21.1
+     * drew sleepers without a bed like this, and NPCs placed on beds rely on it.
+     */
+    @Override
+    protected void setupRotations(NpcRenderState state, PoseStack poseStack, float bodyRot, float entityScale) {
+        boolean lyingWithoutBed = state.hasPose(Pose.SLEEPING) && state.bedOrientation == null;
+        super.setupRotations(state, poseStack, lyingWithoutBed ? 0.0F : bodyRot, entityScale);
     }
 
     /**

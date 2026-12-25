@@ -11,6 +11,7 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.network.ClientboundQuestToastPayload;
 import com.storynpcs.network.ClientboundQuestTrackerPayload;
 import com.storynpcs.service.QuestProgressionMutationRequest;
@@ -224,7 +225,7 @@ public final class QuestWorldTracker {
         Identifier id = Identifier.tryParse(tag ? target.substring(1) : target.trim());
         if (id == null) return false;
         return tag ? stack.is(TagKey.create(Registries.ITEM, id))
-                : BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id);
+                : SavedItemData.item(id).filter(stack::is).isPresent();
     }
 
     private static List<ItemStack> carried(ServerPlayer player) {

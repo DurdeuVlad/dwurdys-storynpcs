@@ -94,6 +94,12 @@ public final class SavedItemData {
         return renamed.asString().map(Identifier::tryParse).flatMap(BuiltInRegistries.ITEM::getOptional);
     }
 
+    /** The present name of a block, also when Minecraft renamed it after 1.20.1. */
+    public static String blockName(String name) {
+        Tag renamed = update(References.BLOCK_NAME, StringTag.valueOf(name), DATA_VERSION_1_20_1);
+        return renamed.asString().orElse(name);
+    }
+
     static CompoundTag currentFormat(CompoundTag saved) {
         // Minecraft 1.20.5 turned "Count" into "count" and "tag" into "components".
         boolean from1201 = saved.get("Count") instanceof net.minecraft.nbt.NumericTag && !saved.contains("count");
