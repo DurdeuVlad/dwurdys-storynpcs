@@ -1,8 +1,10 @@
 package com.storynpcs.item;
 
 import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.runtime.PlayerText;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -48,6 +50,14 @@ public final class Payment {
         return player.getInventory().items.stream()
                 .filter(slot -> SavedItemData.matches(player.registryAccess(), slot, item, kind.data()))
                 .mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** "You need 5 x Gold Ingot. You have 2."; empty when the player has enough or no such item exists here. */
+    public static Optional<MutableComponent> missing(Player player, ItemKind kind, int needed) {
+        int held = held(player, kind);
+        if (held >= needed || stack(player.registryAccess(), kind, 1).isEmpty()) return Optional.empty();
+        return Optional.of(PlayerText.of("message.storynpcs.trade.needs", needed,
+                name(player.registryAccess(), kind), held));
     }
 
     /** Takes the items. The caller has checked {@link #held}. */

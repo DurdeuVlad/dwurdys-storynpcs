@@ -30,6 +30,10 @@ final class PickLists {
     private static final Set<EntityType<?>> NOT_MOBS = Set.of(EntityType.PLAYER, EntityType.ARMOR_STAND,
             EntityType.ENDER_DRAGON, StoryNpcRegistry.STORY_NPC.get());
 
+    /** Mobs that Minecraft files under MISC, beside boats and arrows. */
+    private static final List<String> VILLAGE_MOBS =
+            List.of("minecraft:villager", "minecraft:iron_golem", "minecraft:snow_golem");
+
     private PickLists() {}
 
     /** Text of the NPC form as a component. */
@@ -61,6 +65,17 @@ final class PickLists {
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
                 .sorted(Comparator.comparing((EditorCatalog.Entry entry) -> !entry.id().startsWith("storynpcs:"))
                         .thenComparing(EditorCatalog.Entry::label, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** Everything that can be fought, by name. */
+    static List<EditorCatalog.Entry> mobs() {
+        return BuiltInRegistries.ENTITY_TYPE.stream()
+                .filter(type -> type.getCategory() != net.minecraft.world.entity.MobCategory.MISC
+                        || VILLAGE_MOBS.contains(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString()))
+                .map(type -> new EditorCatalog.Entry(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(),
+                        type.getDescription().getString()))
+                .sorted(Comparator.comparing(EditorCatalog.Entry::label, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 

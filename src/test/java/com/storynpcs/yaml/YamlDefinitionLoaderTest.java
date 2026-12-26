@@ -630,4 +630,61 @@ class YamlDefinitionLoaderTest {
         assertThat(registry.getNpc(NamespacedId.of("storynpcs:quickstart_demo"))).isPresent();
         assertThat(registry.getDialogue(NamespacedId.of("storynpcs:quickstart_dialogue"))).isPresent();
     }
+
+    /**
+     * An NPC placed with the wand is called npc_12345, and the editor writes its conversation to
+     * dialogues/npc_12345_dialogue.yaml. That file was read as an NPC: the conversation was gone
+     * after every server start, and /storynpcs reload refused all changes.
+     */
+    @Test
+    void theFolderDecidesWhatAFileDefinesAndNotItsName(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        String conversation = """
+                schemaVersion: 1
+                id: "storynpcs:%s"
+                title: "Eve the Baker"
+                entryNodeId: "start"
+                nodes:
+                  start:
+                    id: "start"
+                    text: "Fresh bread!"
+                """;
+        write(tempDir, "dialogues/npc_59036_dialogue.yaml", conversation.formatted("npc_59036_dialogue"));
+        write(tempDir, "dialogues/quest_board.yaml", conversation.formatted("quest_board"));
+        write(tempDir, "dialogues/village/npc_7_dialogue.yaml", conversation.formatted("npc_7_dialogue"));
+        write(tempDir, "talks/dialogue_smith.yaml", conversation.formatted("dialogue_smith"));
+        for (String file : java.util.List.of("npcs/npc_59036", "npcs/quest_giver", "npcs/village/script_writer")) {
+            write(tempDir, file + ".yaml", """
+                    schemaVersion: 1
+                    id: "storynpcs:%s"
+                    display:
+                      name: "Eve"
+                    """.formatted(file.substring(file.lastIndexOf('/') + 1)));
+        }
+        write(tempDir, "quests/npc_escort.yaml", """
+                schemaVersion: 1
+                id: "storynpcs:npc_escort"
+                title: "Bring Eve home"
+                objectives:
+                  - id: "home"
+                    type: "CUSTOM"
+                    target: "home"
+                """);
+
+        ValidationResult result = loader.loadDirectory(tempDir);
+
+        assertThat(result.getErrors()).isEmpty();
+        assertThat(registry.getAllDialogues()).extracting(dialogue -> dialogue.getId().getPath())
+                .containsExactlyInAnyOrder("npc_59036_dialogue", "quest_board", "npc_7_dialogue", "dialogue_smith");
+        assertThat(registry.getAllNpcs()).extracting(npc -> npc.getId().getPath())
+                .containsExactlyInAnyOrder("npc_59036", "quest_giver", "script_writer");
+        assertThat(registry.getAllQuests()).extracting(quest -> quest.getId().getPath())
+                .containsExactly("npc_escort");
+    }
+
+    private static void write(java.nio.file.Path root, String file, String text) throws java.io.IOException {
+        java.nio.file.Path target = root.resolve(file);
+        java.nio.file.Files.createDirectories(target.getParent());
+        java.nio.file.Files.writeString(target, text);
+    }
 }

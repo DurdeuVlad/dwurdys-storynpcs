@@ -298,6 +298,9 @@ public final class JobGameTests {
         named.set(DataComponents.CUSTOM_NAME, Component.literal("Guild token"));
         player.getInventory().setItem(20, named);
         helper.assertTrue(Payment.held(player, token) == 5, "five tokens, has " + Payment.held(player, token));
+        helper.assertTrue(Payment.missing(player, token, 5).isEmpty(), "five are enough for five");
+        String missing = Payment.missing(player, token, 7).orElseThrow().getString();
+        helper.assertTrue(missing.equals("You need 7 x Guild token. You have 5."), missing);
         Payment.take(player, token, 2);
         helper.assertTrue(player.getInventory().getItem(20).getCount() == 3, "only tokens are taken");
         Payment.give(player, token, 130);

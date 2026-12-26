@@ -250,7 +250,7 @@ public final class TraderBankerAdminScreenModel {
     public String describeListing(TradeListing listing, java.util.function.UnaryOperator<String> nameOf) {
         StringBuilder sb = new StringBuilder();
         sb.append(listing.getOfferCount()).append("x ").append(nameOf.apply(String.valueOf(listing.getOfferItemId())))
-                .append(" -> ").append(listing.getPriceCount()).append("x ").append(nameOf.apply(String.valueOf(listing.getPriceItemId())));
+                .append(" for ").append(listing.getPriceCount()).append("x ").append(nameOf.apply(String.valueOf(listing.getPriceItemId())));
         if (listing.hasTwoInputs()) {
             sb.append(" + ").append(listing.getSecondaryPriceCount())
                     .append("x ").append(nameOf.apply(String.valueOf(listing.getSecondaryPriceItemId())));

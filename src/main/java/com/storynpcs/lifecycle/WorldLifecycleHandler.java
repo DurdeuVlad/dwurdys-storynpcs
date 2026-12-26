@@ -681,6 +681,11 @@ public class WorldLifecycleHandler {
                 mod.getOverlaySessions(server).openSession(
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
+            int waiting = mod.getApplicationService() == null ? 0
+                    : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
+            if (waiting > 0) {
+                event.getEntity().sendSystemMessage(com.storynpcs.runtime.quest.KeptItems.waiting(waiting));
+            }
             notifyOperatorOfLoadErrors(event.getEntity());
             announcePendingSeedToOperator(event.getEntity());
         }
