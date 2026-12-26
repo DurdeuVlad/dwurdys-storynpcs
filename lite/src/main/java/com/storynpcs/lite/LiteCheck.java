@@ -17,7 +17,10 @@ public final class LiteCheck {
         List<String> out = new ArrayList<>();
         for (NpcDefinition npc : registry.getAllNpcs()) {
             List<String> parts = new ArrayList<>();
-            if (npc.getTrader() != null) parts.add("shop");
+            if (npc.getTrader() != null) {
+                long hidden = npc.getTrader().getListings().stream().filter(l -> !LiteShops.supported(l)).count();
+                if (hidden > 0) parts.add(hidden + " shop offers whose items carry data");
+            }
             if (npc.getBanker() != null) parts.add("bank");
             if (npc.getHealer() != null) parts.add("healer");
             if (npc.getTransporter() != null) parts.add("travel");
@@ -29,9 +32,10 @@ public final class LiteCheck {
             if (node.getOptions() == null) return;
             node.getOptions().stream()
                     .filter(e -> e.getActions() != null && e.getActions().stream()
-                            .anyMatch(a -> a.getType() == DialogueAction.Type.OPEN_ROLE))
+                            .anyMatch(a -> a.getType() == DialogueAction.Type.OPEN_ROLE
+                                    && !LiteDialogues.opensShop(a)))
                     .forEach(e -> out.add("Dialogue " + graph.getId() + ": the answer \"" + e.getText()
-                            + "\" is hidden, because it opens a shop, bank or other role"));
+                            + "\" is hidden, because it opens a bank or another role"));
         }));
         registry.getAllQuests().forEach(quest -> LiteQuests.objectives(quest).forEach(o -> {
             String why = unsupported(o);

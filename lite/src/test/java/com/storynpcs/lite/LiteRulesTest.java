@@ -3,10 +3,12 @@ package com.storynpcs.lite;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueEdge;
 import com.storynpcs.domain.dialogue.DialogueSession;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState.Status;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.persistence.ProgressionRepository;
+import com.storynpcs.persistence.TradeStateRepository;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +39,8 @@ class LiteRulesTest {
     private final Someone player = new Someone();
     private LiteQuests quests;
     private LiteDialogues dialogues;
+    private LiteShops shops;
+    private NpcDefinition speaker;
 
     @BeforeEach void load() throws Exception {
         var result = new YamlDefinitionLoader(registry)
@@ -47,7 +51,8 @@ class LiteRulesTest {
 
     private void restart() {
         quests = new LiteQuests(registry, new ProgressionRepository(folder), Clock.systemUTC(), Logger.getAnonymousLogger());
-        dialogues = new LiteDialogues(registry, quests, Logger.getAnonymousLogger());
+        shops = new LiteShops(registry, quests, new TradeStateRepository(folder.resolve("shops")));
+        dialogues = new LiteDialogues(registry, quests, shops, Logger.getAnonymousLogger());
     }
 
     private Status status(NamespacedId quest) {
@@ -56,17 +61,18 @@ class LiteRulesTest {
 
     private DialogueSession talk(String npc) {
         quests.talkedTo(player, npc);
-        return dialogues.open(player, registry.getNpc(NamespacedId.of(npc)).orElseThrow(), UUID.randomUUID()).orElseThrow();
+        speaker = registry.getNpc(NamespacedId.of(npc)).orElseThrow();
+        return dialogues.open(player, speaker, UUID.randomUUID()).orElseThrow();
     }
 
     private DialogueSession say(DialogueSession session, String text) {
-        DialogueEdge edge = dialogues.options(player, session).stream()
+        DialogueEdge edge = dialogues.options(player, speaker, session).stream()
                 .filter(e -> e.getText().equals(text)).findFirst().orElseThrow();
-        return dialogues.choose(player, session, edge).orElseThrow();
+        return dialogues.choose(player, speaker, session, edge).orElseThrow();
     }
 
     private List<String> answers(DialogueSession session) {
-        return dialogues.options(player, session).stream().map(DialogueEdge::getText).toList();
+        return dialogues.options(player, speaker, session).stream().map(DialogueEdge::getText).toList();
     }
 
     private void accept() {
@@ -137,15 +143,51 @@ class LiteRulesTest {
 
     @Test void anAnswerFromAnOldWindowDoesNothing() {
         DialogueSession old = say(talk(CAPTAIN), "Looking for work. Any bounties available?");
-        DialogueEdge accept = dialogues.options(player, old).getFirst();
-        assertTrue(dialogues.choose(player, old, accept).isPresent());
-        assertTrue(dialogues.choose(player, old, accept).isEmpty());
+        DialogueEdge accept = dialogues.options(player, speaker, old).getFirst();
+        assertTrue(dialogues.choose(player, speaker, old, accept).isPresent());
+        assertTrue(dialogues.choose(player, speaker, old, accept).isEmpty());
         assertEquals(1, player.started);
     }
 
     @Test void whatLiteLeavesOutIsNamed() {
-        assertFalse(answers(talk("storynpcs:merchant")).contains("Show me your wares."));
-        assertTrue(LiteCheck.missing(registry).stream().anyMatch(s -> s.contains("Show me your wares.")));
+        assertTrue(answers(talk("storynpcs:merchant")).contains("Show me your wares."));
+        assertFalse(answers(talk("storynpcs:mercenary")).contains("Let's talk terms."), "hiring needs the mod");
+        assertTrue(LiteCheck.missing(registry).stream().anyMatch(s -> s.contains("Let's talk terms.")));
+        assertTrue(LiteCheck.missing(registry).stream().noneMatch(s -> s.contains("wares")));
+    }
+
+    private LiteShops.Offer swords() throws Exception {
+        return shops.offers(player, registry.getNpc(NamespacedId.of("storynpcs:merchant")).orElseThrow(), 0).stream()
+                .filter(o -> o.listing().getListingId().equals("iron_sword")).findFirst().orElseThrow();
+    }
+
+    @Test void theStockIsOneForAllAndSurvivesARestart() throws Exception {
+        LiteShops.Offer seenEarly = swords();
+        assertTrue(shops.sell(player, swords(), 0));
+        restart();
+        assertEquals(1, swords().sold());
+        assertTrue(shops.sell(player, seenEarly, 0));
+        assertFalse(shops.sell(player, seenEarly, 0), "an old window can't buy a third of two");
+        assertTrue(swords().soldOut());
+    }
+
+    @Test void anOfferForFriendsIsHiddenAndCannotBeBought() throws Exception {
+        LiteShops.Offer seen = swords();
+        NamespacedId guard = NamespacedId.of("storynpcs:town_guard");
+        seen.listing().setRequiredFaction(guard);
+        seen.listing().setRequiredFactionPoints(quests.progress(player).getFactionScore(guard,
+                registry.getFaction(guard).orElseThrow().getDefaultPoints()) + 50);
+        assertThrows(java.util.NoSuchElementException.class, this::swords);
+        assertFalse(shops.sell(player, seen, 0));
+        quests.adjustFaction(player, guard, 50);
+        assertTrue(shops.sell(player, swords(), 0));
+    }
+
+    @Test void anOfferThatIsGoneAfterAReloadCannotBeBought() throws Exception {
+        LiteShops.Offer seen = swords();
+        registry.clear();
+        new YamlDefinitionLoader(registry).loadDirectory(Path.of("../src/main/resources/data/storynpcs/definitions"));
+        assertFalse(shops.sell(player, seen, 0));
     }
 
     @Test void aFileThatCannotBeWrittenChangesNothing() throws Exception {

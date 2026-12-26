@@ -5,11 +5,14 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.DialogueEdge;
 import com.storynpcs.domain.dialogue.DialogueSession;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.persistence.ProgressionRepository;
+import com.storynpcs.persistence.TradeStateRepository;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
@@ -44,6 +47,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MenuType;
+import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.Criteria;
@@ -62,6 +68,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.jar.JarFile;
 import java.util.logging.Level;
 
@@ -74,12 +81,17 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
     private final Map<UUID, List<Component>> shown = new HashMap<>();
     private NamespacedKey npcKey;
+    private NamespacedKey homeKey;
     private ProgressionRepository progress;
     private LiteQuests quests;
     private LiteDialogues dialogues;
+    private LiteShops shops;
+    private Respawns respawns;
+    private final Map<Merchant, List<LiteShops.Offer>> openShops = new WeakHashMap<>();
 
     @Override public void onEnable() {
         npcKey = new NamespacedKey(this, "npc");
+        homeKey = new NamespacedKey(this, "home");
         saveDefaultConfig();
         try {
             copyStarterPack();
@@ -89,7 +101,9 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         load();
         progress = new ProgressionRepository(getDataFolder().toPath().resolve("players"));
         quests = new LiteQuests(registry, progress, Clock.systemUTC(), getLogger());
-        dialogues = new LiteDialogues(registry, quests, getLogger());
+        shops = new LiteShops(registry, quests, new TradeStateRepository(getDataFolder().toPath().resolve("shops")));
+        dialogues = new LiteDialogues(registry, quests, shops, getLogger());
+        respawns = new Respawns(getDataFolder().toPath().resolve("respawns.yml").toFile(), getLogger());
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getScheduler().runTaskTimer(this, this::everySecond, 20, 20);
         getServer().getOnlinePlayers().forEach(player -> quests.resume(wrap(player)));
@@ -163,6 +177,8 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         Class<? extends LivingEntity> body = fighter ? Zombie.class : Mannequin.class;
         return at.getWorld().spawn(at, body, entity -> {
             entity.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, npc.getId().toString());
+            entity.getPersistentDataContainer().set(homeKey, PersistentDataType.STRING,
+                    at.getX() + " " + at.getY() + " " + at.getZ() + " " + at.getYaw());
             entity.setPersistent(true);
             dress(entity, npc);
             set(entity, Attribute.MAX_HEALTH, npc.getStats().getMaxHealth());
@@ -176,6 +192,15 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
                 set(zombie, Attribute.SPAWN_REINFORCEMENTS, 0);
             }
         });
+    }
+
+    /** Where an admin placed the NPC, however far it ran since. */
+    private Location home(Entity entity) {
+        String home = entity.getPersistentDataContainer().get(homeKey, PersistentDataType.STRING);
+        if (home == null) return entity.getLocation();
+        String[] p = home.split(" ");
+        return new Location(entity.getWorld(), Double.parseDouble(p[0]), Double.parseDouble(p[1]),
+                Double.parseDouble(p[2]), Float.parseFloat(p[3]), 0);
     }
 
     private static void set(LivingEntity entity, Attribute attribute, double value) {
@@ -241,7 +266,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         // First the talk, so that a dialogue already knows a quest that was handed in just now.
         quests.talkedTo(who, npc.getId().toString());
         dialogues.open(who, npc, event.getRightClicked().getUniqueId())
-                .ifPresent(session -> show(player, session, npc));
+                .ifPresentOrElse(session -> show(player, session, npc), () -> openShop(player, npc));
         sidebar(player);
     }
 
@@ -251,6 +276,8 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         if (npc != null) {
             event.getDrops().clear();
             event.setDroppedExp(npc.getStats().getXpReward());
+            int seconds = npc.getStats().getRespawnTimeSeconds();
+            if (seconds > 0) respawns.add(npc.getId().toString(), home(victim), seconds);
         }
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim)) return;
@@ -273,7 +300,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         talking.put(player.getUniqueId(), session);
         if (node.getSound() != null && !node.getSound().isBlank()) player.playSound(player, node.getSound(), 1, 1);
         List<ActionButton> buttons = new ArrayList<>();
-        for (DialogueEdge edge : dialogues.options(wrap(player), session)) {
+        for (DialogueEdge edge : dialogues.options(wrap(player), npc, session)) {
             buttons.add(ActionButton.builder(Component.text(personal(edge.getText(), player))).width(300)
                     .action(DialogAction.customClick((response, audience) -> choose(player, session, edge, npc),
                             ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build()))
@@ -300,9 +327,15 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
             talking.remove(player.getUniqueId());
             return;
         }
-        var next = dialogues.choose(wrap(player), session, edge);
+        var next = dialogues.choose(wrap(player), npc, session, edge);
+        boolean toShop = edge.getActions() != null && edge.getActions().stream().anyMatch(LiteDialogues::opensShop);
         talking.remove(player.getUniqueId(), session);
-        next.ifPresentOrElse(s -> show(player, s, npc), player::closeDialog);
+        if (toShop && next.isPresent()) {
+            player.closeDialog();
+            openShop(player, npc);
+        } else {
+            next.ifPresentOrElse(s -> show(player, s, npc), player::closeDialog);
+        }
         sidebar(player);
     }
 
@@ -310,9 +343,90 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         return text == null ? "" : text.replace("@player", player.getName());
     }
 
+    // ---- shops ----
+
+    private void openShop(Player player, NpcDefinition npc) {
+        if (!shops.hasShop(npc)) return;
+        List<LiteShops.Offer> offers = new ArrayList<>();
+        List<MerchantRecipe> recipes = new ArrayList<>();
+        try {
+            for (LiteShops.Offer offer : shops.offers(wrap(player), npc, gameTime())) {
+                TradeListing l = offer.listing();
+                ItemStack result = item(l.getOfferItemId(), l.getOfferCount());
+                ItemStack price = item(l.getPriceItemId(), l.getPriceCount());
+                ItemStack second = l.hasTwoInputs() ? item(l.getSecondaryPriceItemId(), l.getSecondaryPriceCount()) : null;
+                if (result == null || price == null || l.hasTwoInputs() && second == null) {
+                    getLogger().warning("Shop of " + npc.getId() + ": unknown item, or more than one stack of it, in the offer " + l.ensureStableId());
+                    continue;
+                }
+                MerchantRecipe recipe = new MerchantRecipe(result, offer.sold(),
+                        l.getMaxUses() > 0 ? l.getMaxUses() : Integer.MAX_VALUE, false);
+                recipe.addIngredient(price);
+                if (second != null) recipe.addIngredient(second);
+                recipes.add(recipe);
+                offers.add(offer);
+            }
+        } catch (IOException e) {
+            getLogger().log(Level.SEVERE, "The shop of " + npc.getId() + " can't read its stock", e);
+            return;
+        }
+        if (recipes.isEmpty()) {
+            player.sendMessage(Component.text("There is nothing for you here right now."));
+            return;
+        }
+        String name = npc.getTrader().getMarketName();
+        Merchant merchant = Bukkit.createMerchant();
+        merchant.setRecipes(recipes);
+        openShops.put(merchant, offers);
+        MenuType.MERCHANT.builder().merchant(merchant).checkReachable(false)
+                .title(Component.text(name == null || name.isBlank() ? npc.getDisplay().getName() : name))
+                .build(player).open();
+    }
+
+    private static ItemStack item(String id, int amount) {
+        NamespacedKey key = id == null ? null : NamespacedKey.fromString(id.trim());
+        var material = key == null ? null : Registry.MATERIAL.get(key);
+        if (material == null || !material.isItem() || material.isAir()) return null;
+        int count = Math.max(1, amount);
+        return count > material.getMaxStackSize() ? null : ItemStack.of(material, count);
+    }
+
+    private static long gameTime() {
+        return Bukkit.getWorlds().getFirst().getGameTime();
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPurchase(PlayerPurchaseEvent event) {
+        List<LiteShops.Offer> offers = openShops.get(event.getMerchant());
+        if (offers == null) return;
+        Player player = event.getPlayer();
+        LiteShops.Offer offer = offers.stream().filter(o -> matches(o.listing(), event.getTrade())).findFirst().orElse(null);
+        boolean sold = false;
+        try {
+            sold = offer != null && shops.sell(wrap(player), offer, gameTime());
+        } catch (IOException e) {
+            getLogger().log(Level.SEVERE, "Could not write the stock of a shop", e);
+        }
+        if (sold) return;
+        event.setCancelled(true);
+        player.sendMessage(Component.text("Sold out. Open the shop again to see what is left.", NamedTextColor.RED));
+        getServer().getScheduler().runTask(this, () -> player.closeInventory());
+    }
+
+    private static boolean matches(TradeListing l, MerchantRecipe recipe) {
+        List<ItemStack> price = recipe.getIngredients();
+        ItemStack second = price.size() > 1 && !price.get(1).isEmpty() ? price.get(1) : null;
+        return recipe.getResult().equals(item(l.getOfferItemId(), l.getOfferCount()))
+                && !price.isEmpty() && price.getFirst().equals(item(l.getPriceItemId(), l.getPriceCount()))
+                && java.util.Objects.equals(second,
+                        l.hasTwoInputs() ? item(l.getSecondaryPriceItemId(), l.getSecondaryPriceCount()) : null)
+                && recipe.getMaxUses() == (l.getMaxUses() > 0 ? l.getMaxUses() : Integer.MAX_VALUE);
+    }
+
     // ---- tracker ----
 
     private void everySecond() {
+        respawns.due((id, place) -> QuestWords.id(id).flatMap(registry::getNpc).ifPresent(npc -> spawn(npc, place)));
         for (Player player : getServer().getOnlinePlayers()) {
             if (!player.isDead() && player.getGameMode() != GameMode.SPECTATOR) quests.scan(wrap(player));
             sidebar(player);

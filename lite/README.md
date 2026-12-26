@@ -11,6 +11,8 @@ no mod. It is a smaller product beside the mod, not the whole mod.
   `attackOnSight: true` get the body of a zombie and fight like one.
 - Conversations with answers and conditions, in Minecraft's own dialog window.
 - Quests: defeat, collect, bring, visit, talk. Rewards: items, experience, faction points, commands.
+- Shops, with a stock that all players share, restocking, and offers for friends of a faction.
+- NPCs that die come back where they were placed, after `respawnTimeSeconds`.
 - Quests in progress on the sidebar. Progress is saved for each player and survives a restart.
 - The same YAML files as the mod, from `plugins/StoryNPCsLite/definitions`. The mod's starter pack is
   written there at the first start. For what the files can contain, see the
@@ -20,7 +22,7 @@ no mod. It is a smaller product beside the mod, not the whole mod.
 
 - Never, because it needs the mod on the player's computer: the in-game editors, the animator, the
   skin editor, custom blocks.
-- Not yet: shops, banks and other roles, jobs, NPCs that walk, respawning, scripts, items with
+- Not yet: banks, hiring and other roles, jobs, NPCs that walk, scripts, items with
   certain data, structures and biome groups as quest places.
 
 When the files ask for something Lite does not do, the server log names it at the start.

@@ -10,6 +10,7 @@ import com.storynpcs.domain.dialogue.DialogueSession;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.PlayerProgression;
+import com.storynpcs.domain.role.NpcRoleKind;
 import com.storynpcs.yaml.DefinitionRegistry;
 
 import java.util.List;
@@ -21,11 +22,13 @@ import java.util.logging.Logger;
 public final class LiteDialogues {
     private final DefinitionRegistry registry;
     private final LiteQuests quests;
+    private final LiteShops shops;
     private final Logger log;
 
-    public LiteDialogues(DefinitionRegistry registry, LiteQuests quests, Logger log) {
+    public LiteDialogues(DefinitionRegistry registry, LiteQuests quests, LiteShops shops, Logger log) {
         this.registry = registry;
         this.quests = quests;
+        this.shops = shops;
         this.log = log;
     }
 
@@ -45,12 +48,12 @@ public final class LiteDialogues {
     }
 
     /** The options to show, in the authored order. */
-    public List<DialogueEdge> options(QuestPlayer player, DialogueSession session) {
+    public List<DialogueEdge> options(QuestPlayer player, NpcDefinition npc, DialogueSession session) {
         DialogueNode node = session.getCurrentNode();
         if (node == null || node.getOptions() == null) return List.of();
         return node.getOptions().stream()
                 .filter(edge -> !(edge.isOnceOnly() && session.hasSelectedOption(key(node, edge))))
-                .filter(edge -> edge.getActions() == null || edge.getActions().stream().allMatch(LiteDialogues::supported))
+                .filter(edge -> edge.getActions() == null || edge.getActions().stream().allMatch(a -> supported(a, npc)))
                 .filter(edge -> met(player, edge.getConditions()))
                 .filter(edge -> opensClosedDialogue(player, edge) == null)
                 .toList();
@@ -71,8 +74,9 @@ public final class LiteDialogues {
      * Follows an option. Empty when the conversation is over, or when the option is no longer
      * there because something changed while the window was open.
      */
-    public Optional<DialogueSession> choose(QuestPlayer player, DialogueSession session, DialogueEdge edge) {
-        if (!session.isActive() || !options(player, session).contains(edge)) return Optional.empty();
+    public Optional<DialogueSession> choose(QuestPlayer player, NpcDefinition npc, DialogueSession session,
+                                            DialogueEdge edge) {
+        if (!session.isActive() || !options(player, npc, session).contains(edge)) return Optional.empty();
         if (edge.isOnceOnly()) session.recordOptionSelection(key(session.getCurrentNode(), edge));
         run(player, session, edge.getActions());
         if (edge.getActions() != null) {
@@ -96,9 +100,15 @@ public final class LiteDialogues {
         run(player, session, session.getCurrentNode().getActions());
     }
 
-    /** Lite has no shops, banks or animations yet; options that need one are left out. */
-    static boolean supported(DialogueAction action) {
-        return action.getType() != DialogueAction.Type.OPEN_ROLE;
+    /** Of the roles, Lite has shops. Answers that open another one are left out. */
+    private boolean supported(DialogueAction action, NpcDefinition npc) {
+        return action.getType() != DialogueAction.Type.OPEN_ROLE || opensShop(action) && shops.hasShop(npc);
+    }
+
+    static boolean opensShop(DialogueAction action) {
+        if (action.getType() != DialogueAction.Type.OPEN_ROLE) return false;
+        NpcRoleKind kind = NpcRoleKind.parse(action.getTarget()).orElse(NpcRoleKind.AUTO);
+        return kind == NpcRoleKind.TRADER || kind == NpcRoleKind.AUTO;
     }
 
     private void run(QuestPlayer player, DialogueSession session, List<DialogueAction> actions) {
