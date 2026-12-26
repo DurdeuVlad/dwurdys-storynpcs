@@ -3215,5 +3215,9 @@
   "command.storynpcs.boss.wrong": "[StoryNPCs] Nothing was changed: %s.",
   "command.storynpcs.boss.changed": "[StoryNPCs] Changed the boss fight of '%s': %s.",
   "gui.storynpcs.npc_form.boss.starts": "Starts within",
-  "gui.storynpcs.npc_form.boss.starts.hint": "The fight begins when a player comes this near. 0: with the first blow, or when it attacks on sight."
+  "gui.storynpcs.npc_form.boss.starts.hint": "The fight begins when a player comes this near. 0: with the first blow, or when it attacks on sight.",
+  "gui.storynpcs.npc_form.boss.attack.spell": "Spell",
+  "gui.storynpcs.npc_form.option.boss_attack.spell": "Spell",
+  "gui.storynpcs.npc_form.boss.attack.type.spell": "Casts a spell of another mod. There is no mark on the ground: the spell shows itself.",
+  "gui.storynpcs.npc_form.boss.attack.line.spell": "%s: %s, level %s"
 }

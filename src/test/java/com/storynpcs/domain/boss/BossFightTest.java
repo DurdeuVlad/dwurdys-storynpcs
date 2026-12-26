@@ -79,6 +79,8 @@ class BossFightTest {
     @CsvSource(delimiter = '|', value = {
             "attacks: [{type: CIRCLE, radius: 500}] | radius",
             "attacks: [{type: HELPERS}] | helper",
+            "attacks: [{type: SPELL}] | spell",
+            "attacks: [{type: SPELL, spell: 'irons_spellbooks:fireball', spellLevel: 99}] | spellLevel",
             "phases: [{}, {line: hello}] | phase 2",
             "phases: [{}, {belowHealthPercent: 30}, {belowHealthPercent: 60}] | phase 3",
             "arenaRadius: 2 | arenaRadius",
@@ -97,6 +99,7 @@ class BossFightTest {
     void typesAreCompleteAlone(BossAttackType type) {
         BossAttack attack = new BossAttack(type);
         if (type == BossAttackType.HELPERS) attack.setHelper("minecraft:zombie");
+        if (type == BossAttackType.SPELL) attack.setSpell("irons_spellbooks:fireball");
         assertDoesNotThrow(attack::validate);
         assertTrue(attack.warning() >= 10, "players need time to react");
         if (type.marksGround()) assertTrue(attack.hurts() > 0);

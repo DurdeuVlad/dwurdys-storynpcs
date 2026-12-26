@@ -31,8 +31,11 @@ In the editor, open **Boss** and turn on **Is a boss**. That already gives a fig
 | `ROCKS` | Rocks fall on the fighters and around them. | `count` 8, `radius` 2, `length` 12, `damage` 6, `block` minecraft:cobblestone |
 | `HELPERS` | Calls NPCs or mobs. They leave when the fight is over. | `helper`, `count` 2, `maxAlive` 4, `length` 6 |
 | `SHIELD` | Nothing hurts the boss for a while. | `durationTicks` 120, `shieldHealth` 0 (damage that breaks it), `whileHelpersLive` |
+| `SPELL` | Casts a spell of [Iron's Spells](IRONS_SPELLS.md), when that mod is on the server. | `spell` such as `irons_spellbooks:fireball`, `spellLevel` 1, `aim` TARGET |
 
 `aim` is `SELF`, `TARGET` (who it fights), `RANDOM` or `FARTHEST`. Every attack can also have `warningTicks`, `cooldownTicks`, `weight` (how often, 10 is normal), `minDistance`, `maxDistance`, `line`, `animation` and `sound`. Attacks that hit can have `knockback`, `effect`, `effectTicks`, `effectLevel` and `color`.
+
+**Spells.** A spell has no mark on the ground. The boss gets ready for `warningTicks`, then stands still and casts, and Counterspell breaks it off. It needs a clear line to its target. How hard it hits is up to the spell and its level; `damagePercent` of the phase and `bosses.damagePercent` count too. Without the mod the boss leaves its spells out and does its other attacks. In the editor the type **Spell** is there only with the mod.
 
 **How long to warn.** 20 ticks are one second. Half a second is for the quick, one second is fair, two seconds suit a blow that nearly kills. Attacks with a big mark need more, because players have farther to walk.
 
@@ -79,7 +82,7 @@ Only players who fight count: who hit the boss, were hit by it or healed a fight
 | `/storynpcs boss attack <npc> <number>` | Makes it do one attack now. |
 | `/storynpcs boss edit <npc> on`, `off` | Turns the fight on or off. What you set up is kept. |
 | `/storynpcs boss edit <npc> set <path> <value>` | Changes any value of the file. `none` gives back the usual value. |
-| `/storynpcs boss edit <npc> add <path> <value>` | Adds an attack (`attacks circle`, `phases.2.attacks helpers minecraft:zombie`) or a phase (`phases 50`, begins at 50 percent health). |
+| `/storynpcs boss edit <npc> add <path> <value>` | Adds an attack (`attacks circle`, `phases.2.attacks helpers minecraft:zombie`, `attacks spell irons_spellbooks:fireball`) or a phase (`phases 50`, begins at 50 percent health). |
 | `/storynpcs boss edit <npc> remove <path>` | Takes out an attack, a phase or a value. |
 
 A path is made of the names in the file, and entries count from 1: `phases.2.attacks.1.radius`. The Tab key completes paths and values. All of it works from the console and command blocks.

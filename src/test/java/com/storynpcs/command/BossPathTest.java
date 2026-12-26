@@ -34,6 +34,8 @@ class BossPathTest {
         boss = BossPath.set(boss, "phases.2.look.equipment.RIGHT_HAND.itemId", "minecraft:iron_axe");
         boss = BossPath.add(boss, "phases.1.attacks", "helpers minecraft:zombie");
         boss = BossPath.set(boss, "attacks.1.aim", "farthest");
+        boss = BossPath.add(boss, "phases.2.attacks", "spell irons_spellbooks:fireball");
+        assertEquals("irons_spellbooks:fireball", boss.phase(1).getAttacks().getLast().getSpell());
         assertEquals(7.5, boss.phase(1).getAttacks().getFirst().size());
         assertEquals("Now you will see, 100 percent!", boss.phase(1).getLine());
         assertEquals(8, boss.phase(1).getLook().getModelSize());

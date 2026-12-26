@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.storynpcs.domain.boss.BossAttack;
 import com.storynpcs.domain.boss.BossAttackType;
+import com.storynpcs.domain.boss.BossFight;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
@@ -129,6 +130,23 @@ class BossRowsTest {
     }
 
     @Test
+    @DisplayName("Spells are offered only where a mod can cast them")
+    void spellsNeedTheirMod() {
+        npc.setBoss(new BossFight());
+        npc.getBoss().setAttacks(List.of(new BossAttack(BossAttackType.CIRCLE)));
+        click("boss.attacks.0");
+        assertThat(row("boss.attacks.0.type").options()).noneMatch(option -> option.value().equals("SPELL"));
+        var fireball = new EditorCatalog.Entry("irons_spellbooks:fireball", "Fireball (Fire)");
+        form = new NpcForm(npc, new EditorCatalog(Map.of(), List.of(),
+                Map.of("irons_spellbooks:npc_spell", List.of(fireball))));
+        click("boss.attacks.0");
+        assertTrue(set("boss.attacks.0.type", "SPELL"));
+        assertTrue(set("boss.attacks.0.spell_level", "3"));
+        assertEquals(3, npc.getBoss().getAttacks().getFirst().getSpellLevel());
+        npc.getBoss().validate();
+    }
+
+    @Test
     @DisplayName("Every row of a boss with every type of attack has a text that fits, and can be written back")
     void textsFit() throws IOException {
         Map<String, String> english = new ObjectMapper().readValue(
@@ -138,6 +156,7 @@ class BossRowsTest {
         npc.getBoss().getPhases().get(1).setAttacks(java.util.Arrays.stream(BossAttackType.values()).map(type -> {
             var attack = new BossAttack(type);
             if (type == BossAttackType.HELPERS) attack.setHelper("minecraft:zombie");
+            if (type == BossAttackType.SPELL) attack.setSpell("irons_spellbooks:fireball");
             if (type.marksGround()) attack.setEffect("minecraft:slowness");
             return attack;
         }).toList());

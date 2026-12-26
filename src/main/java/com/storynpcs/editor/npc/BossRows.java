@@ -1,5 +1,6 @@
 package com.storynpcs.editor.npc;
 
+import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.boss.BossAim;
 import com.storynpcs.domain.boss.BossAttack;
 import com.storynpcs.domain.boss.BossAttackType;
@@ -17,9 +18,13 @@ import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -286,10 +291,26 @@ final class BossRows extends RowBuilder {
         String key = "boss.attack.line." + lower(attack.getType());
         return switch (attack.getType()) {
             case HELPERS -> FormText.of(key, type, attack.many(), readable(attack.getHelper()));
+            case SPELL -> FormText.of(key, type, spellName(attack.getSpell()), attack.spellStrength());
             case SHIELD -> FormText.of(key, type, plain(attack.lasts() / 20.0));
             case ROCKS -> FormText.of(key, type, plain(attack.hurts()), attack.many());
             default -> FormText.of(key, type, plain(attack.hurts()));
         };
+    }
+
+    private static Optional<OutsideKind> spells() {
+        return OutsideMod.allKinds().filter(kind -> kind.canBe(OutsideKind.Use.SPELL)).findFirst();
+    }
+
+    /** Whether a mod with spells works on this server. */
+    private boolean hasSpells() {
+        return spells().filter(kind -> form.catalog().outside().containsKey(kind.id())).isPresent();
+    }
+
+    private Object spellName(String id) {
+        if (id == null) return "?";
+        return FormText.literal(spells().flatMap(kind -> form.catalog().outsideName(kind.id(), id))
+                .orElse(id.substring(id.indexOf(':') + 1).replace('_', ' ')));
     }
 
     private Object readable(String id) {
@@ -300,13 +321,23 @@ final class BossRows extends RowBuilder {
 
     private void attack(String id, BossAttack attack, Consumer<BossAttack> replace) {
         BossAttackType type = attack.getType();
-        choice(id + ".type", "boss_attack", BossAttackType.values(), attack::getType, chosen -> {
+        // Spells only where they can be cast, or where the boss has one already.
+        BossAttackType[] types = Arrays.stream(BossAttackType.values())
+                .filter(one -> one != BossAttackType.SPELL || type == one || hasSpells()).toArray(BossAttackType[]::new);
+        choice(id + ".type", "boss_attack", types, attack::getType, chosen -> {
             // The numbers of one type make no sense for another.
             if (chosen != type) replace.accept(fresh(chosen, attack));
         }).listed().label(FormText.of("boss.attack.type")).hint(FormText.of("boss.attack.type." + lower(type)));
         if (type.uses(BossAttack.Field.HELPER)) {
             helper(id + ".helper", attack::getHelper, attack::setHelper).required()
                     .label(FormText.of("boss.attack.helper"));
+        }
+        if (type.uses(BossAttack.Field.SPELL)) {
+            if (!hasSpells()) add(id + ".no_spells", Kind.NOTE).label(FormText.of("fight.spell.missing"));
+            spells().ifPresent(kind -> outsideTarget(id + ".spell", kind, () -> attack.getSpell() == null ? "" : attack.getSpell(), attack::setSpell)
+                    .label(FormText.of("boss.attack.spell")));
+            number(id + ".spell_level", 1, NpcAbility.MAX_SPELL_LEVEL, attack::spellStrength, attack::setSpellLevel)
+                    .label(FormText.of("fight.effect_level"));
         }
         if (type.uses(BossAttack.Field.DAMAGE)) {
             real(id + ".damage", 0, BossAttack.MAX_DAMAGE, attack::hurts, attack::setDamage)
@@ -400,6 +431,7 @@ final class BossRows extends RowBuilder {
         attack.setLine(before.getLine());
         attack.setWeight(before.getWeight());
         if (type == BossAttackType.HELPERS) attack.setHelper("minecraft:zombie");
+        if (type == BossAttackType.SPELL) attack.setSpell("irons_spellbooks:fireball");
         return attack;
     }
 

@@ -2,6 +2,9 @@ package com.storynpcs.runtime.boss;
 
 import com.storynpcs.ai.combat.Sides;
 import com.storynpcs.config.ServerSettings;
+import com.storynpcs.domain.ability.AbilityTrigger;
+import com.storynpcs.domain.ability.AbilityType;
+import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.boss.BossAim;
 import com.storynpcs.domain.boss.BossAttack;
 import com.storynpcs.domain.boss.BossAttackType;
@@ -66,6 +69,10 @@ final class BossMoves {
     /** Set while the boss runs along its line. */
     private boolean charging;
     private double ran;
+    /** Set while a spell runs, which ends in its own time. */
+    private boolean casting;
+    /** Whom the attack is meant for. */
+    private @Nullable LivingEntity aimed;
     private int stuck;
 
     BossMoves(StoryNpcEntity npc, BossBattle battle) {
@@ -90,6 +97,9 @@ final class BossMoves {
         if (attack != null) {
             if (charging) {
                 charge(now);
+            } else if (casting) {
+                hold();
+                if (!npc.spellcasting().isCasting()) done(now);
             } else {
                 hold();
                 npc.face(yaw);
@@ -98,6 +108,8 @@ final class BossMoves {
             return;
         }
         if (now < restUntil || (now + npc.getId()) % THINK_TICKS != 0 || npc.isPassenger()) return;
+        // One of the spells on its Fight page.
+        if (npc.spellcasting().isCasting()) return;
         LivingEntity target = battle.target();
         if (target == null) return;
         BossAttack next = pick(boss.attacksIn(battle.phaseNumber() - 1), target, now);
@@ -123,6 +135,7 @@ final class BossMoves {
         return switch (one.getType()) {
             case HELPERS -> one.getHelper() != null && battle.helperCount() < one.mostAlive();
             case SHIELD -> !battle.isShielded() && (!one.endsWithHelpers() || battle.hasHelpers());
+            case SPELL -> npc.spellcasting().isPossible() && npc.spellcasting().isFree();
             // From the air a jump or a fall would go on under it.
             case CHARGE -> npc.onGround();
             default -> true;
@@ -131,17 +144,21 @@ final class BossMoves {
 
     /** @return false when it did not come about, such as a charge against a wall */
     boolean start(BossAttack chosen, long now) {
-        LivingEntity aimed = aim(chosen);
+        boolean spell = chosen.getType() == BossAttackType.SPELL;
+        aimed = aim(chosen);
         yaw = aimed == null || aimed == npc ? npc.getYRot() : yawTo(aimed.position());
         List<BossShape> planned = plan(chosen, aimed);
-        if (chosen.getType().marksGround() && planned.isEmpty()) {
+        if (chosen.getType().marksGround() && planned.isEmpty()
+                || spell && (aimed == null || !npc.spellcasting().isPossible())) {
             readyAt.put(chosen, now + 40);
             return false;
         }
+        npc.spellcasting().stop();
         attack = chosen;
         marks = planned;
         hit.clear();
         charging = false;
+        casting = false;
         int warning = chosen.warning() * (int) (long) ServerSettings.BOSSES_WARNING_PERCENT.get() / 100;
         landsAt = now + warning;
         hold();
@@ -164,6 +181,7 @@ final class BossMoves {
         if (!marks.isEmpty()) {
             tell(new ClientboundBossWarningPayload(npc.getId(), List.of(), 0, 0, Blocks.AIR.defaultBlockState()));
         }
+        if (casting) npc.spellcasting().stop();
         if (npc.playedAnimation() != null) npc.stopAnimation();
         done(npc.level().getGameTime());
     }
@@ -175,7 +193,9 @@ final class BossMoves {
         restUntil = Math.max(restUntil, now + (phase == null ? 40 : phase.pause()));
         attack = null;
         marks = List.of();
+        aimed = null;
         charging = false;
+        casting = false;
     }
 
     private @Nullable LivingEntity aim(BossAttack chosen) {
@@ -310,6 +330,12 @@ final class BossMoves {
             }
             case HELPERS -> battle.callHelpers(landed.getHelper(),
                     Math.min(landed.many(), landed.mostAlive() - battle.helperCount()), landed.reach());
+            case SPELL -> {
+                battle.sound(landed.heard(), npc.position(), 1.4F, 1);
+                casting = cast(landed);
+                if (!casting) done(now);
+                return;
+            }
             case SHIELD -> battle.raiseShield(landed.lasts(), landed.shieldStrength(), landed.endsWithHelpers());
             default -> {
                 for (BossShape mark : marks) hitAll(landed, mark, 0, Double.MAX_VALUE);
@@ -318,6 +344,16 @@ final class BossMoves {
         }
         strike(landed);
         done(now);
+    }
+
+    /** @return false when the spell did not come about, such as without a clear line */
+    private boolean cast(BossAttack landed) {
+        LivingEntity at = aimed != null && aimed.isAlive() ? aimed : battle.target();
+        if (at == null) return false;
+        NpcAbility spell = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+        spell.setSpell(landed.getSpell());
+        spell.setLevel(landed.spellStrength());
+        return npc.spellcasting().start(spell, at);
     }
 
     private void strike(BossAttack landed) {

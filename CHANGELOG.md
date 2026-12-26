@@ -25,7 +25,8 @@ The server and all players need this version.
 - **Boss fights.** An NPC can fight as a real boss, set up on the new Boss page of the NPC editor, in its file or with
   `/storynpcs boss`. The [guide](docs/creator/BOSSES.md) builds one step by step.
   - **Attacks that players see coming.** A mark on the ground shows where the blow lands, the boss gets ready, and who
-    steps out is safe: a circle, a cone, a charge and falling rocks. A boss can also call helpers and raise a shield.
+    steps out is safe: a circle, a cone, a charge and falling rocks. A boss can also call helpers, raise a shield and,
+    with Iron's Spells on the server, cast its spells.
   - **Phases** begin at a share of its health or after a time, with other attacks, another look, size and weapon, a line,
     music and helpers.
   - **A fair fight.** The boss grows with the number of fighters and starts over when all of them are gone or defeated.

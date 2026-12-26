@@ -63,7 +63,7 @@ final class BossPath {
                 if (value.isBlank()) throw new IllegalArgumentException("name the type of the attack: " + types());
                 String[] words = value.trim().split("\\s+", 2);
                 entry.put("type", words[0]);
-                if (words.length > 1) entry.put("helper", words[1]);
+                if (words.length > 1) entry.put(words[0].equalsIgnoreCase(BossAttackType.SPELL.name()) ? "spell" : "helper", words[1]);
             }
             case "phases" -> { if (!value.isBlank()) entry.set("belowHealthPercent", scalar(value)); }
             default -> throw new IllegalArgumentException("only 'attacks' and 'phases' take new entries, not '" + path + "'");

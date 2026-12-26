@@ -21,7 +21,9 @@ public enum BossAttackType {
     /** Calls NPCs or mobs to help. */
     HELPERS("call_down", null, "minecraft:entity.evoker.prepare_summon", EnumSet.of(Field.HELPER, Field.COUNT, Field.LENGTH)),
     /** Nothing hurts the boss for a while. */
-    SHIELD("guard_up", null, "minecraft:block.beacon.activate", EnumSet.of(Field.DURATION, Field.SHIELD));
+    SHIELD("guard_up", null, "minecraft:block.beacon.activate", EnumSet.of(Field.DURATION, Field.SHIELD)),
+    /** Casts a spell of another mod. It is no mark: the spell shows itself. */
+    SPELL("call_down", null, "none", EnumSet.of(Field.AIM, Field.SPELL));
 
     private final NamespacedId animation;
     private final NamespacedId strike;

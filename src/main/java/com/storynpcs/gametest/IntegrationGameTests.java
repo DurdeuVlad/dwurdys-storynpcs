@@ -6,6 +6,10 @@ import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
+import com.storynpcs.domain.boss.BossAttack;
+import com.storynpcs.domain.boss.BossAttackType;
+import com.storynpcs.domain.boss.BossFight;
+import com.storynpcs.domain.boss.BossPhase;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.npc.NpcDefinition;
@@ -250,6 +254,64 @@ public final class IntegrationGameTests {
                     WorkGameTests.leave(player);
                 })
                 .thenSucceed();
+    }
+
+    @AfterBatch(batch = "boss_spells")
+    public static void theMagicOfTheBossIsGoneAgain(ServerLevel level) { theMagicIsGoneAgain(level); }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "boss_spells")
+    public static void aBossCastsOnlyInThePhaseWithTheSpell(GameTestHelper helper) {
+        Integrations mods = StoryNpcsAccess.mod(helper.getLevel()).getIntegrations();
+        Magic magic = new Magic();
+        mods.replace(OutsideMod.IRONS_SPELLS, null);
+        StoryNpcEntity boss = WorkGameTests.npc(helper, "boss_mage", new BlockPos(1, 1, 1), def -> {
+            def.getStats().setAttackDamage(0);
+            def.setBoss(fightWithASpell());
+        });
+        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 5));
+        foe.setInvulnerable(true);
+        ServerPlayer player = WorkGameTests.onlooker(helper);
+        boss.getThreatManager().addThreat(foe.getUUID(), 100_000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(boss.bossBattle().isRunning(), "the fight begins"))
+                .thenExecute(() -> helper.assertTrue(boss.bossBattle().goTo(2), "the second phase"))
+                .thenExecuteAfter(40, () -> {
+                    helper.assertFalse(boss.bossBattle().holdsStill(), "without the mod it does not even try");
+                    boss.bossBattle().goTo(1);
+                    mods.replace(OutsideMod.IRONS_SPELLS, magic);
+                })
+                .thenExecuteAfter(40, () -> {
+                    helper.assertTrue(magic.cast.isEmpty(), "no spell in the first phase, got " + magic.cast);
+                    boss.bossBattle().goTo(2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(magic.left > 4, "it casts in the second phase"))
+                .thenExecute(() -> {
+                    helper.assertTrue(magic.cast.equals(List.of("slow 4")), "at its level, got " + magic.cast);
+                    helper.assertTrue(boss.bossBattle().holdsStill(), "and stands still while it casts");
+                    magic.broken = 0;
+                    boss.bossBattle().goTo(1);
+                    helper.assertTrue(magic.broken == 1 && !boss.spellcasting().isCasting(), "a new phase breaks it off");
+                    boss.discard();
+                    foe.discard();
+                    WorkGameTests.leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Nothing in the first phase; in the second a slow spell with half a second to get ready. */
+    private static BossFight fightWithASpell() {
+        BossAttack spell = new BossAttack(BossAttackType.SPELL);
+        spell.setSpell("irons_spellbooks:slow");
+        spell.setSpellLevel(4);
+        spell.setWarningTicks(10);
+        BossPhase second = new BossPhase();
+        second.setBelowHealthPercent(50);
+        second.setShieldSeconds(0);
+        second.setPauseTicks(5);
+        second.setAttacks(List.of(spell));
+        BossFight fight = new BossFight();
+        fight.setPhases(List.of(new BossPhase(), second));
+        return fight;
     }
 
     private static NpcAbility spell(String name, int level) {

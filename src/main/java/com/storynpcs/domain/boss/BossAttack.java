@@ -2,6 +2,7 @@ package com.storynpcs.domain.boss;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.common.NamespacedId;
 
 /**
@@ -12,7 +13,7 @@ import com.storynpcs.domain.common.NamespacedId;
 public class BossAttack {
 
     /** What only some types use. */
-    public enum Field { AIM, DAMAGE, RADIUS, ANGLE, LENGTH, WIDTH, COUNT, BLOCK, HELPER, DURATION, SHIELD }
+    public enum Field { AIM, DAMAGE, RADIUS, ANGLE, LENGTH, WIDTH, COUNT, BLOCK, HELPER, DURATION, SHIELD, SPELL }
 
     public static final int MAX_WARNING_TICKS = 200;
     public static final int MAX_COOLDOWN_TICKS = 6000;
@@ -58,6 +59,8 @@ public class BossAttack {
     private Integer durationTicks;
     private Double shieldHealth;
     private Boolean whileHelpersLive;
+    private String spell;
+    private Integer spellLevel;
 
     private String block;
     private Integer color;
@@ -117,6 +120,11 @@ public class BossAttack {
     /** The shield is gone as soon as the last helper is. */
     public Boolean getWhileHelpersLive() { return whileHelpersLive; }
     public void setWhileHelpersLive(Boolean whileHelpersLive) { this.whileHelpersLive = whileHelpersLive; }
+    /** A spell of another mod, such as {@code irons_spellbooks:fireball}. */
+    public String getSpell() { return spell; }
+    public void setSpell(String spell) { this.spell = blankToNull(spell); }
+    public Integer getSpellLevel() { return spellLevel; }
+    public void setSpellLevel(Integer spellLevel) { this.spellLevel = spellLevel; }
     public String getBlock() { return block; }
     public void setBlock(String block) { this.block = blankToNull(block); }
     public Integer getColor() { return color; }
@@ -140,7 +148,7 @@ public class BossAttack {
             case CIRCLE, CHARGE -> 30;
             case CONE -> 25;
             case ROCKS -> 35;
-            case HELPERS -> 20;
+            case HELPERS, SPELL -> 20;
             case SHIELD -> 10;
         };
     }
@@ -148,7 +156,7 @@ public class BossAttack {
     public int cooldown() {
         if (cooldownTicks != null) return cooldownTicks;
         return switch (type) {
-            case CIRCLE, CONE -> 120;
+            case CIRCLE, CONE, SPELL -> 120;
             case CHARGE -> 160;
             case ROCKS -> 240;
             case HELPERS -> 600;
@@ -170,7 +178,7 @@ public class BossAttack {
             case CIRCLE, CONE -> 8;
             case CHARGE -> 10;
             case ROCKS -> 6;
-            case HELPERS, SHIELD -> 0;
+            case HELPERS, SHIELD, SPELL -> 0;
         };
     }
 
@@ -227,6 +235,9 @@ public class BossAttack {
 
     public boolean endsWithHelpers() { return Boolean.TRUE.equals(whileHelpersLive); }
 
+    /** Counted from 1, as players read it on a scroll. */
+    public int spellStrength() { return spellLevel != null ? spellLevel : 1; }
+
     public String fallingBlock() { return block != null ? block : "minecraft:cobblestone"; }
 
     public int markColor() { return color != null ? color : 0xFF3B1F; }
@@ -272,7 +283,12 @@ public class BossAttack {
         if (type == BossAttackType.HELPERS && helper == null) {
             throw new IllegalStateException(owner() + "needs a 'helper', such as minecraft:skeleton or an NPC of yours");
         }
+        check(spellLevel, "spellLevel", 1, NpcAbility.MAX_SPELL_LEVEL);
+        if (type == BossAttackType.SPELL && spell == null) {
+            throw new IllegalStateException(owner() + "needs a 'spell', such as irons_spellbooks:fireball");
+        }
         checkId(effect, "effect");
+        checkId(spell, "spell");
         checkId(helper, "helper");
         checkId(block, "block");
         checkSound(sound, "sound");
