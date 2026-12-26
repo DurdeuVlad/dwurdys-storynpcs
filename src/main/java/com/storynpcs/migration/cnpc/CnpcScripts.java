@@ -64,9 +64,6 @@ final class CnpcScripts {
             "splice", "split", "sqrt", "startsWith", "stringify", "substr", "substring", "test", "toFixed",
             "toLowerCase", "toString", "toUpperCase", "trim", "type", "Instance", "unshift", "valueOf", "values");
 
-    /** Names of functions that scripts may call. */
-    private static Set<String> known;
-
     private final CnpcExport export;
     /** Source of each script to its definition; NPCs with the same script share it. */
     private final Map<String, CnpcTranslator.Output> bySource = new LinkedHashMap<>();
@@ -179,7 +176,7 @@ final class CnpcScripts {
             if (functions.contains(function)) notes.lost(function, "its function " + function + " never runs (" + when + ")");
         });
         Set<String> strange = new TreeSet<>();
-        CALL.matcher(plain).results().map(found -> found.group(1)).filter(name -> !knownCalls().contains(name)
+        CALL.matcher(plain).results().map(found -> found.group(1)).filter(name -> !Known.CALLS.contains(name)
                 && !LANGUAGE.contains(name) && !functions.contains(name)).forEach(strange::add);
         if (!strange.isEmpty()) {
             notes.lost("Script", "it stops where it calls " + String.join(", ", strange)
@@ -201,13 +198,10 @@ final class CnpcScripts {
                 notes.lost("Script", "it runs the command \"" + command.trim() + "\", which needs CustomNPCs"));
     }
 
-    private static synchronized Set<String> knownCalls() {
-        if (known == null) {
-            Set<String> names = new TreeSet<>();
-            FUNCTION.matcher(ScriptHost.layerSource()).results().filter(found -> found.group(2) != null)
-                    .forEach(found -> names.add(found.group(2)));
-            known = Set.copyOf(names);
-        }
-        return known;
+    /** Names of functions that scripts may call; read when the first script is imported. */
+    private static final class Known {
+        static final Set<String> CALLS = FUNCTION.matcher(ScriptHost.layerSource()).results()
+                .map(found -> found.group(2)).filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 }
