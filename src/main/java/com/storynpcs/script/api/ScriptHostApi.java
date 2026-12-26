@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.script.ScriptBudget.Meter;
+import com.storynpcs.service.AuthorizationPolicy;
 import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.CanonicalMutationResult;
 import com.storynpcs.service.FactionProgressionMutationRequest;
@@ -19,10 +20,12 @@ import com.storynpcs.service.StoryNpcsApplicationService;
  * dispatch. Exposed as the {@code storynpcs} global. Reads are free; every
  * mutating call counts one canonical op against the invocation meter and
  * routes through the service's scripted boundary — which re-checks the
- * authored grants server-side. A script can therefore never invoke an
- * operation its definition did not declare, and can never widen beyond
- * player-scoped progression surfaces: definition writes have no scripted
- * boundary at all.
+ * authored grants server-side. What the NPC itself does (talk, walk, fight, animate,
+ * run commands) needs its grant in the same way. A script can therefore never
+ * invoke an operation its definition did not declare, and definition writes
+ * have no scripted boundary at all. The one way around is {@code npc.command},
+ * which a script file must ask for by name: a command can do whatever a
+ * command block can.
  *
  * <p>All mutating calls return {@code true}/{@code false} applied status;
  * denials are observable via the canonical mutation events the service emits.</p>
@@ -32,13 +35,64 @@ public final class ScriptHostApi {
     /** Receives bounded script log lines — implemented by the runtime. */
     public interface LogSink {
         void log(String scriptId, String line);
+
+        /** Tells the author why an action did nothing; the same line is logged only once. */
+        void hint(String scriptId, String line);
     }
 
     /** Schedules a named timer for the calling script — implemented by the runtime. */
     public interface TimerSink {
-        boolean startTimer(String scriptId, String name, long delayTicks);
-        boolean cancelTimer(String scriptId, String name);
+        /** @param origin the hook that starts the timer; the timer belongs to its NPC */
+        boolean startTimer(String scriptId, String name, long delayTicks, ScriptContext origin);
+        boolean cancelTimer(String scriptId, String name, ScriptContext origin);
     }
+
+    /**
+     * Does things in the world with the NPC that a hook is about — implemented
+     * by {@link com.storynpcs.runtime.ScriptNpcs}. Each call looks the NPC up
+     * again: it may be gone by now, and then the call does nothing.
+     */
+    public interface NpcSink {
+        /** @return the number of players who hear it */
+        int say(ScriptContext context, String text);
+        boolean sayTo(ScriptContext context, UUID player, String text);
+        boolean openDialogue(ScriptContext context, UUID player, NamespacedId dialogue);
+        boolean walkTo(String scriptId, ScriptContext context, double x, double y, double z,
+                       String name, double speed);
+        boolean walkToPlayer(String scriptId, ScriptContext context, UUID player, String name, double speed);
+        boolean walkHome(String scriptId, ScriptContext context, String name, double speed);
+        boolean stopWalking(ScriptContext context);
+        boolean isWalking(ScriptContext context);
+        /** @param ticks how long, or 0 for as long as the animation takes */
+        boolean animate(ScriptContext context, String animation, int ticks);
+        boolean stopAnimation(ScriptContext context);
+        /** @return x, y and z, or {@code null} without an NPC */
+        double[] position(ScriptContext context);
+        /** @return the distance in blocks, or -1 if they are not in the same world */
+        double distanceTo(ScriptContext context, UUID player);
+        CommandResult runCommand(ScriptContext context, String command);
+        boolean attack(ScriptContext context, UUID target);
+        boolean stopAttacking(ScriptContext context);
+        /** @param value text, a {@code Double}, a {@code Boolean}, or {@code null} to forget it */
+        boolean remember(ScriptContext context, String key, Object value, boolean saved);
+        Object recall(ScriptContext context, String key, boolean saved);
+    }
+
+    /**
+     * @param value  what the command returned, 0 if it failed
+     * @param output what the command answered
+     * @param broken whether the game does not understand the command at all
+     */
+    public record CommandResult(int value, String output, boolean broken) {}
+
+    /** Different things scripts can remember about one NPC, saved and unsaved each. */
+    public static final int MAX_DATA_KEYS = 128;
+    /** Longest text that they can remember. */
+    public static final int MAX_DATA_TEXT = 1_024;
+    /** Longest command a script can run, as long as one in a command block. */
+    public static final int MAX_COMMAND_LENGTH = 32_500;
+    /** Longest answer of a command that a script gets to see. */
+    public static final int MAX_COMMAND_OUTPUT = 4_096;
 
     /**
      * Deterministic actor identity for a script — the same value identifies
@@ -57,10 +111,12 @@ public final class ScriptHostApi {
     private final StoryNpcsApplicationService service;
     private final TimerSink timers;
     private final LogSink logger;
+    private final NpcSink npcs;
+    private String commandOutput = "";
 
     public ScriptHostApi(String scriptId, ScriptContext context, Meter meter,
                          Set<String> grants, StoryNpcsApplicationService service,
-                         TimerSink timers, LogSink logger) {
+                         TimerSink timers, LogSink logger, NpcSink npcs) {
         this.scriptId = Objects.requireNonNull(scriptId);
         this.scriptActor = actorUuidFor(scriptId);
         this.context = Objects.requireNonNull(context);
@@ -69,6 +125,7 @@ public final class ScriptHostApi {
         this.service = Objects.requireNonNull(service);
         this.timers = Objects.requireNonNull(timers);
         this.logger = Objects.requireNonNull(logger);
+        this.npcs = Objects.requireNonNull(npcs);
     }
 
     // ── Read views (free — no canonical op, no grant required) ───────────────
@@ -76,6 +133,7 @@ public final class ScriptHostApi {
     public String hookName() { return context.hookName(); }
     public String npcId() { return context.npcId(); }
     public String playerUuid() { return context.playerUuid(); }
+    public String playerName() { return context.playerName(); }
     public String dialogueId() { return context.dialogueId(); }
     public String questId() { return context.questId(); }
     public String timerName() { return context.timerName(); }
@@ -96,14 +154,227 @@ public final class ScriptHostApi {
     public boolean startTimer(String name, long delayTicks) {
         meter.canonicalOp();
         if (name == null || name.isBlank() || name.length() > 64 || delayTicks < 1) return false;
-        return timers.startTimer(scriptId, name, delayTicks);
+        return timers.startTimer(scriptId, name, delayTicks, context);
     }
 
     public boolean cancelTimer(String name) {
         meter.canonicalOp();
         if (name == null || name.isBlank()) return false;
-        return timers.cancelTimer(scriptId, name);
+        return timers.cancelTimer(scriptId, name, context);
     }
+
+    // ── The NPC: talk (needs npc.say) ────────────────────────────────────────
+
+    /**
+     * The NPC says a line in a bubble over its head. {@code @player} and
+     * {@code @npc} stand for the names, as in the lines of its voice.
+     * @return whether anybody was near enough to hear it
+     */
+    public boolean say(String text) {
+        return mayWithNpc("npc.say") && !isBlank(text) && npcs.say(context, line(text)) > 0;
+    }
+
+    /** Like {@link #say}, but only this player sees it. */
+    public boolean sayTo(String playerUuid, String text) {
+        return mayWithNpc("npc.say") && !isBlank(text) && npcs.sayTo(context, uuid(playerUuid), line(text));
+    }
+
+    /** Opens a conversation with the NPC on the player's screen. */
+    public boolean openDialogue(String playerUuid, String dialogueId) {
+        return mayWithNpc("npc.say") && npcs.openDialogue(context, uuid(playerUuid), id(dialogueId));
+    }
+
+    private String line(String text) {
+        meter.allocate(text.length() * 2L);
+        return text;
+    }
+
+    // ── The NPC: walk (needs npc.walk) ───────────────────────────────────────
+
+    /**
+     * Sends the NPC to a place. It comes back to this after a fight or a talk.
+     * At the end the script's {@code arrived} hook runs: {@code context.arrived()}
+     * tells whether it got there, {@code context.walkName()} which walk it was.
+     * @param speed 1 is the NPC's normal speed
+     * @return whether it sets off; not when a player has hired it
+     */
+    public boolean walkTo(double x, double y, double z, String name, double speed) {
+        return mayWithNpc("npc.walk") && npcs.walkTo(scriptId, context, x, y, z, name(name), speed);
+    }
+
+    public boolean walkTo(double x, double y, double z, String name) { return walkTo(x, y, z, name, 1.0); }
+    public boolean walkTo(double x, double y, double z, double speed) { return walkTo(x, y, z, "", speed); }
+    public boolean walkTo(double x, double y, double z) { return walkTo(x, y, z, "", 1.0); }
+
+    /** Walks up to a player, also when the player moves on. */
+    public boolean walkToPlayer(String playerUuid, String name, double speed) {
+        return mayWithNpc("npc.walk")
+                && npcs.walkToPlayer(scriptId, context, uuid(playerUuid), name(name), speed);
+    }
+
+    public boolean walkToPlayer(String playerUuid, String name) { return walkToPlayer(playerUuid, name, 1.0); }
+    public boolean walkToPlayer(String playerUuid) { return walkToPlayer(playerUuid, "", 1.0); }
+
+    /** Walks back to where the NPC was placed. */
+    public boolean walkHome(String name, double speed) {
+        return mayWithNpc("npc.walk") && npcs.walkHome(scriptId, context, name(name), speed);
+    }
+
+    public boolean walkHome(String name) { return walkHome(name, 1.0); }
+    public boolean walkHome() { return walkHome("", 1.0); }
+
+    /** Ends a walk that a script started, without {@code arrived}. */
+    public boolean stopWalking() {
+        return mayWithNpc("npc.walk") && npcs.stopWalking(context);
+    }
+
+    public boolean isWalking() { return hasNpc() && npcs.isWalking(context); }
+
+    /** Where the NPC stands; 0 without an NPC. */
+    public double npcX() { return position(0); }
+    public double npcY() { return position(1); }
+    public double npcZ() { return position(2); }
+
+    private double position(int axis) {
+        double[] position = hasNpc() ? npcs.position(context) : null;
+        return position == null ? 0 : position[axis];
+    }
+
+    /** Blocks between the NPC and the player, or -1 if they are not in the same world. */
+    public double distanceTo(String playerUuid) {
+        return hasNpc() ? npcs.distanceTo(context, uuid(playerUuid)) : -1;
+    }
+
+    private static String name(String name) {
+        return name == null ? "" : name.length() > 64 ? name.substring(0, 64) : name;
+    }
+
+    // ── The NPC: fight (needs npc.attack) ────────────────────────────────────
+
+    /**
+     * The NPC attacks this player or mob, whoever else it is fighting. It calms down
+     * by itself like after any fight. It never attacks players in creative mode or
+     * the player who has hired it.
+     */
+    public boolean attack(String uuid) {
+        return mayWithNpc("npc.attack") && npcs.attack(context, uuid(uuid));
+    }
+
+    /** The NPC forgets everybody it is angry with. */
+    public boolean stopAttacking() {
+        return mayWithNpc("npc.attack") && npcs.stopAttacking(context);
+    }
+
+    // ── The NPC: memory (needs nothing) ──────────────────────────────────────
+
+    /**
+     * Remembers a text, a number or true/false about this NPC; it is saved with
+     * the world. All scripts of the NPC share it. {@code null} and
+     * {@code undefined} forget the key.
+     */
+    public boolean setData(String key, Object value) { return remember(key, value, true); }
+
+    /** What {@link #setData} remembered, or null. */
+    public Object getData(String key) { return hasNpc() ? npcs.recall(context, key(key), true) : null; }
+
+    /** Like {@link #setData}, but only until the NPC is unloaded or the server stops. */
+    public boolean setTemp(String key, Object value) { return remember(key, value, false); }
+
+    public Object getTemp(String key) { return hasNpc() ? npcs.recall(context, key(key), false) : null; }
+
+    private boolean remember(String key, Object value, boolean saved) {
+        meter.canonicalOp();
+        if (!hasNpc()) return false;
+        if ("undefined".equals(value)) {
+            value = null; // how the script engine hands over a value that is not set
+        }
+        Object plain = value == null || value instanceof Boolean ? value
+                : value instanceof Number number ? (Object) number.doubleValue()
+                : value instanceof CharSequence ? value.toString() : null;
+        if (plain == null && value != null) {
+            throw new IllegalArgumentException("only text, numbers and true or false can be remembered, not "
+                    + "lists or objects. JSON.stringify turns them into text");
+        }
+        if (plain instanceof String text) {
+            if (text.length() > MAX_DATA_TEXT) {
+                throw new IllegalArgumentException("'" + key + "' is longer than " + MAX_DATA_TEXT + " characters");
+            }
+            meter.allocate(text.length() * 2L);
+        }
+        return npcs.remember(context, key(key), plain, saved);
+    }
+
+    private static String key(String key) {
+        if (key == null || key.isBlank() || key.length() > 64) {
+            throw new IllegalArgumentException("a key needs 1 to 64 characters");
+        }
+        return key;
+    }
+
+    // ── The NPC: animations (needs npc.animate) ──────────────────────────────
+
+    /** Plays an animation by name, for example {@code wave}. */
+    public boolean animate(String animation) { return animate(animation, 0); }
+
+    public boolean animate(String animation, int ticks) {
+        return mayWithNpc("npc.animate") && !isBlank(animation) && npcs.animate(context, animation, ticks);
+    }
+
+    public boolean stopAnimation() {
+        return mayWithNpc("npc.animate") && npcs.stopAnimation(context);
+    }
+
+    // ── Commands (needs npc.command) ─────────────────────────────────────────
+
+    /**
+     * Runs a command as the NPC, from where it stands, with the rights of a
+     * command block. {@code %player%} stands for the name of the player the hook
+     * is about. Hooks without an NPC run it as the server.
+     * @return what the command returned, 0 if it failed
+     */
+    public int runCommand(String command) {
+        commandOutput = "";
+        if (!may("npc.command") || isBlank(command)) return 0;
+        if (command.length() > MAX_COMMAND_LENGTH) {
+            throw new IllegalArgumentException("command is longer than " + MAX_COMMAND_LENGTH + " characters");
+        }
+        CommandResult result = npcs.runCommand(context, command.trim());
+        commandOutput = result.output();
+        if (result.broken()) {
+            logger.hint(scriptId, "the game does not understand the command '" + shorten(command)
+                    + "': " + shorten(result.output()));
+        }
+        return result.value();
+    }
+
+    /** What the last {@code runCommand} of this hook answered. */
+    public String commandOutput() { return commandOutput; }
+
+    private static String shorten(String text) {
+        return text.length() > 200 ? text.substring(0, 200) + "..." : text;
+    }
+
+    private boolean may(String capability) {
+        meter.canonicalOp();
+        if (AuthorizationPolicy.evaluateScriptedNpcAction(capability, grants).allowed()) return true;
+        logger.hint(scriptId, "may not do this yet: add " + capability + " to its capabilities");
+        return false;
+    }
+
+    private boolean mayWithNpc(String capability) {
+        if (!may(capability)) return false;
+        if (hasNpc()) return true;
+        // Every script gets one init without an NPC when it is loaded; that is no mistake.
+        if (!"init".equals(context.hook())) {
+            logger.hint(scriptId, "this run of " + context.hook() + " is not about an NPC, so " + capability
+                    + " has nobody to act");
+        }
+        return false;
+    }
+
+    private boolean hasNpc() { return context.npcUuid() != null; }
+
+    private static boolean isBlank(String text) { return text == null || text.isBlank(); }
 
     // ── Faction progression (canonical scripted boundary) ────────────────────
 

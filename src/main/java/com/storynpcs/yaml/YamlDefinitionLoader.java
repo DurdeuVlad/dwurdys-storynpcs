@@ -637,7 +637,7 @@ public class YamlDefinitionLoader {
      * P9-2 script family: authored ECMAScript sources with declared hooks and
      * canonical capability grants. Validation enforces the source bound,
      * known hook names, a supported language tag, and that every grant is a
-     * registered PLAYER_SCOPED capability — scripts never reach definition
+     * registered PLAYER_SCOPED or SCRIPT_NPC capability — scripts never reach definition
      * writes.
      */
     public com.storynpcs.domain.script.ScriptDefinition loadScript(
@@ -693,10 +693,10 @@ public class YamlDefinitionLoader {
                 result.addError(sourceName, 1, 1, "SCRIPT_UNKNOWN_CAPABILITY",
                         "Script '" + script.getId() + "' grants unregistered capability '"
                                 + capability + "'.");
-            } else if (policy != com.storynpcs.service.CapabilityRegistry.Policy.PLAYER_SCOPED) {
+            } else if (!com.storynpcs.service.CapabilityRegistry.isForScripts(capability)) {
                 result.addError(sourceName, 1, 1, "SCRIPT_CAPABILITY_FORBIDDEN",
                         "Script '" + script.getId() + "' may only grant player-scoped "
-                                + "capabilities, not '" + capability + "'.");
+                                + "and NPC action capabilities, not '" + capability + "'.");
             }
         }
         if (result.getErrors().size() > errorsBefore) {

@@ -153,11 +153,9 @@ public class StoryNpcEntity extends PathfinderMob {
         if (npcId == null) return;
         mod.getEventPublisher().publish(
                 new com.storynpcs.api.event.NpcAggroChangeEvent(npcId, target, isAggro, reason));
-        // P9-2: target hook on aggro acquisition; de-aggro stays event-only
-        // (disclosed in ScriptHookMatrix).
-        if (isAggro) {
-            dispatchScriptHook(com.storynpcs.script.ScriptHook.TARGET, null);
-        }
+        dispatchScriptHook(isAggro ? com.storynpcs.script.ScriptHook.TARGET
+                        : com.storynpcs.script.ScriptHook.TARGET_LOST,
+                this.level().getPlayerByUUID(target) instanceof ServerPlayer player ? player : null);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -302,6 +300,28 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     private com.storynpcs.ai.NpcAttendGoal attendGoal;
+    private com.storynpcs.ai.NpcErrandGoal errand;
+
+    /** What scripts remember about this NPC until it is unloaded, see ScriptHostApi.setTemp. */
+    private final java.util.Map<String, Object> scriptMemory = new java.util.HashMap<>();
+
+    public java.util.Map<String, Object> getScriptMemory() {
+        return scriptMemory;
+    }
+
+    /** Where a script has sent this NPC. */
+    public com.storynpcs.ai.NpcErrandGoal getErrand() {
+        return errand;
+    }
+
+    public com.storynpcs.runtime.interaction.NpcSpeaker getSpeaker() {
+        return speaker;
+    }
+
+    /** Stops for a player who is talking to it now. */
+    public void attendTo(ServerPlayer player) {
+        attendGoal.attendTo(player);
+    }
 
     @Override
     protected void registerGoals() {
@@ -314,6 +334,8 @@ public class StoryNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, new com.storynpcs.ai.combat.NpcMeleeAttackGoal(this, 1.25D));
         this.attendGoal = new com.storynpcs.ai.NpcAttendGoal(this);
         this.goalSelector.addGoal(2, this.attendGoal);
+        this.errand = new com.storynpcs.ai.NpcErrandGoal(this);
+        this.goalSelector.addGoal(3, this.errand);
         this.goalSelector.addGoal(3, new NpcFollowFormationGoal(this, 1.0D, 1.35D, 1.75F, 24.0F));
         // Never at the same time as following: hired NPCs do their job without walking.
         this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWorkGoal(this));
@@ -1152,9 +1174,10 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         try {
             mod.getScriptRuntime().dispatchFor(hook,
-                    com.storynpcs.script.ScriptRuntime.entityContext(hook,
-                            getDefinitionId(),
+                    com.storynpcs.script.api.ScriptContext.of(hook.jsName(),
+                            getDefinitionId(), getUUID().toString(),
                             player == null ? null : player.getUUID().toString(),
+                            player == null ? null : player.getScoreboardName(),
                             level().dimension().location().toString()),
                     definition.getScripts());
         } catch (RuntimeException dispatchFailure) {
@@ -1713,6 +1736,7 @@ public class StoryNpcEntity extends PathfinderMob {
             // scripted reaction observes the kill regardless of outcome mode.
             speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.DEATH,
                     source.getEntity() instanceof LivingEntity killer ? killer : null);
+            errand.forget();
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
             var mod = StoryNpcsAccess.mod(this);

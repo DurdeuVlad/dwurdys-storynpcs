@@ -4537,10 +4537,15 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var source = ctx.getSource();
-        var playerUuid = source.getEntity() instanceof ServerPlayer player
-                ? player.getUUID().toString() : null;
+        var player = source.getEntity() instanceof ServerPlayer p ? p : null;
+        // "/execute as <npc> run storynpcs script trigger ..." lets the script act through that NPC.
+        var npc = source.getEntity() instanceof StoryNpcEntity n ? n : null;
         var outcome = mod.getScriptRuntime().dispatchScript(id.toString(), hook,
-                com.storynpcs.script.ScriptRuntime.triggerContext(hook, id.toString(), playerUuid, args));
+                com.storynpcs.script.ScriptRuntime.triggerContext(hook,
+                        npc == null ? null : npc.getDefinitionId(), npc == null ? null : npc.getUUID().toString(),
+                        player == null ? null : player.getUUID().toString(),
+                        player == null ? null : player.getScoreboardName(),
+                        source.getLevel().dimension().location().toString(), args));
         if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Completed) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
