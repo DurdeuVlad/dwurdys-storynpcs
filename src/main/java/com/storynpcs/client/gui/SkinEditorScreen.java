@@ -122,7 +122,7 @@ public class SkinEditorScreen extends UiScreen implements SkinView.Host {
     private void opened() {
         PaintedSkins.showDraft(session.npc().getId(), session.skin());
         showColors();
-        if (minecraft != null) rebuildWidgets();
+        if (width > 0) rebuildWidgets();
     }
 
     /** Goes on with another picture, as a change of the NPC. */
