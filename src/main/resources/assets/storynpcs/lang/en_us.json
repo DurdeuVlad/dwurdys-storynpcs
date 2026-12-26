@@ -1581,7 +1581,7 @@
   "gui.storynpcs.npc_form.option.scene.attack": "Attack",
   "gui.storynpcs.npc_form.option.scene.command": "Run a command",
   "gui.storynpcs.npc_form.option.scene.reset": "Be as before the scene",
-  "gui.storynpcs.npc_form.option.scene_stopped.restore_positions": "Go back to their places",
+  "gui.storynpcs.npc_form.option.scene_stopped.restore_positions": "Go back",
   "gui.storynpcs.npc_form.option.scene_stopped.respawn_pristine": "Go back, healed",
   "gui.storynpcs.npc_form.option.scene_stopped.leave_in_place": "Stay as they are",
   "gui.storynpcs.npc_form.option.scene_slot.helmet": "Head",
