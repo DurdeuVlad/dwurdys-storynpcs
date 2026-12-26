@@ -1,6 +1,7 @@
 package com.storynpcs.runtime.transport;
 
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -11,9 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 /** Players open the place of a transporter by getting there; from then on they can travel back to it. */
 public final class TransportStations {
 
-    /** Close enough to notice the NPC. */
-    private static final double NOTICE_RADIUS = 10.0;
-
     private TransportStations() {}
 
     /** Called about once a second for each NPC. */
@@ -23,8 +21,9 @@ public final class TransportStations {
                 || !(npc.level() instanceof ServerLevel level)) {
             return;
         }
+        long near = ServerSettings.TRAVEL_NOTICE_BLOCKS.get();
         for (ServerPlayer player : level.players()) {
-            if (player.isAlive() && !player.isSpectator() && player.distanceToSqr(npc) <= NOTICE_RADIUS * NOTICE_RADIUS
+            if (player.isAlive() && !player.isSpectator() && player.distanceToSqr(npc) <= near * near
                     && npc.isAvailableTo(player)) {
                 foundBy(player, npc);
             }

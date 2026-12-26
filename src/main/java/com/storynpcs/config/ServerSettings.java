@@ -41,6 +41,8 @@ public final class ServerSettings {
     public static final Setting<Boolean> GUIDE_JOURNAL_QUESTS;
     public static final Setting<Boolean> GUIDE_JOURNAL_BOSSES;
     public static final Setting<Boolean> GUIDE_JOURNAL_PLACES;
+    public static final Setting<Long> GUIDE_TRACKER_QUESTS;
+    public static final Setting<Long> GUIDE_TRACKER_STEPS;
 
     public static final Setting<Boolean> PARTY_ENABLED;
     public static final Setting<Long> PARTY_RANGE_BLOCKS;
@@ -49,6 +51,31 @@ public final class ServerSettings {
     public static final Setting<LootFor> LOOT_DEFAULT_RULE;
     public static final Setting<Long> LOOT_FIGHTER_SECONDS;
     public static final Setting<Long> LOOT_WALK_BLOCKS;
+
+    public static final Setting<Boolean> SHOPS_ENABLED;
+
+    public static final Setting<Boolean> BANKS_ENABLED;
+
+    public static final Setting<Boolean> TRAVEL_ENABLED;
+    public static final Setting<Boolean> TRAVEL_WITHOUT_NPC;
+    public static final Setting<Long> TRAVEL_NOTICE_BLOCKS;
+
+    public static final Setting<Boolean> COMPANIONS_HIRING;
+
+    public static final Setting<Boolean> MAIL_BETWEEN_PLAYERS;
+    public static final Setting<Long> MAIL_MAX_LETTER_LENGTH;
+    public static final Setting<Long> MAIL_MAX_FROM_ONE_SENDER;
+    public static final Setting<Long> MAIL_MAILBOX_SIZE;
+    /** No server can allow longer letters. */
+    public static final int MAIL_LETTER_LIMIT = 2048;
+    /** More letters of that length do not fit in what the server sends to open a mailbox. */
+    public static final int MAIL_MAILBOX_LIMIT = 256;
+
+    public static final Setting<Boolean> STARTER_ENABLED;
+
+    public static final Setting<Boolean> REPORT_BY_PLAYERS;
+
+    public static final Setting<Long> SPEECH_FIGHT_LINE_SECONDS;
 
     public static final Setting<Boolean> NATURAL_SPAWN_ENABLED;
     public static final Setting<Long> NATURAL_SPAWN_CHECK_SECONDS;
@@ -85,6 +112,10 @@ public final class ServerSettings {
                 "Whether the journal lists bosses.");
         GUIDE_JOURNAL_PLACES = toggle("guide.journalPlaces", true,
                 "Whether the journal lists travel places.");
+        GUIDE_TRACKER_QUESTS = whole("guide.trackerQuests", 3, 0, 10,
+                "The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves.");
+        GUIDE_TRACKER_STEPS = whole("guide.trackerSteps", 5, 1, 16,
+                "How many steps of each quest are shown there. Open steps come first.");
 
         section("party", "Players who do quests together.");
         PARTY_ENABLED = toggle("party.enabled", true,
@@ -102,6 +133,47 @@ public final class ServerSettings {
         LOOT_WALK_BLOCKS = whole("loot.walkBlocks", 16, 0, 64,
                 "Players farther from the body than this find their own drops at their feet.");
 
+        section("shops", "NPCs that sell and buy.");
+        SHOPS_ENABLED = toggle("shops.enabled", true,
+                "Whether players can trade with NPCs. An NPC with another service offers that one instead.");
+
+        section("banks", "NPCs that keep items for players.");
+        BANKS_ENABLED = toggle("banks.enabled", true,
+                "Whether players can open banks. What is inside stays there until you turn them on again.");
+
+        section("travel", "Travel places and the NPCs that bring players there.");
+        TRAVEL_ENABLED = toggle("travel.enabled", true, "Whether players can travel to travel places.");
+        TRAVEL_WITHOUT_NPC = toggle("travel.withoutNpc", true,
+                "Whether players can also travel with a command, to places they have unlocked and no NPC sells.");
+        TRAVEL_NOTICE_BLOCKS = whole("travel.noticeBlocks", 10, 1, 64,
+                "How near a player must come to discover the place of an NPC that offers travel.");
+
+        section("companions", "NPCs that players hire.");
+        COMPANIONS_HIRING = toggle("companions.hiring", true,
+                "Whether players can hire companions. Those already hired stay with their player.");
+
+        section("mail", "Letters.");
+        MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
+                "Whether players can write to each other. Letters from quests and scripts always arrive.");
+        MAIL_MAX_LETTER_LENGTH = whole("mail.maxLetterLength", MAIL_LETTER_LIMIT, 16, MAIL_LETTER_LIMIT,
+                "The most characters in a letter that a player writes.");
+        MAIL_MAX_FROM_ONE_SENDER = whole("mail.maxFromOneSender", 8, 1, MAIL_MAILBOX_LIMIT,
+                "How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again.");
+        MAIL_MAILBOX_SIZE = whole("mail.mailboxSize", MAIL_MAILBOX_LIMIT, 16, MAIL_MAILBOX_LIMIT,
+                "How many letters a mailbox holds. When it is full, each new letter removes the oldest one.");
+
+        section("speech", "Lines that NPCs say.");
+        SPEECH_FIGHT_LINE_SECONDS = whole("speech.fightLineSeconds", 10, 0, 600,
+                "How long an NPC waits after a battle cry before it says another one.");
+
+        section("starterContent", "The NPCs, conversations and quests that come with the mod.");
+        STARTER_ENABLED = toggle("starterContent.enabled", true,
+                "Whether a world without any content gets them when it starts. /storynpcs quickstart always adds them.");
+
+        section("report", "Problem reports.");
+        REPORT_BY_PLAYERS = toggle("report.byPlayers", true,
+                "Whether everybody can use /storynpcs report and feedback, which save a file on the server. Otherwise only operators and those with a StoryNPCs permission can.");
+
         section("naturalSpawn", "NPCs that appear by themselves near players, as your natural spawn rules say.");
         NATURAL_SPAWN_ENABLED = toggle("naturalSpawn.enabled", true,
                 "Whether new wild NPCs appear. Those already there stay until they despawn.");
@@ -114,7 +186,7 @@ public final class ServerSettings {
 
         section("chunkLoader", "NPCs with the job of keeping chunks loaded.");
         CHUNK_LOADER_ENABLED = toggle("chunkLoader.enabled", true,
-                "Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold.");
+                "Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold. On again, one in a chunk that is not loaded starts when a player comes near.");
         CHUNK_LOADER_MAX_RADIUS = whole("chunkLoader.maxRadiusChunks", 3, 0, CHUNK_LOADER_RADIUS_LIMIT,
                 "The most chunks in each direction that one NPC keeps loaded. 0 is only the chunk it stands in.");
 

@@ -68,6 +68,13 @@ The server and all players need this version.
     4 buildings at once.
   - `chunkLoader.enabled` and `chunkLoader.maxRadiusChunks` limit NPCs that keep chunks loaded, and
     `farmer.maxRadiusBlocks` the size of fields.
+  - `shops.enabled`, `banks.enabled`, `travel.enabled` and `companions.hiring` turn off what NPCs offer.
+    `travel.withoutNpc` lets players travel only at an NPC.
+  - `mail.betweenPlayers` stops letters between players, and three more settings limit them.
+  - `starterContent.enabled` keeps the NPCs that come with the mod out of new worlds.
+  - `report.byPlayers` leaves problem reports to operators.
+  - `guide.trackerQuests` and `guide.trackerSteps` say how much of the running quests is on the screen,
+    up to 10 quests instead of 3.
 
 ### Changed
 
