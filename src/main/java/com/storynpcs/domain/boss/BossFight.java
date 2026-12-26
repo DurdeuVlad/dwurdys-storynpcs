@@ -21,6 +21,7 @@ public class BossFight {
     @JsonProperty
     private boolean enabled = true;
     private Integer arenaRadius;
+    private Integer startRadius;
     private Integer resetSeconds;
     private Integer healthPerPlayerPercent;
     private Integer damagePerPlayerPercent;
@@ -39,6 +40,9 @@ public class BossFight {
     /** How far from its home the fight goes; 0 for no limit. */
     public Integer getArenaRadius() { return arenaRadius; }
     public void setArenaRadius(Integer arenaRadius) { this.arenaRadius = arenaRadius; }
+    /** The fight begins when a player comes this near; 0 when only a blow or the faction begins it. */
+    public Integer getStartRadius() { return startRadius; }
+    public void setStartRadius(Integer startRadius) { this.startRadius = startRadius; }
     /** How long no fighter is left before the boss starts over; 0 when it never does. */
     public Integer getResetSeconds() { return resetSeconds; }
     public void setResetSeconds(Integer resetSeconds) { this.resetSeconds = resetSeconds; }
@@ -71,6 +75,11 @@ public class BossFight {
     // ---- what counts in the fight ----
 
     public int arena() { return arenaRadius != null ? arenaRadius : 32; }
+    /** Never beyond the arena, or a fight would begin with nobody in it. */
+    public int startsWithin() {
+        int radius = startRadius != null ? startRadius : 0;
+        return arena() == 0 ? radius : Math.min(radius, arena());
+    }
     public int resetTicks() { return 20 * (resetSeconds != null ? resetSeconds : 8); }
     public boolean resets() { return resetTicks() > 0; }
     public int healthPerPlayer() { return healthPerPlayerPercent != null ? healthPerPlayerPercent : 50; }
@@ -117,6 +126,7 @@ public class BossFight {
     /** @throws RuntimeException with what is wrong */
     public void validate() {
         if (arenaRadius != null && arenaRadius != 0) check(arenaRadius, "arenaRadius", MIN_ARENA, MAX_ARENA);
+        check(startRadius, "startRadius", 0, MAX_ARENA);
         check(resetSeconds, "resetSeconds", 0, 600);
         check(healthPerPlayerPercent, "healthPerPlayerPercent", 0, BossPhase.MAX_PERCENT);
         check(damagePerPlayerPercent, "damagePerPlayerPercent", 0, BossPhase.MAX_PERCENT);

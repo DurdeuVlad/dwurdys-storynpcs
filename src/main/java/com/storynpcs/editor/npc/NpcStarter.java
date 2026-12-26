@@ -150,12 +150,12 @@ public enum NpcStarter {
                 npc.getDisplay().setModelSize(6);
                 npc.getDisplay().setBossBarMode(2);
                 ai.setTacticalStance(TacticalStance.AGGRESSIVE);
-                ai.setAttackOnSight(true);
                 ai.setReturnToStart(true);
-                npc.getStats().setMaxHealth(200);
-                npc.getStats().setAttackDamage(6);
+                npc.getStats().setMaxHealth(300);
+                // The sword adds 5. The attacks with a mark have to hurt more than plain blows.
+                npc.getStats().setAttackDamage(1);
                 npc.getStats().setXpReward(100);
-                equip(npc, NpcInventory.ItemSlot.RIGHT_HAND, "iron_axe");
+                equip(npc, NpcInventory.ItemSlot.RIGHT_HAND, "iron_sword");
                 npc.getInventory().setLootFor(NpcInventory.LootFor.FIGHTERS);
                 npc.getInventory().setDrop(0, new NpcItemStack(NamespacedId.of("minecraft", "emerald"), 8, ""), 100);
                 npc.getInventory().setDrop(1, NpcItemStack.single(NamespacedId.of("minecraft", "diamond")), 50);
@@ -184,10 +184,11 @@ public enum NpcStarter {
     private BossFight banditChief(Function<FormText, String> texts) {
         BossFight boss = new BossFight();
         boss.setArenaRadius(24);
+        boss.setStartRadius(10);
         boss.setStartLine(line(texts, "start"));
         boss.setResetLine(line(texts, "reset"));
         BossAttack slam = new BossAttack(BossAttackType.CIRCLE);
-        slam.setDamage(8.0);
+        slam.setDamage(10.0);
         boss.setAttacks(List.of(slam));
 
         BossPhase alone = new BossPhase();
@@ -215,7 +216,7 @@ public enum NpcStarter {
         look.setBossBarColor(NpcDisplay.BossBarColor.RED);
         look.setMovementSpeed(0.32);
         look.getEquipment().put(NpcInventory.ItemSlot.RIGHT_HAND,
-                NpcItemStack.single(NamespacedId.of("minecraft", "netherite_axe")));
+                NpcItemStack.single(NamespacedId.of("minecraft", "netherite_sword")));
         furious.setLook(look);
         furious.setAttacks(List.of(new BossAttack(BossAttackType.ROCKS), chargeTheFarthest(), new BossAttack(BossAttackType.CONE)));
 

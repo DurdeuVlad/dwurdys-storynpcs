@@ -10,6 +10,8 @@ import com.storynpcs.domain.boss.BossLook;
 import com.storynpcs.domain.boss.BossPhase;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcItemStack;
+import com.storynpcs.entity.OwnedLoot;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import net.minecraft.core.BlockPos;
@@ -188,6 +190,26 @@ public class BossGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "boss_near")
+    public static void comingNearBeginsTheFight(GameTestHelper helper) {
+        BossFight fight = new BossFight();
+        fight.setStartRadius(6);
+        fight.setPhases(List.of(restingPhase()));
+        StoryNpcEntity boss = boss(helper, "near", 100, fight);
+        ServerPlayer hero = player(helper, "Hero", 9);
+        helper.runAfterDelay(15, () -> {
+            helper.assertFalse(boss.bossBattle().isRunning(), "too far away to notice");
+            // Into the test area, which has walls that nobody sees through.
+            hero.moveTo(hero.getX() - 8, hero.getY(), hero.getZ());
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(boss.bossBattle().isRunning() && boss.bossBattle().players() == 1,
+                    "the fight began, " + hero.distanceTo(boss) + " blocks away, seen " + boss.hasLineOfSight(hero)
+                            + ", players " + boss.bossBattle().players());
+            end(helper, boss, hero);
+        });
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "boss_shield")
     public static void theShieldFallsWithItsLastHelper(GameTestHelper helper) {
         BossFight fight = new BossFight();
@@ -222,6 +244,34 @@ public class BossGameTests {
             hit(boss, hero, 10);
             helper.assertTrue(boss.getHealth() == before - 10, "without helpers no shield");
             end(helper, boss, hero);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "boss_drops")
+    public static void everybodyWhoFoughtGetsDrops(GameTestHelper helper) {
+        BossFight fight = new BossFight();
+        fight.setPhases(List.of(restingPhase()));
+        StoryNpcEntity boss = boss(helper, "drops", 100, fight);
+        var inventory = new com.storynpcs.domain.npc.NpcInventory();
+        inventory.setDrop(0, NpcItemStack.single(NamespacedId.of("minecraft:emerald")), 100);
+        inventory.setLootFor(com.storynpcs.domain.npc.NpcInventory.LootFor.FIGHTERS);
+        StoryNpcsAccess.mod(boss).getApplicationService().mutateNpc(NamespacedId.of(boss.getDefinitionId()),
+                definition -> definition.setInventory(inventory));
+        ServerPlayer first = player(helper, "First", 1);
+        ServerPlayer second = player(helper, "Second", -1);
+        ServerPlayer watcher = player(helper, "Watcher", 1.5);
+        helper.runAfterDelay(5, () -> {
+            hit(boss, first, 10);
+            hit(boss, second, 1000);
+            var drops = boss.level().getEntitiesOfClass(OwnedLoot.class, boss.getBoundingBox().inflate(4));
+            helper.assertTrue(drops.size() == 2, "one drop for each fighter, got " + drops);
+            for (ServerPlayer owner : List.of(first, second)) {
+                helper.assertTrue(drops.stream().filter(drop -> drop.broadcastToPlayer(owner)).count() == 1,
+                        owner.getScoreboardName() + " has a drop");
+            }
+            helper.assertTrue(drops.stream().noneMatch(drop -> drop.broadcastToPlayer(watcher)), "who only watched has none");
+            drops.forEach(OwnedLoot::discard);
+            end(helper, boss, first, second, watcher);
         });
     }
 

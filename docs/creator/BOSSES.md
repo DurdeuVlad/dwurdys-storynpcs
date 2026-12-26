@@ -36,6 +36,8 @@ In the editor, open **Boss** and turn on **Is a boss**. That already gives a fig
 
 **How long to warn.** 20 ticks are one second. Half a second is for the quick, one second is fair, two seconds suit a blow that nearly kills. Attacks with a big mark need more, because players have farther to walk.
 
+**How hard to hit.** Plain blows of the boss are its **Damage** under **Fight** plus that of its weapon: 1 and an iron sword are 6. Keep the attacks with a mark above that, so that stepping out is worth it.
+
 ### Phases
 
 Phases come one after the other. The first begins with the fight. Each later one begins at `belowHealthPercent` of its health or `afterSeconds` after the phase before it, whichever comes first. A phase can change:
@@ -53,6 +55,7 @@ One huge blow stops where the next phase begins, so that nobody misses a phase. 
 | Value | Usual | What it does |
 | --- | --- | --- |
 | `arenaRadius` | 32 | The fight goes this many blocks from the place of the boss. Who is outside can't hurt it, and it doesn't follow. 0 is no limit. |
+| `startRadius` | 0 | The fight begins when a player comes this near. With 0 it begins with the first blow, or on sight of players its faction is hostile to. |
 | `resetSeconds` | 8 | So long after the last fighter is gone the boss starts over. 0 is never. |
 | `healthPerPlayerPercent` | 50 | More health for each fighter after the first. Two fighters: one and a half times. |
 | `damagePerPlayerPercent` | 5 | More damage for each fighter after the first. |

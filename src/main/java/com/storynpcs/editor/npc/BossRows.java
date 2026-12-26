@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  */
 final class BossRows extends RowBuilder {
 
-    private static final FormText AS_BEFORE = FormText.of("boss.as_before");
+    private static final FormText AS_USUAL = FormText.of("boss.usual");
 
     private final NpcForm form;
     private final NpcDefinition npc;
@@ -58,6 +58,7 @@ final class BossRows extends RowBuilder {
             }
             boss.setArenaRadius(value);
         })).unit("blocks");
+        hinted(number("boss.starts", 0, BossFight.MAX_ARENA, boss::startsWithin, boss::setStartRadius)).unit("blocks");
         hinted(number("boss.health_per_player", 0, BossPhase.MAX_PERCENT, boss::healthPerPlayer,
                 boss::setHealthPerPlayerPercent)).unit("percent");
         hinted(number("boss.damage_per_player", 0, BossPhase.MAX_PERCENT, boss::damagePerPlayer,
@@ -169,7 +170,7 @@ final class BossRows extends RowBuilder {
         pick(id + ".sound", Source.SOUND, phase::getSound, value -> phase.setSound(blankToNull(value)))
                 .label(FormText.of("boss.sound")).whenEmpty(FormText.of("boss.usual"));
         pick(id + ".music", Source.SOUND, phase::getMusic, value -> phase.setMusic(blankToNull(value)))
-                .label(FormText.of("boss.music")).whenEmpty(AS_BEFORE);
+                .label(FormText.of("boss.music")).whenEmpty(FormText.of("boss.as_before"));
         advanced = false;
         attacks(id + ".attacks", phase.getAttacks(), phase::setAttacks);
     }
@@ -201,11 +202,11 @@ final class BossRows extends RowBuilder {
     private void look(String id, BossPhase phase) {
         Supplier<BossLook> now = () -> phase.getLook() == null ? new BossLook() : phase.getLook();
         optional(id + ".size", 1, 30, () -> now.get().getModelSize(), value -> change(phase, value, BossLook::setModelSize))
-                .label(FormText.of("look.size")).whenEmpty(AS_BEFORE);
+                .label(FormText.of("look.size")).whenEmpty(AS_USUAL);
         if (!npc.getDisplay().isMob()) {
             pick(id + ".skin", Source.TEXTURE, () -> now.get().getSkinTexture(),
                     value -> change(phase, blankToNull(value), BossLook::setSkinTexture))
-                    .label(FormText.of("look.skin")).whenEmpty(AS_BEFORE);
+                    .label(FormText.of("look.skin")).whenEmpty(AS_USUAL);
             pick(id + ".weapon", Source.ITEM, () -> {
                 NpcItemStack held = now.get().getEquipment().get(ItemSlot.RIGHT_HAND);
                 return held == null ? "" : held.itemId().toString();
@@ -217,23 +218,23 @@ final class BossRows extends RowBuilder {
                     if (chosen == null) look.getEquipment().remove(ItemSlot.RIGHT_HAND);
                     else look.getEquipment().put(ItemSlot.RIGHT_HAND, NpcItemStack.single(chosen));
                 });
-            }).label(FormText.of("boss.phase.weapon")).whenEmpty(AS_BEFORE);
+            }).label(FormText.of("boss.phase.weapon")).whenEmpty(AS_USUAL);
         }
         advanced = true;
         pick(id + ".mob", Source.MOB, () -> now.get().getModelId(),
                 value -> change(phase, blankToNull(value), BossLook::setModelId))
-                .label(FormText.of("look.mob")).whenEmpty(AS_BEFORE);
+                .label(FormText.of("look.mob")).whenEmpty(AS_USUAL);
         pick(id + ".glow", Source.TEXTURE, () -> now.get().getGlowTexture(),
                 value -> change(phase, blankToNull(value), BossLook::setGlowTexture))
-                .label(FormText.of("look.glow")).whenEmpty(AS_BEFORE);
+                .label(FormText.of("look.glow")).whenEmpty(AS_USUAL);
         List<Option> colors = new ArrayList<>();
-        colors.add(new Option("", AS_BEFORE));
+        colors.add(new Option("", AS_USUAL));
         for (NpcDisplay.BossBarColor color : NpcDisplay.BossBarColor.values()) colors.add(option("boss_bar_color", color));
         add(id + ".bar", Kind.CHOICE).listed().options(colors).label(FormText.of("look.boss_bar_color")).bind(
                 () -> now.get().getBossBarColor() == null ? "" : now.get().getBossBarColor().name(),
                 value -> change(phase, value.isEmpty() ? null : NpcDisplay.BossBarColor.valueOf(value),
                         BossLook::setBossBarColor));
-        add(id + ".speed", Kind.NUMBER).label(FormText.of("move.speed")).whenEmpty(AS_BEFORE).bind(
+        add(id + ".speed", Kind.NUMBER).label(FormText.of("move.speed")).whenEmpty(AS_USUAL).bind(
                 () -> now.get().getMovementSpeed() == null ? "" : plain(now.get().getMovementSpeed()),
                 value -> change(phase, value.isBlank() ? null : number(value, 0, 5, false).doubleValue(),
                         BossLook::setMovementSpeed));

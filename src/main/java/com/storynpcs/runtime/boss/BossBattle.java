@@ -115,7 +115,8 @@ public final class BossBattle {
         }
         long now = now();
         if (!running) {
-            if ((now + npc.getId()) % 5 != 0 || target() == null) return;
+            if ((now + npc.getId()) % 5 != 0) return;
+            if (target() == null && !noticeSomebody(boss)) return;
             begin(boss, now);
         }
         if ((now + npc.getId()) % CENSUS_TICKS == 0 && !census(boss, now)) return;
@@ -124,6 +125,17 @@ public final class BossBattle {
         if (shieldUntil != 0) tickShield(now);
         if (now < staggerUntil) moves.hold();
         else moves.tick(boss, now);
+    }
+
+    /** Whoever comes too near begins the fight, when the boss is set up that way. */
+    private boolean noticeSomebody(BossFight boss) {
+        if (boss.startsWithin() == 0 || !npc.isAlive() || npc.isHiddenDefeat()) return false;
+        ServerPlayer near = level().players().stream()
+                .filter(player -> canFight(player) && npc.distanceToSqr(player) <= boss.startsWithin() * boss.startsWithin())
+                .min(Comparator.comparingDouble(npc::distanceToSqr)).filter(npc::hasLineOfSight).orElse(null);
+        if (near == null) return false;
+        npc.getThreatManager().addThreat(near.getUUID(), THREAT_OF_PRESENCE);
+        return target() != null;
     }
 
     /** Starts the fight without waiting for a blow. */
@@ -340,25 +352,19 @@ public final class BossBattle {
         shieldUntil = now() + ticks;
         shieldLeft = health;
         shieldNeedsHelpers = withHelpers;
+        npc.setShowsShield(true);
     }
 
     private void tickShield(long now) {
         if (now >= shieldUntil || shieldNeedsHelpers && now % CENSUS_TICKS == 0 && !hasHelpers()) {
             dropShield(now < shieldUntil);
-        } else if (now % 4 == 0) {
-            double angle = now * 0.45;
-            double wide = npc.getBbWidth() * 0.9 + 0.3;
-            for (int i = 0; i < 4; i++) {
-                double turn = angle + i * Math.PI / 2;
-                level().sendParticles(ParticleTypes.ENCHANTED_HIT, npc.getX() + Math.cos(turn) * wide,
-                        npc.getY(0.15 + 0.22 * i), npc.getZ() + Math.sin(turn) * wide, 1, 0, 0, 0, 0);
-            }
         }
     }
 
     private void dropShield(boolean broken) {
         shieldUntil = 0;
         shieldNeedsHelpers = false;
+        npc.setShowsShield(false);
         if (broken) {
             sound("minecraft:item.shield.break", npc.position(), 1.2F, 0.8F);
             level().sendParticles(ParticleTypes.CRIT, npc.getX(), npc.getY(0.6), npc.getZ(), 30, 0.5, 0.6, 0.5, 0.4);
@@ -460,6 +466,7 @@ public final class BossBattle {
         if (!running) return;
         running = false;
         shieldUntil = 0;
+        npc.setShowsShield(false);
         staggerUntil = 0;
         fighters = List.of();
         dismissHelpers();

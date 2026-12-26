@@ -2970,5 +2970,7 @@
   "command.storynpcs.boss.attack": "[StoryNPCs] '%s' does the attack.",
   "command.storynpcs.boss.no_attack": "[StoryNPCs] '%s' could not do that. /storynpcs boss attacks <npc> lists its attacks, and most of them need somebody to aim at.",
   "command.storynpcs.boss.wrong": "[StoryNPCs] Nothing was changed: %s.",
-  "command.storynpcs.boss.changed": "[StoryNPCs] Changed the boss fight of '%s': %s."
+  "command.storynpcs.boss.changed": "[StoryNPCs] Changed the boss fight of '%s': %s.",
+  "gui.storynpcs.npc_form.boss.starts": "Starts within",
+  "gui.storynpcs.npc_form.boss.starts.hint": "The fight begins when a player comes this near. 0: with the first blow, or when it attacks on sight."
 }

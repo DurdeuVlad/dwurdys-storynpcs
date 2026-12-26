@@ -9,16 +9,15 @@ display:
   modelSize: 6              # 5 is a normal person
   bossBarMode: 2            # its health shows on the screen during a fight
 stats:
-  maxHealth: 200
-  attackDamage: 6
+  maxHealth: 300
+  attackDamage: 1           # its weapon adds 5: plain blows hurt less than the attacks below
   xpReward: 100
 ai:
   tacticalStance: "AGGRESSIVE"
-  attackOnSight: true
   returnToStart: true
 inventory:
   equipment:
-    RIGHT_HAND: { itemId: "minecraft:iron_axe", count: 1 }
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
   lootFor: "FIGHTERS"       # everybody who fought gets drops of their own
   drops:
     - item: { itemId: "minecraft:emerald", count: 8 }
@@ -28,6 +27,7 @@ inventory:
 
 boss:
   arenaRadius: 24           # who leaves is out of the fight and can't hurt it from there
+  startRadius: 10           # the fight begins when a player comes this near
   resetSeconds: 8           # so long after the last fighter is gone it has full health again
   healthPerPlayerPercent: 50
   damagePerPlayerPercent: 5
@@ -36,7 +36,7 @@ boss:
 
   attacks:                  # in every phase
     - type: "CIRCLE"
-      damage: 8
+      damage: 10
       warningTicks: 20      # 20 ticks are one second: time to step out
 
   phases:
@@ -64,7 +64,7 @@ boss:
         bossBarColor: "RED"
         movementSpeed: 0.32
         equipment:
-          RIGHT_HAND: { itemId: "minecraft:netherite_axe", count: 1 }
+          RIGHT_HAND: { itemId: "minecraft:netherite_sword", count: 1 }
       attacks:
         - { type: "ROCKS" }
         - { type: "CHARGE", aim: "FARTHEST" }

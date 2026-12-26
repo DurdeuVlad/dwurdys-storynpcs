@@ -137,6 +137,8 @@ public class StoryNpcEntity extends PathfinderMob {
     public static final String TRANSIENT_KEY = "StoryNpcTransient";
     /** Persistent-data flag for ambient NPCs that despawn far from players, like vanilla mobs. */
     public static final String NATURAL_KEY = "StoryNpcNatural";
+    private static final EntityDataAccessor<Boolean> SHIELDED =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHOWN_LEVEL =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHOWN_RANK =
@@ -1018,6 +1020,7 @@ public class StoryNpcEntity extends PathfinderMob {
         builder.define(ANIMATION_START, 0L);
         builder.define(ANIMATION_PLAYBACK, 0);
         builder.define(TALKING, false);
+        builder.define(SHIELDED, false);
         builder.define(SHOWN_LEVEL, 0);
         builder.define(SHOWN_RANK, com.storynpcs.domain.level.NpcRank.NORMAL.ordinal());
     }
@@ -1157,6 +1160,10 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Whether a player is talking to the NPC or has its shop open. */
     public boolean isTalking() { return this.entityData.get(TALKING); }
+
+    /** Whether players see a shield around it, as in a boss fight. */
+    public boolean showsShield() { return this.entityData.get(SHIELDED); }
+    public void setShowsShield(boolean shielded) { this.entityData.set(SHIELDED, shielded); }
 
     public void setTalking(boolean talking) { this.entityData.set(TALKING, talking); }
 
