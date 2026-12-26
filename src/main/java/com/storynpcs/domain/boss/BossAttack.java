@@ -269,6 +269,9 @@ public class BossAttack {
         check(durationTicks, "durationTicks", 1, MAX_DURATION_TICKS);
         check(shieldHealth, "shieldHealth", 0, MAX_SHIELD_HEALTH);
         check(color, "color", 0, 0xFFFFFF);
+        if (type == BossAttackType.HELPERS && helper == null) {
+            throw new IllegalStateException(owner() + "needs a 'helper', such as minecraft:skeleton or an NPC of yours");
+        }
         checkId(effect, "effect");
         checkId(helper, "helper");
         checkId(block, "block");

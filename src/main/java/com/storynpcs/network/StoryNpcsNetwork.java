@@ -302,6 +302,12 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
+        registrar.playToClient(ClientboundBossWarningPayload.TYPE, ClientboundBossWarningPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.boss.BossWarnings.show(payload)));
+        registrar.playToClient(ClientboundFightMusicPayload.TYPE, ClientboundFightMusicPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.boss.FightMusic.play(payload.sound())));
         registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));

@@ -356,6 +356,7 @@ public final class StoryNpcsCommands {
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
                 .then(AnimationCommands.build())
+                .then(BossCommands.build(NPC_IDS))
                 .then(HistoryCommands.build())
                 .then(Commands.literal("script")
                         .requires(Right.ADMIN::has)
@@ -1667,7 +1668,7 @@ public final class StoryNpcsCommands {
         }
     }
 
-    private static NamespacedId getNamespacedId(CommandContext<CommandSourceStack> ctx, String argName) {
+    static NamespacedId getNamespacedId(CommandContext<CommandSourceStack> ctx, String argName) {
         ResourceLocation loc = ResourceLocationArgument.getId(ctx, argName);
         return CommandSuggestionEngine.parseId(loc.toString())
                 .orElse(NamespacedId.of(loc.getNamespace(), loc.getPath()));
@@ -1730,7 +1731,7 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
-    private static void refreshLoadedEntities(CommandSourceStack source, NamespacedId id) {
+    static void refreshLoadedEntities(CommandSourceStack source, NamespacedId id) {
         if (source == null || source.getServer() == null || id == null) return;
         for (ServerLevel level : source.getServer().getAllLevels()) {
             for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {

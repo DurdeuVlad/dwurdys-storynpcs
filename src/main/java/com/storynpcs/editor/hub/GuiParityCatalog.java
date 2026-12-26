@@ -55,8 +55,8 @@ public final class GuiParityCatalog {
         row("GuiBlockBuilder", Status.EQUIVALENT, "TOOL panel: worldtool sessions (P8-2/P8-3)", "bounded tool sessions + markers");
         row("GuiBlockCopy", Status.EQUIVALENT, "TOOL panel: worldtool sessions (P8-2/P8-3)", "bounded tool sessions + markers");
         row("GuiBorderBlock", Status.EQUIVALENT, "TOOL panel: worldtool sessions (P8-2/P8-3)", "bounded tool sessions + markers");
-        row("GuiContainerNPCInterface", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiContainerNPCInterface2", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiContainerNPCInterface", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiContainerNPCInterface2", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiCreationEntities", Status.SCREEN, "NpcEditorScreen", "Look section: skin, body, size, parts, details");
         row("GuiCreationExtra", Status.SCREEN, "NpcEditorScreen", "Look section: skin, body, size, parts, details");
         row("GuiCreationLoad", Status.SCREEN, "NpcEditorScreen", "Look section: skin, body, size, parts, details");
@@ -70,7 +70,7 @@ public final class GuiParityCatalog {
         row("GuiDialogInteract", Status.SCREEN, "DialogueScreen", "player-facing dialogue runtime");
         row("GuiDialogSelection", Status.SCREEN, "DialogueEditorScreen", "conversation editor: lines, answers, conditions, actions, availability, map");
         row("GuiFaction", Status.SCREEN, "FactionEditorScreen", "faction defs + standing fields");
-        row("GuiJobFarmer", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiJobFarmer", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiMailbox", Status.SCREEN, "PlayerMailScreen", "mail list/read + compose (#150)");
         row("GuiMailmanWrite", Status.SCREEN, "PlayerMailScreen", "mail compose/send (#150)");
         row("GuiMerchantAdd", Status.SCREEN, "TraderBankerAdminScreen", "trader/banker listing + vault admin");
@@ -81,9 +81,9 @@ public final class GuiParityCatalog {
         row("GuiNPCFactionSelection", Status.SCREEN, "FactionEditorScreen", "faction defs + standing fields");
         row("GuiNPCFactionSetup", Status.SCREEN, "FactionEditorScreen", "faction defs + standing fields");
         row("GuiNPCGlobalMainMenu", Status.SCREEN, "WorldScreen", "every kind of content in one list");
-        row("GuiNPCInterface", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiNPCInterface2", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiNPCInv", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNPCInterface", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiNPCInterface2", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiNPCInv", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNPCLinesEdit", Status.SCREEN, "DialogueEditorScreen", "conversation editor: lines, answers, conditions, actions, availability, map");
         row("GuiNPCLinesMenu", Status.SCREEN, "DialogueEditorScreen", "conversation editor: lines, answers, conditions, actions, availability, map");
         row("GuiNPCManageBanks", Status.SCREEN, "TraderBankerAdminScreen", "trader/banker listing + vault admin");
@@ -93,16 +93,16 @@ public final class GuiParityCatalog {
         row("GuiNPCManageQuest", Status.SCREEN, "QuestEditorScreen", "quest defs/objectives/rewards");
         row("GuiNPCManageTransporters", Status.SCREEN, "WorldFormScreen", "travel places");
         row("GuiNPCMarks", Status.EQUIVALENT, "TOOL panel: remote admin ops (P9-4) + playerdata commands", "server-authoritative admin ops");
-        row("GuiNPCNightSetup", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNPCNightSetup", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNPCScenes", Status.SCREEN, "WorldScreen", "list, play, stop and delete");
         row("GuiNPCSoundsMenu", Status.SCREEN, "DialogueEditorScreen", "conversation editor: lines, answers, conditions, actions, availability, map");
         row("GuiNPCTrader", Status.SCREEN, "TraderBankerAdminScreen", "trader/banker listing + vault admin");
         row("GuiNPCTransportCategoryEdit", Status.SCREEN, "WorldFormScreen", "travel places; NPCs pick places one by one instead of categories");
         row("GuiNbtBook", Status.SCREEN, "NbtBookScreen", "entity NBT viewer/editor");
-        row("GuiNpcAI", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiNpcAdvanced", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNpcAI", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiNpcAdvanced", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNpcBankSetup", Status.SCREEN, "TraderBankerAdminScreen", "trader/banker listing + vault admin");
-        row("GuiNpcBard", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNpcBard", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNpcCarpentryBench", Status.SCREEN, "PlayerCarpentryScreen", "authored recipes + craft commit (#150)");
         row("GuiNpcCompanion", Status.SCREEN, "PlayerCompanionScreen", "hired companions: health/stage/paused (#150)");
         row("GuiNpcCompanionInv", Status.EQUIVALENT, "companions panel - carry capacity read; per-slot item editing unsupported", "slot grid not authored");
@@ -115,9 +115,9 @@ public final class GuiParityCatalog {
         row("GuiNpcFollowerHire", Status.SCREEN, "PlayerFollowerHireScreen", "hire flow w/ wage preview + session commit (#150)");
         row("GuiNpcFollowerJob", Status.EQUIVALENT, "storynpcs follower interact - job field unsupported", "no job assignment surface");
         row("GuiNpcFollowerSetup", Status.EQUIVALENT, "companions panel read view + entity interact state cycle", "dedicated setup GUI not authored");
-        row("GuiNpcGuard", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiNpcHealer", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiNpcItemGiver", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNpcGuard", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiNpcHealer", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiNpcItemGiver", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNpcManagePlayerData", Status.SCREEN, "WorldFormScreen", "quests, standing, places and conversations of a player");
         row("GuiNpcManageRecipes", Status.SCREEN, "RecipeScreen", "grid and inventory");
         row("GuiNpcMenu", Status.SCREEN, "WorldScreen", "every kind of content in one list");
@@ -126,8 +126,8 @@ public final class GuiParityCatalog {
         row("GuiNpcMobSpawnerMounter", Status.EQUIVALENT, "TEMPLATE panel: storynpcs {template,spawner,scene,link,naturalspawn,transform} (P8-5)", "definitions are YAML + canonical commands; no fixed wizard screens");
         row("GuiNpcMobSpawnerSelector", Status.SCREEN, "WorldFormScreen", "NPC picker of a spawner");
         row("GuiNpcNaturalSpawns", Status.SCREEN, "WorldFormScreen", "wild NPCs");
-        row("GuiNpcPather", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("GuiNpcPuppet", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNpcPather", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("GuiNpcPuppet", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNpcQuestReward", Status.SCREEN, "QuestEditorScreen", "quest defs/objectives/rewards");
         row("GuiNpcQuestTypeDialog", Status.SCREEN, "QuestEditorScreen", "quest defs/objectives/rewards");
         row("GuiNpcQuestTypeItem", Status.SCREEN, "QuestEditorScreen", "quest defs/objectives/rewards");
@@ -137,7 +137,7 @@ public final class GuiParityCatalog {
         row("GuiNpcRedstoneBlock", Status.EQUIVALENT, "TOOL panel: worldtool sessions (P8-2/P8-3)", "bounded tool sessions + markers");
         row("GuiNpcRemoteEditor", Status.SCREEN, "WorldScreen", "NPCs nearby: edit, go there, bring, freeze, reset, remove");
         row("GuiNpcSpawner", Status.SCREEN, "WorldFormScreen", "spawners");
-        row("GuiNpcStats", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiNpcStats", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiNpcTraderSetup", Status.SCREEN, "TraderBankerAdminScreen", "trader/banker listing + vault admin");
         row("GuiNpcTransporter", Status.EQUIVALENT, "TRANSPORT panel: transport YAML + commands (P6)", "route/category defs");
         row("GuiNpcWaypoint", Status.EQUIVALENT, "TOOL panel: worldtool sessions (P8-2/P8-3)", "bounded tool sessions + markers");
@@ -147,7 +147,7 @@ public final class GuiParityCatalog {
         row("GuiQuestLog", Status.SCREEN, "PlayerQuestLogScreen", "quest log with objectives + pending (#150)");
         row("GuiQuestSelection", Status.SCREEN, "QuestEditorScreen", "quest defs/objectives/rewards");
         row("GuiRecipes", Status.SCREEN, "PlayerCarpentryScreen", "recipe list on the carpentry bench (#150)");
-        row("GuiRoleDialog", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("GuiRoleDialog", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
         row("GuiScript", Status.EQUIVALENT, "SCRIPT panel: script YAML + storynpcs script commands (P9-2)", "bounded Rhino scripts; editor is the source file, not a bespoke GUI");
         row("GuiScriptBlock", Status.EQUIVALENT, "SCRIPT panel: script YAML + storynpcs script commands (P9-2)", "bounded Rhino scripts; editor is the source file, not a bespoke GUI");
         row("GuiScriptDoor", Status.EQUIVALENT, "SCRIPT panel: script YAML + storynpcs script commands (P9-2)", "bounded Rhino scripts; editor is the source file, not a bespoke GUI");
@@ -179,13 +179,13 @@ public final class GuiParityCatalog {
         row("SubGuiNpcDialogOptions", Status.SCREEN, "DialogueEditorScreen", "conversation editor: lines, answers, conditions, actions, availability, map");
         row("SubGuiNpcFactionOptions", Status.SCREEN, "FactionEditorScreen", "faction defs + standing fields");
         row("SubGuiNpcFactionPoints", Status.SCREEN, "FactionEditorScreen", "faction defs + standing fields");
-        row("SubGuiNpcMeleeProperties", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("SubGuiNpcMovement", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("SubGuiNpcName", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("SubGuiNpcProjectiles", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("SubGuiNpcRangeProperties", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("SubGuiNpcResistanceProperties", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
-        row("SubGuiNpcRespawn", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, movement, role and job, items, availability, rules");
+        row("SubGuiNpcMeleeProperties", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("SubGuiNpcMovement", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("SubGuiNpcName", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("SubGuiNpcProjectiles", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("SubGuiNpcRangeProperties", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("SubGuiNpcResistanceProperties", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
+        row("SubGuiNpcRespawn", Status.SCREEN, "NpcEditorScreen", "sections: look, talk, fight, boss, movement, role and job, items, availability, rules");
     }
 
     public static Map<String, Row> rows() { return Collections.unmodifiableMap(ROWS); }

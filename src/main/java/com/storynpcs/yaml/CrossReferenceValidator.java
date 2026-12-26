@@ -1,5 +1,7 @@
 package com.storynpcs.yaml;
 
+import com.storynpcs.domain.boss.BossAttack;
+import com.storynpcs.domain.boss.BossPhase;
 import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -11,7 +13,9 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.role.trainer.Lesson;
 import com.storynpcs.integration.OutsideKind;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -112,6 +116,7 @@ public class CrossReferenceValidator {
                     }
                 });
             }
+            if (npc.getBoss() != null) checkBoss(npc, registry, result);
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
                     result.addWarning("REF_NPC_MARK_QUEST_MISSING",
@@ -486,5 +491,37 @@ public class CrossReferenceValidator {
             }
         }
         return false;
+    }
+
+    /** Warnings only: the fight goes on without what is missing. */
+    private static void checkBoss(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        List<BossAttack> attacks = new ArrayList<>(npc.getBoss().getAttacks());
+        for (BossPhase phase : npc.getBoss().getPhases()) {
+            attacks.addAll(phase.getAttacks());
+            checkBossAnimation(npc, phase.getAnimation(), registry, result);
+            checkBossHelper(npc, phase.getHelper(), registry, result);
+        }
+        for (BossAttack attack : attacks) {
+            checkBossAnimation(npc, attack.getAnimation(), registry, result);
+            checkBossHelper(npc, attack.getHelper(), registry, result);
+        }
+    }
+
+    private static void checkBossAnimation(NpcDefinition npc, NamespacedId animation, DefinitionRegistry registry,
+                                           ValidationResult result) {
+        if (animation != null && registry.findAnimation(animation) == null) {
+            result.addWarning("REF_NPC_ANIMATION_MISSING", String.format(
+                    "NPC '%s' has unknown animation '%s' in its boss fight, so it moves as usual", npc.getId(), animation));
+        }
+    }
+
+    /** Mobs of other mods are known only in the game, so this looks at NPCs alone. */
+    private static void checkBossHelper(NpcDefinition npc, String helper, DefinitionRegistry registry,
+                                        ValidationResult result) {
+        if (helper == null || !helper.startsWith("storynpcs:")) return;
+        if (NamespacedId.parse(helper).flatMap(registry::getNpc).isEmpty()) {
+            result.addWarning("REF_NPC_HELPER_MISSING", String.format(
+                    "NPC '%s' calls unknown NPC '%s' in its boss fight, so nobody comes", npc.getId(), helper));
+        }
     }
 }

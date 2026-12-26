@@ -35,7 +35,9 @@ public enum Right {
     PLAYERS("players"),
     BUILD("build"),
     /** A zone brings NPCs, quests and scripts along and changes the land, so this is a lot. */
-    ZONES("zones");
+    ZONES("zones"),
+    /** To run boss fights by hand: start one, choose the phase, let the boss begin again. */
+    BOSSES("bosses");
 
     private static final int OPERATOR = 2;
 

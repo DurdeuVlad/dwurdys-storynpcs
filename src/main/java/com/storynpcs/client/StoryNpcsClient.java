@@ -50,6 +50,8 @@ public final class StoryNpcsClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.storynpcs.client.boss.BossWarnings::onRenderLevel);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) {
@@ -60,6 +62,8 @@ public final class StoryNpcsClient {
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
+                    com.storynpcs.client.boss.BossWarnings.clear();
+                    com.storynpcs.client.boss.FightMusic.play("");
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {

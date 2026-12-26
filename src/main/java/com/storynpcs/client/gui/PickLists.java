@@ -88,6 +88,7 @@ final class PickLists {
                     .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog))),
                     catalog.of(Source.SPAWNABLE).stream()).toList();
         }
+        if (source == Source.HELPER) return Stream.concat(catalog.of(Source.SPAWNABLE).stream(), mobs().stream()).toList();
         if (ids == null) return catalog.of(source);
         return ids.map(ResourceLocation::toString)
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
@@ -130,6 +131,7 @@ final class PickLists {
             case DIMENSION -> WorldNames.dimension(id).getString();
             case BIOME -> WorldNames.biome(id).getString();
             case SOMEBODY -> id.contains(":") ? label(Source.SPAWNABLE, id, catalog) : id;
+            case HELPER -> catalog.labelOf(Source.SPAWNABLE, id).orElseGet(() -> label(Source.ENTITY, id, catalog));
             case ANIMATION -> animation(key, id, catalog);
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
