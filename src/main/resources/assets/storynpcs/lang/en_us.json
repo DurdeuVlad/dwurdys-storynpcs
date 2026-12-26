@@ -1678,5 +1678,6 @@
   "gui.storynpcs.npc_form.block.copy_block.about": "Saves what stands in the blue box as a building. Builder NPCs and the Building Site can put it up again.",
   "gui.storynpcs.npc_form.block.builder_block.about": "Puts up a building beside it, in the blue box.",
   "gui.storynpcs.npc_form.block.scripted_block.about": "Does what its scripts say. Only the wand opens these settings, a normal click runs the script.",
-  "gui.storynpcs.npc_form.block.scripted_door.about": "A door that you can lock with conditions. NPCs always get through. Only the wand opens these settings."
+  "gui.storynpcs.npc_form.block.scripted_door.about": "A door that you can lock with conditions. NPCs always get through. Only the wand opens these settings.",
+  "command.storynpcs.scene_nobody_there": "[StoryNPCs] Nobody who plays in \"%s\" is near enough to be loaded."
 }
