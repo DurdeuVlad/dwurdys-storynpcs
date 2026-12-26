@@ -147,7 +147,8 @@ public final class Skins implements Listener {
     }
 
     private boolean offer(UUID player, SkinPack now, Audience client, InetSocketAddress typed) {
-        if (now == null || now.textures().isEmpty() || !wanted() || now.equals(offered.get(player))) return false;
+        if (now == null || now.textures().isEmpty() || !wanted() || now.equals(offered.get(player))
+                || !ClientVersion.showsPackSkins(player)) return false;
         String address = address(typed, now);
         if (address == null) {
             complain("The address players join by is not known here, so set skins.packUrl to send them the skins.");
