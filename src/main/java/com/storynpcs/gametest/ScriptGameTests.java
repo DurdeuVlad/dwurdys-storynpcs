@@ -295,6 +295,29 @@ public final class ScriptGameTests {
                 .thenSucceed();
     }
 
+    /** One click is one run, also when the NPC has no conversation, and its answer is not covered by another line. */
+    @GameTest(template = TEMPLATE, batch = "scripts_oneclick", timeoutTicks = 200)
+    public static void oneClickRunsAScriptOnce(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = player(helper, new BlockPos(4, 1, 2));
+        StoryNpcEntity npc = npc(helper, "oneclick", """
+                function interact() {
+                  storynpcs.setTemp('runs', (storynpcs.getTemp('runs') || 0) + 1);
+                  if (context.playerUuid() == null) storynpcs.setTemp('nobody', true);
+                  storynpcs.say('Mine');
+                }
+                """);
+        var voice = com.storynpcs.domain.npc.NpcVoice.Moment.INTERACT;
+        npc.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(npc.getSpeaker().say(voice, player), "the script has answered already");
+        helper.runAfterDelay(5, () -> {
+            helper.assertValueEqual(npc.getScriptMemory().toString(), "{runs=1.0}", "runs after one click");
+            helper.assertFalse(npc.getSpeaker().say(voice, player), "later it has no line of its own");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
     // ---- fixtures ----
 
     private static void assertTags(GameTestHelper helper, StoryNpcEntity npc, String... tags) {

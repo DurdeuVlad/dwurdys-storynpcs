@@ -10,26 +10,6 @@ The server and all players need this version.
 
 ### Added
 
-- **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
-  lot behind. `/storynpcs import customnpcs apply` now also brings:
-  - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
-    already removed
-  - the progress of players: quests, faction points, dialogs they have read, places, letters
-  - the items in banks and letters, with their names and enchantments
-  - transport locations and recipes
-  - scenes
-  - scripts of NPCs, unchanged, with the files they share and what they had saved
-- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for
-  each NPC. Write `dialect: customnpcs` into the script file. The
-  [scripting guide](docs/creator/SCRIPTING.md) lists what works.
-- Scenes let NPCs act: they speak, walk, turn, change their pose and equipment, follow, fight and run
-  commands, each at its second. See the [guide to scenes](docs/creator/SCENES.md).
-- Recipes can be made on the normal crafting table, use up to 4x4 fields on the carpentry bench, and
-  ask for and give items with names and enchantments.
-- Travel places can be hidden until a player finds the transporter there, and an NPC with the
-  transporter role can be made for a place in the game.
-- Scripts remember things about players and about the world, and can ask for quests, faction points
-  and dialogs a player has read.
 - Nine blocks, in the StoryNPCs creative tab. The [guide](docs/creator/BLOCKS.md) shows what each one does:
   - **Player Detector**: a redstone signal while a player who meets your conditions is near.
   - **Border**: an invisible wall that only some players get through.
@@ -68,6 +48,26 @@ The server and all players need this version.
 - Painted skins are PNG files in `definitions/skins`. Put your own skin files there
   (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
   `/storynpcs reload` shows changed files to everybody.
+- **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
+  lot behind. `/storynpcs import customnpcs apply` now also brings:
+  - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
+    already removed
+  - the progress of players: quests, faction points, dialogs they have read, places, letters
+  - the items in banks and letters, with their names and enchantments
+  - transport locations and recipes
+  - scenes
+  - scripts of NPCs, unchanged, with the files they share and what they had saved
+- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for
+  each NPC. Write `dialect: customnpcs` into the script file. The
+  [scripting guide](docs/creator/SCRIPTING.md) lists what works.
+- Scenes let NPCs act: they speak, walk, turn, change their pose and equipment, follow, fight and run
+  commands, each at its second. See the [guide to scenes](docs/creator/SCENES.md).
+- Recipes can be made on the normal crafting table, use up to 4x4 fields on the carpentry bench, and
+  ask for and give items with names and enchantments.
+- Travel places can be hidden until a player finds the transporter there, and an NPC with the
+  transporter role can be made for a place in the game.
+- Scripts remember things about players and about the world, and can ask for quests, faction points
+  and dialogs a player has read.
 - Scripts can control their NPC. Each action needs its line under `capabilities` in the script:
   - `npc.say`: talk in a bubble to everybody near or to one player, and open a conversation.
   - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
@@ -86,9 +86,6 @@ The server and all players need this version.
 - Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
   timers, and the script did not know whose timer it was.
 - `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
-
-### Changed
-
 - The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
   between two rounds.
 
@@ -98,10 +95,12 @@ The server and all players need this version.
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
-- NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 - A condition "has read this conversation" was false for imported dialogs that the player reached from
   another dialog.
+- Clicking an NPC without a conversation ran its `interact` script twice, the second time without a
+  player. What the script made it say was covered at once by its standard greeting.
 - The bank window shows every tab that a player has unlocked.
+- NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 
 ## [1.4.2] - 2026-12-26
 

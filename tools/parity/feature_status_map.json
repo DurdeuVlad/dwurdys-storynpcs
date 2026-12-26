@@ -502,7 +502,7 @@
    "feature": "Role: Transporter",
    "status": "partial",
    "issue": "#72 P6-3",
-   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. Places are made in transports/*.yaml only, the fee is emeralds only, and a place is not unlocked by talking to its transporter",
+   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. A place can be made in the game and stay hidden until a player finds its transporter. The fee is emeralds only",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/transporter/TransporterRole.java",
