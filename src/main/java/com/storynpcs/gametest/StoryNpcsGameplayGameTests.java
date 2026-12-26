@@ -15,6 +15,7 @@ import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.network.StoryNpcsNetwork;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.StoryNpcsItems;
 import com.storynpcs.service.FollowerStateMutationRequest;
@@ -139,6 +140,27 @@ public final class StoryNpcsGameplayGameTests {
             assertHitbox(helper, npc, 3.6F, 11.8F);
             resize(npc, "sized", 1);
             helper.succeedWhen(() -> assertHitbox(helper, npc, 0.12F, 0.36F));
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "size")
+    public static void npcHasTheSizeOfTheMobItLooksLike(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "chicken", def -> def.getDisplay().becomeMob("minecraft:chicken"));
+        StoryNpcEntity big = npc(helper, "big_chicken", def -> {
+            def.getDisplay().becomeMob("minecraft:chicken");
+            def.getDisplay().setModelSize(10);
+        });
+        StoryNpcEntity shulker = npc(helper, "shulker", def -> def.getDisplay().becomeMob("minecraft:shulker"));
+        StoryNpcEntity human = npc(helper, "human", def -> {});
+        StoryNpcEntity missing = npc(helper, "missing", def -> def.getDisplay().becomeMob("not_installed:beast"));
+        helper.succeedWhen(() -> {
+            assertHitbox(helper, npc, 0.4F, 0.7F);
+            assertHitbox(helper, big, 0.8F, 1.4F);
+            assertHitbox(helper, shulker, 1, 1);
+            // A mob of a mod that is gone: a human stands in for it.
+            assertHitbox(helper, missing, human.getBbWidth(), human.getBbHeight());
+            helper.assertTrue(human.seatDepth() > 0.6, "a human sits down on a chair or boat");
+            helper.assertTrue(npc.seatDepth() == 0, "a chicken stands on it");
         });
     }
 
@@ -882,6 +904,22 @@ public final class StoryNpcsGameplayGameTests {
                         "nothing should be left waiting");
                 leave(player);
             }).thenSucceed();
+        });
+    }
+
+    /** Without online mode the name cache makes up an account for any name: such a letter would be lost. */
+    @GameTest(template = TEMPLATE)
+    public static void lettersOnlyGoToPlayersWhoWereHere(GameTestHelper helper) {
+        withSurvivalPlayer(helper, player -> {
+            var server = player.getServer();
+            helper.assertTrue(player.getUUID().equals(
+                            StoryNpcsNetwork.playerWhoWasHere(server, player.getScoreboardName())),
+                    "a player who is here can get letters");
+            helper.assertTrue(StoryNpcsNetwork.playerWhoWasHere(server, "NeverSeen") == null,
+                    "nobody called NeverSeen was ever here");
+            helper.assertTrue(StoryNpcsNetwork.playerWhoWasHere(server, "") == null, "a letter needs a name");
+            leave(player);
+            helper.succeed();
         });
     }
 

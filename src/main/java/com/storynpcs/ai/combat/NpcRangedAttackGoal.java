@@ -126,6 +126,7 @@ public class NpcRangedAttackGoal extends Goal {
 
     @Override
     public void start() {
+        this.npc.setAggressive(true);
         var ranged = authoredRanged();
         // delayTicks is the authored aim windup before the first volley.
         this.windupUntilTick = npc.level().getGameTime() + (ranged != null ? ranged.getDelayTicks() : 0);
@@ -136,6 +137,7 @@ public class NpcRangedAttackGoal extends Goal {
 
     @Override
     public void stop() {
+        this.npc.setAggressive(false);
         this.target = null;
         this.windupUntilTick = Long.MIN_VALUE;
         this.nextVolleyTick = Long.MIN_VALUE;
@@ -205,6 +207,7 @@ public class NpcRangedAttackGoal extends Goal {
             level.addFreshEntity(projectile);
         }
         npc.swing(InteractionHand.MAIN_HAND);
+        npc.playMoment(com.storynpcs.domain.animation.AnimationMoment.ATTACKING);
     }
 
     private NpcStats.Ranged authoredRanged() {

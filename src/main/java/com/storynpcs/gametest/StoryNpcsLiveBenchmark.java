@@ -30,7 +30,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * scenarios (500-NPC population, 25v25 siege, 2,500-NPC stress) inside a REAL
  * Forge dedicated server — the {@code gameTestServer} run type — and
  * measures wall-clock duration of actual server ticks via
- * {@link ServerTickEvent.Pre}/{@link ServerTickEvent.Post}. That is genuine
+ * {@link ServerTickEvent.Pre}/{@link net.minecraftforge.event.TickEvent.ServerTickEvent}. That is genuine
  * live MSPT, not the plain-JVM scheduler numbers in
  * {@code docs/parity/reports/benchmark-*.json} (which stay labeled
  * {@code HEADLESS_PASS_LIVE_RUNTIME_UNVERIFIED}).

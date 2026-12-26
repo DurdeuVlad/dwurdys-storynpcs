@@ -141,33 +141,36 @@ public final class PlayerPanelViews {
         return new FactionPanelView(rows, factionRevision);
     }
 
-    /** Mailbox view — newest first (the durable list is newest-last). */
+    /** Mailbox view — newest first (the durable list is newest-last). {@code postman} is null away from one. */
     public static MailView mail(
-            List<com.storynpcs.domain.progression.MailMessage> mailbox) {
+            List<com.storynpcs.domain.progression.MailMessage> mailbox,
+            com.storynpcs.domain.role.social.PostmanRole postman) {
         List<MailRow> rows = (mailbox == null ? List.<com.storynpcs.domain.progression.MailMessage>of() : mailbox)
                 .stream()
                 .map(m -> new MailRow(m.getId().toString(), m.getSender(), m.getSubject(),
                         m.getBody(), m.getDeliveredAtEpochMillis(), m.isRead()))
                 .collect(Collectors.toCollection(ArrayList::new));
         java.util.Collections.reverse(rows); // newest first for display
-        return new MailView(List.copyOf(rows));
+        return new MailView(List.copyOf(rows), postman == null ? 0 : postman.getFeePerMessage(),
+                postman == null ? com.storynpcs.domain.common.ItemKind.EMERALD : postman.getFeeItem());
     }
 
     /** Transport picker (GuiTransportSelection parity): visible destinations with the unlocked flag resolved server-side. */
     public static TransportView transport(List<TransportLocation> visible,
                                           Set<NamespacedId> unlocked) {
-        return transport(visible, unlocked, java.util.function.IntUnaryOperator.identity());
+        return transport(visible, unlocked, null);
     }
 
-    /** {@code fee} maps a destination's base fee to what this transporter charges. */
+    /** {@code via} is the transporter that sells the trips and may ask its own fee, or null. */
     public static TransportView transport(List<TransportLocation> visible,
                                           Set<NamespacedId> unlocked,
-                                          java.util.function.IntUnaryOperator fee) {
+                                          com.storynpcs.domain.role.transporter.TransporterRole via) {
         List<TransportRow> rows = (visible == null ? List.<TransportLocation>of() : visible)
                 .stream()
                 .map(l -> new TransportRow(l.getId().toString(), l.getName(),
                         l.getDimensionId() == null ? "" : l.getDimensionId().toString(),
-                        l.getX(), l.getY(), l.getZ(), fee.applyAsInt(l.getFee()),
+                        l.getX(), l.getY(), l.getZ(), via == null ? l.getFee() : via.effectiveFee(l.getFee()),
+                        via == null ? l.getFeeItem() : via.effectiveFeeItem(l.getFeeItem()),
                         unlocked != null && unlocked.contains(l.getId())))
                 .sorted(Comparator.comparing(TransportRow::name))
                 .toList();
@@ -265,7 +268,7 @@ public final class PlayerPanelViews {
                         r.getId() == null ? "?" : r.getId().toString(),
                         r.getGroupId() == null ? "" : r.getGroupId().toString(),
                         r.getOutputItemId(), r.getOutputCount(), r.isShapeless(),
-                        com.storynpcs.creator.recipe.CarpentryBench.ingredientSummary(r)))
+                        com.storynpcs.creator.recipe.CarpentryBench.ingredientSummary(r), r.getName()))
                 .sorted(Comparator.comparing(PlayerPanels.CarpentryRow::id))
                 .toList();
         return new PlayerPanels.CarpentryView(rows);

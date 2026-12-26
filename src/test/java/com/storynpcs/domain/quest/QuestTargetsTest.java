@@ -49,12 +49,15 @@ class QuestTargetsTest {
         assertThat(QuestTargets.parsePlace("biome:plains").orElseThrow().id()).isEqualTo("minecraft:plains");
         assertThat(QuestTargets.parsePlace("structure:#minecraft:village").orElseThrow().id())
                 .isEqualTo("#minecraft:village");
+        var mill = QuestTargets.parsePlace("place:Old mill").orElseThrow();
+        assertThat(mill.kind()).isEqualTo(QuestTargets.PlaceKind.QUEST_LOCATION);
+        assertThat(mill.id()).isEqualTo("Old mill");
         assertThat(QuestTargets.parsePlace("dimension:the_end").orElseThrow().kind()).isEqualTo(DIMENSION);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "market square", "1,2", "1,2,3,4,5", "1,2,x", "1,2,3,0", "1,2,3,9999",
-            "NaN,1,2", "biome:", "dimension:#a:b", "bad dim@1,2,3"})
+            "NaN,1,2", "biome:", "place:", "place: ", "dimension:#a:b", "bad dim@1,2,3"})
     void untrackableTextIsEmptyNotAnError(String target) {
         assertThat(QuestTargets.parsePlace(target)).isEmpty();
     }

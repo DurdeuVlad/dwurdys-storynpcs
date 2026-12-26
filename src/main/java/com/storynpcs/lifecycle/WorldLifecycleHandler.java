@@ -1,5 +1,6 @@
 package com.storynpcs.lifecycle;
 
+import com.storynpcs.migration.cnpc.CnpcRescue;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.persistence.ProgressionRepository;
@@ -76,6 +77,45 @@ public class WorldLifecycleHandler {
         return currentServer;
     }
 
+    /** What CustomNPCs left in this world. */
+    private CnpcRescue.Kept ofCustomNpcs = new CnpcRescue.Kept(0, 0);
+
+    /** The world is not loaded yet: the last moment to save what Minecraft would delete with a removed mod. */
+    public void onServerAboutToStart(net.minecraftforge.event.server.ServerAboutToStartEvent event) {
+        ofCustomNpcs = new CnpcRescue.Kept(0, 0);
+        Path world = event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize();
+        try {
+            ofCustomNpcs = new CnpcRescue(world)
+                    .beforeWorldLoads(com.storynpcs.migration.cnpc.CnpcImport.modInstalled());
+            if (!ofCustomNpcs.isEmpty()) {
+                LOGGER.info("Kept {} NPCs and {} blocks that CustomNPCs left in this world. "
+                        + "'/storynpcs import customnpcs' shows what can be brought over.",
+                        ofCustomNpcs.npcs(), ofCustomNpcs.blocks());
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            LOGGER.error("What CustomNPCs left in this world could not be kept. Stop the server and make a "
+                    + "copy of the world folder before anybody plays: {}", e.toString());
+        }
+    }
+
+    private void tellOperatorAboutCustomNpcs(Player player) {
+        if (ofCustomNpcs.isEmpty() || !(player instanceof ServerPlayer operator) || !operator.hasPermissions(2)) return;
+        // Blocks stay behind when the import ran while CustomNPCs was still installed.
+        boolean npcsDone = ofCustomNpcs.npcs() == 0
+                || !com.storynpcs.runtime.ImportedNpcs.of(operator.server).isEmpty();
+        boolean blocksDone = ofCustomNpcs.blocks() == 0
+                || !com.storynpcs.runtime.ImportedBlocks.of(operator.server).isEmpty();
+        if (npcsDone && blocksDone) return;
+        String command = "/storynpcs import customnpcs";
+        operator.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                npcsDone ? "command.storynpcs.import.found_blocks" : "command.storynpcs.import.found",
+                npcsDone ? ofCustomNpcs.blocks() : ofCustomNpcs.npcs(),
+                net.minecraft.network.chat.Component.literal(command).withStyle(style -> style
+                        .withColor(net.minecraft.ChatFormatting.GREEN)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, command)))));
+    }
+
     public void onServerStarted(ServerStartedEvent event) {
         this.currentServer = event.getServer();
         initializeServer(event.getServer());
@@ -90,6 +130,11 @@ public class WorldLifecycleHandler {
      * projection rebinds as a refresh.
      */
     public void onEntityJoinLevel(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.loadedFromDisk()
+                && com.storynpcs.runtime.job.SummonerWork.isLeftover(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
             return;
@@ -398,6 +443,9 @@ public class WorldLifecycleHandler {
             appService.setRuntimeTunablesPersister(tunablesPersister);
         }
         mod.setApplicationService(appService);
+        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir);
+        appService.setSkinStore(skinStore);
+        mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
 
         // Load definitions
         try {
@@ -641,6 +689,9 @@ public class WorldLifecycleHandler {
         mod.setTeamProgressionStore(null);
         // Same for the spawner ledger — writes are durable per-op and the
         // binding is world-scoped.
+        if (stoppingServer != null) {
+            mod.getSpawnerRuntime().onServerStopping(stoppingServer);
+        }
         mod.setSpawnerRuntimeStore(null);
         // P8-5: scenes cancel with their recovery policy on unload; timer/link
         // ledgers detach — durable records persist for the next open.
@@ -676,6 +727,7 @@ public class WorldLifecycleHandler {
                 mod.getOverlaySessions(server).openSession(
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {
@@ -683,6 +735,7 @@ public class WorldLifecycleHandler {
             }
             notifyOperatorOfLoadErrors(event.getEntity());
             announcePendingSeedToOperator(event.getEntity());
+            tellOperatorAboutCustomNpcs(event.getEntity());
         }
     }
 
@@ -796,6 +849,7 @@ public class WorldLifecycleHandler {
 
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() != null) {
+            if (mod.getSkinSync() != null) mod.getSkinSync().forget(event.getEntity().getUUID());
             MinecraftServer server = event.getEntity() instanceof ServerPlayer serverPlayer
                     ? serverPlayer.getServer()
                     : null;

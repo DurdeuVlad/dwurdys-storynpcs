@@ -47,7 +47,9 @@ final class NpcPreview extends AbstractWidget {
 
     /** Keeps the idle animation going; nothing else ticks an entity outside the world. */
     void tick() {
-        if (figure != null) figure.tickCount++;
+        if (figure == null) return;
+        figure.tickCount++;
+        figure.tickMobBody();
     }
 
     @Override

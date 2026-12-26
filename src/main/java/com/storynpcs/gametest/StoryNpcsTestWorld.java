@@ -3,9 +3,25 @@ package com.storynpcs.gametest;
 import com.storynpcs.StoryNpcs;
 import net.minecraft.Util;
 import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestBatch;
+import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.gametest.framework.GameTestRegistry;
+import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.forgespi.language.ModFileScanData;
 import net.minecraftforge.gametest.GameTestHolder;
+import org.objectweb.asm.Type;
+
+import java.lang.reflect.Field;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * Waits before each batch until the chunks of its tests run. Minecraft 1.20.1
@@ -20,22 +36,31 @@ public final class StoryNpcsTestWorld {
 
     private StoryNpcsTestWorld() {}
 
-    @BeforeBatch(batch = "defaultBatch")
-    public static void wakeDefault(ServerLevel level) {
-        wake(level);
+    /**
+     * Makes no tests itself: it runs while the tests are being registered, and puts the wait before every batch
+     * without a {@link BeforeBatch} method. Those call {@link #wake} themselves.
+     */
+    @GameTestGenerator
+    public static Collection<TestFunction> waitBeforeEveryBatch() throws ReflectiveOperationException {
+        Field field = GameTestRegistry.class.getDeclaredField("BEFORE_BATCH_FUNCTIONS");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var before = (Map<String, Consumer<ServerLevel>>) field.get(null);
+        var found = ModList.get().getModFileById(StoryNpcs.MOD_ID).getFile().getScanResult().getAnnotations();
+        var own = batches(found, BeforeBatch.class);
+        batches(found, GameTest.class).stream().filter(batch -> !own.contains(batch))
+                .forEach(batch -> before.put(batch, StoryNpcsTestWorld::wake));
+        return List.of();
     }
 
-    @BeforeBatch(batch = "quickstart")
-    public static void wakeQuickstart(ServerLevel level) {
-        wake(level);
+    private static Set<String> batches(Collection<ModFileScanData.AnnotationData> all, Class<?> annotation) {
+        Type wanted = Type.getType(annotation);
+        return all.stream().filter(found -> found.annotationType().equals(wanted))
+                .map(found -> (String) found.annotationData().getOrDefault("batch", GameTestBatch.DEFAULT_BATCH_NAME))
+                .collect(Collectors.toSet());
     }
 
-    @BeforeBatch(batch = "builder")
-    public static void wakeBuilder(ServerLevel level) {
-        wake(level);
-    }
-
-    private static void wake(ServerLevel level) {
+    static void wake(ServerLevel level) {
         long until = Util.getMillis() + PATIENCE_MS;
         while (!level.getForcedChunks().longStream().allMatch(chunk -> awake(level, chunk))) {
             if (Util.getMillis() > until) {

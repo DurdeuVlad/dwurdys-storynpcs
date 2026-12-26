@@ -1,5 +1,6 @@
 package com.storynpcs.service;
 
+import com.storynpcs.block.StoryBlocks;
 import com.storynpcs.domain.schematic.BuildPlan;
 import com.storynpcs.domain.schematic.Schematic;
 import net.minecraft.core.BlockPos;
@@ -61,6 +62,9 @@ public final class SchematicPlacer {
     public BlockPos at(BuildPlan.Placement cell) {
         return origin.offset(cell.dx(), cell.dy(), cell.dz());
     }
+
+    /** Whether a building site stands there. It has to see the building through, so nothing replaces it. */
+    public boolean isTaken(BlockPos pos) { return level.getBlockState(pos).is(StoryBlocks.BUILDER_BLOCK.get()); }
 
     /** The block that belongs there, or empty if this game does not know it. */
     public Optional<BlockState> state(BuildPlan.Placement cell) {

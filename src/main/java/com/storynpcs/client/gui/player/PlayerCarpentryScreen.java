@@ -53,7 +53,7 @@ public class PlayerCarpentryScreen extends UiScreen {
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), ROW_H,
                 CarpentryRow::id,
-                r -> Component.literal("§f" + r.outputItemId() + " x" + r.outputCount()
+                r -> Component.literal("§f" + (r.name() == null || r.name().isBlank() ? r.outputItemId() : r.name()) + " x" + r.outputCount()
                         + (r.shapeless() ? " §8(shapeless)" : "")),
                 selection, scroll);
         list.setDetailRenderer(r -> r.ingredientSummary() == null || r.ingredientSummary().isEmpty()

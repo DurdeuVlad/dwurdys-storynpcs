@@ -34,7 +34,7 @@ public class NpcRenderLayer extends RenderLayer<StoryNpcEntity, EntityModel<Stor
                        StoryNpcEntity entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         DisplayProjection projection = entity.displayProjection();
-        if (projection == null || !projection.showLayers()) return;
+        if (projection == null || !projection.showLayers() || entity.mobBody() != null) return;
 
         // Tinted cloak overlay: the authored cloak texture applied over the
         // whole humanoid model at jacket inflation. Tint multiplies the pass,

@@ -47,6 +47,22 @@ import com.storynpcs.script.api.ScriptHostApi;
  */
 public final class ScriptHost {
 
+    /*
+     * Rhino finds its regular expressions once, through the class loader of whichever thread
+     * uses it first. In a development run of Minecraft 1.20.1 that loader does not see Rhino,
+     * and then every script with a regular expression fails. Installed servers were fine.
+     */
+    static {
+        Thread thread = Thread.currentThread();
+        ClassLoader usual = thread.getContextClassLoader();
+        thread.setContextClassLoader(ContextFactory.class.getClassLoader());
+        try {
+            new ContextFactory().call(Context::initStandardObjects);
+        } finally {
+            thread.setContextClassLoader(usual);
+        }
+    }
+
     /** Observer fires every this-many interpreter instructions. */
     static final int INSTRUCTION_GRANULARITY = 512;
 
@@ -65,11 +81,31 @@ public final class ScriptHost {
 
     private final ContextFactory factory = new SandboxedFactory();
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
+    /** NPCs whose variables are kept for scripts written for CustomNPCs; the one unused for longest goes first. */
+    private static final int MAX_NPC_SCOPES = 1_024;
+    private static final String CUSTOMNPCS_LAYER = "/storynpcs/scripts/customnpcs.js";
+
+    /** What that file calls the function that prepares a script. */
+    private static final String LAYER_ENTRY = "__cnpc";
+
+    /** @param shared the language and the functions of CustomNPCs, for all NPCs with this script */
+    private record Foreign(Script unit, ScriptableObject shared) {}
+
+    private final Map<String, Foreign> foreign = new ConcurrentHashMap<>();
+    /** Key of the script and NPC to the variables that this NPC has in it. */
+    private final Map<String, Compiled> ownScopes = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Compiled> eldest) {
+                    return size() > MAX_NPC_SCOPES;
+                }
+            });
+    private volatile Script customNpcsLayer;
     private final ThreadLocal<Meter> activeMeter = new ThreadLocal<>();
 
     /** Whether the named function exists and is callable on the script's scope. */
     public boolean implementsHook(ScriptDefinition definition, ScriptHook hook, Meter meter) {
-        return resolve(definition, meter).scope().get(hook.jsName(), null) instanceof Function;
+        return resolve(definition, null, meter).scope().get(hook.jsName(), null) instanceof Function;
     }
 
     /**
@@ -84,19 +120,21 @@ public final class ScriptHost {
         Objects.requireNonNull(hook, "hook");
         Objects.requireNonNull(api, "api");
         Objects.requireNonNull(meter, "meter");
-        Compiled unit = resolve(definition, meter);
+        Compiled unit = resolve(definition, context, meter);
         Object fn = unit.scope().get(hook.jsName(), unit.scope());
         if (!(fn instanceof Function function)) {
             return;
         }
+        Meter outer = activeMeter.get(); // a command run by a script may load scripts
         activeMeter.set(meter);
         try {
             factory.call(cx -> {
                 Scriptable scope = unit.scope();
-                ScriptableObject.putProperty(scope, "storynpcs",
-                        Context.javaToJS(api, scope));
-                ScriptableObject.putProperty(scope, "context",
-                        Context.javaToJS(context, scope));
+                // The functions of CustomNPCs look for them where they were made.
+                Scriptable globals = scope.getPrototype() instanceof ScriptableObject shared
+                        && shared.has(LAYER_ENTRY, shared) ? shared : scope;
+                globals.put("storynpcs", globals, Context.javaToJS(api, globals));
+                globals.put("context", globals, Context.javaToJS(context, globals));
                 function.call(cx, scope, scope, Context.emptyArgs);
                 return null;
             });
@@ -109,7 +147,7 @@ public final class ScriptHost {
             }
             throw wrapped;
         } finally {
-            activeMeter.remove();
+            restore(outer);
         }
     }
 
@@ -123,7 +161,7 @@ public final class ScriptHost {
      */
     public void precompile(ScriptDefinition definition) {
         try {
-            resolve(definition, new Meter(ScriptBudget.standard()));
+            resolve(definition, null, new Meter(ScriptBudget.standard()));
         } catch (RuntimeException deferredToDispatch) {
             // The dispatch path re-attempts compilation inside the hook's own
             // meter — a broken script fails there where it is accounted.
@@ -132,42 +170,117 @@ public final class ScriptHost {
 
     /** Drop a compiled unit — e.g. when a definition is deleted or replaced. */
     public void evict(String namespacedId) {
-        compiled.keySet().removeIf(k -> k.startsWith(namespacedId + "|"));
+        for (Map<String, ?> cache : List.of(compiled, foreign, ownScopes)) {
+            cache.keySet().removeIf(k -> k.startsWith(namespacedId + "|"));
+        }
     }
 
     public void evictAll() {
         compiled.clear();
+        foreign.clear();
+        ownScopes.clear();
     }
 
-    private Compiled resolve(ScriptDefinition definition, Meter meter) {
+    private Compiled resolve(ScriptDefinition definition, ScriptContext context, Meter meter) {
         String key = definition.getId() + "|" + definition.getVersion()
                 + "|" + definition.getSource().hashCode();
+        if (definition.getDialect() == ScriptDefinition.Dialect.CUSTOMNPCS) {
+            String ofOwner = key + "|" + (context == null ? null : context.owner());
+            Compiled scope = ownScopes.get(ofOwner);
+            if (scope == null) {
+                scope = scopeForOwner(definition, foreign.computeIfAbsent(key, k -> compileForeign(definition)), meter);
+                ownScopes.put(ofOwner, scope);
+            }
+            return scope;
+        }
         return compiled.computeIfAbsent(key, k -> compile(definition, meter));
     }
 
-    private Compiled compile(ScriptDefinition definition, Meter meter) {
-        activeMeter.set(meter);
+    /** The language without what could reach Java. */
+    private static ScriptableObject standardScope(Context cx) {
+        ScriptableObject scope = cx.initStandardObjects();
+        for (String global : STRIPPED_GLOBALS) {
+            ScriptableObject.deleteProperty(scope, global);
+        }
+        return scope;
+    }
+
+    private Foreign compileForeign(ScriptDefinition definition) {
+        return metered(null, cx -> {
+            if (customNpcsLayer == null) customNpcsLayer = cx.compileString(layerSource(), "customnpcs.js", 1, null);
+            ScriptableObject shared = standardScope(cx);
+            customNpcsLayer.exec(cx, shared);
+            return new Foreign(cx.compileString(definition.getSource(), definition.getId().toString(), 1, null), shared);
+        });
+    }
+
+    /** Runs the script for one NPC or block, so that it has variables of its own. */
+    private Compiled scopeForOwner(ScriptDefinition definition, Foreign script, Meter meter) {
+        return metered(meter, cx -> {
+            ScriptableObject scope = (ScriptableObject) cx.newObject(script.shared());
+            scope.setPrototype(script.shared());
+            scope.setParentScope(null);
+            script.unit().exec(cx, scope);
+            Function entry = (Function) script.shared().get(LAYER_ENTRY, script.shared());
+            entry.call(cx, script.shared(), script.shared(), new Object[] {scope});
+            return new Compiled(script.unit(), scope);
+        });
+    }
+
+    /** The functions that scripts written for CustomNPCs can call. */
+    public static String layerSource() {
+        try (var file = ScriptHost.class.getResourceAsStream(CUSTOMNPCS_LAYER)) {
+            return new String(Objects.requireNonNull(file, CUSTOMNPCS_LAYER).readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException unreadable) {
+            throw new java.io.UncheckedIOException(unreadable);
+        }
+    }
+
+    /** Why this text is no script, or null when it can be read. Nothing of it runs. */
+    public static String problemWith(String source) {
         try {
-            return factory.call(cx -> {
-                ScriptableObject scope = cx.initStandardObjects();
-                for (String global : STRIPPED_GLOBALS) {
-                    ScriptableObject.deleteProperty(scope, global);
-                }
-                Script unit = cx.compileString(definition.getSource(),
-                        definition.getId().toString(), 1, null);
-                // Top-level statements (function declarations, one-time
-                // setup) execute once, inside the registration meter — a
-                // runaway top-level loop is budgeted like any hook.
-                unit.exec(cx, scope);
-                return new Compiled(unit, scope);
-            });
+            new ScriptHost().<Object>metered(null, cx -> cx.compileString(source, "script", 1, null));
+            return null;
+        } catch (org.mozilla.javascript.RhinoException wrong) {
+            return wrong.details() + " (line " + wrong.lineNumber() + ")";
+        }
+    }
+
+    private Compiled compile(ScriptDefinition definition, Meter meter) {
+        return metered(meter, cx -> {
+            ScriptableObject scope = standardScope(cx);
+            Script unit = cx.compileString(definition.getSource(),
+                    definition.getId().toString(), 1, null);
+            // Top-level statements (function declarations, one-time
+            // setup) execute once, inside the registration meter — a
+            // runaway top-level loop is budgeted like any hook.
+            unit.exec(cx, scope);
+            return new Compiled(unit, scope);
+        });
+    }
+
+    /** @param meter what counts the instructions, or null */
+    private <T> T metered(Meter meter, org.mozilla.javascript.ContextAction<T> work) {
+        Meter outer = activeMeter.get(); // a command run by a script may load scripts
+        restore(meter);
+        try {
+            return factory.call(work);
         } catch (org.mozilla.javascript.WrappedException wrapped) {
             if (wrapped.getWrappedException() instanceof RuntimeException inner) {
                 throw inner;
             }
             throw wrapped;
         } finally {
+            restore(outer);
+        }
+    }
+
+    private void restore(Meter outer) {
+        if (outer == null) {
             activeMeter.remove();
+        } else {
+            activeMeter.set(outer);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.storynpcs.migration.cnpc;
 
+import com.storynpcs.domain.npc.NpcLimbScale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
@@ -32,6 +33,9 @@ final class CnpcNpcs {
             "DisablePitch", "OrderedLines", "HideBodyWhenKilled", "FireIndirect", "AimWhileShooting", "GroundSound",
             "pRender3D", "pSpin", "pStick", "pXlr8", "pGlows", "pImpact", "ScriptLanguage", "NpcsTimers");
 
+    /** Settings of the place, or notes the mod makes for itself. */
+    private static final Set<String> PASSING = Set.of("Orientation", "npcInteracting", "NpcsTimers");
+
     private static final String[] EFFECTS = {"", "speed", "slowness", "haste", "mining_fatigue", "strength",
             "instant_health", "instant_damage", "jump_boost", "nausea", "regeneration", "resistance",
             "fire_resistance", "water_breathing", "invisibility", "blindness", "night_vision", "hunger", "weakness",
@@ -46,8 +50,43 @@ final class CnpcNpcs {
 
     List<CnpcTranslator.Output> translate() {
         List<CnpcTranslator.Output> out = new ArrayList<>();
-        export.npcs.forEach((id, document) -> new Npc(id, document).translate(out));
+        Map<String, String> known = new LinkedHashMap<>();
+        export.npcs.forEach((id, document) -> known.putIfAbsent(new Npc(id, document).translate(out), id));
+        for (CnpcExport.Document document : export.standing) standing(document, known, out);
         return out;
+    }
+
+    /**
+     * An NPC in the world. Often it was placed from a clone and is still the same;
+     * then it needs no definition of its own.
+     *
+     * @param known what the NPCs so far look like in YAML, without their ids, and those ids
+     */
+    private void standing(CnpcExport.Document document, Map<String, String> known,
+                          List<CnpcTranslator.Output> out) {
+        String name = document.tag().getString("Name");
+        for (String id : export.freeNpcIds(name)) {
+            List<CnpcTranslator.Output> made = new ArrayList<>();
+            String content = new Npc(id, document).translate(made);
+            String same = known.get(content);
+            if (same == null && !export.mayUse(id, made.get(made.size() - 1))) continue;
+            if (same == null) {
+                known.put(content, id);
+                export.addNpc(id, document.tag());
+                out.addAll(made);
+            }
+            export.placed.put(document.path(), same == null ? id : same);
+            return;
+        }
+    }
+
+    /** The entity without what changes while it stands there, so that equal characters are equal. */
+    static CompoundTag character(CompoundTag entity) {
+        CompoundTag character = entity.copy();
+        for (String key : entity.getAllKeys()) {
+            if (NOT_THE_CHARACTER.contains(key) || PASSING.contains(key)) character.remove(key);
+        }
+        return character;
     }
 
     /** The registry id of an effect, "" for none, or null when StoryNPCs has no such effect. */
@@ -71,7 +110,8 @@ final class CnpcNpcs {
             this.weapons = CnpcNbt.items(tag, "Weapons", export.items);
         }
 
-        void translate(List<CnpcTranslator.Output> out) {
+        /** Returns its content without the id, to compare it with other NPCs. */
+        String translate(List<CnpcTranslator.Output> out) {
             doc.put("schemaVersion", 1);
             doc.put("id", id);
             doc.put("display", display());
@@ -87,6 +127,8 @@ final class CnpcNpcs {
             String name = tag.getString("Name").trim();
             out.add(new CnpcTranslator.Output("npc", document.path(), name.isEmpty() ? document.path() : name,
                     doc, notes.list()));
+            // Its scenes have files of their own.
+            return CnpcTranslator.yaml(doc).replace(id, "@") + CnpcScenes.of(tag);
         }
 
         // ---- looks ----
@@ -173,33 +215,65 @@ final class CnpcNpcs {
                 case "", "customnpcs:customnpc" -> "humanoid";
                 case "customnpcs:customnpcalex" -> "alex";
                 case "customnpcs:customnpcclassic" -> "classic_64x32";
-                case "customnpcs:npcslime", "minecraft:slime" -> "slime";
-                case "customnpcs:npcgolem", "minecraft:iron_golem" -> "golem";
-                case "customnpcs:npcdragon", "minecraft:ender_dragon" -> "dragon";
+                case "customnpcs:npcslime" -> "slime";
+                case "customnpcs:npcgolem" -> "golem";
+                case "customnpcs:npcdragon" -> "dragon";
                 case "customnpcs:npccrystal" -> "crystal";
                 case "customnpcs:npcpony" -> "pony";
                 default -> null;
             };
-            if (variant == null) {
+            if (variant == null && !entity.isEmpty() && CnpcText.isId(entity) && !entity.startsWith("customnpcs:")) {
+                mob(display, model, entity);
+            } else if (variant == null) {
                 notes.lost("NpcModelData", "its body: it looked like " + kind + " and now looks like a human");
             } else if (!variant.equals("humanoid")) {
                 display.put("variant", variant);
                 notes.kept("NpcModelData", "the body");
             }
-            for (String part : List.of("HeadConfig", "BodyConfig", "ArmsConfig", "Arms2Config", "LegsConfig",
-                    "Legs2Config")) {
-                CompoundTag limb = model.getCompound(part);
-                boolean changed = limb.getAllKeys().stream().anyMatch(key ->
-                        key.startsWith("Scale") && Math.abs(limb.getFloat(key) - 1) > 0.01f
-                                || key.startsWith("Trans") && Math.abs(limb.getFloat(key)) > 0.01f);
-                if (changed) {
-                    notes.lost("NpcModelData", "the changed proportions of its head, body, arms or legs");
-                    break;
-                }
-            }
+            proportions(display, model);
             if (!CnpcNbt.compounds(model, "NewParts").isEmpty() || !CnpcNbt.compounds(model, "Parts").isEmpty()) {
                 notes.lost("NpcModelData", "extra body parts such as horns, ears, tail or hair");
             }
+        }
+
+        private void mob(Map<String, Object> display, CompoundTag model, String entity) {
+            display.put("modelId", entity);
+            notes.kept("NpcModelData", "the body of " + entity);
+            String data = model.getCompound("ExtraData").toString();
+            if (!model.getCompound("ExtraData").isEmpty() && data.length() <= 2048) display.put("mobData", data);
+            String texture = tag.getString("Texture").trim();
+            if (CnpcText.isId(texture) && !texture.startsWith("customnpcs:")) display.put("mobTexture", texture);
+        }
+
+        /** Where the parts sit is worked out again from their sizes, as the editor of CustomNPCs does too. */
+        private void proportions(Map<String, Object> display, CompoundTag model) {
+            Map<String, Object> sizes = new LinkedHashMap<>();
+            Map.of("head", "HeadConfig", "body", "BodyConfig", "arms", "ArmsConfig", "legs", "LegsConfig")
+                    .forEach((limb, key) -> {
+                        List<Float> sides = sides(model, key);
+                        if (!isNormal(sides)) sizes.put(limb, sides);
+                    });
+            if (!sizes.isEmpty()) {
+                display.put("bodyScale", sizes);
+                notes.kept("NpcModelData", "the proportions of its head, body, arms and legs");
+            }
+            if (differs(model, "ArmsConfig", "Arms2Config") || differs(model, "LegsConfig", "Legs2Config")) {
+                notes.lost("NpcModelData", "different sizes for the left and the right arm or leg");
+            }
+        }
+
+        private static boolean differs(CompoundTag model, String left, String right) {
+            return model.contains(right) && !sides(model, left).equals(sides(model, right));
+        }
+
+        private static boolean isNormal(List<Float> sides) {
+            return sides.stream().allMatch(side -> Math.abs(side - 1) <= 0.01f);
+        }
+
+        private static List<Float> sides(CompoundTag model, String key) {
+            CompoundTag limb = model.getCompound(key);
+            return java.util.stream.Stream.of("ScaleX", "ScaleY", "ScaleZ").map(side -> limb.contains(side)
+                    ? net.minecraft.util.Mth.clamp(limb.getFloat(side), NpcLimbScale.MIN, NpcLimbScale.MAX) : 1.0f).toList();
         }
 
         // ---- stats ----
@@ -537,13 +611,11 @@ final class CnpcNpcs {
         // ---- everything else ----
 
         private void rest() {
-            boolean scripts = CnpcNbt.compounds(tag, "Scripts").stream().anyMatch(script ->
-                    !script.getString("Script").isBlank() || !script.getList("ScriptList", Tag.TAG_COMPOUND).isEmpty());
-            if (scripts) notes.lost("Scripts", "its scripts: StoryNPCs scripts are written differently");
+            List<String> scripts = export.scripts.of(tag, notes);
+            if (!scripts.isEmpty()) doc.put("scripts", scripts);
             if (!tag.getString("LinkedNpcName").isBlank()) {
                 notes.lost("LinkedNpcName", "the link to the NPC \"" + tag.getString("LinkedNpcName") + "\"");
             }
-            if (!CnpcNbt.compounds(tag, "NpcScenes").isEmpty()) notes.lost("NpcScenes", "its scenes");
             boolean transforms = tag.getAllKeys().stream().anyMatch(key ->
                     key.startsWith("TransformHas") && tag.getBoolean(key));
             if (transforms) notes.lost("TransformIsActive", "its second look or behaviour for the night");

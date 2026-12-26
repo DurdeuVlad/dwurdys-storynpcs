@@ -3,8 +3,10 @@ package com.storynpcs.compat.net;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +28,27 @@ public final class ByteBufCodecs {
             (buf, value) -> new FriendlyByteBuf(buf).writeComponent(value),
             buf -> new FriendlyByteBuf(buf).readComponent());
 
+    public static final StreamCodec<ByteBuf, BlockPos> BLOCK_POS = StreamCodec.of(
+            (buf, value) -> new FriendlyByteBuf(buf).writeBlockPos(value),
+            buf -> new FriendlyByteBuf(buf).readBlockPos());
+    /** A stack, which may be empty. */
+    public static final StreamCodec<ByteBuf, ItemStack> ITEM_STACK = StreamCodec.of(
+            (buf, value) -> new FriendlyByteBuf(buf).writeItem(value),
+            buf -> new FriendlyByteBuf(buf).readItem());
+
+    public static StreamCodec<ByteBuf, byte[]> byteArray(int maxBytes) {
+        return StreamCodec.of((buf, value) -> {
+            if (value.length > maxBytes) {
+                throw new EncoderException("ByteArray with size " + value.length + " is bigger than allowed " + maxBytes);
+            }
+            new FriendlyByteBuf(buf).writeByteArray(value);
+        }, buf -> new FriendlyByteBuf(buf).readByteArray(maxBytes));
+    }
+
+    public static <V> Function<StreamCodec<ByteBuf, V>, StreamCodec<ByteBuf, List<V>>> list() {
+        return list(Integer.MAX_VALUE);
+    }
+
     public static StreamCodec<ByteBuf, String> stringUtf8(int maxChars) {
         return StreamCodec.of(
                 (buf, value) -> new FriendlyByteBuf(buf).writeUtf(value, maxChars),
@@ -46,7 +69,7 @@ public final class ByteBufCodecs {
             if (size < 0 || size > maxSize) {
                 throw new DecoderException(size + " elements exceeded max size of: " + maxSize);
             }
-            List<V> values = new ArrayList<>(size);
+            List<V> values = new ArrayList<>(Math.min(size, 65_536));
             for (int i = 0; i < size; i++) {
                 values.add(element.decode(buf));
             }

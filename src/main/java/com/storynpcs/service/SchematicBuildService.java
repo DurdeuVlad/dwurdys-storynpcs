@@ -229,6 +229,7 @@ public final class SchematicBuildService {
                     unresolved++;
                     continue;
                 }
+                if (placer.isTaken(pos)) continue;
                 level.setBlock(pos, state.get(), 3);
                 placed++;
                 if (!beOffsets.isEmpty()) {

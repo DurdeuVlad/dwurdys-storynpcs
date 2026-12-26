@@ -33,38 +33,52 @@ import com.storynpcs.service.StoryNpcsApplicationService;
  */
 public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostApi.LogSink {
 
-    /** Per-script named-timer bound — timers are a resource like any other. */
-    public static final int MAX_TIMERS_PER_SCRIPT = 8;
+    /** Named timers one script may have running for each of its NPCs. */
+    public static final int MAX_TIMERS_PER_NPC = 8;
+    /** Named timers of one script together, timers are a resource like any other. */
+    public static final int MAX_TIMERS_PER_SCRIPT = 1_024;
+    /** Different hints kept to say each one only once. */
+    private static final int MAX_HINTS = 256;
     /** Hook runs that may wait for a later tick; what comes on top is dropped and logged. */
     public static final int MAX_DEFERRED = 1_024;
 
     /** A hook that found the tick window spent. The context holds only plain strings. */
     private record DeferredDispatch(String scriptId, ScriptHook hook, ScriptContext context) {}
 
+    /** @param owner the NPC or block it belongs to, or null */
+    private record TimerKey(String owner, String name) {}
+
+    private record Timer(long due, ScriptContext context) {}
+
     private final StoryNpcsApplicationService service;
     private final ScriptScheduler scheduler;
     private final ScriptHost host;
+    private final ScriptHostApi.NpcSink npcs;
     private final Consumer<String> logOutput;
+    private final java.util.Set<String> hinted = new java.util.HashSet<>();
     /** scriptId (namespaced) → live definition; replaced wholesale on reload. */
     private final Map<String, ScriptDefinition> registered = new LinkedHashMap<>();
-    /** scriptId → (timer name → due tick). Timers are in-memory dispatch state. */
-    private final Map<String, Map<String, Long>> timers = new ConcurrentHashMap<>();
+    /** scriptId → timers. Timers are in-memory dispatch state. */
+    private final Map<String, Map<TimerKey, Timer>> timers = new ConcurrentHashMap<>();
     /** Hooks waiting for a tick with time left, oldest first. */
     private final Deque<DeferredDispatch> deferred = new ArrayDeque<>();
     private boolean overflowLogged;
     private long nowTick;
+    /** Whether a script is running; what it sets off must wait until it is done. */
+    private boolean running;
 
     public ScriptRuntime(StoryNpcsApplicationService service, ScriptScheduler scheduler,
-                         Consumer<String> logOutput) {
-        this(service, scheduler, new ScriptHost(), logOutput);
+                         ScriptHostApi.NpcSink npcs, Consumer<String> logOutput) {
+        this(service, scheduler, new ScriptHost(), npcs, logOutput);
     }
 
     /** Injectable host seam — tests can substitute an instrumented sandbox. */
     public ScriptRuntime(StoryNpcsApplicationService service, ScriptScheduler scheduler,
-                         ScriptHost host, Consumer<String> logOutput) {
+                         ScriptHost host, ScriptHostApi.NpcSink npcs, Consumer<String> logOutput) {
         this.service = Objects.requireNonNull(service, "service");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.host = Objects.requireNonNull(host, "host");
+        this.npcs = Objects.requireNonNull(npcs, "npcs");
         this.logOutput = Objects.requireNonNull(logOutput, "logOutput");
     }
 
@@ -90,7 +104,7 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
         if (definition.isEnabled() && definition.getHooks().contains(ScriptHook.INIT.jsName())) {
             // One run cannot reach the failure count that stops a script.
             scheduler.dispatchAtLoad(uuid, ScriptHook.INIT, body(definition, ScriptHook.INIT,
-                    context(ScriptHook.INIT, null, null, null, null, null, null)));
+                    entityContext(ScriptHook.INIT, null, null, null)));
         }
         return true;
     }
@@ -120,6 +134,7 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
         timers.clear();
         deferred.clear();
         overflowLogged = false;
+        hinted.clear();
         int count = 0;
         for (ScriptDefinition definition : definitions) {
             if (definition.isEnabled() && register(definition)) {
@@ -144,12 +159,19 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
             ScriptHook hook, ScriptContext context) {
         Map<String, DispatchOutcome> outcomes = new LinkedHashMap<>();
         for (ScriptDefinition definition : List.copyOf(registered.values())) {
-            if (!definition.getHooks().contains(hook.jsName())) {
+            if (!definition.getHooks().contains(hook.jsName()) || !concerns(definition, context)) {
                 continue;
             }
             outcomes.put(definition.getId().toString(), dispatchOne(definition, hook, context));
         }
         return outcomes;
+    }
+
+    /** A script written for CustomNPCs only hears of its own NPCs. */
+    private boolean concerns(ScriptDefinition definition, ScriptContext context) {
+        return definition.getDialect() == ScriptDefinition.Dialect.STORYNPCS
+                || context.npcId() != null && service.npcRunsScript(
+                        com.storynpcs.domain.common.NamespacedId.of(context.npcId()), definition.getId());
     }
 
     /**
@@ -184,52 +206,45 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     public synchronized void tick(long gameTime) {
         nowTick = gameTime;
         runDeferred();
-        List<Map.Entry<String, Map.Entry<String, Long>>> due = new ArrayList<>();
+        List<Map.Entry<String, ScriptContext>> due = new ArrayList<>();
         for (var perScript : timers.entrySet()) {
-            synchronized (perScript.getValue()) {
-                perScript.getValue().entrySet().removeIf(entry -> {
-                    if (entry.getValue() <= gameTime) {
-                        due.add(Map.entry(perScript.getKey(), Map.entry(entry.getKey(), entry.getValue())));
-                        return true;
-                    }
+            perScript.getValue().values().removeIf(timer -> {
+                if (timer.due() > gameTime) {
                     return false;
-                });
-            }
+                }
+                due.add(Map.entry(perScript.getKey(), timer.context()));
+                return true;
+            });
         }
         for (var fired : due) {
-            ScriptDefinition definition;
-            synchronized (this) {
-                definition = registered.get(fired.getKey());
+            ScriptDefinition definition = registered.get(fired.getKey());
+            if (definition != null) {
+                dispatchOne(definition, ScriptHook.TIMER, fired.getValue());
             }
-            if (definition == null) {
-                continue;
-            }
-            dispatchOne(definition, ScriptHook.TIMER,
-                    context(ScriptHook.TIMER, null, null, null, null,
-                            fired.getValue().getKey(), null));
         }
     }
 
     // ── ScriptHostApi.TimerSink ──────────────────────────────────────────────
 
     @Override
-    public boolean startTimer(String scriptId, String name, long delayTicks) {
-        Map<String, Long> perScript = timers.computeIfAbsent(scriptId, k -> new ConcurrentHashMap<>());
-        synchronized (perScript) {
-            if (perScript.size() >= MAX_TIMERS_PER_SCRIPT && !perScript.containsKey(name)) {
-                return false;
-            }
-            long due = nowTick + delayTicks;
-            if (due < nowTick) due = Long.MAX_VALUE; // overflow guard
-            perScript.put(name, due);
-            return true;
+    public synchronized boolean startTimer(String scriptId, String name, long delayTicks, ScriptContext origin) {
+        Map<TimerKey, Timer> perScript = timers.computeIfAbsent(scriptId, k -> new LinkedHashMap<>());
+        TimerKey key = new TimerKey(origin.owner(), name);
+        if (!perScript.containsKey(key) && (perScript.size() >= MAX_TIMERS_PER_SCRIPT
+                || perScript.keySet().stream().filter(other -> Objects.equals(other.owner(), origin.owner()))
+                        .count() >= MAX_TIMERS_PER_NPC)) {
+            return false;
         }
+        long due = nowTick + delayTicks;
+        if (due < nowTick) due = Long.MAX_VALUE; // overflow guard
+        perScript.put(key, new Timer(due, origin.forTimer(name)));
+        return true;
     }
 
     @Override
-    public boolean cancelTimer(String scriptId, String name) {
-        Map<String, Long> perScript = timers.get(scriptId);
-        return perScript != null && perScript.remove(name) != null;
+    public synchronized boolean cancelTimer(String scriptId, String name, ScriptContext origin) {
+        Map<TimerKey, Timer> perScript = timers.get(scriptId);
+        return perScript != null && perScript.remove(new TimerKey(origin.owner(), name)) != null;
     }
 
     // ── ScriptHostApi.LogSink ────────────────────────────────────────────────
@@ -237,6 +252,13 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     @Override
     public void log(String scriptId, String line) {
         logOutput.accept("[StoryNPCs:script:" + scriptId + "] " + line);
+    }
+
+    @Override
+    public synchronized void hint(String scriptId, String line) {
+        if (hinted.size() < MAX_HINTS && hinted.add(scriptId + "|" + line)) {
+            log(scriptId, line);
+        }
     }
 
     // ── Observability + administration ───────────────────────────────────────
@@ -285,8 +307,21 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
         if (hook != ScriptHook.TICK && scheduler.isActive(uuid) && scheduler.tickWindowSpent()) {
             return defer(new DeferredDispatch(definition.getId().toString(), hook, context));
         }
+        // The command of a script can hit, kill or call an NPC. The script that
+        // answers to that runs afterwards, or two of them could go on without end.
+        if (running) {
+            return hook == ScriptHook.TICK
+                    ? new DispatchOutcome.Skipped("another script is running")
+                    : defer(new DeferredDispatch(definition.getId().toString(), hook, context));
+        }
         boolean wasActive = scheduler.isActive(uuid);
-        DispatchOutcome outcome = scheduler.dispatch(uuid, hook, body(definition, hook, context));
+        DispatchOutcome outcome;
+        running = true;
+        try {
+            outcome = scheduler.dispatch(uuid, hook, body(definition, hook, context));
+        } finally {
+            running = false;
+        }
         if (wasActive && !scheduler.isActive(uuid)) {
             String reason = outcome instanceof DispatchOutcome.OverBudget over
                     ? "over the limit: " + over.metric()
@@ -313,7 +348,8 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
 
     /** Runs waiting hooks, oldest first, for as long as this tick has time left. */
     private void runDeferred() {
-        while (!deferred.isEmpty() && !scheduler.tickWindowSpent()) {
+        // Not those that this round adds: scripts that call each other would never let it end.
+        for (int left = deferred.size(); left > 0 && !scheduler.tickWindowSpent(); left--) {
             DeferredDispatch next = deferred.pollFirst();
             ScriptDefinition definition = registered.get(next.scriptId());
             if (definition != null) {
@@ -331,36 +367,22 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
             Meter meter = new Meter(ScriptBudget.forHook(hook));
             ScriptHostApi api = new ScriptHostApi(scriptId, context, meter,
                     java.util.Set.copyOf(definition.getCapabilities()),
-                    service, this, this);
+                    service, this, this, npcs);
             host.invoke(definition, hook, api, context, meter);
         };
     }
 
-    private static ScriptContext context(ScriptHook hook, String npcId, String playerUuid,
-                                         String dialogueId, String questId,
-                                         String timerName, String levelKey) {
-        return new ScriptContext(hook.jsName(), npcId, playerUuid, dialogueId, questId,
-                timerName, levelKey, null);
-    }
-
-    /** Builds a context for entity-bound hook dispatch. */
+    /** Builds a context for a hook that is about an NPC definition, a player or neither. */
     public static ScriptContext entityContext(ScriptHook hook, String npcId,
                                               String playerUuid, String levelKey) {
-        return context(hook, npcId, playerUuid, null, null, null, levelKey);
-    }
-
-    /** Builds a context for dialogue/quest hook dispatch. */
-    public static ScriptContext subjectContext(ScriptHook hook, String npcId,
-                                               String playerUuid, String dialogueId,
-                                               String questId, String levelKey) {
-        return context(hook, npcId, playerUuid, dialogueId, questId, null, levelKey);
+        return ScriptContext.of(hook.jsName(), npcId, null, playerUuid, null, levelKey);
     }
 
     /** Operator-triggered context: {@code script trigger} args ride here. */
-    public static ScriptContext triggerContext(ScriptHook hook, String npcId,
-                                               String playerUuid, String args) {
-        return new ScriptContext(hook.jsName(), npcId, playerUuid, null, null, null, null,
-                args != null && args.length() > 256 ? args.substring(0, 256) : args);
+    public static ScriptContext triggerContext(ScriptHook hook, String npcId, String npcUuid,
+                                               String playerUuid, String playerName, String levelKey, String args) {
+        return ScriptContext.of(hook.jsName(), npcId, npcUuid, playerUuid, playerName, levelKey)
+                .withArgs(args != null && args.length() > 256 ? args.substring(0, 256) : args);
     }
 
     /**

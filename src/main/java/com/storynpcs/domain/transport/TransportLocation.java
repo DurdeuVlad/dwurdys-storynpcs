@@ -3,7 +3,9 @@ package com.storynpcs.domain.transport;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 
@@ -42,9 +44,17 @@ public class TransportLocation {
     @JsonProperty
     private List<DialogueCondition> unlockConditions = new ArrayList<>();
 
+    /** Closed for each player until a transporter whose station this is, a script or a dialogue opens it. */
+    @JsonProperty
+    private boolean lockedUntilFound = false;
+
     /** Economy fee per use; 0 = free. */
     @JsonProperty
     private int fee = 0;
+
+    /** What the fee is paid in. */
+    @JsonProperty
+    private ItemKind feeItem = ItemKind.EMERALD;
 
     /** Whether the destination appears in player UIs before unlock conditions are met. */
     @JsonProperty
@@ -94,6 +104,13 @@ public class TransportLocation {
         this.unlockConditions = unlockConditions == null ? new ArrayList<>() : new ArrayList<>(unlockConditions);
     }
 
+    public boolean isLockedUntilFound() { return lockedUntilFound; }
+    public void setLockedUntilFound(boolean lockedUntilFound) { this.lockedUntilFound = lockedUntilFound; }
+
+    /** Whether everybody may travel here, without conditions and without finding it first. */
+    @JsonIgnore
+    public boolean isOpenToAll() { return unlockConditions.isEmpty() && !lockedUntilFound; }
+
     public int getFee() { return fee; }
     public void setFee(int fee) {
         if (fee < 0) {
@@ -101,6 +118,9 @@ public class TransportLocation {
         }
         this.fee = fee;
     }
+
+    public ItemKind getFeeItem() { return feeItem; }
+    public void setFeeItem(ItemKind feeItem) { this.feeItem = ItemKind.orEmerald(feeItem); }
 
     public boolean isVisibleWhenLocked() { return visibleWhenLocked; }
     public void setVisibleWhenLocked(boolean visibleWhenLocked) { this.visibleWhenLocked = visibleWhenLocked; }

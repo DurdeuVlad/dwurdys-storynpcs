@@ -100,6 +100,8 @@ public class NpcMeleeAttackGoal extends Goal {
 
     @Override
     public void start() {
+        // Players see this: a name can show only in a fight, and some mobs raise their arms.
+        this.npc.setAggressive(true);
         this.attackCooldown = 0;
         this.repathDelay = 0;
         this.retreatLatched = false;
@@ -115,6 +117,7 @@ public class NpcMeleeAttackGoal extends Goal {
 
     @Override
     public void stop() {
+        this.npc.setAggressive(false);
         this.target = null;
         this.npc.getNavigation().stop();
         this.npc.setSprinting(false);
@@ -199,6 +202,7 @@ public class NpcMeleeAttackGoal extends Goal {
                 && combatPeriod > 0) {
             attackCooldown = Math.max(authoredAttackDelayTicks(), combatPeriod);
             this.npc.swing(InteractionHand.MAIN_HAND);
+            this.npc.playMoment(com.storynpcs.domain.animation.AnimationMoment.ATTACKING);
             boolean hit = this.npc.doHurtTarget(target);
             applyAuthoredOnHitEffect(target);
             if (hit) {

@@ -216,6 +216,8 @@ final class DialogueRows extends RowBuilder {
             }
             case EXECUTE_COMMAND -> text(id + ".target", 512, target, setTarget).required()
                     .label(FormText.of("dialog.command")).hint(FormText.of("dialog.command.hint"));
+            case PLAY_ANIMATION -> pick(id + ".target", Source.ANIMATION, target, setTarget).required()
+                    .label(FormText.of("seen.animation")).hint(FormText.of("dialog.animation.hint"));
             case OPEN_ROLE -> add(id + ".target", Kind.CHOICE).label(FormText.of("dialog.service"))
                     .options(Arrays.stream(NpcRoleKind.values()).map(DialogueRows::service).toList())
                     .bind(() -> NpcRoleKind.parse(target.get()).orElse(NpcRoleKind.AUTO).name(),

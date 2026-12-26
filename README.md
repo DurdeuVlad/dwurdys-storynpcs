@@ -21,20 +21,24 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 - **Conversations** that branch, remember, and react to quests, faction standing and items. Options can start quests, open the shop, give items or run commands. Write them in game like a script, look at the whole talk on a map, and try it before you save.
 - **Quests**: kill, gather, deliver, visit and talk-to objectives, with item, XP, faction, command and mail rewards. One-time, repeatable, daily or weekly. A tracker on the player's screen follows progress, and the mark over an NPC's head shows each player their own next step.
 - **Shops, banks, travel points and mail**, opened by talking to an NPC.
+- **Scripts** in JavaScript that make an NPC talk, walk, fight and run commands. Start from the [scripting guide](docs/creator/SCRIPTING.md) and its example.
 - **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
 - **Jobs and behaviour rules** for guards, bards, healers, farmers, builders, spawners and more, with no code.
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy or companion.
+- **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
+- **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.
 - **Voices**: lines in a bubble over the head when clicked, now and then, or in a fight, and your choice of sounds.
 - **NPCs for some players only**: hide an NPC, or let it turn players away, until they finish a quest, reach a level, earn a faction's trust and more.
-- **Looks**: any texture from a resource pack, a Minecraft player's skin, or a skin linked from the web.
+- **Animations you make in the game**: pose the figure with the mouse, add the next pose, press Play. NPCs play them while they stand, walk, talk, fight or work, or as an answer in a conversation. 21 come with the mod, from waving to a somersault.
+- **Looks**: paint an NPC's skin in the game, directly on the figure, and every player sees it. Or use any texture from a resource pack, a Minecraft player's skin, or a skin linked from the web. Or any mob of the game and of your mods, with its breeds and colors. Humans can be dwarfs, elves or brutes with their own proportions.
 
 ## For server owners and pack makers
 
 - Everything is a file in `world/storynpcs/definitions/`. Edit it while the server runs, then `/storynpcs reload`. Files are checked first, and a broken file is reported by name instead of being loaded.
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
-- **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over your saved clones, dialogs, quests, factions and shops. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
+- **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over the NPCs standing in your world and your clones, dialogs, quests, factions, shops, travel places, recipes, scenes and scripts, and the progress and bank items of your players. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
 
 ## For mod developers
 
@@ -53,5 +57,3 @@ StoryNPCs covers most of what CustomNPCs does, but it is **not a verified drop-i
 ## License
 
 StoryNPCs is MIT licensed: see [LICENSE](LICENSE).
-
-One exception: the 28 building schematics in `src/main/resources/data/storynpcs/schematics/` are ported from CustomNPCs by Noppes and stay under CC BY-NC (attribution, non-commercial). See [attribution.txt](src/main/resources/data/storynpcs/schematics/attribution.txt).

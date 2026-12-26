@@ -252,7 +252,7 @@ public class DialogueScreen extends UiScreen {
             var look = portrait instanceof StoryNpcEntity npc ? npc.displayProjection() : null;
             float height = look != null ? look.hitbox().height() : portrait.getBbHeight();
             float width = look != null
-                    ? PortraitFit.drawnWidth(look.hitbox().width(), look.variant().isHumanoid())
+                    ? PortraitFit.drawnWidth(look.hitbox().width(), !look.isMob())
                     : PortraitFit.drawnWidth(portrait.getBbWidth(), false);
             drawingPortrait = true;
             try {

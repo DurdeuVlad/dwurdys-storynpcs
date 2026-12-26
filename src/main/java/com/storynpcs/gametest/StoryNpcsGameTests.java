@@ -382,7 +382,7 @@ public final class StoryNpcsGameTests {
             // the first scan would disable sensing permanently. Re-pinning
             // ACTIVE every tick bounds the dormant window to a single
             // entity-tick phase per eval cycle regardless of where the test
-            // ticker sits relative to ServerTickEvent.Post.
+            // ticker sits relative to net.minecraftforge.event.TickEvent.ServerTickEvent.
             var scheduler = capturedMod.getSimulationScheduler();
             var inputs = new java.util.ArrayList<com.storynpcs.sim.SimulationScheduler.ActorInput>();
             attackers.forEach(a -> inputs.add(

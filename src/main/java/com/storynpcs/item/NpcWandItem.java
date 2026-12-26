@@ -2,10 +2,8 @@ package com.storynpcs.item;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
-import com.storynpcs.domain.common.NamespacedId;
-import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
-import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.network.ClientboundHubOpenPayload;
 import com.storynpcs.network.EditorOpener;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -13,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -22,6 +21,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.List;
 
@@ -29,6 +29,7 @@ import java.util.List;
  * NPC Wand — The foundational authoring tool of CustomNPCs / StoryNPCs.
  * - Right-click block: Spawns a new NPC and immediately opens the NPC Editor GUI.
  * - Right-click NPC: Opens the NPC Editor GUI for that existing NPC.
+ * - Right-click the air: Opens the StoryNPCs screen with everything there is.
  * - Left-click NPC (creative): Despawns the NPC.
  */
 public class NpcWandItem extends Item implements CreatorToolItem {
@@ -41,6 +42,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
     public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.2").withStyle(ChatFormatting.GRAY));
+        tooltipComponents.add(Component.translatable("item.storynpcs.npc_wand.tooltip.3").withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 
@@ -70,37 +72,20 @@ public class NpcWandItem extends Item implements CreatorToolItem {
         BlockPos spawnPos = clickedPos.relative(context.getClickedFace());
         Vec3 spawnVec = Vec3.atBottomCenterOf(spawnPos);
 
-        // Generate unique namespaced ID for this new NPC definition
-        String uniqueSuffix = String.valueOf(System.currentTimeMillis() % 100000);
-        NamespacedId id = NamespacedId.of("storynpcs", "npc_" + uniqueSuffix);
-        String defaultName = "StoryNPC " + uniqueSuffix;
+        return EditorOpener.createNpc(serverPlayer, mod, spawnVec) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+    }
 
-        NpcDefinition def = new NpcDefinition(id, defaultName);
-        var service = mod.getApplicationService();
-        var result = service.createNpc(new com.storynpcs.service.MutationRequest(
-                "npc.create", "player:" + serverPlayer.getUUID(), "npc.mutate", id,
-                service.currentRevision("npc", id), java.util.UUID.randomUUID(), 2), def);
-        if (!result.applied()) {
-            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_scaffold_npc", result.formatReport(3)));
-            return InteractionResult.FAIL;
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack wand = player.getItemInHand(hand);
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (!serverPlayer.hasPermissions(2)) {
+                player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use_the"));
+                return InteractionResultHolder.fail(wand);
+            }
+            PacketDistributor.sendToPlayer(serverPlayer, ClientboundHubOpenPayload.INSTANCE);
         }
-
-        StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(serverPlayer.serverLevel());
-        if (entity == null) {
-            serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.failed_to_instantiate_npc_entity"));
-            return InteractionResult.FAIL;
-        }
-
-        entity.setPos(spawnVec.x, spawnVec.y, spawnVec.z);
-        entity.setDefinitionId(id.toString());
-        entity.setStartPosition(entity.blockPosition());
-        serverPlayer.serverLevel().addFreshEntity(entity);
-
-        // Open the in-game editor immediately on the admin's client
-        EditorOpener.openNpc(serverPlayer, mod, def, true);
-
-        serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.created_and_spawned_opened_editor", defaultName, id));
-        return InteractionResult.SUCCESS;
+        return InteractionResultHolder.sidedSuccess(wand, level.isClientSide());
     }
 
     @Override

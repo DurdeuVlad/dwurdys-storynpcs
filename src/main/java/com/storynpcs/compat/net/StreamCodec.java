@@ -47,6 +47,10 @@ public interface StreamCodec<B, V> {
         return of((buffer, ignored) -> {}, buffer -> value);
     }
 
+    default <O> StreamCodec<B, O> map(Function<? super V, ? extends O> to, Function<? super O, ? extends V> from) {
+        return of((buffer, value) -> encode(buffer, from.apply(value)), buffer -> to.apply(decode(buffer)));
+    }
+
     default <O> StreamCodec<B, O> apply(Function<StreamCodec<B, V>, StreamCodec<B, O>> operation) {
         return operation.apply(this);
     }

@@ -33,6 +33,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -144,6 +145,92 @@ public final class WorkGameTests {
             assertHutStands(helper, beside);
             npc.discard();
         });
+    }
+
+    /** An NPC from 1.4 whose building looks different now. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "work_old_building")
+    public static void builderLeavesItsOldBuildingAloneUntilThePlaceIsClear(GameTestHelper helper) {
+        ground(helper);
+        var level = helper.getLevel();
+        StoryNpcEntity npc = builder(helper, "old_building", SITE, job -> {
+            job.setBuildSchematicId(NamespacedId.of("storynpcs", "stall"));
+            job.setBuildBlocksPerSecond(100);
+        });
+        npc.setNoAi(true);
+        BlockPos end = SITE.offset(6, 4, 4);
+        for (BlockPos pos : BlockPos.betweenClosed(SITE.offset(1, 0, 2), SITE.offset(5, 2, 2))) {
+            set(helper, pos, Blocks.BIRCH_PLANKS);
+        }
+        CompoundTag saved = npc.saveWithoutId(new CompoundTag());
+        saved.putInt(com.storynpcs.entity.EntityDataRevision.KEY, 1);
+        npc.load(saved);
+        helper.startSequence()
+                .thenIdle(120)
+                // Saved again by this version, it still knows.
+                .thenExecute(() -> npc.load(npc.saveWithoutId(new CompoundTag())))
+                .thenIdle(220)
+                .thenExecute(() -> {
+                    for (BlockPos pos : BlockPos.betweenClosed(SITE, end)) {
+                        var state = level.getBlockState(at(helper, pos));
+                        helper.assertTrue(state.isAir() || state.is(Blocks.BIRCH_PLANKS),
+                                "nothing is added to the old building, found " + state);
+                    }
+                    BlockPos.betweenClosed(SITE, end).forEach(pos -> set(helper, pos, Blocks.AIR));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        level.getBlockState(at(helper, SITE.offset(3, 4, 2))).is(net.minecraft.tags.BlockTags.WOOL),
+                        "the new stall gets its roof"))
+                .thenExecute(npc::discard)
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_all_buildings")
+    public static void everyBuildingOfTheModStandsAsDesigned(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).offset(-600, 60, -400);
+        for (int x = 0; x <= 4; x++) {
+            for (int z = 0; z <= 4; z++) {
+                level.setChunkForced((origin.getX() >> 4) + x, (origin.getZ() >> 4) + z, true);
+            }
+        }
+        List<String> wrong = new ArrayList<>();
+        int turns = 0;
+        int seen = 0;
+        for (String name : SchematicStore.list(level.getServer())) {
+            if (!SchematicStore.isBundled(level.getServer(), name)) {
+                continue;
+            }
+            seen++;
+            var plan = com.storynpcs.domain.schematic.BuildPlan.of(
+                    SchematicStore.load(level.getServer(), name).schematic().orElseThrow(), turns);
+            var placer = new com.storynpcs.service.SchematicPlacer(level, origin, turns++);
+            var cells = plan.placements();
+            for (var cell : cells) {
+                var state = placer.state(cell);
+                if (state.isEmpty()) {
+                    wrong.add(name + ": unknown block " + cell.palette());
+                } else {
+                    level.setBlock(placer.at(cell), state.get(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+            // Nothing may fall off or change its shape when a player touches the block beside it.
+            for (var cell : cells) {
+                BlockPos pos = placer.at(cell);
+                var state = level.getBlockState(pos);
+                if (!state.canSurvive(level, pos) || Block.updateFromNeighbourShapes(state, level, pos) != state) {
+                    wrong.add(name + " at " + cell.dx() + " " + cell.dy() + " " + cell.dz() + ": " + state
+                            + " becomes " + Block.updateFromNeighbourShapes(state, level, pos));
+                }
+            }
+            for (var cell : cells) {
+                level.setBlock(placer.at(cell), Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
+        wrong.forEach(line -> com.storynpcs.StoryNpcs.LOGGER.warn("Building {}", line));
+        helper.assertTrue(seen == 28, "all buildings are there, not " + seen);
+        helper.assertTrue(wrong.isEmpty(), wrong.size() + " blocks are wrong, first " + wrong.stream().findFirst().orElse(""));
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "work_no_ai")
@@ -278,29 +365,29 @@ public final class WorkGameTests {
     // ---- fixtures ----
 
     /** NPCs walk only while somebody is near who could see it. Call {@link #leave} at the end. */
-    private static ServerPlayer onlooker(GameTestHelper helper) {
+    static ServerPlayer onlooker(GameTestHelper helper) {
         ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(14, 1, 1))));
         return player;
     }
 
-    private static void leave(ServerPlayer player) {
+    static void leave(ServerPlayer player) {
         player.serverLevel().getEntitiesOfClass(StoryNpcEntity.class, player.getBoundingBox().inflate(24))
                 .forEach(StoryNpcEntity::discard); // or it goes on working beside the next test
         player.getServer().getPlayerList().remove(player);
     }
 
     /** World position of a place on the flat ground of the test. */
-    private static BlockPos at(GameTestHelper helper, BlockPos pos) {
+    static BlockPos at(GameTestHelper helper, BlockPos pos) {
         BlockPos test = helper.absolutePos(BlockPos.ZERO);
         return new BlockPos(test.getX() & ~15, test.getY(), test.getZ() & ~15).offset(pos);
     }
 
-    private static void set(GameTestHelper helper, BlockPos pos, Block block) {
+    static void set(GameTestHelper helper, BlockPos pos, Block block) {
         helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
     }
 
-    private static void ground(GameTestHelper helper) {
+    static void ground(GameTestHelper helper) {
         // Whoever is left over from an earlier test in the same chunk.
         var level = helper.getLevel();
         level.getEntitiesOfClass(StoryNpcEntity.class, area(helper)).forEach(StoryNpcEntity::discard);
@@ -310,10 +397,21 @@ public final class WorkGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             set(helper, pos, Blocks.STONE);
         }
+        // A farmer looks up to 16 blocks away for a chest, so one that a test next door left counts too.
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                BlockPos chunk = at(helper, new BlockPos(x * 16, 0, z * 16));
+                if (level.isLoaded(chunk)) {
+                    List.copyOf(level.getChunkAt(chunk).getBlockEntities().values()).stream()
+                            .filter(BarrelBlockEntity.class::isInstance)
+                            .forEach(barrel -> level.removeBlock(barrel.getBlockPos(), false));
+                }
+            }
+        }
         items(helper).forEach(ItemEntity::discard);
     }
 
-    private static AABB area(GameTestHelper helper) {
+    static AABB area(GameTestHelper helper) {
         return new AABB(at(helper, new BlockPos(8, 2, 8))).inflate(12);
     }
 
@@ -426,7 +524,7 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
-    private static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
+    static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
         return npc(helper, name, new BlockPos(2, 1, 3), def -> {
             JobConfig job = new JobConfig(type);
             setup.accept(job);
@@ -534,7 +632,7 @@ public final class WorkGameTests {
                 + ", path " + npc.getNavigation().getPath();
     }
 
-    private static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
+    static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
         NamespacedId id = NamespacedId.of("storynpcs:test/work_" + name);
         NpcDefinition definition = new NpcDefinition(id, name);
         definition.getAi().setWatchClosest(false);

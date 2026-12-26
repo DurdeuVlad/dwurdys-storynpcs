@@ -12,6 +12,7 @@ public record DisplayProjection(
         NamespacedId skinTexture,
         String skinPlayer,
         String skinUrl,
+        NamespacedId skinPainted,
         NamespacedId cloakTexture,
         NamespacedId glowTexture,
         String name,
@@ -32,6 +33,10 @@ public record DisplayProjection(
         NpcDisplay.BossBarColor bossBarColor,
         NpcVariant variant,
         java.util.Map<NpcBodyPart, NpcCosmeticPart> parts,
+        String mobId,
+        String mobData,
+        NamespacedId mobTexture,
+        java.util.Map<NpcBodyLimb, NpcLimbScale> bodyScale,
         ProjectedHitbox hitbox) {
 
     public enum NameVisibility {
@@ -45,6 +50,25 @@ public record DisplayProjection(
      * still projects dimensions (it occupies space) but is never pushable.
      */
     public record ProjectedHitbox(float width, float height, float eyeHeight, boolean solid) {}
+
+    /** How far a human body sinks when it sits down, in blocks before its scale: down to the bent legs. */
+    public float sitDown() {
+        NpcLimbScale legs = bodyScale.getOrDefault(NpcBodyLimb.LEGS, NpcLimbScale.NORMAL);
+        return 0.75F * legs.height() - 0.125F * legs.depth();
+    }
+
+    /** Whether the NPC has the body of a mob instead of a human one. */
+    public boolean isMob() { return !mobId.isEmpty(); }
+
+    /** The same look with the hitbox of a body of the given size, before the authored scales. */
+    public DisplayProjection withBody(float width, float height, float eyeHeight) {
+        float size = modelSize / DisplayProjectionResolver.BASE_MODEL_SIZE;
+        return new DisplayProjection(skinSource, skinTexture, skinPlayer, skinUrl, skinPainted, cloakTexture, glowTexture,
+                name, title, nameVisibility, tint, scaleX, scaleY, scaleZ, modelSize, modelType, modelId,
+                overlayGlowing, showLayers, livingAnimation, visibility, bossBarMode, bossBarColor, variant, parts,
+                mobId, mobData, mobTexture, bodyScale, new ProjectedHitbox(width * scaleX * size,
+                height * scaleY * size, eyeHeight * scaleY * size, hitbox.solid()));
+    }
 
     public boolean nameVisible(boolean attacking) {
         return switch (nameVisibility) {

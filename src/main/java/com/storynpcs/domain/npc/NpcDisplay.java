@@ -6,7 +6,9 @@ public class NpcDisplay {
     public enum SkinSource {
         TEXTURE,
         PLAYER,
-        URL
+        URL,
+        /** A skin of this world, painted in the game or put into its skins folder. */
+        PAINTED
     }
 
     public enum BossBarColor {
@@ -38,6 +40,10 @@ public class NpcDisplay {
     @JsonProperty
     private String skinPlayer = "";
 
+    /** Which skin of {@code definitions/skins} to wear, as {@code namespace:path}. */
+    @JsonProperty
+    private String skinPainted = "";
+
     @JsonProperty
     private String cloakTexture = "";
 
@@ -61,13 +67,31 @@ public class NpcDisplay {
     @JsonProperty
     private NpcVariant variant = NpcVariant.HUMANOID;
 
-    /** Optional vanilla/entity model identity; blank means the default humanoid model. */
+    /** Entity type whose body the NPC has, such as {@code minecraft:fox}; blank means a human body. */
     @JsonProperty
     private String modelId = "";
+
+    /** Entity data of that mob as text, for example its color: {@code {Color:14b}}. */
+    @JsonProperty
+    private String mobData = "";
+
+    /** Texture file for that mob; blank means the mob's own. */
+    @JsonProperty
+    private String mobTexture = "";
+
+    /** Sizes of the parts of a human body; a part that is not listed has its normal size. */
+    @JsonProperty
+    private java.util.Map<NpcBodyLimb, NpcLimbScale> bodyScale = new java.util.EnumMap<>(NpcBodyLimb.class);
 
     /** MPM-style cosmetic part attachments keyed by body part. */
     @JsonProperty
     private java.util.Map<NpcBodyPart, NpcCosmeticPart> parts = new java.util.EnumMap<>(NpcBodyPart.class);
+
+    /** What the NPC plays by itself, and when; an animation of this world or one that comes with the mod. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private java.util.Map<com.storynpcs.domain.animation.AnimationMoment, com.storynpcs.domain.common.NamespacedId>
+            animations = new java.util.EnumMap<>(com.storynpcs.domain.animation.AnimationMoment.class);
 
     /** Target-compatible base model size, bounded to 1..30. */
     @JsonProperty
@@ -136,6 +160,17 @@ public class NpcDisplay {
         if (!this.skinPlayer.isBlank()) this.skinSource = SkinSource.PLAYER;
     }
 
+    public String getSkinPainted() { return skinPainted; }
+    public void setSkinPainted(String skinPainted) {
+        this.skinPainted = boundedText(skinPainted, "skinPainted", 256);
+        if (!this.skinPainted.isBlank()) this.skinSource = SkinSource.PAINTED;
+    }
+
+    /** Whether the NPC wears this painted skin right now. */
+    public boolean wearsPainted(com.storynpcs.domain.common.NamespacedId skin) {
+        return skinSource == SkinSource.PAINTED && skin != null && skin.toString().equals(skinPainted);
+    }
+
     public String getCloakTexture() { return cloakTexture; }
     public void setCloakTexture(String cloakTexture) {
         this.cloakTexture = boundedText(cloakTexture, "cloakTexture", 512);
@@ -195,8 +230,68 @@ public class NpcDisplay {
         if (part != null) parts.remove(part);
     }
 
+    public java.util.Map<com.storynpcs.domain.animation.AnimationMoment, com.storynpcs.domain.common.NamespacedId>
+            getAnimations() {
+        return java.util.Collections.unmodifiableMap(animations);
+    }
+
+    public void setAnimations(java.util.Map<com.storynpcs.domain.animation.AnimationMoment,
+            com.storynpcs.domain.common.NamespacedId> animations) {
+        this.animations.clear();
+        if (animations != null) animations.forEach(this::setAnimation);
+    }
+
+    /** {@code null} takes the animation away. */
+    public void setAnimation(com.storynpcs.domain.animation.AnimationMoment moment,
+                             com.storynpcs.domain.common.NamespacedId animation) {
+        if (moment == null) return;
+        if (animation == null) animations.remove(moment);
+        else animations.put(moment, animation);
+    }
+
     public String getModelId() { return modelId; }
     public void setModelId(String modelId) { this.modelId = boundedText(modelId, "modelId", 256); }
+
+    /**
+     * The entity type this NPC looks like, with its namespace, or "" for a human. The mob variants
+     * of earlier versions (golem, dragon, slime, crystal, pony) count as the mob they are drawn after.
+     */
+    public String mobId() {
+        if (modelId.isEmpty()) return variant.mobId();
+        return modelId.contains(":") ? modelId : "minecraft:" + modelId;
+    }
+
+    /** Whether the NPC has the body of a mob, which its human skin and body settings do not apply to. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isMob() { return !mobId().isEmpty(); }
+
+    /** Gives the NPC the body of a mob, or with "" a human one. Data and texture belong to the mob before. */
+    public void becomeMob(String entityType) {
+        String before = mobId();
+        setModelId(entityType);
+        if (!variant.isHumanoid()) variant = NpcVariant.HUMANOID;
+        if (!before.equals(mobId())) mobData = mobTexture = "";
+    }
+
+    public String getMobData() { return mobData; }
+    public void setMobData(String mobData) { this.mobData = boundedText(mobData, "mobData", 2048); }
+
+    public String getMobTexture() { return mobTexture; }
+    public void setMobTexture(String mobTexture) { this.mobTexture = boundedText(mobTexture, "mobTexture", 512); }
+
+    public java.util.Map<NpcBodyLimb, NpcLimbScale> getBodyScale() {
+        return java.util.Collections.unmodifiableMap(bodyScale);
+    }
+
+    public void setBodyScale(java.util.Map<NpcBodyLimb, NpcLimbScale> bodyScale) {
+        java.util.EnumMap<NpcBodyLimb, NpcLimbScale> copy = new java.util.EnumMap<>(NpcBodyLimb.class);
+        if (bodyScale != null) {
+            bodyScale.forEach((limb, scale) -> {
+                if (limb != null && scale != null && !scale.equals(NpcLimbScale.NORMAL)) copy.put(limb, scale);
+            });
+        }
+        this.bodyScale = copy;
+    }
 
     public int getModelSize() { return modelSize; }
     public void setModelSize(int modelSize) { this.modelSize = boundedInt(modelSize, 1, 30, "modelSize"); }
