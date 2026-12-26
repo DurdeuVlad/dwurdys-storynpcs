@@ -57,8 +57,9 @@ public final class Integrations implements OutsideNames {
                 running.put(mod, mod.start(this));
                 if (mod != OutsideMod.STORYNPCS) LOGGER.info("StoryNPCs works together with {}", mod.title());
             } catch (LinkageError | RuntimeException doesNotFit) {
-                LOGGER.warn("{} is installed, but this version does not work together with StoryNPCs. It needs {} "
-                        + "or newer: {}", mod.title(), mod.needs(), doesNotFit.toString());
+                LOGGER.warn("{} {} is installed, but StoryNPCs works together with it only from {} on. Until you update "
+                        + "it, conditions, quest steps and rewards about {} do nothing. All else works. ({})",
+                        mod.title(), installedVersion(mod), mod.needs(), mod.title(), doesNotFit.toString());
             }
         }
         reported.clear();
@@ -76,6 +77,11 @@ public final class Integrations implements OutsideNames {
 
     private static boolean isInstalled(OutsideMod mod) {
         return ModList.get() != null && ModList.get().isLoaded(mod.modId());
+    }
+
+    private static String installedVersion(OutsideMod mod) {
+        return ModList.get().getModContainerById(mod.modId())
+                .map(found -> found.getModInfo().getVersion().toString()).orElse("");
     }
 
     public State state(OutsideMod mod) {

@@ -1,5 +1,6 @@
 package com.storynpcs.integration;
 
+import com.mojang.logging.LogUtils;
 import com.storynpcs.ai.combat.Sides;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -23,11 +24,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import org.slf4j.Logger;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -36,6 +40,8 @@ import java.util.stream.Stream;
  * AbstractSpellCastingMob; the steps here are the same.
  */
 final class IronsSpellsCasting implements Integration.Spells {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /** Spells that only do something for a player, or nothing in a fight. Tried one by one with 3.16.5. */
     private static final Set<String> FOR_PLAYERS = Stream.of("abyssal_shroud", "angel_wing", "evasion", "gluttony",
@@ -59,6 +65,11 @@ final class IronsSpellsCasting implements Integration.Spells {
         byBlocks.forEach((blocks, names) -> names.forEach(name -> bySpell.put("irons_spellbooks:" + name, blocks)));
         return Map.copyOf(bySpell);
     }
+
+    /** Spells of add-ons that were made for another version of Iron's Spells. No NPC casts them again before a restart. */
+    private final Set<String> broken = new HashSet<>();
+    /** Spells whose errors the log was already told. */
+    private final Set<String> reported = new HashSet<>();
 
     IronsSpellsCasting(Integrations hook) {
         // Not SpellDamageEvent: what stays on the ground, such as burning or poisoned places, does without it.
@@ -94,14 +105,19 @@ final class IronsSpellsCasting implements Integration.Spells {
     public int start(StoryNpcEntity npc, LivingEntity target, String id, int level) {
         AbstractSpell spell = IronsSpellsIntegration.spell(id);
         if (spell == null || !ServerSettings.IRONS_SPELLS_NPCS_CAST.get() || !suitsNpcs(spell)
-                || npc.distanceTo(target) > REACH.getOrDefault(spell.getSpellId(), Integer.MAX_VALUE)
+                || broken.contains(spell.getSpellId())) {
+            return -1;
+        }
+        return guard(npc, spell, -1, () -> start(npc, target, spell, level));
+    }
+
+    private int start(StoryNpcEntity npc, LivingEntity target, AbstractSpell spell, int level) {
+        if (npc.distanceTo(target) > REACH.getOrDefault(spell.getSpellId(), Integer.MAX_VALUE)
                 || spell.shouldAIStopCasting(level, npc, target)) {
             return -1;
         }
         // Fresh each time: a spell that was cut short by a restart would still count as running.
-        MagicData magic = new MagicData(true);
-        magic.setSyncedData(new SyncedSpellData(npc));
-        npc.setData(DataAttachmentRegistry.MAGIC_DATA, magic);
+        MagicData magic = freshMagic(npc);
         if (!spell.checkPreCastConditions(npc.level(), level, npc, magic)) {
             magic.resetAdditionalCastData();
             return -1;
@@ -117,6 +133,10 @@ final class IronsSpellsCasting implements Integration.Spells {
         MagicData magic = MagicData.getPlayerMagicData(npc);
         if (!magic.isCasting()) return false;
         AbstractSpell spell = magic.getCastingSpell().getSpell();
+        return guard(npc, spell, false, () -> tick(npc, target, spell, magic));
+    }
+
+    private static boolean tick(StoryNpcEntity npc, LivingEntity target, AbstractSpell spell, MagicData magic) {
         int level = magic.getCastingSpellLevel();
         magic.handleCastDuration();
         spell.onServerCastTick(npc.level(), level, npc, magic);
@@ -142,7 +162,36 @@ final class IronsSpellsCasting implements Integration.Spells {
     public void stop(StoryNpcEntity npc) {
         MagicData magic = MagicData.getPlayerMagicData(npc);
         if (!magic.isCasting()) return;
-        magic.getCastingSpell().getSpell().onServerCastComplete(npc.level(), magic.getCastingSpellLevel(), npc, magic, true);
+        AbstractSpell spell = magic.getCastingSpell().getSpell();
+        guard(npc, spell, false, () -> {
+            spell.onServerCastComplete(npc.level(), magic.getCastingSpellLevel(), npc, magic, true);
+            return true;
+        });
+    }
+
+    /** A spell that fails costs only itself: not the others, and not the rest of what Iron's Spells is used for. */
+    private <T> T guard(StoryNpcEntity npc, AbstractSpell spell, T failed, Supplier<T> step) {
+        String id = spell.getSpellId();
+        try {
+            return step.get();
+        } catch (LinkageError outdated) {
+            // A spell of Iron's Spells itself: then this version of the mod does not fit at all.
+            if (id.startsWith("irons_spellbooks:")) throw outdated;
+            broken.add(id);
+            LOGGER.warn("NPCs do not cast {} any more: its add-on does not fit the installed version of Iron's Spells. "
+                    + "Look for an update of the add-on.", id, outdated);
+        } catch (RuntimeException error) {
+            if (reported.add(id)) LOGGER.warn("The spell {} of {} failed", id, npc.getName().getString(), error);
+        }
+        freshMagic(npc);
+        return failed;
+    }
+
+    private static MagicData freshMagic(StoryNpcEntity npc) {
+        MagicData magic = new MagicData(true);
+        magic.setSyncedData(new SyncedSpellData(npc));
+        npc.setData(DataAttachmentRegistry.MAGIC_DATA, magic);
+        return magic;
     }
 
     private static boolean isSpell(DamageSource source) {

@@ -67,7 +67,7 @@ Nobody pays for a spell that they know already. [More about trainers](LIFEPATH.m
 
 In Iron's Spells only the eldritch spells have to be learned. All others work as soon as a player has a scroll or has put them into a spellbook, so for "learn Fireball" use `spell_level` with the number 1.
 
-These kinds are in the type lists of the quest editor, the conversation editor and the conditions of an NPC, as **Iron's Spells: ...**. Spells of add-ons for Iron's Spells are in the lists too.
+These kinds are in the type lists of the quest editor, the conversation editor and the conditions of an NPC, as **Iron's Spells: ...**. Spells of add-ons for Iron's Spells are in the lists too. If an add-on was made for another version of Iron's Spells, one of its spells can fail. NPCs then stop casting that spell, the log names it, and all others go on.
 
 ## With commands
 
