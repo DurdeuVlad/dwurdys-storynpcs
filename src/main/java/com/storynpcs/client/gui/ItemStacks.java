@@ -1,7 +1,10 @@
 package com.storynpcs.client.gui;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.storynpcs.domain.role.banker.BankVault;
 import com.storynpcs.item.SavedItemData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,5 +29,19 @@ final class ItemStacks {
             }
         }
         return stack;
+    }
+
+    /** An item in the bank, whose text is the whole item when it has a name or other data. */
+    static ItemStack banked(BankVault.VaultItem item) {
+        String saved = item.getTag();
+        if (saved != null && !saved.isBlank()) {
+            try {
+                var stack = SavedItemData.readStack(Minecraft.getInstance().player.registryAccess(), TagParser.parseTag(saved));
+                if (stack.isPresent() && !stack.get().isEmpty()) return stack.get();
+            } catch (CommandSyntaxException | RuntimeException unreadable) {
+                // The plain item is still the right picture.
+            }
+        }
+        return icon(item.getItemId(), 1, "");
     }
 }
