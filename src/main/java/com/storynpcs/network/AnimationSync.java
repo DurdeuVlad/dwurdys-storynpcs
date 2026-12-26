@@ -36,6 +36,8 @@ public final class AnimationSync {
     public void sendTo(ServerPlayer player) { send(player, parts()); }
 
     private static void send(ServerPlayer player, List<ClientboundAnimationsPayload> parts) {
+        // Stand-ins that other mods put in the player list have no client to tell.
+        if (!player.connection.hasChannel(ClientboundAnimationsPayload.TYPE)) return;
         for (ClientboundAnimationsPayload part : parts) PacketDistributor.sendToPlayer(player, part);
     }
 

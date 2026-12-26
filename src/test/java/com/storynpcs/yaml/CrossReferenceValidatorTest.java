@@ -57,6 +57,26 @@ class CrossReferenceValidatorTest {
     }
 
     @Test
+    void anUnknownAnimationIsNamedButKeepsNothingFromLoading() {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:smith"), "Smith");
+        npc.getDisplay().setAnimation(com.storynpcs.domain.animation.AnimationMoment.STANDING,
+                NamespacedId.of("storynpcs:hammer"));
+        registry.registerNpc(npc);
+        assertThat(CrossReferenceValidator.validate(registry).getDiagnostics())
+                .as("one that comes with the mod is known").isEmpty();
+
+        npc.getDisplay().setAnimation(com.storynpcs.domain.animation.AnimationMoment.WALKING,
+                NamespacedId.of("storynpcs:gone"));
+        registry.registerNpc(npc);
+        ValidationResult result = CrossReferenceValidator.validate(registry);
+        assertThat(result.isValid()).isTrue();
+        assertThat(result.getDiagnostics()).singleElement().satisfies(warning -> {
+            assertThat(warning.code()).isEqualTo("REF_NPC_ANIMATION_MISSING");
+            assertThat(warning.message()).contains("storynpcs:smith", "storynpcs:gone", "walking");
+        });
+    }
+
+    @Test
     void shouldDetectDanglingDialogueEdge() {
         DialogueGraph graph = new DialogueGraph(NamespacedId.of("storynpcs:intro"), "Intro", "start");
         DialogueNode start = new DialogueNode("start", "Hello!");

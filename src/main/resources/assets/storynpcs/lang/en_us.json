@@ -915,7 +915,7 @@
   "gui.storynpcs.animations.edit": "Edit",
   "gui.storynpcs.animations.new": "New",
   "gui.storynpcs.animations.own": "Made in this world",
-  "gui.storynpcs.animations.ready": "Comes with the mod. Edit makes a copy.",
+  "gui.storynpcs.animations.ready": "Edit makes your own copy.",
   "gui.storynpcs.animations.new_name": "My animation",
   "gui.storynpcs.animations.copy_name": "My %s",
   "gui.storynpcs.animator.title": "Animator",
@@ -974,13 +974,14 @@
   "gui.storynpcs.animator.undo": "Undo",
   "gui.storynpcs.animator.undo.hint": "Ctrl+Z. Ctrl+Y does it again.",
   "gui.storynpcs.animator.delete": "Delete",
-  "gui.storynpcs.animator.delete_again": "NPCs may use it. Click Delete again.",
+  "gui.storynpcs.animator.delete_again": "Click Delete again to drop it.",
   "command.storynpcs.animation.players_only": "[StoryNPCs] The animator opens on a screen, so only players can use it.",
   "command.storynpcs.animation.unknown": "[StoryNPCs] There is no animation '%s'.",
   "command.storynpcs.animation.list": "[StoryNPCs] Animations of this world (%s): %s\nThat come with the mod: %s",
   "command.storynpcs.animation.deleted": "[StoryNPCs] Deleted animation '%s'.",
   "command.storynpcs.animation.playing": "[StoryNPCs] '%s' now plays '%s'.",
   "command.storynpcs.animation.stopped": "[StoryNPCs] '%s' moves as usual again.",
+  "gui.storynpcs.animator.help": "Drag a part of the figure to turn it, with shift in steps of 15 degrees. Drag beside the figure to see it from another side. The game fills in the movement from pose to pose.",
   "gui.storynpcs.npc_form.preview": "Preview, drag to turn",
   "gui.storynpcs.npc_form.save": "Save",
   "gui.storynpcs.npc_form.close": "Close",
@@ -1607,6 +1608,5 @@
   "gui.storynpcs.npc_form.seen.animation": "   Animation",
   "gui.storynpcs.npc_form.dialog.animation.hint": "One that repeats goes on until the NPC plays another one.",
   "gui.storynpcs.npc_form.dialog.extra.animation": "plays: %s",
-  "gui.storynpcs.npc_form.option.dialog_action.play_animation": "Plays an animation",
-  "gui.storynpcs.animator.help": "Drag a part of the figure to turn it, with shift in steps of 15 degrees. Drag beside the figure to see it from another side. The game fills in the movement from pose to pose."
+  "gui.storynpcs.npc_form.option.dialog_action.play_animation": "Plays an animation"
 }
