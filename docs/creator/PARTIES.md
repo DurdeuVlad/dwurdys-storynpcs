@@ -49,4 +49,4 @@ Except for `ANYONE`, each of these players gets their own roll of the drops. Nob
 
 ## Settings
 
-The settings that start with `party.` and `loot.` are in `config/storynpcs-server.toml`. In the game or the console, `/storynpcs config set <setting> <value>` changes them at once. You can turn parties off, say how near members must be and how many fit in a party, and choose who gets the drops of NPCs that do not say so themselves. All of them are listed in [settings](../CONFIGURATION.md#all-settings).
+The settings that start with `party.` and `loot.` are in `serverconfig/storynpcs-server.toml` in the folder of the world. In the game or the console, `/storynpcs config set <setting> <value>` changes them at once. You can turn parties off, say how near members must be and how many fit in a party, and choose who gets the drops of NPCs that do not say so themselves. All of them are listed in [settings](../CONFIGURATION.md#all-settings).

@@ -50,7 +50,7 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **Undo for everything you make**: the last 20 versions of every file are kept, with who changed it and what is different. Bring back an earlier version, or something that was deleted, with one click or from the server console.
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
-- **Settings without code**: the rules of a server are in `config/storynpcs-server.toml`, which a modpack can ship. `/storynpcs config` lists them, explains them and changes them while the server runs. See [settings](docs/CONFIGURATION.md).
+- **Settings without code**: the rules of a server are in `serverconfig/storynpcs-server.toml` in the folder of the world, and a modpack can ship its own. `/storynpcs config` lists them, explains them and changes them while the server runs. See [settings](docs/CONFIGURATION.md).
 - **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over the NPCs standing in your world and your clones, dialogs, quests, factions, shops, travel places, recipes, scenes and scripts, and the progress and bank items of your players. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
 
 ## For mod developers

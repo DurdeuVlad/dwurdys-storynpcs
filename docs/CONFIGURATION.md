@@ -8,12 +8,13 @@ see the [quickstart](creator/QUICKSTART.md).
 
 | File | What it is for |
 | --- | --- |
-| `config/storynpcs-server.toml` | The rules of the server, or of your single player worlds. |
-| `<world>/serverconfig/storynpcs-server.toml` | A copy of that file for one world. It wins over the one in `config/`. |
+| `<world>/serverconfig/storynpcs-server.toml` | The rules of this world. On a server the folder is usually `world/serverconfig/`. |
+| `defaultconfigs/storynpcs-server.toml` | Your own starting values. A world that has no such file yet gets a copy. |
 | `config/storynpcs-client.toml` | What one player sees, such as the quest tracker. |
 
 StoryNPCs writes `storynpcs-server.toml` when a world starts for the first time. To ship your own
-rules in a modpack, put the file in `config/`. You can leave lines out: they get their default.
+rules in a modpack, put the file in `defaultconfigs/`, beside the `mods` folder. You can leave lines out: they get
+their default. A world that already has the file keeps its own.
 
 A number that is too low or too high becomes the nearest one that is allowed. Any other value that is
 not allowed goes back to its default. The log says when a file was corrected. The game sends this file
@@ -33,8 +34,9 @@ These commands need operator level 2 or the [permission](#permissions) `storynpc
 | `/storynpcs config reset <setting>` | Back to the default. |
 
 A change applies at once and is saved in the file. You can also edit the file while the server runs:
-the game notices when you save it. In single player there is a screen for it as well:
-**Mods > StoryNPCs > Config > Rules of this world**.
+the game notices when you save it, within a few seconds. If the file cannot be read, for example after
+a typing mistake, the log says so and the settings stay as they were. Correct the file and save it again. If the
+server stops first, it writes the settings it used, and keeps your text beside it as `storynpcs-server-1.toml.bak`.
 
 StoryNPCs 1.5 and older saved changes in the world, in `storynpcs/admin/runtime_tunables.json`. They
 still count for that world, over the file, until you set or reset the same setting.

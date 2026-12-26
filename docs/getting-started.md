@@ -96,7 +96,7 @@ The quest tracker's side, height, size and pop-ups are in **Mods > StoryNPCs > C
 
 ## Settings for a server or a modpack
 
-The rules of the server are in `config/storynpcs-server.toml`. `/storynpcs config` lists them, and changes them while the server runs. See [settings](CONFIGURATION.md).
+The rules of the server are in `serverconfig/storynpcs-server.toml` in the folder of the world. `/storynpcs config` lists them, and changes them while the server runs. See [settings](CONFIGURATION.md).
 
 ## If something goes wrong
 

@@ -4,7 +4,7 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.0+mc1.20.1] - 2026-12-26
+## [1.6.1+mc1.20.1] - 2026-12-26
 
 The server and all players need this version.
 
@@ -58,8 +58,8 @@ The server and all players need this version.
   - `/storynpcs config set history.versions 50` keeps more or fewer than 20, 0 keeps none.
   - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
     errors, the message says where to find the earlier versions.
-- `config/storynpcs-server.toml`, the rules of a server, with an explanation of each setting. A
-  modpack can ship it. All settings are listed in [the guide](docs/CONFIGURATION.md).
+- `serverconfig/storynpcs-server.toml` in the folder of the world, the rules of a server, with an explanation
+  of each setting. A modpack can ship its own in `defaultconfigs/`. All settings are listed in [the guide](docs/CONFIGURATION.md).
 - `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
   a setting, `config reset` brings back its default. Changes apply at once, also when you edit
   the file while the server runs.
@@ -94,6 +94,8 @@ The server and all players need this version.
 
 ### Fixed
 
+- Deleting an NPC while it was in a fight stopped the server: with `/storynpcs npc delete`, or by
+  deleting its file and `/storynpcs reload`. The NPC now just goes on until you take it away.
 - NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
   and waited to get closer. They walk their round now, giants too.
 - A patrol point that nobody can reach any more, for example because a house stands there, held up the
