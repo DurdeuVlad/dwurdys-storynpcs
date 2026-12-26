@@ -74,6 +74,21 @@ public class JobConfig {
     @JsonProperty
     private boolean buildMaintain = true;
 
+    /**
+     * FARMER/BUILDER: the NPC walks to its work and does it by hand. When off,
+     * it stands still and the work happens around it.
+     */
+    @JsonProperty
+    private boolean walkToWork = true;
+
+    /** BUILDER: how fast an NPC that walks to its work places blocks. */
+    @JsonProperty
+    private int buildBlocksPerSecond = 5;
+
+    /** FARMER: also cuts ripe crops, sows them again and brings the harvest to a chest nearby. */
+    @JsonProperty
+    private boolean farmHarvest;
+
     public JobConfig() {}
 
     public JobConfig(JobType type) {
@@ -167,6 +182,20 @@ public class JobConfig {
 
     public boolean isBuildMaintain() { return buildMaintain; }
     public void setBuildMaintain(boolean buildMaintain) { this.buildMaintain = buildMaintain; }
+
+    public boolean isWalkToWork() { return walkToWork; }
+    public void setWalkToWork(boolean walkToWork) { this.walkToWork = walkToWork; }
+
+    public int getBuildBlocksPerSecond() { return buildBlocksPerSecond; }
+    public void setBuildBlocksPerSecond(int buildBlocksPerSecond) {
+        if (buildBlocksPerSecond < 1 || buildBlocksPerSecond > 200) {
+            throw new IllegalArgumentException("buildBlocksPerSecond must be in [1,200]");
+        }
+        this.buildBlocksPerSecond = buildBlocksPerSecond;
+    }
+
+    public boolean isFarmHarvest() { return farmHarvest; }
+    public void setFarmHarvest(boolean farmHarvest) { this.farmHarvest = farmHarvest; }
 
     /** Per-type load-time validation beyond field bounds. */
     public void validate() {
