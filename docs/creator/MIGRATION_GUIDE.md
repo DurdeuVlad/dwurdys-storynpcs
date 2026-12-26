@@ -4,7 +4,7 @@ Status: `CURRENT`: states only what is verified by the test suite.
 
 ## Moving from CustomNPCs
 
-You need operator rights (level 2) and StoryNPCs 1.5.0 or newer. Older versions bring
+You need operator rights (level 2) or the permission `storynpcs.admin`, and StoryNPCs 1.5.0 or newer. Older versions bring
 over less: only NPCs saved as clones, and no scripts, scenes, travel places, recipes, player
 progress or bank contents.
 

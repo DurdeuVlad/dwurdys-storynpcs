@@ -21,7 +21,7 @@ to every player who joins, so it holds nothing secret.
 
 ## Change a setting while the server runs
 
-These commands need operator level 2. They also work from the console and from command blocks.
+These commands need operator level 2 or the [permission](#permissions) `storynpcs.admin`. They also work from the console and from command blocks.
 
 | Command | What it does |
 | --- | --- |
@@ -38,6 +38,31 @@ the game notices when you save it. In single player there is a screen for it as 
 
 StoryNPCs 1.5 and older saved changes in the world, in `storynpcs/admin/runtime_tunables.json`. They
 still count for that world, over the file, until you set or reset the same setting.
+
+## Permissions
+
+Operators of level 2 may use everything. With a permission mod such as LuckPerms you can also give
+somebody only a part of it, or take a part away from an operator:
+
+| Permission | What it allows |
+| --- | --- |
+| `storynpcs.admin` | Everything below, and alone: settings, `/storynpcs reload`, imports, earlier versions, scripts, screen layouts, the NBT book. |
+| `storynpcs.npcs` | To make, change, place and remove NPCs, with commands, the editor and the NPC tools. This includes their shops, animations, templates and links. |
+| `storynpcs.dialogues` | To write conversations. |
+| `storynpcs.quests` | To write quests. |
+| `storynpcs.factions` | To make and change factions. |
+| `storynpcs.scenes` | To make and play scenes, and to use timers. |
+| `storynpcs.spawns` | Spawners and wild NPCs. |
+| `storynpcs.recipes` | Recipes of the carpentry bench. |
+| `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. |
+| `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
+
+For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
+making them operators.
+
+The server runs the commands inside quests, conversations and scenes with rights of its own. Only
+`storynpcs.admin` can add such commands, so that nobody makes themselves an operator with a quest.
 
 ## All settings
 

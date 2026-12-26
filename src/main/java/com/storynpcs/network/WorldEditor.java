@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.api.event.RemoteAdminAuditEvent;
+import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -13,6 +14,8 @@ import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
+import com.storynpcs.permission.ContentCommands;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.actor.NpcRemote;
 import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.CanonicalMutationResult;
@@ -93,8 +96,9 @@ public final class WorldEditor {
     public static ClientboundWorldResultPayload answer(ServerPlayer player, ServerboundWorldPayload payload) {
         StoryNpcs mod = StoryNpcsAccess.mod(player);
         Outcome outcome;
-        if (!player.hasPermissions(OPERATOR)) {
-            outcome = Outcome.refused("error.permission");
+        Right needed = rightFor(payload);
+        if (!needed.has(player)) {
+            outcome = Outcome.refused("error.permission", needed.nodeName());
         } else if (mod == null || mod.getApplicationService() == null) {
             outcome = Outcome.refused("error.not_running");
         } else {
@@ -107,6 +111,16 @@ public final class WorldEditor {
         }
         return outcome == null ? null : new ClientboundWorldResultPayload(payload.requestId(), payload.action(),
                 outcome.success(), outcome.message(), outcome.id(), outcome.revision());
+    }
+
+    /** By what the action does: a client could name any section with it. */
+    private static Right rightFor(ServerboundWorldPayload payload) {
+        return switch (payload.action()) {
+            case LIST, OPEN, CREATE, SAVE, DELETE, GO_THERE -> Right.of(payload.section());
+            case BRING, FREEZE, RESET, FOLLOW -> Right.NPCS;
+            case PLAY, STOP -> Right.SCENES;
+            case VERSIONS, COMPARE, RESTORE -> Right.ADMIN;
+        };
     }
 
     /** @return null when the answer is a list or an editor that opens */
@@ -289,6 +303,14 @@ public final class WorldEditor {
 
     private Outcome save(ServerboundWorldPayload payload) {
         if (payload.section() == WorldSection.PLAYERS) return savePlayer(payload);
+        if (payload.section() == WorldSection.SCENES && !Right.ADMIN.has(player)) {
+            var before = payload.id().isEmpty() ? null
+                    : mod.getRegistry().getScene(NamespacedId.of(payload.id())).orElse(null);
+            var after = DefinitionForm.read(SceneDefinition.class, payload.text());
+            if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
+                return Outcome.refused("error.permission", Right.ADMIN.nodeName());
+            }
+        }
         var family = entries.of(payload.section());
         var saved = family.save(mod, player.getUUID(), payload.id(), payload.text(), payload.revision(),
                 payload.requestId()).orElse(null);

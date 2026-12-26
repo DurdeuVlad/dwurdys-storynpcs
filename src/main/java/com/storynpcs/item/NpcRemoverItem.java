@@ -2,6 +2,7 @@ package com.storynpcs.item;
 
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.permission.Right;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +29,7 @@ public class NpcRemoverItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player,
                                                   LivingEntity target, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof StoryNpcEntity npc) || !npc.isAlive()) {

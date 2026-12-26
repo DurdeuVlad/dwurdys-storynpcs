@@ -3,6 +3,7 @@ package com.storynpcs.item;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.permission.Right;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -52,7 +53,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player,
                                                   LivingEntity target, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof StoryNpcEntity npc) || !npc.isAlive()) {
@@ -87,7 +88,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {

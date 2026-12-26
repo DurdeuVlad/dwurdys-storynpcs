@@ -3,6 +3,7 @@ package com.storynpcs.lifecycle;
 import com.storynpcs.migration.cnpc.CnpcRescue;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.ValidationResult;
+import com.storynpcs.permission.Right;
 import com.storynpcs.persistence.ProgressionRepository;
 import com.storynpcs.runtime.actor.ActorLifecycleService;
 import com.storynpcs.runtime.actor.ActorProjectionRegistry;
@@ -99,7 +100,7 @@ public class WorldLifecycleHandler {
     }
 
     private void tellOperatorAboutCustomNpcs(Player player) {
-        if (ofCustomNpcs.isEmpty() || !(player instanceof ServerPlayer operator) || !operator.hasPermissions(2)) return;
+        if (ofCustomNpcs.isEmpty() || !(player instanceof ServerPlayer operator) || !Right.ADMIN.has(operator)) return;
         // Blocks stay behind when the import ran while CustomNPCs was still installed.
         boolean npcsDone = ofCustomNpcs.npcs() == 0
                 || !com.storynpcs.runtime.ImportedNpcs.of(operator.server).isEmpty();
@@ -556,7 +557,7 @@ public class WorldLifecycleHandler {
         }
         int notified = 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.hasPermissions(2)) {
+            if (Right.ADMIN.has(player)) {
                 sendStarterAnnouncement(player, STARTER_NPC_ID);
                 notified++;
             }
@@ -749,7 +750,7 @@ public class WorldLifecycleHandler {
      * non-operators and subsequent joins never see it.
      */
     private void announcePendingSeedToOperator(Player player) {
-        if (!(player instanceof ServerPlayer sp) || !sp.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer sp) || !Right.ADMIN.has(sp)) {
             return;
         }
         consumePendingSeedAnnouncement().ifPresent(npcId -> sendStarterAnnouncement(sp, npcId));
@@ -833,7 +834,7 @@ public class WorldLifecycleHandler {
         if (result == null || !result.hasErrors()) {
             return;
         }
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !sp.hasPermissions(2)) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Right.ADMIN.has(sp)) {
             return;
         }
         int errorCount = result.getErrors().size();

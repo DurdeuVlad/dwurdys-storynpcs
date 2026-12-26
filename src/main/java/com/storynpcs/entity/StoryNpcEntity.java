@@ -12,6 +12,7 @@ import com.storynpcs.domain.role.follower.FollowerGroup;
 import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.follower.FormationType;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.actor.ActorLifecycleService;
 import com.storynpcs.service.DialogueView;
 import net.minecraft.world.damagesource.DamageSource;
@@ -2503,7 +2504,7 @@ public class StoryNpcEntity extends PathfinderMob {
         return !isAvailableTo(player) && !ownedBy(player)
                 && getDefinition().map(d -> d.getAvailability().getOtherwise()
                         == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
-                && !(player.hasPermissions(2)
+                && !(Right.NPCS.has(player)
                         && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
                         || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
     }
@@ -2753,7 +2754,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     if (spoke || scripted) {
                         return InteractionResult.SUCCESS;
                     }
-                    if (serverPlayer.hasPermissions(2)) {
+                    if (Right.NPCS.has(serverPlayer)) {
                         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_has_no_dialogue_configured_or",
                     this.getName().getString(), getDefinitionId()));
                     } else {

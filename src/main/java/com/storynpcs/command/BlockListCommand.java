@@ -5,6 +5,7 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.block.StoryBlockEntity;
 import com.storynpcs.domain.block.LocationSettings;
+import com.storynpcs.permission.Right;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -26,7 +27,7 @@ final class BlockListCommand {
     private BlockListCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> create() {
-        return Commands.literal("blocks").requires(source -> source.hasPermission(2))
+        return Commands.literal("blocks").requires(Right.BUILD::has)
                 .executes(context -> list(context.getSource()));
     }
 

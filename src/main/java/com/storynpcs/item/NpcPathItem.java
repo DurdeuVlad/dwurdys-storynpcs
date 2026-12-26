@@ -7,6 +7,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.permission.Right;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -50,7 +51,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                 return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)) {
+            if (player instanceof ServerPlayer serverPlayer && Right.NPCS.has(serverPlayer)) {
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
                     NamespacedId id = defOpt.get().getId();
@@ -78,7 +79,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use"));
             }
@@ -149,7 +150,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && serverPlayer.isShiftKeyDown()) {
-            if (!serverPlayer.hasPermissions(2)) {
+            if (!Right.NPCS.has(serverPlayer)) {
                 serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_clear"));
                 return InteractionResultHolder.fail(player.getItemInHand(hand));
             }

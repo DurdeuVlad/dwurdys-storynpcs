@@ -515,9 +515,9 @@ public final class StoryNpcsClient {
     }
 
     /** Opens the screen that lists everything StoryNPCs has in this world. */
-    public static void openHub() {
+    public static void openHub(java.util.List<com.storynpcs.editor.world.WorldSection> sections) {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> mc.setScreen(new WorldScreen()));
+        mc.tell(() -> mc.setScreen(new WorldScreen(sections)));
     }
 
     public static void showWorldList(com.storynpcs.network.ClientboundWorldListPayload payload) {
