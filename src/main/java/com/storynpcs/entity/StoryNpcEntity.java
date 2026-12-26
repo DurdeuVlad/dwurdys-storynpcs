@@ -2454,8 +2454,6 @@ public class StoryNpcEntity extends PathfinderMob {
                     return InteractionResult.SUCCESS;
                 } else if (!serverPlayer.isShiftKeyDown()) {
                     // No dialogue — surface configured roles instead of "nothing to say"
-                    // P9-2: any interaction with a scripted actor dispatches INTERACT.
-                    dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT);
                     boolean spoke = speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.INTERACT, serverPlayer);
                     if (com.storynpcs.runtime.interaction.NpcRoleOpener.open(serverPlayer, this,
                             com.storynpcs.domain.role.NpcRoleKind.AUTO)) {

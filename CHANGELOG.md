@@ -33,6 +33,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - A condition "has read this conversation" was false for imported dialogs that the player reached from
   another dialog.
+- Clicking an NPC without a conversation ran its `interact` script twice, the second time without a
+  player. What the script made it say was covered at once by its standard greeting.
 - The bank window shows every tab that a player has unlocked.
 
 ## [1.4.2] - 2026-12-26
