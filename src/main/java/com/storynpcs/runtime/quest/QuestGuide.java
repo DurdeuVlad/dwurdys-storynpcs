@@ -32,8 +32,6 @@ import java.util.function.Predicate;
  */
 public final class QuestGuide {
 
-    /** Somebody without a quest is told about one that starts within this many blocks. */
-    static final double SUGGEST_WITHIN = 96.0;
     private static final int SUGGEST_PERIOD_TICKS = 60;
 
     /** What a player follows, as {@code quest:}, {@code npc:} or {@code place:} and an id. */
@@ -66,6 +64,9 @@ public final class QuestGuide {
 
     public void register(IEventBus events) { whereabouts.register(events); }
 
+    /** What the owner of the server allows. */
+    public GuideRules rules() { return GuideRules.of(mod.getApplicationService().runtimeTunables()); }
+
     public Whereabouts whereabouts() { return whereabouts; }
 
     public void clear() {
@@ -80,6 +81,7 @@ public final class QuestGuide {
 
     /** The first of these objectives that has a place. */
     public Optional<Step> nextStep(ServerPlayer player, List<QuestObjective> steps) {
+        if (!rules().arrows()) return Optional.empty();
         for (QuestObjective objective : steps) {
             Optional<GuideSpot> spot = spotOf(player, objective);
             if (spot.isPresent()) return Optional.of(new Step(objective, spot.get()));
@@ -179,7 +181,7 @@ public final class QuestGuide {
 
     /** Every quest that somebody in the world gives to this player now, the closest first. */
     public List<Offer> offers(ServerPlayer player) {
-        return offers(player, spot -> true);
+        return rules().offers() ? offers(player, spot -> true) : List.of();
     }
 
     private List<Offer> offers(ServerPlayer player, Predicate<GuideSpot> isWanted) {
@@ -203,12 +205,14 @@ public final class QuestGuide {
 
     /** Something to do for a player without a quest: the closest one that starts nearby. */
     public Optional<Offer> suggestion(ServerPlayer player) {
+        int range = rules().suggestRange();
+        if (range == 0) return Optional.empty();
         int now = player.server.getTickCount();
         Suggestion last = suggestions.get(player.getUUID());
         if (last == null || now - last.tick() >= SUGGEST_PERIOD_TICKS || now < last.tick()) {
             String here = Whereabouts.dimension(player.level());
             last = new Suggestion(now, offers(player, spot -> spot.isIn(here)
-                    && distance(player, spot) <= SUGGEST_WITHIN).stream().findFirst());
+                    && distance(player, spot) <= range).stream().findFirst());
             suggestions.put(player.getUUID(), last);
         }
         return last.offer();
@@ -216,6 +220,7 @@ public final class QuestGuide {
 
     /** NPCs with a boss bar that are somewhere in the world, the closest first; of several with one name the closest. */
     public List<Boss> bosses(ServerPlayer player) {
+        if (!rules().bosses()) return List.of();
         Map<String, Boss> found = new LinkedHashMap<>();
         whereabouts.npcs(player.server).forEach((npcId, known) -> {
             NpcDefinition npc = definition(npcId).orElse(null);
@@ -230,6 +235,7 @@ public final class QuestGuide {
 
     /** The travel places this player may know about, the closest first. */
     public List<TransportLocation> places(ServerPlayer player) {
+        if (!rules().places()) return List.of();
         return mod.getApplicationService().listTransports(player.getUUID()).stream()
                 .sorted(closestFirst(player, QuestGuide::spotOf)).toList();
     }
@@ -277,8 +283,9 @@ public final class QuestGuide {
         if (what.startsWith(QUEST)) {
             String id = what.substring(QUEST.length());
             return mod.getQuestWorldTracker().isRunning(player, id)
-                    || offers(player).stream().anyMatch(o -> o.quest().getId().toString().equals(id));
+                    || rules().arrows() && offers(player).stream().anyMatch(o -> o.quest().getId().toString().equals(id));
         }
+        if (!rules().arrows()) return false;
         if (what.startsWith(NPC)) return boss(player, what).isPresent();
         return what.startsWith(PLACE) && place(player, what).isPresent();
     }
@@ -300,7 +307,7 @@ public final class QuestGuide {
      */
     public Optional<Destination> destination(ServerPlayer player) {
         String what = followed(player);
-        if (what.isBlank() || what.startsWith(QUEST)
+        if (what.isBlank() || !rules().arrows() || what.startsWith(QUEST)
                 && mod.getQuestWorldTracker().isRunning(player, what.substring(QUEST.length()))) {
             return Optional.empty();
         }

@@ -30,6 +30,14 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     public static final String SCRIPT_STANDARD_HOOK_NANOS = "script.hook.standard.nanos";
     public static final String SCHEMATIC_BUILD_BLOCKS_PER_TICK = "schematic.build.blocks_per_tick";
 
+    /** The quest guide and the journal; 1 is on and 0 is off, except for the range in blocks. */
+    public static final String GUIDE_ENABLED = "guide.enabled";
+    public static final String GUIDE_ARROWS = "guide.arrows";
+    public static final String GUIDE_SUGGEST_RANGE = "guide.suggest.range";
+    public static final String GUIDE_JOURNAL_QUESTS = "guide.journal.quests";
+    public static final String GUIDE_JOURNAL_BOSSES = "guide.journal.bosses";
+    public static final String GUIDE_JOURNAL_PLACES = "guide.journal.places";
+
     // P4-1 (#62): simulation-tier distance bands and per-tier capability
     // budgets — the "per-tier budgets are configurable" contract. Band keys
     // are block distances; budget keys are tick periods (-1 disables, the
@@ -59,6 +67,11 @@ public final class RuntimeTunables implements RuntimeTunablesView {
         keys.put(SCRIPT_STANDARD_HOOK_NANOS,
                 new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS));
         keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L));
+        for (String toggle : new String[]{GUIDE_ENABLED, GUIDE_ARROWS, GUIDE_JOURNAL_QUESTS,
+                GUIDE_JOURNAL_BOSSES, GUIDE_JOURNAL_PLACES}) {
+            keys.put(toggle, new Tunable(0L, 1L, 1L));
+        }
+        keys.put(GUIDE_SUGGEST_RANGE, new Tunable(0L, 1_024L, 96L));
         keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L));
         keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L));
         keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L));

@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -71,10 +72,11 @@ public class PlayerQuestLogScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        JournalPage[] pages = JournalPage.values();
-        int tabW = (contentWidth() - UiTheme.PAD_S * (pages.length - 1)) / pages.length;
-        for (int i = 0; i < pages.length; i++) {
-            JournalPage one = pages[i];
+        List<JournalPage> pages = JournalPage.of(view);
+        if (!pages.contains(page)) page = JournalPage.QUESTS;
+        int tabW = (contentWidth() - UiTheme.PAD_S * (pages.size() - 1)) / pages.size();
+        for (int i = 0; i < pages.size(); i++) {
+            JournalPage one = pages.get(i);
             addRenderableWidget(FlatButton.of(
                     Component.translatable(KEY + "page." + one.key(), one.count(view)),
                     contentLeft() + i * (tabW + UiTheme.PAD_S), contentTop(), tabW, () -> {
@@ -156,8 +158,7 @@ public class PlayerQuestLogScreen extends UiScreen {
         graphics.fill(contentLeft(), top - UiTheme.PAD_S, contentRight(), top - UiTheme.PAD_S + 1, UiTheme.BORDER);
         JournalPage.Row row = list.selectedRow();
         if (row == null) {
-            String text = page.count(view) == 0 && page != JournalPage.QUESTS || view.quests().isEmpty()
-                    && view.offers().isEmpty() ? "empty." + page.key() : "select";
+            String text = view.quests().isEmpty() && view.offers().isEmpty() ? "empty.quests" : "select";
             drawWrapped(graphics, Component.translatable(KEY + text), top, 0, UiTheme.TEXT_MUTED);
             return;
         }

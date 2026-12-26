@@ -24,7 +24,13 @@ The server and all players need this version.
   have no place of their own, such as gathering items, and `none` takes an arrow away.
 - Secret quests and secret bosses stay out of the journal: `secret: true` in a quest, `secretBoss: true`
   in the `display` of an NPC, or the buttons in the editors.
+- Server owners can turn off the arrows, the nearby quests and each page of the journal, or all of it at
+  once: `/storynpcs config set guide.enabled 0`. The [quickstart](docs/creator/QUICKSTART.md) lists the settings.
 - Players can turn off the arrows and the nearby quests in the settings of the mod.
+
+### Fixed
+
+- Settings changed with `/storynpcs config set` went back to their defaults when the server restarted.
 
 ## [1.5.0] - 2026-12-26
 

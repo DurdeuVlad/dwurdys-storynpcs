@@ -35,6 +35,11 @@ public enum JournalPage {
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 
+    /** The pages worth a tab: a server without bosses, or one that keeps them to itself, has no page for them. */
+    public static List<JournalPage> of(QuestLogView view) {
+        return java.util.Arrays.stream(values()).filter(page -> page == QUESTS || page.count(view) > 0).toList();
+    }
+
     /** How much there is to do; what is done does not count. */
     public int count(QuestLogView view) {
         return switch (this) {
@@ -51,7 +56,8 @@ public enum JournalPage {
                 addGroup(rows, "running", quests(view).stream().filter(JournalPage::isRunning)
                         .map(JournalPage::own).toList());
                 addGroup(rows, "offers", view.offers().stream().map(o -> new Row(QuestGuide.QUEST + o.questId(),
-                        o.title(), UiTheme.TEXT, null, o.giver(), null, o.details(), o.details().where(), true)).toList());
+                        o.title(), UiTheme.TEXT, null, o.giver(), null, o.details(), o.details().where(),
+                        o.details().where() != null)).toList());
                 // A quest that can be started again is listed once, where it can be started.
                 addGroup(rows, "done", quests(view).stream().filter(q -> !isRunning(q)
                                 && view.offers().stream().noneMatch(o -> o.questId().equals(q.questId())))
@@ -60,11 +66,11 @@ public enum JournalPage {
             case BOSSES -> view.bosses().forEach(b -> rows.add(new Row(QuestGuide.NPC + b.npcId(), b.name(),
                     b.present() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, b.present() ? null : "beaten", null,
                     b.title() == null || b.title().isBlank() ? null : Component.literal(b.title()),
-                    null, b.where(), true)));
+                    null, b.where(), b.where() != null)));
             case PLACES -> view.places().forEach(p -> rows.add(new Row(QuestGuide.PLACE + p.locationId(), p.name(),
                     p.open() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, p.open() ? null : "not_found", null,
                     Component.translatable("gui.storynpcs.quest_log.place." + (p.open() ? "open" : "closed")),
-                    null, p.where(), true)));
+                    null, p.where(), p.where() != null)));
         }
         return rows;
     }

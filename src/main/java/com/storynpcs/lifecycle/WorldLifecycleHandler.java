@@ -308,9 +308,8 @@ public class WorldLifecycleHandler {
                     adminDir, new com.fasterxml.jackson.databind.ObjectMapper());
             java.nio.file.Files.createDirectories(adminDir);
             var persisted = tunablesStore.load();
-            if (persisted.isPresent() && mod.getRuntimeTunables() instanceof
-                    com.storynpcs.admin.RuntimeTunables tunables) {
-                var restore = tunables.restore(
+            if (persisted.isPresent()) {
+                var restore = mod.restoreRuntimeTunables(
                         persisted.get().values(), persisted.get().revision());
                 if (restore.hasErrors()) {
                     LOGGER.warn("Persisted runtime tunables rejected - keeping defaults: {}",

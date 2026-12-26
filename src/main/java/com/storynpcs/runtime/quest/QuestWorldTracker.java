@@ -475,7 +475,7 @@ public final class QuestWorldTracker {
             var offer = guide.suggestion(player).map(QuestGuide::toStart).orElse(null);
             if (offer != null) {
                 entries.add(offer.entry());
-                arrows.add(new QuestHudState.Arrow(0, 0, offer.spot().rounded()));
+                if (guide.rules().arrows()) arrows.add(new QuestHudState.Arrow(0, 0, offer.spot().rounded()));
                 suggestion = true;
             }
         }

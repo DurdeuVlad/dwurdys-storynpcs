@@ -545,6 +545,12 @@ public class StoryNpcs {
         return runtimeTunables.readOnlyView();
     }
 
+    /** Takes over the settings that this world saved; wrong ones are refused as a whole. */
+    public com.storynpcs.domain.common.ValidationResult restoreRuntimeTunables(
+            java.util.Map<String, String> saved, long savedRevision) {
+        return runtimeTunables.restore(saved, savedRevision);
+    }
+
     public com.storynpcs.sim.SimulationScheduler getSimulationScheduler() {
         return simulationScheduler;
     }

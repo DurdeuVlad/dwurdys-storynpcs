@@ -33,24 +33,25 @@ final class QuestJournal {
     static QuestLogView of(StoryNpcs mod, ServerPlayer player, PlayerProgression progression) {
         QuestWorldTracker tracker = mod.getQuestWorldTracker();
         QuestGuide guide = tracker.guide();
+        boolean arrows = guide.rules().arrows(); // without them nobody is told where anything is
         QuestLogView own = PlayerPanelViews.questLog(mod.getRegistry(), progression, (quest, state) ->
                 details(mod, player, quest, state, state.getStatus() == QuestProgressState.Status.IN_PROGRESS
                         ? tracker.nextSpot(player, quest.getId()).orElse(null) : null));
         List<OfferRow> offers = guide.offers(player).stream().limit(MAX_ROWS)
                 .map(o -> new OfferRow(o.quest().getId().toString(), QuestText.title(o.quest()).getString(),
                         o.giver().getDisplay().getName(),
-                        details(mod, player, o.quest(), new QuestProgressState(o.quest().getId()), o.spot())))
+                        details(mod, player, o.quest(), new QuestProgressState(o.quest().getId()), arrows ? o.spot() : null)))
                 .toList();
         List<BossRow> bosses = guide.bosses(player).stream().limit(MAX_ROWS)
                 .map(b -> new BossRow(b.npc().getId().toString(), b.npc().getDisplay().getName(),
-                        b.npc().getDisplay().getTitle(), b.present(), b.spot()))
+                        b.npc().getDisplay().getTitle(), b.present(), arrows ? b.spot() : null))
                 .toList();
         Set<String> open = new HashSet<>();
         mod.getApplicationService().listAvailableTransportLocations(player.getUUID())
                 .forEach(place -> open.add(place.getId().toString()));
         List<PlaceRow> places = guide.places(player).stream().limit(MAX_ROWS)
                 .map(p -> new PlaceRow(p.getId().toString(), p.getName(), open.contains(p.getId().toString()),
-                        QuestGuide.spotOf(p)))
+                        arrows ? QuestGuide.spotOf(p) : null))
                 .toList();
         return new QuestLogView(own.quests(), own.pending(), own.revision(), offers, bosses, places,
                 guide.followed(player));

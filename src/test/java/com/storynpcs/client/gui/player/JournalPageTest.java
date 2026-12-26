@@ -48,6 +48,22 @@ class JournalPageTest {
     }
 
     @Test
+    void pagesWithNothingOnThemHaveNoTab() {
+        assertThat(JournalPage.of(view)).containsExactly(JournalPage.values());
+        assertThat(JournalPage.of(new QuestLogView(List.of(), List.of(), 1))).containsExactly(JournalPage.QUESTS);
+    }
+
+    @Test
+    void nobodyIsLedWhereTheServerDoesNotTell() {
+        var silent = new QuestLogView(List.of(quest("a:wolves", "IN_PROGRESS")), List.of(), 1,
+                List.of(new OfferRow("a:new", "New", "Bram", QuestDetails.EMPTY)),
+                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), "");
+        assertThat(JournalPage.QUESTS.rows(silent)).filteredOn(JournalPage.Row::canFollow)
+                .extracting(JournalPage.Row::key).containsExactly("quest:a:wolves");
+        assertThat(JournalPage.BOSSES.rows(silent)).noneMatch(JournalPage.Row::canFollow);
+    }
+
+    @Test
     void bossesAndPlacesSayWhatIsNotThereYet() {
         assertThat(JournalPage.BOSSES.rows(view)).extracting(JournalPage.Row::note).containsExactly("beaten");
         assertThat(JournalPage.PLACES.rows(view)).extracting(JournalPage.Row::note).containsExactly("not_found", null);

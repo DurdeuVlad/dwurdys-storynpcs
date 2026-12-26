@@ -111,8 +111,6 @@
   "gui.storynpcs.quest_log.group.offers": "You can start these",
   "gui.storynpcs.quest_log.group.done": "Finished",
   "gui.storynpcs.quest_log.empty.quests": "No quests right now. New ones show up here as soon as somebody has one for you.",
-  "gui.storynpcs.quest_log.empty.bosses": "No boss is known here yet.",
-  "gui.storynpcs.quest_log.empty.places": "No places to travel to yet.",
   "gui.storynpcs.quest_log.note.pending": "reward pending",
   "gui.storynpcs.quest_log.note.failed": "failed",
   "gui.storynpcs.quest_log.note.beaten": "beaten, will come back",
