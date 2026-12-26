@@ -10,6 +10,8 @@ public class DialogueAction {
         ADJUST_FACTION,
         GIVE_ITEM,
         EXECUTE_COMMAND,
+        /** The NPC plays the animation named by target; it goes on until the next one when the animation repeats. */
+        PLAY_ANIMATION,
         /** Opens the NPC's service screen; target names it (trader, banker, ...), blank picks the first. */
         OPEN_ROLE,
         /** Goes on with another conversation of the same NPC; the answer is hidden while that one is unavailable. */
