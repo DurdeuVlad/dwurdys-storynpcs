@@ -248,6 +248,8 @@ public class StoryNpcs {
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(killCredit::onDamage);
+        NeoForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onIncoming);
+        NeoForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onDamage);
         NeoForge.EVENT_BUS.addListener(killCredit::onEffect);
         NeoForge.EVENT_BUS.addListener(killCredit::onPotionHit);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, partyActions::onPlayerClicked);

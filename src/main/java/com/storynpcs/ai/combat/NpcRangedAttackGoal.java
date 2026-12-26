@@ -160,6 +160,7 @@ public class NpcRangedAttackGoal extends Goal {
         if (ranged == null) {
             return;
         }
+        if (npc.bossBattle().holdsStill()) return;
         npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
         long now = npc.level().getGameTime();
         if (now < windupUntilTick || now < nextVolleyTick) {

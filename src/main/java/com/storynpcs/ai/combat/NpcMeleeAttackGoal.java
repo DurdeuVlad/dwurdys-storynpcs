@@ -130,6 +130,7 @@ public class NpcMeleeAttackGoal extends Goal {
     public void tick() {
         if (target == null) return;
 
+        if (npc.bossBattle().holdsStill()) return;
         this.npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
 
         double distSq = this.npc.distanceToSqr(target.getX(), target.getY(), target.getZ());

@@ -133,7 +133,46 @@ public final class ReadyAnimations {
                                 .turn(RIGHT_LEG, at(-80, 0, 0)).turn(LEFT_LEG, at(-80, 0, 0)),
                         paced(7, 0, Pace.STEADY).turn(WHOLE, at(-360, 0, 0)).move(at(0, 0, 0)).turn(BODY, at(20, 0, 0))
                                 .turn(RIGHT_ARM, at(-30, 0, 20)).turn(LEFT_ARM, at(-30, 0, -20))
-                                .turn(RIGHT_LEG, at(-10, 0, 0)).turn(LEFT_LEG, at(-10, 0, 0)))}) {
+                                .turn(RIGHT_LEG, at(-10, 0, 0)).turn(LEFT_LEG, at(-10, 0, 0))),
+                make("slam_ready", "Raise for a slam", Playback.STAY,
+                        paced(14, 0, Pace.SLOW_DOWN).turn(RIGHT_ARM, at(-185, 0, -12)).turn(LEFT_ARM, at(-185, 0, 12))
+                                .turn(BODY, at(-14, 0, 0)).turn(HEAD, at(-12, 0, 0))
+                                .turn(RIGHT_LEG, at(-14, 0, 5)).turn(LEFT_LEG, at(16, 0, -5))),
+                make("slam", "Slam", Playback.ONCE,
+                        paced(3, 10, Pace.SPEED_UP).turn(RIGHT_ARM, at(-52, 14, 0)).turn(LEFT_ARM, at(-52, -14, 0))
+                                .turn(BODY, at(44, 0, 0)).turn(HEAD, at(-10, 0, 0)).move(at(0, -3, 0))
+                                .turn(RIGHT_LEG, at(-34, 0, 5)).turn(LEFT_LEG, at(26, 0, -5))),
+                make("roar_ready", "Take a deep breath", Playback.STAY,
+                        paced(12, 0, Pace.SLOW_DOWN).turn(RIGHT_ARM, at(-48, 42, 24)).turn(LEFT_ARM, at(-48, -42, -24))
+                                .turn(BODY, at(-18, 0, 0)).turn(HEAD, at(-32, 0, 0))),
+                make("roar", "Roar", Playback.ONCE,
+                        paced(4, 4, Pace.SPEED_UP).turn(RIGHT_ARM, at(38, 0, 58)).turn(LEFT_ARM, at(38, 0, -58))
+                                .turn(BODY, at(24, 0, 0)).turn(HEAD, at(-26, 0, 0))
+                                .turn(RIGHT_LEG, at(-20, 0, 8)).turn(LEFT_LEG, at(18, 0, -8)),
+                        pose(2).turn(RIGHT_ARM, at(34, 0, 62)).turn(LEFT_ARM, at(34, 0, -62))
+                                .turn(BODY, at(26, 0, 0)).turn(HEAD, at(-28, 7, 0))
+                                .turn(RIGHT_LEG, at(-20, 0, 8)).turn(LEFT_LEG, at(18, 0, -8)),
+                        pose(2).turn(RIGHT_ARM, at(38, 0, 58)).turn(LEFT_ARM, at(38, 0, -58))
+                                .turn(BODY, at(24, 0, 0)).turn(HEAD, at(-28, -7, 0))
+                                .turn(RIGHT_LEG, at(-20, 0, 8)).turn(LEFT_LEG, at(18, 0, -8)),
+                        held(2, 6).turn(RIGHT_ARM, at(34, 0, 60)).turn(LEFT_ARM, at(34, 0, -60))
+                                .turn(BODY, at(25, 0, 0)).turn(HEAD, at(-28, 0, 0))
+                                .turn(RIGHT_LEG, at(-20, 0, 8)).turn(LEFT_LEG, at(18, 0, -8))),
+                make("charge_ready", "Ready to charge", Playback.REPEAT,
+                        pose(8).turn(RIGHT_ARM, at(44, 0, 14)).turn(LEFT_ARM, at(-58, 0, -8)).turn(BODY, at(34, 0, 0))
+                                .turn(HEAD, at(-24, 0, 0)).turn(RIGHT_LEG, at(32, 0, 0)).turn(LEFT_LEG, at(-22, 0, 0)),
+                        pose(6).turn(RIGHT_ARM, at(48, 0, 14)).turn(LEFT_ARM, at(-62, 0, -8)).turn(BODY, at(38, 0, 0))
+                                .turn(HEAD, at(-28, 0, 0)).turn(RIGHT_LEG, at(4, 0, 0)).turn(LEFT_LEG, at(-22, 0, 0))),
+                make("charge", "Charge", Playback.STAY,
+                        pose(4).turn(RIGHT_ARM, at(-78, -24, 0)).turn(LEFT_ARM, at(-78, 24, 0)).turn(BODY, at(36, 0, 0))
+                                .turn(HEAD, at(-18, 0, 0))),
+                make("call_down", "Call down", Playback.STAY,
+                        paced(12, 0, Pace.SLOW_DOWN).turn(RIGHT_ARM, at(-168, 0, -34)).turn(LEFT_ARM, at(-168, 0, 34))
+                                .turn(HEAD, at(-34, 0, 0)).turn(BODY, at(-8, 0, 0))),
+                make("guard_up", "Raise the guard", Playback.STAY,
+                        pose(6).turn(RIGHT_ARM, at(-96, -42, 0)).turn(LEFT_ARM, at(-96, 42, 0)).turn(BODY, at(12, 0, 0))
+                                .turn(HEAD, at(14, 0, 0)).move(at(0, -1, 0))
+                                .turn(RIGHT_LEG, at(-14, 0, 5)).turn(LEFT_LEG, at(14, 0, -5)))}) {
             all.put(one.getId(), one);
         }
         return Collections.unmodifiableMap(all);

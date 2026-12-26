@@ -52,6 +52,14 @@ public final class ServerSettings {
     public static final Setting<Long> LOOT_FIGHTER_SECONDS;
     public static final Setting<Long> LOOT_WALK_BLOCKS;
 
+    public static final Setting<Boolean> BOSSES_ENABLED;
+    public static final Setting<Boolean> BOSSES_GROW;
+    public static final Setting<Long> BOSSES_HEALTH_PERCENT;
+    public static final Setting<Long> BOSSES_DAMAGE_PERCENT;
+    public static final Setting<Long> BOSSES_WARNING_PERCENT;
+    public static final Setting<Boolean> BOSSES_RESET;
+    public static final Setting<Boolean> BOSSES_ONLY_FROM_ARENA;
+
     public static final Setting<Boolean> SHOPS_ENABLED;
 
     public static final Setting<Boolean> BANKS_ENABLED;
@@ -140,6 +148,22 @@ public final class ServerSettings {
                 "How long a hit or a heal makes somebody a fighter.");
         LOOT_WALK_BLOCKS = whole("loot.walkBlocks", 16, 0, 64,
                 "Players farther from the body than this find their own drops at their feet.");
+
+        section("bosses", "NPCs with a boss fight in their file. All others fight as ever.");
+        BOSSES_ENABLED = toggle("bosses.enabled", true,
+                "Whether there are boss fights. Without them a boss fights like any other NPC, and running fights end.");
+        BOSSES_GROW = toggle("bosses.growWithPlayers", true,
+                "Whether bosses get stronger with each player who joins the fight, as their files say.");
+        BOSSES_HEALTH_PERCENT = whole("bosses.healthPercent", 100, 10, 1000,
+                "Health of every boss in a fight, in percent of what its file says. Counts from the next fight on.");
+        BOSSES_DAMAGE_PERCENT = whole("bosses.damagePercent", 100, 0, 1000,
+                "Damage that every boss does in a fight, in percent.");
+        BOSSES_WARNING_PERCENT = whole("bosses.warningPercent", 100, 50, 500,
+                "How long bosses warn before an attack lands, in percent of what their files say. More is easier.");
+        BOSSES_RESET = toggle("bosses.startOver", true,
+                "Whether a boss heals and starts over when no fighter is left, as its file says.");
+        BOSSES_ONLY_FROM_ARENA = toggle("bosses.hurtOnlyFromArena", true,
+                "Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them.");
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,

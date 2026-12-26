@@ -137,6 +137,14 @@ public class YamlDefinitionLoader {
                 }
                 if (!abilitiesValid) return null;
             }
+            if (npc.getBoss() != null) {
+                try {
+                    npc.getBoss().validate();
+                } catch (RuntimeException bossFailure) {
+                    result.addError(sourceName, 1, 1, "BOSS_INVALID", "Invalid boss fight: " + bossFailure.getMessage());
+                    return null;
+                }
+            }
             if (registry.getNpc(npc.getId()).isPresent()) {
                 result.addError(sourceName, 1, 1, "DUPLICATE_DEFINITION_ID",
                         "Duplicate NPC ID '" + npc.getId() + "' is already defined in another file");
