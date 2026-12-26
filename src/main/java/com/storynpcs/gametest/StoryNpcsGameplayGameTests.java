@@ -15,6 +15,7 @@ import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.network.StoryNpcsNetwork;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.StoryNpcsItems;
 import com.storynpcs.service.FollowerStateMutationRequest;
@@ -977,6 +978,22 @@ public final class StoryNpcsGameplayGameTests {
                         "nothing should be left waiting");
                 leave(player);
             }).thenSucceed();
+        });
+    }
+
+    /** Without online mode the name cache makes up an account for any name: such a letter would be lost. */
+    @GameTest(template = TEMPLATE)
+    public static void lettersOnlyGoToPlayersWhoWereHere(GameTestHelper helper) {
+        withSurvivalPlayer(helper, player -> {
+            var server = player.getServer();
+            helper.assertTrue(player.getUUID().equals(
+                            StoryNpcsNetwork.playerWhoWasHere(server, player.getScoreboardName())),
+                    "a player who is here can get letters");
+            helper.assertTrue(StoryNpcsNetwork.playerWhoWasHere(server, "NeverSeen") == null,
+                    "nobody called NeverSeen was ever here");
+            helper.assertTrue(StoryNpcsNetwork.playerWhoWasHere(server, "") == null, "a letter needs a name");
+            leave(player);
+            helper.succeed();
         });
     }
 
