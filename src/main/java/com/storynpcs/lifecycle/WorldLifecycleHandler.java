@@ -644,6 +644,9 @@ public class WorldLifecycleHandler {
         mod.setTeamProgressionStore(null);
         // Same for the spawner ledger — writes are durable per-op and the
         // binding is world-scoped.
+        if (stoppingServer != null) {
+            mod.getSpawnerRuntime().onServerStopping(stoppingServer);
+        }
         mod.setSpawnerRuntimeStore(null);
         // P8-5: scenes cancel with their recovery policy on unload; timer/link
         // ledgers detach — durable records persist for the next open.

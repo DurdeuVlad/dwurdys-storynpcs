@@ -47,7 +47,9 @@ import java.util.function.Supplier;
  *       consumes one quota slot.</li>
  *   <li>An owned entity whose chunk is unloaded still exists on disk and keeps
  *       its slot. Only when the chunk it was last seen in has been loaded for
- *       {@value #MISSING_GRACE_TICKS} ticks without it is the slot released.</li>
+ *       {@value #MISSING_GRACE_TICKS} ticks without it is the slot released.
+ *       That chunk is written to the ledger whenever the world is saved and
+ *       when the server stops, so it is also known after a restart or a crash.</li>
  *   <li>Spawn definitions are instantiated lazily once per rule under
  *       {@code storynpcs:spawned/<path>} via the canonical create path —
  *       clone-spawns share one definition instead of polluting the registry
@@ -142,11 +144,60 @@ public final class NpcSpawnerRuntime {
         var state = stateFor(spawnerId);
         String uuid = npc.getUUID().toString();
         boolean changed = state.getOwnedUuids().add(uuid);
-        changed |= state.getUnloadedChunks().remove(uuid) != null;
+        changed |= rememberChunk(state, npc);
         changed |= state.getMissingSince().remove(uuid) != null;
         if (changed) {
             save(state);
         }
+    }
+
+    /** The world was saved: the ledger must name the same places as the saved chunks. */
+    public void onLevelSave(net.neoforged.neoforge.event.level.LevelEvent.Save event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            rememberChunks(level);
+        }
+    }
+
+    /**
+     * Call while the ledger store is still open. The chunks unload only after it
+     * is closed, so the leave hook can't record where the NPCs are any more.
+     */
+    public void onServerStopping(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            rememberChunks(level);
+        }
+    }
+
+    private void rememberChunks(ServerLevel level) {
+        for (var state : states.values()) {
+            var rule = registry.get().getSpawnerRule(NamespacedId.of(state.getSpawnerId())).orElse(null);
+            if (rule == null || !level.dimension().location().toString().equals(rule.getDimension())) {
+                continue;
+            }
+            boolean changed = false;
+            for (String uuid : state.getOwnedUuids()) {
+                try {
+                    if (level.getEntity(UUID.fromString(uuid)) instanceof StoryNpcEntity npc) {
+                        changed |= rememberChunk(state, npc);
+                    }
+                } catch (IllegalArgumentException e) {
+                    // Not a UUID: the next evaluation drops it.
+                }
+            }
+            if (changed) {
+                save(state);
+            }
+        }
+    }
+
+    /** Notes the chunk of a loaded actor. One that is never saved has no place to come back from. */
+    private static boolean rememberChunk(SpawnerRuntimeState state, StoryNpcEntity npc) {
+        String uuid = npc.getUUID().toString();
+        if (npc.getPersistentData().getBoolean(StoryNpcEntity.TRANSIENT_KEY)) {
+            return state.getLastChunks().remove(uuid) != null;
+        }
+        Long chunk = npc.chunkPosition().toLong();
+        return !chunk.equals(state.getLastChunks().put(uuid, chunk));
     }
 
     /**
@@ -193,7 +244,7 @@ public final class NpcSpawnerRuntime {
                         NpcSpawnerLifecycleEvent.Kind.RELEASED_UNLOAD_CLEANUP);
             } else {
                 // Kept: the actor is on disk and rebinds when its chunk loads.
-                state.getUnloadedChunks().put(uuid, npc.chunkPosition().toLong());
+                rememberChunk(state, npc);
             }
         } else {
             state.release(uuid);
@@ -310,7 +361,7 @@ public final class NpcSpawnerRuntime {
                 changed = true;
                 continue;
             }
-            Long lastChunk = state.getUnloadedChunks().get(uuid);
+            Long lastChunk = state.getLastChunks().get(uuid);
             long homeChunk = lastChunk != null ? lastChunk
                     : net.minecraft.world.level.ChunkPos.asLong(
                             rule.getAnchorX() >> 4, rule.getAnchorZ() >> 4);

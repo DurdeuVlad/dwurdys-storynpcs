@@ -47,6 +47,11 @@ The server and all players need this version.
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
+- Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) could still make one too many
+  after a server restart or a crash: when somebody was near the spawner, but its NPC stood in
+  a part of the world that was not loaded yet, the spawner sent another one after 20 seconds.
+  It now remembers where its NPCs are. This works from the first save with this version on.
+  Extra NPCs that are already in your world stay there; remove them by hand.
 
 ## [1.4.2] - 2026-12-26
 

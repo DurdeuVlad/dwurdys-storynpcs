@@ -204,6 +204,7 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
+        NeoForge.EVENT_BUS.addListener(spawnerRuntime::onLevelSave);
         NeoForge.EVENT_BUS.addListener(this::onLinkedNpcLeave);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDeath);
