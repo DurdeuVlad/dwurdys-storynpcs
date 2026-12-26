@@ -1,10 +1,15 @@
 package com.storynpcs.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.role.trader.TradeListing;
+import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.migration.cnpc.CnpcItemReader;
 import com.storynpcs.migration.cnpc.CnpcTranslator;
+import com.storynpcs.runtime.ImportedNpcs;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
 import com.storynpcs.domain.common.ValidationResult;
@@ -16,6 +21,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -24,6 +31,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /** The part of the CustomNPCs import that needs the items of a running game. */
 @GameTestHolder("storynpcs")
@@ -98,6 +106,58 @@ public final class CnpcImportGameTests {
         }
         helper.assertTrue(ItemStack.isSameItemSameComponents(held, SavedItemData.stack(registries, Items.PAPER, 1, data)),
                 "a shop hands out the same token that the datapack made, from " + data);
+        helper.succeed();
+    }
+
+    @GameTest(template = "gametest/empty_3x3x3", batch = "cnpcimport", timeoutTicks = 200)
+    public static void importedNpcTakesItsPlaceOnce(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var mod = StoryNpcsAccess.mod(level);
+        NamespacedId id = NamespacedId.of("gametest:standing_guard");
+        mod.getRegistry().registerNpc(new NpcDefinition(id, "Standing guard"));
+        var post = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5));
+        UUID old = UUID.randomUUID();
+        ImportedNpcs places = ImportedNpcs.of(level.getServer());
+        String here = level.dimension().location().toString();
+        var guard = new ImportedNpcs.Waiting(old, id, post.x, post.y, post.z, 90);
+        helper.assertTrue(places.add(here, guard), "the first import");
+        helper.assertFalse(places.add(here, guard), "a second import of the same NPC");
+        helper.succeedWhen(() -> {
+            var npcs = helper.getEntities(StoryNpcRegistry.STORY_NPC.get());
+            helper.assertValueEqual(npcs.size(), 1, "NPCs at the post");
+            helper.assertValueEqual(npcs.getFirst().getDefinitionId(), id.toString(), "who stands there");
+            helper.assertTrue(places.knows(old), "it is remembered");
+            npcs.getFirst().discard();
+            mod.getRegistry().removeNpc(id);
+        });
+    }
+
+    @GameTest(template = "gametest/empty_3x3x3", batch = "cnpcimport")
+    public static void importedRecipeWorksOnTheCraftingTable(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var mod = StoryNpcsAccess.mod(level);
+        String recipe = "{Data:[{Name:\"Forged blade\",Width:3,Height:3,Global:1b,Item:" + SWORD_OF_1_20_1.replace("Slot:0b,", "")
+                + ",Materials:[{Slot:0b},{Slot:1b,id:\"minecraft:iron_ingot\",Count:1b},{Slot:2b},{Slot:3b},"
+                + "{Slot:4b,id:\"minecraft:bone\",Count:1b}]}]}";
+        var made = CnpcTranslator.translate(Map.of("recipes", Map.of("recipes.dat", recipe)),
+                CnpcItemReader.of(level.registryAccess()), (family, id) -> false, Set.of()).definitions().getFirst();
+        var blade = new YamlDefinitionLoader(new DefinitionRegistry())
+                .loadRecipe(made.yaml(), made.name(), new ValidationResult());
+        mod.getRegistry().registerRecipe(blade);
+        try {
+            ItemStack iron = new ItemStack(Items.IRON_INGOT);
+            ItemStack bone = new ItemStack(Items.BONE);
+            var table = CraftingInput.of(1, 2, List.of(iron, bone));
+            ItemStack sword = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, table, level)
+                    .map(found -> found.value().assemble(table, level.registryAccess())).orElse(ItemStack.EMPTY);
+            helper.assertTrue(sword.is(Items.DIAMOND_SWORD), "an iron ingot over a bone makes the sword");
+            helper.assertValueEqual(sword.getHoverName().getString(), "Mill blade", "name of the crafted sword");
+            var wrong = CraftingInput.of(1, 2, List.of(bone, iron));
+            helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, wrong, level).isEmpty(),
+                    "upside down makes nothing");
+        } finally {
+            mod.getRegistry().removeRecipe(blade.getId());
+        }
         helper.succeed();
     }
 

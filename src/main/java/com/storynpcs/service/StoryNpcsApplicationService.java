@@ -4434,6 +4434,82 @@ public class StoryNpcsApplicationService {
         }
     }
 
+    /**
+     * Adds what another NPC mod knew about a player. What the player did here since
+     * then stays: only unknown factions, letters and quests are taken over, and quests
+     * that were finished there and are not finished here.
+     *
+     * @return whether anything was new
+     */
+    public boolean importProgression(PlayerProgression known) {
+        Objects.requireNonNull(known, "known");
+        PlayerProgression progression = progressionRepository.getOrCreate(known.getPlayerUuid());
+        synchronized (progression) {
+            boolean added = false;
+            for (var entry : known.getQuests().entrySet()) {
+                var here = progression.getQuests().get(entry.getKey());
+                boolean unknown = here == null || here.getStatus() == QuestProgressState.Status.NOT_STARTED;
+                boolean finished = entry.getValue().getStatus() == QuestProgressState.Status.COMPLETED
+                        && !unknown && here.getStatus() != QuestProgressState.Status.COMPLETED;
+                if (!unknown && !finished) continue;
+                progression.getQuests().put(entry.getKey(), entry.getValue().copy());
+                added = true;
+            }
+            if (added) progression.setQuestRevision(progression.getQuestRevision() + 1);
+            boolean points = false;
+            for (var entry : known.getFactionPoints().entrySet()) {
+                points |= progression.getFactionPoints().putIfAbsent(entry.getKey(), entry.getValue()) == null;
+            }
+            if (points) progression.setFactionRevision(progression.getFactionRevision() + 1);
+            added |= points;
+            added |= progression.getVisitedDialogueNodes().addAll(known.getVisitedDialogueNodes());
+            added |= progression.getUnlockedTransportLocations().addAll(known.getUnlockedTransportLocations());
+            var mailbox = progression.getMailbox();
+            for (var letter : known.getMailbox()) {
+                if (mailbox.size() >= MAILBOX_MAX_MESSAGES
+                        || mailbox.stream().anyMatch(there -> there.getId().equals(letter.getId()))) continue;
+                mailbox.add(letter.copy());
+                added = true;
+            }
+            if (added) saveProgression(known.getPlayerUuid(), progression);
+            return added;
+        }
+    }
+
+    private static UUID vaultImportId(UUID playerUuid, String source) {
+        return UUID.nameUUIDFromBytes(("vault.import:" + source + ":" + playerUuid)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    public boolean hasImportedVault(com.storynpcs.persistence.BankRepository banks, UUID playerUuid, String source) {
+        return banks.getOrCreate(playerUuid).getOperationMarker(vaultImportId(playerUuid, source)) != null;
+    }
+
+    /**
+     * Puts the belongings a player had in the bank of another NPC mod into the vault here,
+     * once. The mark that it happened is saved together with the items.
+     *
+     * @param fill changes the vault and returns what found no place
+     * @throws IllegalStateException when the vault could not be saved; it is then unchanged
+     */
+    public List<com.storynpcs.domain.role.banker.BankVault.VaultItem> importVault(
+            com.storynpcs.persistence.BankRepository banks, UUID playerUuid, String source,
+            java.util.function.Function<com.storynpcs.domain.role.banker.BankVault,
+                    List<com.storynpcs.domain.role.banker.BankVault.VaultItem>> fill) {
+        UUID id = vaultImportId(playerUuid, source);
+        var result = banks.transact(playerUuid, vault -> {
+            if (vault.getOperationMarker(id) != null || !vault.markOperation(id, "vault.import", source)) {
+                return com.storynpcs.persistence.BankRepository.BankMutation.unchanged(
+                        List.<com.storynpcs.domain.role.banker.BankVault.VaultItem>of());
+            }
+            return com.storynpcs.persistence.BankRepository.BankMutation.changed(fill.apply(vault));
+        });
+        if (!result.committed() && result.failureReason() != null && !result.failureReason().isBlank()) {
+            throw new IllegalStateException(result.failureReason());
+        }
+        return result.value();
+    }
+
     // ==========================================
     // Mail Operations (issue #71 — postman/mailbox role foundation)
     // ==========================================

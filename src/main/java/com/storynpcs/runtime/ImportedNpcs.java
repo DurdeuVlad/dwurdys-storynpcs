@@ -1,0 +1,161 @@
+package com.storynpcs.runtime;
+
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.entity.StoryNpcRegistry;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.ArrayList;
+
+/**
+ * NPCs of an imported world on the way to their places. Each one waits until
+ * somebody loads its part of the world, so an import never has to load a whole
+ * map. It is saved together with the world: after a crash the NPC is either
+ * there or still waiting.
+ */
+public final class ImportedNpcs extends SavedData {
+
+    /** @param oldUuid the entity it replaces, so that a second import does not place it twice */
+    public record Waiting(UUID oldUuid, NamespacedId npc, double x, double y, double z, float yaw) {
+        private long chunk() {
+            return ChunkPos.asLong((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+        }
+    }
+
+    private static final String FILE = "storynpcs_imported_npcs";
+    private static final int CHECK_EVERY_TICKS = 10;
+    /** A town that comes into view at once is spread over a few seconds. */
+    private static final int AT_ONCE = 25;
+
+    /** Dimension to chunk to NPCs. */
+    private final Map<String, Map<Long, List<Waiting>>> waiting = new LinkedHashMap<>();
+    private final Set<UUID> seen = new HashSet<>();
+
+    public static ImportedNpcs of(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(
+                new SavedData.Factory<>(ImportedNpcs::new, ImportedNpcs::load), FILE);
+    }
+
+    /** Whether this NPC was brought over before, even if somebody removed it since. */
+    public boolean knows(UUID oldUuid) {
+        return seen.contains(oldUuid);
+    }
+
+    public boolean isEmpty() {
+        return seen.isEmpty();
+    }
+
+    public int waitingCount() {
+        return waiting.values().stream().flatMap(chunks -> chunks.values().stream()).mapToInt(List::size).sum();
+    }
+
+    /** @return false when it was brought over before */
+    public boolean add(String dimension, Waiting npc) {
+        if (!seen.add(npc.oldUuid())) return false;
+        waiting.computeIfAbsent(dimension, d -> new LinkedHashMap<>())
+                .computeIfAbsent(npc.chunk(), c -> new ArrayList<>()).add(npc);
+        setDirty();
+        return true;
+    }
+
+    public static void tick(MinecraftServer server) {
+        if (server.getTickCount() % CHECK_EVERY_TICKS != 0) return;
+        ImportedNpcs npcs = of(server);
+        if (npcs.waiting.isEmpty()) return;
+        int left = AT_ONCE;
+        for (ServerLevel level : server.getAllLevels()) {
+            Map<Long, List<Waiting>> chunks = npcs.waiting.get(level.dimension().location().toString());
+            if (chunks != null) left = npcs.place(level, chunks, left);
+        }
+        npcs.waiting.values().removeIf(Map::isEmpty);
+    }
+
+    private int place(ServerLevel level, Map<Long, List<Waiting>> chunks, int most) {
+        int left = most;
+        for (Iterator<Map.Entry<Long, List<Waiting>>> all = chunks.entrySet().iterator(); all.hasNext() && left > 0;) {
+            var chunk = all.next();
+            // An entity added before the saved ones arrive is not reliably saved with them.
+            if (!level.hasChunk(ChunkPos.getX(chunk.getKey()), ChunkPos.getZ(chunk.getKey()))
+                    || !level.areEntitiesLoaded(chunk.getKey())) {
+                continue;
+            }
+            for (Iterator<Waiting> here = chunk.getValue().iterator(); here.hasNext() && left > 0; left--) {
+                if (!place(level, here.next())) continue;
+                here.remove();
+                setDirty();
+            }
+            if (chunk.getValue().isEmpty()) all.remove();
+        }
+        return left;
+    }
+
+    /** Returns whether there is nothing more to do for it. */
+    private static boolean place(ServerLevel level, Waiting npc) {
+        UUID uuid = UUID.nameUUIDFromBytes(("storynpcs-import:" + npc.oldUuid()).getBytes(StandardCharsets.UTF_8));
+        var mod = StoryNpcsAccess.mod(level);
+        if (level.getEntity(uuid) != null || mod == null || mod.getRegistry().getNpc(npc.npc()).isEmpty()) return true;
+        StoryNpcEntity entity = StoryNpcRegistry.STORY_NPC.get().create(level);
+        if (entity == null) return true;
+        entity.setUUID(uuid);
+        entity.moveTo(npc.x(), npc.y(), npc.z(), npc.yaw(), 0);
+        entity.setYHeadRot(npc.yaw());
+        entity.setYBodyRot(npc.yaw());
+        entity.setDefinitionId(npc.npc().toString());
+        entity.setStartPosition(entity.blockPosition());
+        return level.addFreshEntity(entity);
+    }
+
+    // ---- saving ----
+
+    private static ImportedNpcs load(CompoundTag saved, HolderLookup.Provider registries) {
+        ImportedNpcs npcs = new ImportedNpcs();
+        for (Tag uuid : saved.getList("seen", Tag.TAG_INT_ARRAY)) npcs.seen.add(NbtUtils.loadUUID(uuid));
+        for (Tag entry : saved.getList("waiting", Tag.TAG_COMPOUND)) {
+            CompoundTag npc = (CompoundTag) entry;
+            Waiting one = new Waiting(npc.getUUID("old"), NamespacedId.of(npc.getString("npc")), npc.getDouble("x"),
+                    npc.getDouble("y"), npc.getDouble("z"), npc.getFloat("yaw"));
+            npcs.waiting.computeIfAbsent(npc.getString("dimension"), d -> new LinkedHashMap<>())
+                    .computeIfAbsent(one.chunk(), c -> new ArrayList<>()).add(one);
+        }
+        return npcs;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag saved, HolderLookup.Provider registries) {
+        ListTag old = new ListTag();
+        seen.stream().sorted().forEach(uuid -> old.add(new net.minecraft.nbt.IntArrayTag(UUIDUtil.uuidToIntArray(uuid))));
+        saved.put("seen", old);
+        ListTag all = new ListTag();
+        waiting.forEach((dimension, chunks) -> chunks.values().forEach(npcs -> npcs.forEach(npc -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("dimension", dimension);
+            entry.putUUID("old", npc.oldUuid());
+            entry.putString("npc", npc.npc().toString());
+            entry.putDouble("x", npc.x());
+            entry.putDouble("y", npc.y());
+            entry.putDouble("z", npc.z());
+            entry.putFloat("yaw", npc.yaw());
+            all.add(entry);
+        })));
+        saved.put("waiting", all);
+        return saved;
+    }
+}

@@ -56,14 +56,23 @@ final class CnpcExport {
     /** Files that hold nothing StoryNPCs can use: path to what they are. */
     final Map<String, String> unused = new TreeMap<>();
 
+    /** Characters found in the world. */
+    final List<Document> standing = new ArrayList<>();
+    /** Where a character stands, and the id of its NPC. */
+    final Map<String, String> placed = new TreeMap<>();
+
+    private final Set<String> npcIds = new LinkedHashSet<>();
+    private final BiPredicate<NamespacedId, String> same;
     private final Map<String, String> npcByName = new LinkedHashMap<>();
     private final Set<String> without;
     private boolean factionsListed;
     private final BiPredicate<String, NamespacedId> present;
 
     CnpcExport(Map<String, Map<String, String>> files, CnpcItemReader items,
-               BiPredicate<String, NamespacedId> present, Set<String> without) {
+               BiPredicate<String, NamespacedId> present, Set<String> without,
+               BiPredicate<NamespacedId, String> same) {
         this.items = items;
+        this.same = same;
         this.present = present;
         this.without = without;
         files.forEach((family, documents) -> new TreeMap<>(documents).forEach((path, text) -> {
@@ -81,14 +90,32 @@ final class CnpcExport {
         }));
         factions.values().removeIf(faction -> without.contains(faction.path()));
         places.values().removeIf(place -> without.contains(place.path()));
-        Set<String> taken = new LinkedHashSet<>();
         List<Document> clones = new ArrayList<>(npcs.values());
         npcs.clear();
         for (Document clone : clones) {
-            String id = CnpcText.id(CnpcText.unique(CnpcText.slug(clone.tag().getString("Name")), taken));
+            String id = CnpcText.id(CnpcText.unique(CnpcText.slug(clone.tag().getString("Name")), npcIds));
             npcs.put(id, clone);
             npcByName.putIfAbsent(clone.tag().getString("Name").trim(), id);
         }
+    }
+
+    /** The ids that are left for an NPC with this name: guard, guard_2, guard_3 and so on. */
+    Iterable<String> freeNpcIds(String name) {
+        String slug = CnpcText.slug(name);
+        return () -> java.util.stream.IntStream.iterate(1, n -> n + 1)
+                .mapToObj(n -> n == 1 ? slug : slug + "_" + n).filter(path -> !npcIds.contains(path))
+                .map(CnpcText::id).iterator();
+    }
+
+    /** Not when the server has another NPC with this id, for example one that was changed after an earlier import. */
+    boolean mayUse(String id, CnpcTranslator.Output npc) {
+        NamespacedId existing = NamespacedId.of(id);
+        return !present.test("npc", existing) || same.test(existing, CnpcTranslator.yaml(npc.document()));
+    }
+
+    void addNpc(String id, String name) {
+        npcIds.add(id.substring(id.indexOf(':') + 1));
+        npcByName.putIfAbsent(name.trim(), id);
     }
 
     private void add(String family, Document document) {
@@ -106,6 +133,7 @@ final class CnpcExport {
                 }
             }
             case "banks" -> CnpcNbt.compounds(tag, "Data").forEach(bank -> banks.put(bank.getInt("BankID"), bank));
+            case "standing" -> standing.add(document);
             case "transport" -> CnpcPlaces.read(document, places);
             case "recipes" -> recipes.add(document);
             default -> unused.put(document.path(), family);

@@ -9,10 +9,13 @@ import com.storynpcs.domain.common.NamespacedId;
  * P11-1: deterministic, dry-runnable import plan. Steps are ordered by
  * (family, sourceName) so identical inputs always produce identical plans —
  * the plan is the contract a dry-run validates with zero writes.
+ *
+ * @param placed for each NPC found standing in a world: the definition that takes its place
  */
 public record ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps,
                          boolean sourceSupported, String abortReason,
-                         SourceDocuments sourceDocuments) {
+                         SourceDocuments sourceDocuments,
+                         Map<String, NamespacedId> placed) {
 
     public static final class SourceDocuments {
         private final Map<Integer, String> documents;
@@ -90,12 +93,12 @@ public record ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> 
 
     public ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps,
                       boolean sourceSupported, String abortReason) {
-        this(source, policy, steps, sourceSupported, abortReason, SourceDocuments.empty());
+        this(source, policy, steps, sourceSupported, abortReason, SourceDocuments.empty(), Map.of());
     }
 
-    ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps,
-               boolean sourceSupported, String abortReason, Map<Integer, String> sourceDocuments) {
-        this(source, policy, steps, sourceSupported, abortReason, new SourceDocuments(sourceDocuments));
+    ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps, boolean sourceSupported,
+               String abortReason, Map<Integer, String> sourceDocuments, Map<String, NamespacedId> placed) {
+        this(source, policy, steps, sourceSupported, abortReason, new SourceDocuments(sourceDocuments), placed);
     }
 
     public ImportPlan {
@@ -104,6 +107,7 @@ public record ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> 
         steps = steps == null ? List.of() : List.copyOf(steps);
         abortReason = abortReason == null ? "" : abortReason;
         sourceDocuments = sourceDocuments == null ? SourceDocuments.empty() : sourceDocuments;
+        placed = placed == null ? Map.of() : Map.copyOf(placed);
     }
 
     String sourceDocument(int sequence) {

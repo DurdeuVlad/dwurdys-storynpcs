@@ -534,4 +534,30 @@ class CnpcTranslatorTest {
                 planks, planks, "", "");
         assertThat(registry.getAllRecipes()).hasSize(2);
     }
+
+    // ---- NPCs in the world ----
+
+    @Test
+    @DisplayName("An NPC in the world uses the clone it is equal to, and gets its own definition otherwise")
+    void standing() {
+        npc("Guard", "");
+        files.put("standing", new LinkedHashMap<>(Map.of("world/overworld 1 64 1", "{Name:\"Guard\"}")));
+        files.get("standing").put("world/overworld 5 64 1", "{Name:\"Guard\",Title:\"Captain\"}");
+        var importer = new DefinitionImporter();
+        var service = new StoryNpcsApplicationService(registry, new ProgressionRepository(progress),
+                new com.storynpcs.api.event.EventPublisher());
+        var sink = new RegistryImportSink(service, registry);
+        var plan = importer.plan(new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test"),
+                ConflictPolicy.SKIP, files, sink);
+        assertThat(importer.apply(plan, sink).failureReason()).isEmpty();
+
+        assertThat(plan.placed()).containsEntry("world/overworld 1 64 1", id("guard"))
+                .containsEntry("world/overworld 5 64 1", id("guard_2"));
+        assertThat(npc("guard_2").getDisplay().getTitle()).isEqualTo("Captain");
+
+        // A second import finds both again.
+        var again = importer.plan(new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test"),
+                ConflictPolicy.SKIP, files, sink);
+        assertThat(again.placed()).isEqualTo(plan.placed());
+    }
 }
