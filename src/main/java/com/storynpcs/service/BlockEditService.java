@@ -86,7 +86,8 @@ public final class BlockEditService {
                 action.name().toLowerCase(Locale.ROOT), player.level().dimension().location() + " " + pos.toShortString(),
                 "applied");
         if (block instanceof CopyBlockEntity copy && (action == Action.COPY || action == Action.REPLACE_COPY)) {
-            BuildingCopier.copy(player.serverLevel(), copy, action == Action.REPLACE_COPY, whenDone);
+            BuildingCopier.copy(player.serverLevel(), copy, action == Action.REPLACE_COPY,
+                    player.getScoreboardName(), whenDone);
             return;
         }
         if (block instanceof BuilderBlockEntity builder && action == Action.BUILD) {

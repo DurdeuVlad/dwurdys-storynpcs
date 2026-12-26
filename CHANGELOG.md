@@ -36,10 +36,31 @@ The server and all players need this version.
   Your NPCs keep dropping for anyone until you change it, for one NPC or for the whole server.
 - Settings for parties and loot, among them one that turns parties off: see the guide.
 - `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
+- Undo for your content. StoryNPCs keeps the last 20 versions of every NPC, conversation, quest
+  and other file in `definitions/`, of painted skins, and of buildings that you save over.
+  - **Earlier versions** in the StoryNPCs screen (`/storynpcs hub`) lists what was changed or
+    deleted, when and by whom. **Versions** beside an entry, or **More > Earlier versions** for
+    an NPC, opens the versions of that one.
+  - Red and green lines show what a version would change. **Restore this** brings it back, and
+    NPCs in the world change at once. Restoring can itself be undone.
+  - Deleted things come back too, and files that you changed or broke by hand. Comments in
+    your files come back with them.
+  - `/storynpcs history` does the same from chat and from the server console, for example
+    `/storynpcs history restore 3 npcs/miller.yaml`.
+  - `/storynpcs config set history.versions 50` keeps more or fewer than 20 in this world, 0 keeps none.
+  - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
+    errors, the message says where to find the earlier versions.
 
 ### Changed
 
 - Joining a party leaves a team that you are alone in.
+
+### Fixed
+
+- What you set with `/storynpcs config set` was forgotten at every restart. The saved values
+  are read again now, also those from before this version.
+- After you moved or renamed the file of an NPC or quest, changing it in the game was refused
+  until the server restarted, even after `/storynpcs reload`.
 
 ## [1.5.0] - 2026-12-26
 

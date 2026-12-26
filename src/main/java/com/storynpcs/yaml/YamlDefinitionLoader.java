@@ -36,6 +36,7 @@ public class YamlDefinitionLoader {
     private final DefinitionRegistry registry;
     /** Source paths indexed during loading so saves can update existing YAML without rescanning it all. */
     private final Map<String, Map<NamespacedId, List<Path>>> definitionFilesByTypeAndId = new HashMap<>();
+    private final List<Path> filesSeen = new ArrayList<>();
     /** Shared by this loader's delete path and application-service writers bound to it. */
     private final DefinitionWriteCoordinator definitionWriteCoordinator;
     /** Root path of the last loaded definitions directory — used to delete files on /npc delete (VULN-57 fix). */
@@ -833,6 +834,14 @@ public class YamlDefinitionLoader {
                 .getOrDefault(id, List.of()));
     }
 
+    /** What each loaded file defines. */
+    public synchronized Map<Path, Single> definitionsByFile() {
+        Map<Path, Single> found = new HashMap<>();
+        definitionFilesByTypeAndId.forEach((type, files) -> files.forEach((id, paths) ->
+                paths.forEach(path -> found.put(path, new Single(type, id)))));
+        return found;
+    }
+
     /** Replaces the indexed source path after a successful application-service save. */
     public synchronized void recordDefinitionFile(String type, NamespacedId id, Path file) {
         Objects.requireNonNull(id, "id");
@@ -933,7 +942,10 @@ public class YamlDefinitionLoader {
             }
 
             // A single delete is the only durable mutation; duplicate sources fail closed above.
+            var history = definitionWriteCoordinator.history();
+            if (history != null) history.before(verifiedSources.get(0));
             Files.delete(verifiedSources.get(0));
+            if (history != null) history.deleted(verifiedSources.get(0));
             removeDefinitionFiles(normalizedType, id);
             deletionCommitted = true;
             return true;
@@ -1023,6 +1035,7 @@ public class YamlDefinitionLoader {
     public synchronized ValidationResult loadDirectory(Path rootPath) throws IOException {
         this.lastLoadedRootPath = rootPath; // VULN-57: remember for later file deletion
         definitionFilesByTypeAndId.clear();
+        filesSeen.clear();
         ValidationResult result = ValidationResult.valid();
         if (!Files.exists(rootPath) || !Files.isDirectory(rootPath)) {
             result.addWarning(rootPath.toString(), 0, 0, "DIR_NOT_FOUND", "Directory does not exist: " + rootPath);
@@ -1032,7 +1045,10 @@ public class YamlDefinitionLoader {
         try (Stream<Path> stream = Files.walk(rootPath)) {
             stream.filter(Files::isRegularFile)
                   .filter(p -> p.toString().endsWith(".yaml") || p.toString().endsWith(".yml"))
-                  .forEach(p -> loadFile(p, rootPath, result));
+                  .forEach(p -> {
+                      filesSeen.add(p);
+                      loadFile(p, rootPath, result);
+                  });
         }
 
         // Run cross reference validation after all files are registered
@@ -1063,53 +1079,84 @@ public class YamlDefinitionLoader {
 
     private void loadFile(Path file, Path rootPath, ValidationResult result) {
         try {
-            String content = Files.readString(file);
-            Path parent = file.getParent();
-            String parentName = parent != null ? parent.getFileName().toString().toLowerCase() : "";
-            String fileName = file.getFileName().toString().toLowerCase();
-            // Reserved families fail closed at ANY depth below the definitions
-            // root — a nested subdirectory cannot launder a reserved family doc
-            // into another domain by hiding it one level deeper.
-            Path relativeParent = parent != null && parent.startsWith(rootPath)
-                    ? rootPath.relativize(parent) : parent;
-            if (relativeParent != null) {
-                for (Path component : relativeParent) {
-                    String dirName = component.getFileName().toString().toLowerCase();
-                    if (RESERVED_UNSUPPORTED_FAMILIES.contains(dirName)) {
-                        result.addError(file.toString(), 1, 1, "SCHEMA_FAMILY_UNSUPPORTED",
-                                "Definition family '" + dirName + "' is recognized but not yet loadable;"
-                                        + " remove the file or move it to a supported family directory"
-                                        + " (npcs/, dialogues/, factions/, quests/, transports/, templates/, spawners/, worldtools/, recipes/, scenes/, transforms/, naturalspawns/, guilayouts/, presets/, scripts/, animations/)");
-                        return;
-                    }
-                }
-            }
-            String type = definitionType(relativeParent, parentName, fileName, content);
-
-            switch (type) {
-                case "npcs" -> loadNpc(content, file.toString(), result);
-                case "dialogues" -> loadDialogue(content, file.toString(), result);
-                case "factions" -> loadFaction(content, file.toString(), result);
-                case "quests" -> loadQuest(content, file.toString(), result);
-                case "transports" -> loadTransport(content, file.toString(), result);
-                case "templates" -> loadTemplate(content, file.toString(), result);
-                case "spawners" -> loadSpawner(content, file.toString(), result);
-                case "worldtools" -> loadWorldTool(content, file.toString(), result);
-                case "recipes" -> loadRecipe(content, file.toString(), result);
-                case "scenes" -> loadScene(content, file.toString(), result);
-                case "transforms" -> loadTransform(content, file.toString(), result);
-                case "naturalspawns" -> loadNaturalSpawn(content, file.toString(), result);
-                case "guilayouts" -> loadGuiLayout(content, file.toString(), result);
-                case "presets" -> loadModelPreset(content, file.toString(), result);
-                case "scripts" -> loadScript(content, file.toString(), result);
-                case "animations" -> loadAnimation(content, file.toString(), result);
-                default -> throw new IllegalStateException("Unsupported definition type: " + type);
-            }
-            indexDefinitionFile(type, file, content, result);
+            loadText(Files.readString(file), file, rootPath, result);
         } catch (IOException e) {
             result.addError(file.toString(), 1, 1, "IO_ERROR", "Could not read file: " + e.getMessage());
         }
     }
+
+    private void loadText(String content, Path file, Path rootPath, ValidationResult result) {
+        Path parent = file.getParent();
+        String parentName = parent != null ? parent.getFileName().toString().toLowerCase() : "";
+        String fileName = file.getFileName().toString().toLowerCase();
+        // Reserved families fail closed at ANY depth below the definitions
+        // root — a nested subdirectory cannot launder a reserved family doc
+        // into another domain by hiding it one level deeper.
+        Path relativeParent = parent != null && parent.startsWith(rootPath)
+                ? rootPath.relativize(parent) : parent;
+        if (relativeParent != null) {
+            for (Path component : relativeParent) {
+                String dirName = component.getFileName().toString().toLowerCase();
+                if (RESERVED_UNSUPPORTED_FAMILIES.contains(dirName)) {
+                    result.addError(file.toString(), 1, 1, "SCHEMA_FAMILY_UNSUPPORTED",
+                            "Definition family '" + dirName + "' is recognized but not yet loadable;"
+                                    + " remove the file or move it to a supported family directory"
+                                    + " (npcs/, dialogues/, factions/, quests/, transports/, templates/, spawners/, worldtools/, recipes/, scenes/, transforms/, naturalspawns/, guilayouts/, presets/, scripts/, animations/)");
+                    return;
+                }
+            }
+        }
+        String type = definitionType(relativeParent, parentName, fileName, content);
+
+        switch (type) {
+            case "npcs" -> loadNpc(content, file.toString(), result);
+            case "dialogues" -> loadDialogue(content, file.toString(), result);
+            case "factions" -> loadFaction(content, file.toString(), result);
+            case "quests" -> loadQuest(content, file.toString(), result);
+            case "transports" -> loadTransport(content, file.toString(), result);
+            case "templates" -> loadTemplate(content, file.toString(), result);
+            case "spawners" -> loadSpawner(content, file.toString(), result);
+            case "worldtools" -> loadWorldTool(content, file.toString(), result);
+            case "recipes" -> loadRecipe(content, file.toString(), result);
+            case "scenes" -> loadScene(content, file.toString(), result);
+            case "transforms" -> loadTransform(content, file.toString(), result);
+            case "naturalspawns" -> loadNaturalSpawn(content, file.toString(), result);
+            case "guilayouts" -> loadGuiLayout(content, file.toString(), result);
+            case "presets" -> loadModelPreset(content, file.toString(), result);
+            case "scripts" -> loadScript(content, file.toString(), result);
+            case "animations" -> loadAnimation(content, file.toString(), result);
+            default -> throw new IllegalStateException("Unsupported definition type: " + type);
+        }
+        indexDefinitionFile(type, file, content, result);
+    }
+
+    /** One definition that was read on its own. */
+    public record Single(String type, NamespacedId id) {}
+
+    /**
+     * Reads one text into the registry of this loader, as if it stood in {@code file}.
+     *
+     * @return null when it cannot be used; the reasons are in {@code result}
+     */
+    public synchronized Single loadSingle(String content, Path file, Path rootPath, ValidationResult result) {
+        definitionFilesByTypeAndId.clear();
+        loadText(content, file, rootPath, result);
+        if (result.hasErrors() || definitionFilesByTypeAndId.isEmpty()) return null;
+        var found = definitionFilesByTypeAndId.entrySet().iterator().next();
+        return new Single(found.getKey(), found.getValue().keySet().iterator().next());
+    }
+
+    /** Knows from now on where the definitions lie that another loader has read from the same folder. */
+    public synchronized void takeOver(YamlDefinitionLoader other) {
+        lastLoadedRootPath = other.lastLoadedRootPath;
+        definitionFilesByTypeAndId.clear();
+        definitionFilesByTypeAndId.putAll(other.definitionFilesByTypeAndId);
+        filesSeen.clear();
+        filesSeen.addAll(other.filesSeen);
+    }
+
+    /** Every file that was there at the last load, also those with an error. */
+    public synchronized List<Path> filesSeen() { return List.copyOf(filesSeen); }
 
     /** Every kind of definition, with the folder and file name words that stand for it. */
     private static final java.util.Map<String, String> FAMILIES = familyNames();

@@ -37,6 +37,8 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     public static final String GUIDE_JOURNAL_QUESTS = "guide.journal.quests";
     public static final String GUIDE_JOURNAL_BOSSES = "guide.journal.bosses";
     public static final String GUIDE_JOURNAL_PLACES = "guide.journal.places";
+    /** How many earlier versions of each content file there are to go back to; 0 keeps none. */
+    public static final String HISTORY_VERSIONS = "history.versions";
     /** 1: players can make parties and share quests; 0: nobody can, also not with FTB Teams. */
     public static final String PARTY_ENABLED = "party.enabled";
     /** Members this near, in blocks, share kills, visits and talks. */
@@ -83,6 +85,7 @@ public final class RuntimeTunables implements RuntimeTunablesView {
             keys.put(toggle, new Tunable(0L, 1L, 1L));
         }
         keys.put(GUIDE_SUGGEST_RANGE, new Tunable(0L, 1_024L, 96L));
+        keys.put(HISTORY_VERSIONS, new Tunable(0L, 500L, com.storynpcs.history.FileHistory.KEEP));
         keys.put(PARTY_ENABLED, new Tunable(0L, 1L, 1L));
         keys.put(PARTY_RANGE, new Tunable(8L, 512L, 64L));
         keys.put(PARTY_MAX_MEMBERS, new Tunable(2L, 40L, 8L));
