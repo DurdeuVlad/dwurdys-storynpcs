@@ -62,6 +62,8 @@ public final class ServerSettings {
 
     public static final Setting<Boolean> COMPANIONS_HIRING;
 
+    public static final Setting<Boolean> TRAINERS_ENABLED;
+
     public static final Setting<Boolean> MAIL_BETWEEN_PLAYERS;
     public static final Setting<Long> MAIL_MAX_LETTER_LENGTH;
     public static final Setting<Long> MAIL_MAX_FROM_ONE_SENDER;
@@ -102,6 +104,8 @@ public final class ServerSettings {
     public static final Setting<Boolean> IRONS_SPELLS_NPCS_CAST;
     public static final Setting<Long> IRONS_SPELLS_NPC_DAMAGE_PERCENT;
     public static final IdListSetting IRONS_SPELLS_NOT_FOR_NPCS;
+    public static final Setting<Boolean> FARMERS_DELIGHT_ENABLED;
+    public static final Setting<Long> FARMERS_DELIGHT_COOK_RADIUS;
 
     public static final Setting<Boolean> BUILD_ENABLED;
     public static final Setting<Long> BUILD_MAX_ACTIVE;
@@ -159,6 +163,10 @@ public final class ServerSettings {
         section("companions", "NPCs that players hire.");
         COMPANIONS_HIRING = toggle("companions.hiring", true,
                 "Whether players can hire companions. Those already hired stay with their player.");
+
+        section("trainers", "NPCs that give lessons.");
+        TRAINERS_ENABLED = toggle("trainers.enabled", true,
+                "Whether players can take lessons from trainers.");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
@@ -233,6 +241,11 @@ public final class ServerSettings {
                 "Damage of the spells that NPCs cast, in percent of what the spell does by itself.");
         IRONS_SPELLS_NOT_FOR_NPCS = ids("irons_spellbooks.notForNpcs",
                 "Spells that no NPC casts, whatever its author chose.", "irons_spellbooks:fireball", "othermod:*");
+        section("farmersdelight", "Farmer's Delight, when that mod is installed.");
+        FARMERS_DELIGHT_ENABLED = toggle("farmersdelight.enabled", true,
+                "Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone.");
+        FARMERS_DELIGHT_COOK_RADIUS = whole("farmersdelight.cookRadiusBlocks", 16, 1, 32,
+                "How far a cook looks for its cooking pot and its chests, in blocks. A larger radius in the file of an NPC counts as this.");
 
         section("schematic", "Buildings.");
         BUILD_ENABLED = toggle("schematic.build.enabled", true,

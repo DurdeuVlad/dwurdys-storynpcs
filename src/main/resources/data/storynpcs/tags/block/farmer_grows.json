@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "farmersdelight:budding_tomatoes",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:rice",
+      "required": false
+    }
+  ]
+}

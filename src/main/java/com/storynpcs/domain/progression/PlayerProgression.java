@@ -81,6 +81,10 @@ public class PlayerProgression {
     @JsonProperty
     private Map<NamespacedId, Long> giftDays = new HashMap<>();
 
+    /** Lessons of trainers this player had, by NPC and lesson id. */
+    @JsonProperty
+    private Map<NamespacedId, Map<String, LessonRecord>> lessons = new HashMap<>();
+
     /**
      * Optional shared-party membership (P5-5): the durable
      * {@link com.storynpcs.domain.quest.TeamProgressionStore} holds the team
@@ -119,6 +123,18 @@ public class PlayerProgression {
     public Map<NamespacedId, Long> getGiftDays() { return giftDays; }
     public void setGiftDays(Map<NamespacedId, Long> giftDays) {
         this.giftDays = giftDays == null ? new HashMap<>() : new HashMap<>(giftDays);
+    }
+
+    public Map<NamespacedId, Map<String, LessonRecord>> getLessons() { return lessons; }
+    public void setLessons(Map<NamespacedId, Map<String, LessonRecord>> lessons) {
+        this.lessons = lessons == null ? new HashMap<>() : copyOf(lessons);
+    }
+
+    private static Map<NamespacedId, Map<String, LessonRecord>> copyOf(
+            Map<NamespacedId, Map<String, LessonRecord>> lessons) {
+        Map<NamespacedId, Map<String, LessonRecord>> copy = new HashMap<>();
+        lessons.forEach((npc, had) -> copy.put(npc, new HashMap<>(had)));
+        return copy;
     }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
@@ -293,6 +309,7 @@ public class PlayerProgression {
         copy.appliedActionRequests = new LinkedHashMap<>(appliedActionRequests);
         copy.companionWagePeriods = new LinkedHashMap<>(companionWagePeriods);
         copy.giftDays = new HashMap<>(giftDays);
+        copy.lessons = copyOf(lessons);
         copy.teamId = teamId;
         return copy;
     }
@@ -317,6 +334,7 @@ public class PlayerProgression {
         appliedActionRequests = new LinkedHashMap<>(snapshot.appliedActionRequests);
         companionWagePeriods = new LinkedHashMap<>(snapshot.companionWagePeriods);
         giftDays = new HashMap<>(snapshot.giftDays);
+        lessons = copyOf(snapshot.lessons);
         teamId = snapshot.teamId;
     }
 

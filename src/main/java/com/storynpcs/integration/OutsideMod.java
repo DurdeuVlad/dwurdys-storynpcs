@@ -19,7 +19,9 @@ public enum OutsideMod {
     LIFEPATH("lifepath", "Lifepath", "1.5.0", LifepathKinds.ALL,
             () -> ServerSettings.LIFEPATH_ENABLED.get(), hook -> new LifepathIntegration()),
     IRONS_SPELLS("irons_spellbooks", "Iron's Spells 'n Spellbooks", "1.21.1-3.11.0", IronsSpellsKinds.ALL,
-            () -> ServerSettings.IRONS_SPELLS_ENABLED.get(), hook -> new IronsSpellsIntegration(hook));
+            () -> ServerSettings.IRONS_SPELLS_ENABLED.get(), hook -> new IronsSpellsIntegration(hook)),
+    FARMERS_DELIGHT("farmersdelight", "Farmer's Delight", "1.2.4", FarmersDelightKinds.ALL,
+            () -> ServerSettings.FARMERS_DELIGHT_ENABLED.get(), hook -> new FarmersDelightIntegration(hook));
 
     private final String modId;
     private final String title;

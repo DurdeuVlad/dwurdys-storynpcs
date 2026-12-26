@@ -576,6 +576,7 @@ public class StoryNpcsNetwork {
         if (switch (panel) {
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> refusesTravel(player, npc != null);
             case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE -> PlayerService.HIRING.refused(player);
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> PlayerService.TRAINERS.refused(player);
             default -> false;
         }) return;
         String viewJson = switch (panel) {
@@ -624,6 +625,10 @@ public class StoryNpcsNetwork {
                             com.storynpcs.service.PlayerPanelViews.carpentry(
                                     mod.getRegistry() == null ? java.util.List.of()
                                             : mod.getRegistry().getAllRecipes()));
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> isTrainer(npc)
+                    ? com.storynpcs.domain.role.RoleSerde.toJson(
+                            new com.storynpcs.runtime.trainer.Lessons(mod, player, npc).view())
+                    : null;
             default -> null;
         };
         if (viewJson == null) {
@@ -633,6 +638,11 @@ public class StoryNpcsNetwork {
                 npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
+    }
+
+    private static boolean isTrainer(@org.jetbrains.annotations.Nullable com.storynpcs.entity.StoryNpcEntity npc) {
+        return npc != null && npc.isAlive() && npc.getDefinition()
+                .map(com.storynpcs.domain.npc.NpcDefinition::getTrainer).isPresent();
     }
 
     /** Tells the player so when the server does not let them travel, or not without an NPC. */
@@ -881,8 +891,31 @@ public class StoryNpcsNetwork {
                 }
                 handleLead(player, mod, payload);
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> {
+                if (!ServerboundPanelActionPayload.ACTION_LEARN.equals(payload.action())) {
+                    return;
+                }
+                handleLesson(player, mod, sessions.panelNpc(player.getUUID()), payload.target());
+            }
             default -> { /* unknown panel verb — fail closed */ }
         }
+    }
+
+    /** The trainer that the window was opened at must still be there. */
+    private static void handleLesson(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                     @org.jetbrains.annotations.Nullable java.util.UUID trainer, String lessonId) {
+        if (trainer == null || PlayerService.TRAINERS.refused(player)) return;
+        if (!(player.serverLevel().getEntity(trainer) instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                || !isTrainer(npc) || npc.distanceToSqr(player) > 12.0 * 12.0) {
+            player.sendSystemMessage(Component.translatable("message.storynpcs.npc_too_far")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return;
+        }
+        var lessons = new com.storynpcs.runtime.trainer.Lessons(mod, player, npc);
+        String panel = com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER;
+        String view = com.storynpcs.domain.role.RoleSerde.toJson(lessons.view(lessons.learn(lessonId)));
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(panel, view,
+                mod.getRuntimeSessions(player.getServer()).openPanelSession(player.getUUID(), panel, npc.getUUID())));
     }
 
     /** The player picked something in the journal to be led to; a blank target stops that. */

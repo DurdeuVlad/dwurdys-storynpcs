@@ -2,6 +2,7 @@ package com.storynpcs.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -29,6 +30,7 @@ import net.neoforged.fml.ModList;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /** What conversations and quests can use of other mods: the list of it, and how to put it into a quest. */
@@ -50,15 +52,21 @@ final class IntegrationCommands {
 
     /** {@code mod <kind> <target> [number]}, behind the quest of {@code quest objective add} and {@code reward add}. */
     static LiteralArgumentBuilder<CommandSourceStack> kindOf(Use use, String number, Adder adder) {
+        return kindOf(use, number, adder, last -> last);
+    }
+
+    /** @param more adds what may follow the number */
+    static LiteralArgumentBuilder<CommandSourceStack> kindOf(Use use, String number, Adder adder,
+            UnaryOperator<ArgumentBuilder<CommandSourceStack, ?>> more) {
         return Commands.literal("mod")
                 .then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(kinds(use))
                         .then(Commands.argument("target", TargetArgument.target()).suggests(TARGETS)
                                 .executes(ctx -> adder.add(ctx, kind(ctx, use),
                                         StringArgumentType.getString(ctx, "target").trim(), 1))
-                                .then(Commands.argument(number, IntegerArgumentType.integer(1, 100000))
+                                .then(more.apply(Commands.argument(number, IntegerArgumentType.integer(1, 100000))
                                         .executes(ctx -> adder.add(ctx, kind(ctx, use),
                                                 StringArgumentType.getString(ctx, "target").trim(),
-                                                IntegerArgumentType.getInteger(ctx, number))))));
+                                                IntegerArgumentType.getInteger(ctx, number)))))));
     }
 
     @FunctionalInterface
@@ -88,7 +96,7 @@ final class IntegrationCommands {
             SharedSuggestionProvider.suggest(OutsideMod.allKinds().filter(kind -> kind.canBe(Use.SPELL))
                     .flatMap(kind -> mods(ctx).choices(kind).stream()).map(EditorCatalog.Entry::id), builder);
 
-    private static OutsideKind kind(CommandContext<CommandSourceStack> ctx, Use use) throws CommandSyntaxException {
+    static OutsideKind kind(CommandContext<CommandSourceStack> ctx, Use use) throws CommandSyntaxException {
         String id = ResourceLocationArgument.getId(ctx, "kind").toString();
         return OutsideMod.kind(id).filter(kind -> use == null || kind.canBe(use))
                 .orElseThrow(() -> UNKNOWN_KIND.create(id));

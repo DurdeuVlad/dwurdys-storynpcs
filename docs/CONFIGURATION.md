@@ -89,6 +89,7 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `travel.withoutNpc` | `true` | true or false | Whether players can also travel with a command, to places they have unlocked and no NPC sells. |
 | `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
 | `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
+| `trainers.enabled` | `true` | true or false | Whether players can take lessons from trainers. |
 | `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
 | `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
 | `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |
@@ -118,6 +119,8 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `irons_spellbooks.npcsCast` | `true` | true or false | Whether NPCs cast the spells that their authors gave them. Without it they fight with everything else they have. |
 | `irons_spellbooks.npcDamagePercent` | `100` | 0 to 1000 | Damage of the spells that NPCs cast, in percent of what the spell does by itself. |
 | `irons_spellbooks.notForNpcs` | `[]` | ids, or modid:* for all of a mod | Spells that no NPC casts, whatever its author chose. |
+| `farmersdelight.enabled` | `true` | true or false | Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone. |
+| `farmersdelight.cookRadiusBlocks` | `16` | 1 to 32 | How far a cook looks for its cooking pot and its chests, in blocks. A larger radius in the file of an NPC counts as this. |
 | `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again. |
 | `schematic.build.maxActive` | `4` | 1 to 64 | The most buildings going up at the same time, besides those that NPCs build by hand. |
 | `schematic.build.blocks_per_tick` | `512` | 16 to 65536 | Blocks placed in one tick, for all buildings together that are not built by hand. |

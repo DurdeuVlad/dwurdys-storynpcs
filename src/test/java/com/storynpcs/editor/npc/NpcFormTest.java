@@ -20,6 +20,8 @@ import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.editor.form.FormTexts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -92,6 +94,10 @@ class NpcFormTest {
         npc.getAbilities().add(0, spell);
         form.set(row(form, "fight.melee_effect"), "minecraft:poison");
         form.set(row(form, "fight.ranged_effect"), "minecraft:poison");
+        var lesson = new Lesson("pick", "lifepath:skill_xp", "lifepath:mining", 100);
+        lesson.setConditions(List.of(DialogueCondition.outside("lifepath:skill_level", "lifepath:mining", ">=", "20")));
+        npc.setTrainer(new TrainerRole());
+        npc.getTrainer().setLessons(List.of(lesson));
         npc.setAvailability(new NpcAvailability());
         npc.getAvailability().setOtherwise(NpcAvailability.Otherwise.REFUSE);
         return npc;
@@ -109,6 +115,9 @@ class NpcFormTest {
         job.setSpawns(List.of(NamespacedId.of("storynpcs:a"), NamespacedId.of("storynpcs:b")));
         job.setSpawnMobs(List.of(NamespacedId.of("minecraft:zombie")));
         job.setSpawnWhen(JobConfig.SpawnWhen.FIGHTING);
+        job.setCookMeals(List.of(NamespacedId.of("farmersdelight:beef_stew")));
+        job.setCookSupplies(JobConfig.CookSupplies.CHEST);
+        job.setCookForShop(true);
         return job;
     }
 
@@ -386,6 +395,42 @@ class NpcFormTest {
     }
 
     @Test
+    @DisplayName("A trainer gets its lessons from the mods that work here")
+    void lessons() {
+        assertTrue(set("role.train", "true"));
+        assertNotNull(row("role.lesson_nothing"), "without a mod there is nothing to teach");
+        assertNull(row("role.lesson_add"));
+
+        var skills = List.of(new EditorCatalog.Entry("lifepath:mining", "Mining"));
+        var form = new NpcForm(npc, new EditorCatalog(Map.of(), List.of(), Map.of("lifepath:skill_xp", skills,
+                "lifepath:skill_levels", skills, "lifepath:skill_level", skills)));
+        row(form, "role.lesson_add").run().run();
+        assertEquals("role.lesson.0.target", form.problems().get(0).field().id());
+        assertTrue(form.set(row(form, "role.lesson.0.target"), "lifepath:mining"));
+        assertTrue(form.problems().isEmpty());
+        form.set(row(form, "role.lesson.0.type"), "lifepath:skill_levels");
+        form.set(row(form, "role.lesson.0.amount"), "2");
+        form.set(row(form, "role.lesson.0.item"), "minecraft:diamond");
+        form.set(row(form, "role.lesson.0.price"), "5");
+        form.set(row(form, "role.lesson.0.wait"), "60");
+        assertNull(row(form, "role.lesson.0.hide"), "nothing to hide while everybody can have it");
+        row(form, "role.lesson.0.if.add").run().run();
+        form.set(row(form, "role.lesson.0.if.0.type"), "lifepath:skill_level");
+        assertTrue(form.set(row(form, "role.lesson.0.if.0.target"), "lifepath:mining"));
+        form.set(row(form, "role.lesson.0.hide"), "true");
+
+        Lesson lesson = npc.getTrainer().getLessons().get(0);
+        assertEquals("lifepath:skill_levels lifepath:mining 2 for 5 x minecraft:diamond", lesson.getCustomType() + " "
+                + lesson.getTarget() + " " + lesson.getAmount() + " for " + lesson.getPrice() + " x " + lesson.getPriceItem());
+        assertEquals(1200, lesson.getWaitTicks());
+        assertTrue(lesson.isHideLocked());
+        row(form, "role.lesson_add").run().run();
+        assertThat(npc.getTrainer().getLessons()).extracting(Lesson::getId).doesNotHaveDuplicates().hasSize(2);
+        row(form, "role.lesson.0.type").remove().run();
+        assertThat(npc.getTrainer().getLessons()).hasSize(1).doesNotContain(lesson);
+    }
+
+    @Test
     @DisplayName("A job asks for what it cannot work without")
     void jobNeeds() {
         set("role.job", "SPAWNER");
@@ -551,6 +596,26 @@ class NpcFormTest {
         assertEquals(starter == NpcStarter.BLANK ? "Mira" : "Elara", npc.getDisplay().getName());
         if (npc.getJob() != null) npc.getJob().validate();
         if (npc.getTrader() != null) npc.getTrader().getListings().forEach(l -> l.validate());
+    }
+
+    @Test
+    @DisplayName("Cooks and innkeepers are offered where there are pots, and an NPC that cooks stays one without them")
+    void cooks() {
+        assertThat(NpcStarter.offered(EditorCatalog.EMPTY)).doesNotContain(NpcStarter.INNKEEPER);
+        assertThat(row("role.job").options()).noneMatch(option -> option.value().equals("COOK"));
+        var catalog = new EditorCatalog(Map.of(), List.of(), Map.of("farmersdelight:cook", List.of(
+                new EditorCatalog.Entry("*", "any meal"),
+                new EditorCatalog.Entry("farmersdelight:beef_stew", "Beef Stew"))));
+        assertThat(NpcStarter.offered(catalog)).contains(NpcStarter.INNKEEPER);
+        var withPots = new NpcForm(npc, catalog);
+        withPots.set(row(withPots, "role.job"), "COOK");
+        assertThat(row(withPots, "role.job_meal.0").options()).extracting(FormField.Option::value)
+                .containsExactly("", "farmersdelight:beef_stew");
+        withPots.set(row(withPots, "role.job_meal.0"), "farmersdelight:beef_stew");
+        assertEquals(List.of(NamespacedId.of("farmersdelight:beef_stew")), npc.getJob().getCookMeals());
+        var without = new NpcForm(npc, EditorCatalog.EMPTY);
+        assertThat(row(without, "role.job").options()).anyMatch(option -> option.value().equals("COOK"));
+        assertEquals("farmersdelight:beef_stew", without.value(row(without, "role.job_meal.0")));
     }
 
     @Test

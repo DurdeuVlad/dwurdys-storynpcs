@@ -41,6 +41,16 @@ In the shop editor, click the item that an offer gives and search for `scroll`. 
 
 The shop needs no setting: it also sells scrolls when the integration is switched off.
 
+## Teach spells for a price
+
+An NPC can be a trainer who teaches eldritch spells, or gives scrolls as lessons that a player can take only once or once a day. In the editor, open **Role & job**, switch on **Lessons** and choose **Iron's Spells: teach** or **Iron's Spells: scroll**. With a command, for 20 echo shards:
+
+```
+/storynpcs npc lesson add storynpcs:ember_mage mod irons_spellbooks:learn irons_spellbooks:sculk_tentacles 1 minecraft:echo_shard 20
+```
+
+Nobody pays for a spell that they know already. [More about trainers](LIFEPATH.md#trainers).
+
 ## Quests, conditions and rewards
 
 | `customType` | Use it as | `target` | The number |
@@ -48,8 +58,8 @@ The shop needs no setting: it also sells scrolls when the integration is switche
 | `irons_spellbooks:cast` | quest step | a spell, a school such as `#irons_spellbooks:fire`, or `any` | how often |
 | `irons_spellbooks:spell_level` | condition, quest step | a spell | the level in the spellbook or the gear that the player wears or holds |
 | `irons_spellbooks:learned` | condition, quest step | a spell that has to be learned | |
-| `irons_spellbooks:learn` | quest reward, action of an answer | a spell that has to be learned | |
-| `irons_spellbooks:scroll` | quest reward, action of an answer | a spell | the level |
+| `irons_spellbooks:learn` | quest reward, action of an answer, lesson | a spell that has to be learned | |
+| `irons_spellbooks:scroll` | quest reward, action of an answer, lesson | a spell | the level |
 
 In Iron's Spells only the eldritch spells have to be learned. All others work as soon as a player has a scroll or has put them into a spellbook, so for "learn Fireball" use `spell_level` with the number 1.
 

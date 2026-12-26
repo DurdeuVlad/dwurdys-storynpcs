@@ -171,7 +171,7 @@ public final class QuestWorldTracker {
             for (QuestObjective o : active.quest().getObjectives()) {
                 if (o.getType() == QuestObjective.Type.CUSTOM && kindId.equals(o.getCustomType())
                         && !active.done(o) && target.test(o.getTarget().trim())) {
-                    advance(player, active.quest(), o, amount);
+                    advance(player, active.quest(), o, Math.min(amount, o.getRequiredCount() - active.count(o)));
                 }
             }
         }

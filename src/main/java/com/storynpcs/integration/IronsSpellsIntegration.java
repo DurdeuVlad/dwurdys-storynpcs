@@ -94,6 +94,12 @@ final class IronsSpellsIntegration implements Integration {
     }
 
     @Override
+    public boolean canGive(ServerPlayer player, OutsideKind kind, String target, int amount) {
+        AbstractSpell spell = spell(target);
+        return spell != null && (kind != IronsSpellsKinds.LEARN || !spell.isLearned(player));
+    }
+
+    @Override
     public void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
         AbstractSpell spell = spell(target);
         if (spell == null) return;

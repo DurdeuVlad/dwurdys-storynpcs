@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The part of StoryNPCs that talks to one other mod. Only a class that implements this may use the
@@ -29,10 +30,21 @@ public interface Integration {
     /** The name that players know; for an unknown target something readable. */
     Component name(OutsideKind kind, String target);
 
+    /**
+     * Whether a player can still get something from a reward, so that a trainer takes no payment for
+     * nothing. False, for example, at the highest level of a skill.
+     */
+    default boolean canGive(ServerPlayer player, OutsideKind kind, String target, int amount) {
+        return true;
+    }
+
     /** Gives a reward. Only for kinds that can be one. */
     default void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
         throw new UnsupportedOperationException(kind.id() + " is no reward");
     }
+
+    /** Pots in which NPCs can cook, for a mod that has them. */
+    default Optional<Kitchen> kitchen() { return Optional.empty(); }
 
     /** How NPCs cast the spells of this mod; only for mods with a kind made by {@link OutsideKind#spell}. */
     default Spells spells() { throw new UnsupportedOperationException("no spells"); }

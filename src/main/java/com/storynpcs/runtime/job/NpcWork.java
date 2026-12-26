@@ -33,6 +33,9 @@ interface NpcWork {
     /** Where the NPC waits for more work. @param post where it stood before it began */
     BlockPos restingPlace(BlockPos post);
 
+    /** Something else needs the NPC for now, such as a fight. */
+    default void pause() {}
+
     /** The NPC stops working or leaves the world. */
     default void close() {}
 }

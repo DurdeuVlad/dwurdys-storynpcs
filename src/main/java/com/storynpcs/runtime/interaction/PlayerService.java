@@ -13,7 +13,8 @@ public enum PlayerService {
     TRAVEL("travel", ServerSettings.TRAVEL_ENABLED),
     TRAVEL_WITHOUT_NPC("travel_without_npc", ServerSettings.TRAVEL_WITHOUT_NPC),
     /** Only hiring; those who serve somebody already stay with them. */
-    HIRING("hiring", ServerSettings.COMPANIONS_HIRING);
+    HIRING("hiring", ServerSettings.COMPANIONS_HIRING),
+    TRAINERS("trainers", ServerSettings.TRAINERS_ENABLED);
 
     private final String messageKey;
     private final Setting<Boolean> setting;
