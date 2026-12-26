@@ -460,4 +460,104 @@ class CnpcTranslatorTest {
         assertThat(new CnpcImportSummary(report).fullText())
                 .contains("  left out, only about the living entity: Air, Motion\n");
     }
+
+    // ---- places and recipes ----
+
+    private static final String PLACES = "{lastID:3,NPCTransportCategories:["
+            + "{CategoryId:1,CategoryTitle:\"Coast\",CategoryLocations:["
+            + "{Id:1,Name:\"Millbrook\",Type:1,PosX:0.5d,PosY:64.0d,PosZ:0.5d,DimensionType:\"minecraft:overworld\"},"
+            + "{Id:2,Name:\"Harbour\",Type:0,PosX:100.0d,PosY:64.0d,PosZ:20.0d,DimensionType:\"minecraft:overworld\"},"
+            + "{Id:3,Name:\"Nether gate\",Type:2,PosX:5.0d,PosY:70.0d,PosZ:5.0d,DimensionType:\"minecraft:the_nether\"}]},"
+            + "{CategoryId:2,CategoryTitle:\"Sky\",CategoryLocations:["
+            + "{Id:4,Name:\"Tower\",Type:1,PosX:9.0d,PosY:200.0d,PosZ:9.0d,DimensionType:\"minecraft:overworld\"}]}]}";
+
+    @Test
+    @DisplayName("Transporters bring players to the other places of their category")
+    void transporters() {
+        files.put("transport", Map.of("transport.dat", PLACES));
+        npc("Ferryman", ", \"Role\": 4, \"TransporterId\": 2");
+        npc("Gatekeeper", ", \"Role\": 4, \"TransporterId\": 3");
+        assertThat(losses(run())).isEmpty();
+
+        var ferryman = registry.getNpc(NamespacedId.of("cnpc:ferryman")).orElseThrow().getTransporter();
+        assertThat(ferryman.getStationId()).isEqualTo(NamespacedId.of("cnpc:place_2"));
+        assertThat(ferryman.getOfferedDestinationIds())
+                .containsExactly(NamespacedId.of("cnpc:place_1"), NamespacedId.of("cnpc:place_3"));
+        assertThat(ferryman.getDiscovery().name()).isEqualTo("NEARBY");
+        assertThat(registry.getNpc(NamespacedId.of("cnpc:gatekeeper")).orElseThrow().getTransporter().getDiscovery()
+                .name()).isEqualTo("TALK");
+        var gate = registry.getTransportLocation(NamespacedId.of("cnpc:place_3")).orElseThrow();
+        assertThat(gate.getName()).isEqualTo("Nether gate");
+        assertThat(gate.getDimensionId()).isEqualTo(NamespacedId.of("minecraft:the_nether"));
+        assertThat(gate.isLockedUntilFound()).isTrue();
+        assertThat(registry.getTransportLocation(NamespacedId.of("cnpc:place_1")).orElseThrow().isOpenToAll()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A transporter without its places says what is missing")
+    void transporterWithoutPlaces() {
+        npc("Ferryman", ", \"Role\": 4, \"TransporterId\": 2");
+        assertThat(losses(run())).singleElement().asString().contains("transport.dat");
+        assertThat(registry.getNpc(NamespacedId.of("cnpc:ferryman")).orElseThrow().getTransporter()).isNull();
+    }
+
+    private static String recipe(String name, int width, int height, int global, String item, String... materials) {
+        StringBuilder text = new StringBuilder("{Id:\"customnpcs:" + name + "\",Name:\"" + name + "\",Width:" + width
+                + ",Height:" + height + ",Global:" + global + "b,IgnoreNBT:0b,IgnoreDamage:0b,Item:" + item + ",Materials:[");
+        for (int slot = 0; slot < materials.length; slot++) {
+            text.append(slot == 0 ? "" : ",").append("{Slot:").append(slot).append("b")
+                    .append(materials[slot].isEmpty() ? "" : ",id:\"" + materials[slot] + "\",Count:1b").append("}");
+        }
+        return text + "]}";
+    }
+
+    @Test
+    @DisplayName("Recipes keep their shape: small ones fit a 3x3 grid, the big ones of the bench a 4x4 grid")
+    void recipes() {
+        String planks = "minecraft:oak_planks";
+        files.put("recipes", Map.of("recipes.dat", "{Version:1,LastId:3,Data:["
+                + recipe("npc_wand", 2, 3, 1, "{id:\"customnpcs:npcwand\",Count:1b}", "minecraft:bread") + ","
+                + recipe("hook", 1, 2, 1, "{id:\"minecraft:tripwire_hook\",Count:2b}", "minecraft:iron_ingot",
+                        "minecraft:stick") + ","
+                + recipe("big_door", 2, 4, 0, "{id:\"minecraft:oak_door\",Count:8b}", planks, planks, planks, "",
+                        planks, planks, planks, planks) + ","
+                + recipe("soul", 1, 1, 0, "{id:\"customnpcs:npcsoulstoneempty\",Count:1b}", planks) + "]}"));
+        assertThat(losses(run())).singleElement().asString().contains("\"soul\"").contains("an item of CustomNPCs");
+
+        var hook = registry.getRecipe(NamespacedId.of("cnpc:recipe_hook")).orElseThrow();
+        assertThat(hook.isCraftingTable()).isTrue();
+        assertThat(hook.getOutputCount()).isEqualTo(2);
+        assertThat(hook.getGrid()).containsExactly("minecraft:iron_ingot", "", "", "minecraft:stick", "", "", "", "", "");
+        var door = registry.getRecipe(NamespacedId.of("cnpc:recipe_big_door")).orElseThrow();
+        assertThat(door.isCraftingTable()).isFalse();
+        assertThat(door.getGrid()).containsExactly(planks, planks, "", "", planks, "", "", "", planks, planks, "", "",
+                planks, planks, "", "");
+        assertThat(registry.getAllRecipes()).hasSize(2);
+    }
+
+    // ---- NPCs in the world ----
+
+    @Test
+    @DisplayName("An NPC in the world uses the clone it is equal to, and gets its own definition otherwise")
+    void standing() {
+        npc("Guard", "");
+        files.put("standing", new LinkedHashMap<>(Map.of("world/overworld 1 64 1", "{Name:\"Guard\"}")));
+        files.get("standing").put("world/overworld 5 64 1", "{Name:\"Guard\",Title:\"Captain\"}");
+        var importer = new DefinitionImporter();
+        var service = new StoryNpcsApplicationService(registry, new ProgressionRepository(progress),
+                new com.storynpcs.api.event.EventPublisher());
+        var sink = new RegistryImportSink(service, registry);
+        var plan = importer.plan(new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test"),
+                ConflictPolicy.SKIP, files, sink);
+        assertThat(importer.apply(plan, sink).failureReason()).isEmpty();
+
+        assertThat(plan.placed()).containsEntry("world/overworld 1 64 1", id("guard"))
+                .containsEntry("world/overworld 5 64 1", id("guard_2"));
+        assertThat(npc("guard_2").getDisplay().getTitle()).isEqualTo("Captain");
+
+        // A second import finds both again.
+        var again = importer.plan(new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test"),
+                ConflictPolicy.SKIP, files, sink);
+        assertThat(again.placed()).isEqualTo(plan.placed());
+    }
 }

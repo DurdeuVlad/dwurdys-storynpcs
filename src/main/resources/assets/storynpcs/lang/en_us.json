@@ -911,6 +911,10 @@
   "gui.storynpcs.quest_editor.when_done": "When done",
   "gui.storynpcs.quest_editor.when_done.hint": "what the player is told, optional",
   "message.storynpcs.transport_found": "You can now travel to %s",
+  "command.storynpcs.transport_added": "%s is now a place to travel to (%s). Pick it in the Travel options of an NPC.",
+  "command.storynpcs.transport_not_saved": "The place could not be saved: %s",
+  "command.storynpcs.transport_removed": "Removed the place %s",
+  "command.storynpcs.transport_not_removed": "The place could not be removed: %s",
   "gui.storynpcs.npc_form.preview": "Preview, drag to turn",
   "gui.storynpcs.npc_form.save": "Save",
   "gui.storynpcs.npc_form.close": "Close",
@@ -1524,8 +1528,11 @@
   "gui.storynpcs.npc_form.option.dialog_service.companion": "Hire",
   "gui.storynpcs.npc_form.option.dialog_service.item_giver": "Free items",
   "gui.storynpcs.npc_form.option.dialog_service.postman": "Mail",
-  "command.storynpcs.transport_added": "%s is now a place to travel to (%s). Pick it in the Travel options of an NPC.",
-  "command.storynpcs.transport_not_saved": "The place could not be saved: %s",
-  "command.storynpcs.transport_removed": "Removed the place %s",
-  "command.storynpcs.transport_not_removed": "The place could not be removed: %s"
+  "command.storynpcs.import.preview.standing": "§a%s NPCs that stand in the world get their places back.",
+  "command.storynpcs.import.preview.players": "§a%s players keep their progress, and %s stacks of items from their banks and letters.",
+  "command.storynpcs.import.done.standing": "§a%s NPCs take their places in the world. Each one appears when somebody comes near.",
+  "command.storynpcs.import.done.players": "§a%s players have their progress back, and %s stacks of items from their banks and letters. The items are in the bank.",
+  "command.storynpcs.import.world_already_here": "Already brought over before: %s NPCs in the world, the banks of %s players.",
+  "command.storynpcs.import.still_installed": "CustomNPCs is still installed, so its own NPCs stand there too, and its banks still hand out the same items. Both are gone when you remove the mod.",
+  "command.storynpcs.import.found": "§e[StoryNPCs] CustomNPCs left %s NPCs in this world. They are saved. To see what can be brought over: %s"
 }
