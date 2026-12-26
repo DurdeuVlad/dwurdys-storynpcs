@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: "larkhill:pim"
+title: "Pim"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Whoa! Do not sneak up on people up here!"
+    options:
+      - text: "What do you see?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q5_thin_them_out", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q4_eyes_on_the_hills", value: "COMPLETED" }
+      - text: "How many scouts are left?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q5_thin_them_out", value: "IN_PROGRESS" }
+      - text: "Nice view."
+        targetNodeId: "view"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Smoke, tents, and scouts. They sneak through the woods between us and their camp, and today they come closer. I did not dare to climb down. Can you chase off five of them? The captain will want to hear about it."
+    options:
+      - text: "Five scouts. Consider it done."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q5_thin_them_out" }
+      - text: "Let me rest first."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Use that bow! They have short legs and no patience."
+  remind:
+    id: "remind"
+    text: "Look for them right and left of the road, east of here. Then tell Captain Rowan down there."
+  view:
+    id: "view"
+    text: "You see everything from here. The mill, the fields, the goblins. I liked it better before the goblins."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Both hands on the ladder!"

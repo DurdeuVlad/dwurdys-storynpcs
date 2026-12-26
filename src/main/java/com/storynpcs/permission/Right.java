@@ -34,7 +34,9 @@ public enum Right {
     TRAVEL("travel"),
     /** To see and change the progress, mail and vaults of other players. */
     PLAYERS("players"),
-    BUILD("build");
+    BUILD("build"),
+    /** A zone brings NPCs, quests and scripts along and changes the land, so this is a lot. */
+    ZONES("zones");
 
     private static final int OPERATOR = 2;
 

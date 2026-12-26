@@ -1,0 +1,27 @@
+# The end of the story: a camp full of enemies and a boss.
+schemaVersion: 1
+id: "larkhill:q8_the_bell"
+title: "The Bell of Larkhill"
+description: "Chief Grub stole the bell of the chapel, and now he wears it. Go into the goblin camp, defeat him and bring the bell home to Elder Maren."
+completionText: "Larkhill has its voice back, and a new friend."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q7_not_alone"
+objectives:
+  - { id: "camp", type: "VISIT_LOCATION", target: "place:larkhill_goblin_camp", description: "Enter the goblin camp" }
+  - { id: "grub", type: "KILL_ENTITY", target: "larkhill:chief_grub", description: "Defeat Chief Grub" }
+  - id: "bell"
+    type: "COLLECT_ITEM"
+    target: "minecraft:bell"
+    itemData: '{"minecraft:custom_name":"\"Bell of Larkhill\""}'
+    consume: true
+    guide: "npc:larkhill:chief_grub"
+    description: "Pick up the bell"
+  - { id: "maren", type: "TALK_TO_NPC", target: "larkhill:maren", description: "Bring the bell to Elder Maren" }
+rewards:
+  # Together with the quests before it, this is enough for level 10.
+  - { type: "EXPERIENCE", target: "xp", amount: 48 }
+  - { type: "ITEM", target: "minecraft:diamond", amount: 2 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 6 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

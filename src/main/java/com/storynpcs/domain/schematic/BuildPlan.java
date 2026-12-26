@@ -54,7 +54,7 @@ public record BuildPlan(List<Placement> placements, List<Schematic.BlockEntityRe
     }
 
     /** Rotates a local x/z offset within a w×l footprint by 90°×turns (CW). */
-    static int[] rotateOffset(int x, int z, int width, int length, int turns) {
+    public static int[] rotateOffset(int x, int z, int width, int length, int turns) {
         return switch (turns) {
             case 1 -> new int[]{length - 1 - z, x};
             case 2 -> new int[]{width - 1 - x, length - 1 - z};

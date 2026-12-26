@@ -1,0 +1,20 @@
+# Teaches: going to a place.
+schemaVersion: 1
+id: "larkhill:q4_eyes_on_the_hills"
+title: "Eyes on the Hills"
+description: "Captain Rowan has not heard from the lookout all day. Climb the watchtower at the eastern edge of the village and see what Pim sees."
+completionText: "From up here the whole goblin camp is in view."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q3_bread_for_larkhill"
+objectives:
+  # place:<name> is a Quest Location block. It stands on top of the tower and only operators can see it.
+  - { id: "climb", type: "VISIT_LOCATION", target: "place:larkhill_watchtower", description: "Climb the watchtower" }
+  - { id: "pim", type: "TALK_TO_NPC", target: "larkhill:pim", description: "Ask Pim what is going on" }
+rewards:
+  # Together with the quests before it, this is enough for level 5.
+  - { type: "EXPERIENCE", target: "xp", amount: 15 }
+  - { type: "ITEM", target: "minecraft:bow", amount: 1 }
+  - { type: "ITEM", target: "minecraft:arrow", amount: 24 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

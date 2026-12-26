@@ -59,6 +59,10 @@ world/storynpcs/
 
 Edit a file while the server runs, then `/storynpcs reload`. A broken file is reported by name with what to fix. Skins in `skins/` are normal PNG skin files (64x64, 64x32 or 128x128). `Old Guard.png` can be chosen for any NPC under **Skin from > Painted**, or in its file with `skinSource: PAINTED` and `skinPainted: storynpcs:old_guard`. To ship content with a modpack, copy the `definitions` folder into the world you ship.
 
+## Start with a village
+
+`/storynpcs zone find starter_village` looks for flat land and offers to build Larkhill, a village with 14 villagers and 8 quests for new players. Look at how it is made, change it, or save a village of your own as one file: see [zones](creator/ZONES.md).
+
 ## Undo a change
 
 Every save keeps the version before it, 20 for each file. That also counts for files you edit by hand: they are looked at when the server starts and on `/storynpcs reload`.

@@ -1,0 +1,9 @@
+# Every quest here makes the village like the player a little more.
+schemaVersion: 1
+id: "larkhill:villagers"
+name: "Larkhill"
+defaultPoints: 0
+hostileThreshold: -500
+friendlyThreshold: 300
+relationships:
+  "larkhill:goblins": "HOSTILE"

@@ -164,5 +164,9 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
     @Override public void onRemoval(RemovalReason reason) {
         super.onRemoval(reason);
         Viewers.forget(this);
+        onRemovedFromLevel();
     }
+
+    /** NeoForge calls it for every way out of a world, also when only the chunk unloads. */
+    public void onRemovedFromLevel() {}
 }

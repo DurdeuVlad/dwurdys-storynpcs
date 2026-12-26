@@ -1,0 +1,24 @@
+# The elder gives the first quest and takes the last one. New players see the mark over her head
+# as soon as they come in, and the arrow of the quest guide leads to her.
+schemaVersion: 1
+id: "larkhill:maren"
+display:
+  name: "Maren"
+  title: "Elder of Larkhill"
+  skinPainted: "larkhill:maren"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:maren"
+factionId: "larkhill:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "larkhill:q1_warm_welcome" }
+voice:
+  lines:
+    idle:
+      - "Mind the well, dear."
+      - "It is too quiet without our bell."
+      - "Rain by evening, I think."
+  idleSeconds: 45

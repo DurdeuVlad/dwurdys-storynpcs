@@ -1,0 +1,19 @@
+# Only players who have brought the bell back can see Tobin.
+schemaVersion: 1
+id: "larkhill:tobin"
+display:
+  name: "Tobin"
+  title: "Bell-Ringer"
+  skinPainted: "larkhill:tobin"
+stats:
+  maxHealth: 30
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:tobin"
+factionId: "larkhill:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "QUEST_STATUS", target: "larkhill:q8_the_bell", value: "COMPLETED" }

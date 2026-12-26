@@ -4,14 +4,24 @@ import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
+/**
+ * Brings an NPC back: one that wanders when it left its range, one that stands to the spot
+ * where a fight began, and a hired one to the place it was told to hold.
+ */
 public class NpcReturnToStartGoal extends Goal {
+
+    /** So many ways that end somewhere else, then it appears at its post. */
+    private static final int MAX_WAYS = 4;
 
     private final StoryNpcEntity npc;
     private final double speedModifier;
     private int repathDelay = 0;
+    private int ways = 0;
+    private boolean toFightPost = false;
 
     public NpcReturnToStartGoal(StoryNpcEntity npc, double speedModifier) {
         this.npc = npc;
@@ -25,6 +35,7 @@ public class NpcReturnToStartGoal extends Goal {
             repathDelay--;
             return false;
         }
+        toFightPost = false;
         if (!npc.isAlive()) return false;
         // P4-1: pathing-disabled tiers never start a return path.
         if (npc.simulationCapabilityPeriod(
@@ -41,8 +52,13 @@ public class NpcReturnToStartGoal extends Goal {
         if (defOpt.isEmpty()) return false;
 
         NpcAi ai = defOpt.get().getAi();
-        if (ai == null || !ai.isReturnToStart() || ai.getMovementType() != NpcAi.MovementType.WANDERING) {
+        if (ai == null || !ai.isReturnToStart() || ai.getMovementType() == NpcAi.MovementType.PATHING) {
             return false;
+        }
+        if (ai.getMovementType() == NpcAi.MovementType.STANDING) {
+            // While somebody is still its enemy the fight is not over, even out of reach.
+            toFightPost = npc.fightPost() != null && npc.getThreatManager().getCurrentTarget().isEmpty();
+            return toFightPost;
         }
 
         BlockPos start = npc.getStartPosition();
@@ -55,6 +71,10 @@ public class NpcReturnToStartGoal extends Goal {
     }
 
     private BlockPos anchor() {
+        if (toFightPost) {
+            Vec3 post = npc.fightPost();
+            return post == null ? null : BlockPos.containing(post);
+        }
         return npc.isHired() ? npc.holdPost() : npc.getStartPosition();
     }
 
@@ -68,7 +88,15 @@ public class NpcReturnToStartGoal extends Goal {
         }
         BlockPos start = anchor();
         if (start == null) return false;
+        if (toFightPost) {
+            return !npc.getNavigation().isDone() && !isAtFightPost();
+        }
         return !npc.getNavigation().isDone() && npc.distanceToSqr(start.getX(), start.getY(), start.getZ()) > 4.0;
+    }
+
+    private boolean isAtFightPost() {
+        Vec3 post = npc.fightPost();
+        return post != null && npc.position().distanceToSqr(post) < 0.8;
     }
 
     @Override
@@ -90,5 +118,24 @@ public class NpcReturnToStartGoal extends Goal {
     public void stop() {
         this.repathDelay = 40;
         npc.getNavigation().stop();
+        if (toFightPost) {
+            endWayToFightPost();
+        }
+    }
+
+    private void endWayToFightPost() {
+        if (isAtFightPost()) {
+            ways = 0;
+            npc.takeFightPost();
+        } else if (npc.getThreatManager().getCurrentTarget().isPresent()) {
+            ways = 0; // a new fight on the way home
+        } else if (++ways >= MAX_WAYS) {
+            ways = 0;
+            Vec3 post = npc.fightPost();
+            if (post != null) {
+                npc.teleportTo(post.x, post.y, post.z);
+                npc.takeFightPost();
+            }
+        }
     }
 }

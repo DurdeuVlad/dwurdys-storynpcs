@@ -1,0 +1,90 @@
+schemaVersion: 1
+id: "larkhill:rowan"
+title: "Captain Rowan Hale"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Hale, Captain of the Watch. Make it quick, I have a border to hold with three people."
+    options:
+      - text: "You look worried, Captain."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q4_eyes_on_the_hills", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q3_bread_for_larkhill", value: "COMPLETED" }
+      - text: "The road is clear."
+        targetNodeId: "cleared"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q5_thin_them_out", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q6_stolen_tools", value: "NOT_STARTED" }
+      - text: "I am ready for Grub."
+        targetNodeId: "bell"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q7_not_alone", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q8_the_bell", value: "NOT_STARTED" }
+      - text: "What are my orders?"
+        targetNodeId: "orders4"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q4_eyes_on_the_hills", value: "IN_PROGRESS" }
+      - text: "What are my orders?"
+        targetNodeId: "orders5"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q5_thin_them_out", value: "IN_PROGRESS" }
+      - text: "What are my orders?"
+        targetNodeId: "orders8"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q8_the_bell", value: "IN_PROGRESS" }
+      - text: "What is out there?"
+        targetNodeId: "camp"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "My lookout should have reported at noon. Pim is up in this tower, and either asleep or in trouble. There is a ladder inside. Go up and find out what those goblins are doing."
+    options:
+      - text: "On my way up."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q4_eyes_on_the_hills" }
+      - text: "I am afraid of heights."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "It is a long ladder. Do not look down."
+  cleared:
+    id: "cleared"
+    text: "I counted five less on the road. Good work. Hilda, our smith, has a bone to pick with the same goblins. See her at the forge north of the shop."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bell:
+    id: "bell"
+    text: "So you know who has your back. Then listen. The goblin camp is at the end of this road. Chief Grub sits in the hut at the far side, and he wears our bell around his neck. Bring it home to Elder Maren."
+    options:
+      - text: "For Larkhill."
+        targetNodeId: "go"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q8_the_bell" }
+      - text: "I need more time."
+        targetNodeId: "bye"
+  go:
+    id: "go"
+    text: "Clear out the raiders first, one by one. Then Grub. And take somebody with you if you can."
+  orders4:
+    id: "orders4"
+    text: "Up the tower. Talk to Pim. Come back in one piece."
+  orders5:
+    id: "orders5"
+    text: "Five scouts, in the woods past this tower. Then report to me."
+  orders8:
+    id: "orders8"
+    text: "Follow the road east into the camp, defeat Grub, and bring the bell to Elder Maren."
+  camp:
+    id: "camp"
+    text: "Goblins. A dozen, maybe more, and a chief called Grub who likes shiny things. Stay on this side of the tower until you have a proper blade."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Eyes open out there."

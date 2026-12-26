@@ -1,0 +1,17 @@
+# Teaches: talking, the arrow under each step, the journal.
+schemaVersion: 1
+id: "larkhill:q1_warm_welcome"
+title: "A Warm Welcome"
+description: "Elder Maren wants you fed before you are useful. See Odo at the inn, the big house behind the well. Then ask Wat the miller what all the shouting is about."
+completionText: "Follow the arrow and press K for your journal: that is all you need to find your way."
+category: "Larkhill"
+repeatType: "NORMAL"
+objectives:
+  - { id: "odo", type: "TALK_TO_NPC", target: "larkhill:odo", description: "Eat something at Odo's inn" }
+  - { id: "wat", type: "TALK_TO_NPC", target: "larkhill:wat", description: "Ask Wat at the mill what is wrong" }
+rewards:
+  # Together with the quests before it, this is enough for level 2.
+  - { type: "EXPERIENCE", target: "xp", amount: 16 }
+  - { type: "ITEM", target: "minecraft:stone_sword", amount: 1, itemData: '{"minecraft:custom_name":"\"Odo''s Bread Knife\""}' }
+  - { type: "ITEM", target: "minecraft:bread", amount: 4 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

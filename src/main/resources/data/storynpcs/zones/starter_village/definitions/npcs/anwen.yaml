@@ -1,0 +1,20 @@
+# Heals players who come near her.
+schemaVersion: 1
+id: "larkhill:anwen"
+display:
+  name: "Sister Anwen"
+  title: "Healer"
+  skinPainted: "larkhill:anwen"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:anwen"
+factionId: "larkhill:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "larkhill:q7_not_alone" }
+job:
+  type: "HEALER"
+  effectRadiusBlocks: 12
+  healAmount: 2

@@ -1,0 +1,19 @@
+# Teaches: fighting. The mice only fight back when they are hit.
+schemaVersion: 1
+id: "larkhill:q2_mice_in_the_mill"
+title: "Mice in the Mill"
+description: "Something is eating Larkhill's grain, and it has too many legs to be a mouse. Wat calls them mice anyway. Get rid of four, inside the mill or behind it."
+completionText: "Wat can sleep again."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q1_warm_welcome"
+objectives:
+  - { id: "mice", type: "KILL_ENTITY", target: "larkhill:grain_mouse", requiredCount: 4, description: "Get rid of grain mice" }
+  - { id: "wat", type: "TALK_TO_NPC", target: "larkhill:wat", description: "Tell Wat that the mill is quiet" }
+rewards:
+  # Together with the quests before it, this is enough for level 3.
+  - { type: "EXPERIENCE", target: "xp", amount: 11 }
+  - { type: "ITEM", target: "minecraft:leather_chestplate", amount: 1 }
+  - { type: "ITEM", target: "minecraft:leather_boots", amount: 1 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

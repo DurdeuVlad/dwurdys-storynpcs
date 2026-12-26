@@ -1,0 +1,28 @@
+# Sells food. His conversation opens the shop with an OPEN_ROLE action.
+schemaVersion: 1
+id: "larkhill:odo"
+display:
+  name: "Odo"
+  title: "Innkeeper"
+  skinPainted: "larkhill:odo"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:odo"
+factionId: "larkhill:villagers"
+trader:
+  marketName: "The Lark's Nest"
+  listings:
+    - { listingId: "bread", offerItemId: "minecraft:bread", offerCount: 6, priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "stew", offerItemId: "minecraft:mushroom_stew", priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "beef", offerItemId: "minecraft:cooked_beef", offerCount: 4, priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "bed", offerItemId: "minecraft:red_bed", priceItemId: "minecraft:emerald", priceCount: 3 }
+voice:
+  lines:
+    idle:
+      - "One stew, no mouse in it. I checked."
+      - "Beds are upstairs, trouble is outside."
+  idleSeconds: 40

@@ -1,6 +1,8 @@
 package com.storynpcs.runtime.quest;
 
+import com.storynpcs.domain.role.social.PostmanRole;
 import com.storynpcs.runtime.PlayerText;
+import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.service.StoryNpcsApplicationService.MailDeliverySummary;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
@@ -11,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * What a player reads about rewards and purchases that did not fit into the inventory. They wait
- * as mail: a postman hands them over, and so does {@code /storynpcs mail collect}.
+ * as mail: a postman and a mailbox hand them over, and so does {@code /storynpcs mail collect}.
  */
 public final class KeptItems {
 
@@ -51,6 +53,13 @@ public final class KeptItems {
 
     public static Component dropped() {
         return PlayerText.of("message.storynpcs.kept.dropped").withStyle(ChatFormatting.YELLOW);
+    }
+
+    /** Hands over what fits by now. @return whether anything was waiting */
+    public static boolean handOver(ServerPlayer player, StoryNpcsApplicationService service) {
+        var summary = service.deliverQuestMail(player.getUUID(), PostmanRole.MAX_MAILBOX_CAPACITY);
+        summary.ifPresent(delivery -> show(player, delivery));
+        return summary.isPresent();
     }
 
     /** The lines of one delivery, by a postman or by the command. */

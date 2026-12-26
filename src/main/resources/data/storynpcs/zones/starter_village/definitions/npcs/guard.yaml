@@ -1,0 +1,34 @@
+# Has no conversation: a click gets one of the "interact" lines.
+schemaVersion: 1
+id: "larkhill:guard"
+display:
+  name: "Guard"
+  title: "Larkhill Watch"
+  skinPainted: "larkhill:guard"
+stats:
+  maxHealth: 60
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 3
+  aggroRange: 10
+  respawnTimeSeconds: 60
+ai:
+  movementType: "STANDING"
+  tacticalStance: "GUARD"
+  attackOnSight: true
+factionId: "larkhill:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    interact:
+      - "Elder Maren can use another pair of hands. She is by the well."
+      - "The goblins are east, past the tower."
+      - "Stay on the road after dark."
+    attack:
+      - "To arms!"
+  idleSeconds: 60

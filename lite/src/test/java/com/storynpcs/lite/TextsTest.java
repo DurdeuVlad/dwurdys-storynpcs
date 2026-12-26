@@ -32,7 +32,7 @@ class TextsTest {
         Set<String> expected = commands(read("../src/main/resources/assets/storynpcs/lang/en_us.json").get(HELP));
         expected.remove("/storynpcs blocks");
         Set<String> own = commands(read("src/main/resources/lang/en_us.json").get(HELP));
-        own.removeAll(Set.of("/storynpcs tool", "/storynpcs tracker", "/storynpcs config", "/storynpcs skins"));
+        own.removeAll(Set.of("/storynpcs tool", "/storynpcs tracker", "/storynpcs skins"));
         assertEquals(expected, own);
     }
 

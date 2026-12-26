@@ -162,7 +162,8 @@ public final class SchematicReader {
         String blockEntitiesKey = has(container, "BlockEntities", Tag.TAG_LIST)
                 ? "BlockEntities" : "TileEntities";
         List<Schematic.BlockEntityRecord> blockEntities = readBlockEntities(
-                source, container, blockEntitiesKey, width, height, length, diagnostics);
+                source, container, blockEntitiesKey, width, height, length, diagnostics,
+                com.storynpcs.item.SavedItemData.versionOf(body));
         // Empty sections are routine — spec-conformant writers emit them
         // unconditionally. Only a non-empty section means anything was lost.
         boolean entitiesPresent = body.get("Entities") instanceof ListTag entities
@@ -262,7 +263,7 @@ public final class SchematicReader {
 
         List<String> diagnostics = new ArrayList<>();
         List<Schematic.BlockEntityRecord> blockEntities = readBlockEntities(
-                source, root, "TileEntities", width, height, length, diagnostics);
+                source, root, "TileEntities", width, height, length, diagnostics, Integer.MAX_VALUE);
         if (!unmapped.isEmpty()) {
             diagnostics.add("unmapped legacy block ids (mapped to air): "
                     + unmapped.keySet().stream().map(String::valueOf)
@@ -314,7 +315,7 @@ public final class SchematicReader {
 
     private static List<Schematic.BlockEntityRecord> readBlockEntities(
             String source, CompoundTag root, String key,
-            int width, int height, int length, List<String> diagnostics)
+            int width, int height, int length, List<String> diagnostics, int gameVersion)
             throws SchematicParseException {
         if (!root.contains(key)) {
             return List.of();
@@ -370,7 +371,8 @@ public final class SchematicReader {
                 data.remove("Id");
                 data.remove("id");
             }
-            out.add(new Schematic.BlockEntityRecord(x, y, z, id, data));
+            out.add(new Schematic.BlockEntityRecord(x, y, z, id,
+                    com.storynpcs.item.SavedItemData.blockContents(id, data, gameVersion)));
         }
         if (dropped > 0) {
             diagnostics.add("dropped " + dropped

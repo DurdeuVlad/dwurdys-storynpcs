@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: "larkhill:wat"
+display:
+  name: "Wat"
+  title: "Miller"
+  skinPainted: "larkhill:wat"
+stats:
+  maxHealth: 30
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:wat"
+factionId: "larkhill:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "larkhill:q2_mice_in_the_mill" }
+voice:
+  lines:
+    idle:
+      - "I heard that! Put the barley down!"
+      - "They are getting bigger. I swear it."
+  idleSeconds: 40

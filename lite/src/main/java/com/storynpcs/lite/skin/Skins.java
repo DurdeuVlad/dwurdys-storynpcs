@@ -53,6 +53,7 @@ public final class Skins implements Listener {
     private static final int LOOK_FOR_CHANGES_TICKS = 100;
     private static final Duration LONGEST_WAIT = Duration.ofSeconds(15);
     private static final Duration LONGEST_QUESTION = Duration.ofMinutes(2);
+    private static final Duration ZONE_IS_NEW = Duration.ofMinutes(1);
     private static final String COMES_WITH_THE_MOD = "assets/storynpcs/textures/entity/";
     private static final String NOT_A_SKIN = "goes without this skin: ";
 
@@ -62,6 +63,9 @@ public final class Skins implements Listener {
 
     /** By player, the pictures that client has. Network threads ask too. */
     private static final Map<UUID, Set<Identifier>> WORN = new ConcurrentHashMap<>();
+
+    /** Until when new skins go to everybody at once. */
+    private static volatile long sendUntil = System.nanoTime();
 
     private final JavaPlugin plugin;
     private final Path pluginFile;
@@ -100,6 +104,9 @@ public final class Skins implements Listener {
     public static boolean has(UUID player, Identifier picture) {
         return WORN.getOrDefault(player, Set.of()).contains(picture);
     }
+
+    /** A zone brings its own skins along, and whoever stands there wants to see its people as they are. */
+    public static void zoneComes() { sendUntil = System.nanoTime() + ZONE_IS_NEW.toNanos(); }
 
     private static boolean wanted() { return Boolean.TRUE.equals(setting("skins.sendPack")); }
 
@@ -227,7 +234,7 @@ public final class Skins implements Listener {
         if (made == null || pack != null && pack.sha1().equals(made.sha1())) return;
         boolean first = pack == null;
         pack = made;
-        if (first) offerAll();
+        if (first || System.nanoTime() - sendUntil < 0) offerAll();
         else plugin.getLogger().info("The skins of NPCs changed. Players get them when they join, or now with /storynpcs skins.");
     }
 

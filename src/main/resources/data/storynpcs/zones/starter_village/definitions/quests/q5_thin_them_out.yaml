@@ -1,0 +1,20 @@
+# Teaches: enemies that attack on sight. In a party, each scout counts for everybody nearby.
+schemaVersion: 1
+id: "larkhill:q5_thin_them_out"
+title: "Thin Them Out"
+description: "Goblin scouts sneak around in the woods past the tower. Drive off five of them, then tell Captain Rowan."
+completionText: "The road is ours again, for now."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q4_eyes_on_the_hills"
+objectives:
+  - { id: "scouts", type: "KILL_ENTITY", target: "larkhill:goblin_scout", requiredCount: 5, description: "Drive off goblin scouts" }
+  - { id: "rowan", type: "TALK_TO_NPC", target: "larkhill:rowan", description: "Report to Captain Rowan at the foot of the tower" }
+rewards:
+  # Together with the quests before it, this is enough for level 6.
+  - { type: "EXPERIENCE", target: "xp", amount: 17 }
+  - { type: "ITEM", target: "minecraft:shield", amount: 1 }
+  - { type: "ITEM", target: "minecraft:iron_helmet", amount: 1 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 2 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

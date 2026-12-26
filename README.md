@@ -16,6 +16,16 @@ As an operator, on dry open ground:
 
 You get a small scene to play: a guard captain with a goblin bounty, a merchant with a shop and an errand, a sword for hire who follows you once paid, and the goblins. You also get the wands to edit all of them. `/storynpcs quickstart remove` cleans the scene up again.
 
+## A finished village in one command
+
+```
+/storynpcs zone find starter_village
+```
+
+finds flat land and offers to build **Larkhill** there: a farming village with its own buildings, 14 villagers, a goblin camp with a boss, and 8 quests that take a new player to about level 10, alone or in a party. Make it the spawn of your world with one click, and change everything about it, because it is made of ordinary NPCs, files and blocks. If you do not like it, one command takes it away and puts the land back.
+
+The same commands save a piece of your own world, with its NPCs, quests and buildings, as one file that you can share. See [zones](docs/creator/ZONES.md).
+
 ## What you can build
 
 - **Conversations** that branch, remember, and react to quests, faction standing and items. Options can start quests, open the shop, give items or run commands. Write them in game like a script, look at the whole talk on a map, and try it before you save.

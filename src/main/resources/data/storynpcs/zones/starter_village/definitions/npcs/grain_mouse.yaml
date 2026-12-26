@@ -1,0 +1,21 @@
+# A mob body on an NPC: this is what "modelId" does. They only fight back when somebody hits them.
+schemaVersion: 1
+id: "larkhill:grain_mouse"
+display:
+  name: "Grain Mouse"
+  modelId: "minecraft:silverfish"
+  modelSize: 6
+stats:
+  maxHealth: 6
+  attackDamage: 1
+  movementSpeed: 0.3
+  respawnTimeSeconds: 25
+  xpReward: 1
+ai:
+  movementType: "WANDERING"
+  walkingRange: 3
+  tacticalStance: "RETALIATE_ONLY"
+  strikeTolerance: 0
+inventory:
+  drops:
+    - { item: { itemId: "minecraft:wheat_seeds", count: 1 }, chancePercent: 50 }
