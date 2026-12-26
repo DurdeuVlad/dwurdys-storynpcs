@@ -3,6 +3,7 @@ package com.storynpcs;
 import com.mojang.logging.LogUtils;
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.command.StoryNpcsCommands;
+import com.storynpcs.domain.role.follower.FollowerGroup;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.lifecycle.WorldLifecycleHandler;
 import com.storynpcs.network.StoryNpcsNetwork;
@@ -11,18 +12,15 @@ import com.storynpcs.runtime.actor.ActorLifecycleService;
 import com.storynpcs.runtime.actor.ActorProjectionRegistry;
 import com.storynpcs.runtime.actor.ActorStateRepository;
 import com.storynpcs.runtime.session.RuntimeSessionRegistry;
-import com.storynpcs.domain.role.follower.FollowerGroup;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 
 import java.util.Map;
@@ -71,9 +69,16 @@ public class StoryNpcs {
     /** Counts kills, items, places and talks towards quests. */
     private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
             new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** The placed blocks that are loaded now. */
+    private final com.storynpcs.runtime.block.StoryBlockRuntime storyBlocks =
+            new com.storynpcs.runtime.block.StoryBlockRuntime();
     /** Client side: what the on-screen quest tracker shows. */
     private final com.storynpcs.runtime.quest.QuestHudState questHud =
             new com.storynpcs.runtime.quest.QuestHudState();
+    /** Client: the animations of the server this client is on. */
+    private final com.storynpcs.domain.animation.AnimationLibrary animationLibrary =
+            new com.storynpcs.domain.animation.AnimationLibrary();
+    private final com.storynpcs.network.AnimationSync animationSync = new com.storynpcs.network.AnimationSync(this);
     /** Bounded live runtime configuration (P9-4) — shared with the app service. */
     private final com.storynpcs.admin.RuntimeTunables runtimeTunables;
     /** Bounded script dispatch host (P9-2) — per-instance, never static. */
@@ -178,6 +183,8 @@ public class StoryNpcs {
 
         StoryNpcRegistry.register(modEventBus);
         com.storynpcs.item.StoryNpcsItems.register(modEventBus);
+        com.storynpcs.block.StoryBlocks.register(modEventBus);
+        com.storynpcs.creator.recipe.AuthoredCraftingRecipe.SERIALIZERS.register(modEventBus);
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
         com.storynpcs.gametest.GameTestRegistration.register(modEventBus);
@@ -192,6 +199,7 @@ public class StoryNpcs {
         // mutable static singleton exists.
         NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopped);
@@ -201,6 +209,7 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
+        NeoForge.EVENT_BUS.addListener(spawnerRuntime::onLevelSave);
         NeoForge.EVENT_BUS.addListener(this::onLinkedNpcLeave);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.ai.combat.WitnessProtectionManager::onLivingDeath);
@@ -211,6 +220,7 @@ public class StoryNpcs {
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
+        storyBlocks.register(NeoForge.EVENT_BUS);
     }
 
     /**
@@ -231,6 +241,8 @@ public class StoryNpcs {
         }
         schematicBuildService.tick();
         spawnerRuntime.tick(server);
+        com.storynpcs.runtime.ImportedNpcs.tick(server);
+        com.storynpcs.runtime.ImportedBlocks.tick(server);
         // P8-5: durable timer drain (overworld clock — timers schedule against it)
         timerRuntime.tick(server.overworld().getGameTime());
         for (var level : server.getAllLevels()) {
@@ -242,6 +254,7 @@ public class StoryNpcs {
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
+        animationSync.tick(server);
         var appService = getApplicationService();
         if (appService != null) {
             // P6-3: cross-dimension arrival verifications expire per authored
@@ -339,13 +352,31 @@ public class StoryNpcs {
         return questWorldTracker;
     }
 
+    public com.storynpcs.runtime.block.StoryBlockRuntime getStoryBlocks() {
+        return storyBlocks;
+    }
+
     public com.storynpcs.runtime.quest.QuestHudState getQuestHud() {
         return questHud;
+    }
+
+    public com.storynpcs.domain.animation.AnimationLibrary getAnimationLibrary() {
+        return animationLibrary;
+    }
+
+    public com.storynpcs.network.AnimationSync getAnimationSync() {
+        return animationSync;
     }
 
     public DefinitionRegistry getRegistry() {
         return registry;
     }
+
+    /** The painted skins of the open world and who has them; set when the world opens. */
+    private com.storynpcs.network.SkinSync skinSync;
+
+    public com.storynpcs.network.SkinSync getSkinSync() { return skinSync; }
+    public void setSkinSync(com.storynpcs.network.SkinSync skinSync) { this.skinSync = skinSync; }
 
     public YamlDefinitionLoader getLoader() {
         return loader;
@@ -418,7 +449,11 @@ public class StoryNpcs {
                 runtime = scriptRuntime;
                 if (runtime == null) {
                     runtime = new com.storynpcs.script.ScriptRuntime(
-                            applicationService, scriptScheduler, LOGGER::info);
+                            applicationService, scriptScheduler,
+                            new com.storynpcs.runtime.ScriptNpcs(
+                                    net.neoforged.neoforge.server.ServerLifecycleHooks::getCurrentServer,
+                                    applicationService, scriptScheduler, this::getScriptRuntime),
+                            LOGGER::info);
                     scriptRuntime = runtime;
                     if (!scriptEventBridgeRegistered) {
                         scriptEventBridgeRegistered = true;
@@ -432,28 +467,22 @@ public class StoryNpcs {
                             }
                             if (event instanceof com.storynpcs.api.event.DialogueOpenEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.DIALOG, null,
-                                                e.playerUuid().toString(),
-                                                e.dialogueId().toString(), null, null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.DIALOG, e.playerUuid())
+                                                .withDialogue(e.dialogueId().toString(),
+                                                        e.entryNodeId(), null, -1));
                             } else if (event instanceof com.storynpcs.api.event.DialogueOptionSelectEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.DIALOG, null,
-                                                e.playerUuid().toString(),
-                                                e.dialogueId().toString(), null, null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.DIALOG, e.playerUuid())
+                                                .withDialogue(e.dialogueId().toString(),
+                                                        e.toNodeId(), e.fromNodeId(), e.optionIndex()));
                             } else if (event instanceof com.storynpcs.api.event.QuestStartEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.QUEST, null,
-                                                e.playerUuid().toString(), null,
-                                                e.questId().toString(), null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
+                                                .withQuest(e.questId().toString()));
                             } else if (event instanceof com.storynpcs.api.event.QuestCompleteEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.QUEST, null,
-                                                e.playerUuid().toString(), null,
-                                                e.questId().toString(), null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
+                                                .withQuest(e.questId().toString()));
                             }
                         });
                     }
@@ -461,6 +490,21 @@ public class StoryNpcs {
             }
         }
         return runtime;
+    }
+
+    /** A hook about a player, and about the NPC that the player is talking to, if any. */
+    private com.storynpcs.script.api.ScriptContext subjectContext(
+            com.storynpcs.script.ScriptHook hook, java.util.UUID playerUuid) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var player = server == null ? null : server.getPlayerList().getPlayer(playerUuid);
+        var service = applicationService;
+        var npc = service == null ? null : service.getActiveSession(playerUuid)
+                .map(talk -> talk.getNpcEntityUuid())
+                .map(id -> com.storynpcs.runtime.ScriptNpcs.find(server, id.toString())).orElse(null);
+        return com.storynpcs.script.api.ScriptContext.of(hook.jsName(),
+                npc == null ? null : npc.getDefinitionId(), npc == null ? null : npc.getUUID().toString(),
+                playerUuid.toString(), player == null ? null : player.getScoreboardName(),
+                player == null ? null : player.level().dimension().identifier().toString());
     }
 
     /**

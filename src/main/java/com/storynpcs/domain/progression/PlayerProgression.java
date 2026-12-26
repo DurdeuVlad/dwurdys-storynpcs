@@ -77,6 +77,10 @@ public class PlayerProgression {
 
     private static final int MAX_COMPANION_WAGE_PERIODS = 256;
 
+    /** NPC definition -> Minecraft day of the last gift, for gifts that come once or daily. */
+    @JsonProperty
+    private Map<NamespacedId, Long> giftDays = new HashMap<>();
+
     /**
      * Optional shared-party membership (P5-5): the durable
      * {@link com.storynpcs.domain.quest.TeamProgressionStore} holds the team
@@ -106,6 +110,16 @@ public class PlayerProgression {
     public void setVisitedDialogueNodes(Set<String> visitedDialogueNodes) { this.visitedDialogueNodes = visitedDialogueNodes; }
 
     public long getQuestRevision() { return questRevision; }
+
+    /** The Minecraft day of the last gift from this NPC; empty when there was none. */
+    public java.util.Optional<Long> giftDay(NamespacedId npcId) {
+        return java.util.Optional.ofNullable(giftDays.get(npcId));
+    }
+    public void setGiftDay(NamespacedId npcId, long day) { giftDays.put(npcId, day); }
+    public Map<NamespacedId, Long> getGiftDays() { return giftDays; }
+    public void setGiftDays(Map<NamespacedId, Long> giftDays) {
+        this.giftDays = giftDays == null ? new HashMap<>() : new HashMap<>(giftDays);
+    }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -278,6 +292,7 @@ public class PlayerProgression {
         copy.unlockedTransportLocations = new HashSet<>(unlockedTransportLocations);
         copy.appliedActionRequests = new LinkedHashMap<>(appliedActionRequests);
         copy.companionWagePeriods = new LinkedHashMap<>(companionWagePeriods);
+        copy.giftDays = new HashMap<>(giftDays);
         copy.teamId = teamId;
         return copy;
     }
@@ -301,6 +316,7 @@ public class PlayerProgression {
         unlockedTransportLocations = new HashSet<>(snapshot.unlockedTransportLocations);
         appliedActionRequests = new LinkedHashMap<>(snapshot.appliedActionRequests);
         companionWagePeriods = new LinkedHashMap<>(snapshot.companionWagePeriods);
+        giftDays = new HashMap<>(snapshot.giftDays);
         teamId = snapshot.teamId;
     }
 
@@ -356,16 +372,26 @@ public class PlayerProgression {
      */
     /** Whether this player has opened the dialogue before. */
     public boolean hasSeenDialogue(NamespacedId dialogueId) {
-        String prefix = dialogueId + "#";
-        return visitedDialogueNodes.stream().anyMatch(key -> key.startsWith(prefix));
+        return visitedDialogueNodes.stream().anyMatch(visits(dialogueId));
     }
 
     /** Remove every visit marker scoped to one dialogue (target: dialog unmark-read). */
     public int clearDialogueVisits(NamespacedId dialogueId) {
-        String prefix = dialogueId + "#";
         int before = visitedDialogueNodes.size();
-        visitedDialogueNodes.removeIf(key -> key.startsWith(prefix));
+        visitedDialogueNodes.removeIf(visits(dialogueId));
         return before - visitedDialogueNodes.size();
+    }
+
+    /**
+     * An imported talk has one node for each dialog of CustomNPCs, named after it:
+     * {@code cnpc:dialog_1#dialog_2} is dialog 2, reached from dialog 1.
+     */
+    private static java.util.function.Predicate<String> visits(NamespacedId dialogueId) {
+        String prefix = dialogueId + "#";
+        String node = "#" + dialogueId.getPath();
+        return dialogueId.getNamespace().equals("cnpc")
+                ? key -> key.startsWith(prefix) || key.startsWith("cnpc:") && key.endsWith(node)
+                : key -> key.startsWith(prefix);
     }
 
     public void recordDialogueNodeVisit(NamespacedId dialogueId, String nodeId) {

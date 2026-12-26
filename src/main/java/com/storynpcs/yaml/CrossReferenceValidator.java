@@ -4,6 +4,7 @@ import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
+import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
@@ -50,6 +51,36 @@ public class CrossReferenceValidator {
         return result;
     }
 
+    /** Shops, gifts and summoners that name something else; all of these do without it. */
+    private static void validateServices(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        NamespacedId shop = npc.getTrader() == null ? null : npc.getTrader().getSameShopAs();
+        if (shop != null && registry.getNpc(shop).map(NpcDefinition::getTrader).isEmpty()) {
+            result.addWarning("REF_NPC_SHOP_MISSING", String.format(
+                    "NPC '%s' shares the shop of '%s', which has none, so nothing is for sale", npc.getId(), shop));
+        }
+        var job = npc.getJob();
+        if (job == null) return;
+        if (job.getType() == JobType.SPAWNER) {
+            for (NamespacedId called : job.effectiveSpawns()) {
+                if (registry.getNpc(called).isEmpty()) {
+                    result.addWarning("REF_NPC_SPAWN_MISSING",
+                            String.format("NPC '%s' calls unknown NPC '%s'", npc.getId(), called));
+                }
+            }
+        }
+        if (job.getType() == JobType.ITEM_GIVER) {
+            for (DialogueCondition condition : job.getGiftConditions()) {
+                com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result,
+                        "NPC '" + npc.getId() + "' gift condition", condition, "NPC_BAD_GIFT_CONDITION");
+                if (!conditionTargetExists(condition, registry)) {
+                    result.addWarning("REF_NPC_GIFT_CONDITION_MISSING", String.format(
+                            "The gift of NPC '%s' depends on unknown %s '%s'", npc.getId(),
+                            condition.getType(), condition.getTarget()));
+                }
+            }
+        }
+    }
+
     public static ValidationResult validate(DefinitionRegistry registry) {
         ValidationResult result = ValidationResult.valid();
 
@@ -68,6 +99,15 @@ public class CrossReferenceValidator {
                     result.addError("REF_NPC_DIALOGUE_MISSING",
                             String.format("NPC '%s' references unknown dialogue '%s'", npc.getId(), dialogueId));
                 }
+            }
+            if (npc.getDisplay() != null) {
+                npc.getDisplay().getAnimations().forEach((moment, animation) -> {
+                    if (registry.findAnimation(animation) == null) {
+                        result.addWarning("REF_NPC_ANIMATION_MISSING",
+                                String.format("NPC '%s' has unknown animation '%s' for %s, so it moves as usual",
+                                        npc.getId(), animation, moment.wire()));
+                    }
+                });
             }
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
@@ -88,6 +128,7 @@ public class CrossReferenceValidator {
                     }
                 }
             }
+            validateServices(npc, registry, result);
             for (NamespacedId scriptId : npc.getScripts()) {
                 if (scriptId != null && registry.getScript(scriptId).isEmpty()) {
                     result.addError("REF_NPC_SCRIPT_MISSING",
@@ -190,7 +231,8 @@ public class CrossReferenceValidator {
                         result.addWarning("QUEST_VISIT_NOT_TRACKED",
                                 String.format("Quest '%s' objective '%s' target '%s' is a description, so only a"
                                                 + " dialogue, script, or command can complete it. Use a transport"
-                                                + " location id, x,y,z, biome:, structure:, or dimension: to track it",
+                                                + " location id, x,y,z, biome:, structure:, dimension:, or place: with the"
+                                                + " name of a quest location block to track it",
                                         quest.getId(), obj.getId(), obj.getTarget()));
                     }
                 }
@@ -234,6 +276,12 @@ public class CrossReferenceValidator {
         // 5. Validate transporter role destination references (issue #72)
         for (NpcDefinition npc : registry.getAllNpcs()) {
             if (npc.getTransporter() != null) {
+                NamespacedId station = npc.getTransporter().getStationId();
+                if (station != null && registry.getTransportLocation(station).isEmpty()) {
+                    result.addError("REF_TRANSPORTER_STATION_MISSING",
+                            String.format("NPC '%s' transporter role stands at unknown destination '%s'",
+                                    npc.getId(), station));
+                }
                 for (NamespacedId destinationId : npc.getTransporter().getOfferedDestinationIds()) {
                     if (registry.getTransportLocation(destinationId).isEmpty()) {
                         result.addError("REF_TRANSPORTER_DESTINATION_MISSING",
@@ -339,6 +387,18 @@ public class CrossReferenceValidator {
             if (!known) {
                 result.addWarning("GRAPH_ACTION_DIALOGUE_NOT_FOUND",
                         String.format("Dialogue '%s' has an option for unknown dialogue '%s', so it never shows",
+                                graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.PLAY_ANIMATION) {
+            NamespacedId animation;
+            try {
+                animation = NamespacedId.of(action.getTarget());
+            } catch (RuntimeException malformed) {
+                animation = null;
+            }
+            if (registry.findAnimation(animation) == null) {
+                result.addWarning("GRAPH_ACTION_ANIMATION_NOT_FOUND",
+                        String.format("Dialogue '%s' plays unknown animation '%s', so nothing moves",
                                 graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {

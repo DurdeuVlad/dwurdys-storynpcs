@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "storynpcs:block/mailbox"
+    },
+    "facing=east": {
+      "model": "storynpcs:block/mailbox",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "storynpcs:block/mailbox",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "storynpcs:block/mailbox",
+      "y": 270
+    }
+  }
+}

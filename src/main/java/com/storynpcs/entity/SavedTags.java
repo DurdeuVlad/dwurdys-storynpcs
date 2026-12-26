@@ -1,5 +1,6 @@
 package com.storynpcs.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +18,11 @@ public final class SavedTags {
 
     public static CompoundTag read(ValueInput input) {
         return input.read(WHOLE).orElseGet(CompoundTag::new);
+    }
+
+    /** Adds everything in {@code tag} to what is being saved. */
+    public static void write(ValueOutput output, CompoundTag tag) {
+        output.store(WHOLE, tag);
     }
 
     public static void putUuid(CompoundTag tag, String key, UUID value) {

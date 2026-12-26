@@ -1,14 +1,5 @@
 package com.storynpcs;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-
 import com.storynpcs.admin.ConfigTransaction;
 import com.storynpcs.admin.PlayerDataScope;
 import com.storynpcs.admin.RemoteAccessProof;
@@ -17,6 +8,14 @@ import com.storynpcs.command.CommandSuggestionEngine;
 import com.storynpcs.script.ScriptBudget;
 import com.storynpcs.script.ScriptHook;
 import com.storynpcs.script.ScriptScheduler;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class P9DomainTest {
 
@@ -38,7 +37,7 @@ class P9DomainTest {
 
     @Test
     void hookMatrixCoversAllTargetHooks() {
-        assertThat(ScriptHook.values()).hasSize(9);
+        assertThat(ScriptHook.values()).hasSize(15);
         assertThat(ScriptHook.TICK.budgetClass()).isEqualTo(ScriptHook.BudgetClass.TICK);
         assertThat(ScriptBudget.forHook(ScriptHook.TICK).maxInstructions()).isEqualTo(20_000);
         assertThat(ScriptBudget.forHook(ScriptHook.INIT).maxInstructions()).isEqualTo(100_000);

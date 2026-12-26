@@ -1,15 +1,19 @@
 package com.storynpcs.client.render;
 
+import com.storynpcs.domain.animation.AnimationFrame;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
+import com.storynpcs.domain.npc.NpcBodyLimb;
 import com.storynpcs.domain.npc.NpcEmote;
-import com.storynpcs.domain.npc.NpcVariant;
+import com.storynpcs.domain.npc.NpcLimbScale;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Map;
 
 /**
  * What one NPC looks like in one frame. Deliberately not an
@@ -19,7 +23,8 @@ import org.jspecify.annotations.Nullable;
 public class NpcRenderState extends HumanoidRenderState {
 
     @Nullable DisplayProjection projection;
-    NpcVariant variant = NpcVariant.HUMANOID;
+    /** The mob this NPC looks like; null for a human body. */
+    MobBodyRenderer.@Nullable Drawn mob;
     Identifier texture = StoryNpcRenderer.DEFAULT_TEXTURE;
     boolean slim;
     /** The player looking must not see this NPC at all, held items and name included. */
@@ -27,6 +32,12 @@ public class NpcRenderState extends HumanoidRenderState {
     AnimationStance stance = AnimationStance.NORMAL;
     NpcEmote emote = NpcEmote.NONE;
     float emoteProgress;
+    /** Sitting on the spot, not on a vehicle. */
+    boolean sitsDown;
+    @Nullable AnimationFrame animation;
+    /** A figure on a screen that only does what {@link #animation} says. */
+    boolean held;
+    Map<NpcBodyLimb, NpcLimbScale> proportions = Map.of();
 
     @Nullable Component nameLine;
     @Nullable Component titleLine;

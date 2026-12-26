@@ -113,6 +113,7 @@ public final class QuestText {
                     .orElseGet(() -> Component.literal(pretty(target)));
             case COORDINATES -> Component.literal(
                     (long) place.x() + ", " + (long) place.y() + ", " + (long) place.z());
+            case QUEST_LOCATION -> Component.literal(place.id());
             case BIOME, DIMENSION, STRUCTURE -> {
                 String kind = place.kind().name().toLowerCase(Locale.ROOT);
                 var id = Identifier.tryParse(place.id());

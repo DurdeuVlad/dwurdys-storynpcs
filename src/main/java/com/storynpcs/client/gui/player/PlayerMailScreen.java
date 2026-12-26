@@ -1,25 +1,29 @@
 package com.storynpcs.client.gui.player;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.client.ui.widgets.ScrollState;
+import com.storynpcs.client.ui.widgets.ScrollRegion;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
-import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.MailRow;
 import com.storynpcs.domain.panel.PlayerPanels.MailView;
+import com.storynpcs.item.Payment;
 import com.storynpcs.network.ServerboundMailActionPayload;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Player-facing mailbox (issue #150, GuiMailbox parity): lists the durable
@@ -39,16 +43,20 @@ import java.util.UUID;
  */
 public class PlayerMailScreen extends UiScreen {
 
-    /** Reserved strip under the list for the selected message's body. */
-    private static final int DETAIL_H = 56;
+    private static final int LINE_H = 10;
+    private static final int MAX_LETTER = 2048;
     private static final int ECHO_MS = 3_000;
 
     private MailView view;
     private final UUID sessionId;
     private boolean composing = false;
+    /** The letter being written; it is only cleared once the server took it. */
+    private String recipient = "", subject = "", body = "";
+    private UUID sending;
     private EditBox recipientBox;
-    private EditBox subjectBox;
-    private EditBox bodyBox;
+    private ScrollRegion letter;
+    private String shownLetter;
+    private List<FormattedCharSequence> letterLines = List.of();
     private SelectableList<MailRow, String> list;
     // Owned at screen level so selection/scroll survive widget rebuilds
     // (window resize, compose ↔ list transitions).
@@ -85,10 +93,37 @@ public class PlayerMailScreen extends UiScreen {
             wasPending = false; // acked — tick() must not report this as expiry
         }
         requestIds.ack(requestId);
+        if (sending != null && sending.equals(requestId)) {
+            sending = null;
+            composing = false;
+            recipient = subject = body = "";
+            rebuildWidgets();
+        }
         if (list != null && !composing) {
             list.setRows(rows());
         }
-        setStatus(Component.translatableEscape("gui.storynpcs.player_mail.message_s", rows().size()));
+        if (!composing) showCount();
+    }
+
+    /** An answer that is not a new view is a refusal: the letter stays open and can be corrected. */
+    @Override
+    public void showNotice(Component message) {
+        super.showNotice(message);
+        if (sending != null) {
+            pending.ack();
+            wasPending = false;
+            showPrice();
+        }
+    }
+
+    private void showCount() {
+        setStatus(Component.translatable("gui.storynpcs.player_mail.count", rows().size()));
+    }
+
+    private void showPrice() {
+        setStatus(view.fee() > 0
+                ? Component.translatable("gui.storynpcs.player_mail.price", PriceText.of(view.feeItem(), view.fee()))
+                : Component.empty());
     }
 
     private List<MailRow> rows() {
@@ -149,15 +184,19 @@ public class PlayerMailScreen extends UiScreen {
             initCompose();
             return;
         }
-        setStatus(Component.translatableEscape("gui.storynpcs.player_mail.message_s", rows().size()));
-        int listH = Math.max(UiTheme.ROW_H,
-                contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S);
+        showCount();
+        int listH = (contentBottom() - contentTop()) * 2 / 5;
         list = new SelectableList<>(
                 contentLeft(), contentTop(), cw, listH,
                 UiTheme.ROW_H, MailRow::id, PlayerMailScreen::label,
                 mailSelection, mailScroll);
         list.setRows(rows());
         addRenderableWidget(list);
+        int letterTop = contentTop() + listH + UiTheme.PAD_M;
+        letter = new ScrollRegion(contentLeft(), letterTop, cw, contentBottom() - letterTop);
+        letter.setContentRenderer(this::renderLetter);
+        shownLetter = null;
+        addRenderableWidget(letter);
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.read"),
                 b -> { if (selectedRow() != null) markRead(); else echo(tr("gui.storynpcs.player_mail.select_a_message_first")); });
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.delete"),
@@ -174,17 +213,27 @@ public class PlayerMailScreen extends UiScreen {
                 Component.translatable("gui.storynpcs.player_mail.to"));
         recipientBox.setHint(Component.translatable("gui.storynpcs.player_mail.player_name"));
         recipientBox.setMaxLength(64);
-        subjectBox = new EditBox(this.font, contentLeft(), contentTop() + 18, fieldW, 14,
+        recipientBox.setValue(recipient);
+        recipientBox.setResponder(text -> recipient = text);
+        EditBox subjectBox = new EditBox(this.font, contentLeft(), contentTop() + 18, fieldW, 14,
                 Component.translatable("gui.storynpcs.player_mail.subject"));
         subjectBox.setHint(Component.translatable("gui.storynpcs.player_mail.subject"));
         subjectBox.setMaxLength(128);
-        bodyBox = new EditBox(this.font, contentLeft(), contentTop() + 36, cw, 14,
-                Component.translatable("gui.storynpcs.player_mail.message"));
-        bodyBox.setHint(Component.translatable("gui.storynpcs.player_mail.message_body"));
-        bodyBox.setMaxLength(2048);
+        subjectBox.setValue(subject);
+        subjectBox.setResponder(text -> subject = text);
+        int bodyTop = contentTop() + 36;
+        MultiLineEditBox bodyBox = MultiLineEditBox.builder().setX(contentLeft()).setY(bodyTop)
+                .setPlaceholder(Component.translatable("gui.storynpcs.player_mail.message_body"))
+                .build(this.font, cw,
+                        contentBottom() - bodyTop - LINE_H, // the box writes its letter count below itself
+                        Component.translatable("gui.storynpcs.player_mail.message"));
+        bodyBox.setCharacterLimit(MAX_LETTER);
+        bodyBox.setValue(body);
+        bodyBox.setValueListener(text -> body = text);
         addRenderableWidget(recipientBox);
         addRenderableWidget(subjectBox);
         addRenderableWidget(bodyBox);
+        showPrice();
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.send"), b -> sendMail());
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.back"),
                 b -> { composing = false; rebuildWidgets(); });
@@ -213,26 +262,30 @@ public class PlayerMailScreen extends UiScreen {
     }
 
     private void sendMail() {
-        if (recipientBox.getValue().trim().isEmpty()) {
+        if (recipient.trim().isEmpty()) {
             echo(tr("gui.storynpcs.player_mail.recipient_name_is_required"));
             return;
+        }
+        if (view.fee() > 0 && Payment.held(this.minecraft.player, view.feeItem()) < view.fee()) {
+            echo(Component.translatable("gui.storynpcs.player_mail.cannot_pay",
+                    PriceText.of(view.feeItem(), view.fee())), ECHO_MS);
+            return; // the letter stays as written
         }
         // The attempt key carries the content: a verbatim retry replays the
         // same id (journal dedupes), but an edited resend is a distinct
         // attempt and must not be classified as a replay of the lost one.
-        UUID requestId = requestIds.idFor("send:" + recipientBox.getValue().trim()
-                + "|" + subjectBox.getValue() + "|" + bodyBox.getValue());
+        UUID requestId = requestIds.idFor("send:" + recipient.trim()
+                + "|" + subject + "|" + body);
+        sending = requestId;
         pending.begin(tr("gui.storynpcs.player_mail.sending"), System.currentTimeMillis(), requestId);
         ClientPacketDistributor.sendToServer(new ServerboundMailActionPayload(
                 sessionId, requestId, ServerboundMailActionPayload.ACTION_SEND,
-                recipientBox.getValue().trim(), subjectBox.getValue(), bodyBox.getValue()));
-        composing = false;
-        rebuildWidgets();
+                recipient.trim(), subject, body));
     }
 
     private static Component label(MailRow row) {
         return Component.literal((row.read() ? "§7" : "§f") + row.sender()
-                + " §8- " + row.subject());
+                + "§7: " + row.subject());
     }
 
     @Override
@@ -242,40 +295,30 @@ public class PlayerMailScreen extends UiScreen {
             renderEmpty(graphics, tr("gui.storynpcs.player_mail.your_mailbox_is_empty"));
             return;
         }
-        // Reading pane for the selected message in the reserved detail strip.
-        int detailTop = contentTop() + Math.max(UiTheme.ROW_H,
-                contentBottom() - contentTop() - DETAIL_H - UiTheme.PAD_S) + UiTheme.PAD_S;
+        int line = letter.getY() - UiTheme.PAD_S;
+        graphics.fill(contentLeft(), line, contentRight(), line + 1, UiTheme.BORDER);
         MailRow row = selectedRow();
         if (row == null) {
             graphics.text(this.font, tr("gui.storynpcs.player_mail.select_a_message_to_read"),
-                    contentLeft(), detailTop, UiTheme.TEXT_MUTED);
-            return;
+                    contentLeft(), letter.getY(), UiTheme.TEXT_MUTED);
+        } else if (!row.id().equals(shownLetter)) {
+            shownLetter = row.id();
+            letterLines = this.font.split(Component.literal(String.valueOf(row.body())),
+                    contentWidth() - UiTheme.PAD_M);
+            letter.setContentHeight((letterLines.size() + 1) * LINE_H + UiTheme.PAD_S);
+            letter.scroll().scrollTo(0);
         }
-        graphics.enableScissor(contentLeft(), detailTop, contentRight(), contentBottom());
-        graphics.text(this.font, tr("gui.storynpcs.player_mail.from_subject", row.sender(), row.subject()), contentLeft(), detailTop, UiTheme.TEXT);
-        int ry = detailTop + 11;
-        for (String line : wrap(String.valueOf(row.body()), 62)) {
-            graphics.text(this.font, "§7" + line, contentLeft(), ry, UiTheme.TEXT_MUTED);
-            ry += 10;
-            if (ry > contentBottom() - 9) break;
-        }
-        graphics.disableScissor();
     }
 
-    private static List<String> wrap(String text, int width) {
-        java.util.List<String> lines = new java.util.ArrayList<>();
-        for (String paragraph : text.split("\n")) {
-            StringBuilder line = new StringBuilder();
-            for (String word : paragraph.split(" ")) {
-                if (line.length() + word.length() + 1 > width && line.length() > 0) {
-                    lines.add(line.toString());
-                    line = new StringBuilder();
-                }
-                if (line.length() > 0) line.append(' ');
-                line.append(word);
-            }
-            lines.add(line.toString());
+    private void renderLetter(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
+        MailRow row = selectedRow();
+        if (row == null || !row.id().equals(shownLetter)) return;
+        graphics.text(this.font, Component.translatable("gui.storynpcs.player_mail.from_subject",
+                row.sender(), row.subject()), left, top, UiTheme.ACCENT);
+        int y = top + LINE_H + UiTheme.PAD_S;
+        for (FormattedCharSequence line : letterLines) {
+            graphics.text(this.font, line, left, y, UiTheme.TEXT);
+            y += LINE_H;
         }
-        return lines;
     }
 }

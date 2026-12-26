@@ -1,18 +1,18 @@
 package com.storynpcs.client.gui;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
-import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
-import com.storynpcs.domain.role.banker.BankVault;
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.domain.role.banker.BankerRole;
+import com.storynpcs.domain.role.banker.BankVault;
 import com.storynpcs.network.ServerboundBankActionPayload;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
@@ -20,6 +20,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Player-facing vault screen for a banker-role NPC. Opened server-side via
@@ -46,6 +48,8 @@ public class NpcBankScreen extends UiScreen {
     private final AttemptIds requestIds = new AttemptIds();
     private final PendingAck pending = new PendingAck();
     private final List<Button> rowButtons = new ArrayList<>();
+    /** The items of the rows in view, read once and not for every frame. */
+    private final List<ItemStack> rowItems = new ArrayList<>();
     private boolean wasPending;
     private int currentTab = 0;
     private int scrollOffset = 0;
@@ -87,7 +91,7 @@ public class NpcBankScreen extends UiScreen {
     private int maxVisibleRows() { return Math.max(1, (contentBottom() - rowsTop()) / ROW_H); }
     private int unlockedTabs() {
         return vault == null || banker == null ? 1
-                : Math.max(1, Math.min(vault.getUnlockedTabs(), Math.max(1, banker.getMaxTabs())));
+                : Math.max(1, vault.getUnlockedTabs()); // the banker's limit is only for buying more
     }
 
     private List<BankVault.VaultItem> tabItems() {
@@ -105,6 +109,7 @@ public class NpcBankScreen extends UiScreen {
     protected void initContent() {
         currentTab = Math.min(currentTab, unlockedTabs() - 1);
         rowButtons.clear();
+        rowItems.clear();
 
         // Tab row: [ < ] Tab X/Y [ > ] when multiple tabs are unlocked.
         if (unlockedTabs() > 1) {
@@ -123,6 +128,7 @@ public class NpcBankScreen extends UiScreen {
         int visible = Math.min(items.size() - scrollOffset, maxVisibleRows());
         for (int i = 0; i < visible; i++) {
             var item = items.get(scrollOffset + i);
+            rowItems.add(ItemStacks.banked(item));
             int y = rowsTop() + i * ROW_H;
             int tab = currentTab;
             int slot = item.getSlot();
@@ -141,8 +147,10 @@ public class NpcBankScreen extends UiScreen {
                 b -> act("deposit_held", currentTab, 0));
         if (banker != null && unlockedTabs() < Math.max(1, banker.getMaxTabs())) {
             int cost = Math.max(0, banker.getTabUpgradeCost());
-            addFooterAction(Component.literal(
-                    cost > 0 ? tr("gui.storynpcs.npc_bank.unlock_tab_emeralds", cost) : tr("gui.storynpcs.npc_bank.unlock_tab_free")),
+            addFooterAction(cost > 0
+                            ? Component.translatable("gui.storynpcs.npc_bank.unlock_tab_price",
+                                    com.storynpcs.client.gui.player.PriceText.of(banker.getTabUpgradeItem(), cost))
+                            : Component.translatable("gui.storynpcs.npc_bank.unlock_tab_free"),
                     b -> act("unlock_tab", 0, 0));
         }
         addFooterAction(Component.translatable("gui.storynpcs.npc_bank.close"), b -> onClose());
@@ -201,20 +209,21 @@ public class NpcBankScreen extends UiScreen {
         var items = tabItems();
         int visible = Math.min(items.size() - scrollOffset, maxVisibleRows());
         int textW = contentWidth() - WD_W - UiTheme.PAD_M;
+        ItemStack hovered = null;
         graphics.enableScissor(contentLeft(), rowsTop(), contentRight() - WD_W - UiTheme.PAD_S,
                 rowsTop() + visible * ROW_H);
         for (int i = 0; i < visible; i++) {
             var item = items.get(scrollOffset + i);
             int y = rowsTop() + i * ROW_H;
             int x = contentLeft();
-            var rl = net.minecraft.resources.Identifier.tryParse(item.getItemId());
-            var icon = rl == null ? null : com.storynpcs.item.SavedItemData
-                    .item(rl).map(net.minecraft.world.item.ItemStack::new).orElse(null);
-            if (icon != null) {
-                graphics.item(icon, x, y + 1);
-                x += 18;
+            ItemStack stack = i < rowItems.size() ? rowItems.get(i) : ItemStacks.banked(item);
+            graphics.item(stack, x, y + 1);
+            x += 18;
+            if (mouseX >= contentLeft() && mouseX < contentLeft() + textW && mouseY >= y && mouseY < y + ROW_H) {
+                hovered = stack;
             }
-            String label = item.getCount() + "x " + itemName(item.getItemId());
+            String name = stack.is(Items.BARRIER) ? item.getItemId() : stack.getHoverName().getString();
+            String label = item.getCount() + "x " + name;
             int labelW = textW - (x - contentLeft());
             if (this.font.width(label) > labelW) {
                 label = this.font.plainSubstrByWidth(label, Math.max(0, labelW));
@@ -229,14 +238,7 @@ public class NpcBankScreen extends UiScreen {
             graphics.text(this.font, tr("gui.storynpcs.npc_bank.scroll_for_more"),
                     contentLeft(), contentBottom() - 9, UiTheme.TEXT_MUTED);
         }
-    }
-
-    private static String itemName(String itemId) {
-        var rl = net.minecraft.resources.Identifier.tryParse(itemId);
-        if (rl == null) return itemId;
-        return com.storynpcs.item.SavedItemData.item(rl)
-                .map(i -> new net.minecraft.world.item.ItemStack(i).getHoverName().getString())
-                .orElse(itemId);
+        if (hovered != null) graphics.setTooltipForNextFrame(this.font, hovered, mouseX, mouseY);
     }
 
     @Override

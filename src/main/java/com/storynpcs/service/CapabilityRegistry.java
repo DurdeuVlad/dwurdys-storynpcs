@@ -14,10 +14,19 @@ public final class CapabilityRegistry {
         /** Authoring/definition mutations — gated by tool style + permission level. */
         DEFINITION,
         /** Runtime operations on a single player subject — same actor rules as progression. */
-        PLAYER_SCOPED
+        PLAYER_SCOPED,
+        /** What a script may have its NPC do in the world. Only scripts use these. */
+        SCRIPT_NPC
     }
 
     private static final Map<String, Policy> CAPABILITIES = Map.ofEntries(
+            // NPC actions of scripts, see ScriptHostApi
+            Map.entry("npc.say", Policy.SCRIPT_NPC),
+            Map.entry("npc.walk", Policy.SCRIPT_NPC),
+            Map.entry("npc.animate", Policy.SCRIPT_NPC),
+            Map.entry("npc.attack", Policy.SCRIPT_NPC),
+            Map.entry("npc.command", Policy.SCRIPT_NPC),
+            Map.entry("block.change", Policy.SCRIPT_NPC),
             // Definition operations (MutationRequest)
             Map.entry("npc.mutate", Policy.DEFINITION),
             Map.entry("npc.edit", Policy.DEFINITION),
@@ -56,6 +65,9 @@ public final class CapabilityRegistry {
             Map.entry("modelpreset.delete", Policy.DEFINITION),
             Map.entry("script.mutate", Policy.DEFINITION),
             Map.entry("script.delete", Policy.DEFINITION),
+            Map.entry("animation.mutate", Policy.DEFINITION),
+            Map.entry("animation.edit", Policy.DEFINITION),
+            Map.entry("animation.delete", Policy.DEFINITION),
             Map.entry("overlay.show", Policy.PLAYER_SCOPED),
             Map.entry("npc.link", Policy.DEFINITION),
             Map.entry("template.edit", Policy.DEFINITION),
@@ -92,6 +104,7 @@ public final class CapabilityRegistry {
             // ADMIN (permission 2) for cross-player operations.
             Map.entry("playerdata.read", Policy.PLAYER_SCOPED),
             Map.entry("playerdata.clear", Policy.PLAYER_SCOPED),
+            Map.entry("playerdata.edit", Policy.PLAYER_SCOPED),
             // Shared-party membership actions (P5-5) — subject is the player
             // whose membership changes; ADMIN scope gates cross-subject ops.
             Map.entry("team.create", Policy.PLAYER_SCOPED),
@@ -106,6 +119,12 @@ public final class CapabilityRegistry {
 
     public static boolean isRegistered(String capability) {
         return capability != null && CAPABILITIES.containsKey(capability.trim().toLowerCase());
+    }
+
+    /** Whether a script file may ask for this capability. */
+    public static boolean isForScripts(String capability) {
+        Policy policy = policyOf(capability);
+        return policy == Policy.PLAYER_SCOPED || policy == Policy.SCRIPT_NPC;
     }
 
     public static Policy policyOf(String capability) {

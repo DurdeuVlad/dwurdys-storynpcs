@@ -1,0 +1,189 @@
+package com.storynpcs.client.gui;
+
+import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField;
+import com.storynpcs.editor.form.FormInput;
+import com.storynpcs.editor.world.Spot;
+import com.storynpcs.editor.world.WorldEditSession;
+import com.storynpcs.editor.world.WorldForm;
+import com.storynpcs.editor.world.WorldSection;
+import com.storynpcs.network.ClientboundWorldEntryPayload;
+import com.storynpcs.network.ClientboundWorldResultPayload;
+import com.storynpcs.network.ServerboundWorldPayload;
+import com.storynpcs.network.ServerboundWorldPayload.Action;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+import java.util.List;
+
+/** One entry of the {@link WorldScreen}: what it is for on the left, its rows on the right. */
+public class WorldFormScreen extends FormScreen implements ChildScreen {
+
+    protected static final int SIDEBAR_W = 104;
+    private static final int CLICK_AGAIN_MS = 5000;
+
+    protected final WorldEditSession session;
+    private final String name;
+    private final WorldScreen parent;
+    private long armedUntilMs;
+    private boolean playWhenSaved;
+
+    /** @param name what the entry is called when its form does not say */
+    WorldFormScreen(WorldEditSession session, String name, WorldScreen parent) {
+        super(Component.empty());
+        this.session = session;
+        this.name = name;
+        this.parent = parent;
+    }
+
+    /** Opens what the server sent, above the screen it was asked for from. */
+    public static void open(ClientboundWorldEntryPayload payload, WorldScreen parent) {
+        WorldEditSession session = new WorldEditSession(payload.section(), payload.id(), payload.json(),
+                payload.revision(), EditorCatalog.fromJson(payload.catalogJson()), WorldFormScreen::here);
+        Minecraft.getInstance().setScreen(payload.section() == WorldSection.RECIPES
+                ? new RecipeScreen(session, parent) : new WorldFormScreen(session, payload.name(), parent));
+    }
+
+    /** Where the player stands, to the half block, so places read well. */
+    private static Spot here() {
+        var player = Minecraft.getInstance().player;
+        return new Spot(player.level().dimension().identifier().toString(), Math.floor(player.getX()) + 0.5,
+                Math.round(player.getY() * 2) / 2.0, Math.floor(player.getZ()) + 0.5, Math.round(player.getYRot()));
+    }
+
+    @Override public Screen parent() { return parent; }
+    @Override protected FormInput input() { return session.form(); }
+    @Override protected EditorCatalog catalog() { return session.form().catalog(); }
+    @Override protected List<FormField> buildRows(boolean all) { return session.form().fields(all); }
+    @Override protected boolean isDirty() { return session.isDirty(); }
+    @Override protected boolean isSaving() { return session.isSaving(); }
+    @Override protected void act(FormField.Action action) {}
+
+    @Override
+    public Component getTitle() {
+        String title = name.isEmpty() ? session.form().title() : name;
+        return title.isEmpty() ? Component.translatable("gui.storynpcs.world.new." + session.section().key())
+                : Component.literal(title);
+    }
+
+    // ---- layout ----
+
+    @Override
+    protected void initContent() {
+        int formX = contentLeft() + SIDEBAR_W + UiTheme.PAD_M;
+        placeForm(formX, contentRight() - formX);
+        addDetailSwitch(contentLeft(), SIDEBAR_W);
+        rebuildRows();
+        boolean player = session.section() == WorldSection.PLAYERS;
+        if (!session.isNew()) {
+            addFooterAction(Component.translatable(player ? "gui.storynpcs.world.start_over"
+                    : "gui.storynpcs.world.delete"), b -> delete(player));
+        }
+        if (session.section() == WorldSection.SCENES) {
+            addFooterAction(Component.translatable("gui.storynpcs.world.play_now"), b -> play());
+        }
+        addFooterAction(Component.translatable("gui.storynpcs.npc_form.save"), b -> save());
+        addFooterAction(Component.translatable("gui.storynpcs.npc_form.close"), b -> onClose());
+        refreshStatus();
+    }
+
+    /** A new place is named first. */
+    @Override
+    protected void setInitialFocus() {
+        if (!session.isNew() || !session.form().title().isEmpty()) return;
+        if (session.section() == WorldSection.TRAVEL) focusText("world.travel.name");
+        if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
+    }
+
+    // ---- input ----
+
+    @Override
+    protected void save() {
+        List<WorldForm.Problem> problems = session.form().problems();
+        if (!problems.isEmpty()) {
+            showProblem(problems.get(0).field(), problems.get(0).text(), problems.size());
+            return;
+        }
+        if (!session.isDirty()) {
+            showSaveResult(true, "");
+            return;
+        }
+        WorldEditSession.Submission save = session.submit();
+        ClientPacketDistributor.sendToServer(new ServerboundWorldPayload(save.requestId(), Action.SAVE, session.section(),
+                save.id(), save.json(), save.expectedRevision()));
+        showSaving();
+    }
+
+    /** Saves the scene if that is still to be done, and plays it where the author stands. */
+    private void play() {
+        playWhenSaved = session.isDirty() || session.isNew();
+        if (playWhenSaved) save();
+        else WorldScreen.send(Action.PLAY, session.section(), session.id(), "");
+        if (!session.isSaving()) playWhenSaved = false;
+    }
+
+    private void delete(boolean player) {
+        if (System.currentTimeMillis() >= armedUntilMs) {
+            armedUntilMs = System.currentTimeMillis() + CLICK_AGAIN_MS;
+            echo(Component.translatable(player ? "gui.storynpcs.world.start_over_again"
+                    : "gui.storynpcs.world.delete_again").withColor(UiTheme.WARNING), CLICK_AGAIN_MS);
+            return;
+        }
+        armedUntilMs = 0;
+        WorldScreen.send(Action.DELETE, session.section(), session.id(), "");
+    }
+
+    public void onResult(ClientboundWorldResultPayload result) {
+        if (result.action() == Action.DELETE) {
+            if (result.success()) {
+                parent.sayOnReturn(result.message().copy().withColor(UiTheme.SUCCESS));
+                closed();
+            } else {
+                showSaveResult(false, result.message().getString());
+            }
+            return;
+        }
+        if (result.action() == Action.PLAY) {
+            if (!result.success()) {
+                showSaveResult(false, result.message().getString());
+                return;
+            }
+            // The form would hide what is played.
+            minecraft.setScreen(null);
+            if (minecraft.player != null) minecraft.player.sendOverlayMessage(result.message());
+            return;
+        }
+        boolean wasNew = session.isNew();
+        if (!session.onResult(result.requestId(), result.success(), result.id(), result.revision())) return;
+        // A new entry can be deleted from now on.
+        if (wasNew && result.success()) rebuildWidgets();
+        showSaveResult(result.success(), result.message().getString());
+        if (playWhenSaved && result.success()) WorldScreen.send(Action.PLAY, session.section(), session.id(), "");
+        playWhenSaved = false;
+    }
+
+    @Override
+    protected void closed() { minecraft.setScreen(parent); }
+
+    // ---- drawing ----
+
+    @Override
+    protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderContent(graphics, mouseX, mouseY, partialTick);
+        renderSidebar(graphics, mouseX, mouseY);
+    }
+
+    /** What the entry is for, in a few words. */
+    protected void renderSidebar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int y = contentTop() + UiTheme.PAD_XS;
+        for (var line : this.font.split(
+                Component.translatable("gui.storynpcs.world.help." + session.section().key()), SIDEBAR_W)) {
+            graphics.text(this.font, line, contentLeft(), y, UiTheme.TEXT_MUTED);
+            y += this.font.lineHeight + 1;
+        }
+    }
+}

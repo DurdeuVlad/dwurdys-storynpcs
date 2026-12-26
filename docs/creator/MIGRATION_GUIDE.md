@@ -4,43 +4,61 @@ Status: `CURRENT`: states only what is verified by the test suite.
 
 ## Moving from CustomNPCs
 
-You need operator rights (level 2) and StoryNPCs 1.3.1 or newer.
+You need operator rights (level 2) and StoryNPCs 1.5.0 or newer.
 
 CustomNPCs does not exist for Minecraft 26.1.2. Its files stay in the world when you move
 the world from Minecraft 1.21.1 or 1.20.1, and that is what the import reads.
 
-1. **In the old Minecraft version, save the NPCs you want as clones in CustomNPCs**, with
-   its cloner tool. Only clones are files the import can read; an NPC that merely stands in
-   the world is not brought over, and is gone once the world is moved. Already moved? Open
-   your copy of the old world, save the clones there and copy its `customnpcs` folder into
-   the new world.
-2. Make a copy of the world, then open it in Minecraft 26.1.2 with StoryNPCs and without
-   CustomNPCs. Items that belong to CustomNPCs itself (its coins and tools) cannot be read
-   there. If your shops use them, import in the old Minecraft version first, with StoryNPCs
-   for that version, and move the world afterwards.
+1. Make a copy of the world, then open it in Minecraft 26.1.2 with StoryNPCs. **StoryNPCs has to be
+   there from the first start.** Minecraft throws away NPCs and blocks of a missing mod as soon as
+   somebody comes near them. StoryNPCs saves them first when the world starts, and tells operators
+   when they join. What was thrown away before that can only come from a backup of the world.
+2. Items that belong to CustomNPCs itself (its coins and tools) cannot be read in 26.1.2. If your
+   shops use them, import in the old Minecraft version first, with StoryNPCs for that version, and
+   move the world afterwards.
 3. Run `/storynpcs import customnpcs`. Nothing is changed yet. It shows how much can
-   come over and what cannot.
+   come over and what cannot, also commands that Minecraft 26.1.2 writes differently.
 4. Run `/storynpcs import customnpcs apply`.
-5. Place the NPCs: `/storynpcs npc spawn cnpc:<name>` puts one where you stand. All names: `/storynpcs npc list`.
+5. Go and look. Every NPC that stood in the world stands there again, in all dimensions; it
+   appears when somebody comes near. So do the placed blocks: mailboxes, benches, borders and all
+   others. NPCs that only existed as clones wait for you:
+   `/storynpcs npc spawn cnpc:<name>` puts one where you stand. All names: `/storynpcs npc list`.
 
 The files of CustomNPCs are only read, never changed. The full list of what did and did
 not come over is in `world/storynpcs/import-reports/customnpcs.txt`.
 
 To import from another world or a download, put its `customnpcs` folder at
-`world/storynpcs/import/<any name>/` and use that name in the command.
+`world/storynpcs/import/<any name>/` and use that name in the command. For the NPCs that stand in
+that world, put a copy of its folder `entities` in there too, and for its blocks the folder `region`.
+They take the same places in your world.
 
 | From CustomNPCs | Becomes |
 |---|---|
-| Clones | NPCs `cnpc:<name>`: looks, size, stats, melee and ranged fighting, movement and paths, items, drops, lines, visibility rules |
-| Roles and jobs | Shop (also linked markets), companion for hire, bank, mail, healer, bard, guard and more; the report says what an own job of CustomNPCs loses |
+| NPCs in the world and clones | NPCs `cnpc:<name>`: looks, size, stats, melee and ranged fighting, movement and paths, items, drops, lines, visibility rules |
+| Roles and jobs | Shop (also linked markets), companion for hire and bank with their prices in any item, mail, healer with all effects, guard with its list of mobs, item giver with all items and conditions, spawner, farmer, builder, chunk loader. The report names what differs |
 | Dialogs | Conversations `cnpc:dialog_<number>`, with their conditions, commands, quests and faction points. Dialogs that only follow another one become lines of the same conversation |
 | Quests | `cnpc:quest_<number>`, with tasks, rewards, follow-up quest and who to hand it in to |
 | Factions | `cnpc:faction_<number>`, with starting points, limits and enemies |
+| Transport locations | Places `cnpc:place_<number>`, with who may use them |
+| Recipes | Recipes of the carpentry bench or the normal crafting table, with named and enchanted items |
+| Scenes | `cnpc:scene_<name>`. Start one with `/storynpcs scene start cnpc:scene_<name>`; `/noppes scene start` in conversations and scripts is changed to that |
+| Scripts of NPCs | `cnpc:script_<name>_<letters>`, unchanged. See [Scripting](SCRIPTING.md#7-coming-from-customnpcs) for what they can do here |
+| Mailboxes, carpentry benches | [Mailbox and Carpentry Bench](BLOCKS.md), facing the same way. The three mailboxes become one kind |
+| Borders, redstone blocks | Border and Player Detector, with height, message, distances and conditions |
+| Location blocks | Quest Location with the same name and range. Quests to find a place use them |
+| Schematic copier, builder block, files in `schematics/` | Building Copier, Building Site and buildings in `config/storynpcs/schematics/`. A builder block that waited for a player still does |
+| Scripted blocks and doors | Scripted Block and Story Door with their looks and scripts |
+| Players | Finished and running quests, faction points, dialogs they have read, places they have found, letters |
+| Banks and items in letters | The items lie in the StoryNPCs bank of the player |
+| What scripts have saved | Kept, for NPCs in the world, players and the world |
 
-What stays behind: scripts, scenes, transport locations, recipes, what players already
-did (quests, faction points) and what they keep in banks. Skins that ship with
-CustomNPCs belong to that mod, so those NPCs wear the default skin until you pick another.
-Skins from links, player names and resource packs come over.
+Some things stay behind, and the import names each of them with the NPC it belongs to:
+
+- Skins that ship with CustomNPCs belong to that mod: without it those NPCs wear the default skin
+  until you pick another. Skins from links, player names and resource packs come over.
+- Scripts for players, items and the whole world, and scripts that use Java classes.
+- Texts, sizes and turns of scripted blocks, those that look like an item, and climbing on them.
+- In scenes: throwing things, crying and falling dead.
 
 **Keeping the skins of CustomNPCs.** Make a resource pack from your own copy of the mod:
 
@@ -58,7 +76,8 @@ and Minecraft has changed some since 1.21.1: game rules have new names
 (`doDaylightCycle` is `advance_time`) and `minecraft:chain` is `minecraft:iron_chain`. The
 import names each command that no longer works, so that you can change it in the editor.
 
-Running the import again leaves everything that is already here alone. To overwrite it,
+Running the import again leaves everything that is already here alone: no NPC or block stands there twice
+and no bank is filled twice. Where somebody has built since, no block is placed. To overwrite definitions,
 use `/storynpcs import customnpcs replace apply`.
 
 ## Accepted inputs
@@ -67,16 +86,19 @@ use `/storynpcs import customnpcs replace apply`.
 |---|---|---|
 | StoryNPCs YAML definitions (schemaVersion 1) | yes | primary authoring format |
 | AI patch plans (`storynpcs/patches/*.yaml`) | yes | `/storynpcs author validate|apply <name>` — canonical apply with rollback; see `examples/guard_patchplan.yaml` |
-| `scripts:` hook lists on NPC definitions | yes | bounded Rhino scripts (P9-2); capability allowlist enforced |
+| `scripts:` hook lists on NPC definitions | yes | JavaScript, see [SCRIPTING.md](SCRIPTING.md), which also names the CustomNPCs calls and what replaces them |
 | Legacy string-array `inventory:` | yes | migrates onto visible drop slots at 100% chance |
 | `repeatType: ONCE` | yes | loads as `NORMAL` |
-| CustomNPCs world folder: `clones/`, `dialogs/`, `quests/`, `markets/`, `factions.dat`, `bank.dat` | yes | see above; read by `com.storynpcs.migration.cnpc` |
-| CustomNPCs player data, `transport.dat`, `recipes.dat`, linked NPCs, scripts | no | left alone |
+| CustomNPCs world folder: `clones/`, `dialogs/`, `quests/`, `markets/`, `playerdata/`, `scripts/`, `factions.dat`, `bank.dat`, `transport.dat`, `recipes.dat` | yes | see above; read by `com.storynpcs.migration.cnpc` |
+| CustomNPCs NPCs in the `entities` folders of the world, blocks in the `region` folders | yes | see above |
+| CustomNPCs `schematics/` | yes | `.schem` and `.schematic` files are copied, none is overwritten. The 28 buildings inside the CustomNPCs mod do not come along: the same names build [ours](BUILDINGS.md), which look different |
+| CustomNPCs linked NPCs | no | left alone |
 
 ## Package import — `/storynpcs import`
 
 Drop a package under `<world>/storynpcs/import/<name>/` with family-keyed
-subdirectories (`npcs/`, `dialogues/`, `quests/`, `factions/`, `templates/`),
+subdirectories (`npcs/`, `dialogues/`, `quests/`, `factions/`, `templates/`, `transports/`,
+`recipes/`, `scenes/`, `scripts/`),
 then run `/storynpcs import <name> [policy] [apply]` (op level 2).
 
 - **Dry-run by default**: `import <name>` and `import <name> <policy>` plan

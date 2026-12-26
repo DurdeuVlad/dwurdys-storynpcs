@@ -41,8 +41,19 @@ public final class MutationProtocolCodecs {
     public static final StreamCodec<ByteBuf, String> JSON_CODEC = ByteBufCodecs.stringUtf8(MAX_EDITOR_DOCUMENT_BYTES);
     public static final StreamCodec<ByteBuf, String> REGISTRY_JSON_CODEC =
             ByteBufCodecs.stringUtf8(MAX_REGISTRY_DOCUMENT_BYTES);
+    public static final StreamCodec<ByteBuf, com.storynpcs.domain.block.BlockKind> BLOCK_KIND_CODEC =
+            enumCodec(com.storynpcs.domain.block.BlockKind.class);
     public static final StreamCodec<ByteBuf, java.util.List<String>> STRING_LIST_CODEC =
             TEXT_CODEC.apply(ByteBufCodecs.list(MAX_LIST_ITEMS));
+
+    /** By position; a position that does not exist is refused. */
+    public static <E extends Enum<E>> StreamCodec<ByteBuf, E> enumCodec(Class<E> type) {
+        E[] values = type.getEnumConstants();
+        return ByteBufCodecs.VAR_INT.map(at -> {
+            if (at < 0 || at >= values.length) throw new IllegalArgumentException("Unknown " + type.getSimpleName());
+            return values[at];
+        }, Enum::ordinal);
+    }
 
     /** Prefixes a payload with the schema version and bounds its total encoded size. */
     public static <T> StreamCodec<ByteBuf, T> versioned(StreamCodec<ByteBuf, T> delegate) {

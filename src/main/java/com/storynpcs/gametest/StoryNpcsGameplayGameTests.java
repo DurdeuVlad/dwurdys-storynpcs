@@ -16,6 +16,7 @@ import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.network.StoryNpcsNetwork;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.StoryNpcsItems;
 import com.storynpcs.service.FollowerStateMutationRequest;
@@ -138,6 +139,70 @@ public final class StoryNpcsGameplayGameTests {
             resize(npc, "sized", 1);
             helper.succeedWhen(() -> assertHitbox(helper, npc, 0.12F, 0.36F));
         });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "size")
+    public static void npcHasTheSizeOfTheMobItLooksLike(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "chicken", def -> def.getDisplay().becomeMob("minecraft:chicken"));
+        StoryNpcEntity big = npc(helper, "big_chicken", def -> {
+            def.getDisplay().becomeMob("minecraft:chicken");
+            def.getDisplay().setModelSize(10);
+        });
+        StoryNpcEntity human = npc(helper, "human", def -> {});
+        StoryNpcEntity missing = npc(helper, "missing", def -> def.getDisplay().becomeMob("not_installed:beast"));
+        helper.succeedWhen(() -> {
+            assertHitbox(helper, npc, 0.4F, 0.7F);
+            assertHitbox(helper, big, 0.8F, 1.4F);
+            // A mob of a mod that is gone: a human stands in for it.
+            assertHitbox(helper, missing, human.getBbWidth(), human.getBbHeight());
+            helper.assertTrue(human.getVehicleAttachmentPoint(human).y > 0.6, "a human sits down on a chair or boat");
+            helper.assertTrue(npc.getVehicleAttachmentPoint(npc).y == 0, "a chicken stands on it");
+        });
+    }
+
+    /** Authors wrote these on Minecraft 1.21.1, or write them now; both have to give the same look. */
+    @GameTest(template = TEMPLATE, batch = "size")
+    public static void mobDataOfOlderMinecraftStillCounts(GameTestHelper helper) {
+        String saddle = "{id:\"minecraft:saddle\",count:1}";
+        String helmet = "{id:\"minecraft:diamond_helmet\",count:1}";
+        assertMobData(helper, "horse", "{Variant:259,Tame:1b,SaddleItem:" + saddle + "}",
+                "{Variant:259,equipment:{saddle:" + saddle + "}}");
+        assertMobData(helper, "horse", "{equipment:{saddle:" + saddle + "}}", "{equipment:{saddle:" + saddle + "}}");
+        assertMobData(helper, "zombie", "{ArmorItems:[{},{},{}," + helmet + "],IsBaby:1b}",
+                "{IsBaby:1b,equipment:{head:" + helmet + "}}");
+        assertMobData(helper, "zombie", "{equipment:{head:" + helmet + "}}", "{equipment:{head:" + helmet + "}}");
+        assertMobData(helper, "sheep", "{CustomName:'\"jeb_\"'}", "{CustomName:\"jeb_\"}");
+        assertMobData(helper, "sheep", "{CustomName:\"jeb_\"}", "{CustomName:\"jeb_\"}");
+        String villager = "{VillagerData:{profession:\"minecraft:cleric\",type:\"minecraft:desert\",level:1}}";
+        for (String[] same : new String[][] {{"villager", villager}, {"zombie_villager", villager},
+                {"cat", "{variant:\"minecraft:siamese\"}"}, {"wolf", "{variant:\"minecraft:ashen\"}"},
+                {"frog", "{variant:\"minecraft:cold\"}"}, {"pig", "{variant:\"minecraft:cold\"}"},
+                {"cow", "{variant:\"minecraft:warm\"}"}, {"chicken", "{variant:\"minecraft:warm\"}"},
+                {"fox", "{Type:\"snow\"}"}, {"mooshroom", "{Type:\"brown\"}"},
+                {"panda", "{MainGene:\"lazy\",HiddenGene:\"lazy\"}"}, {"parrot", "{Variant:3}"},
+                {"axolotl", "{Variant:4}"}, {"llama", "{Variant:2}"}, {"rabbit", "{RabbitType:4}"},
+                {"sheep", "{Color:14b,Sheared:1b}"}, {"shulker", "{Color:5b}"}, {"creeper", "{powered:1b}"},
+                {"armor_stand", "{ShowArms:1b,NoBasePlate:1b}"}, {"cow", "{Age:-24000}"}}) {
+            assertMobData(helper, same[0], same[1], same[1]);
+        }
+        helper.succeed();
+    }
+
+    private static void assertMobData(GameTestHelper helper, String mob, String written, String kept) {
+        var display = new com.storynpcs.domain.npc.NpcDisplay();
+        display.becomeMob("minecraft:" + mob);
+        display.setMobData(written);
+        var look = com.storynpcs.domain.npc.DisplayProjectionResolver.resolve(display);
+        var figure = com.storynpcs.entity.MobBody.create(look, helper.getLevel()).orElseThrow().figure();
+        var saved = TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, figure.registryAccess());
+        figure.saveWithoutId(saved);
+        var has = saved.buildResult();
+        try {
+            helper.assertTrue(net.minecraft.nbt.NbtUtils.compareNbt(net.minecraft.nbt.TagParser.parseCompoundFully(kept), has, false),
+                    mob + " " + written + " became " + has);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException typo) {
+            throw new IllegalArgumentException(kept, typo);
+        }
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "size")
@@ -959,6 +1024,22 @@ public final class StoryNpcsGameplayGameTests {
                         "nothing should be left waiting");
                 leave(player);
             }).thenSucceed();
+        });
+    }
+
+    /** Without online mode the name cache makes up an account for any name: such a letter would be lost. */
+    @GameTest(template = TEMPLATE)
+    public static void lettersOnlyGoToPlayersWhoWereHere(GameTestHelper helper) {
+        withSurvivalPlayer(helper, player -> {
+            var server = player.level().getServer();
+            helper.assertTrue(player.getUUID().equals(
+                            StoryNpcsNetwork.playerWhoWasHere(server, player.getScoreboardName())),
+                    "a player who is here can get letters");
+            helper.assertTrue(StoryNpcsNetwork.playerWhoWasHere(server, "NeverSeen") == null,
+                    "nobody called NeverSeen was ever here");
+            helper.assertTrue(StoryNpcsNetwork.playerWhoWasHere(server, "") == null, "a letter needs a name");
+            leave(player);
+            helper.succeed();
         });
     }
 

@@ -236,7 +236,7 @@ public final class StoryNpcsLiveBenchmark {
                 .orElse("unknown");
         var env = new PerformanceContract.Environment(
                 System.getProperty("java.version"), "neoforge-" + neoforgeVersion,
-                "1.21.1",
+                "26.1.2",
                 "live-neoforge-gametest: " + System.getProperty("os.name") + "/"
                         + System.getProperty("os.arch"),
                 0, helper.getLevel().getServer().getPlayerList().getViewDistance(),

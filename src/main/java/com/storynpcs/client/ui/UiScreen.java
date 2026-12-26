@@ -42,6 +42,7 @@ public abstract class UiScreen extends Screen {
     private Component status;
     private Component baseStatus;
     private long statusUntilMs = Long.MAX_VALUE;
+    private Screen openedFrom;
     private Component notice;
     private long noticeUntilMs;
 
@@ -70,6 +71,18 @@ public abstract class UiScreen extends Screen {
         layoutFooter();
         postInit();
     }
+
+    /** Closing goes back to this screen instead of the game. Null for the game. */
+    public <S extends UiScreen> S openedFrom(Screen screen) {
+        this.openedFrom = screen;
+        @SuppressWarnings("unchecked") S self = (S) this;
+        return self;
+    }
+
+    protected Screen openedFrom() { return openedFrom; }
+
+    @Override
+    public void onClose() { minecraft.setScreen(openedFrom); }
 
     /** Add content widgets and footer actions; panel metrics are already set. */
     protected void initContent() {}
@@ -116,8 +129,14 @@ public abstract class UiScreen extends Screen {
      * Transient status echo (issue #199/#201): shows for {@code millis} then
      * reverts to the {@link #setStatus} base status — used for "Select a row
      * first." style feedback. A later {@link #setStatus} call overrides both.
+     * What does not fit beside the buttons is shown in full above them.
      */
     protected void echo(Component status, int millis) {
+        if (this.font.width(status) > statusRoom()) {
+            notice = status;
+            noticeUntilMs = System.currentTimeMillis() + Math.max(NOTICE_MS, millis);
+            return;
+        }
         this.status = status;
         this.statusUntilMs = System.currentTimeMillis() + Math.max(0, millis);
     }
@@ -213,6 +232,9 @@ public abstract class UiScreen extends Screen {
                 panelX + panelW / 2, contentTop() + UiTheme.PAD_M * 2, UiTheme.TEXT_MUTED);
     }
 
+    /** Whether the title is drawn; not when a screen has something of its own in that place. */
+    protected boolean showsTitle() { return true; }
+
     /** Width of the centered title; less when a screen has buttons in its header. */
     protected int titleRoom() { return contentWidth(); }
 
@@ -225,10 +247,19 @@ public abstract class UiScreen extends Screen {
         }
     }
 
+    /** Width left of the first footer button; a long status must never run under the buttons. */
+    private int statusRoom() {
+        int rightBound = contentRight();
+        for (Button b : footerButtons) {
+            rightBound = Math.min(rightBound, b.getX());
+        }
+        return rightBound - UiTheme.PAD_S - contentLeft();
+    }
+
     private void renderChrome(GuiGraphicsExtractor graphics) {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);
-        String title = getTitle().getString();
+        String title = showsTitle() ? getTitle().getString() : "";
         if (this.font.width(title) > titleRoom()) {
             title = this.font.plainSubstrByWidth(title, titleRoom() - this.font.width("…")) + "…";
         }
@@ -244,13 +275,7 @@ public abstract class UiScreen extends Screen {
             onStatusExpired();
         }
         if (status != null) {
-            // Clip to the space left of the leftmost footer button — a long
-            // status must never underlap the actions.
-            int rightBound = contentRight();
-            for (Button b : footerButtons) {
-                rightBound = Math.min(rightBound, b.getX());
-            }
-            int avail = rightBound - UiTheme.PAD_S - contentLeft();
+            int avail = statusRoom();
             int ellipsisW = this.font.width("…");
             String text = status.getString();
             if (avail > ellipsisW && this.font.width(text) > avail) {

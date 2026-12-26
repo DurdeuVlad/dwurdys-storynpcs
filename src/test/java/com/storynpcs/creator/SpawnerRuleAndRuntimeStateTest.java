@@ -14,7 +14,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -140,6 +139,17 @@ class SpawnerRuleAndRuntimeStateTest {
         assertThat(restored.getInstantiatedDefinitionId())
                 .isEqualTo("storynpcs:spawned/east_gate");
         assertThat(restored.getMissingSince()).containsEntry("uuid-c", 400L);
+    }
+
+    @Test
+    void ledgersFrom131KeepTheChunksOfTheirNpcs() throws Exception {
+        var mapper = new ObjectMapper();
+        var restored = mapper.readValue("{\"spawnerId\":\"storynpcs:east_gate\",\"ownedUuids\":[\"uuid-a\"],"
+                + "\"unloadedChunks\":{\"uuid-a\":42790759180050}}", SpawnerRuntimeState.class);
+        assertThat(restored.getLastChunks()).containsEntry("uuid-a", 42790759180050L);
+        assertThat(mapper.readTree(mapper.writeValueAsString(restored)).path("unloadedChunks").path("uuid-a").asLong())
+                .isEqualTo(42790759180050L);
+        assertThat(mapper.writeValueAsString(restored)).doesNotContain("lastChunks");
     }
 
     @Test

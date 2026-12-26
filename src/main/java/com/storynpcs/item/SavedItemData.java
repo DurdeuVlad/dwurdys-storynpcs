@@ -143,6 +143,15 @@ public final class SavedItemData {
         return renamed.asString().orElse(name);
     }
 
+    /** The data of a mob as an author wrote it, for example on Minecraft 1.21.1: a saddle has moved since then. */
+    public static CompoundTag mobData(String mobId, CompoundTag data) {
+        CompoundTag mob = data.copy();
+        mob.putString("id", mobId);
+        CompoundTag current = (CompoundTag) update(References.ENTITY, mob, DATA_VERSION_1_21_1);
+        current.remove("id");
+        return current;
+    }
+
     static CompoundTag currentFormat(CompoundTag saved) {
         // Minecraft 1.20.5 turned "Count" into "count" and "tag" into "components".
         boolean from1201 = saved.get("Count") instanceof net.minecraft.nbt.NumericTag && !saved.contains("count");

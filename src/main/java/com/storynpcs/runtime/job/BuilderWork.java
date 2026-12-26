@@ -55,6 +55,8 @@ final class BuilderWork implements NpcWork {
     private static final int MAX_TRIES = 3;
     /** ...and tried again after this time. */
     private static final int RETRY_AFTER = 6_000;
+    /** Pause before the next look whether the old building is gone. */
+    private static final int OLD_BUILDING_PAUSE = 200;
     /** Most blocks at once for an NPC that works without walking. */
     private static final int MAX_IN_PLACE = 512;
 
@@ -66,7 +68,7 @@ final class BuilderWork implements NpcWork {
 
     private final StoryNpcEntity npc;
     private final ServerLevel level;
-    private final String name;
+    private final Schematic schematic;
     private final BuildSite site;
     private final boolean maintain;
     private final int blocksPerSecond;
@@ -100,14 +102,14 @@ final class BuilderWork implements NpcWork {
                 com.storynpcs.domain.job.JobConfig job, SchematicBuildService reports) {
         this.npc = npc;
         this.level = level;
-        this.name = schematic.name();
+        this.schematic = schematic;
         this.site = site;
-        this.maintain = job.isBuildMaintain();
+        this.maintain = site.isKeptInRepair(job.isBuildMaintain());
         this.blocksPerSecond = job.getBuildBlocksPerSecond();
         this.restTicks = Math.max(20, job.getTickPeriod());
         this.reports = reports;
-        this.placer = new SchematicPlacer(level, site.origin(), 0);
-        BuildPlan plan = BuildPlan.of(schematic, 0);
+        this.placer = new SchematicPlacer(level, site.origin(), site.turns());
+        BuildPlan plan = BuildPlan.of(schematic, site.turns());
         this.cells = HandBuildOrder.of(plan.placements(),
                 cell -> placer.state(cell).map(BuilderWork::needsSupport).orElse(true));
         this.box = cells.isEmpty() ? new HandBuildOrder.Bounds(0, 0, 0, 0, 0, 0) : HandBuildOrder.bounds(cells);
@@ -130,6 +132,11 @@ final class BuilderWork implements NpcWork {
     @Nullable
     public BlockPos next(long now) {
         if (site.isFinished() || now < nextPassAt || cells.isEmpty()) {
+            return null;
+        }
+        if (cursor == 0 && site.isOwn()
+                && npc.getOldBuilding().stands(npc, level, site.building(), schematic, site.origin())) {
+            nextPassAt = now + OLD_BUILDING_PAUSE;
             return null;
         }
         int looks = Math.max(MIN_LOOK, cells.size() / LOOKS_PER_PASS);
@@ -178,7 +185,8 @@ final class BuilderWork implements NpcWork {
             return false;
         }
         BlockState wanted = placer.state(cell).orElse(null);
-        if (wanted == null || isBuilt(level.getBlockState(pos), wanted) || placed.contains(index)) {
+        if (wanted == null || isBuilt(level.getBlockState(pos), wanted) || placed.contains(index)
+                || placer.isTaken(pos)) {
             return false;
         }
         if (placedBefore.remove(index)) {
@@ -315,7 +323,7 @@ final class BuilderWork implements NpcWork {
         owed = Math.min(owed, 1) + perSwing;
         long here = place(target);
         placeBlocks(now, pos -> place(pos) == here || isInReach(pos));
-        reports.reportHandBuild(npc.getUUID(), new SchematicBuildService.BuildStatus(name,
+        reports.reportHandBuild(npc.getUUID(), new SchematicBuildService.BuildStatus(schematic.name(),
                 level.dimension().identifier().toString(), cursor, cells.size(), skippedUnloaded, 0));
         return pause;
     }

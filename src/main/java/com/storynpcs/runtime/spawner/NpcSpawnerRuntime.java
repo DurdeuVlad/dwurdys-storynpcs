@@ -10,12 +10,10 @@ import com.storynpcs.persistence.SpawnerRuntimeStore;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,7 +45,9 @@ import java.util.function.Supplier;
  *       consumes one quota slot.</li>
  *   <li>An owned entity whose chunk is unloaded still exists on disk and keeps
  *       its slot. Only when the chunk it was last seen in has been loaded for
- *       {@value #MISSING_GRACE_TICKS} ticks without it is the slot released.</li>
+ *       {@value #MISSING_GRACE_TICKS} ticks without it is the slot released.
+ *       That chunk is written to the ledger whenever the world is saved and
+ *       when the server stops, so it is also known after a restart or a crash.</li>
  *   <li>Spawn definitions are instantiated lazily once per rule under
  *       {@code storynpcs:spawned/<path>} via the canonical create path —
  *       clone-spawns share one definition instead of polluting the registry
@@ -64,6 +64,8 @@ public final class NpcSpawnerRuntime {
     private static final int EVAL_PERIOD_TICKS = 20;
     private static final long MISSING_GRACE_TICKS = 400;
     private static final int MAX_PLACEMENT_ATTEMPTS = 8;
+    private static final int FLOOR_SEARCH_DOWN = 6;
+    private static final int FLOOR_SEARCH_UP = 3;
 
     private final Supplier<DefinitionRegistry> registry;
     private final Supplier<StoryNpcsApplicationService> appService;
@@ -142,11 +144,60 @@ public final class NpcSpawnerRuntime {
         var state = stateFor(spawnerId);
         String uuid = npc.getUUID().toString();
         boolean changed = state.getOwnedUuids().add(uuid);
-        changed |= state.getUnloadedChunks().remove(uuid) != null;
+        changed |= rememberChunk(state, npc);
         changed |= state.getMissingSince().remove(uuid) != null;
         if (changed) {
             save(state);
         }
+    }
+
+    /** The world was saved: the ledger must name the same places as the saved chunks. */
+    public void onLevelSave(net.neoforged.neoforge.event.level.LevelEvent.Save event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            rememberChunks(level);
+        }
+    }
+
+    /**
+     * Call while the ledger store is still open. The chunks unload only after it
+     * is closed, so the leave hook can't record where the NPCs are any more.
+     */
+    public void onServerStopping(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            rememberChunks(level);
+        }
+    }
+
+    private void rememberChunks(ServerLevel level) {
+        for (var state : states.values()) {
+            var rule = registry.get().getSpawnerRule(NamespacedId.of(state.getSpawnerId())).orElse(null);
+            if (rule == null || !level.dimension().identifier().toString().equals(rule.getDimension())) {
+                continue;
+            }
+            boolean changed = false;
+            for (String uuid : state.getOwnedUuids()) {
+                try {
+                    if (level.getEntity(UUID.fromString(uuid)) instanceof StoryNpcEntity npc) {
+                        changed |= rememberChunk(state, npc);
+                    }
+                } catch (IllegalArgumentException e) {
+                    // Not a UUID: the next evaluation drops it.
+                }
+            }
+            if (changed) {
+                save(state);
+            }
+        }
+    }
+
+    /** Notes the chunk of a loaded actor. One that is never saved has no place to come back from. */
+    private static boolean rememberChunk(SpawnerRuntimeState state, StoryNpcEntity npc) {
+        String uuid = npc.getUUID().toString();
+        if (npc.getPersistentData().getBooleanOr(StoryNpcEntity.TRANSIENT_KEY, false)) {
+            return state.getLastChunks().remove(uuid) != null;
+        }
+        Long chunk = npc.chunkPosition().pack();
+        return !chunk.equals(state.getLastChunks().put(uuid, chunk));
     }
 
     /**
@@ -193,7 +244,7 @@ public final class NpcSpawnerRuntime {
                         NpcSpawnerLifecycleEvent.Kind.RELEASED_UNLOAD_CLEANUP);
             } else {
                 // Kept: the actor is on disk and rebinds when its chunk loads.
-                state.getUnloadedChunks().put(uuid, npc.chunkPosition().pack());
+                rememberChunk(state, npc);
             }
         } else {
             state.release(uuid);
@@ -310,7 +361,7 @@ public final class NpcSpawnerRuntime {
                 changed = true;
                 continue;
             }
-            Long lastChunk = state.getUnloadedChunks().get(uuid);
+            Long lastChunk = state.getLastChunks().get(uuid);
             long homeChunk = lastChunk != null ? lastChunk
                     : net.minecraft.world.level.ChunkPos.pack(
                             rule.getAnchorX() >> 4, rule.getAnchorZ() >> 4);
@@ -352,44 +403,21 @@ public final class NpcSpawnerRuntime {
     }
 
     /**
-     * Lazily instantiates the rule's template into a canonical NPC definition
-     * under {@code storynpcs:spawned/<path>}; returns null while the template
-     * is unavailable (the spawner stays inert rather than failing).
+     * The NPC this rule spawns: its own copy of the template, made the first time
+     * it is needed, or the NPC that the rule names. Null while there is neither;
+     * the spawner stays inert rather than failing.
      */
     private NamespacedId resolveSpawnDefinition(SpawnerRule rule, SpawnerRuntimeState state) {
-        if (state.getInstantiatedDefinitionId() != null) {
-            var existing = NamespacedId.of(state.getInstantiatedDefinitionId());
-            if (registry.get().getNpc(existing).isPresent()) {
-                return existing;
-            }
+        NamespacedId found = com.storynpcs.runtime.orchestration.SpawnDefinitions.resolve(
+                registry.get(), appService.get(), rule.getTemplateId(), spawnedIdFor(rule.getId()));
+        if (found != null) {
+            state.setInstantiatedDefinitionId(found.toString());
+            return found;
         }
-        var template = registry.get().getTemplate(rule.getTemplateId()).orElse(null);
-        if (template == null || template.getDefinition() == null) {
-            return null;
-        }
-        NamespacedId instId = spawnedIdFor(rule.getId());
-        if (registry.get().getNpc(instId).isPresent()) {
-            state.setInstantiatedDefinitionId(instId.toString());
-            return instId;
-        }
-        var definition = template.instantiate(instId);
-        var service = appService.get();
-        if (service == null) {
-            return null;
-        }
-        // Canonical create with the internal "system" actor — same op a command
-        // or editor save would take; no registry back door.
-        var request = new com.storynpcs.service.MutationRequest(
-                "npc.create", "system", "npc.mutate", instId,
-                service.currentRevision("npc", instId), UUID.randomUUID());
-        var result = service.createNpc(request, definition);
-        if (result != null && !result.applied()) {
-            LOGGER.warn("Spawner {} could not instantiate template {}: {}",
-                    rule.getId(), rule.getTemplateId(), result.formatReport(5));
-            return null;
-        }
-        state.setInstantiatedDefinitionId(instId.toString());
-        return instId;
+        // The template is gone, but what was made from it can still be spawned.
+        String made = state.getInstantiatedDefinitionId();
+        return made != null && registry.get().getNpc(NamespacedId.of(made)).isPresent()
+                ? NamespacedId.of(made) : null;
     }
 
     /** Deterministic spawn-definition id — stable across restarts, collision-safe. */
@@ -410,15 +438,30 @@ public final class NpcSpawnerRuntime {
                     random.nextInt(radius * 2 + 1) - radius,
                     0,
                     random.nextInt(radius * 2 + 1) - radius);
-            var ground = level.getHeightmapPos(
-                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    candidate);
+            var ground = floorNear(level, candidate);
             if (level.getWorldBorder().isWithinBounds(ground)
                     && !level.getBlockState(ground).isSolidRender()) {
                 return ground;
             }
         }
         return null;
+    }
+
+    /** A place to stand close to the anchor's height, so a spawner works in a cave or a house; else the surface. */
+    private static BlockPos floorNear(ServerLevel level, BlockPos candidate) {
+        for (int step = 0; step <= FLOOR_SEARCH_DOWN; step++) {
+            if (canStand(level, candidate.below(step))) return candidate.below(step);
+            if (step <= FLOOR_SEARCH_UP && canStand(level, candidate.above(step))) return candidate.above(step);
+        }
+        return level.getHeightmapPos(
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, candidate);
+    }
+
+    private static boolean canStand(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
+                && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                && level.getFluidState(pos).isEmpty();
     }
 
     private ServerLevel levelFor(MinecraftServer server, SpawnerRule rule) {

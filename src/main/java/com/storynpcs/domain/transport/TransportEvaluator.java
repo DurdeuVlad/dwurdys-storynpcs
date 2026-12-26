@@ -1,9 +1,9 @@
 package com.storynpcs.domain.transport;
 
+import com.storynpcs.domain.common.NamespacedId;
+
 import java.util.Objects;
 import java.util.Set;
-
-import com.storynpcs.domain.common.NamespacedId;
 
 /**
  * Server-authoritative transfer evaluation (P6-3). Every failure mode is
@@ -70,7 +70,7 @@ public final class TransportEvaluator {
         }
         if (unlockedLocations != null
                 && !unlockedLocations.contains(location.getId())
-                && !location.getUnlockConditions().isEmpty()
+                && !location.isOpenToAll()
                 && !conditionsMet) {
             return new Evaluation.Rejected(RejectReason.DESTINATION_LOCKED,
                     "unlock conditions not met for '" + location.getId() + "'");
@@ -101,7 +101,7 @@ public final class TransportEvaluator {
                 .filter(l -> l.isVisibleWhenLocked()
                         || unlocked == null
                         || unlocked.contains(l.getId())
-                        || l.getUnlockConditions().isEmpty())
+                        || l.isOpenToAll())
                 .toList();
     }
 }

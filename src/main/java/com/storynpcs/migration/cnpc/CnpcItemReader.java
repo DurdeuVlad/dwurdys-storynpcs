@@ -6,14 +6,16 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import com.storynpcs.item.SavedItemData;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
 
@@ -27,8 +29,21 @@ public interface CnpcItemReader {
     /** Empty for an empty slot. */
     Optional<CnpcItem> read(CompoundTag stack);
 
-    /** Whether this Minecraft version still understands a command, written as for the server console. */
+    /**
+     * The whole stack as a bank vault keeps it: "" for a plain item, and empty when
+     * this server has no such item.
+     */
+    default Optional<String> saved(CompoundTag stack) {
+        return read(stack).map(item -> item.data().isEmpty() ? "" : stack.toString());
+    }
+
+    /** Whether the running game understands a command, written as for the server console. */
     default boolean understands(String command) {
+        return true;
+    }
+
+    /** Whether the running game has a block with this name. */
+    default boolean hasBlock(String name) {
         return true;
     }
 
@@ -42,6 +57,22 @@ public interface CnpcItemReader {
             @Override
             public Optional<CnpcItem> read(CompoundTag stack) {
                 return items.read(stack);
+            }
+
+            @Override
+            public Optional<String> saved(CompoundTag stack) {
+                CompoundTag one = stack.copy();
+                if (one.get("Count") instanceof net.minecraft.nbt.NumericTag) one.putByte("Count", (byte) 1);
+                else one.putInt("count", 1);
+                return SavedItemData.readStack(server.registryAccess(), one).filter(item -> !item.isEmpty())
+                        .map(item -> item.getComponentsPatch().isEmpty() ? ""
+                                : SavedItemData.write(server.registryAccess(), item).toString());
+            }
+
+            @Override
+            public boolean hasBlock(String name) {
+                Identifier id = Identifier.tryParse(name);
+                return id != null && BuiltInRegistries.BLOCK.containsKey(id);
             }
 
             @Override

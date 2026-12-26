@@ -414,4 +414,15 @@ class YamlDefinitionWriterTest {
         assertTrue(yaml.contains("maxUses: 10"));
         assertFalse(yaml.contains("uses:"), () -> "runtime trade state leaked into YAML:\n" + yaml);
     }
+
+    @Test
+    void roundNumbersAreWrittenAsPeopleWriteThem(@TempDir Path folder) throws IOException {
+        var nod = new com.storynpcs.domain.animation.NpcAnimation(NamespacedId.of("test:nod"), "Nod",
+                com.storynpcs.domain.animation.Playback.ONCE).add(new com.storynpcs.domain.animation.AnimationPose()
+                .turn(com.storynpcs.domain.animation.AnimatedPart.HEAD,
+                        new com.storynpcs.domain.animation.Turn(-20, 100, 7.5f)));
+        Path file = new YamlDefinitionWriter().writeDefinition(folder, "animations", "nod", nod);
+        String written = Files.readString(file);
+        assertTrue(written.contains("- -20\n") && written.contains("- 100\n") && written.contains("- 7.5\n"), written);
+    }
 }

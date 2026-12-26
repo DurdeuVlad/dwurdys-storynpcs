@@ -1,5 +1,7 @@
 package com.storynpcs.domain.dialogue;
 
+import com.storynpcs.domain.common.ValidationResult;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -7,8 +9,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
-
-import com.storynpcs.domain.common.ValidationResult;
 
 /**
  * Static diagnostics for dialogue graphs: entry existence, node reachability,
@@ -231,6 +231,8 @@ public final class DialogueGraphValidator {
                             where + " EXECUTE_COMMAND without command target");
                 }
             }
+            case PLAY_ANIMATION -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "animation");
             case OPEN_ROLE -> {
                 if (com.storynpcs.domain.role.NpcRoleKind.parse(target).isEmpty()) {
                     result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " opens unknown service '" + target

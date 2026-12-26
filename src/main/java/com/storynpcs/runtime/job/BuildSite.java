@@ -1,8 +1,10 @@
 package com.storynpcs.runtime.job;
 
+import com.storynpcs.block.BuilderBlockEntity;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where a builder builds. It is kept with the NPC, because the NPC walks around
@@ -20,10 +22,20 @@ final class BuildSite {
     private final String building;
     private boolean finished;
 
-    private BuildSite(BlockPos origin, String building, boolean finished) {
+    /** The builder block that wants the building, or null when the NPC has its own. */
+    @Nullable
+    private final BuilderBlockEntity block;
+
+    private BuildSite(BlockPos origin, String building, boolean finished, @Nullable BuilderBlockEntity block) {
         this.origin = origin;
         this.building = building;
         this.finished = finished;
+        this.block = block;
+    }
+
+    /** The place that a builder block marks. */
+    static BuildSite at(BuilderBlockEntity block) {
+        return new BuildSite(block.origin(), block.settings().getBuilding().getPath(), false, block);
     }
 
     static BuildSite of(StoryNpcEntity npc, String building) {
@@ -36,10 +48,10 @@ final class BuildSite {
             BlockPos origin = BlockPos.of(saved.getLongOr("origin", 0));
             if (npc.isHired() || origin.closerToCenterThan(npc.position(), MOVED_AWAY)) {
                 boolean same = saved.getStringOr("building", "").equals(building);
-                return new BuildSite(origin, building, same && saved.getBooleanOr("finished", false));
+                return new BuildSite(origin, building, same && saved.getBooleanOr("finished", false), null);
             }
         }
-        BuildSite site = new BuildSite(npc.blockPosition(), building, false);
+        BuildSite site = new BuildSite(npc.blockPosition(), building, false, null);
         site.save(npc);
         return site;
     }
@@ -48,12 +60,34 @@ final class BuildSite {
         return origin;
     }
 
+    String building() {
+        return building;
+    }
+
+    /** Whether the NPC builds here because of its own job, not for a builder block. */
+    boolean isOwn() {
+        return block == null;
+    }
+
+    /** Quarter turns clockwise. */
+    int turns() {
+        return block == null ? 0 : block.settings().getTurns();
+    }
+
+    boolean isKeptInRepair(boolean maintain) {
+        return maintain && block == null;
+    }
+
     /** Whether a building that is not kept in repair has been completed. */
     boolean isFinished() {
-        return finished;
+        return block == null ? finished : !block.wantsBuilders();
     }
 
     void finish(StoryNpcEntity npc) {
+        if (block != null) {
+            block.finish();
+            return;
+        }
         finished = true;
         save(npc);
     }
