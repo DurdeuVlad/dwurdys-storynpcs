@@ -1,6 +1,7 @@
 package com.storynpcs.integration;
 
 import com.mojang.logging.LogUtils;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -156,6 +157,9 @@ public final class Integrations implements OutsideNames {
     }
 
     // ---- spells of NPCs ----
+
+    /** Whether NPCs can cast spells at all: the mod is there, and the settings allow it. */
+    public boolean spellsWork() { return works(IronsSpellsKinds.NPC_SPELL) && ServerSettings.IRONS_SPELLS_NPCS_CAST.get(); }
 
     /** @return how many ticks it takes to cast, or -1 when it does not come about */
     public int startSpell(StoryNpcEntity npc, LivingEntity target, String spell, int level) {

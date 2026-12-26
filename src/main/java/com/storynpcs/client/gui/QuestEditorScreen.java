@@ -356,6 +356,8 @@ public class QuestEditorScreen extends UiScreen {
                 && !key.startsWith("add");
     }
 
+    private static boolean isCounted(OutsideKind kind) { return kind.measure() == OutsideKind.Measure.EVENTS; }
+
     private void refreshRowList() {
         Quest q = model.getEditing();
         List<QuestObjective> objs = q.getObjectives();
@@ -364,8 +366,8 @@ public class QuestEditorScreen extends UiScreen {
         rows.add(new Row(null, tr("gui.storynpcs.quest_editor.objectives_click_a_row_to_edit", objs.size())));
         for (int i = 0; i < objs.size(); i++) {
             QuestObjective o = objs.get(i);
-            // The words of another mod's step name the number themselves, such as "Reach level 10 in Mining".
-            String count = OutsideMod.kind(o.getCustomType()).isPresent() ? "" : " §ex" + o.getRequiredCount();
+            // The words of another mod's step can name the number themselves, such as "Reach level 10 in Mining".
+            String count = OutsideMod.kind(o.getCustomType()).filter(kind -> !isCounted(kind)).isPresent() ? "" : " §ex" + o.getRequiredCount();
             rows.add(new Row("o" + i, "§f" + QuestText.objective(o, NOTHING_KNOWN, this::outsideName).getString()
                     + count));
         }
@@ -473,8 +475,8 @@ public class QuestEditorScreen extends UiScreen {
         }
         boolean isObjective = model.getRowKind() == RowKind.OBJECTIVE;
         var outside = OutsideMod.kind(rowType);
-        if (isObjective || outside.map(OutsideKind::hasAmount).orElse(true)) {
-            String label = isObjective || outside.isEmpty() ? tr("gui.storynpcs.quest_editor.count")
+        if (outside.map(OutsideKind::hasAmount).orElse(true)) {
+            String label = outside.isEmpty() || isCounted(outside.get()) ? tr("gui.storynpcs.quest_editor.count")
                     : tr(FormText.PREFIX + outside.get().formText() + ".value").trim();
             y = row(x, y, w / 2, labelW, label, "1+",
                     () -> rowCount, v -> rowCount = v,

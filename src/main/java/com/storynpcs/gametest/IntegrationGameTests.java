@@ -219,7 +219,7 @@ public final class IntegrationGameTests {
         });
         Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 5));
         foe.setInvulnerable(true);
-        ServerPlayer player = player(helper);
+        ServerPlayer player = WorkGameTests.onlooker(helper);
         mage.getThreatManager().addThreat(foe.getUUID(), 100_000);
         helper.startSequence()
                 .thenExecuteAfter(40, () -> {
@@ -247,7 +247,7 @@ public final class IntegrationGameTests {
                     helper.assertTrue(magic.broken == 1, "the spell was broken off once, got " + magic.broken);
                     helper.assertTrue(mage.spellcasting().wasBrokenOff(), "and the mage tells so");
                     mage.discard();
-                    player.getServer().getPlayerList().remove(player);
+                    WorkGameTests.leave(player);
                 })
                 .thenSucceed();
     }

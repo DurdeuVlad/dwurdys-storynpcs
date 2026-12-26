@@ -112,4 +112,4 @@ Spells of NPCs leave your blocks alone unless you allow it in the settings of Ir
 
 ## Without Iron's Spells
 
-NPCs fight with everything else they have. Conditions about spells are not met, and rewards about spells are left out, while all others are given. An offer whose item does not exist is not for sale. Your files stay as they are and work again when Iron's Spells is back.
+NPCs fight with everything else they have. A mage who stays back and has no bow comes closer and strikes instead. Conditions about spells are not met, and rewards about spells are left out, while all others are given. An offer whose item does not exist is not for sale. Your files stay as they are and work again when Iron's Spells is back.

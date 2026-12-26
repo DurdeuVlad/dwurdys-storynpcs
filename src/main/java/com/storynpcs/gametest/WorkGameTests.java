@@ -678,7 +678,7 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "work_fight_post")
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "work_circling")
     public static void anNpcThatCirclesItsEnemyStandsStillAfterTheFight(GameTestHelper helper) {
         ground(helper);
         ServerPlayer player = onlooker(helper);
@@ -687,12 +687,15 @@ public final class WorkGameTests {
             def.getAi().setTacticalBehavior(com.storynpcs.domain.npc.NpcAi.TacticalBehavior.KEEP_DISTANCE);
             def.getAi().setTacticalRadius(8);
         });
-        var enemy = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.IRON_GOLEM, new BlockPos(8, 1, 8));
+        var enemy = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(helper.getLevel());
+        enemy.setNoAi(true);
+        enemy.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(8, 1, 8))));
+        helper.getLevel().addFreshEntity(enemy);
         Vec3 start = mage.position();
         Vec3[] end = new Vec3[1];
         mage.getThreatManager().addThreat(enemy.getUUID(), 100_000);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(mage.position().distanceTo(start) > 1.5, "it circles"))
+                .thenWaitUntil(() -> helper.assertTrue(Math.abs(mage.getX() - start.x) > 1.5, "it circles"))
                 .thenExecute(() -> {
                     enemy.discard();
                     mage.getThreatManager().clearAll();

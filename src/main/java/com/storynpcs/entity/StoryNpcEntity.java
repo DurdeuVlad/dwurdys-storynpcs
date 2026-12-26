@@ -609,7 +609,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 && com.storynpcs.ai.combat.Sides.isFriend(caster, this);
     }
 
-    private boolean hasSpells() {
+    public boolean hasSpells() {
         return getDefinition().filter(npc -> npc.getAbilities().stream().anyMatch(ability ->
                 ability.getType() == com.storynpcs.domain.ability.AbilityType.SPELL)).isPresent();
     }

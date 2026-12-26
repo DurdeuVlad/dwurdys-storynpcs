@@ -1399,7 +1399,7 @@ public final class StoryNpcsCommands {
      *   npc ability remove <npc_id> <index>
      *
      * Params: range, strength, damage_multiplier, duration_ticks, amplifier,
-     * bonus_damage, level, below_health_percent, cooldown_ticks, chance — each validated per-type by NpcAbility.validate() on the
+     * bonus_damage, level, below_health_percent, cooldown_ticks, chance: each validated per-type by NpcAbility.validate() on the
      * canonical write path.
      */
     private static LiteralArgumentBuilder<CommandSourceStack> npcAbilityCommands() {

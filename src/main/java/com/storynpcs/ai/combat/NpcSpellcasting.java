@@ -39,6 +39,12 @@ public final class NpcSpellcasting {
         return !isCasting() && npc.level().getGameTime() >= restsUntil && canFight(npc);
     }
 
+    /** Whether its spells can work on this server. */
+    public boolean isPossible() {
+        Integrations mods = mods();
+        return mods != null && mods.spellsWork();
+    }
+
     /** @return false when the spell did not come about */
     public boolean start(NpcAbility ability, LivingEntity at) {
         Integrations mods = mods();

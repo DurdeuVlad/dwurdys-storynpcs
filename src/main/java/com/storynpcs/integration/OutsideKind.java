@@ -64,8 +64,8 @@ public record OutsideKind(String id, Set<Use> uses, Measure measure) {
         return new OutsideKind(id, Set.of(Use.SPELL), Measure.NONE);
     }
 
-    /** Whether an author says how much of it, as a reward. */
-    public boolean hasAmount() { return measure == Measure.NONE; }
+    /** Whether an author says how much or how often. The field is named by {@code .value} below the form text, or "Count" for events. */
+    public boolean hasAmount() { return measure != Measure.YES_NO; }
 
     public boolean canBe(Use use) { return uses.contains(use); }
 
