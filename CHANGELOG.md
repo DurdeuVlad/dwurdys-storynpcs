@@ -73,12 +73,21 @@ The server and all players need this version.
 
 ### Fixed
 
-- What you set with `/storynpcs config set` was forgotten at every restart. The saved values
-  are read again now, also those from before this version.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
   until the server restarted, even after `/storynpcs reload`.
 - A builder that stands still never built when 4 other buildings were going up as it started. It now
   tries again until there is room.
+
+## [1.5.1] - 2026-12-26
+
+A server with 1.5.1 and players with 1.5.0 can play together, and the other way round. Only the
+server needs this fix.
+
+### Fixed
+
+- What you set with `/storynpcs config set` was forgotten at every restart. The saved values are
+  read again now, also those that you set before this version. `/storynpcs config get` shows
+  what is set.
 
 ## [1.5.0] - 2026-12-26
 
