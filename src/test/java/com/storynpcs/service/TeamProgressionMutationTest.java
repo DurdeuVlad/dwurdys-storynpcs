@@ -283,6 +283,59 @@ class TeamProgressionMutationTest {
     }
 
     @Test
+    void declinedInvitationCannotBeUsedAnyMore() {
+        UUID owner = UUID.randomUUID();
+        UUID invitee = UUID.randomUUID();
+        service.teamCreate(req("team.create", "player", owner, owner, -1));
+        service.teamInvite(req("team.invite", "player", owner, owner, -1), invitee);
+
+        assertThat(service.teamDecline(req("team.decline", "player", invitee, invitee, -1), owner)
+                .applied()).isTrue();
+        assertThat(service.teamJoin(req("team.join", "player", invitee, invitee, -1), owner)
+                .decision().code()).isEqualTo("NOT_INVITED");
+        assertThat(service.teamDecline(req("team.decline", "player", invitee, invitee, -1), owner)
+                .applied()).isFalse();
+    }
+
+    @Test
+    void onlyTheOwnerRemovesAMember() throws IOException {
+        UUID owner = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        service.teamCreate(req("team.create", "player", owner, owner, -1));
+        service.teamInvite(req("team.invite", "player", owner, owner, -1), member);
+        service.teamJoin(req("team.join", "player", member, member, -1), owner);
+        UUID teamId = repository.getOrCreate(owner).getTeamId();
+        assertThat(teamStore.roster(teamId).orElseThrow().members()).containsExactlyInAnyOrder(owner, member);
+
+        assertThat(service.teamRemove(req("team.remove", "player", member, member, -1), owner)
+                .applied()).isFalse();
+        assertThat(service.teamRemove(req("team.remove", "player", owner, owner, -1), UUID.randomUUID())
+                .applied()).isFalse();
+        assertThat(service.teamRemove(req("team.remove", "player", owner, owner, -1), member)
+                .applied()).isTrue();
+        assertThat(repository.getOrCreate(member).getTeamId()).isNull();
+        // The cached roster follows every write.
+        assertThat(teamStore.roster(teamId).orElseThrow().members()).containsExactly(owner);
+    }
+
+    /** Whoever invited somebody who never answered can still accept an invitation. */
+    @Test
+    void joiningLeavesATeamThatNobodyElseIsIn() throws IOException {
+        UUID alone = UUID.randomUUID();
+        UUID owner = UUID.randomUUID();
+        service.teamCreate(req("team.create", "player", alone, alone, -1));
+        UUID empty = repository.getOrCreate(alone).getTeamId();
+        service.teamCreate(req("team.create", "player", owner, owner, -1));
+        service.teamInvite(req("team.invite", "player", owner, owner, -1), alone);
+
+        assertThat(service.teamJoin(req("team.join", "player", alone, alone, -1), owner).applied()).isTrue();
+        assertThat(repository.getOrCreate(alone).getTeamId())
+                .isEqualTo(repository.getOrCreate(owner).getTeamId());
+        assertThat(teamStore.get(empty)).isEmpty();
+        assertThat(teamStore.roster(empty)).isEmpty();
+    }
+
+    @Test
     void questProgressMirrorsIntoSharedTeamRecord() throws IOException {
         UUID owner = UUID.randomUUID();
         service.teamCreate(req("team.create", "player", owner, owner, -1));
@@ -300,6 +353,15 @@ class TeamProgressionMutationTest {
         assertThat(shared).isNotNull();
         assertThat(shared.getStatus()).isEqualTo(QuestProgressState.Status.IN_PROGRESS);
         assertThat(shared.getCount("logs")).isEqualTo(1);
+
+        // Another member who is still behind does not turn the shared state back.
+        UUID member = UUID.randomUUID();
+        service.teamInvite(req("team.invite", "player", owner, owner, -1), member);
+        service.teamJoin(req("team.join", "player", member, member, -1), owner);
+        service.mutateQuestProgression(QuestProgressionMutationRequest.start(
+                "system", null, member, questId, 0, UUID.randomUUID()));
+        assertThat(teamStore.get(teamId).orElseThrow().getQuests().get(questId.toString()).getCount("logs"))
+                .isEqualTo(1);
     }
 
     @Test

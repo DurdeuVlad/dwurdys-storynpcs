@@ -22,7 +22,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.5.0";
+    public static final String VERSION = "1.6.0";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
@@ -290,6 +290,9 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateQuestTracker(payload)));
+        registrar.playToClient(ClientboundPartyPayload.TYPE, ClientboundPartyPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateParty(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
@@ -501,8 +504,49 @@ public class StoryNpcsNetwork {
         sendPlayerPanel(player, panel, null, npc);
     }
 
+    /** Opens the party window with this player selected; null for nobody in particular. */
+    public static void sendPartyPanel(ServerPlayer player, @org.jetbrains.annotations.Nullable java.util.UUID focus) {
+        var mod = StoryNpcsAccess.mod(player);
+        if (mod == null || mod.getApplicationService() == null || mod.getPartyActions().refusedAsOff(player)) return;
+        var sessionId = mod.getRuntimeSessions(player.getServer()).openPanelSession(
+                player.getUUID(), com.storynpcs.service.PlayerPanelViews.PANEL_PARTY, null);
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(
+                com.storynpcs.service.PlayerPanelViews.PANEL_PARTY,
+                com.storynpcs.domain.role.RoleSerde.toJson(mod.getPartyWindow().viewFor(player, focus)), sessionId));
+    }
+
+    private static void handlePartyAction(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                          ServerboundPanelActionPayload payload) {
+        java.util.UUID target;
+        try {
+            target = java.util.UUID.fromString(payload.target());
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        var party = mod.getPartyActions();
+        switch (payload.action()) {
+            case ServerboundPanelActionPayload.ACTION_INVITE -> {
+                var other = player.server.getPlayerList().getPlayer(target);
+                if (other != null) party.invite(player, other);
+            }
+            case ServerboundPanelActionPayload.ACTION_ACCEPT -> party.accept(player, target);
+            case ServerboundPanelActionPayload.ACTION_DECLINE -> party.decline(player, target);
+            case ServerboundPanelActionPayload.ACTION_REMOVE -> party.remove(player, target);
+            case ServerboundPanelActionPayload.ACTION_MAKE_LEADER -> party.makeLeader(player, target);
+            case ServerboundPanelActionPayload.ACTION_LEAVE -> party.leave(player);
+            default -> {
+                return;
+            }
+        }
+        sendPartyPanel(player, target);
+    }
+
     private static void sendPlayerPanel(ServerPlayer player, String panel, java.util.UUID requestId,
                                         com.storynpcs.entity.StoryNpcEntity npc) {
+        if (com.storynpcs.service.PlayerPanelViews.PANEL_PARTY.equals(panel)) {
+            sendPartyPanel(player, null);
+            return;
+        }
         String focus = npc == null ? "" : npc.getUUID().toString();
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
@@ -816,6 +860,7 @@ public class StoryNpcsNetwork {
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
                     handleCompanionOrder(player, service, payload);
+            case com.storynpcs.service.PlayerPanelViews.PANEL_PARTY -> handlePartyAction(player, mod, payload);
             case com.storynpcs.service.PlayerPanelViews.PANEL_CARPENTRY -> {
                 if (!ServerboundPanelActionPayload.ACTION_CRAFT.equals(payload.action())) {
                     return;

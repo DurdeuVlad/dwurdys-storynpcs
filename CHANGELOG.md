@@ -6,8 +6,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.6.0] - Unreleased
 
+The server and all players need this version.
+
 ### Added
 
+- Parties. Sneak and right-click a player with an empty hand to invite them, or press O. Kills, visits
+  and talks count for all members within 64 blocks who have the quest. The other members are shown on
+  the screen with their health and their next step. The [guide](docs/creator/PARTIES.md) has the details.
+- Parties of FTB Teams are used when that mod is installed.
+- Every NPC can say who gets its drops: anyone, the last hit, the party, or everyone who fought or
+  healed. Each of these players then gets their own drops, which nobody else can see or take.
+  Your NPCs keep dropping for anyone until you change it, for one NPC or for the whole server.
+- Settings for parties and loot, among them one that turns parties off: see the guide.
+- `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
 - Undo for your content. StoryNPCs keeps the last 20 versions of every NPC, conversation, quest
   and other file in `definitions/`, of painted skins, and of buildings that you save over.
   - **Earlier versions** in the StoryNPCs screen (`/storynpcs hub`) lists what was changed or
@@ -22,6 +33,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   - `/storynpcs config set history.versions 50` keeps more or fewer than 20 in this world, 0 keeps none.
   - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
     errors, the message says where to find the earlier versions.
+
+### Changed
+
+- Joining a party leaves a team that you are alone in.
 
 ### Fixed
 

@@ -25,6 +25,7 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 - **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
 - **Jobs and behaviour rules** for guards, bards, healers, farmers, builders, spawners and more, with no code.
+- **Parties**: do quests together, see your friends' health and progress on the screen, and get your own drops from a boss. Parties of FTB Teams work too. See [parties and shared loot](docs/creator/PARTIES.md).
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy or companion.
 - **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
 - **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.

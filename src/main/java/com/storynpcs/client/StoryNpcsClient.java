@@ -41,6 +41,11 @@ public final class StoryNpcsClient {
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
                                 com.storynpcs.StoryNpcs.MOD_ID, "quest_tracker"),
                         new com.storynpcs.client.hud.QuestTrackerLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "party"),
+                        new com.storynpcs.client.hud.PartyLayer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
@@ -49,6 +54,7 @@ public final class StoryNpcsClient {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) {
                         mod.getQuestHud().clear();
+                        mod.getPartyHud().set(java.util.List.of());
                         mod.getAnimationLibrary().clear();
                     }
                     com.storynpcs.client.render.NpcSkins.clear();
@@ -72,6 +78,17 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
         if (mod != null) mod.getQuestHud().set(payload.entries(), payload.marks());
+    }
+
+    public static void updateParty(com.storynpcs.network.ClientboundPartyPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod == null) return;
+        var before = mod.getPartyHud().members();
+        mod.getPartyHud().set(payload.members());
+        if (mc.screen instanceof com.storynpcs.client.gui.player.PlayerPartyScreen open) {
+            open.onPartyChanged(before, payload.members());
+        }
     }
 
     /** The animations of the world; null while this client is in none. */
@@ -397,6 +414,13 @@ public final class StoryNpcsClient {
                                         com.storynpcs.domain.panel.PlayerPanels.CompanionView.class)
                                 .<net.minecraft.client.gui.screens.Screen>map(v ->
                                         new com.storynpcs.client.gui.player.PlayerCompanionScreen(
+                                                v, payload.sessionId()))
+                                .orElse(null);
+                case com.storynpcs.service.PlayerPanelViews.PANEL_PARTY ->
+                        com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                        com.storynpcs.domain.panel.PlayerPanels.PartyView.class)
+                                .<net.minecraft.client.gui.screens.Screen>map(v ->
+                                        new com.storynpcs.client.gui.player.PlayerPartyScreen(
                                                 v, payload.sessionId()))
                                 .orElse(null);
                 case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE ->
