@@ -217,9 +217,8 @@ public final class QuestGuideGameTests {
         helper.assertTrue(result.applied(), "the quest should start: " + result.diagnostics().getErrors());
     }
 
-    @SuppressWarnings("removal")
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
         return player;
     }

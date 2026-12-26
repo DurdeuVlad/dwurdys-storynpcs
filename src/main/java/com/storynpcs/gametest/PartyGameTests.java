@@ -43,7 +43,7 @@ public class PartyGameTests {
 
     private static final String TEMPLATE = "gametest/empty_3x3x3";
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "party_loot")
     public static void aKillCountsForMembersNearby(GameTestHelper helper) {
         StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
         NamespacedId quest = quest(helper, mod, "kill",
