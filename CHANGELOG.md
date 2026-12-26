@@ -29,6 +29,10 @@ The server and all players need this version.
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
+- NPCs with the job `GUARD` now also fight slimes, magma cubes, phantoms, ghasts, shulkers and
+  hoglins. They ignored them before. A guard without a ranged attack leaves alone what flies
+  more than 4 blocks above it.
+- A wandering NPC that falls into water gets out within seconds. It could take minutes.
 
 ## [1.4.1] - 2026-12-26
 
