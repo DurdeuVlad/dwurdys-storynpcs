@@ -1,7 +1,44 @@
-# Show quests in progress on the right side of the screen. Turn it off if another plugin
-# uses the sidebar.
-sidebar: true
+# Settings of StoryNPCs Lite. Change them here and run /storynpcs reload, or in the game with
+# /storynpcs config set <key> <value>, for example /storynpcs config set sidebar.enabled false.
+# The words that players read are in messages.yml. NPCs, dialogues, quests and shops are in definitions/.
 
-# Use the skinTexture of each character. Players need a resource pack that holds those
-# textures, otherwise they see purple and black. Off: a default player skin.
-resource-pack-skins: false
+conversations:
+  # How many blocks a player may be away from the NPC when picking an answer. Default 8, from 2 to 64.
+  reachBlocks: 8
+  # Width of the text and the answers in the window. Default 300, from 100 to 1000.
+  windowWidth: 300
+  # NPCs turn to the player who clicks them. Default true.
+  turnToPlayer: true
+
+sidebar:
+  # Show quests in progress on the right side of the screen. Default true.
+  # Turn it off if another plugin uses the sidebar.
+  enabled: true
+  # How many quests it shows at once. Default 3, from 1 to 10.
+  quests: 3
+  # How many objectives it shows for each quest. Default 5, from 1 to 10.
+  objectives: 5
+
+quests:
+  # Big text in the middle of the screen when a quest starts and ends. Default true.
+  titles: true
+  # Sounds when a quest starts and ends. Default true.
+  sounds: true
+  # Progress above the hotbar, for example after each defeated goblin. Default true.
+  progressAboveHotbar: true
+  # List the rewards in the player's chat when a quest ends. Default true.
+  rewardsInChat: true
+
+shops:
+  # NPCs with a trader section sell things. Default true. Off: players read "shopClosed" from messages.yml.
+  enabled: true
+
+respawning:
+  # NPCs that die come back after the respawnTimeSeconds in their file. Default true.
+  # An NPC that dies while this is off stays dead. Those already waiting come back once it is on again.
+  enabled: true
+
+npcs:
+  # Use the skinTexture of each NPC. Default false: a default player skin.
+  # Players need a resource pack that holds those textures, otherwise they see purple and black.
+  resourcePackSkins: false

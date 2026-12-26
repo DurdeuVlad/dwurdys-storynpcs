@@ -7,7 +7,7 @@ author: Vlad Durdeu
 commands:
   storynpcs:
     description: Place StoryNPCs Lite characters and reload their files.
-    usage: "/storynpcs <list|spawn <id>|remove|reload>"
+    usage: "/storynpcs <list|spawn <id>|remove|reload|config>"
     permission: storynpcs.admin
 permissions:
   storynpcs.admin:

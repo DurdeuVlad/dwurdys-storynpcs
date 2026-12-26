@@ -22,14 +22,20 @@ import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
 
+import static com.storynpcs.lite.Messages.word;
+
 /** A player on a Paper server, as the quest rules see them. */
 final class BukkitQuestPlayer implements QuestPlayer {
     private final Player player;
     private final DefinitionRegistry registry;
+    private final Settings settings;
+    private final Messages messages;
 
-    BukkitQuestPlayer(Player player, DefinitionRegistry registry) {
+    BukkitQuestPlayer(Player player, DefinitionRegistry registry, Settings settings, Messages messages) {
         this.player = player;
         this.registry = registry;
+        this.settings = settings;
+        this.messages = messages;
     }
 
     @Override public UUID id() { return player.getUniqueId(); }
@@ -146,29 +152,28 @@ final class BukkitQuestPlayer implements QuestPlayer {
     }
 
     @Override public void questStarted(Quest quest) {
-        title("New quest", quest);
-        player.playSound(player, "minecraft:ui.toast.in", 1, 1);
+        title("questStarted", quest);
+        if (settings.on(Settings.SOUNDS)) player.playSound(player, "minecraft:ui.toast.in", 1, 1);
     }
 
     @Override public void questProgress(Quest quest, QuestObjective o, int count) {
-        player.sendActionBar(QuestWords.objective(o, registry)
-                .append(Component.text(" " + count + "/" + o.getRequiredCount()))
-                .color(count >= o.getRequiredCount() ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        if (!settings.on(Settings.PROGRESS)) return;
+        player.sendActionBar(QuestWords.progress(o, count, registry, messages)
+                .colorIfAbsent(count >= o.getRequiredCount() ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
     }
 
     @Override public void questCompleted(Quest quest) {
-        title("Quest complete", quest);
-        player.playSound(player, "minecraft:ui.toast.challenge_complete", 1, 1);
-        player.sendMessage(Component.text("Quest complete: " + quest.getTitle(), NamedTextColor.GOLD));
+        title("questCompleted", quest);
+        if (settings.on(Settings.SOUNDS)) player.playSound(player, "minecraft:ui.toast.challenge_complete", 1, 1);
+        player.sendMessage(messages.get("questCompletedChat", word("quest", quest.getTitle())));
         if (quest.getCompletionText() != null && !quest.getCompletionText().isBlank()) {
             player.sendMessage(Component.text(quest.getCompletionText().replace("@player", player.getName())));
         }
-        QuestWords.rewards(quest, registry).forEach(line ->
-                player.sendMessage(Component.text("  ").append(line).color(NamedTextColor.GREEN)));
+        if (settings.on(Settings.REWARDS)) QuestWords.rewards(quest, registry, messages).forEach(player::sendMessage);
     }
 
-    private void title(String what, Quest quest) {
-        player.showTitle(Title.title(Component.text(what, NamedTextColor.GOLD), Component.text(quest.getTitle())));
+    private void title(String message, Quest quest) {
+        if (settings.on(Settings.TITLES)) player.showTitle(Title.title(messages.get(message), Component.text(quest.getTitle())));
     }
 
     /** The mod's texture name as Minecraft's profile skins write it: no folder "textures", no ".png". */

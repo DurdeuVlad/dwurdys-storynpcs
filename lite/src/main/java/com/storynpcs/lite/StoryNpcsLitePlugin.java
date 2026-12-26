@@ -31,6 +31,8 @@ import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -58,6 +60,8 @@ import org.bukkit.scoreboard.Scoreboard;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -74,8 +78,8 @@ import java.util.logging.Level;
 
 /** Joins the quest and dialogue rules to a Paper server. */
 public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
-    private static final double TALK_DISTANCE = 8;
-
+    private final Settings settings = new Settings();
+    private Messages messages;
     private final DefinitionRegistry registry = new DefinitionRegistry();
     private final Map<UUID, DialogueSession> talking = new HashMap<>();
     private final Map<UUID, Scoreboard> sidebars = new HashMap<>();
@@ -93,6 +97,9 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         npcKey = new NamespacedKey(this, "npc");
         homeKey = new NamespacedKey(this, "home");
         saveDefaultConfig();
+        if (!Files.exists(getDataFolder().toPath().resolve("messages.yml"))) saveResource("messages.yml", false);
+        messages = new Messages(standardMessages());
+        loadSettings();
         try {
             copyStarterPack();
         } catch (IOException e) {
@@ -111,6 +118,44 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
 
     @Override public void onDisable() {
         getServer().getOnlinePlayers().forEach(this::hideSidebar);
+    }
+
+    private YamlConfiguration standardMessages() {
+        return YamlConfiguration.loadConfiguration(new InputStreamReader(getResource("messages.yml"), StandardCharsets.UTF_8));
+    }
+
+    /** Throws when the file can't be read, so that nobody saves an empty one over it. */
+    private YamlConfiguration read(String name) throws IOException, InvalidConfigurationException {
+        YamlConfiguration out = new YamlConfiguration();
+        out.load(getDataFolder().toPath().resolve(name).toFile());
+        return out;
+    }
+
+    /** Reads config.yml and messages.yml. Of a file with a mistake in it, what was running stays. */
+    private boolean loadSettings() {
+        boolean fine = true;
+        try {
+            settings.read(read("config.yml")::get, getLogger()::warning);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().log(Level.SEVERE, "config.yml was not loaded", e);
+            fine = false;
+        }
+        try {
+            messages.use(read("messages.yml"), standardMessages());
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().log(Level.SEVERE, "messages.yml was not loaded", e);
+            fine = false;
+        }
+        return fine;
+    }
+
+    /** Shows changed settings, texts and NPC files to everyone who is online. */
+    private void refreshAll() {
+        Bukkit.getWorlds().forEach(world -> refresh(world.getEntities()));
+        for (Player player : getServer().getOnlinePlayers()) {
+            hideSidebar(player);
+            sidebar(player);
+        }
     }
 
     private Path definitions() {
@@ -157,7 +202,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
     }
 
     private QuestPlayer wrap(Player player) {
-        return new BukkitQuestPlayer(player, registry);
+        return new BukkitQuestPlayer(player, registry, settings, messages);
     }
 
     // ---- NPCs ----
@@ -217,10 +262,10 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
             mannequin.setImmovable(true);
             mannequin.setInvulnerable(true);
             mannequin.setDescription(display.getTitle().isBlank() ? null : Component.text(display.getTitle()));
-            if (getConfig().getBoolean("resource-pack-skins") && !display.getSkinTexture().isBlank()) {
-                mannequin.setProfile(ResolvableProfile.resolvableProfile()
-                        .skinPatch(patch -> patch.body(BukkitQuestPlayer.skinKey(display.getSkinTexture()))).build());
-            }
+            mannequin.setProfile(settings.on(Settings.SKINS) && !display.getSkinTexture().isBlank()
+                    ? ResolvableProfile.resolvableProfile()
+                            .skinPatch(patch -> patch.body(BukkitQuestPlayer.skinKey(display.getSkinTexture()))).build()
+                    : Mannequin.defaultProfile());
         }
         var equipment = entity.getEquipment();
         if (npc.getInventory() == null || equipment == null) return;
@@ -259,9 +304,11 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         event.setCancelled(true);
         if (event.getHand() != EquipmentSlot.HAND || event.getPlayer().getGameMode() == GameMode.SPECTATOR) return;
         Player player = event.getPlayer();
-        Location face = event.getRightClicked().getLocation();
-        face.setDirection(player.getLocation().subtract(face).toVector());
-        event.getRightClicked().setRotation(face.getYaw(), 0);
+        if (settings.on(Settings.TURN)) {
+            Location face = event.getRightClicked().getLocation();
+            face.setDirection(player.getLocation().subtract(face).toVector());
+            event.getRightClicked().setRotation(face.getYaw(), 0);
+        }
         QuestPlayer who = wrap(player);
         // First the talk, so that a dialogue already knows a quest that was handed in just now.
         quests.talkedTo(who, npc.getId().toString());
@@ -277,7 +324,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
             event.getDrops().clear();
             event.setDroppedExp(npc.getStats().getXpReward());
             int seconds = npc.getStats().getRespawnTimeSeconds();
-            if (seconds > 0) respawns.add(npc.getId().toString(), home(victim), seconds);
+            if (seconds > 0 && settings.on(Settings.RESPAWNING)) respawns.add(npc.getId().toString(), home(victim), seconds);
         }
         Player killer = victim.getKiller();
         if (killer == null || killer.equals(victim)) return;
@@ -299,9 +346,10 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         var node = session.getCurrentNode();
         talking.put(player.getUniqueId(), session);
         if (node.getSound() != null && !node.getSound().isBlank()) player.playSound(player, node.getSound(), 1, 1);
+        int width = settings.amount(Settings.WIDTH);
         List<ActionButton> buttons = new ArrayList<>();
         for (DialogueEdge edge : dialogues.options(wrap(player), npc, session)) {
-            buttons.add(ActionButton.builder(Component.text(personal(edge.getText(), player))).width(300)
+            buttons.add(ActionButton.builder(Component.text(personal(edge.getText(), player))).width(width)
                     .action(DialogAction.customClick((response, audience) -> choose(player, session, edge, npc),
                             ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build()))
                     .build());
@@ -310,7 +358,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
                 ? npc.getDisplay().getName() : node.getSpeaker();
         player.showDialog(Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text(speaker)).pause(false)
-                        .body(List.of(DialogBody.plainMessage(Component.text(personal(node.getText(), player)), 300)))
+                        .body(List.of(DialogBody.plainMessage(Component.text(personal(node.getText(), player)), width)))
                         .build())
                 .type(buttons.isEmpty()
                         ? DialogType.notice(ActionButton.builder(Component.translatable("gui.done")).build())
@@ -320,10 +368,11 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
 
     /** A click from the player's window. An old window, or one opened from too far away, does nothing. */
     private void choose(Player player, DialogueSession session, DialogueEdge edge, NpcDefinition npc) {
+        double reach = settings.amount(Settings.REACH);
         if (!player.isOnline() || talking.get(player.getUniqueId()) != session) return;
         Entity speaker = Bukkit.getEntity(session.getNpcEntityUuid());
         if (speaker == null || !speaker.getWorld().equals(player.getWorld())
-                || speaker.getLocation().distanceSquared(player.getLocation()) > TALK_DISTANCE * TALK_DISTANCE) {
+                || speaker.getLocation().distanceSquared(player.getLocation()) > reach * reach) {
             talking.remove(player.getUniqueId());
             return;
         }
@@ -347,6 +396,10 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
 
     private void openShop(Player player, NpcDefinition npc) {
         if (!shops.hasShop(npc)) return;
+        if (!settings.on(Settings.SHOPS)) {
+            player.sendMessage(messages.get("shopClosed"));
+            return;
+        }
         List<LiteShops.Offer> offers = new ArrayList<>();
         List<MerchantRecipe> recipes = new ArrayList<>();
         try {
@@ -371,7 +424,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
             return;
         }
         if (recipes.isEmpty()) {
-            player.sendMessage(Component.text("There is nothing for you here right now."));
+            player.sendMessage(messages.get("shopEmpty"));
             return;
         }
         String name = npc.getTrader().getMarketName();
@@ -403,13 +456,13 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         LiteShops.Offer offer = offers.stream().filter(o -> matches(o.listing(), event.getTrade())).findFirst().orElse(null);
         boolean sold = false;
         try {
-            sold = offer != null && shops.sell(wrap(player), offer, gameTime());
+            sold = settings.on(Settings.SHOPS) && offer != null && shops.sell(wrap(player), offer, gameTime());
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Could not write the stock of a shop", e);
         }
         if (sold) return;
         event.setCancelled(true);
-        player.sendMessage(Component.text("Sold out. Open the shop again to see what is left.", NamedTextColor.RED));
+        player.sendMessage(messages.get(settings.on(Settings.SHOPS) ? "shopSoldOut" : "shopClosed"));
         getServer().getScheduler().runTask(this, () -> player.closeInventory());
     }
 
@@ -426,7 +479,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
     // ---- tracker ----
 
     private void everySecond() {
-        respawns.due((id, place) -> QuestWords.id(id).flatMap(registry::getNpc).ifPresent(npc -> spawn(npc, place)));
+        if (settings.on(Settings.RESPAWNING)) respawns.due((id, place) -> QuestWords.id(id).flatMap(registry::getNpc).ifPresent(npc -> spawn(npc, place)));
         for (Player player : getServer().getOnlinePlayers()) {
             if (!player.isDead() && player.getGameMode() != GameMode.SPECTATOR) quests.scan(wrap(player));
             sidebar(player);
@@ -434,16 +487,16 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
     }
 
     private void sidebar(Player player) {
-        if (!getConfig().getBoolean("sidebar")) return;
+        if (!settings.on(Settings.SIDEBAR)) return;
         QuestPlayer who = wrap(player);
         List<Component> lines = new ArrayList<>();
-        for (LiteQuests.Active active : quests.active(who).stream().limit(3).toList()) {
-            lines.add(Component.text(active.quest().getTitle(), NamedTextColor.GOLD));
-            LiteQuests.objectives(active.quest()).stream().limit(5).forEach(o -> {
+        for (LiteQuests.Active active : quests.active(who).stream().limit(settings.amount(Settings.SIDEBAR_QUESTS)).toList()) {
+            lines.add(messages.get("sidebarQuest", Messages.word("quest", active.quest().getTitle())));
+            LiteQuests.objectives(active.quest()).stream()
+                    .limit(settings.amount(Settings.SIDEBAR_OBJECTIVES)).forEach(o -> {
                 int count = quests.visibleCount(who, active, o);
-                lines.add(Component.text(" ").append(QuestWords.objective(o, registry))
-                        .append(Component.text(" " + count + "/" + o.getRequiredCount()))
-                        .color(count >= o.getRequiredCount() ? NamedTextColor.GREEN : NamedTextColor.WHITE));
+                lines.add(Component.text(" ").append(QuestWords.progress(o, count, registry, messages)
+                        .colorIfAbsent(count >= o.getRequiredCount() ? NamedTextColor.GREEN : NamedTextColor.WHITE)));
             });
         }
         if (lines.equals(shown.getOrDefault(player.getUniqueId(), List.of()))) return;
@@ -457,7 +510,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         var old = board.getObjective("quests");
         if (old != null) old.unregister();
         var objective = board.registerNewObjective("quests", Criteria.DUMMY,
-                Component.text("Quests", NamedTextColor.YELLOW));
+                messages.get("sidebarTitle"));
         objective.numberFormat(NumberFormat.blank());
         for (int i = 0; i < lines.size(); i++) {
             var score = objective.getScore("line" + i);
@@ -496,11 +549,11 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
             case "list" -> sender.sendMessage("NPCs: " + String.join(", ",
                     registry.getAllNpcs().stream().map(n -> n.getId().toString()).sorted().toList()));
             case "reload" -> {
-                reloadConfig();
-                boolean loaded = load();
-                Bukkit.getWorlds().forEach(world -> refresh(world.getEntities()));
+                boolean loaded = loadSettings() & load();
+                refreshAll();
                 sender.sendMessage(loaded ? "Files loaded." : "Mistakes in the files. The old ones stay, see the server log.");
             }
+            case "config" -> config(sender, args);
             case "remove" -> {
                 if (!(sender instanceof Player player)) return tell(sender, "Only in the game: look at the NPC.");
                 Entity target = player.getTargetEntity(8);
@@ -535,6 +588,47 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
         return true;
     }
 
+    private void config(CommandSender sender, String[] args) {
+        String what = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
+        if (what.isEmpty()) {
+            sender.sendMessage("Settings, * means changed. Change one with /storynpcs config set <key> <value>.");
+            for (Settings.Key key : Settings.ALL) {
+                Object now = settings.get(key);
+                sender.sendMessage((now.equals(key.standard()) ? "  " : "* ") + key.path() + " = " + now);
+            }
+            return;
+        }
+        Settings.Key key = args.length < 3 ? null : Settings.find(args[2]);
+        boolean set = what.equals("set");
+        if (key == null || !set && !what.equals("get") && !what.equals("reset") || set && args.length < 4) {
+            sender.sendMessage("Use /storynpcs config, config get <key>, config set <key> <value> or config reset <key>.");
+            return;
+        }
+        if (what.equals("get")) {
+            sender.sendMessage(key.path() + " = " + settings.get(key) + ". Default " + key.standard()
+                    + ", can be " + key.allowed() + ".");
+            return;
+        }
+        Object value = set ? key.parse(args[3]) : key.standard();
+        if (value == null) {
+            sender.sendMessage(key.path() + " has to be " + key.allowed() + ".");
+            return;
+        }
+        try {
+            // From the file as it is now, so that what an admin typed into it meanwhile is kept.
+            YamlConfiguration file = read("config.yml");
+            file.set(key.path(), value);
+            file.save(getDataFolder().toPath().resolve("config.yml").toFile());
+            settings.read(file::get, getLogger()::warning);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().log(Level.SEVERE, "config.yml was not changed", e);
+            sender.sendMessage("Nothing changed: config.yml can't be read or written, see the server log.");
+            return;
+        }
+        refreshAll();
+        sender.sendMessage(key.path() + " is now " + value + ". It applies immediately and is saved.");
+    }
+
     private static boolean tell(CommandSender sender, String text) {
         sender.sendMessage(text);
         return true;
@@ -542,10 +636,21 @@ public final class StoryNpcsLitePlugin extends JavaPlugin implements Listener {
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return List.of("list", "spawn", "remove", "reload").stream().filter(s -> s.startsWith(args[0])).toList();
+            return List.of("list", "spawn", "remove", "reload", "config").stream().filter(s -> s.startsWith(args[0])).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) {
             return registry.getAllNpcs().stream().map(n -> n.getId().toString()).filter(s -> s.contains(args[1])).toList();
+        }
+        if (args[0].equalsIgnoreCase("config")) {
+            if (args.length == 2) return List.of("get", "set", "reset").stream().filter(s -> s.startsWith(args[1])).toList();
+            if (args.length == 3) {
+                return Settings.ALL.stream().map(Settings.Key::path)
+                        .filter(s -> s.toLowerCase(Locale.ROOT).contains(args[2].toLowerCase(Locale.ROOT))).toList();
+            }
+            Settings.Key key = Settings.find(args[2]);
+            if (args.length == 4 && args[1].equalsIgnoreCase("set") && key != null) {
+                return key.standard() instanceof Boolean ? List.of("true", "false") : List.of(key.standard().toString());
+            }
         }
         return List.of();
     }

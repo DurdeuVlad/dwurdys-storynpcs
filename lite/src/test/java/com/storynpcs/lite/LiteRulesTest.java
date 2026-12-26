@@ -229,4 +229,28 @@ class LiteRulesTest {
         @Override public void questProgress(Quest quest, QuestObjective objective, int count) { }
         @Override public void questCompleted(Quest quest) { }
     }
+
+    /** The file an admin gets and the list the plugin goes by must not drift apart. */
+    @Test void configFileHoldsEverySettingWithItsDefault() throws Exception {
+        java.util.Map<String, Object> inFile = new java.util.TreeMap<>();
+        try (var in = Settings.class.getResourceAsStream("/config.yml")) {
+            java.util.Map<String, java.util.Map<String, Object>> sections = new org.yaml.snakeyaml.Yaml().load(in);
+            sections.forEach((section, keys) -> keys.forEach((key, value) -> inFile.put(section + "." + key, value)));
+        }
+        java.util.Map<String, Object> known = new java.util.TreeMap<>();
+        Settings.ALL.forEach(key -> known.put(key.path(), key.standard()));
+        assertEquals(known, inFile);
+    }
+
+    @Test void settingThatDoesNotFitFallsBackWithAWarning() {
+        Settings settings = new Settings();
+        java.util.List<String> warnings = new java.util.ArrayList<>();
+        java.util.Map<String, Object> file = java.util.Map.of("conversations.reachBlocks", 500,
+                "sidebar.enabled", "maybe", "sidebar.quests", 7);
+        settings.read(file::get, warnings::add);
+        assertEquals(8, settings.amount(Settings.REACH));
+        assertTrue(settings.on(Settings.SIDEBAR));
+        assertEquals(7, settings.amount(Settings.SIDEBAR_QUESTS));
+        assertEquals(2, warnings.size());
+    }
 }

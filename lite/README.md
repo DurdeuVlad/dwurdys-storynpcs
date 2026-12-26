@@ -30,11 +30,40 @@ When the files ask for something Lite does not do, the server log names it at th
 ## Commands
 
 `/storynpcs list`, `/storynpcs spawn <id> [x y z] [yaw]`, `/storynpcs remove` (look at the NPC),
-`/storynpcs reload`. Permission: `storynpcs.admin`.
+`/storynpcs reload`, `/storynpcs config`. Permission: `storynpcs.admin`. All but `remove` work from the
+console too.
+
+## Settings
+
+All in `plugins/StoryNPCsLite/config.yml`, with a comment for each. After editing the file run
+`/storynpcs reload`. In the game or from the console: `/storynpcs config` lists them and marks the
+changed ones, `config get <key>`, `config set <key> <value>`, `config reset <key>`. A change applies
+immediately and is saved.
+
+| Key | Default | What it does |
+|---|---|---|
+| `conversations.reachBlocks` | 8 | How far away a player may be when picking an answer (2 to 64) |
+| `conversations.windowWidth` | 300 | Width of the conversation window (100 to 1000) |
+| `conversations.turnToPlayer` | true | NPCs turn to the player who clicks them |
+| `sidebar.enabled` | true | Quests in progress on the right side of the screen |
+| `sidebar.quests` | 3 | How many quests it shows (1 to 10) |
+| `sidebar.objectives` | 5 | How many objectives for each quest (1 to 10) |
+| `quests.titles` | true | Big text when a quest starts and ends |
+| `quests.sounds` | true | Sounds when a quest starts and ends |
+| `quests.progressAboveHotbar` | true | Progress above the hotbar |
+| `quests.rewardsInChat` | true | List the rewards in chat when a quest ends |
+| `shops.enabled` | true | NPCs sell things |
+| `respawning.enabled` | true | NPCs that die come back |
+| `npcs.resourcePackSkins` | false | Use the skins of a resource pack, see below |
+
+What players read (quest signs, objectives, rewards, shop notices) is in `messages.yml`, to reword,
+color or translate. What NPCs say is in the dialogue files.
+
+`Settings.java` lists the keys. A test fails when it and `config.yml` differ.
 
 ## Skins
 
-Set `resource-pack-skins: true` in `config.yml` and give players a resource pack with the textures
+Set `npcs.resourcePackSkins` to `true` and give players a resource pack with the textures
 that `skinTexture` names, for example `assets/storynpcs/textures/entity/captain.png`.
 
 ## Building

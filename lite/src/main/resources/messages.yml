@@ -1,0 +1,28 @@
+# What players read. Colors and styles are written as in MiniMessage: <red>, <bold>, <#ffaa00>.
+# Words in < > such as <quest> are filled in by the plugin. Run /storynpcs reload after a change.
+# Names of items and mobs are always shown in the player's own language.
+
+questStarted: "<gold>New quest"
+questCompleted: "<gold>Quest complete"
+questCompletedChat: "<gold>Quest complete: <quest>"
+sidebarTitle: "<yellow>Quests"
+sidebarQuest: "<gold><quest>"
+# Green once it is done, unless you give it a color.
+objective: "<objective> <count>/<needed>"
+
+# Used for objectives that have no description of their own.
+defeat: "Defeat <target>"
+defeatFaction: "members of <faction>"
+collect: "Collect <target>"
+bring: "Bring <target>"
+visit: "Go to <target>"
+talk: "Talk to <target>"
+
+rewardItem: "<green>  <amount> x <item>"
+rewardExperience: "<green>  <amount> experience"
+# <amount> has its + or - in front.
+rewardFaction: "<green>  <amount> <faction>"
+
+shopEmpty: "There is nothing for you here right now."
+shopClosed: "The shop is closed."
+shopSoldOut: "<red>Sold out. Open the shop again to see what is left."

@@ -14,44 +14,54 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static com.storynpcs.lite.Messages.word;
+
 /** Quest wording for players. Item and mob names are sent as translations, so everyone reads their own language. */
 final class QuestWords {
     private QuestWords() {}
 
-    static Component objective(QuestObjective o, DefinitionRegistry registry) {
+    static Component objective(QuestObjective o, DefinitionRegistry registry, Messages messages) {
         if (o.getDescription() != null && !o.getDescription().isBlank()) return Component.text(o.getDescription());
         String target = o.getTarget() == null ? "" : o.getTarget().trim();
         return switch (o.getType()) {
-            case KILL_ENTITY -> Component.text("Defeat ").append(kill(target, registry));
-            case COLLECT_ITEM -> Component.text(o.isConsume() ? "Bring " : "Collect ").append(item(target));
-            case VISIT_LOCATION -> Component.text("Go to " + pretty(target));
-            case TALK_TO_NPC -> Component.text("Talk to ").append(npc(target, registry));
+            case KILL_ENTITY -> messages.get("defeat", word("target", kill(target, registry, messages)));
+            case COLLECT_ITEM -> messages.get(o.isConsume() ? "bring" : "collect", word("target", item(target)));
+            case VISIT_LOCATION -> messages.get("visit", word("target", pretty(target)));
+            case TALK_TO_NPC -> messages.get("talk", word("target", npc(target, registry)));
             case CUSTOM -> Component.text(pretty(target));
         };
     }
 
-    static List<Component> rewards(Quest quest, DefinitionRegistry registry) {
+    /** An objective with how far the player is. */
+    static Component progress(QuestObjective o, int count, DefinitionRegistry registry, Messages messages) {
+        return messages.get("objective", word("objective", objective(o, registry, messages)),
+                word("count", count), word("needed", o.getRequiredCount()));
+    }
+
+    static List<Component> rewards(Quest quest, DefinitionRegistry registry, Messages messages) {
         List<Component> out = new ArrayList<>();
         if (quest.getRewards() == null) return out;
         for (QuestReward r : quest.getRewards()) {
             switch (r.getType()) {
-                case EXPERIENCE -> out.add(Component.text(r.getAmount() + " experience"));
-                case ITEM -> out.add(Component.text(r.getAmount() + " x ").append(item(r.getTarget())));
-                case FACTION_POINTS -> out.add(Component.text((r.getAmount() > 0 ? "+" : "") + r.getAmount() + " "
-                        + id(r.getTarget()).flatMap(registry::getFaction).map(f -> f.getName())
-                                .orElseGet(() -> pretty(r.getTarget()))));
+                case EXPERIENCE -> out.add(messages.get("rewardExperience", word("amount", r.getAmount())));
+                case ITEM -> out.add(messages.get("rewardItem", word("amount", r.getAmount()),
+                        word("item", item(r.getTarget()))));
+                case FACTION_POINTS -> out.add(messages.get("rewardFaction",
+                        word("amount", (r.getAmount() > 0 ? "+" : "") + r.getAmount()),
+                        word("faction", id(r.getTarget()).flatMap(registry::getFaction).map(f -> f.getName())
+                                .orElseGet(() -> pretty(r.getTarget())))));
                 case COMMAND -> { }
             }
         }
         return out;
     }
 
-    private static Component kill(String target, DefinitionRegistry registry) {
+    private static Component kill(String target, DefinitionRegistry registry, Messages messages) {
         if (target.startsWith("#")) return Component.text(pretty(target.substring(1)));
         if (target.startsWith(QuestTargets.FACTION_PREFIX)) {
             String faction = target.substring(QuestTargets.FACTION_PREFIX.length());
-            return Component.text("members of " + id(faction).flatMap(registry::getFaction)
-                    .map(f -> f.getName()).orElseGet(() -> pretty(faction)));
+            return messages.get("defeatFaction", word("faction", id(faction).flatMap(registry::getFaction)
+                    .map(f -> f.getName()).orElseGet(() -> pretty(faction))));
         }
         NamespacedKey key = NamespacedKey.fromString(QuestTargets.namespaced(target));
         var type = key == null ? null : Registry.ENTITY_TYPE.get(key);
