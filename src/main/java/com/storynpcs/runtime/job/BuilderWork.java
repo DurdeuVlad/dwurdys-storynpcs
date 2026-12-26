@@ -55,6 +55,8 @@ final class BuilderWork implements NpcWork {
     private static final int MAX_TRIES = 3;
     /** ...and tried again after this time. */
     private static final int RETRY_AFTER = 6_000;
+    /** Pause before the next look whether the old building is gone. */
+    private static final int OLD_BUILDING_PAUSE = 200;
     /** Most blocks at once for an NPC that works without walking. */
     private static final int MAX_IN_PLACE = 512;
 
@@ -66,7 +68,7 @@ final class BuilderWork implements NpcWork {
 
     private final StoryNpcEntity npc;
     private final ServerLevel level;
-    private final String name;
+    private final Schematic schematic;
     private final BuildSite site;
     private final boolean maintain;
     private final int blocksPerSecond;
@@ -100,7 +102,7 @@ final class BuilderWork implements NpcWork {
                 com.storynpcs.domain.job.JobConfig job, SchematicBuildService reports) {
         this.npc = npc;
         this.level = level;
-        this.name = schematic.name();
+        this.schematic = schematic;
         this.site = site;
         this.maintain = site.isKeptInRepair(job.isBuildMaintain());
         this.blocksPerSecond = job.getBuildBlocksPerSecond();
@@ -130,6 +132,11 @@ final class BuilderWork implements NpcWork {
     @Nullable
     public BlockPos next(long now) {
         if (site.isFinished() || now < nextPassAt || cells.isEmpty()) {
+            return null;
+        }
+        if (cursor == 0 && site.isOwn()
+                && npc.getOldBuilding().stands(npc, level, site.building(), schematic, site.origin())) {
+            nextPassAt = now + OLD_BUILDING_PAUSE;
             return null;
         }
         int looks = Math.max(MIN_LOOK, cells.size() / LOOKS_PER_PASS);
@@ -316,7 +323,7 @@ final class BuilderWork implements NpcWork {
         owed = Math.min(owed, 1) + perSwing;
         long here = place(target);
         placeBlocks(now, pos -> place(pos) == here || isInReach(pos));
-        reports.reportHandBuild(npc.getUUID(), new SchematicBuildService.BuildStatus(name,
+        reports.reportHandBuild(npc.getUUID(), new SchematicBuildService.BuildStatus(schematic.name(),
                 level.dimension().location().toString(), cursor, cells.size(), skippedUnloaded, 0));
         return pause;
     }

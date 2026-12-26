@@ -44,7 +44,7 @@
 - **Decision** (owner: Vlad, 2026-10-05):
   1. **No SQL store — intentional deviation.** Everything admins may edit must be human-editable YAML/TOML/files. Only concurrency-sensitive runtime state (player progression, trade/bank, operation journals, mail) uses managed durable stores, and admins must not hand-edit those files.
   2. **Categories — parity.** Dialogue and quest schemas gain a `category` (folder) field; editors group by it; the P11-1 importer maps target folder trees onto it.
-  3. **Bundled schematics — port all 28** target structures as mod assets consumed by the Builder job and schema commands.
+  3. **Bundled schematics — port all 28** (superseded by ADR-009) target structures as mod assets consumed by the Builder job and schema commands.
 - **Consequences**:
   - `persistence_stores.database` / `noppes.npcs.db` is a recorded deviation; CustomNPCs SQL users migrate via export-to-files through the importer.
   - G-A1/G-A2 decision issues not needed; scope folded into #65, #68, #86 and gap issues G-B3.
@@ -69,3 +69,11 @@
   3. **Shadow defense**: Nashorn 15.4 *is on the classpath* via NeoForge and wins `getEngineByExtension("js")`/`getEngineByName` non-deterministically — `ScriptEnginePin.pinnedEngine()` enumerates factories and selects Rhino explicitly; boot `assertAvailable()` fails loudly when the artifact is absent. Proven live: the pin check caught the Nashorn shadow during verification.
   4. **Sandbox contract**: P9-2's quotas (1ms tick / 5ms standard, 4ms aggregate, 1MiB memory, depth 16, 20k/100k instructions, 32 canonical ops) wrap the engine — isolation never relies on engine internals; Rhino `ClassShutter` gates Java access, instruction observers bound execution, `ScriptScheduler` owns wall-clock budgets. Nashorn's unmaintained status is irrelevant to this design since engine internals are not a trust boundary.
 - **Consequences**: #125 resolved; #84 (P9-2) implements the host on the pinned Rhino contract; no script-API parity claimed beyond the `VERIFIED_TARGET_SOURCE` hook inventory.
+
+## ADR-009: Our Own Buildings Instead of the Ported Ones
+- **Context**: ADR-006 ported the 28 `.schematic` files of CustomNPCs. They are under CC BY-NC. The mod is published on CurseForge, whose author terms ask the author to hold all rights needed to distribute the files, and which may pay the author. Modpacks and servers that earn money could not use the files at all. So the files limited everybody who uses the mod.
+- **Decision** (2026-12-26, supersedes ADR-006 point 3):
+  1. All 28 files are replaced by buildings designed from scratch in `tools/buildings` (`homes.py`, `works.py`). `build.py` writes them and checks that a player can reach every door, bed and workstation. The old files were not used as a model; only their outer size served as an upper limit, so that a new building fits where the old one was planned.
+  2. The names stay, because NPC definitions and Building Sites in existing worlds refer to them.
+  3. `EntityDataRevision` 2 marks NPCs saved since then. A builder from before leaves its old building alone (`OldBuilding`) until the place is clear.
+- **Consequences**: The whole mod is MIT. Change a building in `tools/buildings`, run `python3 tools/buildings/build.py`, never edit the `.schematic` files by hand. Releases up to 1.4.2 still contain the old files under CC BY-NC.

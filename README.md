@@ -57,5 +57,3 @@ StoryNPCs covers most of what CustomNPCs does, but it is **not a verified drop-i
 ## License
 
 StoryNPCs is MIT licensed: see [LICENSE](LICENSE).
-
-One exception: the 28 building schematics in `src/main/resources/data/storynpcs/schematics/` are ported from CustomNPCs by Noppes and stay under CC BY-NC (attribution, non-commercial). See [ATTRIBUTION.txt](src/main/resources/data/storynpcs/schematics/ATTRIBUTION.txt).
