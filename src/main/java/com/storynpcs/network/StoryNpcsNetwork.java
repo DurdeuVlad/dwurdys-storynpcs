@@ -1,5 +1,8 @@
 package com.storynpcs.network;
 
+import com.storynpcs.runtime.interaction.PlayerService;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.DiagnosticHints;
 import com.storynpcs.permission.ContentCommands;
 import com.storynpcs.permission.Right;
@@ -7,8 +10,6 @@ import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.service.DialogueView;
 import com.storynpcs.service.MutationRequest;
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -569,6 +570,11 @@ public class StoryNpcsNetwork {
             player.sendSystemMessage(Component.translatable("message.storynpcs.player_data_is_unavailable_right_now"), true);
             return;
         }
+        if (switch (panel) {
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> refusesTravel(player, npc != null);
+            case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE -> PlayerService.HIRING.refused(player);
+            default -> false;
+        }) return;
         String viewJson = switch (panel) {
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG ->
                     com.storynpcs.domain.role.RoleSerde.toJson(QuestJournal.of(mod, player, progression));
@@ -624,6 +630,12 @@ public class StoryNpcsNetwork {
                 npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
+    }
+
+    /** Tells the player so when the server does not let them travel, or not without an NPC. */
+    public static boolean refusesTravel(ServerPlayer player, boolean atNpc) {
+        return PlayerService.TRAVEL.refused(player)
+                || !atNpc && !Right.TRAVEL.has(player) && PlayerService.TRAVEL_WITHOUT_NPC.refused(player);
     }
 
     private static com.storynpcs.domain.role.social.PostmanRole postmanOf(
@@ -736,7 +748,11 @@ public class StoryNpcsNetwork {
             }
             sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_MAIL, payload.requestId(), office);
         } else if (result != null && result.decision() != null && !result.decision().allowed()) {
-            player.sendSystemMessage(Component.translatableEscape("message.storynpcs.mail_action_rejected", result.decision().code()), true);
+            player.sendSystemMessage(switch (result.decision().code()) {
+                case "MAIL_BETWEEN_PLAYERS_OFF" -> PlayerText.of("message.storynpcs.mail_between_players_off");
+                case "MAIL_SENDER_QUOTA_EXCEEDED" -> PlayerText.of("message.storynpcs.mail_too_many", payload.target());
+                default -> Component.translatableEscape("message.storynpcs.mail_action_rejected", result.decision().code());
+            }, true);
         }
     }
 
@@ -888,6 +904,7 @@ public class StoryNpcsNetwork {
     private static void handleFollowerHire(ServerPlayer player,
                                            com.storynpcs.service.StoryNpcsApplicationService service,
                                            ServerboundPanelActionPayload payload) {
+        if (PlayerService.HIRING.refused(player)) return;
         java.util.UUID entityUuid;
         try {
             entityUuid = java.util.UUID.fromString(payload.target());
@@ -1089,6 +1106,7 @@ public class StoryNpcsNetwork {
         // The trip is bought from the NPC the panel was opened at, so that NPC
         // must still be there and still sell it.
         var npcUuid = sessions.panelNpc(player.getUUID());
+        if (refusesTravel(player, npcUuid != null)) return;
         com.storynpcs.domain.role.transporter.TransporterRole via = null;
         if (npcUuid != null) {
             var seller = player.level().getEntity(npcUuid);
@@ -1685,7 +1703,7 @@ public class StoryNpcsNetwork {
     public static void sendTradeOpen(ServerPlayer player, com.storynpcs.domain.npc.NpcDefinition npc,
                                      java.util.UUID requestId) {
         var mod = StoryNpcsAccess.mod(player);
-        if (mod == null || npc.getTrader() == null) return;
+        if (mod == null || npc.getTrader() == null || PlayerService.SHOPS.refused(player)) return;
         var shop = mod.getApplicationService().shopOf(npc).orElse(null);
         if (shop == null) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.shop_closed"), true);
@@ -1744,7 +1762,8 @@ public class StoryNpcsNetwork {
     public static void sendBankOpen(ServerPlayer player, com.storynpcs.domain.npc.NpcDefinition npc,
                                     java.util.UUID requestId) {
         var mod = StoryNpcsAccess.mod(player);
-        if (mod == null || npc.getBanker() == null || mod.getBankRepository() == null) return;
+        if (mod == null || npc.getBanker() == null || mod.getBankRepository() == null
+                || PlayerService.BANKS.refused(player)) return;
         // The vault owner resolves from the authored banker role — never from a
         // client field — so a member can only reach a shared vault they are
         // authorized for, and cannot select an arbitrary vault owner.
@@ -1806,7 +1825,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleTradeExecute(ServerPlayer player, ServerboundTradeExecutePayload payload) {
-        if (isRoleActionThrottled(player)) return;
+        if (isRoleActionThrottled(player) || PlayerService.SHOPS.refused(player)) return;
         var mod = StoryNpcsAccess.mod(player);
         if (mod == null) return;
         com.storynpcs.domain.common.NamespacedId requestedNpc;
@@ -1915,7 +1934,7 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleBankAction(ServerPlayer player, ServerboundBankActionPayload payload) {
-        if (isRoleActionThrottled(player)) return;
+        if (isRoleActionThrottled(player) || PlayerService.BANKS.refused(player)) return;
         var mod = StoryNpcsAccess.mod(player);
         if (mod == null) return;
         com.storynpcs.domain.common.NamespacedId requestedNpc;

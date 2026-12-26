@@ -1,5 +1,6 @@
 package com.storynpcs.service;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.panel.PlayerPanels;
@@ -153,7 +154,8 @@ public final class PlayerPanelViews {
                 .collect(Collectors.toCollection(ArrayList::new));
         java.util.Collections.reverse(rows); // newest first for display
         return new MailView(List.copyOf(rows), postman == null ? 0 : postman.getFeePerMessage(),
-                postman == null ? com.storynpcs.domain.common.ItemKind.EMERALD : postman.getFeeItem());
+                postman == null ? com.storynpcs.domain.common.ItemKind.EMERALD : postman.getFeeItem(),
+                ServerSettings.MAIL_BETWEEN_PLAYERS.get() ? ServerSettings.MAIL_MAX_LETTER_LENGTH.get().intValue() : 0);
     }
 
     /** Transport picker (GuiTransportSelection parity): visible destinations with the unlocked flag resolved server-side. */

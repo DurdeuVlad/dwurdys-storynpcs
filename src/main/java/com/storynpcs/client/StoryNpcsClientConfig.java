@@ -38,8 +38,8 @@ public final class StoryNpcsClientConfig {
                 .translation("storynpcs.configuration.trackerHeight").defineInRange("trackerHeight", 0.3, 0.0, 1.0);
         TRACKER_SCALE = b.comment("Size of the quest tracker.")
                 .translation("storynpcs.configuration.trackerScale").defineInRange("trackerScale", 1.0, 0.5, 2.0);
-        TRACKER_MAX_QUESTS = b.comment("How many quests the tracker shows at once.")
-                .translation("storynpcs.configuration.trackerMaxQuests").defineInRange("trackerMaxQuests", 3, 1, 3);
+        TRACKER_MAX_QUESTS = b.comment("The most quests that the tracker shows. The server shows 3, unless its owner changed that.")
+                .translation("storynpcs.configuration.trackerMaxQuests").defineInRange("trackerMaxQuests", 10, 1, 10);
         SHOW_ARROWS = b.comment("Show an arrow and the distance to the next step of a quest.")
                 .translation("storynpcs.configuration.showArrows").define("showArrows", true);
         SUGGEST_QUESTS = b.comment("Show a quest that starts nearby while you have none.")

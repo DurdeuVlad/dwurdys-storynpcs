@@ -1,14 +1,15 @@
 package com.storynpcs.command;
 
+import com.storynpcs.config.ServerSettings;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
@@ -5365,6 +5366,7 @@ public final class StoryNpcsCommands {
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> reportCommand() {
         return Commands.literal("report")
+                .requires(StoryNpcsCommands::mayReport)
                 .executes(ctx -> betaReport(ctx, null))
                 .then(Commands.argument("note", StringArgumentType.greedyString())
                         .executes(ctx -> betaReport(ctx, StringArgumentType.getString(ctx, "note"))));
@@ -5372,9 +5374,14 @@ public final class StoryNpcsCommands {
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> feedbackCommand() {
         return Commands.literal("feedback")
+                .requires(StoryNpcsCommands::mayReport)
                 .executes(StoryNpcsCommands::betaInfo)
                 .then(Commands.argument("text", StringArgumentType.greedyString())
                         .executes(StoryNpcsCommands::betaFeedback));
+    }
+
+    private static boolean mayReport(CommandSourceStack source) {
+        return ServerSettings.REPORT_BY_PLAYERS.get() || Right.hasAny(source);
     }
 
     private static int betaInfo(CommandContext<CommandSourceStack> ctx) {
@@ -5616,6 +5623,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_use_transport"));
             return 0;
         }
+        if (com.storynpcs.network.StoryNpcsNetwork.refusesTravel(player, Right.TRAVEL.has(ctx.getSource()))) return 0;
         var locationId = NamespacedId.of(
                 IdentifierArgument.getId(ctx, "location_id").toString());
         var result = service.requestTransport(new com.storynpcs.service.PlayerProgressionActionRequest(

@@ -10,6 +10,9 @@ import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Comparator;
+import java.util.stream.Stream;
+
 /**
  * Opens the service an NPC offers. Shared by the plain right-click and by the
  * {@code OPEN_ROLE} dialogue action so both paths run the same checks.
@@ -30,12 +33,21 @@ public final class NpcRoleOpener {
         if (kind != null && kind != NpcRoleKind.AUTO) {
             return openOne(player, npc, def, kind);
         }
-        for (NpcRoleKind candidate : NpcRoleKind.values()) {
-            if (candidate != NpcRoleKind.AUTO && openOne(player, npc, def, candidate)) {
-                return true;
-            }
-        }
-        return false;
+        // What the server has turned off comes last, so that it does not hide another service.
+        return Stream.of(NpcRoleKind.values())
+                .filter(candidate -> candidate != NpcRoleKind.AUTO)
+                .sorted(Comparator.comparing(NpcRoleOpener::isOff))
+                .anyMatch(candidate -> openOne(player, npc, def, candidate));
+    }
+
+    private static boolean isOff(NpcRoleKind kind) {
+        return switch (kind) {
+            case TRADER -> !PlayerService.SHOPS.enabled();
+            case BANKER -> !PlayerService.BANKS.enabled();
+            case TRANSPORTER -> !PlayerService.TRAVEL.enabled();
+            case COMPANION -> !PlayerService.HIRING.enabled();
+            case AUTO, ITEM_GIVER, POSTMAN -> false;
+        };
     }
 
     private static boolean openOne(ServerPlayer player, StoryNpcEntity npc,

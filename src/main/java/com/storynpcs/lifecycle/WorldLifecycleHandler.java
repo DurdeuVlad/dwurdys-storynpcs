@@ -1,14 +1,15 @@
 package com.storynpcs.lifecycle;
 
-import com.storynpcs.domain.common.ValidationResult;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.migration.cnpc.CnpcRescue;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.permission.Right;
 import com.storynpcs.persistence.ProgressionRepository;
 import com.storynpcs.runtime.actor.ActorLifecycleService;
 import com.storynpcs.runtime.actor.ActorProjectionRegistry;
 import com.storynpcs.runtime.actor.ActorStateRepository;
 import com.storynpcs.service.StoryNpcsApplicationService;
-import com.storynpcs.StoryNpcs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
@@ -235,7 +236,7 @@ public class WorldLifecycleHandler {
         // First-run effort reduction: an empty definitions dir means a brand-new install,
         // so seed the bundled starter content — the admin gets a working NPC out of the box
         // instead of facing an empty mod. Never overwrites existing YAML.
-        boolean seeded = seedStarterDefinitions(definitionsDir);
+        boolean seeded = ServerSettings.STARTER_ENABLED.get() && seedStarterDefinitions(definitionsDir);
         if (seeded) {
             // Record the pending announcement before anyone is told: if the server dies
             // between seeding and delivery, the marker survives and the next op who joins

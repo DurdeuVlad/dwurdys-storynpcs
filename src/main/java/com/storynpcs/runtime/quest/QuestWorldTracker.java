@@ -1,5 +1,6 @@
 package com.storynpcs.runtime.quest;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.api.event.NpcDefeatedEvent;
 import com.storynpcs.api.event.QuestCompleteEvent;
@@ -58,8 +59,6 @@ public final class QuestWorldTracker {
 
     private static final int SCAN_PERIOD_TICKS = 20;
     /** Quests and lines the on-screen tracker shows at most. */
-    static final int HUD_MAX_QUESTS = 3;
-    static final int HUD_MAX_LINES = 5;
 
     private final StoryNpcs mod;
     private final Map<UUID, ClientboundQuestTrackerPayload> lastHud = new HashMap<>();
@@ -459,7 +458,7 @@ public final class QuestWorldTracker {
                                 a -> !followed.equals(QuestGuide.QUEST + a.quest().getId()))
                         .thenComparingInt(a -> -order.indexOf(a.quest().getId()))
                         .thenComparing(a -> a.quest().getId().toString()))
-                .limit(HUD_MAX_QUESTS - entries.size())
+                .limit(Math.max(0, ServerSettings.GUIDE_TRACKER_QUESTS.get() - entries.size()))
                 .forEach(a -> {
                     List<QuestObjective> shown = shownObjectives(a);
                     guide.nextStep(player, nextSteps(player, a)).ifPresent(step -> {
@@ -577,7 +576,7 @@ public final class QuestWorldTracker {
     private static List<QuestObjective> shownObjectives(Active active) {
         return active.quest().getObjectives().stream()
                 .sorted(Comparator.comparing(active::done))
-                .limit(HUD_MAX_LINES)
+                .limit(ServerSettings.GUIDE_TRACKER_STEPS.get())
                 .toList();
     }
 
