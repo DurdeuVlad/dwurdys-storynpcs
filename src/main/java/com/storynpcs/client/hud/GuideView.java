@@ -16,7 +16,7 @@ import java.util.Locale;
 public record GuideView(String dimension, Vec3 at, float yaw) {
 
     /** Width that an arrow takes in front of a text. */
-    public static final int ARROW_SPACE = 12;
+    public static final int ARROW_SPACE = 14;
     public static final int COLOR = 0xFF7DD3FC;
     private static final int OUTLINE = 0xFF0B1B26;
 
@@ -57,29 +57,30 @@ public record GuideView(String dimension, Vec3 at, float yaw) {
     /** An arrow in a text line whose top is {@code top}; up is where the player looks. */
     public void drawArrow(GuiGraphics g, GuideSpot spot, int left, int top) {
         g.pose().pushPose();
-        g.pose().translate(left + 5.0F, top + 4.0F, 0.0F);
+        g.pose().translate(left + 6.0F, top + 4.0F, 0.0F);
         g.pose().mulPose(Axis.ZP.rotationDegrees(spot.turnFrom(at.x, at.z, yaw)));
-        arrow(g, 1.35F, OUTLINE);
+        arrow(g, 1.0F, OUTLINE);
         g.pose().translate(0.0F, 0.0F, 0.1F);
-        arrow(g, 1.0F, COLOR);
+        arrow(g, 0.0F, COLOR);
         g.pose().popPose();
     }
 
-    /** Two triangles that share the line from the tip to the notch. */
-    private static void arrow(GuiGraphics g, float size, int color) {
+    /** A head and a shaft, so that no turn of it can be read as another one. {@code grow} makes room for an outline. */
+    private static void arrow(GuiGraphics g, float grow, int color) {
         Matrix4f pose = g.pose().last().pose();
         VertexConsumer corners = g.bufferSource().getBuffer(RenderType.gui());
-        float tip = -4.5F * size;
-        float wing = 3.5F * size;
-        float notch = 1.5F * size;
+        float tip = -5.5F - 1.8F * grow;
+        float neck = 0.5F * grow;
+        float wing = 4.0F + 1.8F * grow;
+        float shaft = 1.0F + grow;
         corners.addVertex(pose, 0, tip, 0).setColor(color);
-        corners.addVertex(pose, -wing, wing, 0).setColor(color);
-        corners.addVertex(pose, 0, notch, 0).setColor(color);
-        corners.addVertex(pose, 0, notch, 0).setColor(color);
-        corners.addVertex(pose, 0, tip, 0).setColor(color);
-        corners.addVertex(pose, 0, notch, 0).setColor(color);
-        corners.addVertex(pose, wing, wing, 0).setColor(color);
-        corners.addVertex(pose, wing, wing, 0).setColor(color);
+        corners.addVertex(pose, -wing, neck, 0).setColor(color);
+        corners.addVertex(pose, 0, neck, 0).setColor(color);
+        corners.addVertex(pose, wing, neck, 0).setColor(color);
+        corners.addVertex(pose, -shaft, neck, 0).setColor(color);
+        corners.addVertex(pose, -shaft, 5.0F + grow, 0).setColor(color);
+        corners.addVertex(pose, shaft, 5.0F + grow, 0).setColor(color);
+        corners.addVertex(pose, shaft, neck, 0).setColor(color);
         g.flush();
     }
 }

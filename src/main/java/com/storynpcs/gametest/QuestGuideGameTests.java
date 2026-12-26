@@ -121,13 +121,12 @@ public final class QuestGuideGameTests {
         StoryNpcEntity removed = spawn(helper, id, new BlockPos(2, 1, 1));
         away.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
         removed.discard();
-        helper.runAfterDelay(2, () -> {
-            var place = places.npcs().get(away.getUUID());
-            helper.assertTrue(place != null && place.pos().equals(away.blockPosition()), "remembered, got " + place);
-            helper.assertFalse(places.npcs().containsKey(removed.getUUID()), "a removed NPC is not");
-            places.forget(away.getUUID());
-            helper.succeed();
-        });
+        // At once: this chunk stays loaded, so the next look around finds that the NPC is not in it.
+        var place = places.npcs().get(away.getUUID());
+        helper.assertTrue(place != null && place.pos().equals(away.blockPosition()), "remembered, got " + place);
+        helper.assertFalse(places.npcs().containsKey(removed.getUUID()), "a removed NPC is not");
+        places.forget(away.getUUID());
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
@@ -147,6 +146,11 @@ public final class QuestGuideGameTests {
         visit.setGuide("5,6,7");
         helper.assertTrue(guide(mod).spotOf(player, visit).filter(s -> s.y() == 6).isPresent(), "or sent it elsewhere");
         visit.setGuide("");
+        var tag = helper.getBlockEntity(pos).saveWithoutMetadata(helper.getLevel().registryAccess());
+        tag.putString("Settings", tag.getString("Settings").replace("Guide Test Mine", "Guide Test Cave"));
+        helper.getBlockEntity(pos).loadWithComponents(tag, helper.getLevel().registryAccess());
+        visit.setTarget("place:Guide Test Cave");
+        helper.assertTrue(guide(mod).spotOf(player, visit).isPresent(), "a name that a command gave it counts too");
         helper.destroyBlock(pos);
         helper.assertTrue(guide(mod).spotOf(player, visit).isEmpty(), "a broken block is no place");
         leave(player);

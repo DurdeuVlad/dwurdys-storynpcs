@@ -4,6 +4,28 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **An arrow and a distance under each quest step.** They lead to the NPC to talk to, the enemy to
+  beat or the place to find, also when that is far away or in a part of the world that is not loaded.
+  In another dimension the tracker names the dimension.
+- **The journal** (K) replaces the quest log and lists everything a player can do now:
+  - Quests: the running ones, the ones that somebody would give them now with the name of that NPC,
+    and the finished ones.
+  - Bosses: every NPC with a boss bar.
+  - Places: the travel places, also those the player still has to find.
+  - "Show the way" puts any of them at the top of the tracker with an arrow, until it is done.
+- A player with no running quest sees the nearest quest that they can start, within 96 blocks.
+- Quest steps have the field `guide`, in the quest editor "Arrow to". It gives an arrow to steps that
+  have no place of their own, such as gathering items, and `none` takes an arrow away.
+- Secret quests and secret bosses stay out of the journal: `secret: true` in a quest, `secretBoss: true`
+  in the `display` of an NPC, or the buttons in the editors.
+- Players can turn off the arrows and the nearby quests in the settings of the mod.
+
 ## [1.5.0] - 2026-12-26
 
 The server and all players need this version.

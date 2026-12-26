@@ -119,7 +119,7 @@
   "gui.storynpcs.quest_log.note.not_found": "not found yet",
   "gui.storynpcs.quest_log.place.open": "You can travel here.",
   "gui.storynpcs.quest_log.place.closed": "You can travel here once you have found it.",
-  "gui.storynpcs.quest_log.from": "From %1$s, %2$s",
+  "gui.storynpcs.quest_log.from": "From %1$s (%2$s)",
   "gui.storynpcs.quest_log.show_way": "Show the way",
   "gui.storynpcs.quest_log.on_top": "Show on top",
   "gui.storynpcs.quest_log.stop": "Stop showing",
