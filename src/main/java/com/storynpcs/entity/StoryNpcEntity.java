@@ -2551,13 +2551,7 @@ public class StoryNpcEntity extends PathfinderMob {
         var summary = mail.get();
         player.sendSystemMessage(Component.translatable(
                 "message.storynpcs.postman.delivers", getName(), summary.mailsClaimed()));
-        for (String line : summary.itemLines()) {
-            player.sendSystemMessage(Component.literal("  §7- " + line));
-        }
-        if (summary.experienceGranted() > 0) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.storynpcs.reward.experience", summary.experienceGranted()));
-        }
+        com.storynpcs.runtime.quest.KeptItems.show(player, summary);
     }
 
     /**

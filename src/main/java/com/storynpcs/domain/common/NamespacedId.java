@@ -51,6 +51,15 @@ public final class NamespacedId implements Comparable<NamespacedId> {
         return new NamespacedId(namespace, path);
     }
 
+    /** The id that {@code text} stands for, or empty when it is not one. */
+    public static java.util.Optional<NamespacedId> parse(String text) {
+        try {
+            return java.util.Optional.of(of(text));
+        } catch (IllegalArgumentException notAnId) {
+            return java.util.Optional.empty();
+        }
+    }
+
     public static NamespacedId of(String namespace, String path) {
         return new NamespacedId(namespace, path);
     }

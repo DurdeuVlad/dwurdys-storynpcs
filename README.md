@@ -28,7 +28,7 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 - **Voices**: lines in a bubble over the head when clicked, now and then, or in a fight, and your choice of sounds.
 - **NPCs for some players only**: hide an NPC, or let it turn players away, until they finish a quest, reach a level, earn a faction's trust and more.
 - **Animations you make in the game**: pose the figure with the mouse, add the next pose, press Play. NPCs play them while they stand, walk, talk, fight or work, or as an answer in a conversation. 21 come with the mod, from waving to a somersault.
-- **Looks**: any texture from a resource pack, a Minecraft player's skin, or a skin linked from the web.
+- **Looks**: paint an NPC's skin in the game, directly on the figure, and every player sees it. Or use any texture from a resource pack, a Minecraft player's skin, or a skin linked from the web.
 
 ## For server owners and pack makers
 

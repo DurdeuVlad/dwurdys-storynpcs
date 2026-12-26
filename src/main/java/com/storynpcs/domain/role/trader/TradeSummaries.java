@@ -31,6 +31,19 @@ public final class TradeSummaries {
         return sb.toString();
     }
 
+    /**
+     * Title of the shop window: "Riverside Market - Eve", or just "Eve" when the shop has no name of
+     * its own. Shops made with the wand up to 1.4.1 kept the wand's placeholder as their name.
+     */
+    public static String title(String marketName, String npcName) {
+        String market = marketName == null ? "" : marketName.trim();
+        String npc = npcName == null ? "" : npcName.trim();
+        if (npc.isEmpty()) return market;
+        boolean unnamed = market.isEmpty() || market.equals(npc) || market.equals(new TraderRole().getMarketName())
+                || market.matches("StoryNPC \\d+");
+        return unnamed ? npc : market + " - " + npc;
+    }
+
     /** Plain-language reason a listing is unavailable, or null when purchasable. */
     public static String unavailableReason(TradeListing listing, int playerFactionScore) {
         if (listing.getMaxUses() > 0 && listing.getUses() >= listing.getMaxUses()) {

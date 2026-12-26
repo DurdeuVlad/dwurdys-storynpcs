@@ -47,7 +47,15 @@ public final class StoryNpcsClient {
                         mod.getAnimationLibrary().clear();
                     }
                     com.storynpcs.client.render.NpcSkins.clear();
+                    com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
+                });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {
+                    if (event.isOverlay() && Minecraft.getInstance().screen
+                            instanceof com.storynpcs.client.ui.UiScreen open) {
+                        open.showNotice(event.getMessage());
+                    }
                 });
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
@@ -221,6 +229,10 @@ public final class StoryNpcsClient {
             NpcEditorScreen editor = ChildScreen.find(NpcEditorScreen.class, mc.screen);
             if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
+                        payload.revision());
+            } else if (ChildScreen.find(com.storynpcs.client.gui.SkinEditorScreen.class, mc.screen)
+                    instanceof com.storynpcs.client.gui.SkinEditorScreen skinEditor) {
+                skinEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.NpcRulesScreen rulesEditor) {
                 rulesEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),

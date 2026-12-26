@@ -69,6 +69,7 @@ public final class EditorOpener {
         animations.removeIf(ready -> registry.getAnimation(ready.getId()).isPresent());
         animations.addAll(registry.getAllAnimations());
         entries.put(Source.ANIMATION, entries(animations, limit, a -> a.getId(), a -> a.label()));
+        entries.put(Source.SKIN, entries(mod.getSkinSync().store().ids(), limit, id -> id, id -> ""));
         entries.put(Source.SCHEMATIC, entries(SchematicStore.list(player.getServer()), limit,
                 name -> NamespacedId.of(SchematicStore.NAMESPACE, name), name -> ""));
         return new EditorCatalog(entries, names(player, mod));

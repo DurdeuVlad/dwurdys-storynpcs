@@ -3,8 +3,11 @@ package com.storynpcs.network;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.DiagnosticHints;
+import com.storynpcs.runtime.PlayerText;
+import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.service.DialogueView;
 import com.storynpcs.service.MutationRequest;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -250,6 +253,20 @@ public class StoryNpcsNetwork {
                     context.enqueueWork(() -> com.storynpcs.client.StoryNpcsClient.openPlayerPanel(payload));
                 }
         );
+
+        registrar.playToServer(ServerboundSkinRequestPayload.TYPE, ServerboundSkinRequestPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        context.enqueueWork(() -> {
+                            var skins = StoryNpcsAccess.mod(player) == null ? null
+                                    : StoryNpcsAccess.mod(player).getSkinSync();
+                            if (skins != null) skins.requested(player, payload.id());
+                        });
+                    }
+                });
+        registrar.playToClient(ClientboundSkinPayload.TYPE, ClientboundSkinPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.render.PaintedSkins.receive(payload)));
 
         registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
@@ -1322,8 +1339,11 @@ public class StoryNpcsNetwork {
         }
         var mutation = service.replaceNpc(new MutationRequest(
                 "npc.replace", "player:" + player.getUUID(), "npc.edit", id,
-                payload.expectedRevision(), payload.requestId(), 2), def);
+                payload.expectedRevision(), payload.requestId(), 2), def, payload.skin());
         var result = mutation.diagnostics();
+        if (mutation.newlyApplied() && payload.skin().length > 0) {
+            StoryNpcsAccess.mod(player).getSkinSync().changed(player.getServer(), id);
+        }
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
                     : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));
@@ -1673,10 +1693,10 @@ public class StoryNpcsNetwork {
                                         && seller.getDefinition().filter(def -> npcId.equals(def.getId())).isPresent())
                         .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr))
                         .ifPresent(seller -> seller.gesture(player));
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.traded",
-                    com.storynpcs.domain.role.trader.TradeSummaries.describe(listing)), true);
+                player.sendSystemMessage(PlayerText.of("message.storynpcs.trade.done", Math.max(1, listing.getOfferCount()),
+                        QuestText.item(listing.getOfferItemId())).withStyle(ChatFormatting.GREEN), true);
             } else {
-                player.sendSystemMessage(Component.translatable("message.storynpcs.trade_failed_sold_out_insufficient_payment"), true);
+                player.sendSystemMessage(whyNoTrade(player, mod, listing).withStyle(ChatFormatting.RED), true);
             }
             sendTradeOpen(player, npc, payload.requestId()); // refresh listing availability/uses
         } catch (RuntimeException failure) {
@@ -1686,6 +1706,57 @@ public class StoryNpcsNetwork {
                     + ": " + failure.getMessage());
             player.sendSystemMessage(Component.translatable("message.storynpcs.trade_request_could_not_be_processed"), true);
         }
+    }
+
+    /** The first thing that stands in the way of a refused trade. */
+    private static net.minecraft.network.chat.MutableComponent whyNoTrade(ServerPlayer player, StoryNpcs mod,
+            com.storynpcs.domain.role.trader.TradeListing listing) {
+        if (listing.getMaxUses() > 0 && listing.getUses() >= listing.getMaxUses()) {
+            return PlayerText.of("message.storynpcs.trade.sold_out");
+        }
+        var factionId = listing.getRequiredFaction();
+        if (factionId != null && mod.getProgressionRepository() != null) {
+            var faction = mod.getRegistry().getFaction(factionId);
+            int score = mod.getProgressionRepository().getOrCreate(player.getUUID()).getFactionScore(factionId,
+                    faction.map(com.storynpcs.domain.faction.Faction::getDefaultPoints).orElse(0));
+            if (score < listing.getRequiredFactionPoints()) {
+                return PlayerText.of("message.storynpcs.trade.reputation", listing.getRequiredFactionPoints(),
+                        faction.map(com.storynpcs.domain.faction.Faction::getName).orElse(factionId.toString()), score);
+            }
+        }
+        var missing = missingPayment(player, listing.getPriceItemId(), listing.getPriceItemData(),
+                Math.max(1, listing.getPriceCount()));
+        if (missing == null && listing.hasTwoInputs()) {
+            missing = missingPayment(player, listing.getSecondaryPriceItemId(), listing.getSecondaryPriceItemData(),
+                    listing.getSecondaryPriceCount());
+        }
+        return missing != null ? missing : PlayerText.of("message.storynpcs.trade.failed");
+    }
+
+    private static net.minecraft.network.chat.MutableComponent missingPayment(ServerPlayer player, String itemId,
+            String data, int needed) {
+        var id = itemId == null ? null : net.minecraft.resources.ResourceLocation.tryParse(itemId.trim());
+        var item = id == null ? null
+                : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        if (item == null) return null;
+        int held = player.getInventory().items.stream()
+                .filter(s -> com.storynpcs.item.SavedItemData.matches(player.registryAccess(), s, item, data))
+                .mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+        return held >= needed ? null
+                : PlayerText.of("message.storynpcs.trade.needs", needed, QuestText.item(itemId), held);
+    }
+
+    /** A refused bank action in words; the code stays visible only where a player can do nothing about it. */
+    private static Component bankProblem(String code) {
+        String key = switch (code) {
+            case "EMPTY_MAIN_HAND" -> "empty_hand";
+            case "TAB_LOCKED_OR_FULL" -> "tab_full";
+            case "TAB_LOCKED" -> "tab_locked";
+            case "SLOT_EMPTY", "STALE_VAULT" -> "changed";
+            case "VAULT_ACCESS_DENIED" -> "not_yours";
+            default -> "failed";
+        };
+        return PlayerText.of("message.storynpcs.bank." + key, code).withStyle(ChatFormatting.RED);
     }
 
     private static void handleBankAction(ServerPlayer player, ServerboundBankActionPayload payload) {
@@ -1747,16 +1818,18 @@ public class StoryNpcsNetwork {
         try {
             switch (payload.action()) {
             case "deposit_held" -> {
+                var held = player.getMainHandItem().copy();
                 var deposit = service.depositToBank(new com.storynpcs.service.BankOperationRequest(
                         "player", player.getUUID(), player.getUUID(), npcId,
                         com.storynpcs.service.BankOperationRequest.Action.DEPOSIT_HELD,
                         payload.tab(), -1, null, 0, payload.requestId(), -1, vaultOwner), bankRepo, null);
                 if (!deposit.accepted()) {
-                    player.sendSystemMessage(Component.translatableEscape("message.storynpcs.deposit_failed", deposit.code()), true);
+                    player.sendSystemMessage(bankProblem(deposit.code()), true);
                     break;
                 }
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.deposit_in_tab",
-                    deposit.outcome().name().toLowerCase(), banker.getBankName(), (payload.tab() + 1)), true);
+                if (held.isEmpty()) break; // a repeated request, already answered
+                player.sendSystemMessage(PlayerText.of("message.storynpcs.bank.stored", held.getCount(),
+                        held.getHoverName()).withStyle(ChatFormatting.GREEN), true);
             }
             case "withdraw" -> {
                 var withdrawal = service.withdrawFromBank(new com.storynpcs.service.BankOperationRequest(
@@ -1768,11 +1841,11 @@ public class StoryNpcsNetwork {
                     break;
                 }
                 if (!withdrawal.accepted() || withdrawal.item() == null) {
-                    player.sendSystemMessage(Component.translatableEscape("message.storynpcs.withdrawal_failed", withdrawal.code()), true);
+                    player.sendSystemMessage(bankProblem(withdrawal.code()), true);
                     break;
                 }
-                player.sendSystemMessage(Component.translatableEscape("message.storynpcs.withdrew_x",
-                    withdrawal.item().getCount(), withdrawal.item().getItemId()), true);
+                player.sendSystemMessage(PlayerText.of("message.storynpcs.bank.taken", withdrawal.item().getCount(),
+                        QuestText.item(withdrawal.item().getItemId())).withStyle(ChatFormatting.GREEN), true);
             }
             case "unlock_tab" -> {
                 boolean ok = service.unlockBankTab(new com.storynpcs.service.BankOperationRequest(
@@ -1781,7 +1854,9 @@ public class StoryNpcsNetwork {
                         payload.tab(), -1, null, 0, payload.requestId(), -1, vaultOwner), bankRepo, banker)
                         .applied();
                 if (!ok) {
-                    player.sendSystemMessage(Component.translatable("message.storynpcs.tab_unlock_failed_max_tabs_reached"), true);
+                    var missing = missingPayment(player, "minecraft:emerald", "", banker.getTabUpgradeCost());
+                    player.sendSystemMessage(missing != null ? missing.withStyle(ChatFormatting.RED)
+                            : Component.translatable("message.storynpcs.tab_unlock_failed_max_tabs_reached"), true);
                     break;
                 }
                 player.sendSystemMessage(Component.translatableEscape("message.storynpcs.unlocked_a_new_vault_tab_in", banker.getBankName()), true);

@@ -16,7 +16,7 @@ public final class FormField {
 
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
-        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SCHEMATIC,
+        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SKIN, SCHEMATIC,
         ITEM, SOUND, EFFECT, PARTICLE, TEXTURE;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
@@ -24,7 +24,7 @@ public final class FormField {
     }
 
     /** Buttons that leave the form or need the game client. */
-    public enum Action { CREATE_DIALOGUE, EDIT_DIALOGUE, OPEN_ITEMS, OPEN_TRADE, OPEN_RULES, OPEN_ANIMATIONS, COPY, PASTE }
+    public enum Action { CREATE_DIALOGUE, EDIT_DIALOGUE, OPEN_ITEMS, OPEN_TRADE, OPEN_RULES, OPEN_SKIN, OPEN_ANIMATIONS, COPY, PASTE }
 
     /** A small button beside the value; its text and what it does on a click. */
     public record Side(FormText label, FormText hint, Runnable run) {}

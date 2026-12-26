@@ -6,7 +6,9 @@ public class NpcDisplay {
     public enum SkinSource {
         TEXTURE,
         PLAYER,
-        URL
+        URL,
+        /** A skin of this world, painted in the game or put into its skins folder. */
+        PAINTED
     }
 
     public enum BossBarColor {
@@ -37,6 +39,10 @@ public class NpcDisplay {
 
     @JsonProperty
     private String skinPlayer = "";
+
+    /** Which skin of {@code definitions/skins} to wear, as {@code namespace:path}. */
+    @JsonProperty
+    private String skinPainted = "";
 
     @JsonProperty
     private String cloakTexture = "";
@@ -140,6 +146,17 @@ public class NpcDisplay {
     public void setSkinPlayer(String skinPlayer) {
         this.skinPlayer = boundedText(skinPlayer, "skinPlayer", 64);
         if (!this.skinPlayer.isBlank()) this.skinSource = SkinSource.PLAYER;
+    }
+
+    public String getSkinPainted() { return skinPainted; }
+    public void setSkinPainted(String skinPainted) {
+        this.skinPainted = boundedText(skinPainted, "skinPainted", 256);
+        if (!this.skinPainted.isBlank()) this.skinSource = SkinSource.PAINTED;
+    }
+
+    /** Whether the NPC wears this painted skin right now. */
+    public boolean wearsPainted(com.storynpcs.domain.common.NamespacedId skin) {
+        return skinSource == SkinSource.PAINTED && skin != null && skin.toString().equals(skinPainted);
     }
 
     public String getCloakTexture() { return cloakTexture; }

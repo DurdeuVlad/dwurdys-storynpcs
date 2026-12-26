@@ -23,16 +23,59 @@ The server and all players need this version.
   command blocks too.
 - Animations are files in `definitions/animations/`, and mods can use them through
   `StoryNpcsApi`.
+- Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
+  figure, and you paint directly on it:
+  - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
+    the body at once, and "Uneven color" makes cloth and skin look less flat.
+  - Paint the body and the clothes over it separately, hide a body part to reach what is
+    behind it, and switch between wide and thin arms.
+  - Start from what the NPC wears, from any other skin, or drop a skin file from your
+    computer onto the window. Undo takes back every step, also a whole new skin.
+  - Every player sees the new skin as soon as you save. Nobody needs a resource pack.
+- Painted skins are PNG files in `definitions/skins`. Put your own skin files there
+  (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
+  `/storynpcs reload` shows changed files to everybody.
 
 ### Changed
 
 - The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
   between two rounds.
 
-## [Unreleased]
+### Fixed
+
+- `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
+  web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
+- NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
+  thin arms, without empty stripes.
+
+## [1.4.2] - 2026-12-26
+
+A server with this version works with players on 1.4.0 and 1.4.1. The changes to windows only
+show for players who update too.
+
+If a conversation that you wrote for an NPC was gone after a restart, it comes back with this
+version: the file was never damaged.
+
+### Changed
+
+- The quest editor speaks plain language. A new quest needs only a title, types read like
+  "Defeat a mob or NPC", mobs and items can be chosen from a list, and the list of objectives
+  and rewards shows names instead of ids.
+- A shop or bank says inside its window what happened and what is missing, for example
+  "You need 5 x Emerald. You have 2." Before, the answer was hidden behind the window.
+- An offer in the shop editor reads "6x Bread for 1x Emerald".
 
 ### Fixed
 
+- Conversations of NPCs made with the wand were missing after a server restart, and
+  `/storynpcs reload` refused every change. The folder of a file now decides what it defines.
+- A quest reward or purchase that did not fit into the inventory went to a hidden mailbox that
+  only a postman could empty. Now the player is told at once and at the next login, and collects
+  it with a click or with `/storynpcs mail collect`. A postman still delivers it too.
+- `/storynpcs quickstart` on uneven ground put an NPC inside the player and left out a goblin.
+  It now looks for open ground nearby.
+- A shop made with the wand kept "StoryNPC 12345" in its title after the NPC got a name.
+- NPCs without a name of their own were called `entity.storynpcs.npc` in some messages.
 - NPCs with the job `GUARD` now also fight slimes, magma cubes, phantoms, ghasts, shulkers and
   hoglins. They ignored them before. A guard without a ranged attack leaves alone what flies
   more than 4 blocks above it.
