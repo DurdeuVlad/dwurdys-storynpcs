@@ -4,7 +4,7 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.5.0+mc26.1.2] - Unreleased
+## [1.5.0+mc26.1.2] - 2026-12-26
 
 The server and all players need this version.
 
@@ -87,7 +87,7 @@ The server and all players need this version.
   - the progress of players: quests, faction points, dialogs they have read, places, letters
   - the items in banks and letters, with their names and enchantments
   - transport locations and recipes
-  - spawners, all effects of healers, the mobs a guard attacks, all items an item giver has, and
+  - builders, spawners, all effects of healers, the mobs a guard attacks, all items an item giver has, and
     prices in any item
   - scenes
   - scripts of NPCs, unchanged, with the files they share and what they had saved
@@ -132,6 +132,9 @@ The server and all players need this version.
   send their helpers at the enemy, and have them leave afterwards.
 - Several NPCs can share one shop, with one stock.
 - Clicking a postman opens your mailbox, where you can write letters.
+- Shop offers have a form of their own. Pick the items from a list with search, or take them
+  from your hand with **Held**, and set how many are in stock and when the stock fills up
+  again. Before, you had to type the ids of the items.
 
 ### Changed
 
@@ -176,6 +179,16 @@ The server and all players need this version.
   player. What the script made it say was covered at once by its standard greeting.
 - The bank window shows every tab that a player has unlocked.
 - NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
+- The travel window of a transporter had no way to travel: a click only marked the place. It has
+  a **Travel** button now.
+- The bank window called every item by its id. It shows the names, also those from an anvil, with
+  icons, and the full description when you point at them.
+- A letter to a name that nobody here has was paid for and went nowhere. The postman now says so,
+  and the letter stays open so that you can correct the name.
+- The mailbox cut off letters after four lines, and letters could only have one line. Both have
+  room now.
+- An offer for friends of a faction showed the id of the faction to players. It shows the name.
+- Long messages at the bottom of a window were cut off. They appear in full above it.
 
 ## [1.4.2+mc26.1.2] - 2026-12-26
 

@@ -29,7 +29,7 @@ import static com.storynpcs.client.ui.UiText.tr;
  *
  * <p>UI-kit migration (issue #202): {@link SelectableList} gives the row
  * highlight, wheel/keyboard nav, and scrollbar; activating an unlocked row
- * (click-on-selected / Enter / Space) commits and closes — arrow-key
+ * (Travel button / click-on-selected / Enter / Space) commits and closes — arrow-key
  * navigation only moves selection and can never charge the player.
  */
 public class PlayerTransportScreen extends UiScreen {
@@ -61,6 +61,13 @@ public class PlayerTransportScreen extends UiScreen {
         // stray arrow press must never charge the player).
         list.setOnActivate(this::commit);
         addRenderableWidget(list);
+        if (!rows().isEmpty()) {
+            addFooterAction(Component.translatable("gui.storynpcs.player_transport.travel"), b -> {
+                TransportRow row = list.selectedRow();
+                if (row == null) echo(Component.translatable("gui.storynpcs.player_transport.choose_first"), 2_000);
+                else commit(row);
+            });
+        }
         addFooterAction(Component.translatable("gui.storynpcs.player_transport.close"), b -> onClose());
     }
 

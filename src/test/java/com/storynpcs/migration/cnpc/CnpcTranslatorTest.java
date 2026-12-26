@@ -8,6 +8,7 @@ import com.storynpcs.domain.dialogue.DialogueNode;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.faction.FactionStanding;
 import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
@@ -446,6 +447,7 @@ class CnpcTranslatorTest {
                 + "{\"Line\": \"entity.somemod.cave.ghoul\"}, {\"Line\": \"Zombie\"}]");
         npc("Piper", ", \"NpcJob\": 6, \"SpawnerType\": 1, \"SpawnerDoesntDie\": 1b, \"DespawnOnTargetLost\": 0b, "
                 + "\"SpawnerData\": [{\"slot\": 0, \"tab\": 1, \"name\": \"Rat\"}, {\"slot\": 1, \"tab\": 1, \"name\": \"Ghost\"}]");
+        npc("Mason", ", \"NpcJob\": 10");
         npc("Baker", ", \"NpcJob\": 4, \"igCooldownType\": 1, \"igGivingMethod\": 1, \"igCooldown\": 10, "
                 + "\"igAvailability\": {\"AvailabilityMinPlayerLevel\": 5}, \"igJobInventory\": {\"NpcMiscInv\": ["
                 + "{\"Slot\": 0b, \"id\": \"minecraft:bread\", \"count\": 3}, {\"Slot\": 1b, \"id\": \"minecraft:cake\", \"count\": 1}]}");
@@ -468,6 +470,10 @@ class CnpcTranslatorTest {
         assertThat(piper.getSpawns()).extracting(NamespacedId::toString).containsExactly("cnpc:rat");
         assertThat(piper.getSpawnWhen()).isEqualTo(JobConfig.SpawnWhen.FIGHTING);
         assertThat(piper.isSpawnsLeave()).isFalse();
+
+        JobConfig mason = npc("mason").getJob();
+        assertThat(mason.getType()).isEqualTo(JobType.BUILDER);
+        assertThat(mason.getBuildSchematicId()).as("works at the Building Sites nearby").isNull();
 
         JobConfig baker = npc("baker").getJob();
         assertThat(baker.getGifts()).extracting(gift -> gift.count() + " " + gift.itemId())

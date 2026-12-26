@@ -124,7 +124,7 @@ class RoleSerdeTest {
         gated.setRequiredFactionPoints(100);
         String reason = TradeSummaries.unavailableReason(gated, 50);
         assertNotNull(reason);
-        assertTrue(reason.contains("storynpcs:pirates"));
+        assertTrue(reason.contains("Pirates"));
         assertNull(TradeSummaries.unavailableReason(gated, 100));
     }
 

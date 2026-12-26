@@ -274,7 +274,10 @@ final class CnpcRoles {
                 notes.kept("NpcJob", "the chunk loader");
             }
             case 9 -> notes.lost("NpcJob", "its job as puppet, with its poses");
-            case 10 -> notes.lost("NpcJob", "its job as builder");
+            case 10 -> {
+                job("BUILDER"); // without a building of its own it works at the Building Sites nearby
+                notes.kept("NpcJob", "the builder, who works at the Building Sites nearby");
+            }
             case 11 -> {
                 doc.put("job", Map.of("type", "FARMER", "farmHarvest", true));
                 notes.kept("NpcJob", "the farmer");

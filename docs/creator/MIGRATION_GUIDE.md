@@ -35,7 +35,7 @@ They take the same places in your world.
 | From CustomNPCs | Becomes |
 |---|---|
 | NPCs in the world and clones | NPCs `cnpc:<name>`: looks, size, stats, melee and ranged fighting, movement and paths, items, drops, lines, visibility rules |
-| Roles and jobs | Shop (also linked markets), companion for hire and bank with their prices in any item, mail, healer with all effects, guard with its list of mobs, item giver with all items and conditions, spawner, farmer, chunk loader. The report names what differs |
+| Roles and jobs | Shop (also linked markets), companion for hire and bank with their prices in any item, mail, healer with all effects, guard with its list of mobs, item giver with all items and conditions, spawner, farmer, builder, chunk loader. The report names what differs |
 | Dialogs | Conversations `cnpc:dialog_<number>`, with their conditions, commands, quests and faction points. Dialogs that only follow another one become lines of the same conversation |
 | Quests | `cnpc:quest_<number>`, with tasks, rewards, follow-up quest and who to hand it in to |
 | Factions | `cnpc:faction_<number>`, with starting points, limits and enemies |
