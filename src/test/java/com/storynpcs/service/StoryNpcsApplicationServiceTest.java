@@ -1823,6 +1823,34 @@ class StoryNpcsApplicationServiceTest {
     }
 
     @Test
+    void aServerDecidesAboutLettersBetweenPlayers(@TempDir java.nio.file.Path directory) {
+        UUID sender = UUID.randomUUID();
+        UUID recipient = UUID.randomUUID();
+        try (var settings = new com.storynpcs.config.SettingsFile(directory)) {
+            settings.edit("mail.maxLetterLength", 20);
+            settings.edit("mail.maxFromOneSender", 1);
+            settings.edit("mail.mailboxSize", 16);
+            assertThat(letter(sender, recipient, "x".repeat(21))).isEqualTo("MAIL_CONTENT_TOO_LONG");
+            assertThat(letter(sender, recipient, "x".repeat(20))).isNull();
+            assertThat(letter(sender, recipient, "again")).isEqualTo("MAIL_SENDER_QUOTA_EXCEEDED");
+
+            settings.edit("mail.betweenPlayers", false);
+            assertThat(letter(recipient, sender, "hello")).isEqualTo("MAIL_BETWEEN_PLAYERS_OFF");
+
+            for (int i = 0; i < 20; i++) service.deliverMail(recipient, "Quest", "Letter " + i, "x".repeat(100));
+            assertThat(service.getMailbox(recipient)).hasSize(16).last()
+                    .satisfies(newest -> assertThat(newest.getSubject()).isEqualTo("Letter 19"));
+        }
+    }
+
+    /** Why the letter was refused, or null if it arrived. */
+    private String letter(UUID sender, UUID recipient, String body) {
+        var result = service.sendMail(new PlayerProgressionActionRequest("mail.send", "player", sender, sender,
+                UUID.randomUUID(), -1), recipient, sender.toString(), "Hello", body);
+        return result.applied() ? null : result.decision().code();
+    }
+
+    @Test
     void sendMailEnforcesPerSenderQuotaOnRecipientMailbox() {
         UUID sender = UUID.randomUUID();
         UUID recipient = UUID.randomUUID();

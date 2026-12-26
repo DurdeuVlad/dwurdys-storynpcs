@@ -81,7 +81,8 @@ public final class PlayerPanels {
                           long deliveredAtEpochMillis, boolean read) {}
 
     /** @param fee what a letter costs at the postman where the mailbox was opened; 0 elsewhere */
-    public record MailView(List<MailRow> messages, int fee, ItemKind feeItem) {}
+    /** {@code longestLetter} counts characters; 0 means that the player cannot write at all. */
+    public record MailView(List<MailRow> messages, int fee, ItemKind feeItem, int longestLetter) {}
 
     /** Transport destination row — only destinations visible to the player. */
     public record TransportRow(String id, String name, String dimensionId,

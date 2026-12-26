@@ -121,6 +121,7 @@ class PlayerPanelViewsTest {
 
         var view = PlayerPanelViews.mail(mailbox, null);
         assertThat(view.fee()).isZero();
+        assertThat(view.longestLetter()).isEqualTo(2048);
         assertThat(view.messages()).hasSize(2);
         assertThat(view.messages().get(0).subject()).isEqualTo("Second");
         assertThat(view.messages().get(0).read()).isTrue();
