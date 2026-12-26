@@ -41,10 +41,6 @@ The server and all players need this version.
 
 - Joining a party leaves a team that you are alone in.
 
-### Fixed
-
-- Settings changed with `/storynpcs config set` went back to their defaults when the server restarted.
-
 ## [1.5.0] - 2026-12-26
 
 The server and all players need this version.

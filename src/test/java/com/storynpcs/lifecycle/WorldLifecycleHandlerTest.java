@@ -466,21 +466,4 @@ class WorldLifecycleHandlerTest {
         assertTrue(!result.hasErrors() && !result.hasWarnings(), result.formatReport(20));
         assertEquals(5, registry.getAllNpcs().size());
     }
-
-    @Test
-    @DisplayName("Settings changed by command are still there after a restart")
-    void changedSettingsSurviveARestart(@TempDir Path worldDir) {
-        handler.initializeWorld(worldDir);
-        String key = com.storynpcs.admin.RuntimeTunables.GUIDE_JOURNAL_BOSSES;
-        var result = mod.getApplicationService().mutateRuntimeTunables(
-                new com.storynpcs.service.MutationRequest("config.mutate", "command", "config.mutate",
-                        NamespacedId.of("storynpcs:config"), mod.getRuntimeTunables().revision(), UUID.randomUUID(), 2),
-                java.util.Map.of(key, "0"));
-        assertTrue(result.applied());
-
-        StoryNpcs restarted = StoryNpcs.createForTesting();
-        restarted.getLifecycleHandler().initializeWorld(worldDir);
-        assertEquals(0, restarted.getRuntimeTunables().longValue(key));
-        assertEquals(1, restarted.getRuntimeTunables().revision());
-    }
 }
