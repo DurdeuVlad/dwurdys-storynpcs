@@ -46,6 +46,7 @@ The server and all players need this version.
   A saved recipe works at once.
 - Scenes: write them line by line, such as "3 s Old Barnaby walks to ...", and press Play to
   watch. Playing a scene from this screen again starts over instead of adding the NPCs twice.
+  Animations that you made yourself work too.
 - Player data: see and correct the quests, standing, travel places and conversations of any
   player who has been in this world, also while they are away. Nobody gets rewards for that.
 - Spawners, wild NPCs and scenes can use any NPC. Before, they needed a template file.
@@ -106,7 +107,8 @@ The server and all players need this version.
   between two rounds.
 - Spawners place their NPCs near their own height, so they work in caves and houses. Before,
   NPCs always appeared on the surface. Where there is no floor near, they still do.
-- A deleted spawner or wild NPC rule takes its NPCs along when you delete it in the screen.
+- Deleting a spawner or a wild NPC rule in the screen also removes its NPCs, as far as they are
+  in loaded parts of the world.
 - Summoners look for a free place at their own height, up to 4 blocks up or down. Before, a
   summoner in a cellar put its helpers on the roof.
 

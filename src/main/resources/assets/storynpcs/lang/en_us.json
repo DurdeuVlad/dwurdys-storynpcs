@@ -1877,7 +1877,7 @@
   "gui.storynpcs.npc_form.world.scene.npc": "Who",
   "gui.storynpcs.npc_form.world.scene.npc.hint": "An NPC that stands near the players. One that is not there can come just for the scene: see All.",
   "gui.storynpcs.npc_form.world.scene.does": "Does",
-  "gui.storynpcs.npc_form.world.scene.lasts": "For",
+  "gui.storynpcs.npc_form.world.scene.lasts": "Seconds",
   "gui.storynpcs.npc_form.world.scene.lasts.hint": "Empty: as the animation was made. One that repeats then goes on until the NPC does something else.",
   "gui.storynpcs.npc_form.world.scene.lasts.empty": "as it was made",
   "gui.storynpcs.npc_form.world.scene.slot": "Where",

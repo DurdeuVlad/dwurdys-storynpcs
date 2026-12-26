@@ -291,7 +291,7 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
             FormField row = pick(id, Source.ANIMATION, () -> SceneForm.animation(steps.get(at)),
                     chosen -> set(at, chosen + lasting(at))).required();
             add(id + ".seconds", Kind.NUMBER).label(FormText.of("world.scene.lasts"))
-                    .hint(FormText.of("world.scene.lasts.hint")).unit("seconds")
+                    .hint(FormText.of("world.scene.lasts.hint"))
                     .whenEmpty(FormText.of("world.scene.lasts.empty"))
                     .bind(() -> lasting(at).trim(), value -> set(at, SceneForm.animation(steps.get(at))
                             + (value.isBlank() ? "" : " " + plain(number(value, 0.5, LONGEST_SECONDS, false).doubleValue()))));
