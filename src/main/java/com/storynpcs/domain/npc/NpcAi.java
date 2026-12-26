@@ -140,7 +140,9 @@ public class NpcAi {
         STALK,
         AMBUSH,
         CIRCLE,
-        HIT_AND_RUN
+        HIT_AND_RUN,
+        /** Stays at the radius, for those who shoot or cast; hits only who gets to it. */
+        KEEP_DISTANCE
     }
 
     public NpcAi() {}

@@ -1919,7 +1919,7 @@ public class StoryNpcsNetwork {
                         .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr))
                         .ifPresent(seller -> seller.gesture(player));
                 player.sendSystemMessage(PlayerText.of("message.storynpcs.trade.done", Math.max(1, listing.getOfferCount()),
-                        QuestText.item(listing.getOfferItemId())).withStyle(ChatFormatting.GREEN), true);
+                        soldName(player, listing)).withStyle(ChatFormatting.GREEN), true);
             } else {
                 player.sendSystemMessage(whyNoTrade(player, mod, listing).withStyle(ChatFormatting.RED), true);
             }
@@ -1931,6 +1931,15 @@ public class StoryNpcsNetwork {
                     + ": " + failure.getMessage());
             player.sendSystemMessage(Component.translatable("message.storynpcs.trade_request_could_not_be_processed"), true);
         }
+    }
+
+    /** Scrolls and potions have a different name for each spell and brew. */
+    private static Component soldName(ServerPlayer player, com.storynpcs.domain.role.trader.TradeListing listing) {
+        var id = net.minecraft.resources.ResourceLocation.tryParse(listing.getOfferItemId());
+        var item = id == null ? null : com.storynpcs.item.SavedItemData.item(id).orElse(null);
+        return item == null ? QuestText.item(listing.getOfferItemId())
+                : com.storynpcs.item.SavedItemData.stack(player.registryAccess(), item, 1, listing.getOfferItemData())
+                        .getHoverName();
     }
 
     /** The first thing that stands in the way of a refused trade. */

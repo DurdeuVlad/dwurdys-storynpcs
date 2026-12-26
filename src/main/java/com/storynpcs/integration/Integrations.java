@@ -1,13 +1,16 @@
 package com.storynpcs.integration;
 
 import com.mojang.logging.LogUtils;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.integration.OutsideKind.Measure;
 import com.storynpcs.integration.OutsideKind.Use;
 import com.storynpcs.runtime.quest.QuestWorldTracker;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 
@@ -163,6 +166,33 @@ public final class Integrations implements OutsideNames {
             return false;
         }
         return ask(kind, mod -> step.run(mod, kind, wanted)).orElse(false);
+    }
+
+    // ---- spells of NPCs ----
+
+    /** Whether NPCs can cast spells at all: the mod is there, and the settings allow it. */
+    public boolean spellsWork() { return works(IronsSpellsKinds.NPC_SPELL) && ServerSettings.IRONS_SPELLS_NPCS_CAST.get(); }
+
+    /** @return how many ticks it takes to cast, or -1 when it does not come about */
+    public int startSpell(StoryNpcEntity npc, LivingEntity target, String spell, int level) {
+        OutsideKind kind = usable(IronsSpellsKinds.NPC_SPELL.id(), Use.SPELL, "spell of an NPC").orElse(null);
+        return kind == null ? -1 : ask(kind, mod -> mod.spells().start(npc, target, spell, level)).orElse(-1);
+    }
+
+    /** @return false when the spell is over, also because the mod was switched off or failed */
+    public boolean continueSpell(StoryNpcEntity npc, LivingEntity target) {
+        boolean goesOn = works(IronsSpellsKinds.NPC_SPELL)
+                && ask(IronsSpellsKinds.NPC_SPELL, mod -> mod.spells().tick(npc, target)).orElse(false);
+        if (!goesOn) stopSpell(npc);
+        return goesOn;
+    }
+
+    public void stopSpell(StoryNpcEntity npc) {
+        if (!running.containsKey(OutsideMod.IRONS_SPELLS)) return;
+        ask(IronsSpellsKinds.NPC_SPELL, mod -> {
+            mod.spells().stop(npc);
+            return true;
+        });
     }
 
     @Override

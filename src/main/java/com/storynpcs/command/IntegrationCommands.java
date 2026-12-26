@@ -50,7 +50,7 @@ final class IntegrationCommands {
                         .executes(IntegrationCommands::targets));
     }
 
-    /** {@code mod <kind> <target> <number>}, behind the quest of {@code quest objective add} and {@code reward add}. */
+    /** {@code mod <kind> <target> [number]}, behind the quest of {@code quest objective add} and {@code reward add}. */
     static LiteralArgumentBuilder<CommandSourceStack> kindOf(Use use, String number, Adder adder) {
         return kindOf(use, number, adder, last -> last);
     }
@@ -61,6 +61,8 @@ final class IntegrationCommands {
         return Commands.literal("mod")
                 .then(Commands.argument("kind", ResourceLocationArgument.id()).suggests(kinds(use))
                         .then(Commands.argument("target", TargetArgument.target()).suggests(TARGETS)
+                                .executes(ctx -> adder.add(ctx, kind(ctx, use),
+                                        StringArgumentType.getString(ctx, "target").trim(), 1))
                                 .then(more.apply(Commands.argument(number, IntegerArgumentType.integer(1, 100000))
                                         .executes(ctx -> adder.add(ctx, kind(ctx, use),
                                                 StringArgumentType.getString(ctx, "target").trim(),
@@ -88,6 +90,11 @@ final class IntegrationCommands {
     private static final SuggestionProvider<CommandSourceStack> TARGETS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(OutsideMod.kind(ResourceLocationArgument.getId(ctx, "kind").toString())
                     .map(mods(ctx)::choices).orElse(List.of()).stream().map(EditorCatalog.Entry::id), builder);
+
+    /** What NPCs can cast here. */
+    static final SuggestionProvider<CommandSourceStack> SPELLS = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(OutsideMod.allKinds().filter(kind -> kind.canBe(Use.SPELL))
+                    .flatMap(kind -> mods(ctx).choices(kind).stream()).map(EditorCatalog.Entry::id), builder);
 
     static OutsideKind kind(CommandContext<CommandSourceStack> ctx, Use use) throws CommandSyntaxException {
         String id = ResourceLocationArgument.getId(ctx, "kind").toString();
