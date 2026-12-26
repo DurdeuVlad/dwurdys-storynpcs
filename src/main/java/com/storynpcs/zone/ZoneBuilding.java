@@ -319,15 +319,26 @@ final class ZoneBuilding implements ZoneJob {
 
     // ---- filling it with life ----
 
-    /** Whoever stands where a wall is now stands on top of it. */
+    /** So many blocks up is on top of a wall or a bush, more is a roof or a tower. */
+    private static final int MAX_LIFT = 3;
+
+    /**
+     * Whoever stands where a wall is now stands on top of it. Below a roof they come to the arrival place:
+     * a sheep on the watchtower pushes the lookout down.
+     */
     private void freeTheStuck() {
+        ZoneManifest.Spot arrival = record.arrival();
         AABB box = AABB.encapsulatingFullBlocks(frame.corner(), frame.end());
         for (Entity entity : level.getEntities((Entity) null, box, one -> one instanceof net.minecraft.world.entity.LivingEntity
                 && !one.isPassenger() && !one.isSpectator() && !level.noCollision(one))) {
             double y = Math.floor(entity.getY());
             while (y <= level.getMaxY() && !level.noCollision(entity,
                     entity.getBoundingBox().move(0, y - entity.getY(), 0))) y++;
-            entity.teleportTo(entity.getX(), y, entity.getZ());
+            if (y - entity.getY() > MAX_LIFT && level.isLoaded(BlockPos.containing(arrival.x(), arrival.y(), arrival.z()))) {
+                entity.teleportTo(arrival.x(), arrival.y(), arrival.z());
+            } else {
+                entity.teleportTo(entity.getX(), y, entity.getZ());
+            }
             entity.resetFallDistance();
         }
     }

@@ -4,9 +4,14 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.0+mc26.1.2] - 2026-12-26
+## [1.6.1+mc26.1.2] - 2026-12-26
 
-The server and all players need this version.
+For Minecraft 26.1.2. Everything of 1.6.0 and 1.6.1 for Minecraft 1.21.1. The server and all players need this
+version. Worlds from 1.5.1 open as they are, and so do worlds with StoryNPCs 1.6 that you move from 1.21.1.
+
+On 26.1.2 only:
+
+- Chests, signs and named animals in buildings and zones that were saved on 1.21.1 keep their contents and names.
 
 ### Added
 
@@ -94,6 +99,13 @@ The server and all players need this version.
 
 ### Fixed
 
+- Deleting an NPC while it was in a fight stopped the server: with `/storynpcs npc delete`, or by
+  deleting its file and `/storynpcs reload`. This mistake is older than 1.6.0. The NPC now just goes on until you
+  take it away.
+- `/storynpcs zone find` could still offer land with a village of the game on it, where two biomes meet. Building
+  there was refused, so nothing was lost.
+- An unopened chest of a ruin no longer rules a place out for a zone.
+- Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
 - NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
   and waited to get closer. They walk their round now, giants too.
 - A patrol point that nobody can reach any more, for example because a house stands there, held up the

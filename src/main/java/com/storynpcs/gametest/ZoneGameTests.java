@@ -60,6 +60,11 @@ public final class ZoneGameTests {
                 .thenExecute(() -> roundTrip(helper, straight, turned));
     }
 
+    /** Grass below a building turns to dirt by itself, and grows back once the building is gone. */
+    private static boolean grassWithoutLight(BlockState before, BlockState now) {
+        return before.is(Blocks.GRASS_BLOCK) && now.is(Blocks.DIRT);
+    }
+
     private static void roundTrip(GameTestHelper helper, BlockPos straight, BlockPos turned) {
         ServerLevel level = helper.getLevel();
         StoryNpcs mod = mod(helper);
@@ -116,7 +121,8 @@ public final class ZoneGameTests {
                 })
                 .thenWaitUntil(() -> assertGone(helper, TURNED))
                 .thenExecute(() -> {
-                    before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state,
+                    before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state
+                                    || grassWithoutLight(state, level.getBlockState(pos)),
                             "the land is as before, but at " + pos + " is " + level.getBlockState(pos)));
                     for (BlockPos middle : List.of(straight, turned)) {
                         helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, new AABB(middle).inflate(14))

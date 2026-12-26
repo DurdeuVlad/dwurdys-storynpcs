@@ -630,21 +630,55 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
-    /** Somebody deletes the file of an NPC, or takes its zone away, while it fights: the server used to stop. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
-    public static void aFighterWithoutADefinitionDoesNotStopTheServer(GameTestHelper helper) {
-        StoryNpcEntity boss = raider(helper, "deleted_boss");
-        StoryNpcEntity guard = guard(helper, "deleted_guard");
-        boss.getThreatManager().addThreat(guard.getUUID(), 100_000);
-        guard.getThreatManager().addThreat(boss.getUUID(), 100_000);
-        helper.runAfterDelay(5, () -> {
-            var registry = StoryNpcsAccess.mod(boss).getRegistry();
-            for (StoryNpcEntity npc : List.of(boss, guard)) {
-                registry.removeNpc(NamespacedId.of(npc.getDefinitionId()));
-                helper.assertTrue(npc.getDefinition().isEmpty(), "the definition should be gone");
-            }
-        });
-        helper.runAfterDelay(60, helper::succeed);
+    /**
+     * Somebody deletes an NPC while it is busy, by a command or with a file: the NPC in the world
+     * has no definition from then on. A fighter used to stop the whole server. Tried with every job and tactic.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "deleted")
+    public static void npcsThatAreDeletedWhileBusyDoNotStopTheServer(GameTestHelper helper) {
+        StoryNpcEntity foe = raider(helper, "deleted_foe");
+        List<StoryNpcEntity> busy = new java.util.ArrayList<>();
+        for (var tactic : com.storynpcs.domain.npc.NpcAi.TacticalBehavior.values()) {
+            busy.add(npc(helper, "deleted_" + tactic.name().toLowerCase(java.util.Locale.ROOT), def -> {
+                def.getAi().setTacticalBehavior(tactic);
+                def.getAi().setSprintToTarget(true);
+                def.getAi().setLeapAtTarget(true);
+            }));
+        }
+        busy.add(npc(helper, "deleted_archer", def -> {
+            def.getStats().getRanged().setEnabled(true);
+            def.getStats().getRanged().setDamage(1);
+        }));
+        for (StoryNpcEntity fighter : busy) fighter.getThreatManager().addThreat(foe.getUUID(), 100_000);
+        for (var job : com.storynpcs.domain.job.JobType.values()) {
+            busy.add(npc(helper, "deleted_" + job.name().toLowerCase(java.util.Locale.ROOT),
+                    def -> def.setJob(new com.storynpcs.domain.job.JobConfig(job))));
+        }
+        for (var movement : com.storynpcs.domain.npc.NpcAi.MovementType.values()) {
+            busy.add(npc(helper, "deleted_mover_" + movement.name().toLowerCase(java.util.Locale.ROOT), def -> {
+                def.getAi().setMovementType(movement);
+                def.getAi().setShelterIndoors(true);
+                def.getAi().setSeekShade(true);
+                def.getAi().setWatchClosest(true);
+                def.getAi().setAttackOnSight(true);
+            }));
+        }
+        withSurvivalPlayer(helper, player -> helper.startSequence()
+                .thenExecuteAfter(25, () -> {
+                    helper.assertTrue(busy.get(0).isAggressive(), "the first one should be in a fight");
+                    for (StoryNpcEntity npc : busy) {
+                        StoryNpcsAccess.mod(npc).getApplicationService().deleteNpc(NamespacedId.of(npc.getDefinitionId()));
+                        helper.assertTrue(npc.getDefinition().isEmpty(), npc.getDefinitionId() + " should be gone");
+                    }
+                })
+                .thenExecuteAfter(60, () -> {
+                    for (StoryNpcEntity npc : busy) npc.hurtServer(helper.getLevel(), npc.damageSources().mobAttack(foe), 1);
+                })
+                .thenExecuteAfter(20, () -> {
+                    for (StoryNpcEntity npc : busy) npc.kill(helper.getLevel());
+                    leave(player);
+                })
+                .thenSucceed());
     }
 
     /** Slimes, phantoms and hoglins are hostile without being a Monster, and guards used to look past them. */
