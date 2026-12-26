@@ -97,6 +97,22 @@ class NpcInventoryTest {
     }
 
     @Test
+    void whoGetsTheLootIsSavedAndReadBack() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        NpcInventory inv = new NpcInventory();
+        assertThat(inv.getLootFor()).isEqualTo(NpcInventory.LootFor.ANYONE);
+        inv.setLootFor(NpcInventory.LootFor.FIGHTERS);
+        assertThat(json.readValue(json.writeValueAsString(inv), NpcInventory.class).getLootFor())
+                .isEqualTo(NpcInventory.LootFor.FIGHTERS);
+        assertThat(json.readValue("{\"lootFor\":\"last_hit\"}", NpcInventory.class).getLootFor())
+                .isEqualTo(NpcInventory.LootFor.LAST_HIT);
+        assertThat(json.readValue("{}", NpcInventory.class).getLootFor()).isEqualTo(NpcInventory.LootFor.ANYONE);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> json.readValue("{\"lootFor\":\"everybody\"}", NpcInventory.class))
+                .hasMessageContaining("inventory.lootFor");
+    }
+
+    @Test
     void experienceRangeDefaultsZeroAndRejectsNegatives() {
         NpcInventory inv = new NpcInventory();
         assertThat(inv.getMinExp()).isZero();

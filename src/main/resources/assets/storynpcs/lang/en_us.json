@@ -2376,9 +2376,9 @@
   "storynpcs.configuration.partyHeight": "Party height",
   "storynpcs.configuration.partyScale": "Party size",
   "gui.storynpcs.npc_form.items.loot_for": "Drops go to",
-  "gui.storynpcs.npc_form.items.loot_for.hint": "Who gets the drops and the experience when this NPC is defeated. Except for \"Anyone\", every player gets their own drops that nobody else can see or take.",
-  "gui.storynpcs.npc_form.option.loot_for.anyone": "Anyone who picks them up",
-  "gui.storynpcs.npc_form.option.loot_for.last_hit": "Whoever lands the last hit",
-  "gui.storynpcs.npc_form.option.loot_for.party": "The party of that player",
-  "gui.storynpcs.npc_form.option.loot_for.fighters": "Everyone who fought"
+  "gui.storynpcs.npc_form.items.loot_for.hint": "Who gets the drops when this NPC is defeated: whoever picks them up, the player with the last hit, that player and their party, or everyone who fought or healed. Except for \"Anyone\", every player gets their own drops that nobody else can see or take.",
+  "gui.storynpcs.npc_form.option.loot_for.anyone": "Anyone",
+  "gui.storynpcs.npc_form.option.loot_for.last_hit": "The last hit",
+  "gui.storynpcs.npc_form.option.loot_for.party": "The party",
+  "gui.storynpcs.npc_form.option.loot_for.fighters": "All who fought"
 }

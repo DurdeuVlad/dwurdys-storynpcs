@@ -12,7 +12,7 @@ import java.util.UUID;
  * After its chunk was unloaded it is a usual item entity again, which the game still keeps for
  * its owner, but which others can see.
  */
-final class OwnedLoot extends ItemEntity {
+public final class OwnedLoot extends ItemEntity {
 
     private final UUID owner;
 
