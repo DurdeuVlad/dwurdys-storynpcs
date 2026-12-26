@@ -1,12 +1,16 @@
 package com.storynpcs.migration.cnpc;
 
+import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobEffect;
+import com.storynpcs.domain.npc.NpcItemStack;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** What an NPC does for players: its role (shop, bank, hire ...) and its job (guard, bard ...). */
 final class CnpcRoles {
@@ -33,7 +37,10 @@ final class CnpcRoles {
             case 1 -> trader();
             case 2 -> hire();
             case 3 -> bank();
-            case 4 -> notes.lost("Role", "its role as transporter: add the places it travels to by hand");
+            case 4 -> {
+                Map<String, Object> travel = CnpcPlaces.transporter(export, tag, notes);
+                if (travel != null) doc.put("transporter", travel);
+            }
             case 5 -> {
                 doc.put("postman", Map.of());
                 notes.kept("Role", "the postman");
@@ -124,9 +131,12 @@ final class CnpcRoles {
             int rate = Math.max(1, Math.min(100, days.getOrDefault(price.getKey(), 1)));
             companion.put("wageAmount", price.getValue().count());
             companion.put("wageIntervalTicks", rate * TICKS_PER_DAY);
-            if (!price.getValue().id().equals("minecraft:emerald") || prices.size() > 1) {
-                notes.lost("MercenaryInv", "the prices for hiring it: it now costs " + price.getValue().count()
-                        + " emeralds for " + rate + (rate == 1 ? " day" : " days"));
+            String item = kind(price.getValue(), "MercenaryInv", "the price for hiring it");
+            if (item != null) companion.put("wageItem", item);
+            if (prices.size() > 1) {
+                notes.lost("MercenaryInv", "the other prices for hiring it: it now costs " + price.getValue().count()
+                        + " x " + (item == null ? "minecraft:emerald" : price.getValue().id()) + " for " + rate
+                        + (rate == 1 ? " day" : " days"));
             }
         }
         doc.put("companion", companion);
@@ -151,7 +161,46 @@ final class CnpcRoles {
         }
         doc.put("banker", banker);
         notes.kept("Role", "a banker");
-        notes.lost("RoleBankID", "what players keep in the old bank, and its prices: let them empty it first");
+        if (bank == null) {
+            notes.lost("RoleBankID", "the price of more room in the bank: copy the file \"bank.dat\" too");
+        } else {
+            roomPrice(bank, banker);
+        }
+    }
+
+    /** There each compartment has a price of its own, here all cost the same. */
+    private void roomPrice(CompoundTag bank, Map<String, Object> banker) {
+        int free = Math.max(1, bank.getInt("StartSlots"));
+        List<CnpcItem> prices = CnpcNbt.items(bank, "BankCurrency", export.items).entrySet().stream()
+                .filter(price -> price.getKey() >= free && price.getKey() < bank.getInt("MaxSlots"))
+                .map(Map.Entry::getValue).toList();
+        if (prices.isEmpty()) {
+            if (bank.getInt("MaxSlots") > free) {
+                notes.lost("BankCurrency", "how players get more room in the bank, which had no price: set one");
+            }
+        } else {
+            CnpcItem price = prices.getFirst();
+            banker.put("tabUpgradeCost", price.count());
+            String item = kind(price, "BankCurrency", "the price of more room in the bank");
+            if (item != null) banker.put("tabUpgradeItem", item);
+            notes.kept("BankCurrency", "the price of more room in the bank");
+            if (prices.stream().anyMatch(other -> !other.equals(price))) {
+                notes.lost("BankCurrency", "the other prices of more room in the bank: each tab now costs "
+                        + price.count() + " x " + (item == null ? "minecraft:emerald" : price.id()));
+            }
+        }
+        if (free > 1) {
+            notes.lost("StartSlots", "the " + free + " tabs that every new player had: they now start with one");
+        }
+    }
+
+    /** The item as prices name it, or null when no installed mod has it. */
+    private String kind(CnpcItem item, String field, String what) {
+        if (!item.known()) {
+            notes.lost(field, what + ", because no installed mod has " + item.id() + ": it is now in emeralds");
+            return null;
+        }
+        return item.id() + item.data();
     }
 
     // ---- the dialog role: a small conversation of its own ----
@@ -214,14 +263,11 @@ final class CnpcRoles {
             case 1 -> notes.lost("NpcJob", "its job as bard: the music " + tag.getString("BardSong")
                     + " does not play");
             case 2 -> healer();
-            case 3 -> {
-                doc.put("job", Map.of("type", "GUARD"));
-                notes.lost("GuardTargets", "the list of mobs it guards against: it now attacks every hostile mob nearby");
-            }
+            case 3 -> guard();
             case 4 -> itemGiver();
             case 5 -> notes.lost("NpcJob", "its job of following the NPC \"" + tag.getString("FollowingEntityName")
                     + "\"");
-            case 6 -> notes.lost("NpcJob", "its job as spawner: set up a spawner by hand");
+            case 6 -> summoner();
             case 7 -> notes.lost("NpcJob", "its job of talking with other NPCs");
             case 8 -> {
                 doc.put("job", Map.of("type", "CHUNK_LOADER"));
@@ -237,53 +283,153 @@ final class CnpcRoles {
         }
     }
 
-    /** A CustomNPCs healer gives effects, which is what the bard does here. */
+    /** A healer there gives effects of five seconds and no health of its own. */
     private void healer() {
-        Map<Integer, Integer> effects = CnpcNbt.ints(tag, "BeaconEffects");
-        String effect = effects.keySet().stream().map(CnpcNpcs::effect)
-                .filter(name -> name != null && !name.isEmpty()).findFirst().orElse(null);
-        if (effect == null || tag.getInt("HealerType") == 1) {
-            notes.lost("NpcJob", "its job as healer: " + (effect == null ? "it gave no effect"
-                    : "it gave effects to enemies"));
+        List<Map<String, Object>> effects = new ArrayList<>();
+        CnpcNbt.ints(tag, "BeaconEffects").forEach((number, strength) -> {
+            String effect = CnpcNpcs.effect(number);
+            if (effect == null || effect.isEmpty()) {
+                notes.lost("BeaconEffects", "one of its effects, number " + number + ", which Minecraft does not have");
+            } else if (effects.size() == JobConfig.MAX_EFFECTS) {
+                notes.lost("BeaconEffects", "the effect " + effect + ": there is room for " + JobConfig.MAX_EFFECTS);
+            } else {
+                effects.add(Map.of("effect", effect,
+                        "amplifier", Math.max(0, Math.min(JobEffect.MAX_AMPLIFIER, strength))));
+            }
+        });
+        if (effects.isEmpty()) {
+            notes.lost("NpcJob", "its job as healer: it gave no effect");
             return;
         }
-        Map<String, Object> bard = new LinkedHashMap<>();
-        bard.put("buffEffect", effect);
-        bard.put("effectRadiusBlocks", (double) Math.max(1, Math.min(64, CnpcNbt.number(tag, "HealerRange", 8))));
-        bard.put("cooldownTicks", Math.max(20, CnpcNbt.number(tag, "HealerSpeed", 20)));
-        doc.put("bard", bard);
-        notes.kept("BeaconEffects", "the effect it gives to players nearby");
-        if (effects.size() > 1 || effects.values().stream().anyMatch(strength -> strength > 0)) {
-            notes.lost("BeaconEffects", "the strength of its effect, and all effects but " + effect);
+        Map<String, Object> job = job("HEALER");
+        job.put("healAmount", 0.0);
+        job.put("healEffects", effects);
+        job.put("healEffectTicks", 100);
+        job.put("healWho", switch (CnpcNbt.number(tag, "HealerType", 2)) {
+            case 0 -> "FRIENDS";
+            case 1 -> "ENEMIES";
+            default -> "EVERYONE";
+        });
+        job.put("effectRadiusBlocks", (double) Math.max(1, Math.min(64, CnpcNbt.number(tag, "HealerRange", 8))));
+        job.put("tickPeriod", Math.max(1, Math.min(72_000, CnpcNbt.number(tag, "HealerSpeed", 20))));
+        notes.kept("BeaconEffects", "the healer with its effects");
+    }
+
+    /** It attacks the mobs on its list, saved as "entity.minecraft.zombie", and no others. */
+    private void guard() {
+        Set<String> mobs = new LinkedHashSet<>();
+        for (CompoundTag entry : CnpcNbt.compounds(tag, "GuardTargets")) {
+            String target = entry.getString("Line");
+            String[] parts = target.split("\\.", 3);
+            String mob = parts.length == 3 ? parts[1] + ":" + parts[2] : "";
+            if (!CnpcText.isId(mob) || mob.startsWith("customnpcs:")) {
+                notes.lost("GuardTargets", "\"" + target + "\" on the list of mobs it attacks");
+            } else if (mobs.size() == JobConfig.MAX_GUARD_MOBS) {
+                notes.lost("GuardTargets", mob + " on the list of mobs it attacks, which is full");
+                break;
+            } else {
+                mobs.add(mob);
+            }
+        }
+        Map<String, Object> job = job("GUARD");
+        job.put("guardAgainst", "LISTED");
+        job.put("guardAlso", List.copyOf(mobs));
+        notes.kept("GuardTargets", "the guard with its list of " + mobs.size() + " mobs");
+    }
+
+    /** It calls its clones once it fights: the next one, all of them, or any one. */
+    private void summoner() {
+        Set<String> called = new LinkedHashSet<>();
+        for (CompoundTag clone : CnpcNbt.compounds(tag, "SpawnerData")) {
+            String name = clone.getString("name").trim();
+            String npc = export.npcNamed(name);
+            if (npc != null) {
+                called.add(npc);
+            } else if (!name.isEmpty()) {
+                notes.lost("SpawnerData", "that it calls \"" + name + "\", which is not among the imported NPCs");
+            }
+        }
+        if (called.isEmpty()) {
+            notes.lost("NpcJob", "its job as spawner: it has nobody to call");
+            return;
+        }
+        int type = tag.getInt("SpawnerType");
+        int atOnce = type == 1 ? called.size() : 1;
+        Map<String, Object> job = job("SPAWNER");
+        job.put("spawns", List.copyOf(called));
+        job.put("spawnOrder", type == 2 ? "RANDOM" : "IN_TURN");
+        job.put("spawnWhen", "FIGHTING");
+        job.put("spawnCount", atOnce);
+        job.put("maxSpawnedAlive", atOnce);
+        job.put("spawnsLeave", !tag.contains("DespawnOnTargetLost") || tag.getBoolean("DespawnOnTargetLost"));
+        notes.kept("SpawnerData", "calling " + called.size() + (called.size() == 1 ? " NPC" : " NPCs") + " in a fight");
+        if (!tag.getBoolean("SpawnerDoesntDie")) {
+            notes.lost("SpawnerDoesntDie", "that it disappears after the last one it called has died");
+        }
+        if (type != 2) {
+            notes.lost("SpawnerType", "that it calls each of them once in a fight: it now replaces those who die");
+        }
+        if (tag.getInt("SpawnerXOffset") != 0 || tag.getInt("SpawnerYOffset") != 0
+                || tag.getInt("SpawnerZOffset") != 0) {
+            notes.lost("SpawnerXOffset", "the exact spot where they appear: it is now beside the NPC");
         }
     }
 
     private void itemGiver() {
-        var gifts = CnpcNbt.items(tag, "igJobInventory", export.items).values().stream()
-                .filter(CnpcItem::known).toList();
+        List<Map<String, Object>> gifts = new ArrayList<>();
+        for (CnpcItem gift : CnpcNbt.items(tag, "igJobInventory", export.items).values()) {
+            if (!gift.known()) {
+                notes.lost("igJobInventory", gift.id() + " from the items it gives, which no installed mod has");
+                continue;
+            }
+            Map<String, Object> stack = new LinkedHashMap<>();
+            stack.put("itemId", gift.id());
+            stack.put("count", Math.min(NpcItemStack.MAX_COUNT, gift.count()));
+            if (!gift.data().isEmpty()) stack.put("components", gift.data());
+            gifts.add(stack);
+        }
         if (gifts.isEmpty()) {
-            notes.lost("igJobInventory", "the items it gives, which no installed mod has");
+            notes.lost("NpcJob", "its job as item giver: it has nothing to give");
             return;
         }
-        CnpcItem gift = gifts.getFirst();
-        int cooldownType = tag.getInt("igCooldownType");
+        Map<String, Object> job = job("ITEM_GIVER");
+        job.put("gifts", gifts);
+        int method = tag.getInt("igGivingMethod");
+        job.put("giftMode", switch (method) {
+            case 1 -> "ALL";
+            case 2, 3 -> "MISSING";
+            default -> "RANDOM";
+        });
+        if (gifts.size() > 1 && method == 3) {
+            notes.lost("igGivingMethod", "that it gives only to players who have none of its items: "
+                    + "they now get whatever they do not carry");
+        } else if (gifts.size() > 1 && method == 4) {
+            notes.lost("igGivingMethod", "the order of its items: it now gives one of them by chance");
+        }
+        job.put("giftRepeat", switch (tag.getInt("igCooldownType")) {
+            case 1 -> "ONCE";
+            case 2 -> "DAILY";
+            default -> "TIMER";
+        });
+        job.put("interactionCooldownTicks",
+                (int) Math.min(Integer.MAX_VALUE, Math.max(0, CnpcNbt.number(tag, "igCooldown", 10)) * 20L));
+        if (CnpcNbt.compounds(tag, "igLines").stream().map(line -> line.getString("Line").trim())
+                .anyMatch(line -> !line.isEmpty() && !line.equals("Have these items {player}"))) {
+            notes.lost("igLines", "what it says when it gives something");
+        }
+        var conditions = CnpcConditions.read(tag.getCompound("igAvailability"), export, notes);
+        if (conditions.size() > JobConfig.MAX_GIFT_CONDITIONS) {
+            notes.lost("igAvailability", "some of the conditions for getting its items");
+            conditions = conditions.subList(0, JobConfig.MAX_GIFT_CONDITIONS);
+        }
+        if (!conditions.isEmpty()) job.put("giftConditions", conditions);
+        notes.kept("igJobInventory", "the item giver with " + gifts.size() + (gifts.size() == 1 ? " item" : " items"));
+    }
+
+    private Map<String, Object> job(String type) {
         Map<String, Object> job = new LinkedHashMap<>();
-        job.put("type", "ITEM_GIVER");
-        job.put("itemId", gift.id());
-        job.put("itemCount", Math.min(64, gift.count()));
-        long ticks = cooldownType == 0 ? Math.max(0, tag.getInt("igCooldown")) * 20L
-                : cooldownType == 1 ? Integer.MAX_VALUE : TICKS_PER_DAY;
-        job.put("interactionCooldownTicks", (int) Math.min(Integer.MAX_VALUE, ticks));
+        job.put("type", type);
         doc.put("job", job);
-        notes.kept("NpcJob", "the item giver");
-        if (gifts.size() > 1) {
-            notes.lost("igJobInventory", "the other " + (gifts.size() - 1) + " items it gives: only " + gift.id()
-                    + " is left");
-        }
-        if (!gift.data().isEmpty()) notes.lost("igJobInventory", "the name and enchantments of the item it gives");
-        if (cooldownType == 1) notes.lost("igCooldownType", "\"only once\": players get it again after a server restart");
-        if (!CnpcConditions.read(tag.getCompound("igAvailability"), export, new CnpcNotes()).isEmpty()) {
-            notes.lost("igAvailability", "the conditions for getting its item");
-        }
+        return job;
     }
 }

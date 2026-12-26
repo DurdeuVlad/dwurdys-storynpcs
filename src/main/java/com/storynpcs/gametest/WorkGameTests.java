@@ -310,6 +310,17 @@ public final class WorkGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             set(helper, pos, Blocks.STONE);
         }
+        // A farmer looks up to 16 blocks away for a chest, so one that a test next door left counts too.
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                BlockPos chunk = at(helper, new BlockPos(x * 16, 0, z * 16));
+                if (level.isLoaded(chunk)) {
+                    List.copyOf(level.getChunkAt(chunk).getBlockEntities().values()).stream()
+                            .filter(BarrelBlockEntity.class::isInstance)
+                            .forEach(barrel -> level.removeBlock(barrel.getBlockPos(), false));
+                }
+            }
+        }
         DoorGameTests.forgetPaths(helper.getLevel(), at(helper, BlockPos.ZERO), at(helper, new BlockPos(15, 8, 15)));
         items(helper).forEach(ItemEntity::discard);
     }

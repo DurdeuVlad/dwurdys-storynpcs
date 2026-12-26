@@ -87,7 +87,7 @@ public class NpcBankScreen extends UiScreen {
     private int maxVisibleRows() { return Math.max(1, (contentBottom() - rowsTop()) / ROW_H); }
     private int unlockedTabs() {
         return vault == null || banker == null ? 1
-                : Math.max(1, Math.min(vault.getUnlockedTabs(), Math.max(1, banker.getMaxTabs())));
+                : Math.max(1, vault.getUnlockedTabs()); // the banker's limit is only for buying more
     }
 
     private List<BankVault.VaultItem> tabItems() {

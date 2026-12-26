@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -45,23 +46,48 @@ final class CnpcExport {
     final Map<String, Document> npcs = new LinkedHashMap<>();
     final Map<String, CompoundTag> markets = new TreeMap<>();
     final Map<Integer, CompoundTag> banks = new TreeMap<>();
+    final Map<Integer, CnpcPlaces.Place> places = new TreeMap<>();
+    final List<Document> recipes = new ArrayList<>();
+    /** Files with scripts that several NPCs share: path to text. */
+    private final Map<String, String> scriptFiles = new TreeMap<>();
+    final CnpcScripts scripts = new CnpcScripts(this);
     final CnpcItemReader items;
+    /** Parts of files that cannot be used. */
+    final List<CnpcTranslator.Refused> refused = new ArrayList<>();
     /** Files that cannot be read: path to reason. */
     final Map<String, String> unreadable = new TreeMap<>();
     final Map<String, String> unreadableFamily = new TreeMap<>();
     /** Files that hold nothing StoryNPCs can use: path to what they are. */
     final Map<String, String> unused = new TreeMap<>();
 
+    /** Characters found in the world. */
+    final List<Document> standing = new ArrayList<>();
+    /** Where a character stands, and the id of its NPC. */
+    final Map<String, String> placed = new TreeMap<>();
+
+    /** Id of each NPC that gets a definition, to what CustomNPCs saved of it. */
+    final Map<String, CompoundTag> characters = new LinkedHashMap<>();
+
+    private final Set<String> npcIds = new LinkedHashSet<>();
+    private final BiPredicate<NamespacedId, String> same;
     private final Map<String, String> npcByName = new LinkedHashMap<>();
+    private final Set<String> without;
     private boolean factionsListed;
     private final BiPredicate<String, NamespacedId> present;
 
     CnpcExport(Map<String, Map<String, String>> files, CnpcItemReader items,
-               BiPredicate<String, NamespacedId> present, Set<String> without) {
+               BiPredicate<String, NamespacedId> present, Set<String> without,
+               BiPredicate<NamespacedId, String> same) {
         this.items = items;
+        this.same = same;
         this.present = present;
+        this.without = without;
         files.forEach((family, documents) -> new TreeMap<>(documents).forEach((path, text) -> {
             if (without.contains(path)) return;
+            if (family.equals(CnpcFolder.SHARED_SCRIPTS)) {
+                scriptFiles.put(path.toLowerCase(Locale.ROOT), text);
+                return;
+            }
             CompoundTag tag;
             try {
                 tag = TagParser.parseTag(text == null ? "" : text);
@@ -74,14 +100,35 @@ final class CnpcExport {
             add(family, new Document(path, tag));
         }));
         factions.values().removeIf(faction -> without.contains(faction.path()));
-        Set<String> taken = new LinkedHashSet<>();
+        places.values().removeIf(place -> without.contains(place.path()));
         List<Document> clones = new ArrayList<>(npcs.values());
         npcs.clear();
         for (Document clone : clones) {
-            String id = CnpcText.id(CnpcText.unique(CnpcText.slug(clone.tag().getString("Name")), taken));
+            String id = CnpcText.id(CnpcText.unique(CnpcText.slug(clone.tag().getString("Name")), npcIds));
             npcs.put(id, clone);
+            characters.put(id, clone.tag());
             npcByName.putIfAbsent(clone.tag().getString("Name").trim(), id);
         }
+    }
+
+    /** The ids that are left for an NPC with this name: guard, guard_2, guard_3 and so on. */
+    Iterable<String> freeNpcIds(String name) {
+        String slug = CnpcText.slug(name);
+        return () -> java.util.stream.IntStream.iterate(1, n -> n + 1)
+                .mapToObj(n -> n == 1 ? slug : slug + "_" + n).filter(path -> !npcIds.contains(path))
+                .map(CnpcText::id).iterator();
+    }
+
+    /** Not when the server has another NPC with this id, for example one that was changed after an earlier import. */
+    boolean mayUse(String id, CnpcTranslator.Output npc) {
+        NamespacedId existing = NamespacedId.of(id);
+        return !present.test("npc", existing) || same.test(existing, CnpcTranslator.yaml(npc.document()));
+    }
+
+    void addNpc(String id, CompoundTag tag) {
+        characters.put(id, tag);
+        npcIds.add(id.substring(id.indexOf(':') + 1));
+        npcByName.putIfAbsent(tag.getString("Name").trim(), id);
     }
 
     private void add(String family, Document document) {
@@ -99,6 +146,16 @@ final class CnpcExport {
                 }
             }
             case "banks" -> CnpcNbt.compounds(tag, "Data").forEach(bank -> banks.put(bank.getInt("BankID"), bank));
+            case "standing" -> standing.add(document);
+            case "transport" -> CnpcPlaces.read(document, places);
+            case "recipes" -> recipes.add(document);
+            case CnpcFolder.GLOBAL_SCRIPTS -> {
+                if (CnpcNbt.compounds(tag, "Scripts").stream().anyMatch(script -> !script.getString("Script").isBlank()
+                        || !script.getList("ScriptList", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty())) {
+                    refuse("script", document.path(), "these scripts are about all players or the whole world: "
+                            + "StoryNPCs runs the scripts of NPCs only");
+                }
+            }
             default -> unused.put(document.path(), family);
         }
     }
@@ -112,6 +169,22 @@ final class CnpcExport {
             unreadable.put(document.path(), "there is another " + what + " with the number " + id);
             unreadableFamily.put(document.path(), what + "s");
         }
+    }
+
+    /** Whether an earlier try showed that this source gives nothing usable. */
+    boolean isLeftOut(String source) {
+        return without.contains(source);
+    }
+
+    /** What a shared script says, or null. */
+    String scriptFile(String name) {
+        String end = "/" + name.toLowerCase(Locale.ROOT).replace('\\', '/');
+        return scriptFiles.entrySet().stream().filter(file -> ("/" + file.getKey()).endsWith(end))
+                .map(Map.Entry::getValue).findFirst().orElse(null);
+    }
+
+    void refuse(String family, String source, String reason) {
+        refused.add(new CnpcTranslator.Refused(family, source, reason));
     }
 
     boolean hasDialog(int id) {

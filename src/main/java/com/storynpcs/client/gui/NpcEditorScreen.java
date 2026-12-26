@@ -103,17 +103,17 @@ public class NpcEditorScreen extends FormScreen {
     @Override
     protected void act(FormField.Action action) {
         switch (action) {
-            case OPEN_SKIN -> minecraft.setScreen(new SkinEditorScreen(session));
-            case OPEN_ITEMS -> minecraft.setScreen(new NpcEquipmentScreen(session));
-            case OPEN_TRADE -> minecraft.setScreen(new TraderBankerAdminScreen(session));
-            case OPEN_RULES -> minecraft.setScreen(new NpcRulesScreen(session));
+            case OPEN_SKIN -> minecraft.setScreen(new SkinEditorScreen(session).openedFrom(openedFrom()));
+            case OPEN_ITEMS -> minecraft.setScreen(new NpcEquipmentScreen(session).openedFrom(openedFrom()));
+            case OPEN_TRADE -> minecraft.setScreen(new TraderBankerAdminScreen(session).openedFrom(openedFrom()));
+            case OPEN_RULES -> minecraft.setScreen(new NpcRulesScreen(session).openedFrom(openedFrom()));
             case CREATE_DIALOGUE -> createDialogue();
             case EDIT_DIALOGUE -> {
                 if (session.isDirty() && !trySave()) return;
                 command("storynpcs dialogue edit " + session.npc().getDialogueId());
             }
             case OPEN_ANIMATIONS -> minecraft.setScreen(new AnimationsScreen(this, session.npc()));
-            case COPY, PASTE -> { }
+            default -> { }
         }
     }
 

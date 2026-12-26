@@ -405,7 +405,8 @@ public class YamlDefinitionLoader {
                 return null;
             }
             registry.registerSpawnerRule(rule);
-            if (registry.getTemplate(rule.getTemplateId()).isEmpty()) {
+            if (registry.getTemplate(rule.getTemplateId()).isEmpty()
+                    && registry.getNpc(rule.getTemplateId()).isEmpty()) {
                 result.addWarning(sourceName, 1, 1, "SPAWNER_TEMPLATE_UNKNOWN",
                         "Spawner '" + rule.getId() + "' references template '" + rule.getTemplateId()
                                 + "' which is not loaded - it stays inert until the template registers");

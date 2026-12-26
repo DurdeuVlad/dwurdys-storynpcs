@@ -536,6 +536,12 @@ final class FormRows extends RowBuilder {
         if (travel == null) return;
         idList("role.destinations", Source.TRANSPORT, 64, travel.getOfferedDestinationIds(),
                 travel::setOfferedDestinationIds);
+        hinted(pick("role.travel_station", Source.TRANSPORT, () -> text(travel.getStationId()),
+                value -> travel.setStationId(id(value))));
+        if (travel.getStationId() != null) {
+            choice("role.travel_found", "travel_found", TransporterRole.Discovery.values(),
+                    travel::getDiscovery, travel::setDiscovery);
+        }
         hinted(whole("role.travel_fee", -1, 100_000, travel::getFeeOverride, travel::setFeeOverride));
         item("role.travel_item", travel::getFeeItem, travel::setFeeItem).required();
     }
@@ -601,8 +607,10 @@ final class FormRows extends RowBuilder {
             case SPAWNER -> summoning(job);
             case ITEM_GIVER -> gifts(job);
             case BUILDER -> {
-                pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
-                        value -> job.setBuildSchematicId(id(value))).required();
+                FormField building = pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
+                        value -> job.setBuildSchematicId(id(value))).hint(FormText.of("role.job_building.hint"));
+                if (!job.isWalkToWork()) building.required();
+                else if (job.getBuildSchematicId() == null) note("role.job_building.open");
                 hinted(toggle("role.job_maintain", job::isBuildMaintain, job::setBuildMaintain));
                 if (job.isWalkToWork()) {
                     hinted(whole("role.job_build_speed", 1, 200,

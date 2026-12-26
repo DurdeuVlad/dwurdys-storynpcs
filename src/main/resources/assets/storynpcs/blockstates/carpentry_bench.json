@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "storynpcs:block/carpentry_bench"
+    },
+    "facing=east": {
+      "model": "storynpcs:block/carpentry_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "storynpcs:block/carpentry_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "storynpcs:block/carpentry_bench",
+      "y": 270
+    }
+  }
+}

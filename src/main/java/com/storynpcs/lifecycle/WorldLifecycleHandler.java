@@ -76,6 +76,40 @@ public class WorldLifecycleHandler {
         return currentServer;
     }
 
+    /** NPCs that CustomNPCs left in this world and that nobody imported yet. */
+    private int npcsOfCustomNpcs;
+
+    /** The world is not loaded yet: the last moment to save what Minecraft would delete with a removed mod. */
+    public void onServerAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
+        npcsOfCustomNpcs = 0;
+        Path world = event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize();
+        try {
+            npcsOfCustomNpcs = new com.storynpcs.migration.cnpc.CnpcRescue(world)
+                    .beforeWorldLoads(com.storynpcs.migration.cnpc.CnpcImport.modInstalled());
+            if (npcsOfCustomNpcs > 0) {
+                LOGGER.info("Kept {} NPCs that CustomNPCs left in this world. "
+                        + "'/storynpcs import customnpcs' shows what can be brought over.", npcsOfCustomNpcs);
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            LOGGER.error("The NPCs that CustomNPCs left in this world could not be kept. Stop the server and make a "
+                    + "copy of the world's 'entities' folder before anybody plays: {}", e.toString());
+        }
+    }
+
+    private void tellOperatorAboutCustomNpcs(Player player) {
+        if (npcsOfCustomNpcs == 0 || !(player instanceof ServerPlayer operator) || !operator.hasPermissions(2)
+                || !com.storynpcs.runtime.ImportedNpcs.of(operator.server).isEmpty()) {
+            return;
+        }
+        String command = "/storynpcs import customnpcs";
+        operator.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape(
+                "command.storynpcs.import.found", npcsOfCustomNpcs,
+                net.minecraft.network.chat.Component.literal(command).withStyle(style -> style
+                        .withColor(net.minecraft.ChatFormatting.GREEN)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                                net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, command)))));
+    }
+
     public void onServerStarted(ServerStartedEvent event) {
         this.currentServer = event.getServer();
         initializeServer(event.getServer());
@@ -695,6 +729,7 @@ public class WorldLifecycleHandler {
             }
             notifyOperatorOfLoadErrors(event.getEntity());
             announcePendingSeedToOperator(event.getEntity());
+            tellOperatorAboutCustomNpcs(event.getEntity());
         }
     }
 

@@ -71,6 +71,9 @@ public class StoryNpcs {
     /** Counts kills, items, places and talks towards quests. */
     private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
             new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** The placed blocks that are loaded now. */
+    private final com.storynpcs.runtime.block.StoryBlockRuntime storyBlocks =
+            new com.storynpcs.runtime.block.StoryBlockRuntime();
     /** Client side: what the on-screen quest tracker shows. */
     private final com.storynpcs.runtime.quest.QuestHudState questHud =
             new com.storynpcs.runtime.quest.QuestHudState();
@@ -182,6 +185,8 @@ public class StoryNpcs {
 
         StoryNpcRegistry.register(modEventBus);
         com.storynpcs.item.StoryNpcsItems.register(modEventBus);
+        com.storynpcs.block.StoryBlocks.register(modEventBus);
+        com.storynpcs.creator.recipe.AuthoredCraftingRecipe.SERIALIZERS.register(modEventBus);
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
@@ -195,6 +200,7 @@ public class StoryNpcs {
         // mutable static singleton exists.
         NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopped);
@@ -215,6 +221,7 @@ public class StoryNpcs {
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
+        storyBlocks.register(NeoForge.EVENT_BUS);
     }
 
     /**
@@ -235,6 +242,7 @@ public class StoryNpcs {
         }
         schematicBuildService.tick();
         spawnerRuntime.tick(server);
+        com.storynpcs.runtime.ImportedNpcs.tick(server);
         // P8-5: durable timer drain (overworld clock — timers schedule against it)
         timerRuntime.tick(server.overworld().getGameTime());
         for (var level : server.getAllLevels()) {
@@ -342,6 +350,10 @@ public class StoryNpcs {
 
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
         return questWorldTracker;
+    }
+
+    public com.storynpcs.runtime.block.StoryBlockRuntime getStoryBlocks() {
+        return storyBlocks;
     }
 
     public com.storynpcs.runtime.quest.QuestHudState getQuestHud() {

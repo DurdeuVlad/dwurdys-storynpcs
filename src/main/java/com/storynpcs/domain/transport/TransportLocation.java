@@ -3,6 +3,7 @@ package com.storynpcs.domain.transport;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
@@ -42,6 +43,10 @@ public class TransportLocation {
     /** Unlock conditions evaluated server-side; empty = always unlocked when visible. */
     @JsonProperty
     private List<DialogueCondition> unlockConditions = new ArrayList<>();
+
+    /** Closed for each player until a transporter whose station this is, a script or a dialogue opens it. */
+    @JsonProperty
+    private boolean lockedUntilFound = false;
 
     /** Economy fee per use; 0 = free. */
     @JsonProperty
@@ -98,6 +103,13 @@ public class TransportLocation {
     public void setUnlockConditions(List<DialogueCondition> unlockConditions) {
         this.unlockConditions = unlockConditions == null ? new ArrayList<>() : new ArrayList<>(unlockConditions);
     }
+
+    public boolean isLockedUntilFound() { return lockedUntilFound; }
+    public void setLockedUntilFound(boolean lockedUntilFound) { this.lockedUntilFound = lockedUntilFound; }
+
+    /** Whether everybody may travel here, without conditions and without finding it first. */
+    @JsonIgnore
+    public boolean isOpenToAll() { return unlockConditions.isEmpty() && !lockedUntilFound; }
 
     public int getFee() { return fee; }
     public void setFee(int fee) {

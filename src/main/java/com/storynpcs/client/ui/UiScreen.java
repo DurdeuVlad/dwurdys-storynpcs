@@ -44,6 +44,7 @@ public abstract class UiScreen extends Screen {
     private Component baseStatus;
     private long statusUntilMs = Long.MAX_VALUE;
     private boolean suppressBackground;
+    private Screen openedFrom;
     private Component notice;
     private long noticeUntilMs;
 
@@ -72,6 +73,18 @@ public abstract class UiScreen extends Screen {
         layoutFooter();
         postInit();
     }
+
+    /** Closing goes back to this screen instead of the game. Null for the game. */
+    public <S extends UiScreen> S openedFrom(Screen screen) {
+        this.openedFrom = screen;
+        @SuppressWarnings("unchecked") S self = (S) this;
+        return self;
+    }
+
+    protected Screen openedFrom() { return openedFrom; }
+
+    @Override
+    public void onClose() { minecraft.setScreen(openedFrom); }
 
     /** Add content widgets and footer actions; panel metrics are already set. */
     protected void initContent() {}

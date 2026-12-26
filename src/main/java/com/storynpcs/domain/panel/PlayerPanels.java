@@ -87,7 +87,12 @@ public final class PlayerPanels {
     /** Carpentry bench row (GuiNpcCarpentryBench parity): recipe + craft commit. */
     public record CarpentryRow(String id, String group, String outputItemId,
                                int outputCount, boolean shapeless,
-                               List<String> ingredientSummary) {}
+                               List<String> ingredientSummary, String name) {
+        public CarpentryRow(String id, String group, String outputItemId, int outputCount, boolean shapeless,
+                            List<String> ingredientSummary) {
+            this(id, group, outputItemId, outputCount, shapeless, ingredientSummary, "");
+        }
+    }
 
     public record CarpentryView(List<CarpentryRow> recipes) {}
 

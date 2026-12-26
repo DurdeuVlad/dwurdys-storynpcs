@@ -158,7 +158,7 @@ public class NpcRulesScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.npc_rules.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(session)));
+                minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())));
         setStatus(Component.translatable("gui.storynpcs.npc_rules.click_a_rule_to_select_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -373,5 +373,5 @@ public class NpcRulesScreen extends UiScreen {
 
     /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
     @Override
-    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())); }
 }

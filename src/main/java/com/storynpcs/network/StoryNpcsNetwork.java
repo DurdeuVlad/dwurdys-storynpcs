@@ -27,6 +27,8 @@ public class StoryNpcsNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
 
+        WorldEditor.register(registrar);
+
         registrar.playToServer(
                 ServerboundDialogueChoosePayload.TYPE,
                 ServerboundDialogueChoosePayload.STREAM_CODEC,
@@ -123,6 +125,23 @@ public class StoryNpcsNetwork {
                     context.enqueueWork(() -> com.storynpcs.client.StoryNpcsClient.handleNpcSaveResult(payload));
                 }
         );
+
+        // Placed blocks
+        registrar.playToClient(ClientboundBlockEditorOpenPayload.TYPE, ClientboundBlockEditorOpenPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.openBlockEditor(payload)));
+        registrar.playToServer(ServerboundBlockEditPayload.TYPE, ServerboundBlockEditPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        context.enqueueWork(() -> handleBlockEdit(serverPlayer, payload));
+                    }
+                });
+        registrar.playToClient(ClientboundBlockEditResultPayload.TYPE, ClientboundBlockEditResultPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.handleBlockEditResult(payload)));
+        registrar.playToClient(ClientboundBenchRecipesPayload.TYPE, ClientboundBenchRecipesPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showBenchRecipes(payload)));
 
         // Trader/banker role interaction payloads
         registrar.playToClient(
@@ -518,7 +537,7 @@ public class StoryNpcsNetwork {
                 // A transporter shows what it sells; the remote menu shows the
                 // destinations nobody sells (operators see everything).
                 var visible = service.listTransports(player.getUUID()).stream()
-                        .filter(l -> via != null ? via.offers(l.getId())
+                        .filter(l -> via != null ? via.offers(l.getId()) && !l.getId().equals(via.getStationId())
                                 : player.hasPermissions(2) || !service.isSoldByTransporter(l.getId()))
                         .toList();
                 var unlocked = new java.util.HashSet<com.storynpcs.domain.common.NamespacedId>();
@@ -1252,6 +1271,13 @@ public class StoryNpcsNetwork {
         PacketDistributor.sendToPlayer(player, new ClientboundDialogueSaveResultPayload(
                 success, message, code, requestId, revision));
         player.sendSystemMessage(Component.literal((success ? "§a[StoryNPCs] " : "§c[StoryNPCs] ") + message));
+    }
+
+    private static void handleBlockEdit(ServerPlayer player, ServerboundBlockEditPayload payload) {
+        com.storynpcs.service.BlockEditService.edit(player, payload.pos(), payload.kind(), payload.action(),
+                payload.json(), result -> PacketDistributor.sendToPlayer(player, new ClientboundBlockEditResultPayload(
+                        payload.requestId(), result.success(), result.text(), result.detail(),
+                        com.storynpcs.service.BlockEditService.status(player, payload.pos()))));
     }
 
     private static void handleAnimationSave(ServerPlayer player, ServerboundAnimationSavePayload payload) {

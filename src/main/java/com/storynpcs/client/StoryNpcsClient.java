@@ -6,6 +6,8 @@ import com.storynpcs.client.gui.ChildScreen;
 import com.storynpcs.client.gui.DialogueEditorScreen;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
+import com.storynpcs.client.gui.WorldFormScreen;
+import com.storynpcs.client.gui.WorldScreen;
 import com.storynpcs.client.gui.animation.AnimationsScreen;
 import com.storynpcs.client.gui.animation.AnimatorScreen;
 import com.storynpcs.editor.PayloadBoundRequestId;
@@ -27,6 +29,8 @@ public final class StoryNpcsClient {
     /** Client-only wiring: renderers, quest tracker, keys, settings screen. */
     public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
         modBus.addListener(StoryNpcsClient::registerRenderers);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> event.register(
+                com.storynpcs.block.BenchMenu.type(), com.storynpcs.client.gui.BenchScreen::new));
         modBus.addListener(StoryNpcsKeys::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
@@ -114,6 +118,7 @@ public final class StoryNpcsClient {
     }
 
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        com.storynpcs.client.render.StoryBlockRenderer.register(event);
         event.registerEntityRenderer(StoryNpcRegistry.STORY_NPC.get(), StoryNpcRenderer::new);
         event.registerEntityRenderer(StoryNpcRegistry.NPC_PROJECTILE.get(),
                 com.storynpcs.client.render.NpcProjectileRenderer::new);
@@ -185,8 +190,9 @@ public final class StoryNpcsClient {
             });
             var form = new com.storynpcs.editor.dialogue.DialogueForm(model,
                     com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson()));
+            NpcEditorScreen npcEditor = ChildScreen.find(NpcEditorScreen.class, mc.screen);
             mc.setScreen(new DialogueEditorScreen(form, expectedRevision, requestIds,
-                    ChildScreen.find(NpcEditorScreen.class, mc.screen)));
+                    npcEditor != null ? npcEditor : openWorldScreen()));
         });
     }
 
@@ -213,8 +219,9 @@ public final class StoryNpcsClient {
                 var catalog = com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson());
                 mc.setScreen(payload.created()
                         ? new com.storynpcs.client.gui.NpcStarterScreen(defOpt.get(), payload.revision(), catalog)
+                                .openedFrom(openWorldScreen())
                         : new NpcEditorScreen(new com.storynpcs.editor.npc.NpcEditSession(
-                                defOpt.get(), payload.revision(), catalog)));
+                                defOpt.get(), payload.revision(), catalog)).openedFrom(openWorldScreen()));
             } else {
                 if (mc.player != null) {
                     mc.player.sendSystemMessage(Component.translatable("gui.storynpcs.story_npcs_client.failed_to_parse_npc_data_for"));
@@ -247,13 +254,34 @@ public final class StoryNpcsClient {
         });
     }
 
+    public static void openBlockEditor(com.storynpcs.network.ClientboundBlockEditorOpenPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> mc.setScreen(new com.storynpcs.client.gui.BlockEditorScreen(payload.pos(),
+                new com.storynpcs.editor.block.BlockForm(payload.kind(), payload.json(), payload.status(),
+                        com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson())))));
+    }
+
+    public static void handleBlockEditResult(com.storynpcs.network.ClientboundBlockEditResultPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            var editor = ChildScreen.find(com.storynpcs.client.gui.BlockEditorScreen.class, mc.screen);
+            if (editor != null) editor.onResult(payload);
+        });
+    }
+
+    public static void showBenchRecipes(com.storynpcs.network.ClientboundBenchRecipesPayload payload) {
+        if (Minecraft.getInstance().screen instanceof com.storynpcs.client.gui.BenchScreen bench) {
+            bench.show(payload);
+        }
+    }
+
     public static void openQuestEditor(com.storynpcs.network.ClientboundQuestEditorOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
             java.util.List<com.storynpcs.domain.quest.Quest> quests =
                     com.storynpcs.domain.quest.QuestSerde.fromJsonList(payload.questsJson());
             mc.setScreen(new com.storynpcs.client.gui.QuestEditorScreen(quests, payload.questId(),
-                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson())));
+                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson())).openedFrom(openWorldScreen()));
         });
     }
 
@@ -274,7 +302,7 @@ public final class StoryNpcsClient {
             java.util.List<com.storynpcs.domain.faction.Faction> factions =
                     com.storynpcs.domain.faction.FactionSerde.fromJsonList(payload.factionsJson());
             mc.setScreen(new com.storynpcs.client.gui.FactionEditorScreen(factions, payload.factionId(),
-                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson())));
+                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson())).openedFrom(openWorldScreen()));
         });
     }
 
@@ -448,10 +476,41 @@ public final class StoryNpcsClient {
         });
     }
 
-    /** Opens the authoring hub — a stateless navigation shell (P10-1). */
+    /** Opens the screen that lists everything StoryNPCs has in this world. */
     public static void openHub() {
         Minecraft mc = Minecraft.getInstance();
-        mc.tell(() -> mc.setScreen(new com.storynpcs.client.gui.AuthoringHubScreen()));
+        mc.tell(() -> mc.setScreen(new WorldScreen()));
+    }
+
+    public static void showWorldList(com.storynpcs.network.ClientboundWorldListPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            WorldScreen world = ChildScreen.find(WorldScreen.class, mc.screen);
+            if (world != null) world.showList(payload);
+        });
+    }
+
+    public static void openWorldEntry(com.storynpcs.network.ClientboundWorldEntryPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            // Whoever closed the screen in the meantime does not want it back.
+            if (mc.screen instanceof WorldScreen world) WorldFormScreen.open(payload, world);
+        });
+    }
+
+    public static void handleWorldResult(com.storynpcs.network.ClientboundWorldResultPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            WorldFormScreen form = ChildScreen.find(WorldFormScreen.class, mc.screen);
+            WorldScreen world = ChildScreen.find(WorldScreen.class, mc.screen);
+            if (form != null) form.onResult(payload);
+            else if (world != null) world.onResult(payload);
+        });
+    }
+
+    /** The StoryNPCs screen when an editor was opened from there, to go back to; else null. */
+    private static WorldScreen openWorldScreen() {
+        return ChildScreen.find(WorldScreen.class, Minecraft.getInstance().screen);
     }
 
     public static void closeDialogue() {
