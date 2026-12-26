@@ -9,6 +9,7 @@ import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.dialogue.DialogueNode;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.faction.FactionStanding;
+import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
@@ -291,6 +292,80 @@ class CnpcTranslatorTest {
         assertThat(quest(9).getObjectives()).hasSize(1);
     }
 
+    // ---- scenes ----
+
+    @Test
+    @DisplayName("Scenes with the same name become one, and the losses are named")
+    void scenes() {
+        npc("Mara", scene("Greet", 0, "0 say Hello {player}\n2 move to 10 64 -5\n5 animate wave\n9 animate sit\n"
+                + "10 rotate Old Tom\n11 follow Old Tom\n12 equip main minecraft:apple\n13 command /give @p apple\n"
+                + "14 stats walking_speed 10\n15 faction 1\n16 throw minecraft:egg\nnonsense"));
+        npc("Old Tom", scene("greet", 3, "3 say Well\n4 attack Nobody\n4 command noppes scene start Other One"));
+        ImportReport report = run();
+
+        var scene = registry.getScene(id("scene_greet")).orElseThrow();
+        assertThat(scene.getSteps()).extracting(s -> s.atSeconds() + " " + s.npc() + " " + s.action() + " " + s.value())
+                .containsExactly("0.0 cnpc:mara SAY Hello @player", "2.0 cnpc:mara WALK 10 64 -5",
+                        "5.0 cnpc:mara ANIMATE wave 4", "9.0 cnpc:mara POSE SITTING", "10.0 cnpc:mara LOOK cnpc:old_tom",
+                        "11.0 cnpc:mara FOLLOW cnpc:old_tom", "12.0 cnpc:mara EQUIP minecraft:apple",
+                        "13.0 cnpc:mara COMMAND give @p apple", "14.0 cnpc:mara SPEED 0.5",
+                        "15.0 cnpc:mara FACTION cnpc:faction_1", "3.0 cnpc:old_tom SAY Well",
+                        "4.0 cnpc:old_tom COMMAND storynpcs scene start cnpc:scene_other One");
+        assertThat(losses(report)).anySatisfy(loss -> assertThat(loss).startsWith("Scene \"Greet\"")
+                .contains("16 throw minecraft:egg", "nonsense", "4 attack Nobody", "the key that starts it"));
+    }
+
+    private static String scene(String name, int button, String lines) {
+        return ", \"NpcScenes\": {\"Scenes\": [{\"Name\": \"" + name + "\", \"Lines\": \"" + lines
+                + "\", \"Enabled\": 1b, \"Button\": " + button + ", \"Ticks\": 0}]}";
+    }
+
+    // ---- scripts ----
+
+    @Test
+    @DisplayName("Scripts come over as they are, with the files they share")
+    void scripts() {
+        files.put("script_files", Map.of("scripts/ecmascript/lib.js", "function greeting(p) { return 'Hi ' + p.name; }"));
+        String own = "function init(e) { e.npc.storeddata.put('a', 1); }\nfunction interact(e) { e.npc.say(greeting(e.player)); }";
+        npc("Coder", scripts(1, script(own, "lib.js")));
+        npc("Second", scripts(1, script(own, "lib.js"), script("", "lib.js"), script("function tick(e) {", "")));
+        npc("Off", scripts(0, script("function died(e) { e.npc.fly(); e.setCanceled(true); print(e.damage); }\n"
+                + "function meleeAttack(e) { var File = Java.type('java.io.File'); e.npc.executeCommand('noppes clone x'); }",
+                "gone.js")));
+        ImportReport report = run();
+
+        var coder = registry.getNpc(id("coder")).orElseThrow().getScripts();
+        var second = registry.getNpc(id("second")).orElseThrow().getScripts();
+        assertThat(coder).hasSize(1);
+        assertThat(second).hasSize(3).startsWith(coder.get(0));
+        var script = registry.getScript(coder.get(0)).orElseThrow();
+        assertThat(script.getId().toString()).startsWith("cnpc:script_coder_");
+        assertThat(script.getDialect()).isEqualTo(com.storynpcs.domain.script.ScriptDefinition.Dialect.CUSTOMNPCS);
+        assertThat(script.isEnabled()).isTrue();
+        assertThat(script.getHooks()).containsExactlyInAnyOrder("init", "interact");
+        assertThat(script.getSource()).startsWith("// from lib.js\nfunction greeting").contains(own);
+        assertThat(registry.getScript(second.get(1)).orElseThrow().getId().toString()).startsWith("cnpc:script_lib_");
+        assertThat(registry.getScript(second.get(2)).orElseThrow().isEnabled()).as("broken").isFalse();
+        var off = registry.getScript(registry.getNpc(id("off")).orElseThrow().getScripts().get(0)).orElseThrow();
+        assertThat(off.isEnabled()).isFalse();
+        assertThat(off.getHooks()).containsExactly("killed");
+        assertThat(losses(report)).noneMatch(loss -> loss.startsWith("Script of Coder"))
+                .anyMatch(loss -> loss.startsWith("Script of Second") && loss.contains("cannot read it"))
+                .anyMatch(loss -> loss.startsWith("Off") && loss.contains("gone.js"))
+                .anySatisfy(loss -> assertThat(loss).startsWith("Script of Off").contains("calls fly,", "setCanceled",
+                        "how much damage", "java.io.File", "meleeAttack never runs", "noppes clone x"));
+    }
+
+    private static String scripts(int enabled, String... scripts) {
+        return ", \"ScriptEnabled\": " + enabled + "b, \"ScriptLanguage\": \"ECMAScript\", \"Scripts\": ["
+                + String.join(", ", scripts) + "]";
+    }
+
+    private static String script(String text, String file) {
+        return "{\"Script\": \"" + text + "\", \"Console\": [], \"ScriptList\": ["
+                + (file.isEmpty() ? "" : "{\"Line\": \"" + file + "\"}") + "]}";
+    }
+
     // ---- factions ----
 
     @Test
@@ -358,7 +433,88 @@ class CnpcTranslatorTest {
         assertThat(npc.getInventory().getDrops().get(0).getItem().count()).isEqualTo(3);
         assertThat(npc.getInventory().getDrops().get(0).getChancePercent()).isEqualTo(1);
         assertThat(losses(report)).singleElement().asString()
-                .contains("bursts of 3").contains("scripts").contains("0.2%");
+                .contains("bursts of 3").contains("0.2%");
+    }
+
+    @Test
+    @DisplayName("Healers, guards, summoners and item givers keep their lists")
+    void jobs() {
+        npc("Rat", "");
+        npc("Nurse", ", \"NpcJob\": 2, \"HealerType\": 0b, \"HealerRange\": 12, \"HealerSpeed\": 40, \"BeaconEffects\": ["
+                + "{\"Slot\": 10, \"Integer\": 1}, {\"Slot\": 12, \"Integer\": 0}, {\"Slot\": 99, \"Integer\": 0}]");
+        npc("Watch", ", \"NpcJob\": 3, \"GuardTargets\": [{\"Line\": \"entity.minecraft.zombie\"}, "
+                + "{\"Line\": \"entity.somemod.cave.ghoul\"}, {\"Line\": \"Zombie\"}]");
+        npc("Piper", ", \"NpcJob\": 6, \"SpawnerType\": 1, \"SpawnerDoesntDie\": 1b, \"DespawnOnTargetLost\": 0b, "
+                + "\"SpawnerData\": [{\"slot\": 0, \"tab\": 1, \"name\": \"Rat\"}, {\"slot\": 1, \"tab\": 1, \"name\": \"Ghost\"}]");
+        npc("Baker", ", \"NpcJob\": 4, \"igCooldownType\": 1, \"igGivingMethod\": 1, \"igCooldown\": 10, "
+                + "\"igAvailability\": {\"AvailabilityMinPlayerLevel\": 5}, \"igJobInventory\": {\"NpcMiscInv\": ["
+                + "{\"Slot\": 0b, \"id\": \"minecraft:bread\", \"count\": 3}, {\"Slot\": 1b, \"id\": \"minecraft:cake\", \"count\": 1}]}");
+        ImportReport report = run();
+
+        JobConfig nurse = npc("nurse").getJob();
+        assertThat(nurse.getHealEffects()).extracting(effect -> effect.effect() + " " + effect.amplifier())
+                .containsExactly("minecraft:regeneration 1", "minecraft:fire_resistance 0");
+        assertThat(nurse.getHealWho()).isEqualTo(JobConfig.HealWho.FRIENDS);
+        assertThat(nurse.getHealAmount()).isZero();
+        assertThat(nurse.getEffectRadiusBlocks()).isEqualTo(12);
+        assertThat(nurse.getTickPeriod()).isEqualTo(40);
+
+        JobConfig watch = npc("watch").getJob();
+        assertThat(watch.guardsAgainst(NamespacedId.of("minecraft:zombie"), true, false)).isTrue();
+        assertThat(watch.guardsAgainst(NamespacedId.of("somemod:cave.ghoul"), true, false)).isTrue();
+        assertThat(watch.guardsAgainst(NamespacedId.of("minecraft:creeper"), true, false)).isFalse();
+
+        JobConfig piper = npc("piper").getJob();
+        assertThat(piper.getSpawns()).extracting(NamespacedId::toString).containsExactly("cnpc:rat");
+        assertThat(piper.getSpawnWhen()).isEqualTo(JobConfig.SpawnWhen.FIGHTING);
+        assertThat(piper.isSpawnsLeave()).isFalse();
+
+        JobConfig baker = npc("baker").getJob();
+        assertThat(baker.getGifts()).extracting(gift -> gift.count() + " " + gift.itemId())
+                .containsExactly("3 minecraft:bread", "1 minecraft:cake");
+        assertThat(baker.getGiftMode()).isEqualTo(JobConfig.GiftMode.ALL);
+        assertThat(baker.getGiftRepeat()).isEqualTo(JobConfig.GiftRepeat.ONCE);
+        assertThat(baker.getGiftConditions()).hasSize(1);
+        assertThat(losses(report)).hasSize(3)
+                .anyMatch(loss -> loss.contains("number 99")).anyMatch(loss -> loss.contains("\"Zombie\""))
+                .anyMatch(loss -> loss.contains("\"Ghost\"")).anyMatch(loss -> loss.contains("replaces those who die"));
+    }
+
+    @Test
+    @DisplayName("Hiring and room in the bank cost the item they did before")
+    void pricesInAnyItem() {
+        files.put("banks", Map.of("bank.dat", "{Data:[{BankID:7,Username:\"Mill vault\",StartSlots:1,MaxSlots:3,"
+                + "BankCurrency:{NpcMiscInv:[{Slot:1b,id:\"minecraft:gold_ingot\",count:5},"
+                + "{Slot:2b,id:\"minecraft:diamond\",count:2}]}}]}"));
+        npc("Teller", ", \"Role\": 3, \"RoleBankID\": 7");
+        npc("Sellsword", ", \"Role\": 2, \"MercenaryDayRates\": [{\"Slot\": 0, \"Integer\": 2}], "
+                + "\"MercenaryInv\": {\"NpcMiscInv\": [{\"Slot\": 0b, \"id\": \"minecraft:gold_ingot\", \"count\": 4}]}");
+        ImportReport report = run();
+        assertThat(npc("teller").getBanker().getTabUpgradeCost()).isEqualTo(5);
+        assertThat(npc("teller").getBanker().getTabUpgradeItem()).hasToString("minecraft:gold_ingot");
+        assertThat(npc("sellsword").getCompanion().getWageAmount()).isEqualTo(4);
+        assertThat(npc("sellsword").getCompanion().getWageItem()).hasToString("minecraft:gold_ingot");
+        assertThat(losses(report)).singleElement().asString().contains("other prices").contains("5 x minecraft:gold_ingot");
+    }
+
+    @Test
+    @DisplayName("The body of a mob with its texture, and the proportions of a human body")
+    void bodies() {
+        npc("Rex", ", \"Texture\": \"minecraft:textures/entity/fox/snow_fox.png\", "
+                + "\"NpcModelData\": {\"EntityName\": \"minecraft:fox\"}");
+        npc("Dwarf", ", \"NpcModelData\": {"
+                + "\"HeadConfig\": {\"ScaleX\": 1.5f, \"ScaleY\": 1.5f, \"ScaleZ\": 1.5f}, "
+                + "\"LegsConfig\": {\"ScaleX\": 1.0f, \"ScaleY\": 0.5f, \"ScaleZ\": 1.0f, \"TransY\": 0.4f}, "
+                + "\"Legs2Config\": {\"ScaleX\": 1.0f, \"ScaleY\": 0.5f, \"ScaleZ\": 1.0f, \"TransY\": 0.4f}}");
+        ImportReport report = run();
+        NpcDisplay fox = npc("rex").getDisplay();
+        assertThat(fox.mobId()).isEqualTo("minecraft:fox");
+        assertThat(fox.getMobTexture()).isEqualTo("minecraft:textures/entity/fox/snow_fox.png");
+        assertThat(npc("dwarf").getDisplay().isMob()).isFalse();
+        assertThat(npc("dwarf").getDisplay().getBodyScale()).containsOnly(
+                Map.entry(com.storynpcs.domain.npc.NpcBodyLimb.HEAD, new com.storynpcs.domain.npc.NpcLimbScale(1.5f, 1.5f, 1.5f)),
+                Map.entry(com.storynpcs.domain.npc.NpcBodyLimb.LEGS, new com.storynpcs.domain.npc.NpcLimbScale(1, 0.5f, 1)));
+        assertThat(losses(report)).isEmpty();
     }
 
     @Test
@@ -459,5 +615,211 @@ class CnpcTranslatorTest {
         assertThat(losses(report).get(1)).isEqualTo("Bo: the link to the NPC \"Guard\"");
         assertThat(new CnpcImportSummary(report).fullText())
                 .contains("  left out, only about the living entity: Air, Motion\n");
+    }
+
+    // ---- places and recipes ----
+
+    private static final String PLACES = "{lastID:3,NPCTransportCategories:["
+            + "{CategoryId:1,CategoryTitle:\"Coast\",CategoryLocations:["
+            + "{Id:1,Name:\"Millbrook\",Type:1,PosX:0.5d,PosY:64.0d,PosZ:0.5d,DimensionType:\"minecraft:overworld\"},"
+            + "{Id:2,Name:\"Harbour\",Type:0,PosX:100.0d,PosY:64.0d,PosZ:20.0d,DimensionType:\"minecraft:overworld\"},"
+            + "{Id:3,Name:\"Nether gate\",Type:2,PosX:5.0d,PosY:70.0d,PosZ:5.0d,DimensionType:\"minecraft:the_nether\"}]},"
+            + "{CategoryId:2,CategoryTitle:\"Sky\",CategoryLocations:["
+            + "{Id:4,Name:\"Tower\",Type:1,PosX:9.0d,PosY:200.0d,PosZ:9.0d,DimensionType:\"minecraft:overworld\"}]}]}";
+
+    @Test
+    @DisplayName("Transporters bring players to the other places of their category")
+    void transporters() {
+        files.put("transport", Map.of("transport.dat", PLACES));
+        npc("Ferryman", ", \"Role\": 4, \"TransporterId\": 2");
+        npc("Gatekeeper", ", \"Role\": 4, \"TransporterId\": 3");
+        assertThat(losses(run())).isEmpty();
+
+        var ferryman = registry.getNpc(NamespacedId.of("cnpc:ferryman")).orElseThrow().getTransporter();
+        assertThat(ferryman.getStationId()).isEqualTo(NamespacedId.of("cnpc:place_2"));
+        assertThat(ferryman.getOfferedDestinationIds())
+                .containsExactly(NamespacedId.of("cnpc:place_1"), NamespacedId.of("cnpc:place_3"));
+        assertThat(ferryman.getDiscovery().name()).isEqualTo("NEARBY");
+        assertThat(registry.getNpc(NamespacedId.of("cnpc:gatekeeper")).orElseThrow().getTransporter().getDiscovery()
+                .name()).isEqualTo("TALK");
+        var gate = registry.getTransportLocation(NamespacedId.of("cnpc:place_3")).orElseThrow();
+        assertThat(gate.getName()).isEqualTo("Nether gate");
+        assertThat(gate.getDimensionId()).isEqualTo(NamespacedId.of("minecraft:the_nether"));
+        assertThat(gate.isLockedUntilFound()).isTrue();
+        assertThat(registry.getTransportLocation(NamespacedId.of("cnpc:place_1")).orElseThrow().isOpenToAll()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A transporter without its places says what is missing")
+    void transporterWithoutPlaces() {
+        npc("Ferryman", ", \"Role\": 4, \"TransporterId\": 2");
+        assertThat(losses(run())).singleElement().asString().contains("transport.dat");
+        assertThat(registry.getNpc(NamespacedId.of("cnpc:ferryman")).orElseThrow().getTransporter()).isNull();
+    }
+
+    private static String recipe(String name, int width, int height, int global, String item, String... materials) {
+        StringBuilder text = new StringBuilder("{Id:\"customnpcs:" + name + "\",Name:\"" + name + "\",Width:" + width
+                + ",Height:" + height + ",Global:" + global + "b,IgnoreNBT:0b,IgnoreDamage:0b,Item:" + item + ",Materials:[");
+        for (int slot = 0; slot < materials.length; slot++) {
+            text.append(slot == 0 ? "" : ",").append("{Slot:").append(slot).append("b")
+                    .append(materials[slot].isEmpty() ? "" : ",id:\"" + materials[slot] + "\",Count:1b").append("}");
+        }
+        return text + "]}";
+    }
+
+    @Test
+    @DisplayName("Recipes keep their shape: small ones fit a 3x3 grid, the big ones of the bench a 4x4 grid")
+    void recipes() {
+        String planks = "minecraft:oak_planks";
+        files.put("recipes", Map.of("recipes.dat", "{Version:1,LastId:3,Data:["
+                + recipe("npc_wand", 2, 3, 1, "{id:\"customnpcs:npcwand\",Count:1b}", "minecraft:bread") + ","
+                + recipe("hook", 1, 2, 1, "{id:\"minecraft:tripwire_hook\",Count:2b}", "minecraft:iron_ingot",
+                        "minecraft:stick") + ","
+                + recipe("big_door", 2, 4, 0, "{id:\"minecraft:oak_door\",Count:8b}", planks, planks, planks, "",
+                        planks, planks, planks, planks) + ","
+                + recipe("soul", 1, 1, 0, "{id:\"customnpcs:npcsoulstoneempty\",Count:1b}", planks) + "]}"));
+        assertThat(losses(run())).singleElement().asString().contains("\"soul\"").contains("an item of CustomNPCs");
+
+        var hook = registry.getRecipe(NamespacedId.of("cnpc:recipe_hook")).orElseThrow();
+        assertThat(hook.isCraftingTable()).isTrue();
+        assertThat(hook.getOutputCount()).isEqualTo(2);
+        assertThat(hook.getGrid()).containsExactly("minecraft:iron_ingot", "", "", "minecraft:stick", "", "", "", "", "");
+        var door = registry.getRecipe(NamespacedId.of("cnpc:recipe_big_door")).orElseThrow();
+        assertThat(door.isCraftingTable()).isFalse();
+        assertThat(door.getGrid()).containsExactly(planks, planks, "", "", planks, "", "", "", planks, planks, "", "",
+                planks, planks, "", "");
+        assertThat(registry.getAllRecipes()).hasSize(2);
+    }
+
+    // ---- NPCs in the world ----
+
+    @Test
+    @DisplayName("An NPC in the world uses the clone it is equal to, and gets its own definition otherwise")
+    void standing() {
+        npc("Guard", "");
+        files.put("standing", new LinkedHashMap<>(Map.of("world/overworld 1 64 1", "{Name:\"Guard\"}")));
+        files.get("standing").put("world/overworld 5 64 1", "{Name:\"Guard\",Title:\"Captain\"}");
+        var importer = new DefinitionImporter();
+        var service = new StoryNpcsApplicationService(registry, new ProgressionRepository(progress),
+                new com.storynpcs.api.event.EventPublisher());
+        var sink = new RegistryImportSink(service, registry);
+        var plan = importer.plan(new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test"),
+                ConflictPolicy.SKIP, files, sink);
+        assertThat(importer.apply(plan, sink).failureReason()).isEmpty();
+
+        assertThat(plan.placed()).containsEntry("world/overworld 1 64 1", id("guard"))
+                .containsEntry("world/overworld 5 64 1", id("guard_2"));
+        assertThat(npc("guard_2").getDisplay().getTitle()).isEqualTo("Captain");
+
+        // A second import finds both again.
+        var again = importer.plan(new ImportSource(ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, "test", 1, "test"),
+                ConflictPolicy.SKIP, files, sink);
+        assertThat(again.placed()).isEqualTo(plan.placed());
+    }
+
+    // ---- blocks in the world ----
+
+    private void block(int x, String block, String state, String data) {
+        files.computeIfAbsent("blocks", f -> new LinkedHashMap<>()).put("world/overworld " + x + " 64 1",
+                "{dimension:\"minecraft:overworld\",block:\"" + block + "\",state:{" + state + "},data:{x:" + x
+                        + ",y:64,z:1" + (data.isEmpty() ? "" : "," + data) + "}}");
+    }
+
+    private CnpcTranslator.PlacedBlock placed(int x) {
+        return CnpcTranslator.translate(files, new CnpcItemReader() {
+            @Override
+            public java.util.Optional<CnpcItem> read(net.minecraft.nbt.CompoundTag stack) { return java.util.Optional.empty(); }
+
+            @Override
+            public boolean hasBlock(String name) { return !name.contains("diamond"); }
+        }, (family, id) -> false, java.util.Set.of()).blocks().get("world/overworld " + x + " 64 1");
+    }
+
+    private static List<String> lost(CnpcTranslator.PlacedBlock block) {
+        return block.notes().stream().filter(note -> note.action()
+                == com.storynpcs.migration.FieldMappingRegistry.Action.UNSUPPORTED).map(note -> note.note()).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends com.storynpcs.domain.block.BlockSettings> T settings(CnpcTranslator.PlacedBlock block, String kind) {
+        assertThat(block.block()).startsWith("storynpcs:" + kind.toLowerCase(java.util.Locale.ROOT));
+        return (T) com.storynpcs.domain.block.BlockKind.valueOf(kind).read(block.settings());
+    }
+
+    @Test
+    @DisplayName("Placed blocks keep their settings")
+    void blocks() {
+        dialog(4, "Hi", "");
+        block(1, "npcmailbox2", "rotation:\"1\"", "");
+        block(2, "npccarpentybench", "rotation:\"0\"", "");
+        block(3, "npcborder", "rotation:\"0\"", "BorderHeight:6,BorderMessage:\"Stop\",BorderAvailability:{AvailabilityDialog:1,AvailabilityDialogId:4}");
+        block(4, "npcborder", "rotation:\"0\"", "BorderHeight:900,BorderMessage:\"availability.areaNotAvailble\"");
+        block(5, "npcredstoneblock", "", "BlockOnRange:5,BlockOffRange:9,BlockIsDetailed:1b,BlockOnRangeX:1,BlockOnRangeY:2,"
+                + "BlockOnRangeZ:3,BlockOffRangeX:4,BlockOffRangeY:5,BlockOffRangeZ:6,AvailabilityDialog:1,AvailabilityDialogId:4");
+        block(6, "npcwaypoint", "", "LocationName:\"Old Mill\",LocationRange:7");
+        block(7, "npccopyblock", "", "Name:\"My House\",Width:3s,Height:4s,Length:5s");
+        block(8, "npcbuilderblock", "rotation:\"2\"", "SchematicName:\"House_small.schematic\",Rotation:3,YOffset:-1,Enabled:1b,Finished:0b");
+
+        assertThat(placed(1).block()).isEqualTo("storynpcs:mailbox[facing=east]");
+        assertThat(placed(2).block()).isEqualTo("storynpcs:carpentry_bench[facing=north]");
+        com.storynpcs.domain.block.BorderSettings border = settings(placed(3), "BORDER");
+        assertThat(border.getHeight()).isEqualTo(6);
+        assertThat(border.getMessage()).isEqualTo("Stop");
+        assertThat(border.getConditions()).singleElement().extracting(c -> c.getTarget()).isEqualTo("cnpc:dialog_4");
+        com.storynpcs.domain.block.BorderSettings open = settings(placed(4), "BORDER");
+        assertThat(open.getMessage()).isEmpty();
+        assertThat(open.getConditions()).as("everybody may pass").singleElement().extracting(c -> c.getValue()).isEqualTo("0");
+        assertThat(lost(placed(4))).singleElement().asString().contains("900");
+        com.storynpcs.domain.block.RedstoneSettings signal = settings(placed(5), "REDSTONE_BLOCK");
+        assertThat(List.of(signal.getOnX(), signal.getOnY(), signal.getOnZ(), signal.getOffX(), signal.getOffY(),
+                signal.getOffZ(), signal.getConditions().size())).containsExactly(1, 2, 3, 4, 5, 6, 1);
+        com.storynpcs.domain.block.LocationSettings mill = settings(placed(6), "QUEST_LOCATION");
+        assertThat(mill.getName() + mill.getRange()).isEqualTo("Old Mill7");
+        com.storynpcs.domain.block.CopySettings copy = settings(placed(7), "COPY_BLOCK");
+        assertThat(copy.getName() + copy.getWidth() + copy.getHeight() + copy.getLength()).isEqualTo("my_house345");
+        com.storynpcs.domain.block.BuilderSettings site = settings(placed(8), "BUILDER_BLOCK");
+        assertThat(site.getBuilding()).hasToString("storynpcs:house_small");
+        assertThat(site.getStart() + " " + site.getBuilder() + " " + site.getTurns() + " " + site.getOffsetY())
+                .isEqualTo("PLAYER_NEAR NPCS 3 -1");
+    }
+
+    @Test
+    @DisplayName("Scripted blocks and doors bring their scripts, looks and memory")
+    void scriptedBlocks() {
+        String script = "Scripts:[{Script:\"function redstone(e) { e.block.setLight(e.power); } function broken(e) {}\"}],"
+                + "ScriptLanguage:\"ECMAScript\",ScriptEnabled:1b";
+        block(1, "npcscripted", "", script + ",ScriptBlockModelBlock:\"minecraft:oak_planks\",LightValue:7,IsPassible:1b,"
+                + "BlockPowering:3,Text1:{Text:\"Shop\"},ScaleX:1.0f,NeoForgeData:{CustomNPCsData:{opened:3,by:\"Tom\"}}");
+        block(2, "npcscripteddoor", "half:\"lower\",facing:\"west\",hinge:\"right\",open:\"true\",powered:\"false\"",
+                script + ",ScriptDoorBlockModel:\"minecraft:iron_door\"");
+        block(4, "npcscripted", "", "ScriptBlockModel:{id:\"minecraft:diamond\",count:1}");
+
+        com.storynpcs.domain.block.ScriptedSettings block = settings(placed(1), "SCRIPTED_BLOCK");
+        assertThat(block.getLook() + block.getLight() + block.isSolid() + block.getPower())
+                .isEqualTo("minecraft:oak_planks7false3");
+        assertThat(placed(1).memory().getDouble("opened")).isEqualTo(3);
+        assertThat(lost(placed(1))).singleElement().asString().contains("Shop");
+        assertThat(placed(2).block()).isEqualTo("storynpcs:scripted_door[half=lower,facing=west,hinge=right,open=true]");
+        com.storynpcs.domain.block.DoorSettings door = settings(placed(2), "SCRIPTED_DOOR");
+        assertThat(door.getLook()).hasToString("minecraft:iron_door");
+        assertThat(door.getScripts()).isEqualTo(block.getScripts()).hasSize(1);
+        assertThat(lost(placed(4))).singleElement().asString().contains("minecraft:diamond");
+
+        ImportReport report = run();
+        var made = registry.getScript(block.getScripts().get(0)).orElseThrow();
+        assertThat(made.getHooks()).containsExactly("redstone");
+        assertThat(made.getCapabilities()).contains("block.change").doesNotContain("npc.walk");
+        assertThat(losses(report)).singleElement().asString().contains("broken never runs");
+    }
+
+    @Test
+    @DisplayName("A quest to find a place looks for the block that marks it")
+    void questPlaces() {
+        quest(1, ", \"Type\": 3, \"QuestLocation\": \"Mill\", \"QuestLocation2\": \"Cave\", \"QuestCompletion\": 1");
+        block(6, "npcwaypoint", "", "LocationName:\"Mill\",LocationRange:7");
+        List<String> losses = losses(run());
+        assertThat(quest(1).getObjectives()).extracting(objective -> objective.getTarget())
+                .containsExactly("place:Mill", "place:Cave");
+        assertThat(losses).singleElement().asString().contains("Cave").doesNotContain("Mill");
     }
 }

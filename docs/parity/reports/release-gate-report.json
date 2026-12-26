@@ -9,19 +9,19 @@
     "population": {
      "certification_state": "HEADLESS_PASS_LIVE_RUNTIME_UNVERIFIED",
      "runs": 3,
-     "timing_repeatability_observed_pct": 25.207488128407284,
+     "timing_repeatability_observed_pct": 18.3213765166859,
      "timing_repeatable_within_10pct": null
     },
     "siege": {
      "certification_state": "HEADLESS_PASS_LIVE_RUNTIME_UNVERIFIED",
      "runs": 3,
-     "timing_repeatability_observed_pct": 24.642504106469612,
+     "timing_repeatability_observed_pct": 9.77596190270036,
      "timing_repeatable_within_10pct": null
     },
     "stress": {
      "certification_state": "HEADLESS_PASS_LIVE_RUNTIME_UNVERIFIED",
      "runs": 3,
-     "timing_repeatability_observed_pct": 3.6806690402453226,
+     "timing_repeatability_observed_pct": 9.53419604169107,
      "timing_repeatable_within_10pct": null
     }
    },
@@ -118,7 +118,7 @@
   "storynpcs_fixture_execution": {
    "blocked": false,
    "detail": {
-    "junit_test_case_count": 1641,
+    "junit_test_case_count": 1670,
     "source_fingerprint_matches": true,
     "storynpcs_fixture_counts": {
      "blocked": 0,

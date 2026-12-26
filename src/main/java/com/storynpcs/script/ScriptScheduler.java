@@ -49,6 +49,8 @@ public final class ScriptScheduler {
     private final com.storynpcs.admin.RuntimeTunablesView tunables; // nullable — live budget source
     private final java.util.function.LongSupplier clock;
     private long tickNanosUsed;
+    /** Time spent in {@link #outsideBudget} so far. */
+    private long outsideNanos;
 
     public ScriptScheduler() {
         this(null);
@@ -150,7 +152,8 @@ public final class ScriptScheduler {
         }
         long hookBudget = hook.budgetClass() == ScriptHook.BudgetClass.TICK
                 ? tickHookNanos() : standardHookNanos();
-        long startedNanos = clock.getAsLong();
+        // Time outside the budget is taken off by starting that much later.
+        long startedNanos = clock.getAsLong() - outsideNanos;
         try {
             runner.run();
         } catch (ScriptBudget.BudgetExceeded over) {
@@ -195,11 +198,25 @@ public final class ScriptScheduler {
      * budget) keeps many fast dispatches inside one tick.
      */
     private long chargeActual(long startedNanos, long hookBudget, boolean inTick) {
-        long elapsedNanos = clock.getAsLong() - startedNanos;
+        long elapsedNanos = clock.getAsLong() - outsideNanos - startedNanos;
         if (inTick) {
             tickNanosUsed += Math.min(elapsedNanos, hookBudget);
         }
         return elapsedNanos;
+    }
+
+    /**
+     * Does something for a script that is not the script's own work: a command
+     * takes as long as it takes, and must not get the script stopped as too slow.
+     */
+    public <T> T outsideBudget(java.util.function.Supplier<T> work) {
+        long outsideBefore = outsideNanos;
+        long startedNanos = clock.getAsLong();
+        try {
+            return work.get();
+        } finally {
+            outsideNanos = outsideBefore + (clock.getAsLong() - startedNanos);
+        }
     }
 
     private static int nextWarmUp(ScriptHandle handle) {

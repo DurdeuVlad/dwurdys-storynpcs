@@ -15,12 +15,14 @@ import java.util.function.Predicate;
  *
  * <p>Location targets: a transport location id, {@code x,y,z},
  * {@code x,y,z,radius}, either with a {@code dimension@} prefix,
- * {@code biome:<id or #tag>}, {@code structure:<id or #tag>}, or
- * {@code dimension:<id>}.
+ * {@code biome:<id or #tag>}, {@code structure:<id or #tag>},
+ * {@code dimension:<id>}, or {@code place:<name>} for the quest location
+ * blocks with that name.
  */
 public final class QuestTargets {
 
     public static final String FACTION_PREFIX = "faction:";
+    public static final String PLACE_PREFIX = "place:";
     public static final double DEFAULT_RADIUS = 8.0;
     public static final double MAX_RADIUS = 256.0;
 
@@ -45,11 +47,12 @@ public final class QuestTargets {
         return s.indexOf(':') >= 0 ? s : "minecraft:" + s;
     }
 
-    public enum PlaceKind { TRANSPORT_LOCATION, COORDINATES, BIOME, STRUCTURE, DIMENSION }
+    public enum PlaceKind { TRANSPORT_LOCATION, COORDINATES, BIOME, STRUCTURE, DIMENSION, QUEST_LOCATION }
 
     /**
      * A parsed location target. {@code id} is the location, biome, structure
-     * or dimension id ({@code #} prefix kept for tags); coordinates use
+     * or dimension id ({@code #} prefix kept for tags), or the name of quest
+     * location blocks, which know their own size; coordinates use
      * {@code x/y/z/radius} and an optional {@code dimension}.
      */
     public record Place(PlaceKind kind, String id, String dimension,
@@ -67,6 +70,10 @@ public final class QuestTargets {
     public static Optional<Place> parsePlace(String target) {
         if (target == null || target.isBlank()) return Optional.empty();
         String t = target.trim();
+        if (t.startsWith(PLACE_PREFIX)) {
+            String name = t.substring(PLACE_PREFIX.length()).trim();
+            return name.isEmpty() ? Optional.empty() : Optional.of(Place.named(PlaceKind.QUEST_LOCATION, name));
+        }
         for (PlaceKind kind : new PlaceKind[]{PlaceKind.BIOME, PlaceKind.STRUCTURE, PlaceKind.DIMENSION}) {
             String prefix = kind.name().toLowerCase(Locale.ROOT) + ":";
             if (t.startsWith(prefix)) {

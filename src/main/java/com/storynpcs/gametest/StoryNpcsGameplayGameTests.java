@@ -142,6 +142,25 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "size")
+    public static void npcHasTheSizeOfTheMobItLooksLike(GameTestHelper helper) {
+        StoryNpcEntity npc = npc(helper, "chicken", def -> def.getDisplay().becomeMob("minecraft:chicken"));
+        StoryNpcEntity big = npc(helper, "big_chicken", def -> {
+            def.getDisplay().becomeMob("minecraft:chicken");
+            def.getDisplay().setModelSize(10);
+        });
+        StoryNpcEntity human = npc(helper, "human", def -> {});
+        StoryNpcEntity missing = npc(helper, "missing", def -> def.getDisplay().becomeMob("not_installed:beast"));
+        helper.succeedWhen(() -> {
+            assertHitbox(helper, npc, 0.4F, 0.7F);
+            assertHitbox(helper, big, 0.8F, 1.4F);
+            // A mob of a mod that is gone: a human stands in for it.
+            assertHitbox(helper, missing, human.getBbWidth(), human.getBbHeight());
+            helper.assertTrue(human.seatDepth() > 0.6, "a human sits down on a chair or boat");
+            helper.assertTrue(npc.seatDepth() == 0, "a chicken stands on it");
+        });
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "size")
     public static void giantStillWalksUnderALowCeiling(GameTestHelper helper) {
         for (int x = 0; x < 3; x++) {

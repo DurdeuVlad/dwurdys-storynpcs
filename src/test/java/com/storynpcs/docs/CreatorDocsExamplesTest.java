@@ -66,6 +66,18 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void theAnimationInTheQuickstartParses() throws Exception {
+        String page = Files.readString(Path.of("docs/creator/QUICKSTART.md"));
+        int start = page.indexOf("```yaml", page.indexOf("## 6. Animations")) + "```yaml".length();
+        var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
+        ValidationResult result = new ValidationResult();
+        var animation = loader.loadAnimation(page.substring(start, page.indexOf("```", start)),
+                "hail_a_cart.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        assertThat(animation.getPoses()).hasSize(2);
+    }
+
+    @Test
     void patchPlanExampleParsesAndDryRunsClean() throws Exception {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper(
                 new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
@@ -93,5 +105,22 @@ class CreatorDocsExamplesTest {
         // Full graph diagnostics: reachable, no dangling edges, no cycles.
         var validation = new com.storynpcs.domain.dialogue.DialogueGraphValidator().validate(graph);
         assertThat(validation.hasErrors()).as(validation.formatReport()).isFalse();
+    }
+
+    @Test
+    void guideAndItsScriptExampleParse() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        var loader = new YamlDefinitionLoader(registry);
+        ValidationResult result = new ValidationResult();
+        var script = loader.loadScript(read("guide_script.yaml"), "guide_script.yaml", result);
+        var npc = loader.loadNpc(read("guide_npc.yaml"), "guide_npc.yaml", result);
+        assertThat(result.hasErrors()).as(result.formatReport()).isFalse();
+        assertThat(npc.getScripts()).containsExactly(script.getId());
+        var host = new com.storynpcs.script.ScriptHost();
+        for (String hook : script.getHooks()) {
+            assertThat(host.implementsHook(script, com.storynpcs.script.ScriptHook.fromName(hook),
+                    new com.storynpcs.script.ScriptBudget.Meter(com.storynpcs.script.ScriptBudget.standard())))
+                    .as(hook).isTrue();
+        }
     }
 }

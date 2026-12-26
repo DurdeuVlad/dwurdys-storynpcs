@@ -1072,6 +1072,43 @@ class StoryNpcsApplicationServiceTest {
     }
 
     @Test
+    void aPaintedSkinIsSavedWithItsNpcOrNotAtAll() throws Exception {
+        com.storynpcs.yaml.YamlDefinitionLoader loader = new com.storynpcs.yaml.YamlDefinitionLoader(registry);
+        loader.loadDirectory(tempDir);
+        service.setLoader(loader);
+        var skins = new com.storynpcs.domain.skin.SkinStore(tempDir);
+        service.setSkinStore(skins);
+        NamespacedId id = NamespacedId.of("storynpcs:painted");
+        NpcDefinition npc = new NpcDefinition(id, "Painted");
+        npc.getDisplay().setSkinPainted(id.toString());
+        byte[] skin = com.storynpcs.domain.skin.SkinPng.encode(64, new int[64 * 64]);
+
+        assertThat(service.replaceNpc(replaceRequest(id, 1), npc, skin).diagnostics().hasErrors())
+                .as("a player without permission").isTrue();
+        assertThat(service.replaceNpc(replaceRequest(id, 2), npc, new byte[64]).diagnostics().formatReport())
+                .contains("SKIN_INVALID");
+        npc.setDialogueId(NamespacedId.of("storynpcs:not_there"));
+        assertThat(service.replaceNpc(replaceRequest(id, 2), npc, skin).applied()).isFalse();
+        assertThat(skins.ids()).isEmpty();
+        assertThat(registry.getNpc(id)).isEmpty();
+
+        npc.setDialogueId(null);
+        MutationRequest request = replaceRequest(id, 2);
+        assertThat(service.replaceNpc(request, npc, skin).applied()).isTrue();
+        assertThat(skins.read(id)).hasValueSatisfying(saved -> assertThat(saved).isEqualTo(skin));
+        assertThat(service.replaceNpc(request, npc, new byte[0]).diagnostics().formatReport())
+                .contains("REQUEST_PAYLOAD_MISMATCH");
+        DefinitionRegistry reloaded = new DefinitionRegistry();
+        new com.storynpcs.yaml.YamlDefinitionLoader(reloaded).loadDirectory(tempDir);
+        assertThat(reloaded.getNpc(id).orElseThrow().getDisplay().wearsPainted(id)).isTrue();
+    }
+
+    private MutationRequest replaceRequest(NamespacedId id, int permission) {
+        return new MutationRequest("npc.replace", "player:" + UUID.randomUUID(), "npc.edit", id,
+                service.currentRevision("npc", id), UUID.randomUUID(), permission);
+    }
+
+    @Test
     void typedReplacementReplayBindsPayloadAndRejectsDialogueTargetRedirect() throws Exception {
         com.storynpcs.yaml.YamlDefinitionLoader loader =
                 new com.storynpcs.yaml.YamlDefinitionLoader(registry);
@@ -2245,5 +2282,64 @@ class StoryNpcsApplicationServiceTest {
         progressionRepository.clearCache();
         assertThat(progressionRepository.getOrCreate(player).getUnlockedTransportLocations())
                 .containsExactly(location.getId());
+    }
+
+    // ==========================================
+    // Places that players have to find first
+    // ==========================================
+
+    private com.storynpcs.domain.transport.TransportLocation hiddenHarbor() {
+        var location = new com.storynpcs.domain.transport.TransportLocation(
+                NamespacedId.of("storynpcs:hidden_harbor"), "Hidden Harbor", "minecraft:overworld", 1, 64, 1);
+        location.setLockedUntilFound(true);
+        return location;
+    }
+
+    @Test
+    void placeOpensForThePlayerWhoFoundIt() {
+        UUID finder = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        var harbor = hiddenHarbor();
+        assertThat(service.saveTransportLocation(harbor).hasErrors()).isFalse();
+
+        assertThat(service.isTransportLocationUnlocked(finder, harbor.getId())).isFalse();
+        assertThat(service.listTransports(finder)).isEmpty();
+        assertThat(service.findTransportLocation(finder, harbor.getId())).isTrue();
+        assertThat(service.findTransportLocation(finder, harbor.getId())).as("told only once").isFalse();
+
+        assertThat(service.listAvailableTransportLocations(finder)).extracting(l -> l.getId()).containsExactly(harbor.getId());
+        assertThat(service.isTransportLocationUnlocked(other, harbor.getId())).isFalse();
+    }
+
+    @Test
+    void comingNearDoesNotOpenAPlaceWithConditions() {
+        UUID player = UUID.randomUUID();
+        var harbor = hiddenHarbor();
+        harbor.setLockedUntilFound(false);
+        harbor.setUnlockConditions(java.util.List.of(new com.storynpcs.domain.dialogue.DialogueCondition(
+                com.storynpcs.domain.dialogue.DialogueCondition.Type.QUEST_STATUS,
+                "storynpcs:never_completed_quest", "==", "COMPLETED")));
+        service.saveTransportLocation(harbor);
+
+        assertThat(service.findTransportLocation(player, harbor.getId())).isFalse();
+        assertThat(service.isTransportLocationUnlocked(player, harbor.getId())).isFalse();
+    }
+
+    @Test
+    void placeInUseIsNotDeleted() {
+        var harbor = hiddenHarbor();
+        service.saveTransportLocation(harbor);
+        var ferryman = new com.storynpcs.domain.npc.NpcDefinition(NamespacedId.of("storynpcs:ferryman"), "Ferryman");
+        var travel = new com.storynpcs.domain.role.transporter.TransporterRole();
+        travel.setStationId(harbor.getId());
+        ferryman.setTransporter(travel);
+        registry.registerNpc(ferryman);
+
+        assertThat(service.deleteTransportLocation(new MutationRequest("transport.delete", "command",
+                "transport.delete", harbor.getId(), 1L, UUID.randomUUID())).applied()).isFalse();
+        registry.removeNpc(ferryman.getId());
+        assertThat(service.deleteTransportLocation(new MutationRequest("transport.delete", "command",
+                "transport.delete", harbor.getId(), 1L, UUID.randomUUID())).applied()).isTrue();
+        assertThat(registry.getTransportLocation(harbor.getId())).isEmpty();
     }
 }

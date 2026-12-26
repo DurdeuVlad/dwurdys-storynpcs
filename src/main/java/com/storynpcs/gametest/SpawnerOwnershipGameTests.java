@@ -6,6 +6,8 @@ import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.persistence.SpawnerRuntimeStore;
 import com.storynpcs.runtime.spawner.NpcSpawnerRuntime;
 import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.core.BlockPos;
@@ -15,6 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -29,18 +33,28 @@ public final class SpawnerOwnershipGameTests {
 
     /** An NPC in an unloaded chunk still exists, so its spawner must not send another one. */
     // The far chunk loads in the background while the server runs hundreds of ticks a second.
-    @GameTest(template = "gametest/empty_3x3x3", timeoutTicks = 12000)
+    @GameTest(template = "gametest/empty_3x3x3", timeoutTicks = 12000, batch = "spawner_unload")
     public static void unloadedNpcKeepsItsPlaceInTheSpawner(GameTestHelper helper) {
+        farNpcKeepsItsPlace(helper, "keeper", false);
+    }
+
+    /** The same when the chunk unloads because the server stops, which the spawner does not see. */
+    @GameTest(template = "gametest/empty_3x3x3", timeoutTicks = 12000, batch = "spawner_restart")
+    public static void farNpcKeepsItsPlaceOverARestart(GameTestHelper helper) {
+        farNpcKeepsItsPlace(helper, "restart_keeper", true);
+    }
+
+    private static void farNpcKeepsItsPlace(GameTestHelper helper, String name, boolean restart) {
         ServerLevel level = helper.getLevel();
         StoryNpcs mod = StoryNpcsAccess.mod(level);
         var service = mod.getApplicationService();
         var template = new NpcTemplate();
-        template.setId(NamespacedId.of("storynpcs:test/keeper_template"));
-        template.setDefinition(new NpcDefinition(NamespacedId.of("storynpcs:test/keeper"), "Keeper"));
+        template.setId(NamespacedId.of("storynpcs:test/" + name + "_template"));
+        template.setDefinition(new NpcDefinition(NamespacedId.of("storynpcs:test/" + name), "Keeper"));
         helper.assertFalse(service.saveTemplate(template).hasErrors(), "template saved");
         BlockPos anchor = helper.absolutePos(new BlockPos(1, 1, 1));
         var rule = new SpawnerRule();
-        rule.setId(NamespacedId.of("storynpcs:test/keeper_spawner"));
+        rule.setId(NamespacedId.of("storynpcs:test/" + name + "_spawner"));
         rule.setTemplateId(template.getId());
         rule.setQuota(1);
         rule.setSpawnIntervalTicks(20);
@@ -49,32 +63,54 @@ public final class SpawnerOwnershipGameTests {
         rule.setAnchorX(anchor.getX());
         rule.setAnchorY(anchor.getY());
         rule.setAnchorZ(anchor.getZ());
-        mod.getSpawnerRuntime().resetState(rule.getId());
-        helper.assertFalse(service.saveSpawner(rule).hasErrors(), "spawner saved");
 
         ChunkPos away = new ChunkPos(new ChunkPos(anchor).x, new ChunkPos(anchor).z - 40);
         UUID[] first = new UUID[1];
-        helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(owned(level, rule).size() == 1, "one spawned NPC"))
-                .thenExecute(() -> {
-                    level.setChunkForced(away.x, away.z, true);
-                    level.getChunk(away.x, away.z);
-                })
+        SpawnerRuntimeStore store = mod.getSpawnerRuntimeStore();
+        level.setChunkForced(away.x, away.z, true);
+        var sequence = helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(level.areEntitiesLoaded(away.toLong()), "far chunk is loaded"))
+                .thenExecute(() -> {
+                    // The test world is kept: a run at the same place may have left its NPC here.
+                    owned(level, rule).forEach(StoryNpcEntity::discard);
+                    mod.getSpawnerRuntime().resetState(rule.getId());
+                    helper.assertFalse(service.saveSpawner(rule).hasErrors(), "spawner saved");
+                })
+                .thenWaitUntil(() -> Checks.assertValueEqual(helper, owned(level, rule).size(), 1, "spawned NPCs"))
                 .thenExecute(() -> {
                     StoryNpcEntity npc = owned(level, rule).get(0);
                     first[0] = npc.getUUID();
                     npc.setNoAi(true);
                     npc.setNoGravity(true);
                     npc.moveTo(away.getMiddleBlockX(), anchor.getY(), away.getMiddleBlockZ());
+                    if (restart) {
+                        // What a stop looks like: a save, then no ledger while the chunks unload.
+                        MinecraftForge.EVENT_BUS.post(new LevelEvent.Save(level));
+                        rule.setEnabled(false);
+                        service.saveSpawner(rule);
+                        mod.setSpawnerRuntimeStore(null);
+                    }
                     level.setChunkForced(away.x, away.z, false);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(first[0]) == null, "far chunk is unloaded"))
-                .thenExecuteFor(80, () -> helper.assertTrue(owned(level, rule).isEmpty(),
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(first[0]) == null, "far chunk is unloaded"));
+        if (restart) {
+            sequence = sequence.thenExecute(() -> {
+                mod.setSpawnerRuntimeStore(store);
+                rule.setEnabled(true);
+                service.saveSpawner(rule);
+            });
+        }
+        // A missing NPC is given up after 400 ticks.
+        sequence.thenExecuteFor(500, () -> helper.assertTrue(owned(level, rule).isEmpty(),
                         "the spawner sent another NPC although its only one is just unloaded"))
+                .thenExecute(() -> level.setChunkForced(away.x, away.z, true))
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(first[0]) != null, "the NPC is back"))
+                .thenExecuteFor(40, () -> Checks.assertValueEqual(helper, owned(level, rule).size(), 1, "NPCs"))
                 .thenExecute(() -> {
                     rule.setEnabled(false);
                     service.saveSpawner(rule);
+                    owned(level, rule).forEach(StoryNpcEntity::discard);
+                    level.setChunkForced(away.x, away.z, false);
                 })
                 .thenSucceed();
     }

@@ -87,7 +87,7 @@ public class NpcBankScreen extends UiScreen {
     private int maxVisibleRows() { return Math.max(1, (contentBottom() - rowsTop()) / ROW_H); }
     private int unlockedTabs() {
         return vault == null || banker == null ? 1
-                : Math.max(1, Math.min(vault.getUnlockedTabs(), Math.max(1, banker.getMaxTabs())));
+                : Math.max(1, vault.getUnlockedTabs()); // the banker's limit is only for buying more
     }
 
     private List<BankVault.VaultItem> tabItems() {
@@ -141,8 +141,10 @@ public class NpcBankScreen extends UiScreen {
                 b -> act("deposit_held", currentTab, 0));
         if (banker != null && unlockedTabs() < Math.max(1, banker.getMaxTabs())) {
             int cost = Math.max(0, banker.getTabUpgradeCost());
-            addFooterAction(Component.literal(
-                    cost > 0 ? tr("gui.storynpcs.npc_bank.unlock_tab_emeralds", cost) : tr("gui.storynpcs.npc_bank.unlock_tab_free")),
+            addFooterAction(cost > 0
+                            ? Component.translatable("gui.storynpcs.npc_bank.unlock_tab_price",
+                                    com.storynpcs.client.gui.player.PriceText.of(banker.getTabUpgradeItem(), cost))
+                            : Component.translatable("gui.storynpcs.npc_bank.unlock_tab_free"),
                     b -> act("unlock_tab", 0, 0));
         }
         addFooterAction(Component.translatable("gui.storynpcs.npc_bank.close"), b -> onClose());

@@ -115,7 +115,7 @@ public class PlayerCompanionScreen extends UiScreen {
     }
 
     private static Component detail(CompanionRow row) {
-        Component wage = WageText.of(row.wageAmount(), row.wageIntervalTicks());
+        Component wage = WageText.of(row.wageItem(), row.wageAmount(), row.wageIntervalTicks());
         String stage = row.stageId() == null ? "" : row.stageId();
         return stage.isEmpty()
                 ? Component.translatable(KEY + "detail", wage, row.talentCount())

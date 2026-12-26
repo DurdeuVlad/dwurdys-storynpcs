@@ -26,6 +26,7 @@ final class DialogueWords {
                     value.startsWith("-") ? value : "+" + value);
             case GIVE_ITEM -> FormText.of("dialog.extra.item", value, name(Source.ITEM, target, catalog));
             case EXECUTE_COMMAND -> FormText.of("dialog.extra.command");
+            case PLAY_ANIMATION -> FormText.of("dialog.extra.animation", name(Source.ANIMATION, target, catalog));
             case OPEN_ROLE -> FormText.of("dialog.extra.service", FormText.of("option.dialog_service."
                     + NpcRoleKind.parse(target).orElse(NpcRoleKind.AUTO).name().toLowerCase(Locale.ROOT)));
             case OPEN_DIALOGUE -> FormText.of("dialog.extra.other", name(Source.DIALOGUE, target, catalog));

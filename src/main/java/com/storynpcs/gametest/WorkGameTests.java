@@ -278,29 +278,29 @@ public final class WorkGameTests {
     // ---- fixtures ----
 
     /** NPCs walk only while somebody is near who could see it. Call {@link #leave} at the end. */
-    private static ServerPlayer onlooker(GameTestHelper helper) {
+    static ServerPlayer onlooker(GameTestHelper helper) {
         ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(14, 1, 1))));
         return player;
     }
 
-    private static void leave(ServerPlayer player) {
+    static void leave(ServerPlayer player) {
         player.serverLevel().getEntitiesOfClass(StoryNpcEntity.class, player.getBoundingBox().inflate(24))
                 .forEach(StoryNpcEntity::discard); // or it goes on working beside the next test
         player.getServer().getPlayerList().remove(player);
     }
 
     /** World position of a place on the flat ground of the test. */
-    private static BlockPos at(GameTestHelper helper, BlockPos pos) {
+    static BlockPos at(GameTestHelper helper, BlockPos pos) {
         BlockPos test = helper.absolutePos(BlockPos.ZERO);
         return new BlockPos(test.getX() & ~15, test.getY(), test.getZ() & ~15).offset(pos);
     }
 
-    private static void set(GameTestHelper helper, BlockPos pos, Block block) {
+    static void set(GameTestHelper helper, BlockPos pos, Block block) {
         helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
     }
 
-    private static void ground(GameTestHelper helper) {
+    static void ground(GameTestHelper helper) {
         // Whoever is left over from an earlier test in the same chunk.
         var level = helper.getLevel();
         level.getEntitiesOfClass(StoryNpcEntity.class, area(helper)).forEach(StoryNpcEntity::discard);
@@ -310,10 +310,21 @@ public final class WorkGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             set(helper, pos, Blocks.STONE);
         }
+        // A farmer looks up to 16 blocks away for a chest, so one that a test next door left counts too.
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                BlockPos chunk = at(helper, new BlockPos(x * 16, 0, z * 16));
+                if (level.isLoaded(chunk)) {
+                    List.copyOf(level.getChunkAt(chunk).getBlockEntities().values()).stream()
+                            .filter(BarrelBlockEntity.class::isInstance)
+                            .forEach(barrel -> level.removeBlock(barrel.getBlockPos(), false));
+                }
+            }
+        }
         items(helper).forEach(ItemEntity::discard);
     }
 
-    private static AABB area(GameTestHelper helper) {
+    static AABB area(GameTestHelper helper) {
         return new AABB(at(helper, new BlockPos(8, 2, 8))).inflate(12);
     }
 
@@ -426,7 +437,7 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
-    private static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
+    static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
         return npc(helper, name, new BlockPos(2, 1, 3), def -> {
             JobConfig job = new JobConfig(type);
             setup.accept(job);
@@ -534,7 +545,7 @@ public final class WorkGameTests {
                 + ", path " + npc.getNavigation().getPath();
     }
 
-    private static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
+    static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
         NamespacedId id = NamespacedId.of("storynpcs:test/work_" + name);
         NpcDefinition definition = new NpcDefinition(id, name);
         definition.getAi().setWatchClosest(false);

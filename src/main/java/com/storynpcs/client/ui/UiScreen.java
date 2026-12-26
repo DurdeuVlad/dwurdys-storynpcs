@@ -43,6 +43,7 @@ public abstract class UiScreen extends Screen {
     private Component status;
     private Component baseStatus;
     private long statusUntilMs = Long.MAX_VALUE;
+    private Screen openedFrom;
     private Component notice;
     private long noticeUntilMs;
 
@@ -71,6 +72,18 @@ public abstract class UiScreen extends Screen {
         layoutFooter();
         postInit();
     }
+
+    /** Closing goes back to this screen instead of the game. Null for the game. */
+    public <S extends UiScreen> S openedFrom(Screen screen) {
+        this.openedFrom = screen;
+        @SuppressWarnings("unchecked") S self = (S) this;
+        return self;
+    }
+
+    protected Screen openedFrom() { return openedFrom; }
+
+    @Override
+    public void onClose() { minecraft.setScreen(openedFrom); }
 
     /** Add content widgets and footer actions; panel metrics are already set. */
     protected void initContent() {}
@@ -217,6 +230,9 @@ public abstract class UiScreen extends Screen {
                 panelX + panelW / 2, contentTop() + UiTheme.PAD_M * 2, UiTheme.TEXT_MUTED);
     }
 
+    /** Whether the title is drawn; not when a screen has something of its own in that place. */
+    protected boolean showsTitle() { return true; }
+
     /** Width of the centered title; less when a screen has buttons in its header. */
     protected int titleRoom() { return contentWidth(); }
 
@@ -232,7 +248,7 @@ public abstract class UiScreen extends Screen {
     private void renderChrome(GuiGraphics graphics) {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);
-        String title = getTitle().getString();
+        String title = showsTitle() ? getTitle().getString() : "";
         if (this.font.width(title) > titleRoom()) {
             title = this.font.plainSubstrByWidth(title, titleRoom() - this.font.width("…")) + "…";
         }

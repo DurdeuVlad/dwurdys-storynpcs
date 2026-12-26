@@ -114,6 +114,14 @@ public class SelectableList<T, K> extends AbstractWidget {
         return null;
     }
 
+    /** The row under the mouse, or null. */
+    public T rowAt(double mouseX, double mouseY) {
+        if (mouseX < getX() || mouseX >= rowsRight() || mouseY < getY()
+                || mouseY >= getY() + visibleRows() * rowHeight) return null;
+        int index = scroll.offset() + (int) ((mouseY - getY()) / rowHeight);
+        return index < rows.size() ? rows.get(index) : null;
+    }
+
     private int visibleRows() { return getHeight() / rowHeight; }
 
     private void ensureSelectedVisible() {

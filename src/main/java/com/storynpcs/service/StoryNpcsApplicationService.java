@@ -6,6 +6,7 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.*;
+import com.storynpcs.domain.progression.PlayerDataRecord;
 import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.PendingQuestCompletion;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -138,6 +139,13 @@ public class StoryNpcsApplicationService {
 
     public void setSpawnerDeleteListener(Consumer<NamespacedId> listener) {
         this.spawnerDeleteListener = listener != null ? listener : id -> {};
+    }
+
+    /** The painted skins of this world; null in tests that have no world. */
+    private com.storynpcs.domain.skin.SkinStore skinStore;
+
+    public void setSkinStore(com.storynpcs.domain.skin.SkinStore skinStore) {
+        this.skinStore = skinStore;
     }
 
     public void setLoader(YamlDefinitionLoader loader) {
@@ -484,19 +492,47 @@ public class StoryNpcsApplicationService {
 
     /** Canonical full-definition replacement used by packet adapters after decoding detached input. */
     public CanonicalMutationResult replaceNpc(MutationRequest request, NpcDefinition replacement) {
+        return replaceNpc(request, replacement, new byte[0]);
+    }
+
+    /**
+     * As above, together with a skin that was painted for this NPC. It is kept
+     * under the id of the NPC, so nobody can paint over the skin of another one.
+     *
+     * @param skin a PNG file, empty when nothing was painted
+     */
+    public CanonicalMutationResult replaceNpc(MutationRequest request, NpcDefinition replacement, byte[] skin) {
+        Objects.requireNonNull(skin, "skin");
         Objects.requireNonNull(replacement, "replacement");
         String payloadJson = NpcDefinitionSerde.toJson(replacement);
         NpcDefinition payload = NpcDefinitionSerde.fromJson(payloadJson)
                 .orElseThrow(() -> new IllegalArgumentException("Unable to snapshot NPC replacement payload"));
         return executeCanonicalMutation(request, "npc", "replace",
-                MutationPayloadFingerprint.ofJson("npc.replace", payloadJson), () -> {
+                MutationPayloadFingerprint.ofJson(skin.length == 0 ? "npc.replace"
+                        : "npc.replace+skin:" + UUID.nameUUIDFromBytes(skin), payloadJson), () -> {
             if (!request.targetId().equals(payload.getId())) {
                 ValidationResult result = ValidationResult.valid();
                 result.addError("TARGET_ID_MISMATCH", "Replacement ID does not match request target");
                 return result;
             }
-            return saveNpc(payload);
+            return skin.length == 0 ? saveNpc(payload) : saveNpcAndSkin(payload, skin);
         });
+    }
+
+    private ValidationResult saveNpcAndSkin(NpcDefinition npc, byte[] skin) {
+        ValidationResult refused = ValidationResult.valid();
+        com.storynpcs.domain.skin.SkinPng.problem(skin).ifPresent(why ->
+                refused.addError("SKIN_INVALID", "The skin cannot be used: " + why));
+        if (skinStore == null) refused.addError("PERSIST_WRITE_FAILED", "This server keeps no skins");
+        if (refused.hasErrors()) return refused;
+        ValidationResult result = saveNpc(npc);
+        if (result.hasErrors()) return result;
+        try {
+            skinStore.write(npc.getId(), skin);
+        } catch (IOException e) {
+            result.addError("PERSIST_WRITE_FAILED", "The NPC was saved, but not its skin: " + e.getMessage());
+        }
+        return result;
     }
 
     private CanonicalMutationResult executeCanonicalMutation(
@@ -1031,7 +1067,7 @@ public class StoryNpcsApplicationService {
         if (line != null) {
             for (DialogueAction action : line.getActions()) {
                 if (action != null && action.getType() != null && action.getType().worksOnLine()) {
-                    executeAction(session.getPlayerUuid(), action);
+                    executeAction(session, action);
                 }
             }
         }
@@ -1152,7 +1188,7 @@ public class StoryNpcsApplicationService {
         }
         if (chosen.getActions() != null) {
             for (DialogueAction action : chosen.getActions()) {
-                executeAction(playerUuid, action);
+                executeAction(session, action);
             }
         }
         Optional<NamespacedId> opened = openedDialogue(chosen);
@@ -1352,6 +1388,144 @@ public class StoryNpcsApplicationService {
             }
             return AuthorizedActionResult.of(true);
         });
+    }
+
+    /** What an operator can correct about a player, or why that is not possible. */
+    public record PlayerDataViewResult(AuthorizedActionResult authorization, PlayerDataRecord record) {}
+
+    /** Reads what {@link #adminEditPlayerData} can change. */
+    public PlayerDataViewResult adminViewPlayerData(PlayerProgressionActionRequest request) {
+        Objects.requireNonNull(request, "request");
+        var record = new PlayerDataRecord[1];
+        var authorization = runProgressionAction(request, "playerdata.read", "view", null, () -> {
+            PlayerProgression progression = progressionRepository.getOrCreate(request.playerUuid());
+            synchronized (progression) {
+                record[0] = playerDataRecord(progression);
+            }
+            return AuthorizedActionResult.of(true);
+        });
+        return new PlayerDataViewResult(authorization, record[0]);
+    }
+
+    private PlayerDataRecord playerDataRecord(PlayerProgression progression) {
+        Map<NamespacedId, QuestProgressState.Status> quests = new HashMap<>();
+        progression.getQuests().forEach((id, state) -> {
+            if (state.getStatus() != QuestProgressState.Status.NOT_STARTED) quests.put(id, state.getStatus());
+        });
+        Set<NamespacedId> dialogues = new HashSet<>();
+        for (var dialogue : registry.getAllDialogues()) {
+            if (progression.hasSeenDialogue(dialogue.getId())) dialogues.add(dialogue.getId());
+        }
+        return new PlayerDataRecord(quests, progression.getFactionPoints(),
+                progression.getUnlockedTransportLocations(), dialogues, progression.getMailbox().size());
+    }
+
+    /**
+     * Corrects a player's stored data, all changes or none. A quest is only marked
+     * as started or done: nobody gets its rewards, and its conditions do not matter.
+     */
+    public AuthorizedActionResult adminEditPlayerData(PlayerProgressionActionRequest request,
+                                                      List<PlayerDataRecord.Change> changes) {
+        Objects.requireNonNull(request, "request");
+        List<PlayerDataRecord.Change> wanted = List.copyOf(changes);
+        List<FactionReputationChangeEvent> standings = new ArrayList<>();
+        var result = runProgressionAction(request, "playerdata.edit", wanted.toString(), null, () -> {
+            Object playerLock = progressionMutationLocks[request.playerUuid().hashCode()
+                    & (progressionMutationLocks.length - 1)];
+            synchronized (playerLock) {
+                PlayerProgression progression = progressionRepository.getOrCreate(request.playerUuid());
+                synchronized (progression) {
+                    PlayerProgression snapshot = progression.copy();
+                    try {
+                        for (PlayerDataRecord.Change change : wanted) applyDataChange(progression, change, standings);
+                        progressionRepository.save(request.playerUuid(), progression);
+                    } catch (IllegalArgumentException refused) {
+                        progression.restoreFrom(snapshot);
+                        return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                                "PLAYER_DATA_REFUSED", refused.getMessage()));
+                    } catch (Exception failure) {
+                        progression.restoreFrom(snapshot);
+                        return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                                "PROGRESSION_COMMIT_FAILED",
+                                "Could not save the player's data: " + failure.getMessage()));
+                    }
+                    for (PlayerDataRecord.Change change : wanted) {
+                        if (change.kind() == PlayerDataRecord.Kind.QUEST) {
+                            propagateTeamQuestState(request.playerUuid(), change.id(), progression);
+                        }
+                    }
+                    return AuthorizedActionResult.of(true);
+                }
+            }
+        }, StoryNpcsApplicationService::operatorsOnly);
+        if (result.applied() && !result.duplicate()) standings.forEach(eventPublisher::publish);
+        return result;
+    }
+
+    /** Players may do much with their own data, but not write it. */
+    private static AuthorizationDecision operatorsOnly(PlayerProgressionActionRequest request) {
+        return request.actorId() != null && request.permissionLevel() < 2
+                ? AuthorizationDecision.deny("PERMISSION_DENIED", "Only operators can change stored player data")
+                : AuthorizationPolicy.evaluate(request);
+    }
+
+    private void applyDataChange(PlayerProgression progression, PlayerDataRecord.Change change,
+                                 List<FactionReputationChangeEvent> standings) {
+        NamespacedId id = change.id();
+        boolean take = change.value().isEmpty();
+        switch (change.kind()) {
+            case QUEST -> {
+                var status = take ? QuestProgressState.Status.NOT_STARTED
+                        : QuestProgressState.Status.valueOf(change.value());
+                progression.getPendingQuestCompletions().remove(id);
+                if (status == QuestProgressState.Status.NOT_STARTED) {
+                    progression.getQuests().remove(id);
+                } else {
+                    if (registry.getQuest(id).isEmpty()) throw new IllegalArgumentException("Quest not found: " + id);
+                    QuestProgressState state = progression.getQuestState(id);
+                    if (status == QuestProgressState.Status.IN_PROGRESS) state.getObjectiveCounts().clear();
+                    if (status == QuestProgressState.Status.COMPLETED) {
+                        state.setLastCompletedAtEpochMillis(System.currentTimeMillis());
+                    }
+                    state.setStatus(status);
+                    state.advanceStateRevision();
+                }
+                progression.setQuestRevision(Math.addExact(progression.getQuestRevision(), 1L));
+            }
+            case FACTION -> {
+                var faction = registry.getFaction(id).orElse(null);
+                int normal = faction == null ? 0 : faction.getDefaultPoints();
+                int before = progression.getFactionScore(id, normal);
+                if (take) {
+                    progression.removeFactionScore(id);
+                } else {
+                    if (faction == null) throw new IllegalArgumentException("Faction not found: " + id);
+                    progression.setFactionScore(id, Integer.parseInt(change.value()));
+                }
+                progression.setFactionRevision(Math.addExact(progression.getFactionRevision(), 1L));
+                standings.add(new FactionReputationChangeEvent(progression.getPlayerUuid(), id, before,
+                        progression.getFactionScore(id, normal), "command"));
+            }
+            case PLACE -> {
+                if (take) {
+                    progression.getUnlockedTransportLocations().remove(id);
+                } else {
+                    if (registry.getTransportLocation(id).isEmpty()) {
+                        throw new IllegalArgumentException("Travel place not found: " + id);
+                    }
+                    progression.getUnlockedTransportLocations().add(id);
+                }
+            }
+            case DIALOGUE -> {
+                if (take) {
+                    progression.clearDialogueVisits(id);
+                } else {
+                    var dialogue = registry.getDialogue(id).orElseThrow(
+                            () -> new IllegalArgumentException("Conversation not found: " + id));
+                    progression.recordDialogueNodeVisit(id, dialogue.getEntryNodeId());
+                }
+            }
+        }
     }
 
     /**
@@ -2022,7 +2196,8 @@ public class StoryNpcsApplicationService {
         }
 
         registry.registerSpawnerRule(rule);
-        if (registry.getTemplate(rule.getTemplateId()).isEmpty()) {
+        if (registry.getTemplate(rule.getTemplateId()).isEmpty()
+                && registry.getNpc(rule.getTemplateId()).isEmpty()) {
             result.addWarning("SPAWNER_TEMPLATE_UNKNOWN",
                     "Spawner '" + rule.getId() + "' references template '" + rule.getTemplateId()
                             + "' which is not loaded - it stays inert until the template registers");
@@ -2374,6 +2549,10 @@ public class StoryNpcsApplicationService {
         copy.setOutputItemId(source.getOutputItemId());
         copy.setOutputCount(source.getOutputCount());
         copy.setShapeless(source.isShapeless());
+        copy.setName(source.getName());
+        copy.setGridItemData(source.getGridItemData());
+        copy.setOutputItemData(source.getOutputItemData());
+        copy.setCraftingTable(source.isCraftingTable());
         return copy;
     }
 
@@ -2387,6 +2566,11 @@ public class StoryNpcsApplicationService {
         fields.add(recipe.getOutputItemId());
         fields.add(Integer.toString(recipe.getOutputCount()));
         fields.add(Boolean.toString(recipe.isShapeless()));
+        fields.add(recipe.getName());
+        fields.add(Integer.toString(recipe.getGridItemData().size()));
+        fields.addAll(recipe.getGridItemData());
+        fields.add(recipe.getOutputItemData());
+        fields.add(Boolean.toString(recipe.isCraftingTable()));
         return fields;
     }
 
@@ -2404,6 +2588,36 @@ public class StoryNpcsApplicationService {
     public CanonicalMutationResult deleteScene(MutationRequest request) {
         return deleteDefinitionFamily(request, "scene", "scenes",
                 registry::getScene, registry::removeScene, List.of());
+    }
+
+    public ValidationResult saveTransportLocation(com.storynpcs.domain.transport.TransportLocation location) {
+        return saveDefinitionFamily(location, "transport", "transports", transportCopy(location));
+    }
+
+    public CanonicalMutationResult saveTransportLocation(MutationRequest request,
+            com.storynpcs.domain.transport.TransportLocation location) {
+        return mutateDefinitionFamily(request, location, "transport", "transports", transportCopy(location));
+    }
+
+    /** Refused while an NPC still travels there, because that NPC could not be loaded any more. */
+    public CanonicalMutationResult deleteTransportLocation(MutationRequest request) {
+        Objects.requireNonNull(request, "request");
+        NamespacedId id = request.targetId();
+        List<String> usedBy = registry.getAllNpcs().stream()
+                .filter(npc -> npc.getTransporter() != null && (npc.getTransporter().offers(id)
+                        || id.equals(npc.getTransporter().getStationId())))
+                .map(npc -> npc.getId().toString()).sorted().toList();
+        if (!usedBy.isEmpty()) {
+            return executeCanonicalMutation(request, "transport", "delete",
+                    MutationPayloadFingerprint.of("transport.delete", id.toString()), () -> {
+                        ValidationResult result = ValidationResult.valid();
+                        result.addError("TRANSPORT_LOCATION_IN_USE", "Transport location '" + id
+                                + "' is used by " + String.join(", ", usedBy));
+                        return result;
+                    });
+        }
+        return deleteDefinitionFamily(request, "transport", "transports",
+                registry::getTransportLocation, registry::removeTransportLocation, List.of());
     }
 
     public ValidationResult saveTransform(com.storynpcs.creator.transform.TransformRule rule) {
@@ -2476,6 +2690,19 @@ public class StoryNpcsApplicationService {
     public CanonicalMutationResult deleteScript(MutationRequest request) {
         return deleteDefinitionFamily(request, "script", "scripts",
                 registry::getScript, registry::removeScript, List.of());
+    }
+
+    public ValidationResult saveAnimation(com.storynpcs.domain.animation.NpcAnimation animation) {
+        return saveDefinitionFamily(animation, "animation", "animations", animation.copy());
+    }
+
+    public CanonicalMutationResult saveAnimation(MutationRequest request, com.storynpcs.domain.animation.NpcAnimation animation) {
+        return mutateDefinitionFamily(request, animation, "animation", "animations", animation.copy());
+    }
+
+    public CanonicalMutationResult deleteAnimation(MutationRequest request) {
+        return deleteDefinitionFamily(request, "animation", "animations",
+                registry::getAnimation, registry::removeAnimation, List.of());
     }
 
     /**
@@ -2596,6 +2823,8 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getId();
+        if (payload instanceof com.storynpcs.domain.transport.TransportLocation t) return t.getId();
+        if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) return a.getId();
         throw new IllegalArgumentException("unsupported definition payload: " + payload.getClass());
     }
 
@@ -2606,6 +2835,8 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.transport.TransportLocation) return 1; // the file has no version of its own
+        if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) return a.getSchemaVersion();
         throw new IllegalArgumentException("unsupported definition payload: " + payload.getClass());
     }
 
@@ -2617,6 +2848,8 @@ public class StoryNpcsApplicationService {
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
             case "script" -> com.storynpcs.domain.script.ScriptDefinition.SCHEMA_VERSION;
+            case "transport" -> 1;
+            case "animation" -> com.storynpcs.domain.animation.NpcAnimation.SCHEMA_VERSION;
             default -> throw new IllegalArgumentException("unsupported kind: " + kind);
         };
     }
@@ -2641,6 +2874,10 @@ public class StoryNpcsApplicationService {
             result.merge(p.validate());
         } else if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) {
             result.merge(scriptValidation(s));
+        } else if (payload instanceof com.storynpcs.domain.transport.TransportLocation t) {
+            t.validateDestinationContract().forEach(error -> result.addError("TRANSPORT_LOCATION_INVALID", error));
+        } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
+            result.merge(a.validate());
         }
         return result;
     }
@@ -2678,9 +2915,9 @@ public class StoryNpcsApplicationService {
             if (policy == null) {
                 result.addError("SCRIPT_UNKNOWN_CAPABILITY",
                         "Unregistered capability grant '" + cap + "'.");
-            } else if (policy != CapabilityRegistry.Policy.PLAYER_SCOPED) {
+            } else if (!CapabilityRegistry.isForScripts(cap)) {
                 result.addError("SCRIPT_CAPABILITY_FORBIDDEN",
-                        "Scripts may only grant player-scoped capabilities, not '" + cap + "'.");
+                        "Scripts may only grant player-scoped and NPC action capabilities, not '" + cap + "'.");
             }
         }
         return result;
@@ -2694,6 +2931,8 @@ public class StoryNpcsApplicationService {
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
             case "script" -> registry.registerScript((com.storynpcs.domain.script.ScriptDefinition) payload);
+            case "transport" -> registry.registerTransportLocation((com.storynpcs.domain.transport.TransportLocation) payload);
+            case "animation" -> registry.registerAnimation((com.storynpcs.domain.animation.NpcAnimation) payload);
             default -> throw new IllegalArgumentException("unsupported kind: " + kind);
         }
     }
@@ -2708,12 +2947,15 @@ public class StoryNpcsApplicationService {
             fields.add(Integer.toString(s.getMaxEntities()));
             fields.add(Integer.toString(s.getMaxDurationTicks()));
             s.getStages().forEach(st -> fields.add(st.name() + ":" + st.durationTicks() + ":" + st.cueText()));
+            s.getSteps().forEach(step -> fields.add(step.toString()));
             fields.add(s.getCancelRecovery().name());
         } else if (payload instanceof com.storynpcs.creator.transform.TransformRule t) {
             fields.add(String.valueOf(t.getTargetTemplateId()));
             fields.add(t.getIdentityPolicy().name());
             fields.add(t.getTrigger().name());
             t.getReplacedFacets().stream().sorted().forEach(fields::add);
+        } else if (payload instanceof com.storynpcs.domain.transport.TransportLocation t) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
         } else if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) {
             fields.add(String.valueOf(n.getTemplateId()));
             fields.add(String.valueOf(n.getDimensionId()));
@@ -2738,6 +2980,8 @@ public class StoryNpcsApplicationService {
             // Hash the source — the fingerprint covers content without
             // embedding unbounded script text in the canonical record.
             fields.add("src:" + Integer.toHexString(s.getSource() == null ? 0 : s.getSource().hashCode()));
+        } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
+            fields.add(com.storynpcs.domain.animation.NpcAnimationSerde.toJson(a));
         }
         return fields;
     }
@@ -2763,11 +3007,31 @@ public class StoryNpcsApplicationService {
         var copy = new com.storynpcs.creator.scene.SceneDefinition();
         copy.setId(source.getId());
         copy.setSchemaVersion(source.getSchemaVersion());
+        copy.setName(source.getName());
         copy.setParticipantTemplateIds(new java.util.ArrayList<>(source.getParticipantTemplateIds()));
         copy.setMaxEntities(source.getMaxEntities());
         copy.setMaxDurationTicks(source.getMaxDurationTicks());
         copy.setStages(new java.util.ArrayList<>(source.getStages()));
+        copy.setSteps(source.getSteps());
         copy.setCancelRecovery(source.getCancelRecovery());
+        return copy;
+    }
+
+    private static com.storynpcs.domain.transport.TransportLocation transportCopy(
+            com.storynpcs.domain.transport.TransportLocation source) {
+        var copy = new com.storynpcs.domain.transport.TransportLocation();
+        copy.setId(source.getId());
+        copy.setName(source.getName());
+        copy.setDimensionId(source.getDimensionId());
+        copy.setX(source.getX());
+        copy.setY(source.getY());
+        copy.setZ(source.getZ());
+        copy.setYaw(source.getYaw());
+        copy.setUnlockConditions(source.getUnlockConditions());
+        copy.setLockedUntilFound(source.isLockedUntilFound());
+        copy.setFee(source.getFee());
+        copy.setVisibleWhenLocked(source.isVisibleWhenLocked());
+        copy.setDimensionPolicy(source.getDimensionPolicy());
         return copy;
     }
 
@@ -2832,6 +3096,7 @@ public class StoryNpcsApplicationService {
         copy.setId(source.getId());
         copy.setSchemaVersion(source.getSchemaVersion());
         copy.setLanguage(source.getLanguage());
+        copy.setDialect(source.getDialect());
         copy.setSource(source.getSource());
         copy.setHooks(new java.util.ArrayList<>(source.getHooks()));
         copy.setCapabilities(new java.util.ArrayList<>(source.getCapabilities()));
@@ -3531,7 +3796,7 @@ public class StoryNpcsApplicationService {
                 case ADJUST_FACTION -> factionHint(action);
                 case GIVE_ITEM -> "Item: " + itemName(action.getTarget());
                 // what a command does is for the author to say in the answer itself
-                case EXECUTE_COMMAND -> null;
+                case EXECUTE_COMMAND, PLAY_ANIMATION -> null;
                 case OPEN_ROLE -> switch (com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
                     case TRADER -> "Trade";
@@ -3676,8 +3941,13 @@ public class StoryNpcsApplicationService {
                 || definition.getAvailability().getConditions().isEmpty()) {
             return true;
         }
-        return evalConditions(definition.getAvailability().getConditions(),
-                progressionRepository.getOrCreate(playerUuid), null);
+        return meetsConditions(playerUuid, definition.getAvailability().getConditions());
+    }
+
+    /** Whether a player meets every one of these conditions; true when there are none. */
+    public boolean meetsConditions(UUID playerUuid, List<DialogueCondition> conditions) {
+        return conditions == null || conditions.isEmpty()
+                || evalConditions(conditions, progressionRepository.getOrCreate(playerUuid), null);
     }
 
     private net.minecraft.server.level.ServerPlayer onlinePlayer(PlayerProgression progression) {
@@ -3814,8 +4084,9 @@ public class StoryNpcsApplicationService {
         }
     }
 
-    private void executeAction(UUID playerUuid, DialogueAction action) {
+    private void executeAction(DialogueSession session, DialogueAction action) {
         if (action == null || action.getType() == null) return;
+        UUID playerUuid = session.getPlayerUuid();
         try {
             switch (action.getType()) {
                 case START_QUEST -> {
@@ -3894,6 +4165,15 @@ public class StoryNpcsApplicationService {
                         player.drop(stack, false);
                     }
                 }
+                case PLAY_ANIMATION -> {
+                    if (minecraftServer == null || session.getNpcEntityUuid() == null) break;
+                    for (var level : minecraftServer.getAllLevels()) {
+                        if (level.getEntity(session.getNpcEntityUuid())
+                                instanceof com.storynpcs.entity.StoryNpcEntity npc) {
+                            npc.playAnimation(NamespacedId.of(action.getTarget()));
+                        }
+                    }
+                }
                 case EXECUTE_COMMAND -> {
                     // VULN-47: execute server command; sanitize %player% to prevent injection
                     if (minecraftServer == null) {
@@ -3917,9 +4197,9 @@ public class StoryNpcsApplicationService {
                     );
                 }
                 case OPEN_ROLE -> {
-                    DialogueSession session = activeSessions.get(playerUuid);
-                    if (session != null) {
-                        roleOpenRequests.put(playerUuid, new RoleOpenRequest(session.getNpcEntityUuid(),
+                    DialogueSession open = activeSessions.get(playerUuid);
+                    if (open != null) {
+                        roleOpenRequests.put(playerUuid, new RoleOpenRequest(open.getNpcEntityUuid(),
                                 com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)));
                     }
@@ -4218,9 +4498,7 @@ public class StoryNpcsApplicationService {
             result.addError("TRANSPORT_LOCATION_INVALID", error);
         }
         if (result.hasErrors()) return result;
-        registry.registerTransportLocation(location);
-        definitionRevisions.merge(revisionKey("transport", location.getId()), 1L, Long::sum);
-        return result;
+        return saveDefinitionFamilyUnderLock(transportCopy(location), "transport", "transports");
     }
 
     /**
@@ -4263,7 +4541,7 @@ public class StoryNpcsApplicationService {
         java.util.Set<NamespacedId> unlocked = unlockedTransportLocations(progression);
         java.util.List<com.storynpcs.domain.transport.TransportLocation> available = new ArrayList<>();
         for (var location : registry.getAllTransportLocations()) {
-            if (location.getUnlockConditions().isEmpty() || unlocked.contains(location.getId())) {
+            if (unlocked.contains(location.getId())) {
                 available.add(location);
             }
         }
@@ -4275,7 +4553,7 @@ public class StoryNpcsApplicationService {
         Objects.requireNonNull(locationId, "locationId");
         var location = registry.getTransportLocation(locationId).orElse(null);
         if (location == null) return false;
-        if (location.getUnlockConditions().isEmpty()) return true;
+        if (location.isOpenToAll()) return true;
         PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
         return unlockedTransportLocations(progression).contains(locationId);
     }
@@ -4291,6 +4569,20 @@ public class StoryNpcsApplicationService {
             if (added) saveProgression(playerUuid, progression);
         }
         return true;
+    }
+
+    /**
+     * A player comes to the place of a transporter. Only a place that is
+     * {@linkplain com.storynpcs.domain.transport.TransportLocation#isLockedUntilFound() found by players} opens.
+     *
+     * @return whether it was new to this player
+     */
+    public boolean findTransportLocation(UUID playerUuid, NamespacedId locationId) {
+        Objects.requireNonNull(playerUuid, "playerUuid");
+        var location = locationId == null ? null : registry.getTransportLocation(locationId).orElse(null);
+        return location != null && location.isLockedUntilFound()
+                && !isTransportLocationUnlocked(playerUuid, locationId)
+                && unlockTransportLocation(playerUuid, locationId);
     }
 
     /**
@@ -4358,6 +4650,82 @@ public class StoryNpcsApplicationService {
             }
             return AuthorizedActionResult.of(true);
         }
+    }
+
+    /**
+     * Adds what another NPC mod knew about a player. What the player did here since
+     * then stays: only unknown factions, letters and quests are taken over, and quests
+     * that were finished there and are not finished here.
+     *
+     * @return whether anything was new
+     */
+    public boolean importProgression(PlayerProgression known) {
+        Objects.requireNonNull(known, "known");
+        PlayerProgression progression = progressionRepository.getOrCreate(known.getPlayerUuid());
+        synchronized (progression) {
+            boolean added = false;
+            for (var entry : known.getQuests().entrySet()) {
+                var here = progression.getQuests().get(entry.getKey());
+                boolean unknown = here == null || here.getStatus() == QuestProgressState.Status.NOT_STARTED;
+                boolean finished = entry.getValue().getStatus() == QuestProgressState.Status.COMPLETED
+                        && !unknown && here.getStatus() != QuestProgressState.Status.COMPLETED;
+                if (!unknown && !finished) continue;
+                progression.getQuests().put(entry.getKey(), entry.getValue().copy());
+                added = true;
+            }
+            if (added) progression.setQuestRevision(progression.getQuestRevision() + 1);
+            boolean points = false;
+            for (var entry : known.getFactionPoints().entrySet()) {
+                points |= progression.getFactionPoints().putIfAbsent(entry.getKey(), entry.getValue()) == null;
+            }
+            if (points) progression.setFactionRevision(progression.getFactionRevision() + 1);
+            added |= points;
+            added |= progression.getVisitedDialogueNodes().addAll(known.getVisitedDialogueNodes());
+            added |= progression.getUnlockedTransportLocations().addAll(known.getUnlockedTransportLocations());
+            var mailbox = progression.getMailbox();
+            for (var letter : known.getMailbox()) {
+                if (mailbox.size() >= MAILBOX_MAX_MESSAGES
+                        || mailbox.stream().anyMatch(there -> there.getId().equals(letter.getId()))) continue;
+                mailbox.add(letter.copy());
+                added = true;
+            }
+            if (added) saveProgression(known.getPlayerUuid(), progression);
+            return added;
+        }
+    }
+
+    private static UUID vaultImportId(UUID playerUuid, String source) {
+        return UUID.nameUUIDFromBytes(("vault.import:" + source + ":" + playerUuid)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    public boolean hasImportedVault(com.storynpcs.persistence.BankRepository banks, UUID playerUuid, String source) {
+        return banks.getOrCreate(playerUuid).getOperationMarker(vaultImportId(playerUuid, source)) != null;
+    }
+
+    /**
+     * Puts the belongings a player had in the bank of another NPC mod into the vault here,
+     * once. The mark that it happened is saved together with the items.
+     *
+     * @param fill changes the vault and returns what found no place
+     * @throws IllegalStateException when the vault could not be saved; it is then unchanged
+     */
+    public List<com.storynpcs.domain.role.banker.BankVault.VaultItem> importVault(
+            com.storynpcs.persistence.BankRepository banks, UUID playerUuid, String source,
+            java.util.function.Function<com.storynpcs.domain.role.banker.BankVault,
+                    List<com.storynpcs.domain.role.banker.BankVault.VaultItem>> fill) {
+        UUID id = vaultImportId(playerUuid, source);
+        var result = banks.transact(playerUuid, vault -> {
+            if (vault.getOperationMarker(id) != null || !vault.markOperation(id, "vault.import", source)) {
+                return com.storynpcs.persistence.BankRepository.BankMutation.unchanged(
+                        List.<com.storynpcs.domain.role.banker.BankVault.VaultItem>of());
+            }
+            return com.storynpcs.persistence.BankRepository.BankMutation.changed(fill.apply(vault));
+        });
+        if (!result.committed() && result.failureReason() != null && !result.failureReason().isBlank()) {
+            throw new IllegalStateException(result.failureReason());
+        }
+        return result.value();
     }
 
     // ==========================================
@@ -6160,6 +6528,67 @@ public class StoryNpcsApplicationService {
     // 5. Role & Subsystem Operations
     // ==========================================
 
+    /** Offers and the NPC whose stock they are; that NPC is another one when shops are shared. */
+    public record Shop(NamespacedId ownerId, com.storynpcs.domain.role.trader.TraderRole trader) {}
+
+    /** The shop this NPC sells from; empty when it has none, or shares one that is gone. */
+    public Optional<Shop> shopOf(NpcDefinition npc) {
+        Set<NamespacedId> seen = new HashSet<>();
+        NpcDefinition owner = npc;
+        while (owner != null && owner.getTrader() != null && seen.add(owner.getId())) {
+            NamespacedId shared = owner.getTrader().getSameShopAs();
+            if (shared == null) return Optional.of(new Shop(owner.getId(), owner.getTrader()));
+            owner = registry.getNpc(shared).orElse(null);
+        }
+        return Optional.empty();
+    }
+
+    /** Why a player gets no gift from an item giver now. */
+    public enum GiftRefusal { CONDITIONS, ALREADY_TAKEN }
+
+    /**
+     * Whether the player may take a gift on this Minecraft day; empty when so. The pause of
+     * {@link com.storynpcs.domain.job.JobConfig.GiftRepeat#TIMER} is up to the NPC itself.
+     */
+    public Optional<GiftRefusal> giftRefusal(UUID playerUuid, NamespacedId npcId,
+                                             com.storynpcs.domain.job.JobConfig job, long day) {
+        PlayerProgression progression;
+        try {
+            progression = progressionRepository.getOrCreate(playerUuid);
+        } catch (RuntimeException unreadable) {
+            return Optional.of(GiftRefusal.ALREADY_TAKEN); // nobody knows, so nobody gets it twice
+        }
+        if (!evalConditions(job.getGiftConditions(), progression, null)) {
+            return Optional.of(GiftRefusal.CONDITIONS);
+        }
+        Optional<Long> last = progression.giftDay(npcId);
+        boolean taken = switch (job.getGiftRepeat()) {
+            case TIMER -> false;
+            case ONCE -> last.isPresent();
+            case DAILY -> last.filter(lastDay -> lastDay == day).isPresent();
+        };
+        return taken ? Optional.of(GiftRefusal.ALREADY_TAKEN) : Optional.empty();
+    }
+
+    /** Remembers a gift for good, before it is handed over, so that a crash cannot double it. */
+    public void recordGift(UUID playerUuid, NamespacedId npcId, long day) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setGiftDay(npcId, day);
+            saveProgression(playerUuid, progression);
+        }
+    }
+
+    /** Lets the player get the gift of this NPC again; false when there was none to forget. */
+    public boolean forgetGift(UUID playerUuid, NamespacedId npcId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (progression.getGiftDays().remove(npcId) == null) return false;
+            saveProgression(playerUuid, progression);
+            return true;
+        }
+    }
+
     public boolean executeTrade(UUID playerUuid, NamespacedId npcId,
                                 com.storynpcs.domain.role.trader.TradeListing trade) {
         return executeTrade(playerUuid, npcId, -1, trade, UUID.randomUUID());
@@ -6647,9 +7076,9 @@ public class StoryNpcsApplicationService {
                 ? 0 : profile.getWageAmount();
         if (wage > 0 && minecraftServer != null) {
             var player = minecraftServer.getPlayerList().getPlayer(request.playerUuid());
-            if (player == null || countHeldEmeralds(player) < wage) {
+            if (player == null || com.storynpcs.item.Payment.held(player, profile.getWageItem()) < wage) {
                 return followerMutationFailure("WAGE_UNAFFORDABLE",
-                        "The first wage of " + wage + " emerald(s) is not affordable");
+                        "The first wage of " + wage + " x " + profile.getWageItem().itemId() + " is not affordable");
             }
         }
         return mutateFollowerState(request, role);
@@ -7621,7 +8050,7 @@ public class StoryNpcsApplicationService {
 
     /**
      * Unlock the next bank tab for a player at a banker NPC. Costs {@code tabUpgradeCost}
-     * emeralds deducted from the player's inventory (free when cost is 0). Fails when the
+     * of {@code tabUpgradeItem} from the player's inventory (free when cost is 0). Fails when the
      * vault already has all of the banker's tabs unlocked or the player cannot pay.
      *
      * <p>The operation is journaled across the two non-atomic stores: the vault
@@ -7797,7 +8226,8 @@ public class StoryNpcsApplicationService {
 
         final int unlocked;
         final int cost;
-        final int emeraldsBefore;
+        final int heldBefore;
+        final com.storynpcs.domain.common.ItemKind price = banker.getTabUpgradeItem();
         final long vaultRevision;
         try {
             var vault = bankRepo.getOrCreate(vaultOwnerUuid);
@@ -7814,18 +8244,18 @@ public class StoryNpcsApplicationService {
             // The acting member pays for the tab — never the vault owner.
             var player = minecraftServer.getPlayerList().getPlayer(playerUuid);
             if (player == null) return false;
-            emeraldsBefore = countHeldEmeralds(player);
-            if (emeraldsBefore < cost) return false;
+            heldBefore = com.storynpcs.item.Payment.held(player, price);
+            if (heldBefore < cost) return false;
         } else {
-            emeraldsBefore = 0;
+            heldBefore = 0;
         }
 
         final com.storynpcs.persistence.BankOperationIntent intent;
         try {
             intent = new com.storynpcs.persistence.BankOperationIntent(
                     playerUuid, com.storynpcs.persistence.BankOperationIntent.ACTION_UNLOCK_TAB,
-                    unlocked, -1, "minecraft:emerald", null,
-                    cost, emeraldsBefore, emeraldsBefore - cost, cost > 0, vaultRevision);
+                    unlocked, -1, price.itemId().toString(), price.data().isEmpty() ? null : price.data(),
+                    cost, heldBefore, heldBefore - cost, cost > 0, vaultRevision);
         } catch (IllegalArgumentException invalid) {
             return false;
         }
@@ -7904,7 +8334,7 @@ public class StoryNpcsApplicationService {
 
     /**
      * Completes the inventory-payment leg of a vault-committed tab unlock.
-     * Payment is deducted only when the held emerald count still matches the
+     * Payment is deducted only when the held count still matches the
      * captured intent exactly — a drifted inventory can never prove whether a
      * crashed attempt already took payment, so it stays pending for manual
      * recovery rather than double-charging or granting a free unlock.
@@ -7959,25 +8389,27 @@ public class StoryNpcsApplicationService {
                 }
                 eventPublisher.publish(new com.storynpcs.api.event.BankTransactionEvent(
                         vaultOwnerUuid, com.storynpcs.api.event.BankTransactionEvent.Type.UNLOCK_TAB,
-                        operation.tab() + 1, "minecraft:emerald", operation.count()));
+                        operation.tab() + 1, operation.itemId(), operation.count()));
                 return true;
             }
             if (minecraftServer == null) return false;
             // The acting member pays for the tab — never the vault owner.
             var player = minecraftServer.getPlayerList().getPlayer(playerUuid);
             if (player == null) return false;
-            int held = countHeldEmeralds(player);
+            // The item of the intent, not of the banker: it may ask for another one by now.
+            var paidIn = new com.storynpcs.domain.common.ItemKind(NamespacedId.of(operation.itemId()), operation.tag());
+            int held = com.storynpcs.item.Payment.held(player, paidIn);
             if (held != operation.expectedCount() + operation.count()) {
                 return false; // inventory drifted — cannot prove payment was not taken already
             }
-            deductEmeralds(player, operation.count());
+            com.storynpcs.item.Payment.take(player, paidIn, operation.count());
             var markedApplied = bankRepo.transact(vaultOwnerUuid, vault ->
                     vault.markOperationInventoryApplied(requestId)
                             ? com.storynpcs.persistence.BankRepository.BankMutation.changed(true)
                             : com.storynpcs.persistence.BankRepository.BankMutation.unchanged(false));
             if (!markedApplied.committed()) {
                 // Payment was taken but the durable proof failed — refund immediately.
-                refundEmeralds(player, operation.count());
+                com.storynpcs.item.Payment.give(player, paidIn, operation.count());
                 return false;
             }
             if (!cleanupBankUnlockMarker(vaultOwnerUuid, bankRepo, requestId, replay)) {
@@ -7985,7 +8417,7 @@ public class StoryNpcsApplicationService {
             }
             eventPublisher.publish(new com.storynpcs.api.event.BankTransactionEvent(
                     vaultOwnerUuid, com.storynpcs.api.event.BankTransactionEvent.Type.UNLOCK_TAB,
-                    operation.tab() + 1, "minecraft:emerald", operation.count()));
+                    operation.tab() + 1, operation.itemId(), operation.count()));
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
@@ -8004,36 +8436,10 @@ public class StoryNpcsApplicationService {
         return cleanup.committed() || replay;
     }
 
-    private static int countHeldEmeralds(net.minecraft.server.level.ServerPlayer player) {
-        var emerald = net.minecraft.world.item.Items.EMERALD;
-        return (int) player.getInventory().items.stream()
-                .filter(s -> !s.isEmpty() && s.getItem() == emerald)
-                .mapToLong(net.minecraft.world.item.ItemStack::getCount)
-                .sum();
-    }
-
-    private static void deductEmeralds(net.minecraft.server.level.ServerPlayer player, int cost) {
-        var emerald = net.minecraft.world.item.Items.EMERALD;
-        int toRemove = cost;
-        for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-            if (!slot.isEmpty() && slot.getItem() == emerald && toRemove > 0) {
-                int take = Math.min(slot.getCount(), toRemove);
-                slot.shrink(take);
-                toRemove -= take;
-            }
-        }
-        if (toRemove > 0) throw new IllegalStateException("emerald count drifted during payment");
-    }
-
-    private static void refundEmeralds(net.minecraft.server.level.ServerPlayer player, int count) {
-        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, count);
-        if (!player.getInventory().add(stack)) player.drop(stack, false);
-    }
-
     /**
      * What the charging actor should do after a companion-wage evaluation.
      * The wage ledger itself is entity-owned durable state; this service is the
-     * canonical economy path (emerald payment) it charges through.
+     * canonical economy path (item payment) it charges through.
      */
     public enum CompanionWageOutcome {
         /** A wage was charged for the current period. */
@@ -8058,8 +8464,8 @@ public class StoryNpcsApplicationService {
 
     /**
      * Canonical companion-wage charge for one entity tick. Exactly-once per
-     * wage period through the entity-owned {@link WageLedger}; emeralds are the
-     * wage currency. The entity calls this on its own tick — the check is cheap
+     * wage period through the entity-owned {@link WageLedger}, paid in the
+     * profile's wage item. The entity calls this on its own tick — the check is cheap
      * and side effects only run when a new period is due.
      */
     public CompanionWageOutcome chargeCompanionWage(
@@ -8110,8 +8516,8 @@ public class StoryNpcsApplicationService {
         }
         var outcome = ledger.charge(period, profile.getWageAmount(),
                 (compId, amount) -> {
-                    if (countHeldEmeralds(player) < amount) return false;
-                    deductEmeralds(player, amount);
+                    if (com.storynpcs.item.Payment.held(player, profile.getWageItem()) < amount) return false;
+                    com.storynpcs.item.Payment.take(player, profile.getWageItem(), amount);
                     return true;
                 }, companionId);
         switch (outcome) {
@@ -8426,7 +8832,7 @@ public class StoryNpcsApplicationService {
     /**
      * Authoritative transport operation (P6-3): evaluates the destination via
      * {@link com.storynpcs.domain.transport.TransportEvaluator} BEFORE any fee
-     * is charged, then charges emeralds and teleports the player on the server
+     * is charged, then charges it and teleports the player on the server
      * thread. Cross-dimension transfers use {@code changeDimension} and recover
      * by returning the player to their origin when the target dimension cannot
      * accept them — matching the evaluator's bounded-recovery contract.
@@ -8519,17 +8925,16 @@ public class StoryNpcsApplicationService {
         }
         var location = registry.getTransportLocation(locationId).orElse(null);
         var progression = loadProgression(playerUuid);
-        boolean conditionsMet = location != null
-                && evalConditions(location.getUnlockConditions(), progression, null);
         var unlocked = unlockedTransportLocations(progression);
-        boolean reachable = location != null
-                && (conditionsMet || unlocked.contains(location.getId()));
+        boolean reachable = location != null && unlocked.contains(location.getId());
         var facts = transportFacts(location, player, reachable);
         int fee = location == null ? 0
                 : via == null ? location.getFee() : via.effectiveFee(location.getFee());
+        var feeItem = location == null ? com.storynpcs.domain.common.ItemKind.EMERALD
+                : via == null ? location.getFeeItem() : via.effectiveFeeItem(location.getFeeItem());
         var evaluation = new com.storynpcs.domain.transport.TransportEvaluator()
-                .evaluate(location, unlocked, conditionsMet,
-                        countHeldEmeralds(player), facts, fee);
+                .evaluate(location, unlocked, reachable,
+                        com.storynpcs.item.Payment.held(player, feeItem), facts, fee);
         if (evaluation instanceof com.storynpcs.domain.transport.TransportEvaluator.Evaluation.Rejected r) {
             return TransportResult.rejected(r.reason(), r.detail());
         }
@@ -8552,7 +8957,7 @@ public class StoryNpcsApplicationService {
         double ox = player.getX(), oy = player.getY(), oz = player.getZ();
         float originYaw = player.getYRot();
         if (approved.fee() > 0) {
-            deductEmeralds(player, approved.fee());
+            com.storynpcs.item.Payment.take(player, feeItem, approved.fee());
         }
         boolean transferred;
         try {
@@ -8562,7 +8967,7 @@ public class StoryNpcsApplicationService {
         }
         if (!transferred) {
             if (approved.fee() > 0) {
-                refundEmeralds(player, approved.fee());
+                com.storynpcs.item.Payment.give(player, feeItem, approved.fee());
             }
             // A refused transfer can still leave the entity relocated
             // (platform partial-move edge); RETURN_TO_ORIGIN restores the
@@ -8676,8 +9081,8 @@ public class StoryNpcsApplicationService {
             unlocked = new java.util.HashSet<>(progression.getUnlockedTransportLocations());
         }
         for (var location : registry.getAllTransportLocations()) {
-            if (location.getUnlockConditions().isEmpty()
-                    || evalConditions(location.getUnlockConditions(), progression, null)) {
+            if (location.isOpenToAll() || !location.getUnlockConditions().isEmpty()
+                    && evalConditions(location.getUnlockConditions(), progression, null)) {
                 unlocked.add(location.getId());
             }
         }
@@ -8691,6 +9096,35 @@ public class StoryNpcsApplicationService {
         } catch (Exception e) {
             return blankProgression(playerUuid);
         }
+    }
+
+    // ---- what scripts may ask ----
+
+    public QuestProgressState.Status questStatusOf(UUID playerUuid, NamespacedId questId) {
+        PlayerProgression progression = loadProgression(playerUuid);
+        synchronized (progression) {
+            return progression.peekQuestState(questId).getStatus();
+        }
+    }
+
+    public int factionPointsOf(UUID playerUuid, NamespacedId factionId) {
+        PlayerProgression progression = loadProgression(playerUuid);
+        synchronized (progression) {
+            return progression.getFactionScore(factionId,
+                    registry.getFaction(factionId).map(Faction::getDefaultPoints).orElse(0));
+        }
+    }
+
+    public boolean hasReadDialogue(UUID playerUuid, NamespacedId dialogueId) {
+        PlayerProgression progression = loadProgression(playerUuid);
+        synchronized (progression) {
+            return progression.hasSeenDialogue(dialogueId);
+        }
+    }
+
+    /** Whether this script is one of the NPC's own. */
+    public boolean npcRunsScript(NamespacedId npcId, NamespacedId scriptId) {
+        return registry.getNpc(npcId).filter(npc -> npc.getScripts().contains(scriptId)).isPresent();
     }
 
     private static PlayerProgression blankProgression(UUID playerUuid) {
