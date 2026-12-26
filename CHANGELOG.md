@@ -4,10 +4,24 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.5.0] - Unreleased
+
+The server and all players need this version.
 
 ### Added
 
+- Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
+  figure, and you paint directly on it:
+  - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
+    the body at once, and "Uneven color" makes cloth and skin look less flat.
+  - Paint the body and the clothes over it separately, hide a body part to reach what is
+    behind it, and switch between wide and thin arms.
+  - Start from what the NPC wears, from any other skin, or drop a skin file from your
+    computer onto the window. Undo takes back every step, also a whole new skin.
+  - Every player sees the new skin as soon as you save. Nobody needs a resource pack.
+- Painted skins are PNG files in `definitions/skins`. Put your own skin files there
+  (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
+  `/storynpcs reload` shows changed files to everybody.
 - **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
   lot behind. `/storynpcs import customnpcs apply` now also brings:
   - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
@@ -31,6 +45,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
+  web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
+- NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
+  thin arms, without empty stripes.
 - A condition "has read this conversation" was false for imported dialogs that the player reached from
   another dialog.
 - Clicking an NPC without a conversation ran its `interact` script twice, the second time without a
