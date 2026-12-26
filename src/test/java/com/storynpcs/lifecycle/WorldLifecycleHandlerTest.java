@@ -56,6 +56,26 @@ class WorldLifecycleHandlerTest {
     }
 
     @Test
+    @DisplayName("What /storynpcs config has set is still set after a restart, and only in that world")
+    void settingsSurviveARestart(@TempDir Path worldDir, @TempDir Path otherWorld) {
+        handler.initializeWorld(worldDir);
+        var service = mod.getApplicationService();
+        String key = com.storynpcs.admin.RuntimeTunables.DIALOGUE_TOKEN_MAX_PENDING;
+        assertTrue(service.mutateRuntimeTunables(new com.storynpcs.service.MutationRequest("config.set", "console",
+                "config.mutate", NamespacedId.of("storynpcs:runtime_tunables"), mod.getRuntimeTunables().revision(),
+                UUID.randomUUID(), 2), java.util.Map.of(key, "512")).applied());
+
+        mod.resetWorldScope();
+        handler.initializeWorld(otherWorld);
+        assertEquals(256, mod.getRuntimeTunables().longValue(key));
+
+        mod.resetWorldScope();
+        handler.initializeWorld(worldDir);
+        assertEquals(512, mod.getRuntimeTunables().longValue(key));
+        assertEquals(1, mod.getRuntimeTunables().revision());
+    }
+
+    @Test
     @DisplayName("Player login and logout handles progression caching and persistence")
     void testPlayerLoginLogoutLifecycle(@TempDir Path worldDir) {
         handler.initializeWorld(worldDir);
