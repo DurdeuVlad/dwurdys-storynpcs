@@ -2,6 +2,7 @@ package com.storynpcs.yaml;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -54,6 +55,8 @@ public class YamlDefinitionWriter {
         this.writeCoordinator = java.util.Objects.requireNonNull(writeCoordinator, "writeCoordinator");
         this.mapper = new ObjectMapper(new YAMLFactory()
                 .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER));
+        // Otherwise a turn of 20 degrees is written as 2E+1.
+        this.mapper.configure(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES, false);
         this.mapper.addMixIn(TradeListing.class, TradeListingContentMixin.class);
     }
 

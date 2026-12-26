@@ -98,7 +98,9 @@ final class MobBodyRenderer {
     private static SubmitNodeCollector repainted(EntityRenderer<?, ?> renderer, EntityRenderState state,
                                                  DisplayProjection look, SubmitNodeCollector collector) {
         if (look.mobTexture() == null) return collector;
-        Identifier paint = Identifier.parse(look.mobTexture().toString());
+        Identifier chosen = MovedTextures.find(Identifier.parse(look.mobTexture().toString()));
+        Identifier paint = state instanceof LivingEntityRenderState mob && mob.isBaby
+                ? MovedTextures.forYoung(chosen) : chosen;
         if (Minecraft.getInstance().getResourceManager().getResource(paint).isEmpty()) return collector;
         Map<RenderType, RenderType> swaps = new HashMap<>();
         Identifier own;

@@ -123,9 +123,11 @@ public final class NpcSkins {
     }
 
     public static Skin file(Identifier texture) {
-        return FILES.computeIfAbsent(texture, id ->
-                Minecraft.getInstance().getResourceManager().getResource(id).isPresent()
-                        ? new Skin(id, id.getPath().contains("/player/slim/")) : DEFAULT);
+        return FILES.computeIfAbsent(texture, name -> {
+            Identifier id = MovedTextures.find(name);
+            return Minecraft.getInstance().getResourceManager().getResource(id).isPresent()
+                    ? new Skin(id, id.getPath().contains("/player/slim/")) : DEFAULT;
+        });
     }
 
     private static Skin player(String name) {

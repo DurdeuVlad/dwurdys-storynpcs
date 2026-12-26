@@ -267,14 +267,18 @@ public final class AnimatorScreen extends UiScreen implements ChildScreen, Anima
     private void addTime(int right, int y, IntSupplier read, IntConsumer write) {
         int side = UiTheme.BUTTON_H;
         int left = right - 2 * side - TIME_W;
+        // A text widget starts at its left edge: keep the number in the middle between the buttons.
         StringWidget shown = new StringWidget(left + side, y, TIME_W, UiTheme.BUTTON_H, seconds(read.getAsInt()),
                 this.font);
+        Runnable center = () -> shown.setX(left + side + (TIME_W - this.font.width(shown.getMessage())) / 2);
+        center.run();
         for (int direction = -1; direction <= 1; direction += 2) {
             int step = direction;
             FlatButton button = FlatButton.of(Component.literal(step < 0 ? "−" : "+"),
                     step < 0 ? left : right - side, y, side, () -> {
                         write.accept(read.getAsInt() + step * (minecraft.hasShiftDown() ? BIG_TIME_STEP : TIME_STEP));
                         shown.setMessage(seconds(read.getAsInt()));
+                        center.run();
                         changed();
                     });
             button.setTooltip(Tooltip.create(Component.translatable("gui.storynpcs.animator.time.hint")));
