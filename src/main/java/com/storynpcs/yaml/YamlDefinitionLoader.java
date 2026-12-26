@@ -637,7 +637,7 @@ public class YamlDefinitionLoader {
      * P9-2 script family: authored ECMAScript sources with declared hooks and
      * canonical capability grants. Validation enforces the source bound,
      * known hook names, a supported language tag, and that every grant is a
-     * registered PLAYER_SCOPED or SCRIPT_NPC capability — scripts never reach definition
+     * registered PLAYER_SCOPED or SCRIPT_NPC capability, scripts never reach definition
      * writes.
      */
     public com.storynpcs.domain.script.ScriptDefinition loadScript(
@@ -1061,7 +1061,7 @@ public class YamlDefinitionLoader {
                     }
                 }
             }
-            String type = definitionType(parentName, fileName, content);
+            String type = definitionType(relativeParent, parentName, fileName, content);
 
             switch (type) {
                 case "npcs" -> loadNpc(content, file.toString(), result);
@@ -1087,64 +1087,51 @@ public class YamlDefinitionLoader {
         }
     }
 
-    private String definitionType(String parentName, String fileName, String content) {
-        if (parentName.equals("npcs") || parentName.equals("npc") || fileName.startsWith("npc_")) {
-            return "npcs";
-        }
-        if (parentName.equals("dialogues") || parentName.equals("dialogue") || fileName.startsWith("dialogue_")) {
-            return "dialogues";
-        }
-        if (parentName.equals("factions") || parentName.equals("faction") || fileName.startsWith("faction_")) {
-            return "factions";
-        }
-        if (parentName.equals("quests") || parentName.equals("quest") || fileName.startsWith("quest_")) {
-            return "quests";
-        }
-        if (parentName.equals("transports") || parentName.equals("transport")
-                || fileName.startsWith("transport_")) {
-            return "transports";
-        }
-        if (parentName.equals("templates") || parentName.equals("template")
-                || fileName.startsWith("template_")) {
-            return "templates";
-        }
-        if (parentName.equals("spawners") || parentName.equals("spawner")
-                || fileName.startsWith("spawner_")) {
-            return "spawners";
-        }
-        if (parentName.equals("worldtools") || parentName.equals("worldtool")
-                || fileName.startsWith("worldtool_")) {
-            return "worldtools";
-        }
-        if (parentName.equals("recipes") || parentName.equals("recipe")
-                || fileName.startsWith("recipe_")) {
-            return "recipes";
-        }
-        if (parentName.equals("scenes") || fileName.startsWith("scene_")) {
-            return "scenes";
-        }
-        if (parentName.equals("transforms") || parentName.equals("transform")
-                || fileName.startsWith("transform_")) {
-            return "transforms";
-        }
-        if (parentName.equals("naturalspawns") || parentName.equals("naturalspawn")
-                || fileName.startsWith("naturalspawn_")) {
-            return "naturalspawns";
-        }
-        if (parentName.equals("guilayouts") || parentName.equals("guilayout")
-                || fileName.startsWith("guilayout_")) {
-            return "guilayouts";
-        }
-        if (parentName.equals("presets") || parentName.equals("preset")
-                || fileName.startsWith("preset_")) {
-            return "presets";
-        }
-        if (parentName.equals("scripts") || parentName.equals("script")
-                || fileName.startsWith("script_")) {
-            return "scripts";
-        }
+    /** Every kind of definition, with the folder and file name words that stand for it. */
+    private static final java.util.Map<String, String> FAMILIES = familyNames();
 
-        // Fallback: inspect content signatures, matching the legacy loader behavior.
+    private static java.util.Map<String, String> familyNames() {
+        var names = new java.util.LinkedHashMap<String, String>();
+        for (String family : java.util.List.of("npc", "dialogue", "faction", "quest", "transport", "template",
+                "spawner", "worldtool", "recipe", "scene", "transform", "naturalspawn", "guilayout", "preset",
+                "script")) {
+            names.put(family, family + "s");
+        }
+        return java.util.Collections.unmodifiableMap(names);
+    }
+
+    private static String familyOfFolder(String folder) {
+        if (FAMILIES.containsValue(folder)) return folder;
+        // "scene" was never a folder name, and there it may hold anything.
+        return folder.equals("scene") ? null : FAMILIES.get(folder);
+    }
+
+    /**
+     * What a file defines. The folder it lies in decides. Only outside of these folders does the
+     * start of the file name count: the editors write the conversation of an NPC called
+     * {@code npc_12345} to {@code dialogues/npc_12345_dialogue.yaml}.
+     */
+    private static String definitionType(Path relativeParent, String parentName, String fileName, String content) {
+        String folder = familyOfFolder(parentName);
+        if (folder != null) {
+            return folder;
+        }
+        String looksLike = typeByContent(content);
+        // In a folder of its own, such as dialogues/village/.
+        for (Path up = relativeParent; up != null && up.getFileName() != null; up = up.getParent()) {
+            if (looksLike.equals(familyOfFolder(up.getFileName().toString().toLowerCase(java.util.Locale.ROOT)))) {
+                return looksLike;
+            }
+        }
+        for (var family : FAMILIES.entrySet()) {
+            if (fileName.startsWith(family.getKey() + "_")) {
+                return family.getValue();
+            }
+        }
+        return looksLike;
+    }
+
+    private static String typeByContent(String content) {
         if (content.contains("entryNodeId:") || content.contains("nodes:")) {
             return "dialogues";
         }

@@ -48,7 +48,7 @@ public final class ScriptHostApi {
     }
 
     /**
-     * Does things in the world with the NPC that a hook is about — implemented
+     * Does things in the world with the NPC that a hook is about, implemented
      * by {@link com.storynpcs.runtime.ScriptNpcs}. Each call looks the NPC up
      * again: it may be gone by now, and then the call does nothing.
      */

@@ -1,4 +1,4 @@
-![StoryNPCs](https://media.forgecdn.net/attachments/2459/601/storynpcs-banner-1-png.png)
+![StoryNPCs](https://media.forgecdn.net/attachments/2500/279/storynpcs-banner-versions-png.png)
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 

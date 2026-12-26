@@ -35,7 +35,7 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
 
     /** Named timers one script may have running for each of its NPCs. */
     public static final int MAX_TIMERS_PER_NPC = 8;
-    /** Named timers of one script together — timers are a resource like any other. */
+    /** Named timers of one script together, timers are a resource like any other. */
     public static final int MAX_TIMERS_PER_SCRIPT = 1_024;
     /** Different hints kept to say each one only once. */
     private static final int MAX_HINTS = 256;
