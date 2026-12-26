@@ -107,7 +107,13 @@ public final class MobBody {
     }
 
     /** How far this mob goes up, or down when below zero, on whatever it rides. */
-    double ridingOffset() { return figure.getMyRidingOffset(); }
+    double ridingOffset() {
+        try {
+            return figure.getMyRidingOffset();
+        } catch (RuntimeException asksItsVehicle) {
+            return 0; // a shulker looks at what it rides, and this one rides nothing
+        }
+    }
 
     // ---- client: doing what the NPC does ----
 
