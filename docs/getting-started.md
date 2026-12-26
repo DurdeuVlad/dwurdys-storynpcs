@@ -35,6 +35,7 @@ You also get the wands. `/storynpcs quickstart remove` removes the demo NPCs.
 Right-click the ground with the **NPC Wand** and choose what the NPC should be: villager, shopkeeper, quest giver, guard, enemy, companion or blank. Its editor opens next, and everything can still be changed there. Left-click an NPC with the wand to remove it.
 
 - **Talk**: what it says when clicked and now and then, or a full conversation with answers to choose from.
+- **Look > Paint the skin**: paint on the figure itself. Drag with the right mouse button to turn it, scroll to zoom. **Start from...** takes another skin to go on from, and you can drop a skin file from your computer onto the window. Players see the result when you save.
 - **Who sees it**: conditions a player must meet. Everyone else does not see the NPC, or is turned away. While you hold a creator tool you always see it, so you can still edit it.
 
 By command:
@@ -49,12 +50,12 @@ Everything is stored as YAML you can read, copy and put in version control:
 
 ```
 world/storynpcs/
-  definitions/     npcs/, dialogues/, quests/, factions/ and more: edit freely
+  definitions/     npcs/, dialogues/, quests/, factions/, skins/ and more: edit freely
   progression/     what each player has done: managed by the mod
   support/         problem reports and feedback
 ```
 
-Edit a file while the server runs, then `/storynpcs reload`. A broken file is reported by name with what to fix. To ship content with a modpack, copy the `definitions` folder into the world you ship.
+Edit a file while the server runs, then `/storynpcs reload`. A broken file is reported by name with what to fix. Skins in `skins/` are normal PNG skin files (64x64, 64x32 or 128x128). `Old Guard.png` can be chosen for any NPC under **Skin from > Painted**, or in its file with `skinSource: PAINTED` and `skinPainted: storynpcs:old_guard`. To ship content with a modpack, copy the `definitions` folder into the world you ship.
 
 ## For players (no operator needed)
 

@@ -139,6 +139,13 @@ public class StoryNpcsApplicationService {
         this.spawnerDeleteListener = listener != null ? listener : id -> {};
     }
 
+    /** The painted skins of this world; null in tests that have no world. */
+    private com.storynpcs.domain.skin.SkinStore skinStore;
+
+    public void setSkinStore(com.storynpcs.domain.skin.SkinStore skinStore) {
+        this.skinStore = skinStore;
+    }
+
     public void setLoader(YamlDefinitionLoader loader) {
         this.loader = loader;
     }
@@ -483,19 +490,47 @@ public class StoryNpcsApplicationService {
 
     /** Canonical full-definition replacement used by packet adapters after decoding detached input. */
     public CanonicalMutationResult replaceNpc(MutationRequest request, NpcDefinition replacement) {
+        return replaceNpc(request, replacement, new byte[0]);
+    }
+
+    /**
+     * As above, together with a skin that was painted for this NPC. It is kept
+     * under the id of the NPC, so nobody can paint over the skin of another one.
+     *
+     * @param skin a PNG file, empty when nothing was painted
+     */
+    public CanonicalMutationResult replaceNpc(MutationRequest request, NpcDefinition replacement, byte[] skin) {
+        Objects.requireNonNull(skin, "skin");
         Objects.requireNonNull(replacement, "replacement");
         String payloadJson = NpcDefinitionSerde.toJson(replacement);
         NpcDefinition payload = NpcDefinitionSerde.fromJson(payloadJson)
                 .orElseThrow(() -> new IllegalArgumentException("Unable to snapshot NPC replacement payload"));
         return executeCanonicalMutation(request, "npc", "replace",
-                MutationPayloadFingerprint.ofJson("npc.replace", payloadJson), () -> {
+                MutationPayloadFingerprint.ofJson(skin.length == 0 ? "npc.replace"
+                        : "npc.replace+skin:" + UUID.nameUUIDFromBytes(skin), payloadJson), () -> {
             if (!request.targetId().equals(payload.getId())) {
                 ValidationResult result = ValidationResult.valid();
                 result.addError("TARGET_ID_MISMATCH", "Replacement ID does not match request target");
                 return result;
             }
-            return saveNpc(payload);
+            return skin.length == 0 ? saveNpc(payload) : saveNpcAndSkin(payload, skin);
         });
+    }
+
+    private ValidationResult saveNpcAndSkin(NpcDefinition npc, byte[] skin) {
+        ValidationResult refused = ValidationResult.valid();
+        com.storynpcs.domain.skin.SkinPng.problem(skin).ifPresent(why ->
+                refused.addError("SKIN_INVALID", "The skin cannot be used: " + why));
+        if (skinStore == null) refused.addError("PERSIST_WRITE_FAILED", "This server keeps no skins");
+        if (refused.hasErrors()) return refused;
+        ValidationResult result = saveNpc(npc);
+        if (result.hasErrors()) return result;
+        try {
+            skinStore.write(npc.getId(), skin);
+        } catch (IOException e) {
+            result.addError("PERSIST_WRITE_FAILED", "The NPC was saved, but not its skin: " + e.getMessage());
+        }
+        return result;
     }
 
     private CanonicalMutationResult executeCanonicalMutation(

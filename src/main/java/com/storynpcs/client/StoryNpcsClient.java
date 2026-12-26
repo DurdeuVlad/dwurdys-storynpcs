@@ -42,6 +42,7 @@ public final class StoryNpcsClient {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) mod.getQuestHud().clear();
                     com.storynpcs.client.render.NpcSkins.clear();
+                    com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
                 });
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
@@ -181,6 +182,10 @@ public final class StoryNpcsClient {
             NpcEditorScreen editor = ChildScreen.find(NpcEditorScreen.class, mc.screen);
             if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
+                        payload.revision());
+            } else if (ChildScreen.find(com.storynpcs.client.gui.SkinEditorScreen.class, mc.screen)
+                    instanceof com.storynpcs.client.gui.SkinEditorScreen skinEditor) {
+                skinEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         payload.revision());
             } else if (mc.screen instanceof com.storynpcs.client.gui.NpcRulesScreen rulesEditor) {
                 rulesEditor.onSaveResult(payload.requestId(), payload.success(), payload.message(),

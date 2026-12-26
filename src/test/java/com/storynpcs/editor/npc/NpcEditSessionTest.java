@@ -70,4 +70,33 @@ class NpcEditSessionTest {
         started.onResult(started.submit().requestId(), true, 2);
         assertFalse(started.isDirty());
     }
+
+    @Test
+    @DisplayName("a painting is sent once, and only while the NPC wears it")
+    void paintingIsSentOnce() {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:painted"), "Painted");
+        NpcEditSession session = new NpcEditSession(npc, 1, EditorCatalog.EMPTY);
+        int[] gray = new int[64 * 64];
+        java.util.Arrays.fill(gray, 0xFF808080);
+        session.openPainting(new com.storynpcs.editor.skin.SkinCanvas(64, 64, gray), false);
+        assertFalse(session.isDirty(), "looking at the skin changes nothing");
+        assertEquals(0, session.submit().skin().length);
+
+        session.painted();
+        assertTrue(session.isDirty());
+        assertEquals("storynpcs:painted", npc.getDisplay().getSkinPainted());
+        npc.getDisplay().setSkinSource(com.storynpcs.domain.npc.NpcDisplay.SkinSource.TEXTURE);
+        assertEquals(0, session.submit().skin().length, "another skin was chosen afterwards");
+        npc.getDisplay().setSkinSource(com.storynpcs.domain.npc.NpcDisplay.SkinSource.PAINTED);
+
+        var failed = session.submit();
+        assertTrue(failed.skin().length > 0);
+        session.onResult(failed.requestId(), false, 1);
+        var save = session.submit();
+        assertTrue(save.skin().length > 0, "it was refused, so it is sent again");
+        session.onResult(save.requestId(), true, 2);
+        assertFalse(session.isDirty());
+        npc.getDisplay().setTitle("Baker");
+        assertEquals(0, session.submit().skin().length);
+    }
 }

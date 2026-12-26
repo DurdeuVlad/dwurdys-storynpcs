@@ -12,6 +12,7 @@ public record DisplayProjection(
         NamespacedId skinTexture,
         String skinPlayer,
         String skinUrl,
+        NamespacedId skinPainted,
         NamespacedId cloakTexture,
         NamespacedId glowTexture,
         String name,
