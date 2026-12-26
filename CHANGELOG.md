@@ -4,6 +4,26 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.4] - 2026-12-26
+
+Only the server needs this update, and single player worlds: it works with players on
+1.3.1, 1.3.2 and 1.3.3.
+
+### Fixed
+
+- NPCs never opened a door. With `doorInteract` on, which is the default, they walked up to
+  a closed door and stood there. They open it now, let each other through one at a time, and
+  the last one closes it. A door that somebody else left open stays open. With
+  `doorInteract: false` an NPC never opens a door, but it does walk through an open one.
+- An NPC with `doorBust` breaks the door as before. Where it is not allowed to, on peaceful
+  difficulty or with the `mobGriefing` game rule off, it uses the handle if `doorInteract`
+  is on.
+- NPCs with `shelterIndoors` stopped under the eaves of a house or under the next tree. They
+  go into a room now if they can reach one, spread out in it and stay there until the
+  morning or until the rain stops. A tree or a porch is still good enough where there is no
+  house.
+- `shelterIndoors` also sent NPCs inside on a sunny day.
+
 ## [1.3.3] - 2026-12-25
 
 Only the server needs this update, and single player worlds: it works with players on
