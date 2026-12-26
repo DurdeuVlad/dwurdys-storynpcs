@@ -7,7 +7,7 @@ import java.util.TreeSet;
 /** Checks that the texts of a form exist in English and are not cut off on the smallest screen. */
 public final class FormTexts {
 
-    private static final int WHOLE_ROW = 208;
+    private static final int BESIDE_A_SIDEBAR = 208;
     private static final int UNIT = 48;
     /** The narrowest value: beside a remove button. */
     private static final int VALUE = 92;
@@ -16,7 +16,15 @@ public final class FormTexts {
     private final Set<String> missing = new TreeSet<>();
     private final Set<String> tooWide = new TreeSet<>();
 
-    public FormTexts(Map<String, String> english) { this.english = english; }
+    private final int wholeRow;
+
+    public FormTexts(Map<String, String> english) { this(english, BESIDE_A_SIDEBAR); }
+
+    /** @param wholeRow width of a row, from the start of its label to the end of its value */
+    public FormTexts(Map<String, String> english, int wholeRow) {
+        this.english = english;
+        this.wholeRow = wholeRow;
+    }
 
     public Set<String> missing() { return missing; }
     public Set<String> tooWide() { return tooWide; }
@@ -24,11 +32,12 @@ public final class FormTexts {
     /** @param labelRoom width that the screen gives to labels */
     public void check(FormField field, int labelRoom) {
         fits(field.label(), switch (field.kind()) {
-            case NOTE, HEADER, ACTION, PARAGRAPH -> WHOLE_ROW;
+            case NOTE, HEADER, ACTION, ENTRY, PARAGRAPH -> wholeRow;
             default -> labelRoom;
         });
         fits(field.unit(), UNIT);
         exists(field.hint());
+        fits(field.whenEmpty(), VALUE);
         field.options().forEach(option -> fits(option.label(), field.isListed() ? VALUE + 40 : VALUE));
         field.sides().forEach(side -> {
             fits(side.label(), 30);

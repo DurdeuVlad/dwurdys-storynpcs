@@ -1,16 +1,15 @@
 package com.storynpcs.command;
 
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.faction.Faction;
@@ -20,24 +19,23 @@ import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
-import com.storynpcs.network.StoryNpcsNetwork;
-import com.storynpcs.service.DialogueView;
-import com.storynpcs.service.QuestCompletionResult;
-import com.storynpcs.service.StoryNpcsApplicationService;
-import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.follower.FormationType;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.StoryNpcsItems;
-import java.util.ArrayList;
-import java.util.NoSuchElementException;
+import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.service.DialogueView;
+import com.storynpcs.service.QuestCompletionResult;
+import com.storynpcs.service.StoryNpcsApplicationService;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
-import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -51,10 +49,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 
@@ -146,6 +146,17 @@ public final class StoryNpcsCommands {
                 // P6-3 transport: player-facing list + server-evaluated transfer
                 .then(Commands.literal("transport")
                         .executes(StoryNpcsCommands::listTransports)
+                        .then(Commands.literal("add")
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(StoryNpcsCommands::addTransport)))
+                        .then(Commands.literal("remove")
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.argument("location_id", IdentifierArgument.id())
+                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider
+                                                .suggest(mod(ctx).getRegistry().getAllTransportLocations().stream()
+                                                        .map(place -> place.getId().toString()), builder))
+                                        .executes(StoryNpcsCommands::removeTransport)))
                         .then(Commands.argument("location_id", IdentifierArgument.id())
                                 .executes(StoryNpcsCommands::transport)))
                 // P5-5 shared-party teams: self-service create/invite/join/leave;
@@ -358,6 +369,7 @@ public final class StoryNpcsCommands {
                 // P9-2/#84: script host administration — list/info/reload/trigger
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
+                .then(AnimationCommands.build())
                 .then(Commands.literal("script")
                         .requires(source -> OpLevel.has(source, 2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScripts))
@@ -431,6 +443,15 @@ public final class StoryNpcsCommands {
                 .then(Commands.literal("npc")
                         .executes(StoryNpcsCommands::sendNpcHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
+                        .then(Commands.literal("gift")
+                                .requires(source -> OpLevel.has(source, 2))
+                                .then(Commands.literal("reset")
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
+                                                .suggests(NPC_IDS)
+                                                .executes(ctx -> resetGift(ctx, null))
+                                                .then(Commands.argument("player", EntityArgument.player())
+                                                        .executes(ctx -> resetGift(ctx,
+                                                                EntityArgument.getPlayer(ctx, "player")))))))
                         .then(Commands.literal("info")
                                 .then(Commands.argument("npc_id", IdentifierArgument.id())
                                         .suggests(NPC_IDS)
@@ -571,7 +592,9 @@ public final class StoryNpcsCommands {
                                 .then(Commands.literal("skin")
                                         .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
-                                                .then(Commands.argument("texture", StringArgumentType.string())
+                                                .then(Commands.argument("texture", StringArgumentType.greedyString())
+                                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                                mod(ctx).getSkinSync().store().ids().stream().map(NamespacedId::toString), builder))
                                                         .executes(StoryNpcsCommands::setNpcSkin))))
                                 .then(Commands.literal("health")
                                         .then(Commands.argument("npc_id", IdentifierArgument.id())
@@ -639,6 +662,18 @@ public final class StoryNpcsCommands {
                                                                         "golem", "flying", "dragon", "slime",
                                                                         "crystal", "pony"), b))
                                                         .executes(StoryNpcsCommands::setNpcVariant))))
+                                .then(Commands.literal("mob")
+                                        .then(Commands.argument("npc_id", IdentifierArgument.id())
+                                                .suggests(NPC_IDS)
+                                                .then(Commands.literal("human")
+                                                        .executes(ctx -> setNpcMob(ctx, "")))
+                                                .then(Commands.argument("mob", IdentifierArgument.id())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+                                                                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                                                                        .stream().filter(com.storynpcs.entity.MobBody::canBe)
+                                                                        .map(net.minecraft.world.entity.EntityType::getKey), b))
+                                                        .executes(ctx -> setNpcMob(ctx, IdentifierArgument
+                                                                .getId(ctx, "mob").toString())))))
                                 .then(Commands.literal("part")
                                         .then(Commands.argument("npc_id", IdentifierArgument.id())
                                                 .suggests(NPC_IDS)
@@ -735,6 +770,7 @@ public final class StoryNpcsCommands {
                 // to every parity-domain panel/editor.
                 .then(Commands.literal("hub").requires(s -> OpLevel.has(s, 2))
                         .executes(StoryNpcsCommands::openHub))
+                .then(BlockListCommand.create())
                 // Follower commands (permission 0: available to players commanding their own hired followers)
                 .then(Commands.literal("follower")
                         .executes(StoryNpcsCommands::sendFollowerHelp)
@@ -1570,6 +1606,7 @@ public final class StoryNpcsCommands {
             return result;
         }
         mod.getRegistry().copyFrom(staging);
+        mod.getSkinSync().refresh(server);
         // Sessions pinned to reloaded dialogue definitions are re-evaluated:
         // vanished/broken/now-unavailable dialogues close; survivors rebind.
         mod.getApplicationService().notifyDialogueDefinitionsReloaded();
@@ -1776,14 +1813,24 @@ public final class StoryNpcsCommands {
 
     private static int setNpcSkin(CommandContext<CommandSourceStack> ctx) {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
-        String texture = StringArgumentType.getString(ctx, "texture").trim();
+        // Quotes were needed around an id in older versions.
+        String texture = StringArgumentType.getString(ctx, "texture").replace("\"", "").trim();
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
-        var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getDisplay().setSkinTexture(texture));
+        var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> {
+            // One that was painted in this world goes by its short id, such as storynpcs:guard.
+            var painted = NamespacedId.parse(texture).filter(mod.getSkinSync().store().ids()::contains);
+            if (painted.isPresent()) {
+                def.getDisplay().setSkinPainted(painted.get().toString());
+            } else {
+                def.getDisplay().setSkinTexture(texture);
+                def.getDisplay().setSkinSource(com.storynpcs.domain.npc.NpcDisplay.SkinSource.TEXTURE);
+            }
+        });
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
@@ -2386,19 +2433,13 @@ public final class StoryNpcsCommands {
     private static int remoteReset(CommandContext<CommandSourceStack> ctx) {
         var npc = resolveRemoteTarget(ctx, "reset");
         if (npc == null) return 0;
-        var level = ctx.getSource().getLevel();
-        var start = npc.getStartPosition() != null ? npc.getStartPosition() : npc.blockPosition();
-        var defId = npc.getDefinitionId();
-        var fresh = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var fresh = com.storynpcs.runtime.actor.NpcRemote.reset(modOrNull(ctx), npc);
         if (fresh == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
         }
-        npc.discard();
-        fresh.setPos(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
-        fresh.setDefinitionId(defId);
-        fresh.setStartPosition(start);
-        level.addFreshEntity(fresh);
+        var defId = fresh.getDefinitionId();
+        var start = fresh.getStartPosition();
         auditRemote(ctx, "remote.reset", fresh, "respawned at start");
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_remote_npc_to", defId, start.toShortString()), true);
         return 1;
@@ -2458,6 +2499,21 @@ public final class StoryNpcsCommands {
         var s = result.summary();
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.player_data_for_factions_quests_dialoguevisits",
                     subject.getScoreboardName(), s.factionEntries(), s.questEntries(), s.dialogueVisits(), s.pendingMail(), s.questRevision(), s.factionRevision()), false);
+        return 1;
+    }
+
+    /** {@code npc gift reset <npc_id> [player]}: a gift given once or daily can be had again. */
+    private static int resetGift(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        var subject = resolvePlayer(ctx, target);
+        if (subject == null) return 0;
+        var npcId = NamespacedId.of(IdentifierArgument.getId(ctx, "npc_id").toString());
+        if (!mod(ctx).getApplicationService().forgetGift(subject.getUUID(), npcId)) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.gift_not_taken",
+                    subject.getScoreboardName(), npcId.toString()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.gift_reset",
+                subject.getScoreboardName(), npcId.toString()), true);
         return 1;
     }
 
@@ -2607,7 +2663,10 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
-                def -> def.getDisplay().setVariant(variant));
+                def -> {
+                    def.getDisplay().becomeMob("");
+                    def.getDisplay().setVariant(variant);
+                });
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
@@ -2615,6 +2674,25 @@ public final class StoryNpcsCommands {
         refreshLoadedEntities(ctx.getSource(), npcId);
         com.storynpcs.domain.npc.NpcVariant chosen = variant;
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_variant_of_to_persisted_to", npcId, chosen.wire()), true);
+        return 1;
+    }
+
+    /** Gives an NPC the body of a mob, or with "" a human one. */
+    private static int setNpcMob(CommandContext<CommandSourceStack> ctx, String mob) {
+        NamespacedId npcId = getNamespacedId(ctx, "npc_id");
+        if (!mob.isEmpty() && com.storynpcs.entity.MobBody.type(mob).isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.no_such_mob", mob));
+            return 0;
+        }
+        var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npcId, def -> def.getDisplay().becomeMob(mob));
+        if (result.hasErrors()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
+            return 0;
+        }
+        refreshLoadedEntities(ctx.getSource(), npcId);
+        Component look = mob.isEmpty() ? Component.translatable("command.storynpcs.human")
+                : com.storynpcs.entity.MobBody.type(mob).orElseThrow().getDescription();
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.npc_looks_like", npcId, look), true);
         return 1;
     }
 
@@ -3738,14 +3816,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", questId));
             return 0;
         }
-        String questsJson = com.storynpcs.domain.quest.QuestSerde.toJsonList(
-                java.util.List.copyOf(mod.getRegistry().getAllQuests()));
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new com.storynpcs.network.ClientboundQuestEditorOpenPayload(
-                        questId != null ? questId.toString() : "", questsJson,
-                        questId != null ? mod.getApplicationService().currentRevision("quest", questId) : 0L,
-                        com.storynpcs.editor.EditorRevisions.toJson(
-                                mod.getApplicationService().currentRevisions("quest"))));
+        com.storynpcs.network.EditorOpener.openQuests(player, mod, questId);
         ctx.getSource().sendSuccess(() -> Component.literal(questId != null
                 ? "[StoryNPCs] Opening quest editor for '" + questId + "'."
                 : "[StoryNPCs] Opening quest browser."), false);
@@ -3938,14 +4009,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_not_found", factionId));
             return 0;
         }
-        String factionsJson = com.storynpcs.domain.faction.FactionSerde.toJsonList(
-                java.util.List.copyOf(mod.getRegistry().getAllFactions()));
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new com.storynpcs.network.ClientboundFactionEditorOpenPayload(
-                        factionId != null ? factionId.toString() : "", factionsJson,
-                        factionId != null ? mod.getApplicationService().currentRevision("faction", factionId) : 0L,
-                        com.storynpcs.editor.EditorRevisions.toJson(
-                                mod.getApplicationService().currentRevisions("faction"))));
+        com.storynpcs.network.EditorOpener.openFactions(player, mod, factionId);
         ctx.getSource().sendSuccess(() -> Component.literal(factionId != null
                 ? "[StoryNPCs] Opening faction editor for '" + factionId + "'."
                 : "[StoryNPCs] Opening faction browser."), false);
@@ -4334,6 +4398,14 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
+    /** The offers of a shared shop are listed and changed at the NPC that owns it. */
+    private static boolean failForSharedShop(CommandContext<CommandSourceStack> ctx, NpcDefinition npc) {
+        if (npc.getTrader() == null || npc.getTrader().getSameShopAs() == null) return false;
+        ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.shares_the_shop_of",
+                npc.getId(), npc.getTrader().getSameShopAs()));
+        return true;
+    }
+
     private static int listTrades(CommandContext<CommandSourceStack> ctx) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
@@ -4342,6 +4414,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_not_a_trader_enable", npc.getId()));
             return 0;
         }
+        if (failForSharedShop(ctx, npc)) return 0;
         var listings = trader.getListings();
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.trades_on",
                     npc.getId(), trader.getMarketName(), listings.size()), false);
@@ -4362,7 +4435,7 @@ public final class StoryNpcsCommands {
 
     private static int addTrade(CommandContext<CommandSourceStack> ctx, int maxUses) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
-        if (npc == null) return 0;
+        if (npc == null || failForSharedShop(ctx, npc)) return 0;
         var offerItem = IdentifierArgument.getId(ctx, "offer_item");
         var priceItem = IdentifierArgument.getId(ctx, "price_item");
         int offerCount = IntegerArgumentType.getInteger(ctx, "offer_count");
@@ -4399,7 +4472,7 @@ public final class StoryNpcsCommands {
 
     private static int removeTrade(CommandContext<CommandSourceStack> ctx) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
-        if (npc == null) return 0;
+        if (npc == null || failForSharedShop(ctx, npc)) return 0;
         int index = IntegerArgumentType.getInteger(ctx, "index");
         var trader = npc.getTrader();
         if (trader == null || trader.getListings().isEmpty()) {
@@ -4600,10 +4673,15 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var source = ctx.getSource();
-        var playerUuid = source.getEntity() instanceof ServerPlayer player
-                ? player.getUUID().toString() : null;
+        var player = source.getEntity() instanceof ServerPlayer p ? p : null;
+        // "/execute as <npc> run storynpcs script trigger ..." lets the script act through that NPC.
+        var npc = source.getEntity() instanceof StoryNpcEntity n ? n : null;
         var outcome = mod.getScriptRuntime().dispatchScript(id.toString(), hook,
-                com.storynpcs.script.ScriptRuntime.triggerContext(hook, id.toString(), playerUuid, args));
+                com.storynpcs.script.ScriptRuntime.triggerContext(hook,
+                        npc == null ? null : npc.getDefinitionId(), npc == null ? null : npc.getUUID().toString(),
+                        player == null ? null : player.getUUID().toString(),
+                        player == null ? null : player.getScoreboardName(),
+                        source.getLevel().dimension().identifier().toString(), args));
         if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Completed) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
@@ -4656,7 +4734,7 @@ public final class StoryNpcsCommands {
         return sb.buildFuture();
     }
 
-    private static com.storynpcs.service.MutationRequest commandMutationRequest(
+    static com.storynpcs.service.MutationRequest commandMutationRequest(
             CommandContext<CommandSourceStack> ctx,
             StoryNpcsApplicationService service,
             String family,
@@ -5371,6 +5449,7 @@ public final class StoryNpcsCommands {
             counts.put("natural_spawns", reg.getAllNaturalSpawns().size());
             counts.put("gui_layouts", reg.getAllGuiLayouts().size());
             counts.put("scripts", reg.getAllScripts().size());
+            counts.put("animations", reg.getAllAnimations().size());
             counts.put("model_presets", reg.getAllModelPresets().size());
         }
 
@@ -5499,6 +5578,56 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
+    /** Makes a destination of the spot where the command runs; its id comes from the name. */
+    private static int addTransport(CommandContext<CommandSourceStack> ctx) {
+        var mod = modOrNull(ctx);
+        var service = mod != null ? mod.getApplicationService() : null;
+        if (service == null) {
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
+            return 0;
+        }
+        String name = StringArgumentType.getString(ctx, "name").trim();
+        String slug = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        if (slug.isEmpty()) slug = "place";
+        NamespacedId id = NamespacedId.of("storynpcs:" + slug);
+        for (int n = 2; mod.getRegistry().getTransportLocation(id).isPresent(); n++) {
+            id = NamespacedId.of("storynpcs:" + slug + "_" + n);
+        }
+        var source = ctx.getSource();
+        Vec3 pos = source.getPosition();
+        var place = new com.storynpcs.domain.transport.TransportLocation(id, name,
+                source.getLevel().dimension().identifier().toString(), pos.x, pos.y, pos.z);
+        place.setYaw(source.getRotation().y);
+        var result = service.createTransportLocation(
+                commandMutationRequest(ctx, service, "transport", "create", id), place);
+        if (!result.applied()) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.transport_not_saved", result.formatReport(5)));
+            return 0;
+        }
+        NamespacedId added = id;
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.transport_added", name, added), true);
+        return 1;
+    }
+
+    private static int removeTransport(CommandContext<CommandSourceStack> ctx) {
+        var mod = modOrNull(ctx);
+        var service = mod != null ? mod.getApplicationService() : null;
+        if (service == null) {
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
+            return 0;
+        }
+        var id = NamespacedId.of(IdentifierArgument.getId(ctx, "location_id").toString());
+        var result = service.deleteTransportLocation(commandMutationRequest(ctx, service, "transport", "delete", id));
+        if (!result.applied()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transport_not_removed", result.formatReport(5)));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.transport_removed", id), true);
+        return 1;
+    }
+
     private static int transport(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         var service = mod != null ? mod.getApplicationService() : null;
@@ -5523,10 +5652,16 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transport_refused", result.detail()));
             return 0;
         }
-        final String msg = result.feeCharged() > 0
-                ? "§aTransported to " + result.destinationName() + " (fee: " + result.feeCharged() + " emeralds)"
-                : "§aTransported to " + result.destinationName();
-        ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+        MutableComponent msg = Component.literal("Transported to " + result.destinationName())
+                .withStyle(net.minecraft.ChatFormatting.GREEN);
+        if (result.feeCharged() > 0) {
+            var paidIn = mod.getRegistry().getTransportLocation(locationId)
+                    .map(com.storynpcs.domain.transport.TransportLocation::getFeeItem)
+                    .orElse(com.storynpcs.domain.common.ItemKind.EMERALD);
+            msg.append(" (fee: ").append(com.storynpcs.item.Payment.amount(
+                    player.registryAccess(), paidIn, result.feeCharged())).append(")");
+        }
+        ctx.getSource().sendSuccess(() -> msg, true);
         return 1;
     }
 
@@ -5646,7 +5781,7 @@ public final class StoryNpcsCommands {
                 IdentifierArgument.getId(ctx, "spawner_id").toString());
         var templateId = NamespacedId.of(
                 IdentifierArgument.getId(ctx, "template_id").toString());
-        if (mod.getRegistry().getTemplate(templateId).isEmpty()) {
+        if (!com.storynpcs.runtime.orchestration.SpawnDefinitions.isKnown(mod.getRegistry(), templateId)) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
         }
@@ -5921,13 +6056,17 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.stage_t",
                     stage.name(), stage.durationTicks(), stage.cueText() == null ? "" : "- " + stage.cueText()), false);
         }
-        return scene.getStages().size();
+        for (var step : scene.getSteps()) {
+            ctx.getSource().sendSuccess(() -> Component.literal(" " + step.atSeconds() + " s  " + step.npc() + "  "
+                    + step.action() + (step.slot() == null ? "" : " " + step.slot()) + "  " + step.text()), false);
+        }
+        return scene.getStages().size() + scene.getSteps().size();
     }
 
     private static int startScene(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
-        if (mod == null || !(ctx.getSource().getEntity() instanceof ServerPlayer)) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_start_scenes"));
+        if (mod == null) {
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(IdentifierArgument.getId(ctx, "scene_id").toString());
@@ -5937,8 +6076,12 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var result = mod.getSceneRuntime().start(scene, ctx.getSource().getLevel(),
-                ctx.getSource().getEntity().blockPosition(),
+                net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()),
                 ctx.getSource().getLevel().getGameTime());
+        if (result.outcome() == com.storynpcs.runtime.orchestration.SceneRuntime.StartOutcome.NOBODY_THERE) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_nobody_there", id));
+            return 0;
+        }
         if (!result.started()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_did_not_start",
                     id, result.outcome(), (result.missingTemplate() != null
@@ -5956,7 +6099,11 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(IdentifierArgument.getId(ctx, "scene_id").toString());
-        if (!mod.getSceneRuntime().cancel(id, "cancelled by " + ctx.getSource().getTextName())) {
+        boolean running = mod.getSceneRuntime().cancel(id, "cancelled by " + ctx.getSource().getTextName());
+        // What a finished scene left behind is undone too.
+        int reset = mod.getRegistry().getScene(id)
+                .map(scene -> mod.getSceneRuntime().reset(scene, ctx.getSource().getServer())).orElse(0);
+        if (!running && reset == 0) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_is_not_running", id));
             return 0;
         }
@@ -6591,6 +6738,10 @@ public final class StoryNpcsCommands {
                     case "quests", "quest" -> "quest";
                     case "factions", "faction" -> "faction";
                     case "templates", "template" -> "template";
+                    case "transports", "transport" -> "transport";
+                    case "recipes", "recipe" -> "recipe";
+                    case "scenes", "scene" -> "scene";
+                    case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it
                 };
                 documents.computeIfAbsent(family, k -> new java.util.TreeMap<>())
@@ -6649,7 +6800,7 @@ public final class StoryNpcsCommands {
     }
 
     /** The folder CustomNPCs keeps in a world, and the import name that means it. */
-    private static final String CUSTOMNPCS_FOLDER = "customnpcs";
+    private static final String CUSTOMNPCS_FOLDER = com.storynpcs.migration.cnpc.CnpcImport.FOLDER;
     private static final int IMPORT_LOSSES_IN_CHAT = 12;
     /** More definitions than this take the server about ten seconds or longer. */
     private static final int LARGE_IMPORT = 1000;
@@ -6673,17 +6824,6 @@ public final class StoryNpcsCommands {
                                         java.nio.file.Path folder, com.storynpcs.migration.ConflictPolicy policy,
                                         boolean dryRun) {
         var source = ctx.getSource();
-        java.util.Map<String, java.util.Map<String, String>> files;
-        try {
-            files = com.storynpcs.migration.cnpc.CnpcFolder.read(folder);
-        } catch (java.io.IOException | java.io.UncheckedIOException e) {
-            source.sendFailure(Component.translatableEscape("command.storynpcs.could_not_read_import_package", e.getMessage()));
-            return 0;
-        }
-        if (files.isEmpty()) {
-            source.sendFailure(Component.translatableEscape("command.storynpcs.import.nothing", folder.toString()));
-            return 0;
-        }
         if (policy == com.storynpcs.migration.ConflictPolicy.RENAME) {
             // Renamed NPCs would still open the conversations of the first import.
             source.sendFailure(Component.translatable("command.storynpcs.import.no_rename"));
@@ -6693,20 +6833,20 @@ public final class StoryNpcsCommands {
             source.sendFailure(Component.translatable("command.storynpcs.definitions_root_unknown_world_not_fully"));
             return 0;
         }
-        var service = mod.getApplicationService();
-        var sink = new com.storynpcs.migration.RegistryImportSink(service, mod.getRegistry());
-        var importer = new com.storynpcs.migration.DefinitionImporter();
-        var plan = importer.plan(new com.storynpcs.migration.ImportSource(
-                        com.storynpcs.migration.ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT, packageName,
-                        com.storynpcs.migration.ImportSource.CURRENT_FORMAT_VERSION, folder.normalize().toString()),
-                policy, files, sink,
-                com.storynpcs.migration.cnpc.CnpcItemReader.of(source.getServer()));
-        var report = dryRun ? importer.dryRun(plan) : importer.apply(plan, sink);
-        if (!dryRun) {
-            service.notifyDialogueDefinitionsReloaded();
-            service.notifyRecipesLoaded("import");
+        com.storynpcs.migration.cnpc.CnpcImport.Result result;
+        try {
+            result = new com.storynpcs.migration.cnpc.CnpcImport(source.getServer(), mod, folder)
+                    .run(packageName, policy, dryRun);
+        } catch (java.io.IOException | java.io.UncheckedIOException e) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.could_not_read_import_package", e.getMessage()));
+            return 0;
         }
-        var summary = new com.storynpcs.migration.cnpc.CnpcImportSummary(report);
+        if (result == null) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.import.nothing", folder.toString()));
+            return 0;
+        }
+        var summary = result.summary();
+        var report = summary.report();
         boolean worked = report.failureReason().isBlank();
         if (!worked) {
             source.sendFailure(Component.translatableEscape("command.storynpcs.import.failed", report.failureReason()));
@@ -6723,6 +6863,7 @@ public final class StoryNpcsCommands {
                     .withStyle(net.minecraft.ChatFormatting.GRAY), false);
         }
         if (worked) {
+            tellWorldImport(source, result, dryRun);
             var losses = summary.losses();
             if (!losses.isEmpty()) {
                 source.sendSuccess(() -> Component.translatable("command.storynpcs.import.lost")
@@ -6751,8 +6892,6 @@ public final class StoryNpcsCommands {
             source.sendFailure(Component.translatableEscape("command.storynpcs.import.report_failed", e.getMessage()));
         }
         if (dryRun && worked) {
-            source.sendSuccess(() -> Component.translatable("command.storynpcs.import.clones_only")
-                    .withStyle(net.minecraft.ChatFormatting.GRAY), false);
             if (report.count(com.storynpcs.migration.ImportReport.StepResult.Outcome.WOULD_APPLY) > LARGE_IMPORT) {
                 source.sendSuccess(() -> Component.translatable("command.storynpcs.import.large")
                         .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
@@ -6764,6 +6903,33 @@ public final class StoryNpcsCommands {
                             .withClickEvent(new ClickEvent.SuggestCommand(command)))), false);
         }
         return worked ? 1 : 0;
+    }
+
+    /** The NPCs in the world and the players, which are no definitions. */
+    private static void tellWorldImport(CommandSourceStack source, com.storynpcs.migration.cnpc.CnpcImport.Result result,
+                                        boolean dryRun) {
+        String when = dryRun ? "command.storynpcs.import.preview." : "command.storynpcs.import.done.";
+        if (result.standing() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape(when + "standing", result.standing()), !dryRun);
+        }
+        if (result.blocks() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape(when + "blocks", result.blocks()), !dryRun);
+        }
+        if (result.buildings() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape(when + "buildings", result.buildings()), !dryRun);
+        }
+        if (result.players() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape(when + "players", result.players(), result.stacks()),
+                    !dryRun);
+        }
+        if (result.standingOld() + result.banksOld() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.world_already_here",
+                    result.standingOld(), result.banksOld()).withStyle(net.minecraft.ChatFormatting.GRAY), false);
+        }
+        if (!dryRun && com.storynpcs.migration.cnpc.CnpcImport.modInstalled()) {
+            source.sendSuccess(() -> Component.translatable("command.storynpcs.import.still_installed")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+        }
     }
 
     // ── P2-2 persistence store manifest ─────────────────────────────────────

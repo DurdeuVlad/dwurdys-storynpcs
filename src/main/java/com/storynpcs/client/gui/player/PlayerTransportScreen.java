@@ -1,17 +1,16 @@
 package com.storynpcs.client.gui.player;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
-import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.TransportRow;
 import com.storynpcs.domain.panel.PlayerPanels.TransportView;
 import com.storynpcs.network.ServerboundTransportSelectPayload;
-import net.minecraft.client.Minecraft;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +18,8 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Player-facing transport picker (issue #150, GuiTransportSelection parity):
@@ -64,11 +65,12 @@ public class PlayerTransportScreen extends UiScreen {
     }
 
     private static Component label(TransportRow row) {
-        String status = row.unlocked()
-                ? "§a" + (row.fee() > 0 ? row.fee() + "e" : "free")
-                : "§8locked";
-        return Component.literal((row.unlocked() ? "§f" : "§8") + row.name()
-                + " §8[" + status + "§8]");
+        Component status = !row.unlocked() ? Component.translatable("gui.storynpcs.player_transport.locked")
+                : row.fee() <= 0 ? Component.translatable("gui.storynpcs.wage.free").withStyle(ChatFormatting.GREEN)
+                : PriceText.of(row.feeItem(), row.fee()).copy().withStyle(ChatFormatting.GREEN);
+        return Component.literal(row.name() + " ").withStyle(row.unlocked() ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY)
+                .append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)).append(status)
+                .append(Component.literal("]").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private void commit(TransportRow row) {

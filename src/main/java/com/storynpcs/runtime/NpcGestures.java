@@ -34,6 +34,14 @@ public final class NpcGestures {
         }
     }
 
+    /** A healer gives somebody an effect without healing them. */
+    public static void enchant(StoryNpcEntity npc, LivingEntity patient, boolean harmful) {
+        around(patient, harmful ? ParticleTypes.WITCH : ParticleTypes.HAPPY_VILLAGER, 6);
+        if (npc.gesture(patient)) {
+            sound(npc, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F, harmful ? 0.6F : 1.2F);
+        }
+    }
+
     /** A bard plays: notes rise from it while somebody listens. */
     public static void play(StoryNpcEntity npc, LivingEntity listener) {
         npc.gesture(listener);

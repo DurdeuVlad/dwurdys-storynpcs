@@ -323,7 +323,7 @@ public class NpcAttackOnSightGoal extends Goal {
                         0, other.getHealth(), other.getMaxHealth(), 0, false));
     }
 
-    private static boolean isEmployer(StoryNpcEntity npc, Player player) {
+    static boolean isEmployer(StoryNpcEntity npc, net.minecraft.world.entity.Entity player) {
         return npc.getFollowerRole() != null && npc.getFollowerRole().isOwnedBy(player.getUUID());
     }
 

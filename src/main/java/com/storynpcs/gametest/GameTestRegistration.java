@@ -28,7 +28,9 @@ public final class GameTestRegistration {
 
     private static final List<Class<?>> SUITES = List.of(
             StoryNpcsGameTests.class, StoryNpcsGameplayGameTests.class, StoryNpcsLiveBenchmark.class,
-            SpawnerOwnershipGameTests.class, CnpcImportGameTests.class, DoorGameTests.class, WorkGameTests.class);
+            SpawnerOwnershipGameTests.class, CnpcImportGameTests.class, DoorGameTests.class, WorkGameTests.class,
+            AnimationGameTests.class, BlockGameTests.class, JobGameTests.class, SceneGameTests.class,
+            ScriptGameTests.class, WorldEditorGameTests.class);
 
     private GameTestRegistration() {}
 

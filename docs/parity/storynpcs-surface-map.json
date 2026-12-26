@@ -17,7 +17,7 @@
     },
     "gui": {
       "mapping_state": "INTENTIONAL_DEVIATION",
-      "storynpcs_ref": "P10-1: unified AuthoringHub panels",
+      "storynpcs_ref": "P10-1: WorldScreen lists all content",
       "deviation_id": "gui-unified-hub",
       "note": "149 target GUI classes consolidated into typed hub panels; screen-level equivalence unverified."
     },

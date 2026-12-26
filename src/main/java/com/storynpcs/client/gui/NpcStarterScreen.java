@@ -81,7 +81,7 @@ public final class NpcStarterScreen extends UiScreen {
                 ? new NpcEditSession(started(), revision, catalog)
                 : NpcEditSession.started(started(), revision, catalog);
         session.openAt(chosen.opensAt());
-        minecraft.setScreen(new NpcEditorScreen(session));
+        minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom()));
         if (session.isDirty()) NpcEditorScreen.send(session);
     }
 

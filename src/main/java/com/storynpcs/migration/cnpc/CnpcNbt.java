@@ -1,8 +1,10 @@
 package com.storynpcs.migration.cnpc;
 
+import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
@@ -49,6 +51,18 @@ final class CnpcNbt {
 
     static List<CompoundTag> compounds(CompoundTag tag, String key) {
         return compounds(tag.getListOrEmpty(key));
+    }
+
+    /** What scripts have saved, as scripts here can read it: text, numbers and true or false. */
+    static CompoundTag scriptData(CompoundTag saved) {
+        CompoundTag data = new CompoundTag();
+        for (String key : saved.keySet()) {
+            Tag value = saved.get(key);
+            if (value instanceof ByteTag) data.put(key, value);
+            else if (value instanceof NumericTag number) data.putDouble(key, number.doubleValue());
+            else if (value instanceof StringTag) data.put(key, value);
+        }
+        return data;
     }
 
     /** An item list saved directly, or inside an inventory ({@code NpcMiscInv}); empty slots are left out. */

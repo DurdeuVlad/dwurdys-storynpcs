@@ -1,6 +1,7 @@
 package com.storynpcs.domain.role.social;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 
 /** Postman role: accepts and delivers player mail via the mailbox store. */
 public class PostmanRole {
@@ -13,9 +14,13 @@ public class PostmanRole {
     @JsonProperty
     private double deliveryRangeBlocks = 16.0;
 
-    /** Economy fee charged per delivered message; 0 = free. */
+    /** What a player pays for each letter sent here; 0 = free. */
     @JsonProperty
     private int feePerMessage = 0;
+
+    /** What the fee is paid in. */
+    @JsonProperty
+    private ItemKind feeItem = ItemKind.EMERALD;
 
     public PostmanRole() {}
 
@@ -42,4 +47,7 @@ public class PostmanRole {
         }
         this.feePerMessage = feePerMessage;
     }
+
+    public ItemKind getFeeItem() { return feeItem; }
+    public void setFeeItem(ItemKind feeItem) { this.feeItem = ItemKind.orEmerald(feeItem); }
 }

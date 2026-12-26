@@ -1,7 +1,5 @@
 package com.storynpcs.client.gui;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FieldValidator;
@@ -12,14 +10,15 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.NpcRulesScreenModel;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Rules sub-screen of {@link NpcEditorScreen} (issue #26) — per-NPC behavior
@@ -158,7 +157,7 @@ public class NpcRulesScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.npc_rules.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(session)));
+                minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())));
         setStatus(Component.translatable("gui.storynpcs.npc_rules.click_a_rule_to_select_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -373,5 +372,5 @@ public class NpcRulesScreen extends UiScreen {
 
     /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
     @Override
-    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())); }
 }

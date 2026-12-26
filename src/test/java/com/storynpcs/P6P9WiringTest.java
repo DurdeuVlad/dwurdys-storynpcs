@@ -1,18 +1,5 @@
 package com.storynpcs;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -23,13 +10,23 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.QuestMail;
 import com.storynpcs.domain.quest.QuestMailStore;
-import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.persistence.ProgressionRepository;
 import com.storynpcs.service.AuthorizationPolicy;
 import com.storynpcs.service.BankOperationRequest;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Production-wiring tests for the P6/P8/P9/P11 runtime paths added after the
@@ -282,9 +279,11 @@ class P6P9WiringTest {
         giver.setItemId(NamespacedId.of("minecraft:bread"));
         giver.validate(); // valid now
 
-        // BUILDER without buildSchematicId must fail validation; supplying one
-        // passes — the handler submits a tagged bounded build per cycle.
+        // BUILDER without buildSchematicId goes to builder blocks; one that does not
+        // walk has nothing to build, so it must fail validation.
         var builder = new JobConfig(JobType.BUILDER);
+        builder.validate();
+        builder.setWalkToWork(false);
         org.assertj.core.api.Assertions.assertThatThrownBy(builder::validate)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("buildSchematicId");

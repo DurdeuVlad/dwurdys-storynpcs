@@ -1,21 +1,26 @@
 package com.storynpcs.editor.npc;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.ai.WaypointPath;
+import com.storynpcs.domain.animation.AnimationMoment;
 import com.storynpcs.domain.companion.CompanionProfile;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobEffect;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcAvailability;
+import com.storynpcs.domain.npc.NpcBodyLimb;
 import com.storynpcs.domain.npc.NpcBodyPart;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
-import com.storynpcs.domain.npc.NpcEmote;
+import com.storynpcs.domain.npc.NpcItemStack;
+import com.storynpcs.domain.npc.NpcLimbScale;
 import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcStats;
 import com.storynpcs.domain.npc.NpcVariant;
@@ -24,9 +29,11 @@ import com.storynpcs.domain.npc.TacticalStance;
 import com.storynpcs.domain.role.social.BardRole;
 import com.storynpcs.domain.role.social.HealerRole;
 import com.storynpcs.domain.role.social.PostmanRole;
+import com.storynpcs.domain.role.trader.TraderRole;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormField.Action;
+import com.storynpcs.editor.form.FormField.FormException;
 import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
@@ -35,8 +42,10 @@ import com.storynpcs.editor.form.RowBuilder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -50,6 +59,10 @@ import java.util.function.Supplier;
  * {@link #hinted} is used.
  */
 final class FormRows extends RowBuilder {
+
+    /** The other variants are mobs, which have a list of their own. */
+    private static final NpcVariant[] HUMAN_BODIES = Arrays.stream(NpcVariant.values())
+            .filter(NpcVariant::isHumanoid).toArray(NpcVariant[]::new);
 
     private final NpcForm form;
     private final NpcDefinition npc;
@@ -85,20 +98,12 @@ final class FormRows extends RowBuilder {
                     names.get((names.indexOf(display.getName()) + 1) % names.size())));
         }
         hinted(text("look.title", 64, display::getTitle, value -> display.setTitle(value.trim())));
-        choice("look.body", "body", NpcVariant.values(), display::getVariant, display::setVariant);
-        choice("look.skin_from", "skin_from", NpcDisplay.SkinSource.values(),
-                display::getSkinSource, display::setSkinSource);
-        switch (display.getSkinSource()) {
-            case PLAYER -> text("look.skin_player", 64, display::getSkinPlayer, value -> {
-                display.setSkinPlayer(value.trim());
-                display.setSkinSource(NpcDisplay.SkinSource.PLAYER);
-            }).required();
-            case URL -> hinted(text("look.skin_url", 512, display::getSkinUrl, value -> {
-                display.setSkinUrl(value.trim());
-                display.setSkinSource(NpcDisplay.SkinSource.URL);
-            })).required();
-            default -> pick("look.skin", Source.TEXTURE, display::getSkinTexture, display::setSkinTexture).required();
-        }
+        hinted(pick("look.mob", Source.MOB, display::mobId, value -> {
+            display.becomeMob(value.trim());
+            form.forget("look.mob_");
+        })).whenEmpty(FormText.of("look.mob_none"));
+        if (display.isMob()) mob(display);
+        else human(display);
         hinted(whole("look.size", 1, 30, display::getModelSize, display::setModelSize));
         choice("look.pose", "pose", NpcAi.AnimationStance.values(),
                 npc.getAi()::getAnimationStance, npc.getAi()::setAnimationStance);
@@ -126,19 +131,14 @@ final class FormRows extends RowBuilder {
                     value -> mark.setQuest(id(value))));
         }
 
+        if (!display.isMob()) animations(display);
+
         advanced = true;
         header("look.header.details");
         color("look.tint", display::getTint, display::setTint);
         decimal("look.width", 0.1, 8, display::getScaleX, value -> display.setScaleX((float) value));
         decimal("look.height", 0.1, 8, display::getScaleY, value -> display.setScaleY((float) value));
         decimal("look.depth", 0.1, 8, display::getScaleZ, value -> display.setScaleZ((float) value));
-        pick("look.cloak", Source.TEXTURE, display::getCloakTexture, display::setCloakTexture);
-        hinted(pick("look.glow", Source.TEXTURE, display::getGlowTexture, display::setGlowTexture));
-        if (!display.getGlowTexture().isBlank()) {
-            toggle("look.glow_in_dark", display::isOverlayGlowing, display::setOverlayGlowing);
-        }
-        hinted(toggle("look.skin_layers", display::isShowLayers, display::setShowLayers));
-        toggle("look.breathing", display::hasLivingAnimation, display::setLivingAnimation);
         toggle("look.invisible", () -> display.getVisibility() == 1, value -> display.setVisibility(value ? 1 : 0));
         toggle("look.statue", () -> display.getHitboxState() == 1, value -> display.setHitboxState(value ? 1 : 0));
         choice("look.boss_bar", List.of("0", "2", "1"), "boss_bar",
@@ -149,8 +149,101 @@ final class FormRows extends RowBuilder {
                     display::getBossBarColor, display::setBossBarColor);
         }
 
+        if (!display.isMob()) humanDetails(display);
+    }
+
+    private void human(NpcDisplay display) {
+        choice("look.body", "body", HUMAN_BODIES, display::getVariant, display::setVariant);
+        choice("look.skin_from", "skin_from", NpcDisplay.SkinSource.values(),
+                display::getSkinSource, display::setSkinSource);
+        switch (display.getSkinSource()) {
+            case PLAYER -> text("look.skin_player", 64, display::getSkinPlayer, value -> {
+                display.setSkinPlayer(value.trim());
+                display.setSkinSource(NpcDisplay.SkinSource.PLAYER);
+            }).required();
+            case URL -> hinted(text("look.skin_url", 512, display::getSkinUrl, value -> {
+                display.setSkinUrl(value.trim());
+                display.setSkinSource(NpcDisplay.SkinSource.URL);
+            })).required();
+            case PAINTED -> hinted(pick("look.skin_painted", Source.SKIN, display::getSkinPainted, value -> {
+                display.setSkinPainted(value);
+                display.setSkinSource(NpcDisplay.SkinSource.PAINTED);
+            })).required();
+            default -> pick("look.skin", Source.TEXTURE, display::getSkinTexture, display::setSkinTexture).required();
+        }
+        hinted(add("look.paint", Kind.ACTION)).action(Action.OPEN_SKIN);
+    }
+
+    /** These move the parts of the human figure; a mob moves in its own way. */
+    private void animations(NpcDisplay display) {
+        hinted(header("look.header.animations"));
+        for (AnimationMoment moment : AnimationMoment.values()) {
+            advanced = moment == AnimationMoment.ATTACKING || moment == AnimationMoment.WORKING;
+            hinted(pick("look.animation." + lower(moment), Source.ANIMATION,
+                    () -> text(display.getAnimations().get(moment)), value -> display.setAnimation(moment, id(value))));
+        }
+        advanced = false;
+        hinted(add("look.open_animations", Kind.ACTION).action(Action.OPEN_ANIMATIONS));
+    }
+
+    /** What makes a mob look different from others of its kind; its skin is its own. */
+    private void mob(NpcDisplay display) {
+        String mob = display.mobId();
+        for (MobTraits.Trait trait : MobTraits.of(mob)) {
+            choice("look.mob_trait." + trait.name(), trait.values(), "mob",
+                    () -> MobTraits.read(trait, display.getMobData()), value -> {
+                        display.setMobData(MobTraits.write(trait, display.getMobData(), value));
+                        form.forget("look.mob_data");
+                    });
+        }
+        if (MobTraits.canBeYoung(mob)) {
+            toggle("look.mob_young", () -> MobTraits.isYoung(display.getMobData()), value -> {
+                display.setMobData(MobTraits.young(mob, display.getMobData(), value));
+                form.forget("look.mob_data");
+            });
+        }
+        advanced = true;
+        hinted(pick("look.mob_texture", Source.MOB_TEXTURE, display::getMobTexture, display::setMobTexture))
+                .whenEmpty(FormText.of("look.mob_texture_own"));
+        hinted(text("look.mob_data", 2048, display::getMobData, value -> {
+            if (!MobTraits.isData(value)) throw new FormField.FormException(FormText.of("error.mob_data"));
+            display.setMobData(value);
+        }));
+        advanced = false;
+    }
+
+    private void humanDetails(NpcDisplay display) {
+        header("look.header.skin");
+        pick("look.cloak", Source.TEXTURE, display::getCloakTexture, display::setCloakTexture);
+        hinted(pick("look.glow", Source.TEXTURE, display::getGlowTexture, display::setGlowTexture));
+        if (!display.getGlowTexture().isBlank()) {
+            toggle("look.glow_in_dark", display::isOverlayGlowing, display::setOverlayGlowing);
+        }
+        hinted(toggle("look.skin_layers", display::isShowLayers, display::setShowLayers));
+        toggle("look.breathing", display::hasLivingAnimation, display::setLivingAnimation);
+
+        hinted(header("look.header.proportions"));
+        for (NpcBodyLimb limb : NpcBodyLimb.values()) limb(display, limb);
+
         header("look.header.parts");
         for (NpcBodyPart part : NpcBodyPart.values()) bodyPart(display, part);
+    }
+
+    private void limb(NpcDisplay display, NpcBodyLimb limb) {
+        String id = "look.limb." + limb.wire();
+        Supplier<NpcLimbScale> now = () -> display.getBodyScale().getOrDefault(limb, NpcLimbScale.NORMAL);
+        Consumer<NpcLimbScale> set = scale -> {
+            Map<NpcBodyLimb, NpcLimbScale> all = new EnumMap<>(NpcBodyLimb.class);
+            all.putAll(display.getBodyScale());
+            all.put(limb, scale);
+            display.setBodyScale(all);
+        };
+        decimal(id + ".width", NpcLimbScale.MIN, NpcLimbScale.MAX, () -> now.get().width(),
+                value -> set.accept(new NpcLimbScale((float) value, now.get().height(), now.get().depth())));
+        decimal(id + ".height", NpcLimbScale.MIN, NpcLimbScale.MAX, () -> now.get().height(),
+                value -> set.accept(new NpcLimbScale(now.get().width(), (float) value, now.get().depth())));
+        decimal(id + ".depth", NpcLimbScale.MIN, NpcLimbScale.MAX, () -> now.get().depth(),
+                value -> set.accept(new NpcLimbScale(now.get().width(), now.get().height(), (float) value)));
     }
 
     private void bodyPart(NpcDisplay display, NpcBodyPart part) {
@@ -480,11 +573,14 @@ final class FormRows extends RowBuilder {
     private void role() {
         header("role.header.services");
         int offers = npc.getTrader() == null ? 0 : npc.getTrader().getListings().size();
+        NamespacedId sameShop = npc.getTrader() == null ? null : npc.getTrader().getSameShopAs();
         hinted(add("role.trade", Kind.ACTION).action(Action.OPEN_TRADE)
-                .label(npc.getTrader() == null && npc.getBanker() == null ? FormText.of("role.trade")
+                .label(sameShop != null ? FormText.of("role.trade_shared")
+                        : npc.getTrader() == null && npc.getBanker() == null ? FormText.of("role.trade")
                         : npc.getBanker() == null ? FormText.of("role.trade_shop", offers)
                         : npc.getTrader() == null ? FormText.of("role.trade_bank")
                         : FormText.of("role.trade_both", offers)));
+        hinted(pick("role.same_shop", Source.NPC, () -> text(sameShop), value -> shareShop(id(value))));
         travel();
         hire();
         mail();
@@ -496,6 +592,16 @@ final class FormRows extends RowBuilder {
         bard();
     }
 
+    /** Without offers of its own, an NPC that no longer shares a shop has none. */
+    private void shareShop(NamespacedId other) {
+        if (npc.getId() != null && npc.getId().equals(other)) {
+            throw new FormException(FormText.of("error.same_shop"));
+        }
+        TraderRole trader = npc.getTrader() == null ? new TraderRole() : npc.getTrader();
+        trader.setSameShopAs(other);
+        npc.setTrader(other == null && trader.getListings().isEmpty() ? null : trader);
+    }
+
     private void travel() {
         TransporterRole travel = npc.getTransporter();
         hinted(toggle("role.travel", () -> travel != null,
@@ -503,14 +609,22 @@ final class FormRows extends RowBuilder {
         if (travel == null) return;
         idList("role.destinations", Source.TRANSPORT, 64, travel.getOfferedDestinationIds(),
                 travel::setOfferedDestinationIds);
-        hinted(whole("role.travel_fee", -1, 100_000, travel::getFeeOverride, travel::setFeeOverride)).unit("emeralds");
+        hinted(pick("role.travel_station", Source.TRANSPORT, () -> text(travel.getStationId()),
+                value -> travel.setStationId(id(value))));
+        if (travel.getStationId() != null) {
+            choice("role.travel_found", "travel_found", TransporterRole.Discovery.values(),
+                    travel::getDiscovery, travel::setDiscovery);
+        }
+        hinted(whole("role.travel_fee", -1, 100_000, travel::getFeeOverride, travel::setFeeOverride));
+        item("role.travel_item", travel::getFeeItem, travel::setFeeItem).required();
     }
 
     private void hire() {
         CompanionProfile hire = npc.getCompanion();
         hinted(toggle("role.hire", () -> hire != null, on -> npc.setCompanion(on ? new CompanionProfile() : null)));
         if (hire == null) return;
-        whole("role.wage", 0, 100_000, hire::getWageAmount, hire::setWageAmount).unit("emeralds");
+        whole("role.wage", 0, 100_000, hire::getWageAmount, hire::setWageAmount);
+        item("role.wage_item", hire::getWageItem, hire::setWageItem).required();
         advanced = true;
         // A Minecraft day is 24000 ticks; wages are thought of in days.
         decimal("role.wage_days", 0.1, 100, () -> hire.getWageIntervalTicks() / 24_000.0,
@@ -527,7 +641,8 @@ final class FormRows extends RowBuilder {
         PostmanRole mail = npc.getPostman();
         hinted(toggle("role.mail", () -> mail != null, on -> npc.setPostman(on ? new PostmanRole() : null)));
         if (mail == null) return;
-        whole("role.mail_fee", 0, 100_000, mail::getFeePerMessage, mail::setFeePerMessage).unit("emeralds");
+        hinted(whole("role.mail_fee", 0, 100_000, mail::getFeePerMessage, mail::setFeePerMessage));
+        item("role.mail_item", mail::getFeeItem, mail::setFeeItem).required();
     }
 
     private void job() {
@@ -547,30 +662,28 @@ final class FormRows extends RowBuilder {
         if (job == null || job.getType() == null) return;
         row.hint(FormText.of("role.job_hint." + lower(job.getType())));
         switch (job.getType()) {
-            case HEALER, BARD, GUARD -> decimal("role.job_radius", 0.5, 64,
-                    job::getEffectRadiusBlocks, job::setEffectRadiusBlocks).unit("blocks");
+            case BARD -> effectRadius(job);
+            case HEALER -> {
+                effectRadius(job);
+                healing(job);
+            }
+            case GUARD -> {
+                effectRadius(job);
+                guarding(job);
+            }
             case FARMER -> {
                 decimal("role.job_radius", 0.5, 64,
                         job::getWorkRadiusBlocks, job::setWorkRadiusBlocks).unit("blocks");
                 hinted(toggle("role.job_harvest", job::isFarmHarvest, job::setFarmHarvest));
             }
             case CHUNK_LOADER -> hinted(whole("role.job_chunks", 0, 4, job::getChunkRadius, job::setChunkRadius));
-            case SPAWNER -> {
-                pick("role.job_spawn", Source.NPC, () -> text(job.getSpawnDefinitionId()),
-                        value -> job.setSpawnDefinitionId(id(value))).required();
-                whole("role.job_spawn_count", 1, 32, job::getSpawnCount, job::setSpawnCount);
-                whole("role.job_spawn_max", 1, 64, job::getMaxSpawnedAlive, job::setMaxSpawnedAlive);
-            }
-            case ITEM_GIVER -> {
-                pick("role.job_item", Source.ITEM, () -> text(job.getItemId()),
-                        value -> job.setItemId(id(value))).required();
-                whole("role.job_item_count", 1, 64, job::getItemCount, job::setItemCount);
-                seconds("role.job_item_wait", 0, Integer.MAX_VALUE,
-                        job::getInteractionCooldownTicks, job::setInteractionCooldownTicks);
-            }
+            case SPAWNER -> summoning(job);
+            case ITEM_GIVER -> gifts(job);
             case BUILDER -> {
-                pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
-                        value -> job.setBuildSchematicId(id(value))).required();
+                FormField building = pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
+                        value -> job.setBuildSchematicId(id(value))).hint(FormText.of("role.job_building.hint"));
+                if (!job.isWalkToWork()) building.required();
+                else if (job.getBuildSchematicId() == null) note("role.job_building.open");
                 hinted(toggle("role.job_maintain", job::isBuildMaintain, job::setBuildMaintain));
                 if (job.isWalkToWork()) {
                     hinted(whole("role.job_build_speed", 1, 200,
@@ -593,17 +706,138 @@ final class FormRows extends RowBuilder {
         advanced = false;
     }
 
-    /** A puppet plays one emote, or all of them in turn. */
-    private void puppet(JobConfig job) {
-        List<Option> emotes = new ArrayList<>();
-        emotes.add(new Option("", FormText.of("option.emote.all")));
-        for (NpcEmote emote : NpcEmote.values()) {
-            if (emote != NpcEmote.NONE) {
-                emotes.add(new Option("storynpcs:" + lower(emote), FormText.of("option.emote." + lower(emote))));
-            }
+    private void effectRadius(JobConfig job) {
+        decimal("role.job_radius", 0.5, 64, job::getEffectRadiusBlocks, job::setEffectRadiusBlocks).unit("blocks");
+    }
+
+    private void healing(JobConfig job) {
+        choice("role.job_heal_who", "job_heal_who", JobConfig.HealWho.values(), job::getHealWho, job::setHealWho)
+                .hint(FormText.of("option.job_heal_who." + lower(job.getHealWho()) + ".hint"));
+        if (job.getHealWho() != JobConfig.HealWho.ENEMIES) {
+            decimal("role.job_heal_amount", 0, 100, job::getHealAmount, job::setHealAmount).unit("health");
         }
-        add("role.job_emote", Kind.CHOICE).options(emotes)
-                .bind(() -> text(job.getScriptId()), value -> job.setScriptId(id(value)));
+        List<JobEffect> effects = job.getHealEffects();
+        for (int i = 0; i <= effects.size() && i < JobConfig.MAX_EFFECTS; i++) {
+            int at = i;
+            JobEffect effect = i < effects.size() ? effects.get(i) : null;
+            String id = "role.job_heal_effect." + i;
+            FormField row = pick(id, Source.EFFECT, () -> effect == null ? "" : text(effect.effect()), value -> {
+                NamespacedId chosen = id(value);
+                List<JobEffect> now = job.getHealEffects(); // a level may have been typed since
+                job.setHealEffects(replaced(now, at, chosen == null ? null
+                        : new JobEffect(chosen, at < now.size() ? now.get(at).amplifier() : 0)));
+            }).label(i == 0 ? FormText.of("role.job_heal_effect") : FormText.literal(""));
+            if (effect == null) break;
+            row.remove(() -> {
+                job.setHealEffects(replaced(job.getHealEffects(), at, null));
+                form.forget("role.job_heal_effect.");
+            });
+            whole(id + ".level", 1, JobEffect.MAX_AMPLIFIER + 1, () -> job.getHealEffects().get(at).amplifier() + 1,
+                    value -> job.setHealEffects(replaced(job.getHealEffects(), at,
+                            new JobEffect(effect.effect(), value - 1))))
+                    .label(FormText.of("fight.effect_level"));
+        }
+        if (!effects.isEmpty()) {
+            hinted(seconds("role.job_heal_effect_time", 20, 72_000,
+                    job::getHealEffectTicks, job::setHealEffectTicks));
+        }
+    }
+
+    private void guarding(JobConfig job) {
+        choice("role.job_against", "job_against", JobConfig.GuardAgainst.values(),
+                job::getGuardAgainst, job::setGuardAgainst);
+        idList("role.job_guard_also", Source.ENTITY, JobConfig.MAX_GUARD_MOBS, job.getGuardAlso(), job::setGuardAlso)
+                .label(FormText.of(job.getGuardAgainst() == JobConfig.GuardAgainst.LISTED
+                        ? "role.job_guard_listed" : "role.job_guard_also"));
+        if (job.getGuardAgainst() != JobConfig.GuardAgainst.LISTED) {
+            idList("role.job_guard_spares", Source.ENTITY, JobConfig.MAX_GUARD_MOBS,
+                    job.getGuardSpares(), job::setGuardSpares);
+        }
+    }
+
+    private void summoning(JobConfig job) {
+        List<NamespacedId> npcs = job.effectiveSpawns();
+        FormField first = idList("role.job_spawn", Source.NPC, JobConfig.MAX_SPAWN_KINDS, npcs, ids -> {
+            if (npcs.equals(List.copyOf(ids))) return;
+            job.setSpawnDefinitionId(null); // the list takes its place
+            job.setSpawns(ids);
+        });
+        idList("role.job_spawn_mob", Source.ENTITY, JobConfig.MAX_SPAWN_KINDS, job.getSpawnMobs(), ids -> {
+            if (job.getSpawnMobs().equals(List.copyOf(ids))) return;
+            job.setSpawns(npcs); // a single NPC from an older file only counts while there is no list
+            job.setSpawnDefinitionId(null);
+            job.setSpawnMobs(ids);
+        });
+        if (npcs.isEmpty() && job.getSpawnMobs().isEmpty()) first.required();
+        if (npcs.size() + job.getSpawnMobs().size() > 1) {
+            choice("role.job_spawn_order", "job_spawn_order", JobConfig.SpawnOrder.values(),
+                    job::getSpawnOrder, job::setSpawnOrder);
+        }
+        hinted(choice("role.job_spawn_when", "job_spawn_when", JobConfig.SpawnWhen.values(),
+                job::getSpawnWhen, job::setSpawnWhen));
+        if (job.getSpawnWhen() == JobConfig.SpawnWhen.FIGHTING) {
+            hinted(toggle("role.job_spawns_leave", job::isSpawnsLeave, job::setSpawnsLeave));
+        }
+        whole("role.job_spawn_count", 1, 32, job::getSpawnCount, job::setSpawnCount);
+        whole("role.job_spawn_max", 1, 64, job::getMaxSpawnedAlive, job::setMaxSpawnedAlive);
+        decimal("role.job_spawn_radius", 2, 32, job::getWorkRadiusBlocks, job::setWorkRadiusBlocks).unit("blocks");
+    }
+
+    private void gifts(JobConfig job) {
+        List<NpcItemStack> gifts = job.effectiveGifts();
+        Consumer<List<NpcItemStack>> change = changed -> {
+            if (changed.equals(job.effectiveGifts())) return;
+            job.setItemId(null); // the list takes its place
+            job.setGifts(changed);
+        };
+        for (int i = 0; i <= gifts.size() && i < JobConfig.MAX_GIFTS; i++) {
+            int at = i;
+            NpcItemStack gift = i < gifts.size() ? gifts.get(i) : null;
+            String id = "role.job_item." + i;
+            FormField row = item(id, () -> gift == null ? null : new ItemKind(gift.itemId(), gift.components()),
+                    kind -> {
+                        List<NpcItemStack> now = job.effectiveGifts(); // an amount may have been typed since
+                        change.accept(replaced(now, at, kind == null ? null : NpcItemStack.of(
+                                kind.itemId(), at < now.size() ? now.get(at).count() : 1, kind.data())));
+                    })
+                    .label(i == 0 ? FormText.of("role.job_item") : FormText.literal(""));
+            if (gifts.isEmpty()) row.required();
+            if (gift == null) break;
+            row.remove(() -> {
+                change.accept(replaced(job.effectiveGifts(), at, null));
+                form.forget("role.job_item.");
+            });
+            whole(id + ".count", 1, NpcItemStack.MAX_COUNT, () -> job.effectiveGifts().get(at).count(), value -> change.accept(
+                    replaced(job.effectiveGifts(), at, NpcItemStack.of(gift.itemId(), value, gift.components()))))
+                    .label(FormText.of("role.job_item_count"));
+        }
+        if (gifts.size() > 1 || job.getGiftMode() != JobConfig.GiftMode.ALL) {
+            choice("role.job_gift_mode", "job_gift_mode", JobConfig.GiftMode.values(), job::getGiftMode, job::setGiftMode)
+                    .hint(FormText.of("option.job_gift_mode." + lower(job.getGiftMode()) + ".hint"));
+        }
+        hinted(choice("role.job_gift_repeat", "job_gift_repeat", JobConfig.GiftRepeat.values(),
+                job::getGiftRepeat, job::setGiftRepeat));
+        if (job.getGiftRepeat() == JobConfig.GiftRepeat.TIMER) {
+            seconds("role.job_item_wait", 0, Integer.MAX_VALUE,
+                    job::getInteractionCooldownTicks, job::setInteractionCooldownTicks);
+        }
+        List<DialogueCondition> conditions = job.getGiftConditions();
+        note(conditions.isEmpty() ? "role.job_gift_everyone" : "role.job_gift_only");
+        conditions("role.job_gift_if", conditions, JobConfig.MAX_GIFT_CONDITIONS, job::setGiftConditions);
+    }
+
+    /** The list with another value at this place; added when the place is the next free one, taken out when null. */
+    private static <T> List<T> replaced(List<T> list, int at, T value) {
+        List<T> changed = new ArrayList<>(list);
+        if (at < changed.size()) changed.remove(at);
+        if (value != null) changed.add(at, value);
+        return changed;
+    }
+
+    /** A puppet plays one animation, or a few in turn. */
+    private void puppet(JobConfig job) {
+        hinted(pick("role.job_emote", Source.ANIMATION, () -> text(job.getScriptId()),
+                value -> job.setScriptId(id(value))));
     }
 
     private void healer() {

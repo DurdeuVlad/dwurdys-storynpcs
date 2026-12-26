@@ -1,12 +1,13 @@
 package com.storynpcs.domain.companion;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcInventory;
 import com.storynpcs.domain.npc.TacticalStance;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Data-driven companion configuration (P6-5): wages, stages, talents,
@@ -23,6 +24,10 @@ public class CompanionProfile {
 
     @JsonProperty
     private int wageAmount = 0;
+
+    /** What the wage is paid in. */
+    @JsonProperty
+    private ItemKind wageItem = ItemKind.EMERALD;
 
     @JsonProperty
     private InsufficientFundsPolicy insufficientFundsPolicy = InsufficientFundsPolicy.PAUSE_SERVICE;
@@ -60,6 +65,9 @@ public class CompanionProfile {
         }
         this.wageAmount = wageAmount;
     }
+
+    public ItemKind getWageItem() { return wageItem; }
+    public void setWageItem(ItemKind wageItem) { this.wageItem = ItemKind.orEmerald(wageItem); }
 
     public InsufficientFundsPolicy getInsufficientFundsPolicy() { return insufficientFundsPolicy; }
     public void setInsufficientFundsPolicy(InsufficientFundsPolicy p) {

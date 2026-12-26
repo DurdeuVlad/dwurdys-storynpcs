@@ -23,6 +23,12 @@ public class StoryNpcState {
     /** VULN-55: Per-entity tactical stance override — takes precedence over the shared NpcDefinition.ai.tacticalStance. */
     private TacticalStance tacticalStanceOverride = null;
 
+    /** What a scene changed about this NPC, or {@code null}. */
+    private com.storynpcs.domain.npc.NpcPart part;
+
+    public com.storynpcs.domain.npc.NpcPart getPart() { return part; }
+    public void setPart(com.storynpcs.domain.npc.NpcPart part) { this.part = part; }
+
     public StoryNpcState() {
         this.definitionId = "";
         this.actorId = "";
@@ -79,7 +85,8 @@ public class StoryNpcState {
             return Optional.empty();
         }
         NamespacedId id = parsedDefinitionId();
-        return id == null ? Optional.empty() : registry.getNpc(id);
+        Optional<NpcDefinition> npc = id == null ? Optional.empty() : registry.getNpc(id);
+        return part == null ? npc : npc.map(part::playedBy);
     }
 
     /** Looked up several times per tick, so the id is only parsed when it changes. */

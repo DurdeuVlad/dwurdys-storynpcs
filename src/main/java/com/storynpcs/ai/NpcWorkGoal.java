@@ -22,7 +22,7 @@ public class NpcWorkGoal extends Goal {
 
     private boolean hasWork() {
         NpcWorker worker = npc.getWorker();
-        return worker != null && worker.wantsToMove(npc.level().getGameTime());
+        return worker != null && !npc.getErrand().isPending() && worker.wantsToMove(npc.level().getGameTime());
     }
 
     @Override

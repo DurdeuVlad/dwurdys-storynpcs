@@ -1,16 +1,32 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.StoryNpcsClient;
+import com.storynpcs.creator.scene.SceneStep;
+import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.item.SavedItemData;
+import com.storynpcs.entity.MobBody;
+import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.item.Payment;
+import com.storynpcs.network.WorldNames;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** What a pick row can choose from: the world's own content, or a registry this client knows. */
@@ -19,6 +35,10 @@ final class PickLists {
     private static final String TEXTURES = "textures/entity";
     /** Skins that ship with the mod and have a proper name. */
     private static final List<String> SHIPPED_SKINS = List.of("default", "captain", "merchant", "mercenary", "goblin");
+
+    /** Alive for the game, but nothing that fights or can be called. */
+    private static final Set<EntityType<?>> NOT_MOBS = Set.of(EntityType.PLAYER, EntityType.ARMOR_STAND,
+            EntityType.ENDER_DRAGON, StoryNpcRegistry.STORY_NPC.get());
 
     /** Mobs that Minecraft files under MISC, beside boats and arrows. */
     private static final List<String> VILLAGE_MOBS =
@@ -37,6 +57,14 @@ final class PickLists {
         Stream<Identifier> ids = switch (source) {
             case ITEM -> BuiltInRegistries.ITEM.keySet().stream()
                     .filter(id -> !id.getPath().equals("air"));
+            case BLOCK -> BuiltInRegistries.BLOCK.keySet().stream()
+                    .filter(id -> BuiltInRegistries.BLOCK.getValue(id).defaultBlockState().getRenderShape() == RenderShape.MODEL);
+            case DOOR -> BuiltInRegistries.BLOCK.keySet().stream()
+                    .filter(id -> BuiltInRegistries.BLOCK.getValue(id) instanceof DoorBlock)
+                    .filter(id -> !id.getNamespace().equals("storynpcs"));
+            case ENTITY -> BuiltInRegistries.ENTITY_TYPE.entrySet().stream()
+                    .filter(type -> DefaultAttributes.hasSupplier(type.getValue()) && !NOT_MOBS.contains(type.getValue()))
+                    .map(type -> type.getKey().identifier());
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.keySet().stream();
             case PARTICLE -> BuiltInRegistries.PARTICLE_TYPE.keySet().stream();
             case SOUND -> Minecraft.getInstance().getSoundManager().getAvailableSounds().stream();
@@ -45,8 +73,22 @@ final class PickLists {
                     .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
                             && (!id.getNamespace().equals("minecraft") || id.getPath().startsWith(TEXTURES + "/player/")))
                     .keySet().stream();
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.stream().filter(MobBody::canBe)
+                    .map(BuiltInRegistries.ENTITY_TYPE::getKey);
+            // The files of every mob: which of them fits a mob is up to the author.
+            case MOB_TEXTURE -> Minecraft.getInstance().getResourceManager()
+                    .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
+                            && !id.getPath().startsWith(TEXTURES + "/player/")).keySet().stream();
+            case DIMENSION -> Minecraft.getInstance().getConnection().levels().stream().map(ResourceKey::identifier);
+            case BIOME -> Minecraft.getInstance().getConnection().registryAccess()
+                    .lookupOrThrow(Registries.BIOME).keySet().stream();
             default -> null;
         };
+        if (source == Source.SOMEBODY) {
+            return Stream.concat(Stream.of(SceneStep.PLAYER, SceneStep.NOTHING)
+                    .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog))),
+                    catalog.of(Source.SPAWNABLE).stream()).toList();
+        }
         if (ids == null) return catalog.of(source);
         return ids.map(Identifier::toString)
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
@@ -68,16 +110,49 @@ final class PickLists {
 
     /** A readable name for a chosen id; the id itself when it has none. */
     static String label(Source source, String id, EditorCatalog catalog) {
+        if (source == Source.SOMEBODY && (id.equals(SceneStep.PLAYER) || id.equals(SceneStep.NOTHING))) {
+            return Component.translatable("gui.storynpcs.npc_form.world.scene."
+                    + (id.equals(SceneStep.PLAYER) ? "player" : "nobody")).getString();
+        }
+        if (source == Source.ITEM && id.indexOf('{') > 0) return itemWithData(id);
         Identifier key = Identifier.tryParse(id);
         if (key == null) return id;
         return switch (source) {
-            case ITEM -> SavedItemData.item(key).map(i -> net.minecraft.network.chat.Component.translatable(i.getDescriptionId()).getString()).orElse(id);
+            case ITEM -> SavedItemData.item(key).map(i -> Component.translatable(i.getDescriptionId()).getString()).orElse(id);
+            case BLOCK, DOOR -> BuiltInRegistries.BLOCK.getOptional(key).map(b -> b.getName().getString()).orElse(id);
+            case ENTITY -> BuiltInRegistries.ENTITY_TYPE.getOptional(key)
+                    .map(type -> type.getDescription().getString()).orElse(id);
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
             case TEXTURE -> skin(key);
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(key).map(e -> e.getDescription().getString()).orElse(id);
+            case MOB_TEXTURE -> key.getPath().replace(TEXTURES + "/", "").replace(".png", "");
+            case DIMENSION -> WorldNames.dimension(id).getString();
+            case BIOME -> WorldNames.biome(id).getString();
+            case SOMEBODY -> id.contains(":") ? label(Source.SPAWNABLE, id, catalog) : id;
+            case ANIMATION -> animation(key, id, catalog);
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
+    }
+
+    /** An item with its own name goes by that; any other shows that it is no plain one. */
+    private static String itemWithData(String text) {
+        try {
+            ItemKind kind = ItemKind.of(text);
+            var stack = Payment.stack(Minecraft.getInstance().level.registryAccess(), kind, 1).orElseThrow();
+            return stack.getHoverName().getString() + (stack.has(DataComponents.CUSTOM_NAME) ? "" : " *");
+        } catch (RuntimeException unreadable) {
+            return text;
+        }
+    }
+
+    /** One made just now is not in the catalog that came with the editor. */
+    private static String animation(Identifier key, String id, EditorCatalog catalog) {
+        var library = StoryNpcsClient.animations();
+        var animation = library == null ? null : library.get(NamespacedId.of(id));
+        return animation != null ? animation.label()
+                : catalog.labelOf(Source.ANIMATION, id).orElse(key.getPath());
     }
 
     private static String skin(Identifier key) {

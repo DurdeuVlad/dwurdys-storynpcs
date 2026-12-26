@@ -1,11 +1,5 @@
 package com.storynpcs.api;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.function.Consumer;
-
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.api.event.StoryNpcsEvent;
 import com.storynpcs.domain.common.NamespacedId;
@@ -19,6 +13,10 @@ import com.storynpcs.service.CapabilityRegistry;
 import com.storynpcs.service.MutationRequest;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
+
+import java.util.Collection;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Typed public extension API (P9-1).
@@ -232,6 +230,13 @@ public final class StoryNpcsApi {
                 com.storynpcs.creator.gui.ModelPreset::getId,
                 com.storynpcs.creator.gui.ModelPreset::getSchemaVersion,
                 service::saveModelPreset, service::deleteModelPreset);
+    }
+
+    /** Animations of this world - canonical save/delete. */
+    public DefinitionDomain<com.storynpcs.domain.animation.NpcAnimation> animations() {
+        return new DefinitionDomain<>(this, "animation",
+                registry::getAllAnimations, com.storynpcs.domain.animation.NpcAnimation::getId, com.storynpcs.domain.animation.NpcAnimation::getSchemaVersion,
+                service::saveAnimation, service::deleteAnimation);
     }
 
     private static CanonicalMutationResult unsupported(String code, String message) {

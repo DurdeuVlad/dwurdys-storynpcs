@@ -1,0 +1,206 @@
+package com.storynpcs.runtime.job;
+
+import com.storynpcs.entity.SavedTags;
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobInstance;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.NpcGestures;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.level.levelgen.Heightmap;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * SPAWNER job: calls NPCs and mobs to the NPC's side, never more than
+ * {@code maxSpawnedAlive} at once. The caller's id is stamped into each of them.
+ */
+public final class SummonerWork {
+
+    private static final int PLACE_TRIES = 12;
+    /** How far up and down from its own feet a summoner looks for ground. */
+    private static final int MAX_STEP = 4;
+    private static final int CALLED_THREAT = 200;
+    /** A fight counts as over after this much peace, so that a short loss of sight ends nothing. */
+    private static final int CALM_TICKS = 100;
+
+    private SummonerWork() {}
+
+    static void run(StoryNpcEntity npc, ServerLevel level, JobInstance job) {
+        JobConfig config = job.getConfig();
+        LivingEntity target = npc.getThreatManager().getCurrentTarget()
+                .map(level::getEntity).filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).orElse(null);
+        long now = level.getGameTime();
+        if (target != null) {
+            job.setLastFightTick(now);
+        } else if (config.getSpawnWhen() == JobConfig.SpawnWhen.FIGHTING) {
+            if (config.isSpawnsLeave() && job.hasCalled() && now - job.getLastFightTick() >= CALM_TICKS) {
+                dismiss(npc, level);
+                job.setCalled(false);
+            }
+            return;
+        }
+        List<Mob> called = calledBy(npc, level);
+        if (target != null) {
+            called.forEach(mob -> sendAt(mob, target));
+        }
+        List<Caller> kinds = kinds(npc, level, config);
+        int wanted = Math.min(config.getSpawnCount(), config.getMaxSpawnedAlive() - called.size());
+        for (int i = 0; i < wanted && !kinds.isEmpty(); i++) {
+            int turn = config.getSpawnOrder() == JobConfig.SpawnOrder.RANDOM
+                    ? npc.getRandom().nextInt(kinds.size()) : job.nextTurn(kinds.size());
+            Mob mob = kinds.get(turn).create();
+            BlockPos place = mob == null ? null : findPlace(npc, level, mob, config.getWorkRadiusBlocks());
+            if (place == null) continue;
+            mob.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, npc.getRandom().nextFloat() * 360.0F, 0.0F);
+            SavedTags.putUuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY, npc.getUUID());
+            if (mob instanceof StoryNpcEntity) {
+                // Not saved with the chunk: the job refills them, so an unloaded
+                // copy can never come back on top of its replacement.
+                mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
+            } else {
+                net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(
+                        mob, level, level.getCurrentDifficultyAt(place), EntitySpawnReason.MOB_SUMMONED, null);
+            }
+            level.addFreshEntityWithPassengers(mob);
+            job.setCalled(true);
+            NpcGestures.summon(npc, mob);
+            if (target != null) sendAt(mob, target);
+        }
+    }
+
+    /** Whoever this NPC called disappears, when it is set up that way. For the end of the NPC itself. */
+    public static void dismissWhenDone(StoryNpcEntity npc, @Nullable JobInstance job) {
+        if (job != null && job.getConfig().isSpawnsLeave()
+                && job.getConfig().getSpawnWhen() == JobConfig.SpawnWhen.FIGHTING
+                && job.hasCalled() && npc.level() instanceof ServerLevel level) {
+            dismiss(npc, level);
+            job.setCalled(false);
+        }
+    }
+
+    /**
+     * A called mob read back from disk: its summoner has called another one since, so it must
+     * not come back. NPCs are never written to disk in the first place, except hired ones, who stay.
+     */
+    public static boolean isLeftover(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof Mob mob && !(mob instanceof StoryNpcEntity) && !belongsToPlayer(mob)
+                && SavedTags.uuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY).isPresent();
+    }
+
+    /** Hired, tamed or named: a player has taken it over, so it stays. */
+    private static boolean belongsToPlayer(Mob mob) {
+        if (mob instanceof StoryNpcEntity npc) return npc.isHired();
+        return mob.hasCustomName() || mob instanceof OwnableEntity pet && pet.getOwnerReference() != null;
+    }
+
+    private static void dismiss(StoryNpcEntity npc, ServerLevel level) {
+        for (Mob mob : calledBy(npc, level)) {
+            if (belongsToPlayer(mob)) continue;
+            level.sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+            mob.discard();
+        }
+    }
+
+    /** Counted in the whole level: those that wandered off still use a place. */
+    private static List<Mob> calledBy(StoryNpcEntity npc, ServerLevel level) {
+        List<Mob> called = new ArrayList<>();
+        for (var entity : level.getAllEntities()) {
+            if (entity instanceof Mob mob && mob.isAlive()
+                    && SavedTags.uuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY).filter(npc.getUUID()::equals).isPresent()) {
+                called.add(mob);
+            }
+        }
+        return called;
+    }
+
+    private static void sendAt(Mob mob, LivingEntity target) {
+        if (mob == target) return;
+        if (mob instanceof StoryNpcEntity npc) {
+            if (npc.getThreatManager().getCurrentTarget().isEmpty()) {
+                npc.getThreatManager().addThreat(target.getUUID(), CALLED_THREAT);
+            }
+        } else if (mob.getTarget() == null || !mob.getTarget().isAlive()) {
+            mob.setTarget(target);
+        }
+    }
+
+    /** Makes one of the kinds on the list. */
+    private interface Caller { @Nullable Mob create(); }
+
+    /** What can be called here and now: only NPCs and mobs that exist, and no monsters on Peaceful. */
+    private static List<Caller> kinds(StoryNpcEntity npc, ServerLevel level, JobConfig config) {
+        List<Caller> kinds = new ArrayList<>();
+        var mod = StoryNpcsAccess.mod(level);
+        for (NamespacedId id : config.effectiveSpawns()) {
+            if (mod != null && mod.getRegistry().getNpc(id).isPresent()) {
+                kinds.add(() -> {
+                    var called = StoryNpcRegistry.STORY_NPC.get().create(level, EntitySpawnReason.MOB_SUMMONED);
+                    if (called != null) called.setDefinitionId(id.toString());
+                    return called;
+                });
+            }
+        }
+        for (NamespacedId id : config.getSpawnMobs()) {
+            BuiltInRegistries.ENTITY_TYPE
+                    .getOptional(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath()))
+                    .filter(type -> type != StoryNpcRegistry.STORY_NPC.get()
+                            && (level.getDifficulty() != Difficulty.PEACEFUL || type.getCategory().isFriendly()))
+                    // The dragon needs its own fight around it, and a boat fights nobody.
+                    .ifPresent(type -> kinds.add(() ->
+                            type.create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob && !(mob instanceof EnderDragon) ? mob : null));
+        }
+        return kinds;
+    }
+
+    /**
+     * Ground near the summoner's own height, so that a boss in a cellar is not helped by
+     * mobs on the roof. Under the open sky the top of the next hill will do as well.
+     */
+    private static @Nullable BlockPos findPlace(StoryNpcEntity npc, ServerLevel level, Mob mob, double workRadius) {
+        int radius = (int) Math.clamp(workRadius, 2.0, 32.0);
+        for (int attempt = 0; attempt < PLACE_TRIES; attempt++) {
+            BlockPos column = npc.blockPosition().offset(
+                    npc.getRandom().nextInt(radius * 2 + 1) - radius, 0,
+                    npc.getRandom().nextInt(radius * 2 + 1) - radius);
+            if (!level.isLoaded(column) || !level.getWorldBorder().isWithinBounds(column)) continue;
+            for (int step = 0; step <= MAX_STEP; step++) {
+                if (fits(level, mob, column.above(step))) return column.above(step);
+                if (fits(level, mob, column.below(step))) return column.below(step);
+            }
+            if (level.canSeeSky(npc.blockPosition())) {
+                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+                if (fits(level, mob, top)) return top;
+            }
+        }
+        return null;
+    }
+
+    private static boolean fits(ServerLevel level, Mob mob, BlockPos pos) {
+        boolean swims = mob.getNavigation() instanceof WaterBoundPathNavigation;
+        var ground = level.getBlockState(pos.below());
+        if (swims ? !level.getFluidState(pos).is(FluidTags.WATER)
+                : !ground.isFaceSturdy(level, pos.below(), Direction.UP) || !level.getFluidState(pos).isEmpty()) {
+            return false;
+        }
+        return level.noCollision(mob, mob.getDimensions(mob.getPose())
+                .makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+    }
+}

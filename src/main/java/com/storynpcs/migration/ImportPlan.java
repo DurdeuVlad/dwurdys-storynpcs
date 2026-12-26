@@ -1,18 +1,24 @@
 package com.storynpcs.migration;
 
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.migration.cnpc.CnpcTranslator;
+
 import java.util.List;
 import java.util.Map;
-
-import com.storynpcs.domain.common.NamespacedId;
 
 /**
  * P11-1: deterministic, dry-runnable import plan. Steps are ordered by
  * (family, sourceName) so identical inputs always produce identical plans —
  * the plan is the contract a dry-run validates with zero writes.
+ *
+ * @param placed for each NPC found standing in a world: the definition that takes its place
+ * @param blocks for each block found in a world: the block that takes its place
  */
 public record ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps,
                          boolean sourceSupported, String abortReason,
-                         SourceDocuments sourceDocuments) {
+                         SourceDocuments sourceDocuments,
+                         Map<String, NamespacedId> placed,
+                         Map<String, CnpcTranslator.PlacedBlock> blocks) {
 
     public static final class SourceDocuments {
         private final Map<Integer, String> documents;
@@ -90,12 +96,13 @@ public record ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> 
 
     public ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps,
                       boolean sourceSupported, String abortReason) {
-        this(source, policy, steps, sourceSupported, abortReason, SourceDocuments.empty());
+        this(source, policy, steps, sourceSupported, abortReason, SourceDocuments.empty(), Map.of(), Map.of());
     }
 
-    ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps,
-               boolean sourceSupported, String abortReason, Map<Integer, String> sourceDocuments) {
-        this(source, policy, steps, sourceSupported, abortReason, new SourceDocuments(sourceDocuments));
+    ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> steps, boolean sourceSupported,
+               String abortReason, Map<Integer, String> sourceDocuments, Map<String, NamespacedId> placed,
+               Map<String, CnpcTranslator.PlacedBlock> blocks) {
+        this(source, policy, steps, sourceSupported, abortReason, new SourceDocuments(sourceDocuments), placed, blocks);
     }
 
     public ImportPlan {
@@ -104,6 +111,8 @@ public record ImportPlan(ImportSource source, ConflictPolicy policy, List<Step> 
         steps = steps == null ? List.of() : List.copyOf(steps);
         abortReason = abortReason == null ? "" : abortReason;
         sourceDocuments = sourceDocuments == null ? SourceDocuments.empty() : sourceDocuments;
+        placed = placed == null ? Map.of() : Map.copyOf(placed);
+        blocks = blocks == null ? Map.of() : Map.copyOf(blocks);
     }
 
     String sourceDocument(int sequence) {

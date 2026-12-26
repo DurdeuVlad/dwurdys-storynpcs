@@ -1,21 +1,21 @@
 package com.storynpcs.client.gui.player;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
 import com.storynpcs.client.ui.UiScreen;
+import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
-import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.CarpentryRow;
 import com.storynpcs.domain.panel.PlayerPanels.CarpentryView;
-import com.storynpcs.service.PlayerPanelViews;
 import com.storynpcs.network.ServerboundPanelActionPayload;
+import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Carpentry bench (issue #150, GuiNpcCarpentryBench parity): authored recipes
@@ -53,7 +53,7 @@ public class PlayerCarpentryScreen extends UiScreen {
                 contentLeft(), contentTop(), contentWidth(),
                 contentBottom() - contentTop(), ROW_H,
                 CarpentryRow::id,
-                r -> Component.literal("§f" + r.outputItemId() + " x" + r.outputCount()
+                r -> Component.literal("§f" + (r.name() == null || r.name().isBlank() ? r.outputItemId() : r.name()) + " x" + r.outputCount()
                         + (r.shapeless() ? " §8(shapeless)" : "")),
                 selection, scroll);
         list.setDetailRenderer(r -> r.ingredientSummary() == null || r.ingredientSummary().isEmpty()

@@ -1,21 +1,18 @@
 package com.storynpcs.client.gui;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
-import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.gui.model.PortraitFit;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.entity.FakeLivingEntity;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ServerboundDialogueChoosePayload;
 import com.storynpcs.network.ServerboundToolSessionClosePayload;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
@@ -28,6 +25,8 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Player dialogue screen for an NPC conversation node. Migrated onto the
@@ -254,7 +253,7 @@ public class DialogueScreen extends UiScreen {
             float ownHeight = portrait.getBbHeight() / portrait.getScale();
             float height = look != null ? look.hitbox().height() : ownHeight;
             float width = look != null
-                    ? PortraitFit.drawnWidth(look.hitbox().width(), look.variant().isHumanoid())
+                    ? PortraitFit.drawnWidth(look.hitbox().width(), !look.isMob())
                     : PortraitFit.drawnWidth(portrait.getBbWidth() / portrait.getScale(), false);
             drawingPortrait = true;
             try {

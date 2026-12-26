@@ -1,10 +1,14 @@
 package com.storynpcs.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.storynpcs.domain.animation.AnimatedPart;
+import com.storynpcs.domain.animation.FigurePose;
 import com.storynpcs.domain.npc.DisplayProjection;
+import com.storynpcs.domain.npc.NpcAi.AnimationStance;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
 import com.storynpcs.domain.npc.NpcVariant;
+import com.storynpcs.entity.MobBody;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -22,6 +26,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
@@ -34,16 +39,14 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
 import net.neoforged.neoforge.client.ClientHooks;
 
-import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
- * Per-variant renderer for {@link StoryNpcEntity} (P3-1, issue #58). A single
- * entity type projects nine target-compatible variants, so the model is
- * selected per NPC inside {@link #submit} from geometry baked out of vanilla
- * layer definitions (clean-room: no target model classes or assets). Humanoid
- * variants use the player mesh with authored stance/emote poses; generic
- * variants use baked vanilla meshes with no entity-specific animation calls.
+ * Draws a {@link StoryNpcEntity} (P3-1, issue #58). Human bodies use the player
+ * model with authored stance and emote poses. An NPC that looks like a mob is
+ * handed to that mob's own renderer by {@link MobBodyRenderer}; this one then
+ * only adds the name, title, mark and leash.
  */
 public class StoryNpcRenderer
         extends LivingEntityRenderer<StoryNpcEntity, NpcRenderState, EntityModel<NpcRenderState>> {
@@ -53,37 +56,16 @@ public class StoryNpcRenderer
 
     private final StoryNpcPlayerModel wideModel;
     private final StoryNpcPlayerModel slimModel;
-    private final EnumMap<NpcVariant, EntityModel<NpcRenderState>> variantModels;
 
     public StoryNpcRenderer(EntityRendererProvider.Context context) {
         super(context, new StoryNpcPlayerModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
         this.wideModel = (StoryNpcPlayerModel) this.model;
         this.slimModel = new StoryNpcPlayerModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
-        this.variantModels = buildVariantModels(context);
         // P3-1: cloak/glow overlay passes + MPM cosmetic parts driven by the
         // display projection.
         this.addLayer(new NpcRenderLayer(this));
         this.addLayer(new NpcPartLayer(this));
         this.addLayer(new HumanoidAccessoryLayer(this, context));
-    }
-
-    private static EnumMap<NpcVariant, EntityModel<NpcRenderState>> buildVariantModels(
-            EntityRendererProvider.Context context) {
-        EnumMap<NpcVariant, EntityModel<NpcRenderState>> models = new EnumMap<>(NpcVariant.class);
-        models.put(NpcVariant.GOLEM, new GenericNpcModel(context.bakeLayer(ModelLayers.IRON_GOLEM)));
-        models.put(NpcVariant.DRAGON, new GenericNpcModel(context.bakeLayer(ModelLayers.ENDER_DRAGON)));
-        models.put(NpcVariant.SLIME, new GenericNpcModel(context.bakeLayer(ModelLayers.SLIME)));
-        models.put(NpcVariant.CRYSTAL, new CrystalNpcModel(context.bakeLayer(ModelLayers.END_CRYSTAL)));
-        models.put(NpcVariant.PONY, new GenericNpcModel(context.bakeLayer(ModelLayers.HORSE)));
-        return models;
-    }
-
-    private EntityModel<NpcRenderState> selectModel(NpcRenderState state) {
-        EntityModel<NpcRenderState> humanoid = state.slim ? slimModel : wideModel;
-        return switch (state.variant.modelFamily()) {
-            case HUMANOID_WIDE, HUMANOID_FLYING, HUMANOID_SLIM -> humanoid;
-            case GENERIC -> variantModels.getOrDefault(state.variant, wideModel);
-        };
     }
 
     @Override
@@ -97,20 +79,28 @@ public class StoryNpcRenderer
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTick, this.itemModelResolver);
 
         DisplayProjection projection = entity.displayProjection();
-        NpcSkins.Skin skin = NpcSkins.of(projection);
+        NpcSkins.Skin skin = NpcSkins.of(projection, entity.isPreview());
         state.projection = projection;
-        state.variant = projection != null ? projection.variant() : NpcVariant.HUMANOID;
+        NpcVariant variant = projection != null ? projection.variant() : NpcVariant.HUMANOID;
         state.texture = skin.texture();
-        state.slim = skin.slim() || state.variant.modelFamily() == NpcVariant.ModelFamily.HUMANOID_SLIM;
+        state.slim = skin.slim() || variant.modelFamily() == NpcVariant.ModelFamily.HUMANOID_SLIM;
         var viewer = Minecraft.getInstance().player;
         // Vanilla would still draw the held items and the name of an invisible body.
         state.hidden = viewer != null && entity.isInvisibleTo(viewer);
         state.setPosture(entity.animationStance(), entity.activeEmote(), state.isCrouching, state.isPassenger,
                 holdsSpear(entity) ? HumanoidModel.ArmPose.SPEAR : HumanoidModel.ArmPose.EMPTY);
         state.emoteProgress = entity.emoteProgress();
+        state.sitsDown = entity.animationStance() == AnimationStance.SITTING && !entity.isPassenger();
+        // The same figure can stand on one screen in several poses, all drawn later.
+        state.held = entity.figure().isHeld();
+        state.animation = entity.figure().at(state.walkAnimationSpeed, state.ageInTicks).copy();
+        // The animator drags the joints where they usually are.
+        state.proportions = projection == null || state.held ? Map.of() : projection.bodyScale();
         if (isPortrait()) {
             state.lightCoords = LightCoordsUtil.FULL_BRIGHT; // a face in a window does not go dark at night
         }
+        MobBody mob = entity.mobBody();
+        state.mob = mob == null ? null : MobBodyRenderer.extract(mob, entity, state, partialTick);
         extractPlate(entity, state, partialTick);
     }
 
@@ -129,16 +119,27 @@ public class StoryNpcRenderer
     @Override
     protected float getShadowRadius(NpcRenderState state) {
         if (state.hidden) return 0.0F;
-        boolean humanoid = selectModel(state) instanceof StoryNpcPlayerModel;
-        return (humanoid ? 0.5F : 0.7F) * state.scale;
+        return (state.mob != null ? state.projection.hitbox().width() * 0.6F : 0.5F) * state.scale;
     }
 
     @Override
     public void submit(NpcRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
                        CameraRenderState camera) {
         if (state.hidden) return;
-        this.model = selectModel(state);
+        this.model = state.slim ? slimModel : wideModel;
         super.submit(state, poseStack, collector, camera);
+        if (state.mob != null) MobBodyRenderer.submit(state.mob, state, poseStack, collector, camera);
+    }
+
+    /** The human body is left out while a mob's own renderer does the work. */
+    @Override
+    protected RenderType getRenderType(NpcRenderState state, boolean visible, boolean ghostly, boolean glowing) {
+        return state.mob != null ? null : super.getRenderType(state, visible, ghostly, glowing);
+    }
+
+    @Override
+    protected boolean shouldRenderLayers(NpcRenderState state) {
+        return state.mob == null && super.shouldRenderLayers(state);
     }
 
     @Override
@@ -146,10 +147,16 @@ public class StoryNpcRenderer
         return state.texture;
     }
 
+    /** A dragon's wings reach far out of the box that players can hit. */
+    @Override
+    protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(StoryNpcEntity npc) {
+        return npc.seenBox(super.getBoundingBoxForCulling(npc));
+    }
+
     /**
-     * The player mesh, posed by the authored resting stance and active emote
-     * (P3-1). The pose lives in {@link NpcRenderState}; the emote is laid over
-     * it here, after the vanilla animation. The outer skin layer hangs from the
+     * The player mesh, posed by the authored resting stance, active emote and
+     * animation (P3-1). The pose lives in {@link NpcRenderState}; the emote and
+     * the animation are laid over it here, after the vanilla animation. The outer skin layer hangs from the
      * limbs and follows them by itself. Armour uses this class too, so it moves
      * with the body.
      */
@@ -160,11 +167,18 @@ public class StoryNpcRenderer
         private static final float AIM_FRONT_ARM_TURN = 0.5F;
         private static final float AIM_BACK_ARM_TURN = 0.1F;
 
+        /** From the shoulder joint down to the hand, in blocks. */
+        private static final float HAND = 0.625F;
+
         private final boolean slim;
+        private final ModelPart[] animated;
+        private final FigurePose figure = new FigurePose();
 
         StoryNpcPlayerModel(ModelPart root, boolean slim) {
             super(root, RenderTypes::entityTranslucent);
             this.slim = slim;
+            // In the order of AnimatedPart.
+            this.animated = new ModelPart[] {head, body, rightArm, leftArm, rightLeg, leftLeg};
         }
 
         @Override
@@ -172,6 +186,28 @@ public class StoryNpcRenderer
             super.setupAnim(state);
             poseStanceArms(state);
             NpcEmoteAnimator.apply(this, state.emote, state.emoteProgress, state.ageInTicks);
+            if (state.held) { // an author needs a figure that keeps still
+                for (ModelPart part : animated) part.resetPose();
+            }
+            applyAnimation(state);
+            BodyProportions.apply(this, state.proportions);
+        }
+
+        private void applyAnimation(NpcRenderState state) {
+            if (state.animation == null || state.animation.isNatural()) return;
+            for (int i = 0; i < animated.length; i++) {
+                AnimatedPart part = AnimatedPart.values()[i];
+                figure.position(part).set(animated[i].x, animated[i].y, animated[i].z);
+                figure.angles(part).set(animated[i].xRot, animated[i].yRot, animated[i].zRot);
+            }
+            figure.apply(state.animation);
+            for (int i = 0; i < animated.length; i++) {
+                AnimatedPart part = AnimatedPart.values()[i];
+                var at = figure.position(part);
+                var angles = figure.angles(part);
+                animated[i].setPos(at.x, at.y, at.z);
+                animated[i].setRotation(angles.x, angles.y, angles.z);
+            }
         }
 
         /**
@@ -195,58 +231,25 @@ public class StoryNpcRenderer
             }
         }
 
+        /** A held item sits where the hand of a longer or thicker arm is, but keeps its own size. */
         @Override
         public void translateToHand(NpcRenderState state, HumanoidArm arm, PoseStack poseStack) {
-            if (!slim) {
-                super.translateToHand(state, arm, poseStack);
-                return;
-            }
             this.root().translateAndRotate(poseStack);
             ModelPart part = this.getArm(arm);
-            float offset = arm == HumanoidArm.RIGHT ? SLIM_HAND_OFFSET : -SLIM_HAND_OFFSET;
+            float offset = !slim ? 0 : arm == HumanoidArm.RIGHT ? SLIM_HAND_OFFSET : -SLIM_HAND_OFFSET;
+            float x = part.xScale, y = part.yScale, z = part.zScale;
+            part.xScale = part.yScale = part.zScale = 1;
             part.x += offset;
             part.translateAndRotate(poseStack);
             part.x -= offset;
+            part.xScale = x;
+            part.yScale = y;
+            part.zScale = z;
+            poseStack.translate(0, HAND * (y - 1), 0);
         }
     }
 
-    /**
-     * Non-humanoid variant model: vanilla mesh geometry baked through the
-     * registered layer definitions and drawn in its resting pose. A slime-shape
-     * NPC and a dragon-shape NPC behave identically here, which is the honest
-     * baseline for the generic family; animation is a documented follow-up.
-     */
-    static final class GenericNpcModel extends EntityModel<NpcRenderState> {
-        GenericNpcModel(ModelPart root) {
-            super(root);
-        }
-    }
-
-    /** The crystal mesh is laid out for its own renderer, which does not turn it upside down as ours does. */
-    static final class CrystalNpcModel extends EntityModel<NpcRenderState> {
-        private static final float BASE_Y = 20.0F;
-        private static final float GLASS_Y = 9.0F;
-        private static final float TURN_PER_TICK = 0.05F;
-
-        private final ModelPart base;
-        private final ModelPart glass;
-
-        CrystalNpcModel(ModelPart root) {
-            super(root);
-            this.base = root.getChild("base");
-            this.glass = root.getChild("outer_glass");
-        }
-
-        @Override
-        public void setupAnim(NpcRenderState state) {
-            super.setupAnim(state);
-            base.y = BASE_Y;
-            glass.y = GLASS_Y;
-            glass.yRot = state.ageInTicks * TURN_PER_TICK;
-        }
-    }
-
-    /** Held items and armor, drawn by the vanilla humanoid layers. Other shapes skip them. */
+    /** Held items and armor, drawn by the vanilla humanoid layers. */
     static final class HumanoidAccessoryLayer extends RenderLayer<NpcRenderState, EntityModel<NpcRenderState>> {
         private final ItemInHandLayer<NpcRenderState, StoryNpcPlayerModel> items;
         private final HumanoidArmorLayer<NpcRenderState, StoryNpcPlayerModel, StoryNpcPlayerModel> wideArmor;
@@ -314,6 +317,8 @@ public class StoryNpcRenderer
         poseStack.scale(projection.scaleX() * sizeScale,
                 projection.scaleY() * sizeScale,
                 projection.scaleZ() * sizeScale);
+        // Sitting down on the spot; on a vehicle the whole NPC is lower already. Down is positive here.
+        if (state.mob == null && state.sitsDown) poseStack.translate(0, projection.sitDown(), 0);
     }
 
     public static Optional<Component> formatNameTag(Optional<NpcDefinition> defOpt) {

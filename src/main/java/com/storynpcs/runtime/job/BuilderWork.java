@@ -102,12 +102,12 @@ final class BuilderWork implements NpcWork {
         this.level = level;
         this.name = schematic.name();
         this.site = site;
-        this.maintain = job.isBuildMaintain();
+        this.maintain = site.isKeptInRepair(job.isBuildMaintain());
         this.blocksPerSecond = job.getBuildBlocksPerSecond();
         this.restTicks = Math.max(20, job.getTickPeriod());
         this.reports = reports;
-        this.placer = new SchematicPlacer(level, site.origin(), 0);
-        BuildPlan plan = BuildPlan.of(schematic, 0);
+        this.placer = new SchematicPlacer(level, site.origin(), site.turns());
+        BuildPlan plan = BuildPlan.of(schematic, site.turns());
         this.cells = HandBuildOrder.of(plan.placements(),
                 cell -> placer.state(cell).map(BuilderWork::needsSupport).orElse(true));
         this.box = cells.isEmpty() ? new HandBuildOrder.Bounds(0, 0, 0, 0, 0, 0) : HandBuildOrder.bounds(cells);
@@ -178,7 +178,8 @@ final class BuilderWork implements NpcWork {
             return false;
         }
         BlockState wanted = placer.state(cell).orElse(null);
-        if (wanted == null || isBuilt(level.getBlockState(pos), wanted) || placed.contains(index)) {
+        if (wanted == null || isBuilt(level.getBlockState(pos), wanted) || placed.contains(index)
+                || placer.isTaken(pos)) {
             return false;
         }
         if (placedBefore.remove(index)) {

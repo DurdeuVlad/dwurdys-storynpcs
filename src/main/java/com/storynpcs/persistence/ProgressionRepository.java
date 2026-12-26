@@ -11,7 +11,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -83,30 +82,7 @@ public class ProgressionRepository {
     public Map<UUID, FactionProgressionSnapshot> factionProgressionSnapshots(NamespacedId factionId)
             throws IOException {
         if (factionId == null) throw new IllegalArgumentException("factionId cannot be null");
-        Set<UUID> playerUuids = new HashSet<>();
-        try (var paths = Files.list(storageDirectory)) {
-            for (Path path : paths.filter(Files::isRegularFile).toList()) {
-                String name = path.getFileName().toString();
-                int jsonIndex = name.indexOf(".json");
-                if (jsonIndex < 0) continue;
-                String suffix = name.substring(jsonIndex + ".json".length());
-                if (!suffix.isEmpty() && !suffix.startsWith(".bak.")
-                        && !suffix.startsWith(".corrupted.")) continue;
-                String playerText = name.substring(0, jsonIndex);
-                UUID playerUuid;
-                try {
-                    playerUuid = UUID.fromString(playerText);
-                } catch (IllegalArgumentException invalidName) {
-                    throw new IOException("cannot identify progression owner for durable artifact " + name,
-                            invalidName);
-                }
-                if (!playerUuid.toString().equals(playerText)) {
-                    throw new IOException("non-canonical progression record name: " + name);
-                }
-                playerUuids.add(playerUuid);
-            }
-        }
-        playerUuids.addAll(cache.keySet());
+        Set<UUID> playerUuids = knownPlayers();
 
         Map<UUID, FactionProgressionSnapshot> snapshots = new LinkedHashMap<>();
         for (UUID playerUuid : playerUuids.stream().sorted().toList()) {
@@ -149,6 +125,35 @@ public class ProgressionRepository {
             }
         }
         return Collections.unmodifiableMap(snapshots);
+    }
+
+    /** Everybody with a record in this world, online or not. */
+    public Set<UUID> knownPlayers() throws IOException {
+        Set<UUID> playerUuids = new HashSet<>();
+        try (var paths = Files.list(storageDirectory)) {
+            for (Path path : paths.filter(Files::isRegularFile).toList()) {
+                String name = path.getFileName().toString();
+                int jsonIndex = name.indexOf(".json");
+                if (jsonIndex < 0) continue;
+                String suffix = name.substring(jsonIndex + ".json".length());
+                if (!suffix.isEmpty() && !suffix.startsWith(".bak.")
+                        && !suffix.startsWith(".corrupted.")) continue;
+                String playerText = name.substring(0, jsonIndex);
+                UUID playerUuid;
+                try {
+                    playerUuid = UUID.fromString(playerText);
+                } catch (IllegalArgumentException invalidName) {
+                    throw new IOException("cannot identify progression owner for durable artifact " + name,
+                            invalidName);
+                }
+                if (!playerUuid.toString().equals(playerText)) {
+                    throw new IOException("non-canonical progression record name: " + name);
+                }
+                playerUuids.add(playerUuid);
+            }
+        }
+        playerUuids.addAll(cache.keySet());
+        return playerUuids;
     }
 
     /** True when the player's durable record is present but unrecoverable; operations fail closed. */

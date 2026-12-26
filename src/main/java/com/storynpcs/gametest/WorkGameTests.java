@@ -1,7 +1,5 @@
 package com.storynpcs.gametest;
 
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobType;
@@ -9,21 +7,26 @@ import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.schematic.SchematicStore;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -273,29 +276,29 @@ public final class WorkGameTests {
     // ---- fixtures ----
 
     /** NPCs walk only while somebody is near who could see it. Call {@link #leave} at the end. */
-    private static ServerPlayer onlooker(GameTestHelper helper) {
+    static ServerPlayer onlooker(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.snapTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(14, 1, 1))));
         return player;
     }
 
-    private static void leave(ServerPlayer player) {
+    static void leave(ServerPlayer player) {
         player.level().getEntitiesOfClass(StoryNpcEntity.class, player.getBoundingBox().inflate(24))
                 .forEach(StoryNpcEntity::discard); // or it goes on working beside the next test
         player.level().getServer().getPlayerList().remove(player);
     }
 
     /** World position of a place on the flat ground of the test. */
-    private static BlockPos at(GameTestHelper helper, BlockPos pos) {
+    static BlockPos at(GameTestHelper helper, BlockPos pos) {
         BlockPos test = helper.absolutePos(BlockPos.ZERO);
         return new BlockPos(test.getX() & ~15, test.getY(), test.getZ() & ~15).offset(pos);
     }
 
-    private static void set(GameTestHelper helper, BlockPos pos, Block block) {
+    static void set(GameTestHelper helper, BlockPos pos, Block block) {
         helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
     }
 
-    private static void ground(GameTestHelper helper) {
+    static void ground(GameTestHelper helper) {
         // Whoever is left over from an earlier test in the same chunk.
         var level = helper.getLevel();
         level.getEntitiesOfClass(StoryNpcEntity.class, area(helper)).forEach(StoryNpcEntity::discard);
@@ -305,10 +308,22 @@ public final class WorkGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             set(helper, pos, Blocks.STONE);
         }
+        // A farmer looks up to 16 blocks away for a chest, so one that a test next door left counts too.
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                BlockPos chunk = at(helper, new BlockPos(x * 16, 0, z * 16));
+                if (level.isLoaded(chunk)) {
+                    List.copyOf(level.getChunkAt(chunk).getBlockEntities().values()).stream()
+                            .filter(BarrelBlockEntity.class::isInstance)
+                            .forEach(barrel -> level.removeBlock(barrel.getBlockPos(), false));
+                }
+            }
+        }
+        DoorGameTests.forgetPaths(helper.getLevel(), at(helper, BlockPos.ZERO), at(helper, new BlockPos(15, 8, 15)));
         items(helper).forEach(ItemEntity::discard);
     }
 
-    private static AABB area(GameTestHelper helper) {
+    static AABB area(GameTestHelper helper) {
         return new AABB(at(helper, new BlockPos(8, 2, 8))).inflate(12);
     }
 
@@ -421,7 +436,7 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
-    private static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
+    static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
         return npc(helper, name, new BlockPos(2, 1, 3), def -> {
             JobConfig job = new JobConfig(type);
             setup.accept(job);
@@ -529,7 +544,7 @@ public final class WorkGameTests {
                 + ", path " + npc.getNavigation().getPath();
     }
 
-    private static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
+    static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
         NamespacedId id = NamespacedId.of("storynpcs:test/work_" + name);
         NpcDefinition definition = new NpcDefinition(id, name);
         definition.getAi().setWatchClosest(false);
@@ -545,5 +560,14 @@ public final class WorkGameTests {
         service.createNpc(definition);
         npc.setDefinitionId(id.toString());
         return npc;
+    }
+
+    /** The same NPC as it comes back when its part of the world loads again. */
+    static StoryNpcEntity savedAndLoaded(StoryNpcEntity npc) {
+        TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, npc.registryAccess());
+        npc.saveWithoutId(saved);
+        StoryNpcEntity loaded = StoryNpcRegistry.STORY_NPC.get().create(npc.level(), EntitySpawnReason.LOAD);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, npc.registryAccess(), saved.buildResult()));
+        return loaded;
     }
 }

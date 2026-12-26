@@ -1,5 +1,6 @@
 package com.storynpcs.editor.form;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.faction.FactionStanding;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -63,6 +65,17 @@ public abstract class RowBuilder {
     protected FormField pick(String id, Source source, Supplier<String> read, Consumer<String> write) {
         return add(id, Kind.PICK).source(source).maxLength(512)
                 .bind(() -> read.get() == null ? "" : read.get(), write);
+    }
+
+    /** An item, with its data when it was taken from the player's hand. */
+    protected FormField item(String id, Supplier<ItemKind> read, Consumer<ItemKind> write) {
+        return pick(id, Source.ITEM, () -> read.get() == null ? "" : read.get().toString(), value -> {
+            try {
+                write.accept(value.isBlank() ? null : ItemKind.of(value));
+            } catch (IllegalArgumentException e) {
+                throw new FormException(FormText.of("error.id"));
+            }
+        }).maxLength(ItemKind.MAX_LENGTH).itemData();
     }
 
     protected FormField toggle(String id, BooleanSupplier read, Consumer<Boolean> write) {
@@ -119,10 +132,15 @@ public abstract class RowBuilder {
         return new Option(value.name(), FormText.of("option." + group + "." + lower(value)));
     }
 
-    /** A set of ids: one row each, and one empty row to add the next. */
-    protected void idList(String id, Source source, int max, Set<NamespacedId> ids,
+    /**
+     * A set of ids: one row each, and one empty row to add the next.
+     *
+     * @return the first row
+     */
+    protected FormField idList(String id, Source source, int max, Collection<NamespacedId> ids,
                         Consumer<Set<NamespacedId>> write) {
         List<NamespacedId> all = new ArrayList<>(ids);
+        int first = rows.size();
         for (int i = 0; i <= all.size() && i < max; i++) {
             int at = i;
             boolean isNew = i == all.size();
@@ -142,6 +160,7 @@ public abstract class RowBuilder {
                 });
             }
         }
+        return rows.get(first);
     }
 
     // ---- conditions ----
@@ -272,7 +291,7 @@ public abstract class RowBuilder {
 
     // ---- values ----
 
-    private static BigDecimal number(String value, double min, double max, boolean whole) {
+    protected static BigDecimal number(String value, double min, double max, boolean whole) {
         BigDecimal number;
         try {
             // A comma is what half the world types for a decimal point.
@@ -289,7 +308,7 @@ public abstract class RowBuilder {
         return number;
     }
 
-    private static String plain(double value) {
+    public static String plain(double value) {
         String text = BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         return text.equals("-0") ? "0" : text;
     }
@@ -312,5 +331,5 @@ public abstract class RowBuilder {
         return fallback;
     }
 
-    protected static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }
+    public static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }
 }
