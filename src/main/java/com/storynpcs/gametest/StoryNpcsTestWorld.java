@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTestRegistry;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.forgespi.language.ModFileScanData;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -61,6 +62,8 @@ public final class StoryNpcsTestWorld {
     }
 
     static void wake(ServerLevel level) {
+        // Forge starts the test world with the rules of a normal one: slimes trample the crops, and guards kill them.
+        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         long until = Util.getMillis() + PATIENCE_MS;
         while (!level.getForcedChunks().longStream().allMatch(chunk -> awake(level, chunk))) {
             if (Util.getMillis() > until) {

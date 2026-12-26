@@ -37,6 +37,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 
 /**
@@ -301,7 +303,7 @@ public final class WorkGameTests {
         }
         farmer(helper, "full", job -> job.setFarmHarvest(true));
         helper.runAfterDelay(300, () -> {
-            helper.assertTrue(crops(helper, 7) == 25, "the crops stay");
+            helper.assertTrue(crops(helper, 7) == 25, "the crops stay:" + field(helper));
             helper.assertTrue(items(helper).isEmpty(), "nothing is dropped");
             leave(player);
             helper.succeed();
@@ -419,13 +421,30 @@ public final class WorkGameTests {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper));
     }
 
+    /**
+     * The light is worked out on a thread of its own. Under a roof that {@link #ground} has just removed it can still
+     * be dark for a tick, and then all crops pop off as soon as one block of the soil dries.
+     */
+    private static void waitForLight(GameTestHelper helper) {
+        var chunks = helper.getLevel().getChunkSource();
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 1, 4), new BlockPos(8, 1, 8))) {
+            while (helper.getLevel().getRawBrightness(at(helper, pos), 0) < 15) {
+                helper.assertTrue(System.nanoTime() < until, "the field gets daylight");
+                chunks.getLightEngine().tryScheduleUpdate();
+                chunks.pollTask();
+                LockSupport.parkNanos(100_000);
+            }
+        }
+    }
+
     /** Five by five blocks of wheat. */
     private static void field(GameTestHelper helper, int age) {
+        waitForLight(helper);
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 0, 4), new BlockPos(8, 0, 8))) {
             var level = helper.getLevel();
             level.setBlockAndUpdate(at(helper, pos),
                     Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
-            // Without updates: the light may still be the one from before the ground was cleared.
             level.setBlock(at(helper, pos.above()), ((CropBlock) Blocks.WHEAT).getStateForAge(age), 18);
         }
     }
