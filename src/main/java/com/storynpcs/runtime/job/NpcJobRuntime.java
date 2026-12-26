@@ -20,6 +20,7 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.job.JobInstance;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.runtime.NpcGestures;
 
 /**
  * Bounded per-tick job handlers (P6-4). The entity's tick calls {@link #run}
@@ -173,6 +174,7 @@ public final class NpcJobRuntime {
                 p -> p.isAlive() && p.distanceToSqr(npc) <= r2
                         && p.getHealth() < p.getMaxHealth())) {
             player.heal(1.0f);
+            NpcGestures.heal(npc, player);
         }
     }
 
@@ -180,9 +182,13 @@ public final class NpcJobRuntime {
     private static void runBard(StoryNpcEntity npc, ServerLevel level, double radius) {
         double r2 = radius * radius;
         var box = npc.getBoundingBox().inflate(radius);
-        for (var player : level.getEntitiesOfClass(Player.class, box,
-                p -> p.isAlive() && p.distanceToSqr(npc) <= r2)) {
+        var listeners = level.getEntitiesOfClass(Player.class, box,
+                p -> p.isAlive() && p.distanceToSqr(npc) <= r2);
+        for (var player : listeners) {
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0, true, true));
+        }
+        if (!listeners.isEmpty()) {
+            NpcGestures.play(npc, listeners.get(0));
         }
     }
 
@@ -329,6 +335,7 @@ public final class NpcJobRuntime {
             // copy can never come back on top of its replacement.
             spawned.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
             level.addFreshEntity(spawned);
+            NpcGestures.summon(npc, spawned);
         }
     }
 
