@@ -6,7 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.7.0] - Unreleased
 
-The server and all players need this version.
+The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
+optional, alone or together.
 
 ### Added
 
@@ -35,19 +36,6 @@ The server and all players need this version.
     `storynpcs.bosses`.
 - Eight animations for bosses, which every NPC can use: `slam_ready`, `slam`, `roar_ready`, `roar`, `charge_ready`,
   `charge`, `call_down` and `guard_up`.
-
-### Fixed
-
-- NPCs with more than 1024 health in their file have it now. The game cut everything above.
-- A travel place that is paid with an item kept that item only until it was saved in the editor.
-
-## [1.6.2] - 2026-12-26
-
-The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
-optional, alone or together.
-
-### Added
-
 - **Lifepath.** With [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer on the
   server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
   answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
@@ -94,6 +82,8 @@ optional, alone or together.
 
 ### Fixed
 
+- NPCs with more than 1024 health in their file have it now. The game cut everything above.
+- A travel place that is paid with an item kept that item only until it was saved in the editor.
 - `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.

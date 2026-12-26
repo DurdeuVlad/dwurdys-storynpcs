@@ -2,7 +2,7 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.6.2 is out for Minecraft 1.21.1.** Minecraft 1.20.1 and 26.1.2 have 1.6.1, with everything on this page except what is marked (1.6.2). The server and all players need the same version.
+**1.7.0 is out for Minecraft 1.21.1.** Minecraft 1.20.1 and 26.1.2 have 1.6.1, with everything on this page except what is marked (1.7.0). The server and all players need the same version.
 
 ## A whole village in one command
 
@@ -43,7 +43,7 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 | **Bankers** | A private vault for each player at the banker NPC, with extra tabs they buy for a price you set, in any item. |
 | **Mail** | Quests and NPCs can send players letters, and players can write their own. |
 
-## Works with your other mods (1.6.2)
+## Works with your other mods (1.7.0)
 
 Your NPCs and quests know these mods when they are installed. All of them are **optional**: use one, all three or none. You set everything up in the same in-game editors.
 
