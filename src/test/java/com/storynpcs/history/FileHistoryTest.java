@@ -141,6 +141,22 @@ class FileHistoryTest {
     }
 
     @Test
+    @DisplayName("The server decides how many versions are kept, also of files that nobody saves any more")
+    void keepsAsManyAsTheServerWants() throws IOException {
+        int[] wanted = {3};
+        history.keeping(() -> wanted[0]);
+        for (int i = 1; i <= 10; i++) save("text " + i, "Vlad");
+        assertEquals(4, kinds().size(), "the one in use and three before it");
+        wanted[0] = 30;
+        for (int i = 11; i <= 40; i++) save("text " + i, "Vlad");
+        assertEquals(31, kinds().size());
+        wanted[0] = 0;
+        history.found(List.of(miller));
+        assertEquals(List.of(Kind.SAVED), kinds());
+        assertEquals("text 40", read(40));
+    }
+
+    @Test
     @DisplayName("Of files deleted long ago the last 500 are kept, of the others all")
     void deletedFilesDoNotPileUp() throws IOException {
         for (int i = 0; i < FileHistory.KEEP_DELETED + 5; i++) {

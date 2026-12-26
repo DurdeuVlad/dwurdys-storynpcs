@@ -75,6 +75,8 @@ storynpcs history npcs/miller.yaml                  the versions of one file
 storynpcs history restore 3 npcs/miller.yaml        bring version 3 back
 ```
 
+To keep more or fewer than 20 versions in this world, use `/storynpcs config set history.versions 50` (0 to 500; 0 keeps none). A lower number removes the oldest versions of a file the next time it is saved, and of all files on the next reload or restart.
+
 A version is refused when it does not fit the world any more, for example because its faction was deleted. The message names what is missing: bring that back first.
 
 This does not replace a backup of your world. What players have done, such as quest progress, is not part of it.

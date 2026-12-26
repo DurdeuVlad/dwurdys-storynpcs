@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
     your files come back with them.
   - `/storynpcs history` does the same from chat and from the server console, for example
     `/storynpcs history restore 3 npcs/miller.yaml`.
+  - `/storynpcs config set history.versions 50` keeps more or fewer than 20 in this world, 0 keeps none.
   - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
     errors, the message says where to find the earlier versions.
 

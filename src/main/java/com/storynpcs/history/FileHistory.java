@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.IntSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -41,7 +42,7 @@ public final class FileHistory {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileHistory.class);
 
-    /** How many versions there are to go back to, beside the one in use. */
+    /** How many versions there are to go back to, beside the one in use, unless the server is set otherwise. */
     public static final int KEEP = 20;
     /** Stands in for a name in {@link #by} when the mod changes a file that it made for itself. */
     public static final String THE_MOD = "(mod)";
@@ -97,6 +98,7 @@ public final class FileHistory {
 
     private final Path root;
     private final Clock clock;
+    private IntSupplier keep = () -> KEEP;
     /** The folders that are watched, by the first part of the names of their files. */
     private final Map<String, Path> folders = new LinkedHashMap<>();
     /** Newest last. */
@@ -115,6 +117,12 @@ public final class FileHistory {
     /** Also keeps the files of a folder outside of the definitions; their names begin with {@code prefix/}. */
     public FileHistory with(String prefix, Path folder) {
         folders.put(prefix + "/", folder.toAbsolutePath().normalize());
+        return this;
+    }
+
+    /** @param number how many versions to go back to; asked again whenever a file is saved or loaded */
+    public FileHistory keeping(IntSupplier number) {
+        keep = number;
         return this;
     }
 
@@ -221,6 +229,7 @@ public final class FileHistory {
             boolean definition = folders.keySet().stream().noneMatch(one -> !one.isEmpty() && name.startsWith(one));
             if (definition && Files.notExists(pathOf(name))) markDeleted(name, "");
         }
+        List.copyOf(versions.keySet()).forEach(this::thinOut); // the server may keep fewer than it did
         Instant longAgo = clock.instant().minus(KEEP_DELETED_FOR);
         entries().stream().filter(Entry::isDeleted).skip(KEEP_DELETED)
                 .filter(old -> old.newest().at().isBefore(longAgo)).forEach(old -> drop(old.file()));
@@ -287,11 +296,11 @@ public final class FileHistory {
         thinOut(name);
     }
 
-    /** Keeps the newest version and {@link #KEEP} before it. */
+    /** Keeps the newest version and as many before it as the server wants. */
     private void thinOut(String name) {
         List<Version> known = versions.get(name);
         long contents = known.stream().filter(one -> one.kind() != Kind.DELETED).count();
-        while (contents > KEEP + 1 || known.get(0).kind() == Kind.DELETED) {
+        while (contents > keep.getAsInt() + 1 || known.get(0).kind() == Kind.DELETED) {
             Version oldest = known.remove(0);
             if (oldest.kind() != Kind.DELETED) contents--;
             remove(copyOf(name, oldest));

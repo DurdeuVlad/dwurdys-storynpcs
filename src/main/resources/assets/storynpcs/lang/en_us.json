@@ -2327,7 +2327,7 @@
   "gui.storynpcs.world.versions": "Versions",
   "gui.storynpcs.world.npc.versions": "Earlier versions...",
   "gui.storynpcs.world.new.history": "Earlier version",
-  "gui.storynpcs.world.about.history": "The last 20 versions of every file. Bring one back after a mistake, or something that was deleted.",
+  "gui.storynpcs.world.about.history": "Older versions of everything you made. Bring one back after a mistake, or something that was deleted.",
   "gui.storynpcs.world.none.history": "Nothing was changed yet.",
   "gui.storynpcs.world.history.title": "%s (%s): earlier versions",
   "gui.storynpcs.world.history.restore": "Restore this",

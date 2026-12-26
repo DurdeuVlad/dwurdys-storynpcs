@@ -444,7 +444,8 @@ public class WorldLifecycleHandler {
         }
         mod.setApplicationService(appService);
         // Each world has its own files, and the loader outlives a world in singleplayer.
-        var history = new com.storynpcs.history.FileHistory(storyNpcsDir.resolve("history"), definitionsDir);
+        var history = new com.storynpcs.history.FileHistory(storyNpcsDir.resolve("history"), definitionsDir)
+                .keeping(() -> (int) mod.getRuntimeTunables().longValue(com.storynpcs.admin.RuntimeTunables.HISTORY_VERSIONS));
         if (server != null) {
             history.with(com.storynpcs.service.FileRestorer.BUILDINGS,
                     com.storynpcs.domain.schematic.SchematicStore.creatorDir());
