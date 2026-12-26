@@ -148,6 +148,8 @@ public final class WorldScreen extends UiScreen {
                 commands.add(new Command("delete", true, this::delete));
             }
             case SCENES -> {
+                commands.add(new Command("new", false, this::create));
+                commands.add(new Command("edit", true, this::openSelected));
                 commands.add(new Command("play", true, this::playOrStop));
                 commands.add(new Command("delete", true, this::delete));
             }
@@ -215,7 +217,7 @@ public final class WorldScreen extends UiScreen {
     }
 
     private void open(Row row) {
-        if (section != WorldSection.SCENES) send(Action.OPEN, row.id());
+        send(Action.OPEN, row.id());
     }
 
     private void create() {
@@ -275,7 +277,7 @@ public final class WorldScreen extends UiScreen {
             echo(result.message().copy().withColor(UiTheme.DANGER), 8000);
             return;
         }
-        if (result.action() == Action.GO_THERE) {
+        if (result.action() == Action.GO_THERE || result.action() == Action.PLAY) {
             minecraft.setScreen(null);
             if (minecraft.player != null) minecraft.player.displayClientMessage(result.message(), true);
             return;

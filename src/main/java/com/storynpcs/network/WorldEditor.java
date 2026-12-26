@@ -18,6 +18,7 @@ import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.CanonicalMutationResult;
 import com.storynpcs.service.MutationRequest;
 import com.storynpcs.service.PlayerProgressionActionRequest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,6 +44,7 @@ public final class WorldEditor {
     private static final Logger LOGGER = LoggerFactory.getLogger(WorldEditor.class);
     /** How far around the operator NPCs are listed, in blocks. */
     private static final int NEARBY = 128;
+    private static final int STAGE_DISTANCE = 5;
     private static final int OPERATOR = 2;
 
     /** What came of an action; the id and revision of the entry it was about. */
@@ -415,6 +417,17 @@ public final class WorldEditor {
                 npc.getDefinitionId() + "@" + npc.blockPosition().toShortString(), outcome));
     }
 
+    /** A free spot in front of the operator, so the NPCs of a scene do not appear on top of them. */
+    private BlockPos stage() {
+        for (int away = STAGE_DISTANCE; away > 0; away--) {
+            BlockPos spot = player.blockPosition().relative(player.getDirection(), away);
+            boolean free = player.level().getBlockState(spot).getCollisionShape(player.level(), spot).isEmpty()
+                    && !player.level().getBlockState(spot.below()).getCollisionShape(player.level(), spot.below()).isEmpty();
+            if (free) return spot;
+        }
+        return player.blockPosition();
+    }
+
     private Outcome playScene(boolean play, NamespacedId id) {
         var runtime = mod.getSceneRuntime();
         if (!play) {
@@ -423,11 +436,16 @@ public final class WorldEditor {
         }
         var scene = mod.getRegistry().getScene(id).orElse(null);
         if (scene == null) return Outcome.refused("error.gone");
-        var result = runtime.start(scene, player.serverLevel(), player.blockPosition(),
+        // Playing it again starts from the beginning, with everybody as they were.
+        runtime.cancel(id, "played again by " + player.getScoreboardName());
+        runtime.reset(scene, player.getServer());
+        runtime.dismiss(id, player.getServer());
+        var result = runtime.start(scene, player.serverLevel(), stage(),
                 player.serverLevel().getGameTime());
         return switch (result.outcome()) {
             case STARTED -> Outcome.done(WorldEntries.text("done.playing"));
             case ALREADY_RUNNING -> Outcome.refused("error.already_playing");
+            case NOBODY_THERE -> Outcome.refused("error.nobody_there");
             case MISSING_TEMPLATE -> Outcome.refused("detail.missing", String.valueOf(result.missingTemplate()));
             case OVER_BUDGET, SPAWN_FAILED -> Outcome.refused("error.scene_failed");
         };

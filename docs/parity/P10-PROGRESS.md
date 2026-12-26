@@ -5,6 +5,10 @@ Evidence: `P10DomainTest` and `CreatorDocsExamplesTest` exist. The full-suite re
 
 ## P10-1 — Unified authoring hub (#88)
 
+Replaced after 1.4.1: `client/gui/WorldScreen` lists the content of the world and opens an
+editor for each entry (`editor/world`, `network/WorldEditor`). The headless `AuthoringHub`
+model and `AuthoringHubScreen` below are gone. The rest of this section is history.
+
 `editor/hub/AuthoringHub` is the headless model; `client/gui/AuthoringHubScreen`
 is the thin rendered adapter, opened by `/storynpcs hub` (permission 2) through
 `ClientboundHubOpenPayload`. The hub is a navigation shell — it mutates nothing

@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
@@ -48,6 +49,11 @@ final class PickLists {
                     .registryOrThrow(Registries.BIOME).keySet().stream();
             default -> null;
         };
+        if (source == Source.SOMEBODY) {
+            return Stream.concat(Stream.of(SceneStep.PLAYER, SceneStep.NOTHING)
+                    .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog))),
+                    catalog.of(Source.SPAWNABLE).stream()).toList();
+        }
         if (ids == null) return catalog.of(source);
         return ids.map(ResourceLocation::toString)
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
@@ -58,6 +64,10 @@ final class PickLists {
 
     /** A readable name for a chosen id; the id itself when it has none. */
     static String label(Source source, String id, EditorCatalog catalog) {
+        if (source == Source.SOMEBODY && (id.equals(SceneStep.PLAYER) || id.equals(SceneStep.NOTHING))) {
+            return Component.translatable("gui.storynpcs.npc_form.world.scene."
+                    + (id.equals(SceneStep.PLAYER) ? "player" : "nobody")).getString();
+        }
         ResourceLocation key = ResourceLocation.tryParse(id);
         if (key == null) return id;
         return switch (source) {
@@ -68,6 +78,7 @@ final class PickLists {
             case TEXTURE -> skin(key);
             case DIMENSION -> WorldNames.dimension(id).getString();
             case BIOME -> WorldNames.biome(id).getString();
+            case SOMEBODY -> id.contains(":") ? label(Source.SPAWNABLE, id, catalog) : id;
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
     }

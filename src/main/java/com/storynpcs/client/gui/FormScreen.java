@@ -180,6 +180,10 @@ abstract class FormScreen extends UiScreen {
                     () -> press(field)));
             return;
         }
+        if (field.kind() == FormField.Kind.ENTRY) {
+            addEntry(field, y);
+            return;
+        }
         if (field.kind() == FormField.Kind.PARAGRAPH) {
             addParagraph(field, y);
             return;
@@ -237,6 +241,19 @@ abstract class FormScreen extends UiScreen {
     private void addRowWidget(AbstractWidget widget) {
         rowWidgets.add(widget);
         addRenderableWidget(widget);
+    }
+
+    /** A long line is cut: its start says when and who, and the tooltip has all of it. */
+    private void addEntry(FormField field, int y) {
+        int width = fieldX + fieldW - formX;
+        if (field.remove() != null) {
+            width -= SMALL_BUTTON_W + UiTheme.PAD_XS;
+            addRowWidget(FlatButton.of(Component.literal("×"), formX + width + UiTheme.PAD_XS, y, SMALL_BUTTON_W,
+                    () -> run(field.remove())));
+        }
+        String line = clipped(PickLists.text(field.label()), width - 2 * UiTheme.PAD_S);
+        addRowWidget(FlatButton.of(Component.literal(line), formX, y, width, () -> press(field))
+                .leftAligned().chosen(Boolean.parseBoolean(input().value(field))));
     }
 
     private void addTextBox(FormField field, int y, int width) {
@@ -452,7 +469,7 @@ abstract class FormScreen extends UiScreen {
             case HEADER -> graphics.drawString(this.font, label, formX, textY, UiTheme.ACCENT);
             case NOTE -> graphics.drawString(this.font,
                     clipped(label, fieldX + fieldW - formX), formX, textY, UiTheme.TEXT_MUTED);
-            case ACTION -> { }
+            case ACTION, ENTRY -> { }
             default -> graphics.drawString(this.font, clipped(label, fieldX - formX - UiTheme.PAD_S), formX, textY,
                     error != null ? UiTheme.DANGER : UiTheme.TEXT_MUTED);
         }

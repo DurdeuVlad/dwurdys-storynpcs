@@ -2950,6 +2950,7 @@ public class StoryNpcsApplicationService {
         var copy = new com.storynpcs.creator.scene.SceneDefinition();
         copy.setId(source.getId());
         copy.setSchemaVersion(source.getSchemaVersion());
+        copy.setName(source.getName());
         copy.setParticipantTemplateIds(new java.util.ArrayList<>(source.getParticipantTemplateIds()));
         copy.setMaxEntities(source.getMaxEntities());
         copy.setMaxDurationTicks(source.getMaxDurationTicks());

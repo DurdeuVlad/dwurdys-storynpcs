@@ -2,6 +2,8 @@ package com.storynpcs.gametest;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.creator.scene.SceneDefinition;
+import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
@@ -154,6 +156,38 @@ public final class WorldEditorGameTests {
         follower.discard();
         forget(mod, id);
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = "world_editor")
+    public static void playedAgainASceneHasItsActorsOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StoryNpcs mod = StoryNpcsAccess.mod(level);
+        NamespacedId actor = define(helper, mod, "scene_actor");
+        var scene = new SceneDefinition();
+        scene.setName("Encore");
+        scene.setParticipantTemplateIds(List.of(actor));
+        scene.setSteps(List.of(new SceneStep(0, actor, SceneStep.Action.SAY, "Hello", null, null)));
+        String id = "storynpcs:encore";
+        withOperator(helper, player -> {
+            act(player, Action.DELETE, WorldSection.SCENES, id, "", 0);
+            helper.assertTrue(act(player, Action.SAVE, WorldSection.SCENES, "", DefinitionForm.write(scene), 0), "saved");
+            var saved = mod.getRegistry().getScene(NamespacedId.of(id)).orElseThrow();
+            helper.assertValueEqual(DefinitionForm.write(saved), DefinitionForm.write(scene), "the scene after saving");
+            for (int i = 0; i < 2; i++) {
+                helper.assertTrue(act(player, Action.PLAY, WorldSection.SCENES, id, "", 0), "it plays");
+                helper.assertValueEqual(near(helper, actor), 1, "actors after playing it");
+            }
+            act(player, Action.DELETE, WorldSection.SCENES, id, "", 0);
+            helper.assertValueEqual(near(helper, actor), 0, "actors after deleting the scene");
+        });
+        forget(mod, actor);
+        helper.succeed();
+    }
+
+    private static int near(GameTestHelper helper, NamespacedId id) {
+        return helper.getLevel().getEntities(EntityTypeTest.forClass(StoryNpcEntity.class),
+                new AABB(helper.absolutePos(new BlockPos(1, 1, 1))).inflate(16),
+                npc -> id.toString().equals(npc.getDefinitionId())).size();
     }
 
     @GameTest(template = TEMPLATE, batch = "world_editor")

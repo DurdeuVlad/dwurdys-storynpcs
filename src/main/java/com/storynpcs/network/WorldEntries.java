@@ -176,27 +176,43 @@ final class WorldEntries {
     private Family<SceneDefinition> scenes() {
         var service = mod.getApplicationService();
         return new Family<>("scene", SceneDefinition.class, mod.getRegistry().getAllScenes(),
-                SceneDefinition::getId, SceneDefinition::setId, scene -> "scene",
-                scene -> Component.literal(WorldNames.readable(scene.getId())),
+                SceneDefinition::getId, SceneDefinition::setId, SceneDefinition::getName,
+                scene -> Component.literal(scene.getName().isBlank() ? WorldNames.readable(scene.getId()) : scene.getName()),
                 scene -> joined(mod.getSceneRuntime().isRunning(scene.getId()) ? text("detail.playing") : null,
-                        text("detail.scene_npcs", scene.getParticipantTemplateIds().size()),
-                        text("detail.scene_steps", scene.getStages().size())),
+                        // Command blocks start it by its id.
+                        Component.literal(scene.getId().toString()),
+                        text("detail.scene_npcs", java.util.stream.Stream.concat(scene.getParticipantTemplateIds().stream(),
+                                scene.getSteps().stream().map(step -> step.npc())).distinct().count()),
+                        text("detail.scene_steps", scene.getSteps().size() + scene.getStages().size())),
                 scene -> null, scene -> null, scene -> mod.getSceneRuntime().isRunning(scene.getId()),
-                service::saveScene, service::deleteScene, id -> {});
+                service::saveScene, service::deleteScene,
+                id -> mod.getSceneRuntime().dismiss(id, server));
     }
 
     private Family<CarpentryRecipe> recipes() {
         var service = mod.getApplicationService();
         return new Family<>("recipe", CarpentryRecipe.class, mod.getRegistry().getAllRecipes(),
                 CarpentryRecipe::getId, CarpentryRecipe::setId,
-                recipe -> recipe.getName().isBlank() ? WorldNames.leaf(NamespacedId.of(recipe.getOutputItemId())) : recipe.getName(),
-                recipe -> recipe.getName().isBlank() ? item(recipe.getOutputItemId())
+                recipe -> recipe.getName().isBlank() ? output(recipe).getString() : recipe.getName(),
+                recipe -> recipe.getName().isBlank() ? output(recipe)
                         : Component.literal(recipe.getName()),
                 recipe -> joined(recipe.getOutputCount() == 1 ? null : text("detail.amount", recipe.getOutputCount()),
                         text(recipe.isCraftingTable() ? "detail.crafting_table" : "detail.bench"),
                         ingredients(recipe)),
                 recipe -> null, recipe -> null, recipe -> false,
                 service::saveRecipe, service::deleteRecipe, id -> {});
+    }
+
+    /** What players get, by the name that it carries. */
+    private Component output(CarpentryRecipe recipe) {
+        ResourceLocation key = ResourceLocation.tryParse(String.valueOf(recipe.getOutputItemId()));
+        try {
+            return key == null ? item(recipe.getOutputItemId()) : SavedItemData.item(key).map(item -> SavedItemData
+                    .stack(server.registryAccess(), item, 1, recipe.getOutputItemData()).getHoverName())
+                    .orElseGet(() -> item(recipe.getOutputItemId()));
+        } catch (RuntimeException unreadable) {
+            return item(recipe.getOutputItemId());
+        }
     }
 
     private static Component ingredients(CarpentryRecipe recipe) {

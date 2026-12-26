@@ -289,7 +289,7 @@ public abstract class RowBuilder {
         return number;
     }
 
-    protected static String plain(double value) {
+    public static String plain(double value) {
         String text = BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         return text.equals("-0") ? "0" : text;
     }
@@ -312,5 +312,5 @@ public abstract class RowBuilder {
         return fallback;
     }
 
-    protected static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }
+    public static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }
 }

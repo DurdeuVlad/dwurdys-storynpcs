@@ -102,8 +102,9 @@ final class RecipeScreen extends WorldFormScreen {
         return true;
     }
 
+    /** Takes an item instead of what hangs on the mouse; the same item again or an empty slot puts it back. */
     private void take(ItemStack stack) {
-        if (stack.isEmpty() || !held.isEmpty()) {
+        if (stack.isEmpty()) {
             held = Ingredient.NONE;
             return;
         }
@@ -111,7 +112,9 @@ final class RecipeScreen extends WorldFormScreen {
         if (data == null) {
             echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
         }
-        held = new Ingredient(NamespacedId.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()).toString(), data);
+        Ingredient taken = new Ingredient(
+                NamespacedId.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()).toString(), data);
+        held = taken.equals(held) ? Ingredient.NONE : taken;
     }
 
     /** Puts back what hangs on the mouse first; only then does Escape close. */

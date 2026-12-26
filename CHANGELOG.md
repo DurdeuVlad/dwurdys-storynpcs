@@ -4,6 +4,34 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+The server and all players need this version.
+
+### Added
+
+- One screen for everything you make. Right-click the air with the NPC Wand, or type
+  `/storynpcs hub`. It lists the NPCs around you and all travel places, spawners, wild NPCs,
+  scenes, recipes, conversations, quests and factions, with a search. A double click opens
+  one, and you never type an id.
+- NPCs nearby: edit one, go there, bring it to you, hold it still, send it back to its start
+  healed, let it follow another NPC, or remove it.
+- Forms for travel places, spawners and wild NPCs. "Here" takes the place where you stand.
+- Recipes: click items from your inventory into the grid, with their names and enchantments.
+  A saved recipe works at once.
+- Scenes: write them line by line, such as "3 s Old Barnaby walks to ...", and press Play to
+  watch. Playing a scene from this screen again starts over instead of adding the NPCs twice.
+- Player data: see and correct the quests, standing, travel places and conversations of any
+  player who has been in this world, also while they are away. Nobody gets rewards for that.
+- Spawners, wild NPCs and scenes can use any NPC. Before, they needed a template file.
+- Scenes can have a `name`.
+
+### Changed
+
+- Spawners place their NPCs near their own height, so they work in caves and houses. Before,
+  NPCs always appeared on the surface. Where there is no floor near, they still do.
+- A deleted spawner or wild NPC rule takes its NPCs along when you delete it in the screen.
+
 ## [1.4.1] - 2026-12-26
 
 Only the server needs this update, and single player worlds: it works with players on 1.4.0.

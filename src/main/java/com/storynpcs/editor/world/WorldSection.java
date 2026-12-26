@@ -17,7 +17,7 @@ public enum WorldSection {
     /** Whether its entries open in a {@link WorldForm}; the others have an editor of their own. */
     public boolean hasForm() {
         return switch (this) {
-            case PLAYERS, TRAVEL, SPAWNERS, WILD, RECIPES -> true;
+            case PLAYERS, TRAVEL, SPAWNERS, WILD, SCENES, RECIPES -> true;
             default -> false;
         };
     }
@@ -33,6 +33,7 @@ public enum WorldSection {
             case TRAVEL -> new TravelForm(json, catalog, here);
             case SPAWNERS -> new SpawnerForm(json, catalog, here);
             case WILD -> new WildForm(json, catalog, here);
+            case SCENES -> new SceneForm(json, catalog, here);
             case RECIPES -> new RecipeForm(json, catalog);
             case PLAYERS -> new PlayerForm(json, catalog);
             default -> throw new IllegalArgumentException(this + " has no form");

@@ -30,6 +30,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
     private final String name;
     private final WorldScreen parent;
     private long armedUntilMs;
+    private boolean playWhenSaved;
 
     /** @param name what the entry is called when its form does not say */
     WorldFormScreen(WorldEditSession session, String name, WorldScreen parent) {
@@ -82,6 +83,9 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
             addFooterAction(Component.translatable(player ? "gui.storynpcs.world.start_over"
                     : "gui.storynpcs.world.delete"), b -> delete(player));
         }
+        if (session.section() == WorldSection.SCENES) {
+            addFooterAction(Component.translatable("gui.storynpcs.world.play_now"), b -> play());
+        }
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.close"), b -> onClose());
         refreshStatus();
@@ -90,9 +94,9 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
     /** A new place is named first. */
     @Override
     protected void setInitialFocus() {
-        if (session.section() == WorldSection.TRAVEL && session.isNew() && session.form().title().isEmpty()) {
-            focusText("world.travel.name");
-        }
+        if (!session.isNew() || !session.form().title().isEmpty()) return;
+        if (session.section() == WorldSection.TRAVEL) focusText("world.travel.name");
+        if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
     }
 
     // ---- input ----
@@ -112,6 +116,14 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         PacketDistributor.sendToServer(new ServerboundWorldPayload(save.requestId(), Action.SAVE, session.section(),
                 save.id(), save.json(), save.expectedRevision()));
         showSaving();
+    }
+
+    /** Saves the scene if that is still to be done, and plays it where the author stands. */
+    private void play() {
+        playWhenSaved = session.isDirty() || session.isNew();
+        if (playWhenSaved) save();
+        else WorldScreen.send(Action.PLAY, session.section(), session.id(), "");
+        if (!session.isSaving()) playWhenSaved = false;
     }
 
     private void delete(boolean player) {
@@ -135,11 +147,23 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
             }
             return;
         }
+        if (result.action() == Action.PLAY) {
+            if (!result.success()) {
+                showSaveResult(false, result.message().getString());
+                return;
+            }
+            // The form would hide what is played.
+            minecraft.setScreen(null);
+            if (minecraft.player != null) minecraft.player.displayClientMessage(result.message(), true);
+            return;
+        }
         boolean wasNew = session.isNew();
         if (!session.onResult(result.requestId(), result.success(), result.id(), result.revision())) return;
         // A new entry can be deleted from now on.
         if (wasNew && result.success()) rebuildWidgets();
         showSaveResult(result.success(), result.message().getString());
+        if (playWhenSaved && result.success()) WorldScreen.send(Action.PLAY, session.section(), session.id(), "");
+        playWhenSaved = false;
     }
 
     @Override

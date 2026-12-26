@@ -3,6 +3,8 @@ package com.storynpcs.editor.world;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.storynpcs.creator.recipe.CarpentryRecipe;
+import com.storynpcs.creator.scene.SceneDefinition;
+import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
@@ -14,6 +16,7 @@ import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormField.Source;
+import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.FormTexts;
 import com.storynpcs.editor.world.RecipeForm.Ingredient;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -178,6 +182,92 @@ class WorldFormTest {
         assertEquals("minecraft:stick", form.at(5).itemId());
     }
 
+    // ---- scenes ----
+
+    @Test
+    @DisplayName("A scene is written line by line, and the next line continues with the same NPC")
+    void writeAScene() {
+        SceneForm form = new SceneForm("", CATALOG, () -> here);
+        set(form, "world.scene.name", "Goblin ambush");
+        form.run(row(form, "world.scene.add").run());
+        assertEquals(0, form.openStep());
+        assertEquals(2, form.problems().size(), "who and what");
+        set(form, "world.scene.step.0.npc", "storynpcs:goblin");
+        set(form, "world.scene.step.0.value", "Boo, @player!");
+        form.run(row(form, "world.scene.add").run());
+        set(form, "world.scene.step.1.does", "WALK");
+        assertEquals("10.5 64 -3.5", form.value(row(form, "world.scene.step.1.value")), "where the author stands");
+        assertFalse(form.set(row(form, "world.scene.step.1.value"), "over there"));
+        set(form, "world.scene.step.1.value", "~3 ~ ~");
+        assertTrue(form.problems().isEmpty());
+
+        SceneDefinition scene = DefinitionForm.read(SceneDefinition.class, form.toJson()).orElseThrow();
+        assertFalse(scene.validate().hasErrors());
+        NamespacedId goblin = NamespacedId.of("storynpcs", "goblin");
+        assertEquals(List.of(new SceneStep(0, goblin, SceneStep.Action.SAY, "Boo, @player!", null, null),
+                new SceneStep(3, goblin, SceneStep.Action.WALK, "~3 ~ ~", null, null)), scene.getSteps());
+    }
+
+    @Test
+    @DisplayName("Lines sort themselves by time once the author is done with one, and the scene lasts long enough")
+    void linesSortThemselves() {
+        SceneDefinition scene = new SceneDefinition();
+        NamespacedId goblin = NamespacedId.of("storynpcs", "goblin");
+        scene.setSteps(List.of(new SceneStep(1, goblin, SceneStep.Action.SAY, "one", null, null),
+                new SceneStep(2, goblin, SceneStep.Action.SAY, "two", null, null)));
+        SceneForm form = new SceneForm(DefinitionForm.write(scene), CATALOG, () -> here);
+        form.run(row(form, "world.scene.step.0").run());
+        set(form, "world.scene.step.0.time", "900");
+        assertEquals("900", form.value(row(form, "world.scene.step.0.time")), "it stays while it is edited");
+        form.run(row(form, "world.scene.step.0").run());
+        assertEquals("two", form.definition().getSteps().get(0).value());
+        assertFalse(form.definition().validate().hasErrors());
+    }
+
+    @Test
+    @DisplayName("A closed line that is not complete is named instead of being refused by the server")
+    void closedLineIsNamed() {
+        SceneForm form = new SceneForm("", CATALOG, () -> here);
+        set(form, "world.scene.name", "Play");
+        form.run(row(form, "world.scene.add").run());
+        form.run(row(form, "world.scene.step.0").run());
+        assertNull(form.problems().get(0).field());
+        form.run(row(form, "world.scene.step.0").run());
+        form.run(row(form, "world.scene.step.0").remove());
+        assertTrue(form.problems().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Every action can be chosen and starts out with something that works, or asks for what is missing")
+    void everyAction() {
+        for (SceneStep.Action action : SceneStep.Action.values()) {
+            SceneForm form = new SceneForm("", CATALOG, () -> here);
+            set(form, "world.scene.name", "Play");
+            form.run(row(form, "world.scene.add").run());
+            set(form, "world.scene.step.0.npc", "storynpcs:goblin");
+            if (action != SceneStep.Action.SAY) set(form, "world.scene.step.0.does", action.name());
+            boolean works = form.definition().getSteps().get(0).problem() == null;
+            assertEquals(works, form.problems().isEmpty(), action + ": " + form.problems());
+            for (FormField field : form.fields(true)) assertNotNull(form.value(field), field.id());
+        }
+    }
+
+    @Test
+    @DisplayName("An animation keeps how long it lasts, and the same NPC can come twice")
+    void animationsAndActors() {
+        SceneForm form = new SceneForm("", CATALOG, () -> here);
+        form.run(row(form, "world.scene.add").run());
+        set(form, "world.scene.step.0.does", "ANIMATE");
+        set(form, "world.scene.step.0.value.seconds", "4.5");
+        set(form, "world.scene.step.0.value", "bow");
+        assertEquals("bow 4.5", form.definition().getSteps().get(0).value());
+        set(form, "world.scene.actors.0", "storynpcs:goblin");
+        set(form, "world.scene.actors.1", "storynpcs:goblin");
+        assertEquals(2, form.definition().getParticipantTemplateIds().size());
+        form.run(row(form, "world.scene.actors.0").remove());
+        assertEquals(1, form.definition().getParticipantTemplateIds().size());
+    }
+
     // ---- players ----
 
     private static PlayerDataRecord record() {
@@ -255,9 +345,25 @@ class WorldFormTest {
         var texts = new FormTexts(english);
         RecipeForm large = new RecipeForm("", CATALOG);
         set(large, "world.recipe.size", "4");
-        for (WorldForm form : List.of(new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
+        List<WorldForm> scenes = new ArrayList<>();
+        for (SceneStep.Action action : SceneStep.Action.values()) {
+            SceneForm scene = new SceneForm("", CATALOG, () -> here);
+            scene.run(row(scene, "world.scene.add").run());
+            if (action != SceneStep.Action.SAY) set(scene, "world.scene.step.0.does", action.name());
+            scenes.add(scene);
+        }
+        texts.exists(FormText.of("world.scene.line.follow.stop"));
+        texts.exists(FormText.of("world.scene.line.attack.stop"));
+        texts.exists(FormText.of("world.scene.error.step"));
+        texts.exists(FormText.of("world.scene.error.place"));
+        texts.exists(FormText.of("world.scene.error.look"));
+        texts.exists(FormText.of("world.scene.nobody"));
+        texts.exists(FormText.of("world.scene.stages"));
+        List<WorldForm> forms = new ArrayList<>(List.of(new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
                 new WildForm("", CATALOG, () -> here), new RecipeForm("", CATALOG), large,
-                new PlayerForm(PlayerForm.write(record()), CATALOG))) {
+                new PlayerForm(PlayerForm.write(record()), CATALOG)));
+        forms.addAll(scenes);
+        for (WorldForm form : forms) {
             var ids = new HashSet<String>();
             for (FormField field : form.fields(true)) {
                 assertTrue(ids.add(field.id()), "two rows are called " + field.id());
