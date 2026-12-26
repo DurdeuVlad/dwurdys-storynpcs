@@ -733,6 +733,7 @@ public class WorldLifecycleHandler {
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
             if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getZones().welcome(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {

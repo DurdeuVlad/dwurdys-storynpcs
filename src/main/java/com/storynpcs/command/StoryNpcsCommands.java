@@ -749,6 +749,7 @@ public final class StoryNpcsCommands {
                 .then(factionCommands())
                 .then(mailCommands())
                 .then(schemaCommands())
+                .then(com.storynpcs.zone.ZoneCommands.build())
                 .then(panelCommands())
                 // P10-1: the unified authoring hub — a navigation shell routing
                 // to every parity-domain panel/editor.
@@ -1579,7 +1580,7 @@ public final class StoryNpcsCommands {
         leaf.then(adjustFaction);
     }
 
-    private static Path definitionsDir(net.minecraft.server.MinecraftServer server) {
+    public static Path definitionsDir(net.minecraft.server.MinecraftServer server) {
         return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
                 .resolve("storynpcs").resolve("definitions");
     }
@@ -1588,7 +1589,7 @@ public final class StoryNpcsCommands {
      * Loads the YAML into a staging registry and swaps it in only when it is
      * valid, so a typo never costs the definitions that are already running.
      */
-    private static com.storynpcs.domain.common.ValidationResult reloadDefinitions(
+    public static com.storynpcs.domain.common.ValidationResult reloadDefinitions(
             net.minecraft.server.MinecraftServer server, StoryNpcs mod) throws java.io.IOException {
         DefinitionRegistry staging = new DefinitionRegistry();
         var stagingLoader = new com.storynpcs.yaml.YamlDefinitionLoader(staging);
@@ -5308,6 +5309,7 @@ public final class StoryNpcsCommands {
         // Quests — active states with per-objective n/m progress; completed summarized
         int active = 0;
         int completed = 0;
+        var tracker = mod.getQuestWorldTracker();
         List<String> questLines = new java.util.ArrayList<>();
         for (var entry : prog.getQuests().entrySet()) {
             QuestProgressState state = entry.getValue();
@@ -5326,7 +5328,8 @@ public final class StoryNpcsCommands {
                 sb.append(q.getTitle() != null && !q.getTitle().isBlank() ? q.getTitle() : entry.getKey().toString());
                 for (QuestObjective obj : q.getObjectives()) {
                     sb.append(String.format(" §7[%s %d/%d]",
-                            obj.getTarget(), state.getCount(obj.getId()), obj.getRequiredCount()));
+                            obj.getTarget(), tracker == null ? state.getCount(obj.getId())
+                                    : tracker.countFor(player, q, state, obj), obj.getRequiredCount()));
                 }
             } else {
                 sb.append(entry.getKey()).append(" §7(definition removed)");

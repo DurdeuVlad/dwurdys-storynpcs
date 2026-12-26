@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: "larkhill:bryn"
+title: "Bryn"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Two emeralds a day. I bring my own sword, you bring the trouble."
+    options:
+      - text: "Let us talk business."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "COMPANION" }
+      - text: "Are you any good?"
+        targetNodeId: "good"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  good:
+    id: "good"
+    text: "I am still here, and I have been to that camp twice. You do the math."
+    options:
+      - text: "Let us talk business."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "COMPANION" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "You know where the fire is."

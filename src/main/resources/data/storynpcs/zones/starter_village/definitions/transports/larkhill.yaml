@@ -1,0 +1,9 @@
+# A place that is listed in the journal (key K), so that nobody loses the village.
+schemaVersion: 1
+id: "larkhill:larkhill"
+name: "Larkhill"
+dimensionId: "minecraft:overworld"
+x: 48.5
+y: 4
+z: 60.5
+yaw: 180

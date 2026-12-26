@@ -1,0 +1,45 @@
+# Walks from the gate over the plaza to the eastern road and back.
+schemaVersion: 1
+id: "larkhill:patrol"
+display:
+  name: "Guard"
+  title: "Larkhill Watch"
+  skinPainted: "larkhill:guard"
+stats:
+  maxHealth: 60
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 3
+  aggroRange: 10
+  respawnTimeSeconds: 60
+ai:
+  movementType: "PATHING"
+  waypointPath:
+    mode: "LOOP"
+    waypoints:
+      - { x: 49.5, y: 4, z: 60.5, waitTicks: 80 }
+      - { x: 49.5, y: 4, z: 80.5, waitTicks: 80 }
+      - { x: 49.5, y: 4, z: 57.5, waitTicks: 0 }
+      - { x: 56.5, y: 4, z: 50.5, waitTicks: 0 }
+      - { x: 75.5, y: 4, z: 46.5, waitTicks: 0 }
+      - { x: 94.5, y: 4, z: 46.5, waitTicks: 80 }
+      - { x: 75.5, y: 4, z: 44.5, waitTicks: 0 }
+      - { x: 56.5, y: 4, z: 44.5, waitTicks: 0 }
+  tacticalStance: "GUARD"
+  attackOnSight: true
+factionId: "larkhill:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    interact:
+      - "Elder Maren can use another pair of hands. She is by the well."
+      - "The goblins are east, past the tower."
+      - "Stay on the road after dark."
+    attack:
+      - "To arms!"
+  idleSeconds: 60

@@ -10,6 +10,14 @@ The server and all players need this version.
 
 ### Added
 
+- **A starter village in one command.** `/storynpcs zone find starter_village` finds flat land and offers to
+  build Larkhill there: a village with 14 villagers, a goblin camp with a boss, and 8 quests that take a new
+  player to about level 10, alone or in a party. One click makes it the place where new players start.
+  `/storynpcs zone remove` takes it away again and puts the land back as it was.
+- **Zones: a piece of your world as one file.** `/storynpcs zone save` keeps the buildings with their NPCs,
+  conversations, quests, factions, shops and painted skins. Place the file in any world, turned to any side
+  and as often as you like, or ship it with a modpack or data pack. The [guide](docs/creator/ZONES.md) shows
+  how, and the permission is `storynpcs.zones`.
 - **An arrow and a distance under each quest step.** They lead to the NPC to talk to, the enemy to
   beat or the place to find, also when that is far away or in a part of the world that is not loaded.
   In another dimension the tracker names the dimension.
@@ -95,6 +103,12 @@ The server and all players need this version.
   are read again now, also those from before this version.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
   until the server restarted, even after `/storynpcs reload`.
+- Guards, bosses and other NPCs that stand still never went back to their place after a fight, although
+  "Returns home" was on. They walk back now and look the way they did before.
+- The health bar of a boss stayed on the screen for good when the boss was removed or its land was unloaded
+  while it was shown.
+- An NPC that tolerates no hit at all still warned with "That is enough! Defend yourself!" at the first one.
+- `/storynpcs me` showed 0 for items that a player was carrying for a quest.
 - A builder that stands still never built when 4 other buildings were going up as it started. It now
   tries again until there is room.
 

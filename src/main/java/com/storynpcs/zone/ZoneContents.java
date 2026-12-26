@@ -1,0 +1,212 @@
+package com.storynpcs.zone;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.storynpcs.domain.block.BlockKind;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.schematic.Schematic;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/** What a zone brings along besides its plain blocks, ready to be renamed and moved. */
+public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[]> skins,
+                           List<ZoneManifest.Person> people, List<Schematic.BlockEntityRecord> blockEntities) {
+
+    /** @param type the folder it belongs to, such as npcs */
+    public record Definition(String type, NamespacedId id, String text) {}
+
+    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String SETTINGS = "Settings";
+    private static final String PLACE = "place:";
+
+    static ZoneContents of(ZoneFile zone) throws IOException {
+        List<Definition> definitions = new ArrayList<>();
+        Map<NamespacedId, byte[]> skins = new TreeMap<>();
+        for (var file : zone.files().entrySet()) {
+            String path = file.getKey();
+            try {
+                if (path.startsWith(ZoneFile.SKINS)) {
+                    String name = path.substring(ZoneFile.SKINS.length(), path.length() - ".png".length());
+                    int slash = name.indexOf('/');
+                    skins.put(slash < 0 ? NamespacedId.of(NamespacedId.DEFAULT_NAMESPACE, name)
+                            : NamespacedId.of(name.substring(0, slash), name.substring(slash + 1)), file.getValue());
+                    continue;
+                }
+                int slash = path.indexOf('/', ZoneFile.DEFINITIONS.length());
+                if (slash < 0) throw new IOException("it has to be in a folder such as definitions/npcs");
+                String text = new String(file.getValue(), StandardCharsets.UTF_8);
+                JsonNode id = YAML.readTree(text).path("id");
+                if (!id.isTextual()) throw new IOException("it has no id");
+                definitions.add(new Definition(path.substring(ZoneFile.DEFINITIONS.length(), slash),
+                        NamespacedId.of(id.asText()), text));
+            } catch (IOException | IllegalArgumentException e) {
+                throw new IOException(path + ": " + ZoneFile.firstLine(e), e);
+            }
+        }
+        return new ZoneContents(List.copyOf(definitions), skins, zone.manifest().people(), zone.blocks().blockEntities());
+    }
+
+    /**
+     * A copy of its own, so that changing its NPCs and quests leaves those of the first one alone.
+     *
+     * @param namespace what everything that the zone brings along belongs to from now on
+     */
+    ZoneContents renamed(String namespace) {
+        Map<String, String> names = new HashMap<>();
+        Set<String> taken = new HashSet<>();
+        definitions.forEach(one -> names.computeIfAbsent(one.id().toString(), id -> newName(namespace, one.id(), taken)));
+        skins.keySet().forEach(one -> names.computeIfAbsent(one.toString(), id -> newName(namespace, one, taken)));
+        for (var entity : blockEntities) {
+            String place = placeName(entity);
+            if (place != null) names.put(PLACE + place, PLACE + namespace + "_" + place);
+        }
+        List<Definition> newDefinitions = definitions.stream().map(one -> new Definition(one.type(),
+                NamespacedId.of(names.get(one.id().toString())), ZoneTexts.rename(one.text(), names))).toList();
+        Map<NamespacedId, byte[]> newSkins = new TreeMap<>();
+        skins.forEach((id, picture) -> newSkins.put(NamespacedId.of(names.get(id.toString())), picture));
+        List<ZoneManifest.Person> newPeople = people.stream().map(one -> new ZoneManifest.Person(
+                NamespacedId.of(names.getOrDefault(one.npc().toString(), one.npc().toString())),
+                one.x(), one.y(), one.z(), one.yaw())).toList();
+        List<Schematic.BlockEntityRecord> newEntities = blockEntities.stream().map(one -> {
+            CompoundTag data = (CompoundTag) renamed(one.data(), names);
+            String place = placeName(one);
+            if (place != null) {
+                changeSettings(data, settings -> settings.put("name",
+                        names.get(PLACE + place).substring(PLACE.length())));
+            }
+            return new Schematic.BlockEntityRecord(one.x(), one.y(), one.z(), one.id(), data);
+        }).toList();
+        return new ZoneContents(newDefinitions, newSkins, newPeople, newEntities);
+    }
+
+    private static String newName(String namespace, NamespacedId old, Set<String> taken) {
+        String name = namespace + ":" + old.getPath();
+        if (!taken.add(name)) {
+            name = namespace + ":" + old.getNamespace() + "_" + old.getPath();
+            taken.add(name);
+        }
+        return name;
+    }
+
+    private static Tag renamed(Tag tag, Map<String, String> names) {
+        if (tag instanceof CompoundTag compound) {
+            CompoundTag copy = new CompoundTag();
+            for (String key : compound.getAllKeys()) copy.put(key, renamed(compound.get(key), names));
+            return copy;
+        }
+        if (tag instanceof ListTag list) {
+            ListTag copy = new ListTag();
+            for (Tag one : list) copy.add(renamed(one, names));
+            return copy;
+        }
+        return tag instanceof StringTag text ? StringTag.valueOf(ZoneTexts.rename(text.getAsString(), names)) : tag.copy();
+    }
+
+    /** The name of a Quest Location block that a quest can ask for in one word; null for anything else. */
+    private static String placeName(Schematic.BlockEntityRecord entity) {
+        if (!isStoryBlock(entity, BlockKind.QUEST_LOCATION)) return null;
+        String name = readSettings(entity.data()).path("name").asText();
+        return name.matches("[a-z0-9_.-]+") ? name : null;
+    }
+
+    private static boolean isStoryBlock(Schematic.BlockEntityRecord entity, BlockKind kind) {
+        return entity.id().equals("storynpcs:" + kind.path());
+    }
+
+    private static JsonNode readSettings(CompoundTag data) {
+        try {
+            return JSON.readTree(data.getString(SETTINGS));
+        } catch (IOException unreadable) {
+            return com.fasterxml.jackson.databind.node.MissingNode.getInstance();
+        }
+    }
+
+    private static void changeSettings(CompoundTag data, java.util.function.Consumer<ObjectNode> change) {
+        if (!(readSettings(data) instanceof ObjectNode settings)) return;
+        change.accept(settings);
+        data.putString(SETTINGS, settings.toString());
+    }
+
+    /** Positions of the world instead of positions of the zone, except for people and blocks, which go by the frame. */
+    ZoneContents moved(ZoneFrame frame, String dimension, SizeOfBuilding sizes) throws IOException {
+        List<Definition> newDefinitions = new ArrayList<>();
+        for (Definition one : definitions) {
+            try {
+                newDefinitions.add(new Definition(one.type(), one.id(),
+                        ZoneTexts.move(one.type(), one.text(), frame, dimension)));
+            } catch (IOException | NumberFormatException e) {
+                throw new IOException(one.type() + "/" + one.id() + ": " + ZoneFile.firstLine(e), e);
+            }
+        }
+        List<Schematic.BlockEntityRecord> turned = blockEntities.stream()
+                .map(one -> turned(one, frame.turns(), sizes)).toList();
+        return new ZoneContents(List.copyOf(newDefinitions), skins, people, turned);
+    }
+
+    /** Knows how large the buildings are that Building Sites put up: from west to east, from north to south; null if unknown. */
+    interface SizeOfBuilding {
+        int[] of(String building);
+    }
+
+    /** Blocks that say which way or how far have to say it differently once they are turned. */
+    private static Schematic.BlockEntityRecord turned(Schematic.BlockEntityRecord entity, int turns, SizeOfBuilding sizes) {
+        if (turns == 0) return entity;
+        CompoundTag data = entity.data().copy();
+        if (isStoryBlock(entity, BlockKind.REDSTONE_BLOCK) && turns % 2 == 1) {
+            changeSettings(data, settings -> {
+                swap(settings, "onX", "onZ", 12);
+                swap(settings, "offX", "offZ", 20);
+            });
+        } else if (isStoryBlock(entity, BlockKind.BUILDER_BLOCK)) {
+            changeSettings(data, settings -> {
+                int[] size = sizes.of(settings.path("building").asText(""));
+                int before = settings.path("turns").asInt(0);
+                settings.put("turns", (before + turns) % 4);
+                if (size == null) return;
+                turnBox(settings, turns, before % 2 == 0 ? size[0] : size[1], before % 2 == 0 ? size[1] : size[0]);
+            });
+        } else if (isStoryBlock(entity, BlockKind.COPY_BLOCK)) {
+            changeSettings(data, settings -> {
+                turnBox(settings, turns, settings.path("width").asInt(10), settings.path("length").asInt(10));
+                if (turns % 2 == 1) swap(settings, "width", "length", 10);
+            });
+        } else {
+            return entity;
+        }
+        return new Schematic.BlockEntityRecord(entity.x(), entity.y(), entity.z(), entity.id(), data);
+    }
+
+    private static void swap(ObjectNode settings, String one, String other, int normally) {
+        int first = settings.path(one).asInt(normally), second = settings.path(other).asInt(normally);
+        settings.put(one, second).put(other, first);
+    }
+
+    /** The offset to the lowest corner of a box, after the box went around the block with it. */
+    private static void turnBox(ObjectNode settings, int turns, int sizeX, int sizeZ) {
+        int x = settings.path("offsetX").asInt(1), z = settings.path("offsetZ").asInt(1);
+        for (int turn = 0; turn < turns; turn++) {
+            int newX = -(z + sizeZ - 1);
+            z = x;
+            x = newX;
+            int size = sizeX;
+            sizeX = sizeZ;
+            sizeZ = size;
+        }
+        settings.put("offsetX", x).put("offsetZ", z);
+    }
+}

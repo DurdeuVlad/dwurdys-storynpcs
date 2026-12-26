@@ -114,6 +114,7 @@ public class StoryNpcs {
     private final com.storynpcs.sim.PathScheduler pathScheduler;
     /** Bounded schematic build executor (P8-2/#149) — per-instance, never static. */
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
+    private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
     /** Bounded template-spawner driver (P8-1) — per-instance, never static. */
     private final com.storynpcs.runtime.spawner.NpcSpawnerRuntime spawnerRuntime;
     /**
@@ -270,6 +271,7 @@ public class StoryNpcs {
             scripts.tick(server.overworld().getGameTime());
         }
         schematicBuildService.tick();
+        zones.tick(server);
         spawnerRuntime.tick(server);
         com.storynpcs.runtime.ImportedNpcs.tick(server);
         com.storynpcs.runtime.ImportedBlocks.tick(server);
@@ -906,6 +908,8 @@ public class StoryNpcs {
     public com.storynpcs.service.SchematicBuildService getSchematicBuildService() {
         return schematicBuildService;
     }
+
+    public com.storynpcs.zone.Zones getZones() { return zones; }
 
     public RuntimeSessionRegistry getRuntimeSessions() {
         return runtimeSessions;

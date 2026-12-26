@@ -1,0 +1,27 @@
+# Teaches: drops of your own, and items with a name.
+schemaVersion: 1
+id: "larkhill:q6_stolen_tools"
+title: "Stolen Tools"
+description: "The goblins have emptied Hilda's smithy. Whoever carries her tools now is in the camp to the east. Bring three of them back."
+completionText: "A smith with a hammer again."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q5_thin_them_out"
+objectives:
+  # Only items with this name count. Each fighter finds their own, so nobody has to share.
+  - id: "tools"
+    type: "COLLECT_ITEM"
+    target: "minecraft:iron_pickaxe"
+    itemData: '{"minecraft:custom_name":"\"Tool from Larkhill\""}'
+    requiredCount: 3
+    consume: true
+    guide: "npc:larkhill:goblin_raider"
+    description: "Take back Hilda's tools from goblin raiders"
+  - { id: "hilda", type: "TALK_TO_NPC", target: "larkhill:hilda", description: "Bring the tools to Hilda" }
+rewards:
+  # Together with the quests before it, this is enough for level 7.
+  - { type: "EXPERIENCE", target: "xp", amount: 19 }
+  - { type: "ITEM", target: "minecraft:iron_sword", amount: 1, itemData: '{"minecraft:custom_name":"\"Larkhill Steel\""}' }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 2 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

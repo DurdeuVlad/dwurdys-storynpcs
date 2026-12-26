@@ -1,0 +1,19 @@
+# Teaches: the healer and the companion for hire. Its two emeralds pay Bryn for a day.
+schemaVersion: 1
+id: "larkhill:q7_not_alone"
+title: "Not Alone"
+description: "Chief Grub is stronger than all his raiders. Sister Anwen wants you to know who can help: ask Odo who is for hire. Then report to Captain Rowan."
+completionText: "Bring friends, or hire one."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q6_stolen_tools"
+objectives:
+  - { id: "odo", type: "TALK_TO_NPC", target: "larkhill:odo", description: "Ask Odo who fights for hire" }
+  - { id: "rowan", type: "TALK_TO_NPC", target: "larkhill:rowan", description: "Tell Captain Rowan that you are ready" }
+rewards:
+  # Together with the quests before it, this is enough for level 8.
+  - { type: "EXPERIENCE", target: "xp", amount: 21 }
+  - { type: "ITEM", target: "minecraft:iron_chestplate", amount: 1 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 2 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }
