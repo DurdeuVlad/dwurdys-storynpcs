@@ -25,7 +25,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.6.2";
+    public static final String VERSION = "1.7.0";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
@@ -299,6 +299,9 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundPartyPayload.TYPE, ClientboundPartyPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateParty(payload)));
+        registrar.playToClient(ClientboundPlayerLevelPayload.TYPE, ClientboundPlayerLevelPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateLevel(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
@@ -307,7 +310,8 @@ public class StoryNpcsNetwork {
                         () -> com.storynpcs.client.boss.BossWarnings.show(payload)));
         registrar.playToClient(ClientboundFightMusicPayload.TYPE, ClientboundFightMusicPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
-                        () -> com.storynpcs.client.boss.FightMusic.play(payload.sound())));
+                        () -> com.storynpcs.client.NpcMusic.play(
+                                com.storynpcs.client.NpcMusic.Slot.FIGHT, payload.sound())));
         registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));

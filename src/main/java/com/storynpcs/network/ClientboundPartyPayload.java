@@ -33,6 +33,7 @@ public record ClientboundPartyPayload(List<Member> members) implements CustomPac
         UUIDUtil.STREAM_CODEC.encode(buf, member.id());
         buf.writeUtf(member.name());
         buf.writeBoolean(member.leader());
+        buf.writeVarInt(member.level());
         buf.writeVarInt(member.health());
         buf.writeVarInt(member.maxHealth());
         buf.writeEnum(member.reach());
@@ -46,7 +47,7 @@ public record ClientboundPartyPayload(List<Member> members) implements CustomPac
 
     private static Member read(RegistryFriendlyByteBuf buf) {
         return new Member(UUIDUtil.STREAM_CODEC.decode(buf), buf.readUtf(), buf.readBoolean(),
-                buf.readVarInt(), buf.readVarInt(), buf.readEnum(Reach.class),
+                buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readEnum(Reach.class),
                 buf.readBoolean() ? Optional.of(new QuestHudState.Line(
                         ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt()))
                         : Optional.empty());

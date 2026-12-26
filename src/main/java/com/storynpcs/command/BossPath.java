@@ -48,6 +48,8 @@ final class BossPath {
         }
         if (value.isBlank() || value.equalsIgnoreCase(NOTHING)) ((ObjectNode) parent).remove(last);
         else ((ObjectNode) parent).set(last, scalar(value));
+        // An item is one item unless the author says more.
+        if (last.equals("itemId") && !parent.has("count")) ((ObjectNode) parent).put("count", 1);
         return read(root, path);
     }
 

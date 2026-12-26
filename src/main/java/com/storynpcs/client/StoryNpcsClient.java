@@ -47,6 +47,7 @@ public final class StoryNpcsClient {
                                 com.storynpcs.StoryNpcs.MOD_ID, "party"),
                         new com.storynpcs.client.hud.PartyLayer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
+        NpcMusic.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
@@ -57,13 +58,13 @@ public final class StoryNpcsClient {
                     if (mod != null) {
                         mod.getQuestHud().clear();
                         mod.getPartyHud().set(java.util.List.of());
+                        mod.getLevelHud().set(0);
                         mod.getAnimationLibrary().clear();
                     }
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
                     com.storynpcs.client.boss.BossWarnings.clear();
-                    com.storynpcs.client.boss.FightMusic.play("");
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {
@@ -88,6 +89,12 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
         if (mod != null) mod.getQuestHud().setGuide(payload.guide());
+    }
+
+    public static void updateLevel(com.storynpcs.network.ClientboundPlayerLevelPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getLevelHud().set(payload.level());
     }
 
     public static void updateParty(com.storynpcs.network.ClientboundPartyPayload payload) {

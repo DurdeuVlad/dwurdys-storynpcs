@@ -80,7 +80,7 @@ final class BossRows extends RowBuilder {
         List<BossPhase> phases = boss.getPhases();
         for (int i = 0; i < phases.size(); i++) phase("boss.phases." + i, boss, i);
         if (phases.size() < BossFight.MAX_PHASES) {
-            hinted(add("boss.phases.add", Kind.ACTION)).run(() -> {
+            add("boss.phases.add", Kind.ACTION).run(() -> {
                 BossPhase added = new BossPhase();
                 if (!phases.isEmpty()) added.setBelowHealthPercent(nextStart(phases));
                 List<BossPhase> more = new ArrayList<>(phases);

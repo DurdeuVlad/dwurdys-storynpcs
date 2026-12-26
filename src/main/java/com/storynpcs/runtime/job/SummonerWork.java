@@ -104,7 +104,9 @@ public final class SummonerWork {
         List<Mob> came = new ArrayList<>();
         for (int i = 0; i < count && !kinds.isEmpty(); i++) {
             Mob mob = call(npc, level, kinds.get(0), radius, target);
-            if (mob != null) came.add(mob);
+            if (mob == null) continue;
+            if (mob instanceof StoryNpcEntity helper) helper.takeLevelOf(npc);
+            came.add(mob);
         }
         return came;
     }

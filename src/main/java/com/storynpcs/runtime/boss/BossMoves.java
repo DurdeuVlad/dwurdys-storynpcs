@@ -379,7 +379,7 @@ final class BossMoves {
     }
 
     private void hurt(BossAttack landed, BossShape mark, LivingEntity one) {
-        float amount = (float) landed.hurts();
+        float amount = (float) npc.levelDamage(landed.hurts());
         if (amount > 0) {
             // A blow of the boss a moment ago must not take the edge off this one.
             one.invulnerableTime = 0;

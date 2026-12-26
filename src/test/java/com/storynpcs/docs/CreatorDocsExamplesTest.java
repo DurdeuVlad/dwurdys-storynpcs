@@ -42,6 +42,29 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void bossExampleIsTheStarterOfTheEditor() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var npc = new YamlDefinitionLoader(registry).loadNpc(read("bandit_chief.yaml"), "bandit_chief.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerNpc(npc);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        var starter = new com.storynpcs.domain.npc.NpcDefinition(npc.getId(), "Gorm");
+        com.storynpcs.editor.npc.NpcStarter.BOSS.applyTo(starter, com.storynpcs.editor.form.EditorCatalog.EMPTY,
+                text -> "text", null);
+        for (int phase = 0; phase < 3; phase++) {
+            var written = npc.getBoss().phase(phase);
+            var made = starter.getBoss().phase(phase);
+            assertThat(written.getBelowHealthPercent()).isEqualTo(made.getBelowHealthPercent());
+            assertThat(npc.getBoss().attacksIn(phase)).extracting(attack -> attack.getType() + " " + attack.aimedAt())
+                    .isEqualTo(starter.getBoss().attacksIn(phase).stream()
+                            .map(attack -> attack.getType() + " " + attack.aimedAt()).toList());
+        }
+        assertThat(npc.getStats().getMaxHealth()).isEqualTo(starter.getStats().getMaxHealth());
+        assertThat(npc.getInventory().getLootFor()).isEqualTo(starter.getInventory().getLootFor());
+    }
+
+    @Test
     void dailyQuestExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();

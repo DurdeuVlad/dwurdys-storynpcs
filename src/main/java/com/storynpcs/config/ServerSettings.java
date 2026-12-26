@@ -1,6 +1,10 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.level.LevelGrowth;
+import com.storynpcs.domain.level.LevelRange;
+import com.storynpcs.domain.level.PartyLevel;
+import com.storynpcs.domain.level.PlayerLevelSource;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -59,6 +63,26 @@ public final class ServerSettings {
     public static final Setting<Long> BOSSES_WARNING_PERCENT;
     public static final Setting<Boolean> BOSSES_RESET;
     public static final Setting<Boolean> BOSSES_ONLY_FROM_ARENA;
+
+    public static final Setting<Boolean> LEVELS_ENABLED;
+    public static final Setting<Long> LEVELS_MAX_LEVEL;
+    public static final Setting<Boolean> LEVELS_SHOW_ON_NPCS;
+    public static final Setting<Boolean> LEVELS_ANNOUNCE;
+    public static final Setting<PlayerLevelSource> LEVELS_PLAYER_LEVEL_FROM;
+    public static final Setting<Long> LEVELS_XP_NEEDED_PERCENT;
+    public static final Setting<String> LEVELS_SCOREBOARD_OBJECTIVE;
+    public static final IdListSetting LEVELS_LIFEPATH_SKILLS;
+    public static final Setting<PartyLevel> LEVELS_PARTY_LEVEL;
+    public static final Setting<Long> LEVELS_HEALTH_PER_LEVEL;
+    public static final Setting<Long> LEVELS_DAMAGE_PER_LEVEL;
+    public static final Setting<Long> LEVELS_XP_PER_LEVEL;
+    public static final Setting<Long> LEVELS_ELITE_HEALTH;
+    public static final Setting<Long> LEVELS_ELITE_DAMAGE;
+    public static final Setting<Long> LEVELS_ELITE_XP;
+    public static final Setting<Long> LEVELS_BOSS_HEALTH;
+    public static final Setting<Long> LEVELS_BOSS_DAMAGE;
+    public static final Setting<Long> LEVELS_BOSS_XP;
+    public static final Setting<Long> LEVELS_FULL_XP_LEVELS_BELOW;
 
     public static final Setting<Boolean> SHOPS_ENABLED;
 
@@ -164,6 +188,48 @@ public final class ServerSettings {
                 "Whether a boss heals and starts over when no fighter is left, as its file says.");
         BOSSES_ONLY_FROM_ARENA = toggle("bosses.hurtOnlyFromArena", true,
                 "Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them.");
+
+        section("levels", "Levels of NPCs and players. NPCs without a level in their file never change.");
+        LEVELS_ENABLED = toggle("levels.enabled", true,
+                "Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there.");
+        LEVELS_MAX_LEVEL = whole("levels.maxLevel", 100, 1, LevelRange.HIGHEST,
+                "The highest level of NPCs and players.");
+        LEVELS_SHOW_ON_NPCS = toggle("levels.showOnNpcs", true,
+                "Whether players see the level of an NPC next to its name.");
+        LEVELS_ANNOUNCE = toggle("levels.announce", true,
+                "Whether players are told when they reach a new level. Only in worlds where an NPC or a region has a level.");
+        LEVELS_PLAYER_LEVEL_FROM = choice("levels.playerLevelFrom", PlayerLevelSource.EARNED_XP,
+                "What the level of a player is. EARNED_XP: all experience ever earned, so that enchanting and dying cost no level. XP_LEVEL: the green number above the hotbar. LIFEPATH: the highest skill level in Lifepath. SCOREBOARD: the score in an objective, which commands and other mods can set.",
+                PlayerLevelSource.values());
+        LEVELS_XP_NEEDED_PERCENT = whole("levels.xpNeededPercent", 100, 1, 10_000,
+                "How much experience a level takes with EARNED_XP, in percent of what the game itself asks for.");
+        LEVELS_SCOREBOARD_OBJECTIVE = word("levels.scoreboardObjective", "level",
+                "The name of the objective for SCOREBOARD.");
+        LEVELS_LIFEPATH_SKILLS = ids("levels.lifepathSkills",
+                "The skills that count for LIFEPATH. An empty list is all of them.");
+        LEVELS_PARTY_LEVEL = choice("levels.partyLevel", PartyLevel.AVERAGE,
+                "The level that a party has for NPCs who follow the level of players: that of its members nearby on AVERAGE, or that of the HIGHEST.",
+                PartyLevel.values());
+        LEVELS_HEALTH_PER_LEVEL = whole("levels.healthPerLevelPercent", 10, 0, 1000,
+                "How much health an NPC gains with each level, in percent of its health at level 1.");
+        LEVELS_DAMAGE_PER_LEVEL = whole("levels.damagePerLevelPercent", 5, 0, 1000,
+                "How much damage an NPC gains with each level, in percent of its damage at level 1.");
+        LEVELS_XP_PER_LEVEL = whole("levels.xpPerLevelPercent", 10, 0, 1000,
+                "How much more experience an NPC gives with each level, in percent of its experience at level 1.");
+        LEVELS_ELITE_HEALTH = whole("levels.eliteHealthPercent", 200, 1, 10_000,
+                "The health of an elite, in percent of a normal NPC.");
+        LEVELS_ELITE_DAMAGE = whole("levels.eliteDamagePercent", 130, 1, 10_000,
+                "The damage of an elite, in percent of a normal NPC.");
+        LEVELS_ELITE_XP = whole("levels.eliteXpPercent", 200, 0, 10_000,
+                "The experience that an elite gives, in percent of a normal NPC.");
+        LEVELS_BOSS_HEALTH = whole("levels.bossHealthPercent", 400, 1, 10_000,
+                "The health of a boss, in percent of a normal NPC.");
+        LEVELS_BOSS_DAMAGE = whole("levels.bossDamagePercent", 150, 1, 10_000,
+                "The damage of a boss, in percent of a normal NPC.");
+        LEVELS_BOSS_XP = whole("levels.bossXpPercent", 500, 0, 10_000,
+                "The experience that a boss gives, in percent of a normal NPC.");
+        LEVELS_FULL_XP_LEVELS_BELOW = whole("levels.fullXpLevelsBelow", 0, 0, LevelRange.HIGHEST,
+                "An NPC that is more levels than this below a player gives them 20 percent less experience for each further level. 0 is always all of it.");
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,
@@ -310,6 +376,15 @@ public final class ServerSettings {
                 });
     }
 
+    /** One word, such as the name of an objective. */
+    private static Setting<String> word(String name, String normally, String about) {
+        java.util.regex.Pattern word = java.util.regex.Pattern.compile("[A-Za-z0-9_.+-]{1,64}");
+        return add(name, about, "a word", List.of(),
+                file(name, about, " Default: " + normally).define(name, normally,
+                        value -> value instanceof String text && word.matcher(text).matches()),
+                text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
+    }
+
     /** One of some words; {@code normally} is among them. */
     @SafeVarargs
     private static <E extends Enum<E>> Setting<E> choice(String name, E normally, String about, E... words) {
@@ -352,6 +427,17 @@ public final class ServerSettings {
     public static List<String> sections() { return ALL.values().stream().map(Setting::section).distinct().toList(); }
 
     static Map<String, Setting<Long>> tunables() { return Collections.unmodifiableMap(TUNABLES); }
+
+    /** How the NPCs of this server grow with their level. */
+    public static LevelGrowth levelGrowth() {
+        return new LevelGrowth(curve(LEVELS_HEALTH_PER_LEVEL, LEVELS_ELITE_HEALTH, LEVELS_BOSS_HEALTH),
+                curve(LEVELS_DAMAGE_PER_LEVEL, LEVELS_ELITE_DAMAGE, LEVELS_BOSS_DAMAGE),
+                curve(LEVELS_XP_PER_LEVEL, LEVELS_ELITE_XP, LEVELS_BOSS_XP));
+    }
+
+    private static LevelGrowth.Curve curve(Setting<Long> perLevel, Setting<Long> elite, Setting<Long> boss) {
+        return new LevelGrowth.Curve(perLevel.get().intValue(), elite.get().intValue(), boss.get().intValue());
+    }
 
     /** Only while a world is open. */
     public static boolean isLoaded() { return SPEC.isLoaded(); }

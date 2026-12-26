@@ -4,6 +4,30 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **Levels.** An NPC can have a level and a rank: normal, elite or boss.
+- **Boss fights.** An NPC can fight as a real boss, set up on the new Boss page of the NPC editor, in its file or with
+  `/storynpcs boss`. The [guide](docs/creator/BOSSES.md) builds one step by step.
+  - **Attacks that players see coming.** A mark on the ground shows where the blow lands, the boss gets ready, and who
+    steps out is safe: a circle, a cone, a charge and falling rocks. A boss can also call helpers and raise a shield.
+  - **Phases** begin at a share of its health or after a time, with other attacks, another look, size and weapon, a line,
+    music and helpers.
+  - **A fair fight.** The boss grows with the number of fighters and starts over when all of them are gone or defeated.
+    Nobody can shoot it from outside its arena, and who only watches is spared.
+  - A new NPC can start as a **Boss** with three phases, and server owners get their own settings and the permission
+    `storynpcs.bosses`.
+- Eight animations for bosses, which every NPC can use: `slam_ready`, `slam`, `roar_ready`, `roar`, `charge_ready`,
+  `charge`, `call_down` and `guard_up`.
+
+### Fixed
+
+- NPCs with more than 1024 health in their file have it now. The game cut everything above.
+
 ## [1.6.2] - Unreleased
 
 The server and all players need this version.
