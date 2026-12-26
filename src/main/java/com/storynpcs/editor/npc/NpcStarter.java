@@ -78,7 +78,7 @@ public enum NpcStarter {
             case SHOPKEEPER -> {
                 skin(npc, "merchant");
                 ai.setTacticalStance(TacticalStance.PASSIVE);
-                TraderRole shop = new TraderRole(npc.getDisplay().getName());
+                TraderRole shop = new TraderRole();
                 shop.addListing(new TradeListing("minecraft:bread", 6, "minecraft:emerald", 1));
                 shop.addListing(new TradeListing("minecraft:emerald", 1, "minecraft:wheat", 20));
                 npc.setTrader(shop);

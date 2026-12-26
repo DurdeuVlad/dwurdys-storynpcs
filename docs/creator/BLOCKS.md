@@ -49,8 +49,8 @@ An invisible wall, with the block at the bottom of its middle. It runs to your l
 
 ## Quest Location
 
-Gives a place a name. Name the block `Old mill`, then give the quest an objective of the type
-`VISIT_LOCATION` with the target `place:Old mill`:
+Gives a place a name. Name the block `Old mill`, then give the quest the objective **Visit a place** with
+the target `place:Old mill`. In a file:
 
 ```yaml
 objectives:

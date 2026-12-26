@@ -1099,6 +1099,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .requires(source -> source.hasPermission(2))
                                 .executes(ctx -> listMail(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("collect").executes(StoryNpcsCommands::collectMail))
                 .then(Commands.literal("read")
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .executes(ctx -> readMail(ctx, IntegerArgumentType.getInteger(ctx, "index")))))
@@ -1119,8 +1120,14 @@ public final class StoryNpcsCommands {
         }
         var service = mod(ctx).getApplicationService();
         var mail = service.getMailbox(player.getUUID());
+        int waiting = service.countQuestMail(player.getUUID());
+        if (waiting > 0) {
+            ctx.getSource().sendSuccess(() -> com.storynpcs.runtime.quest.KeptItems.waiting(waiting), false);
+        }
         if (mail.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.mailbox_is_empty"), false);
+            if (waiting == 0) {
+                ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.mailbox_is_empty"), false);
+            }
             return 1;
         }
         for (int i = 0; i < mail.size(); i++) {
@@ -1131,6 +1138,19 @@ public final class StoryNpcsCommands {
                     prefix, idx, (m.isRead() ? "" : "§e(new) "), m.getSender(), m.getSubject()), false);
         }
         return mail.size();
+    }
+
+    /** Hands over items that did not fit into the inventory, so nobody needs a postman for them. */
+    private static int collectMail(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var summary = mod(ctx).getApplicationService().deliverQuestMail(player.getUUID(),
+                com.storynpcs.domain.role.social.PostmanRole.MAX_MAILBOX_CAPACITY);
+        if (summary.isEmpty()) {
+            ctx.getSource().sendFailure(com.storynpcs.runtime.PlayerText.of("command.storynpcs.mail.nothing_waiting"));
+            return 0;
+        }
+        com.storynpcs.runtime.quest.KeptItems.show(player, summary.get());
+        return summary.get().mailsClaimed();
     }
 
     private static int readMail(CommandContext<CommandSourceStack> ctx, int index1Based) {
@@ -2884,6 +2904,10 @@ public final class StoryNpcsCommands {
     private static final NamespacedId QUICKSTART_ENEMY = NamespacedId.of("storynpcs:goblin_raider");
     private static final int QUICKSTART_ENEMIES = 3;
     private static final double QUICKSTART_ENEMY_DISTANCE = 24.0;
+    /** How far from its place in the row an NPC may end up when the ground there is uneven. */
+    private static final int QUICKSTART_CAST_SEARCH = 6;
+    private static final int QUICKSTART_ENEMY_SEARCH = 10;
+    private static final int QUICKSTART_CAST_HEIGHT = 4;
 
     private static int quickstart(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
@@ -2922,18 +2946,25 @@ public final class StoryNpcsCommands {
         Vec3 side = new Vec3(-look.z, 0.0, look.x);
         List<NamespacedId> cast = demoId.equals(QUICKSTART_SEEDED_NPC) ? QUICKSTART_CAST : List.of(demoId);
         int spawned = 0;
+        int noRoom = 0;
         for (int i = 0; i < cast.size(); i++) {
             if (!isTalkableDemo(reg, cast.get(i)) || isNearby(player, cast.get(i))) continue;
             double offset = (i - (cast.size() - 1) / 2.0) * 2.5;
             Vec3 at = player.position().add(look.scale(QUICKSTART_SPAWN_OFFSET + 1.5)).add(side.scale(offset));
-            Vec3 ground = findStandingRoom(player.serverLevel(), at);
-            if (spawnDemoNpc(player, cast.get(i), ground != null ? ground : player.position())) spawned++;
+            Vec3 ground = findOpenSpot(player, at, QUICKSTART_CAST_SEARCH, true);
+            if (ground != null && spawnDemoNpc(player, cast.get(i), ground)) spawned++;
+            else noRoom++;
+        }
+        if (noRoom > 0) {
+            source.sendFailure(Component.translatable("command.storynpcs.quickstart.no_room", noRoom));
+            if (!isNearby(player, demoId)) return 0;
         }
         boolean enemies = isNearby(player, QUICKSTART_ENEMY);
         if (!enemies && reg.getNpc(QUICKSTART_ENEMY).isPresent()) {
             for (int i = 0; i < QUICKSTART_ENEMIES; i++) {
-                Vec3 ground = findStandingRoom(player.serverLevel(), player.position()
-                        .add(look.scale(QUICKSTART_ENEMY_DISTANCE + (i % 2) * 2.0)).add(side.scale((i - 1) * 3.0)));
+                Vec3 ground = findOpenSpot(player, player.position()
+                        .add(look.scale(QUICKSTART_ENEMY_DISTANCE + (i % 2) * 2.0)).add(side.scale((i - 1) * 3.0)),
+                        QUICKSTART_ENEMY_SEARCH, false);
                 enemies |= ground != null && spawnDemoNpc(player, QUICKSTART_ENEMY, ground);
             }
         }
@@ -3003,15 +3034,45 @@ public final class StoryNpcsCommands {
         Vec3 ground = findStandingRoom(level, ahead);
         for (Vec3 spot : ground != null ? List.of(ground, ahead) : List.of(ahead)) {
             var body = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().getDimensions().makeBoundingBox(spot);
-            var sight = new net.minecraft.world.level.ClipContext(player.getEyePosition(), spot.add(0.0, 1.5, 0.0),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                    net.minecraft.world.level.ClipContext.Fluid.NONE, player);
-            if (level.noCollision(body)
-                    && level.clip(sight).getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            if (level.noCollision(body) && canSee(player, spot)) {
                 return spot;
             }
         }
         return player.position();
+    }
+
+    /**
+     * The open spot closest to {@code wanted}: room to stand, and nobody there yet, the player
+     * included. With {@code besidePlayer} it is also near the player's height, and a spot the
+     * player can see wins over a hidden one. Null when there is none within {@code radius}.
+     */
+    private static Vec3 findOpenSpot(ServerPlayer player, Vec3 wanted, int radius, boolean besidePlayer) {
+        ServerLevel level = player.serverLevel();
+        var offsets = new java.util.ArrayList<net.minecraft.core.BlockPos>();
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) offsets.add(new net.minecraft.core.BlockPos(x, 0, z));
+        }
+        offsets.sort(java.util.Comparator.comparingInt(o -> o.getX() * o.getX() + o.getZ() * o.getZ()));
+        var size = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().getDimensions();
+        Vec3 hidden = null;
+        for (var offset : offsets) {
+            Vec3 spot = findStandingRoom(level, wanted.add(offset.getX(), 0.0, offset.getZ()));
+            if (spot == null) continue;
+            if (besidePlayer && Math.abs(spot.y - player.getY()) > QUICKSTART_CAST_HEIGHT) continue;
+            var body = size.makeBoundingBox(spot);
+            if (!level.noCollision(body) || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                    body.inflate(0.6, 0.0, 0.6)).isEmpty()) continue;
+            if (!besidePlayer || canSee(player, spot)) return spot;
+            if (hidden == null) hidden = spot;
+        }
+        return hidden;
+    }
+
+    private static boolean canSee(ServerPlayer player, Vec3 spot) {
+        return player.serverLevel().clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(),
+                spot.add(0.0, 1.5, 0.0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, player))
+                .getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     /** The closest height where an NPC fits: solid ground below two free blocks. */
