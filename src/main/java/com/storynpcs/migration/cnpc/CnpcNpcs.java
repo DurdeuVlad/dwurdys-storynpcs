@@ -71,7 +71,7 @@ final class CnpcNpcs {
             if (same == null && !export.mayUse(id, made.getLast())) continue;
             if (same == null) {
                 known.put(content, id);
-                export.addNpc(id, name);
+                export.addNpc(id, document.tag());
                 out.addAll(made);
             }
             export.placed.put(document.path(), same == null ? id : same);
@@ -126,7 +126,8 @@ final class CnpcNpcs {
             String name = tag.getString("Name").trim();
             out.add(new CnpcTranslator.Output("npc", document.path(), name.isEmpty() ? document.path() : name,
                     doc, notes.list()));
-            return CnpcTranslator.yaml(doc).replace(id, "@");
+            // Its scenes have files of their own.
+            return CnpcTranslator.yaml(doc).replace(id, "@") + CnpcScenes.of(tag);
         }
 
         // ---- looks ----
@@ -577,13 +578,11 @@ final class CnpcNpcs {
         // ---- everything else ----
 
         private void rest() {
-            boolean scripts = CnpcNbt.compounds(tag, "Scripts").stream().anyMatch(script ->
-                    !script.getString("Script").isBlank() || !script.getList("ScriptList", Tag.TAG_COMPOUND).isEmpty());
-            if (scripts) notes.lost("Scripts", "its scripts: StoryNPCs scripts are written differently");
+            List<String> scripts = export.scripts.of(tag, notes);
+            if (!scripts.isEmpty()) doc.put("scripts", scripts);
             if (!tag.getString("LinkedNpcName").isBlank()) {
                 notes.lost("LinkedNpcName", "the link to the NPC \"" + tag.getString("LinkedNpcName") + "\"");
             }
-            if (!CnpcNbt.compounds(tag, "NpcScenes").isEmpty()) notes.lost("NpcScenes", "its scenes");
             boolean transforms = tag.getAllKeys().stream().anyMatch(key ->
                     key.startsWith("TransformHas") && tag.getBoolean(key));
             if (transforms) notes.lost("TransformIsActive", "its second look or behaviour for the night");

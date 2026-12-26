@@ -33,8 +33,12 @@ import java.util.ArrayList;
  */
 public final class ImportedNpcs extends SavedData {
 
-    /** @param oldUuid the entity it replaces, so that a second import does not place it twice */
-    public record Waiting(UUID oldUuid, NamespacedId npc, double x, double y, double z, float yaw) {
+    /**
+     * @param oldUuid the entity it replaces, so that a second import does not place it twice
+     * @param memory  what its scripts have saved, see {@link ScriptNpcs#DATA_KEY}
+     */
+    public record Waiting(UUID oldUuid, NamespacedId npc, double x, double y, double z, float yaw,
+                          CompoundTag memory) {
         private long chunk() {
             return ChunkPos.asLong((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
         }
@@ -120,6 +124,7 @@ public final class ImportedNpcs extends SavedData {
         entity.setYBodyRot(npc.yaw());
         entity.setDefinitionId(npc.npc().toString());
         entity.setStartPosition(entity.blockPosition());
+        if (!npc.memory().isEmpty()) entity.getPersistentData().put(ScriptNpcs.DATA_KEY, npc.memory());
         return level.addFreshEntity(entity);
     }
 
@@ -131,7 +136,8 @@ public final class ImportedNpcs extends SavedData {
         for (Tag entry : saved.getList("waiting", Tag.TAG_COMPOUND)) {
             CompoundTag npc = (CompoundTag) entry;
             Waiting one = new Waiting(npc.getUUID("old"), NamespacedId.of(npc.getString("npc")), npc.getDouble("x"),
-                    npc.getDouble("y"), npc.getDouble("z"), npc.getFloat("yaw"));
+                    npc.getDouble("y"), npc.getDouble("z"), npc.getFloat("yaw"),
+                    npc.getCompound("memory"));
             npcs.waiting.computeIfAbsent(npc.getString("dimension"), d -> new LinkedHashMap<>())
                     .computeIfAbsent(one.chunk(), c -> new ArrayList<>()).add(one);
         }
@@ -153,6 +159,7 @@ public final class ImportedNpcs extends SavedData {
             entry.putDouble("y", npc.y());
             entry.putDouble("z", npc.z());
             entry.putFloat("yaw", npc.yaw());
+            if (!npc.memory().isEmpty()) entry.put("memory", npc.memory());
             all.add(entry);
         })));
         saved.put("waiting", all);

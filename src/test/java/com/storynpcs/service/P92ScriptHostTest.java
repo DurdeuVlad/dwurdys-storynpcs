@@ -97,6 +97,144 @@ class P92ScriptHostTest {
                 .contains("SCRIPT_UNSUPPORTED_LANGUAGE");
     }
 
+    // ── scripts written for CustomNPCs ───────────────────────────────────────
+
+    private static final List<String> CNPC_GRANTS = List.of("npc.say", "npc.walk", "npc.animate", "npc.command",
+            "npc.attack", "quest.start", "faction.progress.adjust", "dialogue.mark.read");
+
+    private static ScriptDefinition forCustomNpcs(String source, String... hooks) {
+        var script = script("cnpc:s", "1", source, List.of(hooks), CNPC_GRANTS);
+        script.setDialect(ScriptDefinition.Dialect.CUSTOMNPCS);
+        return script;
+    }
+
+    private ScriptRuntime customNpcs(List<String> log, String source, String... hooks) {
+        var runtime = runtimeWithLog(log, stoppedClock());
+        runtime.register(forCustomNpcs(source, hooks));
+        return runtime;
+    }
+
+    private static final List<NamespacedId> CNPC_SCRIPT = List.of(NamespacedId.of("cnpc:s"));
+
+    private static void run(ScriptRuntime runtime, ScriptContext context, List<String> log) {
+        var hook = ScriptHook.fromName(context.hook());
+        assertThat(runtime.dispatchFor(hook, context, CNPC_SCRIPT).get("cnpc:s")).as("%s", log)
+                .isInstanceOf(ScriptScheduler.DispatchOutcome.Completed.class);
+    }
+
+    @Test
+    void customNpcsScriptRunsUnchanged() {
+        var log = new ArrayList<String>();
+        npcs.command = line -> line.startsWith("clear") && line.endsWith(" 0")
+                ? new com.storynpcs.script.api.ScriptHostApi.CommandResult(3, "", false)
+                : line.contains("Pos[0]")
+                ? new com.storynpcs.script.api.ScriptHostApi.CommandResult(12, "Vlad has the following entity data: 12.5d", false)
+                : new com.storynpcs.script.api.ScriptHostApi.CommandResult(1, "", false);
+        var runtime = customNpcs(log, """
+                var count = 0;
+                var api = Java.type('noppes.npcs.api.NpcAPI').Instance();
+                function interact(e) {
+                    count++;
+                    e.npc.say('Hi ' + e.player.getName() + ' ' + count);
+                    e.npc.sayTo(e.player, e.npc.name + ' at ' + e.npc.x + ' ' + e.player.x);
+                    e.player.message('He said "hi"');
+                    if (e.player.removeItem('minecraft:apple', 2)) {
+                        var sword = e.npc.world.createItem('minecraft:iron_sword', 1);
+                        sword.setCustomName("Tom's");
+                        e.player.giveItem(sword);
+                    }
+                    e.npc.storeddata.put('met', e.player.displayName);
+                    e.player.getStoreddata().put('karma', 3);
+                    e.npc.getWorld().getStoreddata().put('season', 'winter');
+                    print(e.npc.storeddata.get('met') + e.player.storeddata.get('karma')
+                        + e.npc.world.storeddata.has('season') + e.npc.tempdata.get('none'));
+                    e.npc.navigateTo(1, 2, 3, 1.5);
+                    e.npc.setAttackTarget(e.player);
+                    e.npc.playAnimation(10);
+                    e.npc.executeCommand('/say x');
+                    api.executeCommand(e.npc.world, '/noppes scene start Big Day');
+                    e.player.x;
+                    e.setCanceled(true);
+                }
+                """, "interact");
+        run(runtime, npcCtx(ScriptHook.INTERACT, NPC), log);
+        assertThat(npcs.calls).containsExactly("aa say Hi Vlad 1",
+                "run data get entity Vlad Pos[0]", "aa sayTo Mara at 1.5 12.5",
+                "run tellraw Vlad {\"text\":\"He said \\\"hi\\\"\"}",
+                "run clear Vlad minecraft:apple 0", "run clear Vlad minecraft:apple 2",
+                "run give Vlad minecraft:iron_sword[custom_name='{\"text\":\"Tom\\'s\"}'] 1",
+                "aa walk 1.0 2.0 3.0 '' 1.5", "aa attack", "aa animate wave 0", "run /say x", "run storynpcs scene start cnpc:scene_big Day",
+                "run data get entity Vlad Pos[0]");
+        assertThat(log).anyMatch(l -> l.endsWith("Vlad3truenull")).anyMatch(l -> l.contains("setCanceled"));
+    }
+
+    @Test
+    void customNpcsVariablesBelongToOneNpc() {
+        var log = new ArrayList<String>();
+        var runtime = customNpcs(log, "var n = 0; function interact(e) { total = ++n; e.npc.say('' + total); }"
+                + " function tick(e) { e.npc.say('tick'); }", "interact", "tick");
+        String other = NPC.substring(0, 34) + "bb";
+        for (String npc : List.of(NPC, NPC, other, NPC)) run(runtime, npcCtx(ScriptHook.INTERACT, npc), log);
+        assertThat(npcs.calls).containsExactly("aa say 1", "aa say 2", "bb say 1", "aa say 3");
+        npcs.calls.clear();
+        for (int i = 0; i < 20; i++) run(runtime, npcCtx(ScriptHook.TICK, NPC), log);
+        assertThat(npcs.calls).as("twice a second").containsExactly("aa say tick", "aa say tick");
+    }
+
+    @Test
+    void customNpcsTimersRepeatAndHaveNumbers() {
+        var log = new ArrayList<String>();
+        var runtime = customNpcs(log, """
+                function interact(e) { e.npc.timers.start(4, 5, true); e.npc.timers.start(5, 5, false); }
+                function timer(e) { e.npc.say('ring ' + e.id + e.npc.timers.has(e.id)); }
+                """, "interact", "timer");
+        run(runtime, npcCtx(ScriptHook.INTERACT, NPC), log);
+        for (int tick = 1; tick <= 11; tick++) runtime.tick(tick);
+        assertThat(npcs.calls).as("%s", log).containsExactly("aa say ring 4true", "aa say ring 5false", "aa say ring 4true");
+    }
+
+    @Test
+    void customNpcsScriptHearsOnlyOfTalksWithItsNpc() throws Exception {
+        var harness = harness();
+        var log = new ArrayList<String>();
+        var runtime = new ScriptRuntime(harness.service(), stoppedClock(), npcs, log::add);
+        var script = forCustomNpcs("""
+                function dialogOption(e) { e.npc.say('answer ' + e.option.slot + ' in ' + e.dialog.getId()); }
+                function dialog(e) { e.npc.say('now ' + e.dialog.id); }
+                """, "dialog");
+        assertThat(harness.service().saveScript(script).isValid()).isTrue();
+        var npc = new com.storynpcs.domain.npc.NpcDefinition(NamespacedId.of("storynpcs:npc1"), "One");
+        npc.setScripts(CNPC_SCRIPT);
+        harness.registry().registerNpc(npc);
+        runtime.register(script);
+        var talk = npcCtx(ScriptHook.DIALOG, NPC).withDialogue("cnpc:dialog_1", "dialog_2", "dialog_1", 3);
+        runtime.dispatch(ScriptHook.DIALOG, talk);
+        runtime.dispatch(ScriptHook.DIALOG, ScriptContext.of("dialog", "storynpcs:other", NPC, PLAYER, "Vlad", "w")
+                .withDialogue("cnpc:dialog_1", "dialog_1", null, -1));
+        assertThat(npcs.calls).as("%s", log).containsExactly("aa say answer 3 in 1", "aa say now 2");
+    }
+
+    @Test
+    void savedScriptKeepsItsLines(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        var script = forCustomNpcs("// \"why\"\nfunction interact(e) {\n    e.npc.say('a: b');\n}\n", "interact");
+        var file = new com.storynpcs.yaml.YamlDefinitionWriter().writeDefinition(folder, "scripts", "s", script);
+        String text = java.nio.file.Files.readString(file);
+        assertThat(text).contains("source: |").contains("\n      e.npc.say('a: b');\n");
+        var loaded = new YamlDefinitionLoader(registry()).loadScript(text, "s.yaml",
+                new com.storynpcs.domain.common.ValidationResult());
+        assertThat(loaded.getSource()).isEqualTo(script.getSource());
+        assertThat(loaded.getDialect()).isEqualTo(ScriptDefinition.Dialect.CUSTOMNPCS);
+    }
+
+    @Test
+    void customNpcsScriptStaysInTheSandbox() {
+        var log = new ArrayList<String>();
+        var runtime = customNpcs(log, "function interact(e) { Java.type('java.lang.Runtime').getRuntime().exec('x'); }",
+                "interact");
+        assertThat(runtime.dispatchFor(ScriptHook.INTERACT, npcCtx(ScriptHook.INTERACT, NPC), CNPC_SCRIPT).get("cnpc:s"))
+                .isInstanceOf(ScriptScheduler.DispatchOutcome.Skipped.class);
+    }
+
     // ── canonical save/delete ────────────────────────────────────────────────
 
     @Test
@@ -675,6 +813,13 @@ class P92ScriptHostTest {
             return true;
         }
         @Override public Object recall(ScriptContext c, String key, boolean saved) { return memory.get(key + saved); }
+        @Override public boolean rememberAbout(UUID player, String key, Object value) {
+            if (value == null) memory.remove(player + key); else memory.put(player + key, value);
+            return true;
+        }
+        @Override public Object recallAbout(UUID player, String key) { return memory.get(player + key); }
+        @Override public boolean setHealth(ScriptContext c, float health) { return note(c, "health " + health); }
+        @Override public String name(ScriptContext c) { return "Mara"; }
     }
 
     private final RecordingNpcs npcs = new RecordingNpcs();

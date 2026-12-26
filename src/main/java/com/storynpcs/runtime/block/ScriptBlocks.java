@@ -4,6 +4,7 @@ import com.storynpcs.block.DoorBlockEntity;
 import com.storynpcs.block.ScriptBlockEntity;
 import com.storynpcs.block.ScriptedBlock;
 import com.storynpcs.block.ScriptedBlockEntity;
+import com.storynpcs.runtime.ScriptMemory;
 import com.storynpcs.runtime.ScriptNpcs;
 import com.storynpcs.script.api.ScriptContext;
 import com.storynpcs.script.api.ScriptHostApi;
@@ -96,13 +97,13 @@ public final class ScriptBlocks {
         if (block == null) return false;
         if (!saved) return ScriptNpcs.remember(block.memory(), key, value);
         block.setChanged();
-        return ScriptNpcs.remember(block.data(), key, value);
+        return ScriptMemory.write(block.data(), key, value, ScriptHostApi.MAX_DATA_KEYS);
     }
 
     @Nullable
     public Object recall(ScriptContext context, String key, boolean saved) {
         ScriptBlockEntity<?> block = at(context);
-        return block == null ? null : saved ? ScriptNpcs.recall(block.data(), key) : block.memory().get(key);
+        return block == null ? null : saved ? ScriptMemory.read(block.data(), key) : block.memory().get(key);
     }
 
     /** Runs a command from the middle of the block, with the rights of a command block. */

@@ -159,12 +159,19 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
             ScriptHook hook, ScriptContext context) {
         Map<String, DispatchOutcome> outcomes = new LinkedHashMap<>();
         for (ScriptDefinition definition : List.copyOf(registered.values())) {
-            if (!definition.getHooks().contains(hook.jsName())) {
+            if (!definition.getHooks().contains(hook.jsName()) || !concerns(definition, context)) {
                 continue;
             }
             outcomes.put(definition.getId().toString(), dispatchOne(definition, hook, context));
         }
         return outcomes;
+    }
+
+    /** A script written for CustomNPCs only hears of its own NPCs. */
+    private boolean concerns(ScriptDefinition definition, ScriptContext context) {
+        return definition.getDialect() == ScriptDefinition.Dialect.STORYNPCS
+                || context.npcId() != null && service.npcRunsScript(
+                        com.storynpcs.domain.common.NamespacedId.of(context.npcId()), definition.getId());
     }
 
     /**

@@ -10,6 +10,26 @@ The server and all players need this version.
 
 ### Added
 
+- **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
+  lot behind. `/storynpcs import customnpcs apply` now also brings:
+  - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
+    already removed
+  - the progress of players: quests, faction points, dialogs they have read, places, letters
+  - the items in banks and letters, with their names and enchantments
+  - transport locations and recipes
+  - scenes
+  - scripts of NPCs, unchanged, with the files they share and what they had saved
+- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for
+  each NPC. Write `dialect: customnpcs` into the script file. The
+  [scripting guide](docs/creator/SCRIPTING.md) lists what works.
+- Scenes let NPCs act: they speak, walk, turn, change their pose and equipment, follow, fight and run
+  commands, each at its second. See the [guide to scenes](docs/creator/SCENES.md).
+- Recipes can be made on the normal crafting table, use up to 4x4 fields on the carpentry bench, and
+  ask for and give items with names and enchantments.
+- Travel places can be hidden until a player finds the transporter there, and an NPC with the
+  transporter role can be made for a place in the game.
+- Scripts remember things about players and about the world, and can ask for quests, faction points
+  and dialogs a player has read.
 - Nine blocks, in the StoryNPCs creative tab. The [guide](docs/creator/BLOCKS.md) shows what each one does:
   - **Player Detector**: a redstone signal while a player who meets your conditions is near.
   - **Border**: an invisible wall that only some players get through.
@@ -61,6 +81,9 @@ The server and all players need this version.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
 - NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
+- A condition "has read this conversation" was false for imported dialogs that the player reached from
+  another dialog.
+- The bank window shows every tab that a player has unlocked.
 
 ## [1.4.2] - 2026-12-26
 
