@@ -3,12 +3,16 @@ package com.storynpcs.ai;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.goal.BreakDoorGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.pathfinder.Path;
 
 /**
  * Authored-behavior goals gated on {@link NpcAi} vocabulary flags (P3-3 / B6-B7
@@ -71,6 +75,14 @@ public final class NpcAuthoredBehaviorGoals {
             NpcAi ai = ai(npc);
             return ai != null && ai.isDoorBust() && super.canUse();
         }
+
+        /** Whether the NPC breaks this door; where that is not allowed it may still use the handle. */
+        static boolean breaks(StoryNpcEntity npc, BlockPos door) {
+            NpcAi ai = ai(npc);
+            return ai != null && ai.isDoorBust()
+                    && npc.level().getDifficulty() != Difficulty.PEACEFUL
+                    && net.minecraftforge.common.ForgeHooks.canEntityDestroy(npc.level(), door, npc);
+        }
     }
 
     /**
@@ -118,12 +130,15 @@ public final class NpcAuthoredBehaviorGoals {
     }
 
     /**
-     * B6 "move indoors": seeks a roofed position when it is night or raining,
-     * gated on the authored flag.
+     * B6 "move indoors": goes into a building when it is night or raining,
+     * gated on the authored flag. Where there is no building in reach, any
+     * roof has to do.
      */
     public static class ShelterIndoorsGoal extends Goal {
         private final StoryNpcEntity npc;
         private int scanCooldown;
+        private BlockPos spot;
+        private int lastStepTicks;
 
         public ShelterIndoorsGoal(StoryNpcEntity npc) {
             this.npc = npc;
@@ -132,8 +147,7 @@ public final class NpcAuthoredBehaviorGoals {
 
         @Override
         public boolean canUse() {
-            NpcAi ai = ai(npc);
-            if (ai == null || !ai.isShelterIndoors()) {
+            if (!wantsShelter(npc)) {
                 return false;
             }
             if (scanCooldown > 0) {
@@ -144,45 +158,173 @@ public final class NpcAuthoredBehaviorGoals {
             if (npc.getTarget() != null || npc.getThreatManager().getCurrentTarget().isPresent()) {
                 return false; // idle-only, like SeekShadeGoal
             }
-            if (npc.level().isDay() && !npc.level().isRaining()
-                    && !npc.level().canSeeSky(npc.blockPosition())) {
-                return false; // already sheltered in calm daylight
+            // Not all in the same tick when a whole village goes home at dusk.
+            scanCooldown += npc.getRandom().nextInt(10);
+            BlockPos here = npc.blockPosition();
+            if (isIndoors(npc.level(), here) && !isBesideDoor(npc.level(), here)) {
+                return false;
             }
-            var shelter = findShelteredBlock(npc, ai.getWalkingRange());
-            return shelter.isPresent() && npc.getNavigation().moveTo(
-                    shelter.get().getX() + 0.5, shelter.get().getY(),
-                    shelter.get().getZ() + 0.5, 1.0D);
+            Path way = wayToShelter(npc, ai(npc).getWalkingRange());
+            if (way == null) {
+                scanCooldown = 100; // nowhere to go, no need to search every other second
+                return false;
+            }
+            spot = way.getTarget();
+            npc.getNavigation().stop();
+            return npc.getNavigation().moveTo(way, 1.0D);
+        }
+
+        @Override
+        public void start() {
+            lastStepTicks = 0;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !npc.getNavigation().isDone();
+            return wantsShelter(npc) && (!npc.getNavigation().isDone()
+                    || (lastStepTicks < 40 && spot.closerToCenterThan(npc.position(), 3.0)
+                            && !spot.equals(npc.blockPosition())));
         }
+
+        /** A path may end more than a block early, which can be in the middle of the doorway. */
+        @Override
+        public void tick() {
+            if (npc.getNavigation().isDone()) {
+                lastStepTicks++;
+                npc.getMoveControl().setWantedPosition(
+                        spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0D);
+            }
+        }
+    }
+
+    private static boolean wantsShelter(StoryNpcEntity npc) {
+        NpcAi ai = ai(npc);
+        return ai != null && ai.isShelterIndoors() && npc.level().dimensionType().hasSkyLight()
+                && (!npc.level().isDay() || npc.level().isRaining());
+    }
+
+    /** Whether the NPC has a roof over its head and should not stroll out from under it. */
+    public static boolean staysUnderRoof(StoryNpcEntity npc) {
+        return wantsShelter(npc) && !npc.level().canSeeSky(npc.blockPosition());
     }
 
     /**
      * Nearest standable position not exposed to the sky inside the authored
-     * walking range. Bounded: the scan box is at most {@code range} on each
-     * horizontal axis and three blocks tall.
+     * walking range.
      */
     private static java.util.Optional<BlockPos> findShelteredBlock(StoryNpcEntity npc,
                                                                    int authoredRange) {
+        return shelteredBlocks(npc, authoredRange).stream().findFirst();
+    }
+
+    /** How many of the nearest roofed blocks are looked at more closely. */
+    private static final int ROOM_CANDIDATES = 256;
+    /** How many positions one path search tries to reach. */
+    private static final int PATH_TARGETS = 64;
+    /** Farther than this, a path that ends early is still a step in the right direction. */
+    private static final double NEAR = 12.0;
+
+    /**
+     * The way to the best shelter that can be reached: a free position in a
+     * building; then one beside a door or taken by somebody else, where the
+     * first one in would block the way for the others; then any roof.
+     *
+     * @return {@code null} if there is nothing better than where the NPC stands
+     */
+    private static Path wayToShelter(StoryNpcEntity npc, int authoredRange) {
+        var level = npc.level();
+        BlockPos here = npc.blockPosition();
+        var roofed = shelteredBlocks(npc, authoredRange);
+        var free = new java.util.LinkedHashSet<BlockPos>();
+        var crowded = new java.util.LinkedHashSet<BlockPos>();
+        for (BlockPos pos : roofed.subList(0, Math.min(ROOM_CANDIDATES, roofed.size()))) {
+            if (free.size() >= PATH_TARGETS) {
+                break;
+            }
+            if (isIndoors(level, pos)) {
+                boolean taken = isBesideDoor(level, pos) || !level.getEntitiesOfClass(StoryNpcEntity.class,
+                        new net.minecraft.world.phys.AABB(pos),
+                        other -> other != npc && other.blockPosition().equals(pos)).isEmpty();
+                if (!taken) {
+                    free.add(pos);
+                } else if (crowded.size() < PATH_TARGETS) {
+                    crowded.add(pos);
+                }
+            }
+        }
+        Path way = wayTo(npc, free);
+        if (way == null && !isIndoors(level, here)) {
+            way = wayTo(npc, crowded);
+            if (way == null && level.canSeeSky(here)) {
+                way = wayTo(npc, new java.util.LinkedHashSet<>(
+                        roofed.subList(0, Math.min(PATH_TARGETS, roofed.size()))));
+            }
+        }
+        return way;
+    }
+
+    private static Path wayTo(StoryNpcEntity npc, java.util.Set<BlockPos> spots) {
+        Path path = spots.isEmpty() ? null : npc.getNavigation().createPath(spots, 0);
+        if (path == null || path.canReach()) {
+            return path;
+        }
+        // Only from the open: whoever stands under a tree would leave it for a locked house and come back.
+        return npc.level().canSeeSky(npc.blockPosition())
+                && !path.getTarget().closerToCenterThan(npc.position(), NEAR) ? path : null;
+    }
+
+    /** Farthest a wall may be away from somebody who counts as indoors. */
+    private static final int ROOM_REACH = 24;
+
+    /** Under a roof that goes on to a wall or a door on all four sides, unlike under a tree or the eaves. */
+    private static boolean isIndoors(Level level, BlockPos pos) {
+        if (level.canSeeSky(pos)) {
+            return false;
+        }
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            // At head height, so that neither a ditch nor a table counts as a wall.
+            BlockPos.MutableBlockPos at = pos.above().mutable();
+            int steps = 0;
+            do {
+                at.move(side);
+                if (++steps > ROOM_REACH || level.canSeeSky(at)) {
+                    return false;
+                }
+            } while (level.getBlockState(at).getCollisionShape(level, at).isEmpty());
+        }
+        return true;
+    }
+
+    private static boolean isBesideDoor(Level level, BlockPos pos) {
+        if (level.getBlockState(pos).getBlock() instanceof DoorBlock) {
+            return true;
+        }
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (level.getBlockState(pos.relative(side)).getBlock() instanceof DoorBlock) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Standable positions not exposed to the sky, nearest first. Bounded: the
+     * scan box is at most {@code range} on each horizontal axis and three
+     * blocks tall.
+     */
+    private static java.util.List<BlockPos> shelteredBlocks(StoryNpcEntity npc, int authoredRange) {
         int range = Math.max(1, Math.min(64, authoredRange));
         BlockPos origin = npc.blockPosition();
-        BlockPos best = null;
-        double bestDist = Double.MAX_VALUE;
+        var found = new java.util.ArrayList<BlockPos>();
         for (BlockPos pos : BlockPos.betweenClosed(
                 origin.offset(-range, -2, -range), origin.offset(range, 2, range))) {
             if (!npc.level().canSeeSky(pos)
                     && npc.level().getBlockState(pos).isAir()
                     && npc.getNavigation().isStableDestination(pos)) {
-                double d = pos.distSqr(origin);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = pos.immutable();
-                }
+                found.add(pos.immutable());
             }
         }
-        return java.util.Optional.ofNullable(best);
+        found.sort(java.util.Comparator.comparingDouble(origin::distSqr));
+        return found;
     }
 }
