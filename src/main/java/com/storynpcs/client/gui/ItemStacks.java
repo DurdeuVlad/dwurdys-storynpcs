@@ -1,29 +1,16 @@
 package com.storynpcs.client.gui;
 
-import com.mojang.serialization.JsonOps;
-import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.item.SavedItemData;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import java.util.Optional;
-
-/** Real items as the text that definitions keep, and back. */
+/** Items that definitions keep as text, as real ones to draw. */
 final class ItemStacks {
 
     private ItemStacks() {}
-
-    /** Name, enchantments and so on; blank for a plain item, empty when there is too much of it to keep. */
-    static Optional<String> dataOf(ItemStack stack) {
-        if (stack.getComponentsPatch().isEmpty()) return Optional.of("");
-        var ops = Minecraft.getInstance().player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-        return DataComponentPatch.CODEC.encodeStart(ops, stack.getComponentsPatch()).result().map(Object::toString)
-                .filter(data -> !data.isEmpty() && data.length() <= NpcItemStack.MAX_COMPONENTS_LENGTH);
-    }
 
     /** The item to draw; a barrier for one that this game does not have. */
     static ItemStack icon(String itemId, int count, String data) {

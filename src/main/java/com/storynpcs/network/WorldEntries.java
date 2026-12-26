@@ -13,6 +13,7 @@ import com.storynpcs.editor.world.EntryIds;
 import com.storynpcs.editor.world.Spot;
 import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.item.Payment;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.runtime.orchestration.NaturalSpawnRuntime;
 import com.storynpcs.runtime.orchestration.SpawnDefinitions;
@@ -127,7 +128,8 @@ final class WorldEntries {
                 place -> joined(at(spotOf(place)),
                         place.isLockedUntilFound() ? text("detail.found") : null,
                         place.getUnlockConditions().isEmpty() ? null : text("detail.conditions"),
-                        place.getFee() == 0 ? null : text("detail.fee", place.getFee())),
+                        place.getFee() == 0 ? null
+                                : Payment.amount(server.registryAccess(), place.getFeeItem(), place.getFee())),
                 WorldEntries::spotOf, place -> null, place -> false,
                 service::saveTransportLocation, service::deleteTransportLocation, id -> {});
     }

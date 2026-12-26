@@ -1,6 +1,7 @@
 package com.storynpcs.domain.role.transporter;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 
 import java.util.LinkedHashSet;
@@ -40,6 +41,10 @@ public class TransporterRole {
     /** -1 = no override; use each destination's own base fee. */
     @JsonProperty
     private int feeOverride = -1;
+
+    /** What the fee override is paid in; a destination's own fee has its own item. */
+    @JsonProperty
+    private ItemKind feeItem = ItemKind.EMERALD;
 
     public TransporterRole() {}
 
@@ -84,10 +89,18 @@ public class TransporterRole {
     public int getFeeOverride() { return feeOverride; }
     public void setFeeOverride(int feeOverride) { this.feeOverride = feeOverride; }
 
+    public ItemKind getFeeItem() { return feeItem; }
+    public void setFeeItem(ItemKind feeItem) { this.feeItem = ItemKind.orEmerald(feeItem); }
+
     public boolean hasFeeOverride() { return feeOverride >= 0; }
 
     /** The fee a trip through this transporter to {@code destinationBaseFee} actually costs. */
     public int effectiveFee(int destinationBaseFee) {
         return hasFeeOverride() ? feeOverride : Math.max(0, destinationBaseFee);
+    }
+
+    /** What that fee is paid in. */
+    public ItemKind effectiveFeeItem(ItemKind destinationItem) {
+        return hasFeeOverride() ? feeItem : ItemKind.orEmerald(destinationItem);
     }
 }

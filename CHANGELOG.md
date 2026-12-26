@@ -82,6 +82,20 @@ The server and all players need this version.
   and, in `dialog`, which line was reached and by which answer.
 - A [scripting guide](docs/creator/SCRIPTING.md) with every hook and action, what CustomNPCs calls
   them, and an example: a guide who shows players the way and hands them bread.
+- Prices in any item. Bank tabs, travel, wages and letters can cost gold, copper or a coin of
+  your own with a name on it. In the editor, **Held** takes the item from your hand. NPCs you
+  already have still ask for emeralds.
+- NPCs that give items can give up to 18 different ones: all, one by chance, or only what the
+  player is missing. They give again after a pause, once, or once a day, and only to players
+  who meet your conditions. `/storynpcs npc gift reset <npc_id> [player]` starts over.
+- Healers: choose how much they heal, whom (players, friends, enemies or everyone) and which
+  effects they give. A healer for enemies curses them instead.
+- Guards: choose which mobs they fight and which they leave alone. They spare pets, and
+  monsters that a summoner of their own faction called.
+- Summoners call several NPCs and any mobs, in turn or by chance. They can wait for a fight,
+  send their helpers at the enemy, and have them leave afterwards.
+- Several NPCs can share one shop, with one stock.
+- Clicking a postman opens your mailbox, where you can write letters.
 
 ### Changed
 
@@ -93,9 +107,13 @@ The server and all players need this version.
 - Spawners place their NPCs near their own height, so they work in caves and houses. Before,
   NPCs always appeared on the surface. Where there is no floor near, they still do.
 - A deleted spawner or wild NPC rule takes its NPCs along when you delete it in the screen.
+- Summoners look for a free place at their own height, up to 4 blocks up or down. Before, a
+  summoner in a cellar put its helpers on the roof.
 
 ### Fixed
 
+- The price per letter of a postman did nothing. Sending a letter at the postman now costs it.
+  The command `/storynpcs panel mail` stays free.
 - `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with

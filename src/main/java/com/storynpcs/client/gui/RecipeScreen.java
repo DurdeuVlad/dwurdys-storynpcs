@@ -108,7 +108,7 @@ final class RecipeScreen extends WorldFormScreen {
             held = Ingredient.NONE;
             return;
         }
-        String data = ItemStacks.dataOf(stack).orElse(null);
+        String data = HeldItem.data(stack).orElse(null);
         if (data == null) {
             echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
         }

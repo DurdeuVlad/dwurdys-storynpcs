@@ -4,6 +4,7 @@ import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
+import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
@@ -48,6 +49,36 @@ public class CrossReferenceValidator {
             }
         }
         return result;
+    }
+
+    /** Shops, gifts and summoners that name something else; all of these do without it. */
+    private static void validateServices(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        NamespacedId shop = npc.getTrader() == null ? null : npc.getTrader().getSameShopAs();
+        if (shop != null && registry.getNpc(shop).map(NpcDefinition::getTrader).isEmpty()) {
+            result.addWarning("REF_NPC_SHOP_MISSING", String.format(
+                    "NPC '%s' shares the shop of '%s', which has none, so nothing is for sale", npc.getId(), shop));
+        }
+        var job = npc.getJob();
+        if (job == null) return;
+        if (job.getType() == JobType.SPAWNER) {
+            for (NamespacedId called : job.effectiveSpawns()) {
+                if (registry.getNpc(called).isEmpty()) {
+                    result.addWarning("REF_NPC_SPAWN_MISSING",
+                            String.format("NPC '%s' calls unknown NPC '%s'", npc.getId(), called));
+                }
+            }
+        }
+        if (job.getType() == JobType.ITEM_GIVER) {
+            for (DialogueCondition condition : job.getGiftConditions()) {
+                com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result,
+                        "NPC '" + npc.getId() + "' gift condition", condition, "NPC_BAD_GIFT_CONDITION");
+                if (!conditionTargetExists(condition, registry)) {
+                    result.addWarning("REF_NPC_GIFT_CONDITION_MISSING", String.format(
+                            "The gift of NPC '%s' depends on unknown %s '%s'", npc.getId(),
+                            condition.getType(), condition.getTarget()));
+                }
+            }
+        }
     }
 
     public static ValidationResult validate(DefinitionRegistry registry) {
@@ -97,6 +128,7 @@ public class CrossReferenceValidator {
                     }
                 }
             }
+            validateServices(npc, registry, result);
             for (NamespacedId scriptId : npc.getScripts()) {
                 if (scriptId != null && registry.getScript(scriptId).isEmpty()) {
                     result.addError("REF_NPC_SCRIPT_MISSING",

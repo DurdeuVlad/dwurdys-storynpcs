@@ -6521,6 +6521,67 @@ public class StoryNpcsApplicationService {
     // 5. Role & Subsystem Operations
     // ==========================================
 
+    /** Offers and the NPC whose stock they are; that NPC is another one when shops are shared. */
+    public record Shop(NamespacedId ownerId, com.storynpcs.domain.role.trader.TraderRole trader) {}
+
+    /** The shop this NPC sells from; empty when it has none, or shares one that is gone. */
+    public Optional<Shop> shopOf(NpcDefinition npc) {
+        Set<NamespacedId> seen = new HashSet<>();
+        NpcDefinition owner = npc;
+        while (owner != null && owner.getTrader() != null && seen.add(owner.getId())) {
+            NamespacedId shared = owner.getTrader().getSameShopAs();
+            if (shared == null) return Optional.of(new Shop(owner.getId(), owner.getTrader()));
+            owner = registry.getNpc(shared).orElse(null);
+        }
+        return Optional.empty();
+    }
+
+    /** Why a player gets no gift from an item giver now. */
+    public enum GiftRefusal { CONDITIONS, ALREADY_TAKEN }
+
+    /**
+     * Whether the player may take a gift on this Minecraft day; empty when so. The pause of
+     * {@link com.storynpcs.domain.job.JobConfig.GiftRepeat#TIMER} is up to the NPC itself.
+     */
+    public Optional<GiftRefusal> giftRefusal(UUID playerUuid, NamespacedId npcId,
+                                             com.storynpcs.domain.job.JobConfig job, long day) {
+        PlayerProgression progression;
+        try {
+            progression = progressionRepository.getOrCreate(playerUuid);
+        } catch (RuntimeException unreadable) {
+            return Optional.of(GiftRefusal.ALREADY_TAKEN); // nobody knows, so nobody gets it twice
+        }
+        if (!evalConditions(job.getGiftConditions(), progression, null)) {
+            return Optional.of(GiftRefusal.CONDITIONS);
+        }
+        Optional<Long> last = progression.giftDay(npcId);
+        boolean taken = switch (job.getGiftRepeat()) {
+            case TIMER -> false;
+            case ONCE -> last.isPresent();
+            case DAILY -> last.filter(lastDay -> lastDay == day).isPresent();
+        };
+        return taken ? Optional.of(GiftRefusal.ALREADY_TAKEN) : Optional.empty();
+    }
+
+    /** Remembers a gift for good, before it is handed over, so that a crash cannot double it. */
+    public void recordGift(UUID playerUuid, NamespacedId npcId, long day) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setGiftDay(npcId, day);
+            saveProgression(playerUuid, progression);
+        }
+    }
+
+    /** Lets the player get the gift of this NPC again; false when there was none to forget. */
+    public boolean forgetGift(UUID playerUuid, NamespacedId npcId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (progression.getGiftDays().remove(npcId) == null) return false;
+            saveProgression(playerUuid, progression);
+            return true;
+        }
+    }
+
     public boolean executeTrade(UUID playerUuid, NamespacedId npcId,
                                 com.storynpcs.domain.role.trader.TradeListing trade) {
         return executeTrade(playerUuid, npcId, -1, trade, UUID.randomUUID());
@@ -7008,9 +7069,9 @@ public class StoryNpcsApplicationService {
                 ? 0 : profile.getWageAmount();
         if (wage > 0 && minecraftServer != null) {
             var player = minecraftServer.getPlayerList().getPlayer(request.playerUuid());
-            if (player == null || countHeldEmeralds(player) < wage) {
+            if (player == null || com.storynpcs.item.Payment.held(player, profile.getWageItem()) < wage) {
                 return followerMutationFailure("WAGE_UNAFFORDABLE",
-                        "The first wage of " + wage + " emerald(s) is not affordable");
+                        "The first wage of " + wage + " x " + profile.getWageItem().itemId() + " is not affordable");
             }
         }
         return mutateFollowerState(request, role);
@@ -7983,7 +8044,7 @@ public class StoryNpcsApplicationService {
 
     /**
      * Unlock the next bank tab for a player at a banker NPC. Costs {@code tabUpgradeCost}
-     * emeralds deducted from the player's inventory (free when cost is 0). Fails when the
+     * of {@code tabUpgradeItem} from the player's inventory (free when cost is 0). Fails when the
      * vault already has all of the banker's tabs unlocked or the player cannot pay.
      *
      * <p>The operation is journaled across the two non-atomic stores: the vault
@@ -8159,7 +8220,8 @@ public class StoryNpcsApplicationService {
 
         final int unlocked;
         final int cost;
-        final int emeraldsBefore;
+        final int heldBefore;
+        final com.storynpcs.domain.common.ItemKind price = banker.getTabUpgradeItem();
         final long vaultRevision;
         try {
             var vault = bankRepo.getOrCreate(vaultOwnerUuid);
@@ -8176,18 +8238,18 @@ public class StoryNpcsApplicationService {
             // The acting member pays for the tab — never the vault owner.
             var player = minecraftServer.getPlayerList().getPlayer(playerUuid);
             if (player == null) return false;
-            emeraldsBefore = countHeldEmeralds(player);
-            if (emeraldsBefore < cost) return false;
+            heldBefore = com.storynpcs.item.Payment.held(player, price);
+            if (heldBefore < cost) return false;
         } else {
-            emeraldsBefore = 0;
+            heldBefore = 0;
         }
 
         final com.storynpcs.persistence.BankOperationIntent intent;
         try {
             intent = new com.storynpcs.persistence.BankOperationIntent(
                     playerUuid, com.storynpcs.persistence.BankOperationIntent.ACTION_UNLOCK_TAB,
-                    unlocked, -1, "minecraft:emerald", null,
-                    cost, emeraldsBefore, emeraldsBefore - cost, cost > 0, vaultRevision);
+                    unlocked, -1, price.itemId().toString(), price.data().isEmpty() ? null : price.data(),
+                    cost, heldBefore, heldBefore - cost, cost > 0, vaultRevision);
         } catch (IllegalArgumentException invalid) {
             return false;
         }
@@ -8266,7 +8328,7 @@ public class StoryNpcsApplicationService {
 
     /**
      * Completes the inventory-payment leg of a vault-committed tab unlock.
-     * Payment is deducted only when the held emerald count still matches the
+     * Payment is deducted only when the held count still matches the
      * captured intent exactly — a drifted inventory can never prove whether a
      * crashed attempt already took payment, so it stays pending for manual
      * recovery rather than double-charging or granting a free unlock.
@@ -8321,25 +8383,27 @@ public class StoryNpcsApplicationService {
                 }
                 eventPublisher.publish(new com.storynpcs.api.event.BankTransactionEvent(
                         vaultOwnerUuid, com.storynpcs.api.event.BankTransactionEvent.Type.UNLOCK_TAB,
-                        operation.tab() + 1, "minecraft:emerald", operation.count()));
+                        operation.tab() + 1, operation.itemId(), operation.count()));
                 return true;
             }
             if (minecraftServer == null) return false;
             // The acting member pays for the tab — never the vault owner.
             var player = minecraftServer.getPlayerList().getPlayer(playerUuid);
             if (player == null) return false;
-            int held = countHeldEmeralds(player);
+            // The item of the intent, not of the banker: it may ask for another one by now.
+            var paidIn = new com.storynpcs.domain.common.ItemKind(NamespacedId.of(operation.itemId()), operation.tag());
+            int held = com.storynpcs.item.Payment.held(player, paidIn);
             if (held != operation.expectedCount() + operation.count()) {
                 return false; // inventory drifted — cannot prove payment was not taken already
             }
-            deductEmeralds(player, operation.count());
+            com.storynpcs.item.Payment.take(player, paidIn, operation.count());
             var markedApplied = bankRepo.transact(vaultOwnerUuid, vault ->
                     vault.markOperationInventoryApplied(requestId)
                             ? com.storynpcs.persistence.BankRepository.BankMutation.changed(true)
                             : com.storynpcs.persistence.BankRepository.BankMutation.unchanged(false));
             if (!markedApplied.committed()) {
                 // Payment was taken but the durable proof failed — refund immediately.
-                refundEmeralds(player, operation.count());
+                com.storynpcs.item.Payment.give(player, paidIn, operation.count());
                 return false;
             }
             if (!cleanupBankUnlockMarker(vaultOwnerUuid, bankRepo, requestId, replay)) {
@@ -8347,7 +8411,7 @@ public class StoryNpcsApplicationService {
             }
             eventPublisher.publish(new com.storynpcs.api.event.BankTransactionEvent(
                     vaultOwnerUuid, com.storynpcs.api.event.BankTransactionEvent.Type.UNLOCK_TAB,
-                    operation.tab() + 1, "minecraft:emerald", operation.count()));
+                    operation.tab() + 1, operation.itemId(), operation.count()));
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
@@ -8366,36 +8430,10 @@ public class StoryNpcsApplicationService {
         return cleanup.committed() || replay;
     }
 
-    private static int countHeldEmeralds(net.minecraft.server.level.ServerPlayer player) {
-        var emerald = net.minecraft.world.item.Items.EMERALD;
-        return (int) player.getInventory().items.stream()
-                .filter(s -> !s.isEmpty() && s.getItem() == emerald)
-                .mapToLong(net.minecraft.world.item.ItemStack::getCount)
-                .sum();
-    }
-
-    private static void deductEmeralds(net.minecraft.server.level.ServerPlayer player, int cost) {
-        var emerald = net.minecraft.world.item.Items.EMERALD;
-        int toRemove = cost;
-        for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-            if (!slot.isEmpty() && slot.getItem() == emerald && toRemove > 0) {
-                int take = Math.min(slot.getCount(), toRemove);
-                slot.shrink(take);
-                toRemove -= take;
-            }
-        }
-        if (toRemove > 0) throw new IllegalStateException("emerald count drifted during payment");
-    }
-
-    private static void refundEmeralds(net.minecraft.server.level.ServerPlayer player, int count) {
-        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, count);
-        if (!player.getInventory().add(stack)) player.drop(stack, false);
-    }
-
     /**
      * What the charging actor should do after a companion-wage evaluation.
      * The wage ledger itself is entity-owned durable state; this service is the
-     * canonical economy path (emerald payment) it charges through.
+     * canonical economy path (item payment) it charges through.
      */
     public enum CompanionWageOutcome {
         /** A wage was charged for the current period. */
@@ -8420,8 +8458,8 @@ public class StoryNpcsApplicationService {
 
     /**
      * Canonical companion-wage charge for one entity tick. Exactly-once per
-     * wage period through the entity-owned {@link WageLedger}; emeralds are the
-     * wage currency. The entity calls this on its own tick — the check is cheap
+     * wage period through the entity-owned {@link WageLedger}, paid in the
+     * profile's wage item. The entity calls this on its own tick — the check is cheap
      * and side effects only run when a new period is due.
      */
     public CompanionWageOutcome chargeCompanionWage(
@@ -8472,8 +8510,8 @@ public class StoryNpcsApplicationService {
         }
         var outcome = ledger.charge(period, profile.getWageAmount(),
                 (compId, amount) -> {
-                    if (countHeldEmeralds(player) < amount) return false;
-                    deductEmeralds(player, amount);
+                    if (com.storynpcs.item.Payment.held(player, profile.getWageItem()) < amount) return false;
+                    com.storynpcs.item.Payment.take(player, profile.getWageItem(), amount);
                     return true;
                 }, companionId);
         switch (outcome) {
@@ -8788,7 +8826,7 @@ public class StoryNpcsApplicationService {
     /**
      * Authoritative transport operation (P6-3): evaluates the destination via
      * {@link com.storynpcs.domain.transport.TransportEvaluator} BEFORE any fee
-     * is charged, then charges emeralds and teleports the player on the server
+     * is charged, then charges it and teleports the player on the server
      * thread. Cross-dimension transfers use {@code changeDimension} and recover
      * by returning the player to their origin when the target dimension cannot
      * accept them — matching the evaluator's bounded-recovery contract.
@@ -8886,9 +8924,11 @@ public class StoryNpcsApplicationService {
         var facts = transportFacts(location, player, reachable);
         int fee = location == null ? 0
                 : via == null ? location.getFee() : via.effectiveFee(location.getFee());
+        var feeItem = location == null ? com.storynpcs.domain.common.ItemKind.EMERALD
+                : via == null ? location.getFeeItem() : via.effectiveFeeItem(location.getFeeItem());
         var evaluation = new com.storynpcs.domain.transport.TransportEvaluator()
                 .evaluate(location, unlocked, reachable,
-                        countHeldEmeralds(player), facts, fee);
+                        com.storynpcs.item.Payment.held(player, feeItem), facts, fee);
         if (evaluation instanceof com.storynpcs.domain.transport.TransportEvaluator.Evaluation.Rejected r) {
             return TransportResult.rejected(r.reason(), r.detail());
         }
@@ -8911,7 +8951,7 @@ public class StoryNpcsApplicationService {
         double ox = player.getX(), oy = player.getY(), oz = player.getZ();
         float originYaw = player.getYRot();
         if (approved.fee() > 0) {
-            deductEmeralds(player, approved.fee());
+            com.storynpcs.item.Payment.take(player, feeItem, approved.fee());
         }
         boolean transferred;
         try {
@@ -8921,7 +8961,7 @@ public class StoryNpcsApplicationService {
         }
         if (!transferred) {
             if (approved.fee() > 0) {
-                refundEmeralds(player, approved.fee());
+                com.storynpcs.item.Payment.give(player, feeItem, approved.fee());
             }
             // A refused transfer can still leave the entity relocated
             // (platform partial-move edge); RETURN_TO_ORIGIN restores the

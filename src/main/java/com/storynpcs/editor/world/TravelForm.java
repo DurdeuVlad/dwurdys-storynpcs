@@ -48,7 +48,8 @@ public final class TravelForm extends DefinitionForm<TransportLocation> {
                     () -> definition.isLockedUntilFound() ? "found" : "start",
                     value -> definition.setLockedUntilFound(value.equals("found")))
                     .hint(FormText.of("world.travel.open.hint"));
-            hinted(whole("world.travel.fee", 0, MAX_FEE, definition::getFee, definition::setFee)).unit("emeralds");
+            hinted(whole("world.travel.fee", 0, MAX_FEE, definition::getFee, definition::setFee));
+            item("world.travel.fee_item", definition::getFeeItem, definition::setFeeItem).required();
             advanced = true;
             pick("world.dimension", Source.DIMENSION, () -> text(definition.getDimensionId()),
                     value -> definition.setDimensionId(id(value))).required();

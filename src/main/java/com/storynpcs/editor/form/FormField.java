@@ -21,7 +21,7 @@ public final class FormField {
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
         DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SPAWNABLE, SKIN, SCHEMATIC,
-        ITEM, SOUND, EFFECT, PARTICLE, TEXTURE, DIMENSION, BIOME,
+        ITEM, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, DIMENSION, BIOME,
         /** An NPC, the nearest player, or nobody. */
         SOMEBODY;
 
@@ -65,6 +65,7 @@ public final class FormField {
     private Runnable run;
     private Runnable remove;
     private boolean listed;
+    private boolean itemData;
     private final List<Side> sides = new ArrayList<>();
     private Runnable more;
     private Supplier<String> read = () -> "";
@@ -95,6 +96,8 @@ public final class FormField {
     public FormField more(Runnable more) { this.more = more; return this; }
     /** Options that are always chosen from a list, since they read better below each other. */
     public FormField listed() { this.listed = true; return this; }
+    /** An item whose name and enchantments count too; the player can take it from their hand. */
+    public FormField itemData() { this.itemData = true; return this; }
     public FormField side(FormText label, FormText hint, Runnable run) {
         sides.add(new Side(label, hint, run));
         return this;
@@ -129,6 +132,7 @@ public final class FormField {
     /** Adds another row like this one below it, or null when the list cannot grow here. */
     public Runnable more() { return more; }
     public boolean isListed() { return listed; }
+    public boolean hasItemData() { return itemData; }
     public List<Side> sides() { return List.copyOf(sides); }
     public boolean holdsValue() {
         return kind != Kind.HEADER && kind != Kind.NOTE && kind != Kind.ACTION;

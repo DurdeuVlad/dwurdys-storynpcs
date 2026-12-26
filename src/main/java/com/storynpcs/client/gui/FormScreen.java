@@ -201,6 +201,12 @@ abstract class FormScreen extends UiScreen {
             FormField.Side side = sides.get(i);
             width = addSide(PickLists.text(side.label()), side.hint(), y, width, () -> run(side.run()));
         }
+        if (field.hasItemData()) {
+            width = addSide(Component.translatable("gui.storynpcs.npc_form.held"), FormText.of("held.hint"), y, width,
+                    () -> HeldItem.kind().ifPresentOrElse(item -> change(field, item.toString()),
+                            () -> echo(Component.translatable("gui.storynpcs.npc_form.held.empty")
+                                    .withColor(UiTheme.WARNING), 5000)));
+        }
         if (field.unit() != null) width -= UNIT_W;
         if (field.more() != null) {
             width = addSide(Component.literal("+"), FormText.of("talk.add_line"), y, width, () -> {
@@ -344,13 +350,26 @@ abstract class FormScreen extends UiScreen {
         refreshStatus();
     }
 
+    /** The label of the row; further rows of a list have none and go by the first one. */
+    private FormText titleOf(FormField field) {
+        FormText title = field.label();
+        for (FormField row : rows) {
+            if (row.kind() == field.kind() && row.source() == field.source()
+                    && !PickLists.text(row.label()).getString().isBlank()) {
+                title = row.label();
+            }
+            if (row.id().equals(field.id())) break;
+        }
+        return title;
+    }
+
     private void openPicker(FormField field) {
         if (field.source() == FormField.Source.ANIMATION) {
             minecraft.setScreen(AnimationsScreen.choose(this, look(), input().value(field), !field.isRequired(),
                     value -> change(field, value)));
             return;
         }
-        minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this,
+        minecraft.setScreen(new PickerScreen(PickLists.text(titleOf(field)), this,
                 PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
                 field.source() == FormField.Source.SOUND, value -> change(field, value)));
     }
