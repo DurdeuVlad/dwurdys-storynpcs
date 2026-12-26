@@ -431,6 +431,15 @@ public final class StoryNpcsCommands {
                 .then(Commands.literal("npc")
                         .executes(StoryNpcsCommands::sendNpcHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
+                        .then(Commands.literal("gift")
+                                .requires(source -> source.hasPermission(2))
+                                .then(Commands.literal("reset")
+                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                                .suggests(NPC_IDS)
+                                                .executes(ctx -> resetGift(ctx, null))
+                                                .then(Commands.argument("player", EntityArgument.player())
+                                                        .executes(ctx -> resetGift(ctx,
+                                                                EntityArgument.getPlayer(ctx, "player")))))))
                         .then(Commands.literal("info")
                                 .then(Commands.argument("npc_id", ResourceLocationArgument.id())
                                         .suggests(NPC_IDS)
@@ -2473,6 +2482,21 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
+    /** {@code npc gift reset <npc_id> [player]}: a gift given once or daily can be had again. */
+    private static int resetGift(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        var subject = resolvePlayer(ctx, target);
+        if (subject == null) return 0;
+        var npcId = NamespacedId.of(ResourceLocationArgument.getId(ctx, "npc_id").toString());
+        if (!mod(ctx).getApplicationService().forgetGift(subject.getUUID(), npcId)) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.gift_not_taken",
+                    subject.getScoreboardName(), npcId.toString()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.gift_reset",
+                subject.getScoreboardName(), npcId.toString()), true);
+        return 1;
+    }
+
     /** {@code playerdata clear [player]} — start over; one copy stays on disk for undoing a mistake. */
     private static int playerDataClear(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         var subject = resolvePlayer(ctx, target);
@@ -4346,6 +4370,14 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
+    /** The offers of a shared shop are listed and changed at the NPC that owns it. */
+    private static boolean failForSharedShop(CommandContext<CommandSourceStack> ctx, NpcDefinition npc) {
+        if (npc.getTrader() == null || npc.getTrader().getSameShopAs() == null) return false;
+        ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.shares_the_shop_of",
+                npc.getId(), npc.getTrader().getSameShopAs()));
+        return true;
+    }
+
     private static int listTrades(CommandContext<CommandSourceStack> ctx) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
         if (npc == null) return 0;
@@ -4354,6 +4386,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_is_not_a_trader_enable", npc.getId()));
             return 0;
         }
+        if (failForSharedShop(ctx, npc)) return 0;
         var listings = trader.getListings();
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.trades_on",
                     npc.getId(), trader.getMarketName(), listings.size()), false);
@@ -4374,7 +4407,7 @@ public final class StoryNpcsCommands {
 
     private static int addTrade(CommandContext<CommandSourceStack> ctx, int maxUses) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
-        if (npc == null) return 0;
+        if (npc == null || failForSharedShop(ctx, npc)) return 0;
         var offerItem = ResourceLocationArgument.getId(ctx, "offer_item");
         var priceItem = ResourceLocationArgument.getId(ctx, "price_item");
         int offerCount = IntegerArgumentType.getInteger(ctx, "offer_count");
@@ -4411,7 +4444,7 @@ public final class StoryNpcsCommands {
 
     private static int removeTrade(CommandContext<CommandSourceStack> ctx) {
         NpcDefinition npc = requireNpc(ctx, "npc_id");
-        if (npc == null) return 0;
+        if (npc == null || failForSharedShop(ctx, npc)) return 0;
         int index = IntegerArgumentType.getInteger(ctx, "index");
         var trader = npc.getTrader();
         if (trader == null || trader.getListings().isEmpty()) {
@@ -4612,10 +4645,15 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var source = ctx.getSource();
-        var playerUuid = source.getEntity() instanceof ServerPlayer player
-                ? player.getUUID().toString() : null;
+        var player = source.getEntity() instanceof ServerPlayer p ? p : null;
+        // "/execute as <npc> run storynpcs script trigger ..." lets the script act through that NPC.
+        var npc = source.getEntity() instanceof StoryNpcEntity n ? n : null;
         var outcome = mod.getScriptRuntime().dispatchScript(id.toString(), hook,
-                com.storynpcs.script.ScriptRuntime.triggerContext(hook, id.toString(), playerUuid, args));
+                com.storynpcs.script.ScriptRuntime.triggerContext(hook,
+                        npc == null ? null : npc.getDefinitionId(), npc == null ? null : npc.getUUID().toString(),
+                        player == null ? null : player.getUUID().toString(),
+                        player == null ? null : player.getScoreboardName(),
+                        source.getLevel().dimension().location().toString(), args));
         if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Completed) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
@@ -5536,10 +5574,16 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transport_refused", result.detail()));
             return 0;
         }
-        final String msg = result.feeCharged() > 0
-                ? "§aTransported to " + result.destinationName() + " (fee: " + result.feeCharged() + " emeralds)"
-                : "§aTransported to " + result.destinationName();
-        ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+        MutableComponent msg = Component.literal("Transported to " + result.destinationName())
+                .withStyle(net.minecraft.ChatFormatting.GREEN);
+        if (result.feeCharged() > 0) {
+            var paidIn = mod.getRegistry().getTransportLocation(locationId)
+                    .map(com.storynpcs.domain.transport.TransportLocation::getFeeItem)
+                    .orElse(com.storynpcs.domain.common.ItemKind.EMERALD);
+            msg.append(" (fee: ").append(com.storynpcs.item.Payment.amount(
+                    player.registryAccess(), paidIn, result.feeCharged())).append(")");
+        }
+        ctx.getSource().sendSuccess(() -> msg, true);
         return 1;
     }
 

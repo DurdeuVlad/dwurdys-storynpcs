@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 
@@ -45,6 +46,10 @@ public class TransportLocation {
     /** Economy fee per use; 0 = free. */
     @JsonProperty
     private int fee = 0;
+
+    /** What the fee is paid in. */
+    @JsonProperty
+    private ItemKind feeItem = ItemKind.EMERALD;
 
     /** Whether the destination appears in player UIs before unlock conditions are met. */
     @JsonProperty
@@ -101,6 +106,9 @@ public class TransportLocation {
         }
         this.fee = fee;
     }
+
+    public ItemKind getFeeItem() { return feeItem; }
+    public void setFeeItem(ItemKind feeItem) { this.feeItem = ItemKind.orEmerald(feeItem); }
 
     public boolean isVisibleWhenLocked() { return visibleWhenLocked; }
     public void setVisibleWhenLocked(boolean visibleWhenLocked) { this.visibleWhenLocked = visibleWhenLocked; }

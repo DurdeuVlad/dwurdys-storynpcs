@@ -7,12 +7,14 @@ import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobEffect;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcAvailability;
 import com.storynpcs.domain.npc.NpcBodyPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.npc.NpcDisplay;
+import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.editor.form.EditorCatalog;
@@ -26,9 +28,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -82,6 +86,21 @@ class NpcFormTest {
         return npc;
     }
 
+    /** A job with something in every list, so that the rows for more of them exist too. */
+    private static JobConfig fullJob(JobType type) {
+        var job = new JobConfig(type);
+        job.setGifts(List.of(NpcItemStack.of(NamespacedId.of("minecraft:bread"), 3, ""),
+                NpcItemStack.of(NamespacedId.of("minecraft:paper"), 1, "{\"minecraft:max_stack_size\":1}")));
+        job.setGiftConditions(List.of(new DialogueCondition(DialogueCondition.Type.TIME_OF_DAY, "DAY", "==", "")));
+        job.setHealEffects(List.of(new JobEffect(NamespacedId.of("minecraft:speed"), 1)));
+        job.setGuardAgainst(JobConfig.GuardAgainst.LISTED);
+        job.setGuardAlso(List.of(NamespacedId.of("minecraft:wolf")));
+        job.setSpawns(List.of(NamespacedId.of("storynpcs:a"), NamespacedId.of("storynpcs:b")));
+        job.setSpawnMobs(List.of(NamespacedId.of("minecraft:zombie")));
+        job.setSpawnWhen(JobConfig.SpawnWhen.FIGHTING);
+        return job;
+    }
+
     @Test
     @DisplayName("A conversation that was just made or renamed shows by its name")
     void knowsNewConversations() {
@@ -104,6 +123,21 @@ class NpcFormTest {
         for (JobType job : JobType.values()) {
             var npc = everything();
             npc.setJob(new JobConfig(job));
+            npcs.add(npc);
+            var busy = everything();
+            busy.setJob(fullJob(job));
+            npcs.add(busy);
+        }
+        for (var who : JobConfig.HealWho.values()) {
+            var npc = everything();
+            npc.setJob(new JobConfig(JobType.HEALER));
+            npc.getJob().setHealWho(who);
+            npcs.add(npc);
+        }
+        for (var mode : JobConfig.GiftMode.values()) {
+            var npc = everything();
+            npc.setJob(fullJob(JobType.ITEM_GIVER));
+            npc.getJob().setGiftMode(mode);
             npcs.add(npc);
         }
         for (var type : DialogueCondition.Type.values()) {
@@ -157,10 +191,14 @@ class NpcFormTest {
     @Test
     @DisplayName("Showing a value and writing it back changes nothing in the definition")
     void writingWhatIsShownChangesNothing() {
-        for (JobType job : JobType.values()) {
+        for (JobConfig job : Arrays.stream(JobType.values()).flatMap(type -> {
+            var old = new JobConfig(type);
+            old.setSpawnDefinitionId(NamespacedId.of("storynpcs", "a"));
+            old.setItemId(NamespacedId.of("minecraft", "bread"));
+            return Stream.of(old, fullJob(type));
+        }).toList()) {
             var npc = everything();
-            npc.setJob(new JobConfig(job));
-            npc.getJob().setSpawnDefinitionId(NamespacedId.of("storynpcs", "a"));
+            npc.setJob(job);
             npc.getAvailability().setConditions(List.of(
                     new DialogueCondition(DialogueCondition.Type.SCOREBOARD, "kills", ">=", "3")));
             var rows = new NpcForm(npc, EditorCatalog.EMPTY);
@@ -330,12 +368,89 @@ class NpcFormTest {
     @DisplayName("A job asks for what it cannot work without")
     void jobNeeds() {
         set("role.job", "SPAWNER");
-        assertEquals("role.job_spawn", form.problems().get(0).field().id());
-        set("role.job_spawn", "storynpcs:goblin_raider");
+        assertEquals("role.job_spawn.0", form.problems().get(0).field().id());
+        set("role.job_spawn.0", "storynpcs:goblin_raider");
         assertTrue(form.problems().isEmpty());
         npc.getJob().validate();
         set("role.job", "");
         assertNull(npc.getJob());
+    }
+
+    @Test
+    @DisplayName("Gifts: one row each with its amount, and amounts typed one after another are all kept")
+    void gifts() {
+        set("role.job", "ITEM_GIVER");
+        assertEquals("role.job_item.0", form.problems().get(0).field().id());
+        set("role.job_item.0", "bread");
+        set("role.job_item.1", "minecraft:paper{\"minecraft:max_stack_size\":1}");
+        // The same row objects, as the screen holds them while someone types.
+        FormField first = row("role.job_item.0.count");
+        FormField second = row("role.job_item.1.count");
+        form.set(first, "5");
+        form.set(second, "2");
+        assertEquals(List.of(NpcItemStack.of(NamespacedId.of("minecraft:bread"), 5, ""),
+                NpcItemStack.of(NamespacedId.of("minecraft:paper"), 2, "{\"minecraft:max_stack_size\":1}")),
+                npc.getJob().getGifts());
+        set("role.job_item.0", "minecraft:cake");
+        assertEquals(5, npc.getJob().getGifts().get(0).count(), "another item keeps the amount");
+        assertFalse(set("role.job_item.0", "not an item"));
+        row("role.job_item.0").remove().run();
+        assertEquals("minecraft:paper", npc.getJob().getGifts().get(0).itemId().toString());
+        assertTrue(form.problems().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Editing an older file that names one item or one NPC turns it into the list")
+    void olderJobsBecomeLists() {
+        npc.setJob(new JobConfig(JobType.ITEM_GIVER));
+        npc.getJob().setItemId(NamespacedId.of("minecraft:bread"));
+        npc.getJob().setItemCount(4);
+        assertEquals("4", form.value(row("role.job_item.0.count")));
+        set("role.job_item.1", "minecraft:apple");
+        assertNull(npc.getJob().getItemId());
+        assertEquals(List.of(4, 1), npc.getJob().getGifts().stream().map(NpcItemStack::count).toList());
+
+        npc.setJob(new JobConfig(JobType.SPAWNER));
+        npc.getJob().setSpawnDefinitionId(NamespacedId.of("storynpcs:goblin"));
+        set("role.job_spawn_mob.0", "minecraft:wolf");
+        assertNull(npc.getJob().getSpawnDefinitionId());
+        assertEquals("[storynpcs:goblin]", npc.getJob().getSpawns().toString());
+        assertEquals("[minecraft:wolf]", npc.getJob().getSpawnMobs().toString());
+        row("role.job_spawn.0").remove().run();
+        assertTrue(npc.getJob().effectiveSpawns().isEmpty());
+        assertTrue(form.problems().isEmpty(), "a mob alone is enough");
+    }
+
+    @Test
+    @DisplayName("Healer effects show levels from I on")
+    void healerEffects() {
+        set("role.job", "HEALER");
+        set("role.job_heal_effect.0", "minecraft:speed");
+        set("role.job_heal_effect.0.level", "2");
+        assertEquals(List.of(new JobEffect(NamespacedId.of("minecraft:speed"), 1)), npc.getJob().getHealEffects());
+        set("role.job_heal_who", "ENEMIES");
+        assertNull(row("role.job_heal_amount"), "enemies are never healed");
+    }
+
+    @Test
+    @DisplayName("Prices are an amount and an item; without an item it is emeralds")
+    void prices() {
+        set("role.mail", "true");
+        assertEquals("minecraft:emerald", form.value(row("role.mail_item")));
+        set("role.mail_item", "minecraft:gold_nugget");
+        assertEquals("minecraft:gold_nugget", npc.getPostman().getFeeItem().toString());
+        set("role.mail_item", "");
+        assertEquals("minecraft:emerald", npc.getPostman().getFeeItem().toString());
+    }
+
+    @Test
+    @DisplayName("An NPC shares the shop of another one, never its own, and has none when it stops")
+    void sharedShop() {
+        assertFalse(set("role.same_shop", "storynpcs:mira"));
+        assertTrue(set("role.same_shop", "storynpcs:anna"));
+        assertEquals("storynpcs:anna", npc.getTrader().getSameShopAs().toString());
+        assertTrue(set("role.same_shop", ""));
+        assertNull(npc.getTrader());
     }
 
     @Test

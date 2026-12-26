@@ -89,6 +89,7 @@ public final class ScriptHost {
         if (!(fn instanceof Function function)) {
             return;
         }
+        Meter outer = activeMeter.get(); // a command run by a script may load scripts
         activeMeter.set(meter);
         try {
             factory.call(cx -> {
@@ -109,7 +110,7 @@ public final class ScriptHost {
             }
             throw wrapped;
         } finally {
-            activeMeter.remove();
+            restore(outer);
         }
     }
 
@@ -146,6 +147,7 @@ public final class ScriptHost {
     }
 
     private Compiled compile(ScriptDefinition definition, Meter meter) {
+        Meter outer = activeMeter.get(); // a command run by a script may load scripts
         activeMeter.set(meter);
         try {
             return factory.call(cx -> {
@@ -167,7 +169,15 @@ public final class ScriptHost {
             }
             throw wrapped;
         } finally {
+            restore(outer);
+        }
+    }
+
+    private void restore(Meter outer) {
+        if (outer == null) {
             activeMeter.remove();
+        } else {
+            activeMeter.set(outer);
         }
     }
 

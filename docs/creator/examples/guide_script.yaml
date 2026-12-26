@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: "storynpcs:guide"
+hooks: [interact, arrived, timer]
+capabilities: [npc.say, npc.walk, npc.animate, npc.command]
+source: |
+  // A guide who shows players the way to a spot eight blocks east of her post.
+  function interact() {
+    var player = context.playerUuid();
+    if (storynpcs.isWalking()) {
+      storynpcs.sayTo(player, "One moment, I am on my way.");
+      return;
+    }
+    if (storynpcs.getTemp("busy")) return;
+    storynpcs.setTemp("busy", true);
+
+    var visits = (storynpcs.getData("visits") || 0) + 1;
+    storynpcs.setData("visits", visits);
+    storynpcs.say(visits == 1 ? "Welcome, @player! Follow me." : "Good to see you again, @player.");
+    storynpcs.walkTo(storynpcs.npcX() + 8, storynpcs.npcY(), storynpcs.npcZ(), "spot");
+  }
+
+  function arrived() {
+    if (context.walkName() == "home") {
+      storynpcs.setTemp("busy", false);
+      return;
+    }
+    if (!context.arrived()) {
+      storynpcs.say("Hm, there is no way through.");
+      storynpcs.walkHome("home");
+      return;
+    }
+    storynpcs.animate("wave");
+    storynpcs.say("Here we are. Take this for the road.");
+    if (!storynpcs.runCommand("give %player% bread 2")) {
+      storynpcs.log("no bread: " + storynpcs.commandOutput());
+    }
+    storynpcs.startTimer("back", 60);                         // three seconds
+  }
+
+  function timer() {
+    storynpcs.walkHome("home");
+  }

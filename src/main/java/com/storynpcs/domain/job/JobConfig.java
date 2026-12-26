@@ -2,6 +2,14 @@ package com.storynpcs.domain.job;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.npc.NpcItemStack;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Typed per-job configuration (P6-4). Every job shares the common lifecycle
@@ -9,6 +17,28 @@ import com.storynpcs.domain.common.NamespacedId;
  * knobs. Invalid configs fail at load via bounded setters.
  */
 public class JobConfig {
+
+    /** What a giver hands over: everything, one thing at random, or only what the player does not carry. */
+    public enum GiftMode { ALL, RANDOM, MISSING }
+
+    /** When a player gets the next gift: after a pause, never, or on the next Minecraft day. */
+    public enum GiftRepeat { TIMER, ONCE, DAILY }
+
+    /** Whom a healer treats. Friends and enemies follow from its faction; monsters are always enemies. */
+    public enum HealWho { PLAYERS, FRIENDS, ENEMIES, EVERYONE }
+
+    /** Which mobs a guard goes for on its own. */
+    public enum GuardAgainst { MONSTERS, MONSTERS_AND_ANIMALS, LISTED }
+
+    public enum SpawnOrder { IN_TURN, RANDOM }
+
+    public enum SpawnWhen { ALWAYS, FIGHTING }
+
+    public static final int MAX_GIFTS = 18;
+    public static final int MAX_GIFT_CONDITIONS = 8;
+    public static final int MAX_EFFECTS = 8;
+    public static final int MAX_SPAWN_KINDS = 16;
+    public static final int MAX_GUARD_MOBS = 128;
 
     @JsonProperty(required = true)
     private JobType type;
@@ -32,20 +62,43 @@ public class JobConfig {
     /** SPAWNER: max living spawned entities owned by this job. */
     @JsonProperty
     private int maxSpawnedAlive = 8;
-    /** SPAWNER: entity definition to spawn. */
+    /** SPAWNER: the one NPC it calls, from before there was a list. Counts only while the list is empty. */
     @JsonProperty
     private NamespacedId spawnDefinitionId;
+    /** SPAWNER: the NPCs it calls. */
+    @JsonProperty
+    private List<NamespacedId> spawns = new ArrayList<>();
+    /** SPAWNER: the mobs it calls, by entity type, after the NPCs. */
+    @JsonProperty
+    private List<NamespacedId> spawnMobs = new ArrayList<>();
+    @JsonProperty
+    private SpawnOrder spawnOrder = SpawnOrder.IN_TURN;
+    @JsonProperty
+    private SpawnWhen spawnWhen = SpawnWhen.ALWAYS;
+    /** SPAWNER: whoever it called disappears when its fight is over. */
+    @JsonProperty
+    private boolean spawnsLeave;
 
     /** FARMER/BUILDER: work radius in blocks. */
     @JsonProperty
     private double workRadiusBlocks = 8.0;
 
-    /** ITEM_GIVER: item handed out per interaction (required for ITEM_GIVER). */
+    /** ITEM_GIVER: the one item it gives, from before there was a list. Counts only while the list is empty. */
     @JsonProperty
     private NamespacedId itemId;
-    /** ITEM_GIVER: items per interaction. */
+    /** ITEM_GIVER: how many of {@link #itemId}. */
     @JsonProperty
     private int itemCount = 1;
+    /** ITEM_GIVER: what it gives. */
+    @JsonProperty
+    private List<NpcItemStack> gifts = new ArrayList<>();
+    @JsonProperty
+    private GiftMode giftMode = GiftMode.ALL;
+    @JsonProperty
+    private GiftRepeat giftRepeat = GiftRepeat.TIMER;
+    /** ITEM_GIVER: all must hold, or the player gets nothing. */
+    @JsonProperty
+    private List<DialogueCondition> giftConditions = new ArrayList<>();
     /** ITEM_GIVER: cooldown between interactions per player. */
     @JsonProperty
     private int interactionCooldownTicks = 6_000;
@@ -53,6 +106,27 @@ public class JobConfig {
     /** GUARD/HEALER/BARD: effect radius or patrol radius in blocks. */
     @JsonProperty
     private double effectRadiusBlocks = 12.0;
+
+    /** HEALER: health per cycle, 0 for none. Enemies are never healed. */
+    @JsonProperty
+    private double healAmount = 1.0;
+    @JsonProperty
+    private HealWho healWho = HealWho.PLAYERS;
+    /** HEALER: effects given to everybody it treats, hurt or not. */
+    @JsonProperty
+    private List<JobEffect> healEffects = new ArrayList<>();
+    @JsonProperty
+    private int healEffectTicks = 200;
+
+    /** GUARD: which mobs it goes for on its own; NPCs and players are a matter of factions. */
+    @JsonProperty
+    private GuardAgainst guardAgainst = GuardAgainst.MONSTERS;
+    /** GUARD: entity types it attacks as well. */
+    @JsonProperty
+    private List<NamespacedId> guardAlso = new ArrayList<>();
+    /** GUARD: entity types it leaves alone, whatever else is set. */
+    @JsonProperty
+    private List<NamespacedId> guardSpares = new ArrayList<>();
 
     /** CHUNK_LOADER: chunks kept loaded (bounded — never unbounded world load). */
     @JsonProperty
@@ -197,16 +271,125 @@ public class JobConfig {
     public boolean isFarmHarvest() { return farmHarvest; }
     public void setFarmHarvest(boolean farmHarvest) { this.farmHarvest = farmHarvest; }
 
+    /** What an ITEM_GIVER gives, also when the file still names a single item. */
+    public List<NpcItemStack> effectiveGifts() {
+        if (!gifts.isEmpty()) return List.copyOf(gifts);
+        return itemId == null ? List.of() : List.of(NpcItemStack.of(itemId, itemCount, ""));
+    }
+
+    public List<NpcItemStack> getGifts() { return List.copyOf(gifts); }
+    public void setGifts(Collection<NpcItemStack> gifts) { this.gifts = bounded(gifts, MAX_GIFTS, "gifts"); }
+
+    public GiftMode getGiftMode() { return giftMode; }
+    public void setGiftMode(GiftMode giftMode) { this.giftMode = giftMode == null ? GiftMode.ALL : giftMode; }
+
+    public GiftRepeat getGiftRepeat() { return giftRepeat; }
+    public void setGiftRepeat(GiftRepeat giftRepeat) {
+        this.giftRepeat = giftRepeat == null ? GiftRepeat.TIMER : giftRepeat;
+    }
+
+    public List<DialogueCondition> getGiftConditions() { return List.copyOf(giftConditions); }
+    public void setGiftConditions(Collection<DialogueCondition> giftConditions) {
+        this.giftConditions = bounded(giftConditions, MAX_GIFT_CONDITIONS, "giftConditions");
+    }
+
+    public double getHealAmount() { return healAmount; }
+    public void setHealAmount(double healAmount) {
+        if (!(healAmount >= 0 && healAmount <= 100)) {
+            throw new IllegalArgumentException("healAmount must be in [0,100]");
+        }
+        this.healAmount = healAmount;
+    }
+
+    public HealWho getHealWho() { return healWho; }
+    public void setHealWho(HealWho healWho) { this.healWho = healWho == null ? HealWho.PLAYERS : healWho; }
+
+    public List<JobEffect> getHealEffects() { return List.copyOf(healEffects); }
+    public void setHealEffects(Collection<JobEffect> healEffects) {
+        this.healEffects = bounded(healEffects, MAX_EFFECTS, "healEffects");
+    }
+
+    public int getHealEffectTicks() { return healEffectTicks; }
+    public void setHealEffectTicks(int healEffectTicks) {
+        if (healEffectTicks < 1 || healEffectTicks > 72_000) {
+            throw new IllegalArgumentException("healEffectTicks must be in [1,72000]");
+        }
+        this.healEffectTicks = healEffectTicks;
+    }
+
+    public GuardAgainst getGuardAgainst() { return guardAgainst; }
+    public void setGuardAgainst(GuardAgainst guardAgainst) {
+        this.guardAgainst = guardAgainst == null ? GuardAgainst.MONSTERS : guardAgainst;
+    }
+
+    public List<NamespacedId> getGuardAlso() { return List.copyOf(guardAlso); }
+    public void setGuardAlso(Collection<NamespacedId> guardAlso) {
+        this.guardAlso = bounded(distinct(guardAlso), MAX_GUARD_MOBS, "guardAlso");
+    }
+
+    public List<NamespacedId> getGuardSpares() { return List.copyOf(guardSpares); }
+    public void setGuardSpares(Collection<NamespacedId> guardSpares) {
+        this.guardSpares = bounded(distinct(guardSpares), MAX_GUARD_MOBS, "guardSpares");
+    }
+
+    /** Whether a guard with this job attacks such a mob on its own. */
+    public boolean guardsAgainst(NamespacedId entityType, boolean monster, boolean animal) {
+        if (guardSpares.contains(entityType)) return false;
+        return guardAlso.contains(entityType) || switch (guardAgainst) {
+            case MONSTERS -> monster;
+            case MONSTERS_AND_ANIMALS -> monster || animal;
+            case LISTED -> false;
+        };
+    }
+
+    /** The NPCs a SPAWNER calls, also when the file still names a single one. */
+    public List<NamespacedId> effectiveSpawns() {
+        if (!spawns.isEmpty() || !spawnMobs.isEmpty()) return List.copyOf(spawns);
+        return spawnDefinitionId == null ? List.of() : List.of(spawnDefinitionId);
+    }
+
+    public List<NamespacedId> getSpawns() { return List.copyOf(spawns); }
+    public void setSpawns(Collection<NamespacedId> spawns) {
+        this.spawns = bounded(distinct(spawns), MAX_SPAWN_KINDS, "spawns");
+    }
+
+    public List<NamespacedId> getSpawnMobs() { return List.copyOf(spawnMobs); }
+    public void setSpawnMobs(Collection<NamespacedId> spawnMobs) {
+        this.spawnMobs = bounded(distinct(spawnMobs), MAX_SPAWN_KINDS, "spawnMobs");
+    }
+
+    public SpawnOrder getSpawnOrder() { return spawnOrder; }
+    public void setSpawnOrder(SpawnOrder spawnOrder) {
+        this.spawnOrder = spawnOrder == null ? SpawnOrder.IN_TURN : spawnOrder;
+    }
+
+    public SpawnWhen getSpawnWhen() { return spawnWhen; }
+    public void setSpawnWhen(SpawnWhen spawnWhen) { this.spawnWhen = spawnWhen == null ? SpawnWhen.ALWAYS : spawnWhen; }
+
+    public boolean isSpawnsLeave() { return spawnsLeave; }
+    public void setSpawnsLeave(boolean spawnsLeave) { this.spawnsLeave = spawnsLeave; }
+
+    private static Collection<NamespacedId> distinct(Collection<NamespacedId> ids) {
+        return ids == null ? null : new LinkedHashSet<>(ids);
+    }
+
+    private static <T> List<T> bounded(Collection<T> values, int max, String name) {
+        List<T> kept = new ArrayList<>();
+        if (values != null) values.stream().filter(Objects::nonNull).forEach(kept::add);
+        if (kept.size() > max) throw new IllegalArgumentException(name + " can hold at most " + max);
+        return kept;
+    }
+
     /** Per-type load-time validation beyond field bounds. */
     public void validate() {
         if (type == null) {
             throw new IllegalStateException("job type is required");
         }
-        if (type == JobType.SPAWNER && spawnDefinitionId == null) {
-            throw new IllegalStateException("SPAWNER job requires spawnDefinitionId");
+        if (type == JobType.SPAWNER && effectiveSpawns().isEmpty() && spawnMobs.isEmpty()) {
+            throw new IllegalStateException("SPAWNER job requires spawns or spawnMobs");
         }
-        if (type == JobType.ITEM_GIVER && itemId == null) {
-            throw new IllegalStateException("ITEM_GIVER job requires itemId");
+        if (type == JobType.ITEM_GIVER && effectiveGifts().isEmpty()) {
+            throw new IllegalStateException("ITEM_GIVER job requires gifts or itemId");
         }
         if (type == JobType.BUILDER && buildSchematicId == null) {
             throw new IllegalStateException("BUILDER job requires buildSchematicId");
