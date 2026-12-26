@@ -201,7 +201,10 @@ class FileRestorerTest {
         assertTrue(service.deleteFaction(delete(service, "faction", NamespacedId.of("storynpcs:guild"), "console")).applied());
         int withFaction = history.entry(FILE).orElseThrow().versions().get(1).number();
         String before = Files.readString(definitions.resolve(FILE));
-        assertTrue(restore(FILE, withFaction).hasErrors());
+        ValidationResult refused = restore(FILE, withFaction);
+        assertTrue(refused.hasErrors());
+        assertTrue(refused.getErrors().get(0).message().contains("storynpcs:guild"), "it says what is missing: "
+                + refused.formatReport());
         assertEquals(before, Files.readString(definitions.resolve(FILE)));
         assertFalse(restore("factions/guild.yaml", 1).hasErrors());
         assertFalse(restore(FILE, withFaction).hasErrors(), "it fits once the faction is back");
