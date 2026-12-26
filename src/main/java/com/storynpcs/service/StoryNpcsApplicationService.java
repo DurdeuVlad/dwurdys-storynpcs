@@ -5093,18 +5093,24 @@ public class StoryNpcsApplicationService {
         PlayerProgression progression = progressionRepository.getOrCreate(request.playerUuid());
         synchronized (progression) {
             UUID existing = progression.getTeamId();
+            UUID aloneIn = null;
             if (existing != null) {
                 try {
                     var existingTeam = store.get(existing);
                     if (existingTeam.isPresent() && existingTeam.get().isMember(request.playerUuid())) {
-                        return AuthorizedActionResult.denied(AuthorizationDecision.deny(
-                                "ALREADY_IN_TEAM", "Leave the current team before joining another"));
+                        // Alone in a team, for example after inviting somebody who never came.
+                        boolean alone = existingTeam.get().getMemberUuids().size() == 1 && !existing.equals(teamId);
+                        if (!alone) {
+                            return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                                    "ALREADY_IN_TEAM", "Leave the current team before joining another"));
+                        }
+                        aloneIn = existing;
                     }
                 } catch (Exception e) {
                     return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                             "TEAM_STORE_UNAVAILABLE", "Team record could not be read"));
                 }
-                progression.setTeamId(null); // dangling ref — self-heal and continue
+                if (aloneIn == null) progression.setTeamId(null); // dangling ref — self-heal and continue
             }
             try {
                 var teamOpt = store.get(teamId);
@@ -5118,6 +5124,7 @@ public class StoryNpcsApplicationService {
                     return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                             "NOT_INVITED", "Joining a team requires an invitation from its owner"));
                 }
+                if (aloneIn != null) store.delete(aloneIn);
                 // Player ref first: a failure after this leaves a dangling
                 // ref that the next op self-heals — never a ghost member.
                 progression.setTeamId(teamId);
@@ -5128,6 +5135,68 @@ public class StoryNpcsApplicationService {
                 return AuthorizedActionResult.of(true);
             } catch (Exception e) {
                 progression.setTeamId(null);
+                return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                        "TEAM_STORE_UNAVAILABLE", "Team record could not be persisted"));
+            }
+        }
+    }
+
+    /** The subject turns down the invitation to the team that {@code inviterUuid} is in. */
+    public AuthorizedActionResult teamDecline(PlayerProgressionActionRequest request, UUID inviterUuid) {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(inviterUuid, "inviterUuid");
+        return runProgressionAction(request, "team.decline", inviterUuid.toString(), null,
+                () -> changeTeam(inviterUuid, team -> AuthorizedActionResult.of(
+                        team.revokeInvite(request.playerUuid()))));
+    }
+
+    /** The owner, who is the subject, takes another member out of the team. */
+    public AuthorizedActionResult teamRemove(PlayerProgressionActionRequest request, UUID memberUuid) {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(memberUuid, "memberUuid");
+        return runProgressionAction(request, "team.remove", memberUuid.toString(), null, () -> {
+            var result = changeTeam(request.playerUuid(), team -> {
+                if (!request.playerUuid().equals(team.getOwnerUuid())) {
+                    return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                            "NOT_OWNER", "Only the team owner can remove members"));
+                }
+                if (!team.isMember(memberUuid) || memberUuid.equals(request.playerUuid())) {
+                    return AuthorizedActionResult.of(false);
+                }
+                team.removeMember(memberUuid);
+                return AuthorizedActionResult.of(true);
+            });
+            if (result.applied()) {
+                // The team record decides who is in; a reference that stays behind heals itself later.
+                PlayerProgression removed = progressionRepository.getOrCreate(memberUuid);
+                synchronized (removed) {
+                    removed.setTeamId(null);
+                    saveProgression(memberUuid, removed);
+                }
+            }
+            return result;
+        });
+    }
+
+    /** Changes the team that a player is in and saves it when the change applied. */
+    private AuthorizedActionResult changeTeam(UUID playerUuid,
+            java.util.function.Function<com.storynpcs.domain.quest.TeamProgression, AuthorizedActionResult> change) {
+        var store = teamProgressionStore;
+        if (store == null) {
+            return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                    "TEAM_STORE_UNAVAILABLE", "Team progression store is not open"));
+        }
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            UUID teamId = progression.getTeamId();
+            if (teamId == null) return AuthorizedActionResult.of(false);
+            try {
+                var team = store.get(teamId).orElse(null);
+                if (team == null || !team.isMember(playerUuid)) return AuthorizedActionResult.of(false);
+                var result = change.apply(team);
+                if (result.applied()) store.save(team);
+                return result;
+            } catch (java.io.IOException e) {
                 return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                         "TEAM_STORE_UNAVAILABLE", "Team record could not be persisted"));
             }

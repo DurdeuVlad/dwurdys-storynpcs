@@ -8,12 +8,13 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
-/** Player keys: quest log (K), companions and tracker toggle (unbound). */
+/** Player keys: quest log (K), party (O), companions and tracker toggle (unbound). */
 public final class StoryNpcsKeys {
 
     private static final String CATEGORY = "key.categories.storynpcs";
 
     private static final KeyMapping QUEST_LOG = key("quest_log", GLFW.GLFW_KEY_K);
+    private static final KeyMapping PARTY = key("party", GLFW.GLFW_KEY_O);
     private static final KeyMapping COMPANIONS = key("companions", GLFW.GLFW_KEY_UNKNOWN);
     private static final KeyMapping TOGGLE_TRACKER = key("toggle_tracker", GLFW.GLFW_KEY_UNKNOWN);
 
@@ -26,6 +27,7 @@ public final class StoryNpcsKeys {
 
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(QUEST_LOG);
+        event.register(PARTY);
         event.register(COMPANIONS);
         event.register(TOGGLE_TRACKER);
     }
@@ -35,6 +37,9 @@ public final class StoryNpcsKeys {
         if (mc.player == null) return;
         while (QUEST_LOG.consumeClick()) {
             mc.player.connection.sendCommand("storynpcs panel quests");
+        }
+        while (PARTY.consumeClick()) {
+            mc.player.connection.sendCommand("storynpcs panel party");
         }
         while (COMPANIONS.consumeClick()) {
             mc.player.connection.sendCommand("storynpcs panel companions");

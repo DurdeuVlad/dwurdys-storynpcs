@@ -30,6 +30,10 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     public static final String SCRIPT_STANDARD_HOOK_NANOS = "script.hook.standard.nanos";
     public static final String SCHEMATIC_BUILD_BLOCKS_PER_TICK = "schematic.build.blocks_per_tick";
 
+    /** Members this near, in blocks, share kills, visits and talks. */
+    public static final String PARTY_RANGE = "party.range";
+    public static final String PARTY_MAX_MEMBERS = "party.max.members";
+
     // P4-1 (#62): simulation-tier distance bands and per-tier capability
     // budgets — the "per-tier budgets are configurable" contract. Band keys
     // are block distances; budget keys are tick periods (-1 disables, the
@@ -59,6 +63,8 @@ public final class RuntimeTunables implements RuntimeTunablesView {
         keys.put(SCRIPT_STANDARD_HOOK_NANOS,
                 new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS));
         keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L));
+        keys.put(PARTY_RANGE, new Tunable(8L, 512L, 64L));
+        keys.put(PARTY_MAX_MEMBERS, new Tunable(2L, 40L, 8L));
         keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L));
         keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L));
         keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L));

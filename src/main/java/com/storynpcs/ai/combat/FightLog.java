@@ -1,0 +1,32 @@
+package com.storynpcs.ai.combat;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** The players who took part in the fight against one NPC, so that all of them can get their reward. */
+public final class FightLog {
+
+    /** Who did nothing for this long is not part of the fight any more: five minutes. */
+    static final long MEMORY_TICKS = 6_000;
+
+    private final Map<UUID, Long> lastSeen = new HashMap<>();
+
+    public void note(UUID player, long now) {
+        lastSeen.put(player, now);
+    }
+
+    public boolean isEmpty() {
+        return lastSeen.isEmpty();
+    }
+
+    public List<UUID> fighters(long now) {
+        lastSeen.values().removeIf(seen -> now - seen > MEMORY_TICKS);
+        return List.copyOf(lastSeen.keySet());
+    }
+
+    public void clear() {
+        lastSeen.clear();
+    }
+}
