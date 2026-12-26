@@ -325,8 +325,21 @@ abstract class FormScreen extends UiScreen {
         refreshStatus();
     }
 
+    /** The label of the row; further rows of a list have none and go by the first one. */
+    private FormText titleOf(FormField field) {
+        FormText title = field.label();
+        for (FormField row : rows) {
+            if (row.kind() == field.kind() && row.source() == field.source()
+                    && !PickLists.text(row.label()).getString().isBlank()) {
+                title = row.label();
+            }
+            if (row.id().equals(field.id())) break;
+        }
+        return title;
+    }
+
     private void openPicker(FormField field) {
-        minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this,
+        minecraft.setScreen(new PickerScreen(PickLists.text(titleOf(field)), this,
                 PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
                 field.source() == FormField.Source.SOUND, value -> change(field, value)));
     }

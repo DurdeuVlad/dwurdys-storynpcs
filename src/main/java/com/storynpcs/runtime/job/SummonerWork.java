@@ -18,6 +18,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -99,12 +100,19 @@ public final class SummonerWork {
      * not come back. NPCs are never written to disk in the first place, except hired ones, who stay.
      */
     public static boolean isLeftover(net.minecraft.world.entity.Entity entity) {
-        return !(entity instanceof StoryNpcEntity) && entity.getPersistentData().hasUUID(NpcJobRuntime.JOB_SPAWNER_KEY);
+        return entity instanceof Mob mob && !(mob instanceof StoryNpcEntity) && !belongsToPlayer(mob)
+                && mob.getPersistentData().hasUUID(NpcJobRuntime.JOB_SPAWNER_KEY);
+    }
+
+    /** Hired, tamed or named: a player has taken it over, so it stays. */
+    private static boolean belongsToPlayer(Mob mob) {
+        if (mob instanceof StoryNpcEntity npc) return npc.isHired();
+        return mob.hasCustomName() || mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null;
     }
 
     private static void dismiss(StoryNpcEntity npc, ServerLevel level) {
         for (Mob mob : calledBy(npc, level)) {
-            if (mob instanceof StoryNpcEntity hired && hired.isHired()) continue;
+            if (belongsToPlayer(mob)) continue;
             level.sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
             mob.discard();
         }

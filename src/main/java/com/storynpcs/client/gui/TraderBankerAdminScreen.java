@@ -292,6 +292,7 @@ public class TraderBankerAdminScreen extends UiScreen {
         // Seed first: FormRow#setValidator validates immediately, and an
         // un-seeded row would push "" back into the model on every rebuild.
         row.setValue(seed.get());
+        row.editBox().moveCursorToStart(false); // long values show how they begin
         FieldValidator validator = check == null ? v -> null : check;
         row.setValidator(v -> { responder.accept(v); return validator.validate(v); });
         int nextY = row.layout(x, y, w, labelW);

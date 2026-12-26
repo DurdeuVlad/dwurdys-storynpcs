@@ -222,7 +222,8 @@ public class PlayerMailScreen extends UiScreen {
             return;
         }
         if (view.fee() > 0 && Payment.held(this.minecraft.player, view.feeItem()) < view.fee()) {
-            echo(tr("gui.storynpcs.player_mail.cannot_pay", PriceText.of(view.feeItem(), view.fee())));
+            echo(Component.translatable("gui.storynpcs.player_mail.cannot_pay",
+                    PriceText.of(view.feeItem(), view.fee())), ECHO_MS);
             return; // the letter stays as written
         }
         // The attempt key carries the content: a verbatim retry replays the

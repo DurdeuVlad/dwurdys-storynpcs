@@ -12,6 +12,7 @@ import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.Payment;
 import com.storynpcs.runtime.job.NpcJobRuntime;
+import com.storynpcs.runtime.job.SummonerWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -262,10 +263,20 @@ public final class JobGameTests {
         enemy.setNoAi(true);
         boss.getThreatManager().addThreat(enemy.getUUID(), 100_000);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertFalse(called(helper, boss).isEmpty(), "somebody comes"))
-                .thenExecute(boss::kill)
+                .thenWaitUntil(() -> helper.assertTrue(called(helper, boss).size() >= 2, "somebody comes"))
+                .thenExecute(() -> {
+                    Wolf tamed = (Wolf) called(helper, boss).get(0);
+                    helper.assertTrue(SummonerWork.isLeftover(tamed), "it would not come back from disk");
+                    tamed.tame(player);
+                    helper.assertFalse(SummonerWork.isLeftover(tamed), "a pet does");
+                    boss.kill();
+                })
                 .thenIdle(2)
-                .thenExecute(() -> helper.assertTrue(called(helper, boss).isEmpty(), "they are gone with it"))
+                .thenExecute(() -> {
+                    var left = called(helper, boss);
+                    helper.assertTrue(left.size() == 1 && ((Wolf) left.get(0)).isTame(),
+                            "they are gone with it, but the pet of the player stays; left are " + left.size());
+                })
                 .thenExecute(() -> finish(helper, player));
     }
 

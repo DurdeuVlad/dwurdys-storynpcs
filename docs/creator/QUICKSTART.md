@@ -118,8 +118,103 @@ availability:
       value: "COMPLETED"
 ```
 
-**A companion for hire** (`npcs/mercenary.yaml`): `wageAmount` emeralds are due
-on hiring and then every `wageIntervalTicks` (24000 is one day).
+**A companion for hire** (`npcs/mercenary.yaml`): the wage is due on hiring and
+then every `wageIntervalTicks` (24000 is one day).
+
+**Prices in any item.** Emeralds are the default. An item is written as one text:
+its id, followed by its data in `{ }` when only the item with exactly that name,
+enchantment and so on should count. In the editor, the button **Held** takes the
+item from your hand and writes this text for you.
+
+```yaml
+companion:
+  wageAmount: 5
+  wageItem: "minecraft:gold_ingot"
+transporter:
+  feeOverride: 4                  # -1 uses the fee and feeItem of each place
+  feeItem: "minecraft:copper_ingot"
+banker:
+  tabUpgradeCost: 3
+  tabUpgradeItem: 'minecraft:paper{"minecraft:custom_name":"\"Guild token\""}'
+postman:
+  feePerMessage: 2                # per letter that a player sends here
+  feeItem: "minecraft:gold_nugget"
+```
+
+A place in `transports/` can have its own `feeItem` beside its `fee`.
+
+**One shop for several NPCs.** All of them sell the same offers from one stock:
+
+```yaml
+trader:
+  sameShopAs: "storynpcs:merchant"
+```
+
+**An NPC that gives items.** `giftMode` is `ALL`, `RANDOM` (one of them) or
+`MISSING` (only what the player does not carry, such as a lost starter tool).
+`giftRepeat` is `TIMER` (again after `interactionCooldownTicks`), `ONCE` or
+`DAILY`. Once and daily are saved with the player and go by the NPC's id, so a
+second copy of the NPC does not give twice. `/storynpcs npc gift reset <npc_id>
+[player]` lets a player have it again.
+
+```yaml
+job:
+  type: "ITEM_GIVER"
+  gifts:
+    - itemId: "minecraft:bread"
+      count: 3
+    - itemId: "minecraft:iron_sword"
+      count: 1
+  giftMode: "ALL"
+  giftRepeat: "DAILY"
+  giftConditions:                 # the same conditions as in availability
+    - type: "QUEST_STATUS"
+      target: "storynpcs:firewood"
+      operator: "=="
+      value: "COMPLETED"
+```
+
+**A healer that also gives effects.** `healWho` is `PLAYERS`, `FRIENDS`,
+`ENEMIES` or `EVERYONE`. Friends and enemies follow from the NPC's faction, and
+monsters are always enemies. Enemies are never healed, so give them a harmful
+effect. `amplifier: 0` is level I.
+
+```yaml
+job:
+  type: "HEALER"
+  healWho: "FRIENDS"
+  healAmount: 2.0
+  healEffects:
+    - effect: "minecraft:regeneration"
+      amplifier: 0
+  healEffectTicks: 200
+```
+
+**A guard that picks its fights.** `guardAgainst` is `MONSTERS`,
+`MONSTERS_AND_ANIMALS` or `LISTED` (only `guardAlso`). `guardSpares` always wins.
+Tamed animals and monsters called by the guard's own faction are left alone.
+
+```yaml
+job:
+  type: "GUARD"
+  guardAlso: ["minecraft:wolf"]
+  guardSpares: ["minecraft:creeper"]
+```
+
+**A boss that calls for help.** It calls NPCs and mobs in turn (`IN_TURN`) or by
+chance (`RANDOM`), only while it fights, and they go for its enemy. With
+`spawnsLeave` they disappear 5 seconds after the fight or when the boss falls.
+
+```yaml
+job:
+  type: "SPAWNER"
+  spawns: ["storynpcs:goblin_raider"]
+  spawnMobs: ["minecraft:skeleton", "minecraft:wolf"]
+  spawnOrder: "IN_TURN"
+  spawnWhen: "FIGHTING"           # or ALWAYS
+  spawnsLeave: true
+  maxSpawnedAlive: 6
+```
 
 **Skins** in `display`: set one of `skinTexture` (a texture from the mod or a
 resource pack), `skinPlayer` (a Minecraft player's name) or `skinUrl` (an image
