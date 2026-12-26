@@ -62,6 +62,8 @@ abstract class FormScreen extends UiScreen {
     protected abstract void act(FormField.Action action);
     /** Called after every change. */
     protected void changed() {}
+    /** Where the rows end, for a form that has something below them. */
+    protected int formBottom() { return contentBottom(); }
     /** Part of the row that the label takes. */
     protected float labelShare() { return 0.45f; }
 
@@ -100,7 +102,7 @@ abstract class FormScreen extends UiScreen {
 
     private int scrollTop() { return contentTop() + pinnedHeight(); }
 
-    private int visibleRows() { return Math.max(1, (contentBottom() - scrollTop()) / ROW_H); }
+    private int visibleRows() { return Math.max(1, (formBottom() - scrollTop()) / ROW_H); }
 
     /** Lays out the rows in view. Called whenever a value may have changed which rows there are. */
     protected void rebuildRows() {
@@ -158,7 +160,7 @@ abstract class FormScreen extends UiScreen {
     }
 
     /** Puts the cursor into the text box of a row; also right after the click that added the row. */
-    private void focusText(String id) {
+    protected void focusText(String id) {
         wantsFocus = null;
         forEachRowInView((field, y) -> {
             if (field.id().equals(id)) focusTextBoxAt(y);
@@ -178,6 +180,10 @@ abstract class FormScreen extends UiScreen {
         if (field.kind() == FormField.Kind.ACTION) {
             addRowWidget(FlatButton.of(PickLists.text(field.label()), formX, y, fieldX + fieldW - formX,
                     () -> press(field)));
+            return;
+        }
+        if (field.kind() == FormField.Kind.ENTRY) {
+            addEntry(field, y);
             return;
         }
         if (field.kind() == FormField.Kind.PARAGRAPH) {
@@ -221,7 +227,8 @@ abstract class FormScreen extends UiScreen {
             case PICK -> {
                 String value = input().value(field);
                 addRowWidget(FlatButton.of(value.isEmpty()
-                                ? Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED)
+                                ? (field.whenEmpty() != null ? PickLists.text(field.whenEmpty()).copy()
+                                        : Component.translatable("gui.storynpcs.npc_form.pick")).withColor(UiTheme.TEXT_MUTED)
                                 : Component.literal(PickLists.label(field.source(), value, catalog())),
                         fieldX, y, width, () -> openPicker(field)));
             }
@@ -244,9 +251,25 @@ abstract class FormScreen extends UiScreen {
         addRenderableWidget(widget);
     }
 
+    /** A long line is cut: its start says when and who, and the tooltip has all of it. */
+    private void addEntry(FormField field, int y) {
+        int width = fieldX + fieldW - formX;
+        if (field.remove() != null) {
+            width -= SMALL_BUTTON_W + UiTheme.PAD_XS;
+            addRowWidget(FlatButton.of(Component.literal("×"), formX + width + UiTheme.PAD_XS, y, SMALL_BUTTON_W,
+                    () -> run(field.remove())));
+        }
+        String line = clipped(PickLists.text(field.label()), width - 2 * UiTheme.PAD_S);
+        addRowWidget(FlatButton.of(Component.literal(line), formX, y, width, () -> press(field))
+                .leftAligned().chosen(Boolean.parseBoolean(input().value(field))));
+    }
+
     private void addTextBox(FormField field, int y, int width) {
         EditBox box = new EditBox(this.font, fieldX, y, width, UiTheme.BUTTON_H, PickLists.text(field.label()));
         box.setMaxLength(field.maxLength());
+        if (field.whenEmpty() != null) {
+            box.setHint(PickLists.text(field.whenEmpty()).copy().withColor(UiTheme.TEXT_MUTED));
+        }
         box.setValue(input().value(field));
         box.moveCursorToStart(false);
         colorOf(field, box);
@@ -375,8 +398,12 @@ abstract class FormScreen extends UiScreen {
         if (minecraft.player != null) minecraft.player.connection.sendCommand(command);
     }
 
-    /** Shows the row that keeps the form from being saved, and why. */
+    /** Shows the row that keeps the form from being saved, if it is one, and why. */
     protected void showProblem(FormField field, FormText why, int count) {
+        if (field == null) {
+            echo(PickLists.text(why).copy().withColor(UiTheme.DANGER), 8000);
+            return;
+        }
         if (field.isAdvanced() && !showsAll()) showAll(true);
         rebuildWidgets();
         showRow(field.id());
@@ -474,7 +501,7 @@ abstract class FormScreen extends UiScreen {
             case HEADER -> graphics.drawString(this.font, label, formX, textY, UiTheme.ACCENT);
             case NOTE -> graphics.drawString(this.font,
                     clipped(label, fieldX + fieldW - formX), formX, textY, UiTheme.TEXT_MUTED);
-            case ACTION -> { }
+            case ACTION, ENTRY -> { }
             default -> graphics.drawString(this.font, clipped(label, fieldX - formX - UiTheme.PAD_S), formX, textY,
                     error != null ? UiTheme.DANGER : UiTheme.TEXT_MUTED);
         }

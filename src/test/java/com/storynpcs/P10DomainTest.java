@@ -10,40 +10,8 @@ import org.junit.jupiter.api.Test;
 import com.storynpcs.authoring.ai.PatchPlan;
 import com.storynpcs.authoring.ai.PatchPlanValidator;
 import com.storynpcs.authoring.ai.SchemaBundle;
-import com.storynpcs.editor.hub.AuthoringHub;
 
 class P10DomainTest {
-
-    // --- P10-1 authoring hub ------------------------------------------------
-
-    @Test
-    void hubCoversAllParityDomains() {
-        assertThat(AuthoringHub.coversAllDomains()).isTrue();
-        assertThat(AuthoringHub.Panel.values()).contains(
-                AuthoringHub.Panel.DIALOGUE, AuthoringHub.Panel.QUEST, AuthoringHub.Panel.TRADE,
-                AuthoringHub.Panel.TRANSPORT, AuthoringHub.Panel.SCRIPT);
-    }
-
-    @Test
-    void hubSearchPaginationAndRevisionedState() {
-        assertThat(AuthoringHub.searchPanels("npc"))
-                .containsExactly(AuthoringHub.Panel.NPC_IDENTITY);
-        assertThat(AuthoringHub.searchPanels("t")).hasSize(11); // TEMPLATE TOOL TRANSPORT TRADE... deterministic sort
-        var items = java.util.stream.IntStream.range(0, 25).boxed().toList();
-        assertThat(AuthoringHub.page(items, 0, 10)).hasSize(10);
-        assertThat(AuthoringHub.page(items, 2, 10)).hasSize(5);
-        assertThat(AuthoringHub.page(items, 3, 10)).isEmpty();
-        assertThat(AuthoringHub.pageCount(25, 10)).isEqualTo(3);
-
-        AuthoringHub hub = new AuthoringHub();
-        long r0 = hub.state().revision();
-        hub.open(AuthoringHub.Panel.DIALOGUE, "storynpcs:intro");
-        assertThat(hub.state().revision()).isGreaterThan(r0);
-        assertThat(hub.state().selectedId()).isEqualTo("storynpcs:intro");
-        var err = AuthoringHub.fieldError("inventory.drops", "index 99 invalid");
-        assertThat(err.schemaPath()).isEqualTo("inventory.drops");
-        assertThat(err.repairHint()).contains("0-20");
-    }
 
     // --- P10-2 patch plans ---------------------------------------------------
 

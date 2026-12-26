@@ -36,7 +36,8 @@ public final class NaturalSpawnRuntime {
     /** Spawn candidates land in a ring beyond minPlayerDistanceBlocks. */
     private static final int CANDIDATE_RADIUS_EXTRA = 24;
     private static final int PLACEMENT_ATTEMPTS = 8;
-    private static final String TAG_PREFIX = "storynpcs:naturalspawn:";
+    /** The key with the id of the rule behind it marks an NPC that the rule spawned. */
+    public static final String TAG_PREFIX = "storynpcs:naturalspawn:";
 
     private final Supplier<DefinitionRegistry> registry;
     private final Supplier<StoryNpcsApplicationService> service;
@@ -79,7 +80,8 @@ public final class NaturalSpawnRuntime {
         if (anchor == null) {
             return 0;
         }
-        var defId = resolveDefinition(picked);
+        var defId = SpawnDefinitions.resolve(registry.get(), service.get(), picked.getTemplateId(),
+                SpawnDefinitions.naturalSpawnCopy(picked.getId()));
         if (defId == null) {
             return 0;
         }
@@ -164,34 +166,6 @@ public final class NaturalSpawnRuntime {
             return ground;
         }
         return null;
-    }
-
-    /** Instantiate the rule's template through the canonical create path. */
-    private NamespacedId resolveDefinition(NaturalSpawnRule rule) {
-        var template = registry.get().getTemplate(rule.getTemplateId()).orElse(null);
-        if (template == null || template.getDefinition() == null) {
-            return null;
-        }
-        NamespacedId defId = NamespacedId.of("storynpcs",
-                "naturalspawn/" + rule.getId().getPath().replace('/', '_'));
-        if (registry.get().getNpc(defId).isPresent()) {
-            return defId;
-        }
-        var svc = service.get();
-        if (svc == null) {
-            return null;
-        }
-        var definition = template.instantiate(defId);
-        var request = new com.storynpcs.service.MutationRequest(
-                "npc.create", "system", "npc.mutate", defId,
-                svc.currentRevision("npc", defId), UUID.randomUUID());
-        var result = svc.createNpc(request, definition);
-        if (result != null && !result.applied()) {
-            LOGGER.warn("Natural-spawn {} could not instantiate template {}: {}",
-                    rule.getId(), rule.getTemplateId(), result.formatReport(5));
-            return null;
-        }
-        return defId;
     }
 
     private boolean spawn(NaturalSpawnRule rule, ServerLevel level,

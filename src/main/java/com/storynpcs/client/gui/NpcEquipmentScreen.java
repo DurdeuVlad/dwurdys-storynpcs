@@ -121,7 +121,7 @@ public class NpcEquipmentScreen extends UiScreen {
 
         addFooterAction(Component.translatable("gui.storynpcs.npc_equipment.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_equipment.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(session)));
+                minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())));
         setStatus(Component.translatable("gui.storynpcs.npc_equipment.hint"));
         syncFields();
     }
@@ -247,20 +247,8 @@ public class NpcEquipmentScreen extends UiScreen {
     }
 
     private ItemStack icon(NpcItemStack authored) {
-        return icons.computeIfAbsent(authored, key -> {
-            ResourceLocation id = ResourceLocation.tryParse(key.itemId().toString());
-            var item = id != null ? SavedItemData.item(id).orElse(null) : null;
-            if (item == null || item == Items.AIR) return new ItemStack(Items.BARRIER);
-            ItemStack stack = new ItemStack(item, key.count());
-            if (!key.components().isBlank()) {
-                try {
-                    SavedItemData.apply(minecraft.player.registryAccess(), stack, key.components());
-                } catch (RuntimeException malformed) {
-                    // The plain item is still the right picture; the server reports the payload.
-                }
-            }
-            return stack;
-        });
+        return icons.computeIfAbsent(authored, key ->
+                ItemStacks.icon(key.itemId().toString(), key.count(), key.components()));
     }
 
     @Override
@@ -316,5 +304,5 @@ public class NpcEquipmentScreen extends UiScreen {
 
     /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
     @Override
-    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())); }
 }

@@ -48,6 +48,23 @@ The server and all players need this version.
 - Painted skins are PNG files in `definitions/skins`. Put your own skin files there
   (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
   `/storynpcs reload` shows changed files to everybody.
+- One screen for everything you make. Right-click the air with the NPC Wand, or type
+  `/storynpcs hub`. It lists the NPCs around you and all travel places, spawners, wild NPCs,
+  scenes, recipes, conversations, quests and factions, with a search. A double click opens
+  one, and you never type an id.
+- NPCs nearby: edit one, go there, bring it to you, hold it still, send it back to its start
+  healed, let it follow another NPC, or remove it.
+- Forms for travel places, spawners and wild NPCs. "Here" takes the place where you stand.
+- Recipes: click items from your inventory into the grid, with their names and enchantments.
+  A saved recipe works at once. Give it a group, such as "smith", for a carpentry bench that
+  only shows those.
+- Scenes: write them line by line, such as "3 s Old Barnaby walks to ...", and press Play to
+  watch. Playing a scene from this screen again starts over instead of adding the NPCs twice.
+  Animations that you made yourself work too.
+- Player data: see and correct the quests, standing, travel places and conversations of any
+  player who has been in this world, also while they are away. Nobody gets rewards for that.
+- Spawners, wild NPCs and scenes can use any NPC. Before, they needed a template file.
+- Scenes can have a `name`.
 - **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
   lot behind. `/storynpcs import customnpcs apply` now also brings:
   - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
@@ -104,6 +121,10 @@ The server and all players need this version.
 - `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
 - The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
   between two rounds.
+- Spawners place their NPCs near their own height, so they work in caves and houses. Before,
+  NPCs always appeared on the surface. Where there is no floor near, they still do.
+- Deleting a spawner or a wild NPC rule in the screen also removes its NPCs, as far as they are
+  in loaded parts of the world.
 - Summoners look for a free place at their own height, up to 4 blocks up or down. Before, a
   summoner in a cellar put its helpers on the roof.
 

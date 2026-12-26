@@ -74,7 +74,10 @@ something, use an NPC with the role `POSTMAN`.
 Players craft the recipes you made for StoryNPCs, 3x3 and 4x4. A list beside the bench shows them. A click
 on a recipe lays it out from the inventory, with shift for as many as possible.
 
-- **Only the group**: a bench for the smith and another one for the baker, each with its own recipes.
+You make recipes in the game: right-click the air with the NPC Wand and choose **Recipes**.
+
+- **Only the group**: a bench for the smith and another one for the baker, each with its own recipes. A
+  recipe gets its group in the recipe editor, under **All**.
 - **Recipe list** off: players have to find out the recipes.
 
 ## Building Copier

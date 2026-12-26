@@ -170,7 +170,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(session)));
+                minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())));
         setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.select_a_listing_edit_or_remove")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -360,7 +360,7 @@ public class TraderBankerAdminScreen extends UiScreen {
             syncStatus();
         });
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(session)));
+                minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())));
         setStatus(Component.translatable("gui.storynpcs.trader_banker_admin.bank_tab_config_save_persists_via")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
@@ -405,5 +405,5 @@ public class TraderBankerAdminScreen extends UiScreen {
 
     /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
     @Override
-    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())); }
 }

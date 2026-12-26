@@ -12,12 +12,18 @@ import java.util.function.Supplier;
  */
 public final class FormField {
 
-    public enum Kind { HEADER, NOTE, TEXT, PARAGRAPH, NUMBER, COLOR, TOGGLE, CHOICE, PICK, ACTION }
+    public enum Kind {
+        HEADER, NOTE, TEXT, PARAGRAPH, NUMBER, COLOR, TOGGLE, CHOICE, PICK, ACTION,
+        /** One item of a list as one line; a click opens or closes its rows. Its value is whether it is open. */
+        ENTRY
+    }
 
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
-        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SKIN, SCHEMATIC, RECIPE_GROUP,
-        ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE;
+        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SPAWNABLE, SKIN, SCHEMATIC, RECIPE_GROUP,
+        ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, DIMENSION, BIOME,
+        /** An NPC, the nearest player, or nobody. */
+        SOMEBODY;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
         public boolean fromWorld() { return ordinal() <= RECIPE_GROUP.ordinal(); }
@@ -50,6 +56,7 @@ public final class FormField {
     private FormText label;
     private FormText hint;
     private FormText unit;
+    private FormText whenEmpty;
     private boolean advanced;
     private boolean required;
     private int maxLength = 256;
@@ -74,6 +81,8 @@ public final class FormField {
     public FormField hint(FormText hint) { this.hint = hint; return this; }
     /** What a number counts, such as "blocks"; one of the unit.* texts. */
     public FormField unit(String name) { this.unit = FormText.of("unit." + name); return this; }
+    /** What it means to leave the row empty, shown in it while it is. */
+    public FormField whenEmpty(FormText whenEmpty) { this.whenEmpty = whenEmpty; return this; }
     public FormField label(FormText label) { this.label = label; return this; }
     public FormField advanced() { this.advanced = true; return this; }
     public FormField advanced(boolean advanced) { this.advanced = advanced; return this; }
@@ -107,6 +116,8 @@ public final class FormField {
     public FormText hint() { return hint; }
     /** What the number counts, shown behind it; null when it has no unit. */
     public FormText unit() { return unit; }
+    /** Shown in an empty row; null for the usual look. */
+    public FormText whenEmpty() { return whenEmpty; }
     /** Shown only in "All" mode. */
     public boolean isAdvanced() { return advanced; }
     /** Must have a value before the form can be saved. */

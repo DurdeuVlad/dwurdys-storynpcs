@@ -1242,7 +1242,7 @@
    "feature": "Recipes/carpentry",
    "status": "partial",
    "issue": "#80 P8-4",
-   "summary": "3x3 and 4x4 carpentry recipes from YAML, crafted at the Carpentry Bench or on a player screen",
+   "summary": "3x3 and 4x4 recipes made in the game or in YAML, crafted at the Carpentry Bench, on a player screen or, for 3x3, on a normal crafting table",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/recipe/CarpentryRecipe.java",
@@ -1710,12 +1710,12 @@
    "feature": "Unified authoring hub",
    "status": "partial",
    "issue": "#88 P10-1",
-   "summary": "AuthoringHub model + GuiParityCatalog (149 rows) rendered by AuthoringHubScreen via /storynpcs hub; navigation-only",
+   "summary": "WorldScreen lists every kind of content and opens its editor, via /storynpcs hub or the NPC wand; GuiParityCatalog maps the 149 target screens",
    "evidence": {
     "files": [
-     "src/main/java/com/storynpcs/editor/hub/AuthoringHub.java",
+     "src/main/java/com/storynpcs/editor/world/WorldSection.java",
      "src/main/java/com/storynpcs/editor/hub/GuiParityCatalog.java",
-     "src/main/java/com/storynpcs/client/gui/AuthoringHubScreen.java"
+     "src/main/java/com/storynpcs/client/gui/WorldScreen.java"
     ],
     "wired": [
      {
@@ -1725,7 +1725,7 @@
     ],
     "registered": [],
     "tests": [
-     "src/test/java/com/storynpcs/editor/hub/AuthoringHubTest.java",
+     "src/test/java/com/storynpcs/editor/world/WorldFormTest.java",
      "src/test/java/com/storynpcs/editor/hub/GuiParityCatalogTest.java"
     ],
     "absent": []
