@@ -5,6 +5,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcEmote;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.runtime.block.ScriptBlocks;
 import com.storynpcs.script.ScriptHook;
 import com.storynpcs.script.ScriptRuntime;
 import com.storynpcs.script.ScriptScheduler;
@@ -27,7 +28,9 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** What scripts make their NPC do in the world: talk, walk, play animations and run commands. */
@@ -46,6 +49,8 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     private final StoryNpcsApplicationService service;
     private final ScriptScheduler scheduler;
     private final Supplier<ScriptRuntime> scripts;
+    /** Does the same for hooks that are about a placed block. */
+    private final ScriptBlocks blocks;
 
     public ScriptNpcs(Supplier<MinecraftServer> server, StoryNpcsApplicationService service,
                       ScriptScheduler scheduler, Supplier<ScriptRuntime> scripts) {
@@ -53,6 +58,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         this.service = service;
         this.scheduler = scheduler;
         this.scripts = scripts;
+        this.blocks = new ScriptBlocks(server);
     }
 
     @Nullable
@@ -92,12 +98,18 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
 
     @Override
     public int say(ScriptContext context, String text) {
+        if (context.block() != null) {
+            return blocks.say(context, text);
+        }
         StoryNpcEntity npc = npc(context);
         return npc == null || npc.isHiddenDefeat() ? 0 : npc.getSpeaker().announce(withNames(npc, context, text));
     }
 
     @Override
     public boolean sayTo(ScriptContext context, UUID playerId, String text) {
+        if (context.block() != null) {
+            return blocks.sayTo(context, player(playerId), text);
+        }
         StoryNpcEntity npc = npc(context);
         ServerPlayer player = npc == null || npc.isHiddenDefeat() ? null : playerNear(npc, playerId);
         return player != null && npc.getSpeaker().tellNearby(player, withNames(npc, context, text)
@@ -187,12 +199,18 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
 
     @Override
     public double[] position(ScriptContext context) {
+        if (context.block() != null) {
+            return blocks.position(context);
+        }
         StoryNpcEntity npc = npc(context);
         return npc == null ? null : new double[] {npc.getX(), npc.getY(), npc.getZ()};
     }
 
     @Override
     public double distanceTo(ScriptContext context, UUID playerId) {
+        if (context.block() != null) {
+            return blocks.distanceTo(context, player(playerId));
+        }
         StoryNpcEntity npc = npc(context);
         ServerPlayer player = npc == null ? null : player(playerId);
         return player == null || player.level() != npc.level() ? -1 : npc.distanceTo(player);
@@ -230,23 +248,37 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
 
     @Override
     public boolean remember(ScriptContext context, String key, @Nullable Object value, boolean saved) {
+        if (context.block() != null) {
+            return blocks.remember(context, key, value, saved);
+        }
         StoryNpcEntity npc = npc(context);
         if (npc == null) {
             return false;
         }
         if (!saved) {
-            var memory = npc.getScriptMemory();
-            if (value == null) {
-                memory.remove(key);
-                return true;
-            }
-            if (!memory.containsKey(key) && memory.size() >= ScriptHostApi.MAX_DATA_KEYS) {
-                return false;
-            }
-            memory.put(key, value);
-            return true;
+            return remember(npc.getScriptMemory(), key, value);
         }
         CompoundTag data = npc.getPersistentData().getCompound(DATA_KEY);
+        boolean remembered = remember(data, key, value);
+        npc.getPersistentData().put(DATA_KEY, data);
+        return remembered;
+    }
+
+    /** @return whether there was room for it */
+    public static boolean remember(Map<String, Object> memory, String key, @Nullable Object value) {
+        if (value == null) {
+            memory.remove(key);
+            return true;
+        }
+        if (!memory.containsKey(key) && memory.size() >= ScriptHostApi.MAX_DATA_KEYS) {
+            return false;
+        }
+        memory.put(key, value);
+        return true;
+    }
+
+    /** @return whether there was room for it */
+    public static boolean remember(CompoundTag data, String key, @Nullable Object value) {
         if (value == null) {
             data.remove(key);
         } else if (!data.contains(key) && data.size() >= ScriptHostApi.MAX_DATA_KEYS) {
@@ -258,13 +290,15 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         } else {
             data.putString(key, value.toString());
         }
-        npc.getPersistentData().put(DATA_KEY, data);
         return true;
     }
 
     @Override
     @Nullable
     public Object recall(ScriptContext context, String key, boolean saved) {
+        if (context.block() != null) {
+            return blocks.recall(context, key, saved);
+        }
         StoryNpcEntity npc = npc(context);
         if (npc == null) {
             return null;
@@ -272,7 +306,11 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         if (!saved) {
             return npc.getScriptMemory().get(key);
         }
-        CompoundTag data = npc.getPersistentData().getCompound(DATA_KEY);
+        return recall(npc.getPersistentData().getCompound(DATA_KEY), key);
+    }
+
+    @Nullable
+    public static Object recall(CompoundTag data, String key) {
         return switch (data.getTagType(key)) {
             case Tag.TAG_STRING -> data.getString(key);
             case Tag.TAG_BYTE -> data.getBoolean(key);
@@ -324,9 +362,37 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         if (running == null) {
             return new ScriptHostApi.CommandResult(0, "", false);
         }
+        if (context.block() != null) {
+            return scheduler.outsideBudget(() -> blocks.runCommand(running, context, command));
+        }
         return scheduler.outsideBudget(
                 () -> runCommand(running, npc(context), context.playerName(), command));
     }
+
+    // ---- placed blocks ----
+
+    @Override
+    public boolean setPower(ScriptContext context, int signal) { return blocks.setPower(context, signal); }
+
+    @Override
+    public boolean setLight(ScriptContext context, int light) { return blocks.setLight(context, light); }
+
+    @Override
+    public boolean setLook(ScriptContext context, String block) { return blocks.setLook(context, block); }
+
+    @Override
+    public boolean setSolid(ScriptContext context, boolean solid) { return blocks.setSolid(context, solid); }
+
+    @Override
+    public boolean openDoor(ScriptContext context, boolean open) { return blocks.openDoor(context, open); }
+
+    @Override
+    public boolean isDoorOpen(ScriptContext context) { return blocks.isDoorOpen(context); }
+
+    @Override
+    public int receivedPower(ScriptContext context) { return blocks.receivedPower(context); }
+
+    // ---- running a command ----
 
     /**
      * Runs a command with the rights of a command block and waits for its result.
@@ -335,12 +401,19 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
      */
     public static ScriptHostApi.CommandResult runCommand(MinecraftServer running, @Nullable StoryNpcEntity npc,
                                                          @Nullable String playerName, String command) {
-        Answer answer = new Answer();
-        CommandSourceStack source = (npc == null
+        return runCommand(running, answer -> npc == null
                 ? running.createCommandSourceStack().withSource(answer)
                 : new CommandSourceStack(answer, npc.position(), new Vec2(npc.getXRot(), npc.getYRot()),
                         (ServerLevel) npc.level(), COMMAND_PERMISSION, npc.getName().getString(),
-                        npc.getDisplayName(), running, npc))
+                        npc.getDisplayName(), running, npc), playerName, command);
+    }
+
+    /** @param from who runs it and where, given what collects the answers */
+    public static ScriptHostApi.CommandResult runCommand(MinecraftServer running,
+                                                         Function<CommandSource, CommandSourceStack> from,
+                                                         @Nullable String playerName, String command) {
+        Answer answer = new Answer();
+        CommandSourceStack source = from.apply(answer)
                 .withPermission(COMMAND_PERMISSION)
                 .withCallback((success, result) -> {
                     answer.answered = true;

@@ -2,19 +2,24 @@ package com.storynpcs.block;
 
 import com.storynpcs.StoryNpcs;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.GameMasterBlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +55,11 @@ public final class StoryBlocks {
     public static final DeferredHolder<Block, BuilderBlock> BUILDER_BLOCK =
             forAuthors("builder_block", () -> new BuilderBlock(author()));
 
+    public static final DeferredHolder<Block, ScriptedBlock> SCRIPTED_BLOCK =
+            forAuthors("scripted_block", () -> new ScriptedBlock(author()));
+    public static final DeferredHolder<Block, StoryDoorBlock> SCRIPTED_DOOR =
+            withItem("scripted_door", () -> new StoryDoorBlock(author()), AuthorDoorItem::new);
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BenchBlockEntity>> BENCH_ENTITY =
             entity("carpentry_bench", BenchBlockEntity::new, CARPENTRY_BENCH);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RedstoneBlockEntity>> REDSTONE_ENTITY =
@@ -62,6 +72,24 @@ public final class StoryBlocks {
             entity("copy_block", CopyBlockEntity::new, COPY_BLOCK);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BuilderBlockEntity>> BUILDER_ENTITY =
             entity("builder_block", BuilderBlockEntity::new, BUILDER_BLOCK);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScriptedBlockEntity>> SCRIPTED_ENTITY =
+            entity("scripted_block", ScriptedBlockEntity::new, SCRIPTED_BLOCK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY =
+            entity("scripted_door", DoorBlockEntity::new, SCRIPTED_DOOR);
+
+    /** Needs two free blocks, and an operator like the other blocks for authors. */
+    private static final class AuthorDoorItem extends DoubleHighBlockItem {
+
+        AuthorDoorItem(Block block, Item.Properties properties) { super(block, properties); }
+
+        @Nullable
+        @Override
+        protected BlockState getPlacementState(BlockPlaceContext context) {
+            Player player = context.getPlayer();
+            return player != null && !player.canUseGameMasterBlocks() ? null : super.getPlacementState(context);
+        }
+    }
 
     private static BlockBehaviour.Properties wood() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS)

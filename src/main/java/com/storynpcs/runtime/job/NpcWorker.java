@@ -85,8 +85,7 @@ public final class NpcWorker {
     public static boolean isHandwork(JobInstance job) {
         var config = job.getConfig();
         return config.isWalkToWork() && config.isEnabled()
-                && (config.getType() == JobType.FARMER
-                        || (config.getType() == JobType.BUILDER && config.getBuildSchematicId() != null));
+                && (config.getType() == JobType.FARMER || config.getType() == JobType.BUILDER);
     }
 
     /** @return {@code null} if the NPC can't do the work by hand, for example without its schematic */
@@ -102,8 +101,11 @@ public final class NpcWorker {
         if (mod == null) {
             return null;
         }
-        // The store goes by file name; the id's namespace is not part of it.
         var id = job.getConfig().getBuildSchematicId();
+        if (id == null) {
+            return new NpcWorker(npc, job, level, new OpenSiteWork(npc, level, job.getConfig()));
+        }
+        // The store goes by file name; the id's namespace is not part of it.
         var loaded = SchematicStore.load(level.getServer(), id.getPath());
         if (loaded.schematic().isEmpty()) {
             if (npc.markUnsupportedJobLogged(JobType.BUILDER)) {

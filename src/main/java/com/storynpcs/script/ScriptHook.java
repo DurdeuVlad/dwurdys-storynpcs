@@ -17,7 +17,15 @@ public enum ScriptHook {
     QUEST(BudgetClass.STANDARD),
     TIMER(BudgetClass.STANDARD),
     /** A walk that the script started has ended, at its goal or not. */
-    ARRIVED(BudgetClass.STANDARD);
+    ARRIVED(BudgetClass.STANDARD),
+    /** The redstone signal at the block has changed. */
+    REDSTONE(BudgetClass.STANDARD),
+    /** A player has hit the block. */
+    CLICKED(BudgetClass.STANDARD),
+    /** A player walks on the block or through it. */
+    TOUCH(BudgetClass.STANDARD),
+    /** The door was opened or closed. */
+    DOOR(BudgetClass.STANDARD);
 
     public enum BudgetClass { TICK, STANDARD }
 

@@ -62,7 +62,10 @@ public class JobConfig {
     @JsonProperty
     private NamespacedId scriptId;
 
-    /** BUILDER: schematic name resolvable through {@code SchematicStore}. */
+    /**
+     * BUILDER: schematic name resolvable through {@code SchematicStore}. Without one, an NPC
+     * that walks to its work builds what builder blocks nearby ask for.
+     */
     @JsonProperty
     private NamespacedId buildSchematicId;
 
@@ -208,8 +211,8 @@ public class JobConfig {
         if (type == JobType.ITEM_GIVER && itemId == null) {
             throw new IllegalStateException("ITEM_GIVER job requires itemId");
         }
-        if (type == JobType.BUILDER && buildSchematicId == null) {
-            throw new IllegalStateException("BUILDER job requires buildSchematicId");
+        if (type == JobType.BUILDER && buildSchematicId == null && !walkToWork) {
+            throw new IllegalStateException("BUILDER job requires buildSchematicId unless it walks to builder blocks");
         }
     }
 }

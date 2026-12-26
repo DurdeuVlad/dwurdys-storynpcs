@@ -40,6 +40,8 @@ public class StoryBlockRenderer<E extends StoryBlockEntity<?>> implements BlockE
         event.registerBlockEntityRenderer(StoryBlocks.LOCATION_ENTITY.get(), StoryBlockRenderer::new);
         event.registerBlockEntityRenderer(StoryBlocks.COPY_ENTITY.get(), StoryBlockRenderer::new);
         event.registerBlockEntityRenderer(StoryBlocks.BUILDER_ENTITY.get(), StoryBlockRenderer::new);
+        event.registerBlockEntityRenderer(StoryBlocks.SCRIPTED_ENTITY.get(), LookRenderer::new);
+        event.registerBlockEntityRenderer(StoryBlocks.DOOR_ENTITY.get(), LookRenderer::new);
     }
 
     private static boolean isAuthorAt(BlockState state) {

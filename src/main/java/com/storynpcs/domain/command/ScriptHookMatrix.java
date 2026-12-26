@@ -107,6 +107,14 @@ public final class ScriptHookMatrix {
                     "end of a scripted walk → ARRIVED",
                     CommandParityStatus.SUPPORTED,
                     "Only the script that ordered the walk gets it; context.arrived() and context.walkName() ride along."),
+            new Entry("hook.redstone", "IScriptBlockHandler redstone / doorToggle / clicked / collide",
+                    "ScriptedBlock and StoryDoorBlock → REDSTONE, CLICKED, TOUCH, DOOR",
+                    CommandParityStatus.SUPPORTED,
+                    "Placed blocks also get init, tick, interact and timer. Touch comes for players only, at most twice a second each."),
+            new Entry("block.change", "IBlockScripted.setRedstonePower / setLight / setModel, IBlockScriptedDoor.setOpen",
+                    "storynpcs.setPower / setLight / setLook / setSolid / openDoor with the block.change grant",
+                    CommandParityStatus.SUPPORTED,
+                    "Works on the block that the hook is about."),
 
             // ── Budget surfaces (acceptance numbers) ─────────────────────────
             new Entry("budget.tick_hook", "- (target has none)",

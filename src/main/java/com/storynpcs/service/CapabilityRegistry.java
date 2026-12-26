@@ -26,6 +26,7 @@ public final class CapabilityRegistry {
             Map.entry("npc.animate", Policy.SCRIPT_NPC),
             Map.entry("npc.attack", Policy.SCRIPT_NPC),
             Map.entry("npc.command", Policy.SCRIPT_NPC),
+            Map.entry("block.change", Policy.SCRIPT_NPC),
             // Definition operations (MutationRequest)
             Map.entry("npc.mutate", Policy.DEFINITION),
             Map.entry("npc.edit", Policy.DEFINITION),

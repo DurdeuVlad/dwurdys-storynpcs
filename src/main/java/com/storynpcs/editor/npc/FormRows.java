@@ -575,8 +575,10 @@ final class FormRows extends RowBuilder {
                         job::getInteractionCooldownTicks, job::setInteractionCooldownTicks);
             }
             case BUILDER -> {
-                pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
-                        value -> job.setBuildSchematicId(id(value))).required();
+                FormField building = pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
+                        value -> job.setBuildSchematicId(id(value))).hint(FormText.of("role.job_building.hint"));
+                if (!job.isWalkToWork()) building.required();
+                else if (job.getBuildSchematicId() == null) note("role.job_building.open");
                 hinted(toggle("role.job_maintain", job::isBuildMaintain, job::setBuildMaintain));
                 if (job.isWalkToWork()) {
                     hinted(whole("role.job_build_speed", 1, 200,
