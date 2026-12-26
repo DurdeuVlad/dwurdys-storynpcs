@@ -143,6 +143,17 @@ class SpawnerRuleAndRuntimeStateTest {
     }
 
     @Test
+    void ledgersFrom131KeepTheChunksOfTheirNpcs() throws Exception {
+        var mapper = new ObjectMapper();
+        var restored = mapper.readValue("{\"spawnerId\":\"storynpcs:east_gate\",\"ownedUuids\":[\"uuid-a\"],"
+                + "\"unloadedChunks\":{\"uuid-a\":42790759180050}}", SpawnerRuntimeState.class);
+        assertThat(restored.getLastChunks()).containsEntry("uuid-a", 42790759180050L);
+        assertThat(mapper.readTree(mapper.writeValueAsString(restored)).path("unloadedChunks").path("uuid-a").asLong())
+                .isEqualTo(42790759180050L);
+        assertThat(mapper.writeValueAsString(restored)).doesNotContain("lastChunks");
+    }
+
+    @Test
     void runtimeStorePersistsAndDeletes() throws Exception {
         var store = new SpawnerRuntimeStore(tempDir, new ObjectMapper());
         store.open();

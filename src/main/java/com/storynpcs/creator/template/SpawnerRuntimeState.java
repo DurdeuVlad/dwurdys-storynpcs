@@ -46,12 +46,13 @@ public class SpawnerRuntimeState {
     private Map<String, Long> missingSince = new LinkedHashMap<>();
 
     /**
-     * UUID to packed chunk position where an owned entity was last unloaded.
+     * UUID to packed position of the chunk an owned entity was last seen in.
      * While that chunk stays unloaded the entity still exists on disk and
-     * keeps its quota slot.
+     * keeps its quota slot. The saved name is from 1.3.1, which only knew the
+     * chunks of unloaded entities.
      */
-    @JsonProperty
-    private Map<String, Long> unloadedChunks = new LinkedHashMap<>();
+    @JsonProperty("unloadedChunks")
+    private Map<String, Long> lastChunks = new LinkedHashMap<>();
 
     public SpawnerRuntimeState() {}
 
@@ -81,16 +82,18 @@ public class SpawnerRuntimeState {
         this.missingSince = missingSince == null ? new LinkedHashMap<>() : new LinkedHashMap<>(missingSince);
     }
 
-    public Map<String, Long> getUnloadedChunks() { return unloadedChunks; }
-    public void setUnloadedChunks(Map<String, Long> unloadedChunks) {
-        this.unloadedChunks = unloadedChunks == null
-                ? new LinkedHashMap<>() : new LinkedHashMap<>(unloadedChunks);
+    @JsonProperty("unloadedChunks")
+    public Map<String, Long> getLastChunks() { return lastChunks; }
+    @JsonProperty("unloadedChunks")
+    public void setLastChunks(Map<String, Long> lastChunks) {
+        this.lastChunks = lastChunks == null
+                ? new LinkedHashMap<>() : new LinkedHashMap<>(lastChunks);
     }
 
     /** Frees an entity's quota slot together with its bookkeeping. */
     public boolean release(String uuid) {
         missingSince.remove(uuid);
-        unloadedChunks.remove(uuid);
+        lastChunks.remove(uuid);
         return ownedUuids.remove(uuid);
     }
 }
