@@ -5,22 +5,31 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.integration.Integration;
 import com.storynpcs.integration.Integrations;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
+import com.storynpcs.runtime.trainer.Lessons;
 import com.storynpcs.service.QuestProgressionMutationRequest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -64,7 +73,13 @@ public final class IntegrationGameTests {
         public Component name(OutsideKind kind, String target) { return Component.literal("Mining"); }
 
         @Override
+        public boolean canGive(ServerPlayer player, OutsideKind kind, String target, int amount) {
+            return player.experienceLevel < 100;
+        }
+
+        @Override
         public void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
+            if (amount == 666) throw new IllegalStateException("as if the other mod had failed");
             given.add(player.getUUID() + " " + kind.id() + " " + target + " " + amount);
         }
 
@@ -143,6 +158,83 @@ public final class IntegrationGameTests {
                     player.getServer().getPlayerList().remove(player);
                 }).thenSucceed();
     }
+
+    /** Whoever pays gets the lesson, and nobody pays for nothing. */
+    @GameTest(template = TEMPLATE, batch = BATCH + "_trainer")
+    public static void aTrainerTeachesForAPrice(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        StandIn lifepath = new StandIn();
+        mod.getIntegrations().replace(OutsideMod.LIFEPATH, lifepath);
+        ServerPlayer player = player(helper);
+        NpcDefinition brakka = new NpcDefinition(NamespacedId.of("storynpcs:test/trainer"), "Brakka");
+        Lesson pick = lesson("pick", 100, 2);
+        pick.setPriceLevels(3);
+        pick.setTimesPerPlayer(2);
+        Lesson deep = lesson("deep", 50, 0);
+        deep.setConditions(List.of(DialogueCondition.outside("lifepath:skill_level", MINING, ">=", "20")));
+        Lesson secret = lesson("secret", 50, 0);
+        secret.setConditions(deep.getConditions());
+        secret.setHideLocked(true);
+        Lesson daily = lesson("daily", 7, 0);
+        daily.setWaitTicks(24_000);
+        Lesson elsewhere = lesson("elsewhere", 1, 0);
+        elsewhere.setCustomType("anothermod:thing");
+        brakka.setTrainer(new TrainerRole());
+        brakka.getTrainer().setLessons(List.of(pick, deep, secret, daily, lesson("broken", 666, 1), elsewhere));
+        mod.getApplicationService().deleteNpc(brakka.getId()); // the test world is kept between runs
+        mod.getApplicationService().createNpc(brakka);
+        StoryNpcEntity npc = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), BlockPos.ZERO);
+        npc.setDefinitionId(brakka.getId().toString());
+        Lessons lessons = new Lessons(mod, player, npc);
+
+        helper.assertTrue(offered(lessons).equals(List.of("pick no", "deep no", "daily", "broken no")),
+                "without money, got " + offered(lessons));
+        lessons.learn("pick");
+        lessons.learn("deep");
+        lessons.learn("secret");
+        helper.assertTrue(lifepath.givenTo(player).isEmpty(), "nothing without the price or the level");
+
+        player.getInventory().add(new ItemStack(Items.EMERALD, 5));
+        player.setExperienceLevels(10);
+        lessons.learn("pick");
+        helper.assertTrue(emeralds(player) == 3 && player.experienceLevel == 7, "both prices are taken once");
+        helper.assertTrue(lifepath.givenTo(player).equals(List.of("lifepath:skill_xp " + MINING + " 100")),
+                "the lesson is given, got " + lifepath.givenTo(player));
+        lessons.learn("broken");
+        helper.assertTrue(emeralds(player) == 3, "a lesson that fails costs nothing");
+        lessons.learn("pick");
+        lessons.learn("pick");
+        helper.assertTrue(emeralds(player) == 1 && lifepath.givenTo(player).size() == 2, "two times and no more");
+        lessons.learn("daily");
+        lessons.learn("daily");
+        helper.assertTrue(lifepath.givenTo(player).size() == 3, "not twice within the pause");
+        helper.assertTrue(offered(lessons).equals(List.of("pick no", "deep no", "daily no", "broken")),
+                "afterwards, got " + offered(lessons));
+        helper.assertTrue(mod.getApplicationService().forgetLessons(player.getUUID(), brakka.getId()), "a reset");
+        player.setExperienceLevels(20);
+        helper.assertTrue(offered(lessons).equals(List.of("pick no", "deep", "secret", "daily", "broken")),
+                "at level 20 after a reset with one emerald, got " + offered(lessons));
+        player.setExperienceLevels(100);
+        lessons.learn("deep");
+        helper.assertTrue(lifepath.givenTo(player).size() == 3, "nobody pays at the highest level");
+
+        mod.getIntegrations().replace(OutsideMod.LIFEPATH, null);
+        helper.assertTrue(offered(lessons).isEmpty(), "without the mod there is nothing to learn");
+        player.getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    private static Lesson lesson(String id, int amount, int price) {
+        Lesson lesson = new Lesson(id, "lifepath:skill_xp", MINING, amount);
+        lesson.setPrice(price);
+        return lesson;
+    }
+
+    private static List<String> offered(Lessons lessons) {
+        return lessons.view().lessons().stream().map(row -> row.id() + (row.locked().isEmpty() ? "" : " no")).toList();
+    }
+
+    private static int emeralds(ServerPlayer player) { return player.getInventory().countItem(Items.EMERALD); }
 
     private static boolean meets(StoryNpcs mod, ServerPlayer player, DialogueCondition condition) {
         return mod.getApplicationService().meetsConditions(player.getUUID(), List.of(condition));

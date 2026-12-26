@@ -30,6 +30,10 @@ import com.storynpcs.domain.npc.TacticalStance;
 import com.storynpcs.domain.role.social.BardRole;
 import com.storynpcs.domain.role.social.HealerRole;
 import com.storynpcs.domain.role.social.PostmanRole;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.trainer.TrainerRole;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.domain.role.trader.TraderRole;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.editor.form.FormField;
@@ -47,6 +51,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -586,6 +591,7 @@ final class FormRows extends RowBuilder {
         travel();
         hire();
         mail();
+        train();
         header("role.header.job");
         job();
         advanced = true;
@@ -645,6 +651,60 @@ final class FormRows extends RowBuilder {
         if (mail == null) return;
         hinted(whole("role.mail_fee", 0, 100_000, mail::getFeePerMessage, mail::setFeePerMessage));
         item("role.mail_item", mail::getFeeItem, mail::setFeeItem).required();
+    }
+
+    private void train() {
+        TrainerRole trainer = npc.getTrainer();
+        hinted(toggle("role.train", () -> trainer != null, on -> {
+            if (on != (trainer != null)) npc.setTrainer(on ? new TrainerRole() : null);
+        }));
+        if (trainer == null) return;
+        List<Lesson> lessons = trainer.getLessons();
+        for (int i = 0; i < lessons.size(); i++) lesson("role.lesson." + i, trainer, i);
+        Optional<OutsideKind> first = anyOutside(OutsideKind.Use.REWARD);
+        if (first.isEmpty()) {
+            note("role.lesson_nothing");
+        } else if (lessons.size() < TrainerRole.MAX_LESSONS) {
+            add("role.lesson_add", Kind.ACTION).run(() ->
+                    lessons.add(new Lesson(TrainerRole.newId(), first.get().id(), "", 100)));
+        }
+    }
+
+    private void lesson(String id, TrainerRole trainer, int at) {
+        Lesson lesson = trainer.getLessons().get(at);
+        withOutside(add(id + ".type", Kind.CHOICE), OutsideKind.Use.REWARD, lesson.getCustomType())
+                .bind(lesson::getCustomType, value -> {
+                    lesson.setCustomType(value);
+                    form.forget(id + ".");
+                }).label(FormText.of("role.lesson", at + 1)).remove(() -> {
+                    trainer.getLessons().remove(lesson);
+                    form.forget("role.lesson.");
+                });
+        OutsideKind kind = OutsideMod.kind(lesson.getCustomType(), OutsideKind.Use.REWARD).orElse(null);
+        if (kind == null) return;
+        outsideTarget(id + ".target", kind, lesson::getTarget, lesson::setTarget);
+        whole(id + ".amount", 1, 1_000_000, lesson::getAmount, lesson::setAmount)
+                .label(FormText.of(kind.formText() + ".value"));
+        lessonRow(whole(id + ".price", 0, 100_000, lesson::getPrice, lesson::setPrice), "price");
+        lessonRow(item(id + ".item", lesson::getPriceItem, lesson::setPriceItem).required(), "item");
+        List<DialogueCondition> conditions = lesson.getConditions();
+        note(conditions.isEmpty() ? "role.lesson_everyone" : "role.lesson_only");
+        conditions(id + ".if", conditions, Lesson.MAX_CONDITIONS, lesson::setConditions);
+        advanced = true;
+        lessonRow(text(id + ".title", Lesson.MAX_TITLE, lesson::getTitle, lesson::setTitle), "title");
+        lessonRow(whole(id + ".levels", 0, 1_000, lesson::getPriceLevels, lesson::setPriceLevels), "levels");
+        lessonRow(whole(id + ".times", 0, 100_000, lesson::getTimesPerPlayer, lesson::setTimesPerPlayer), "times");
+        lessonRow(seconds(id + ".wait", 0, Integer.MAX_VALUE, lesson::getWaitTicks, lesson::setWaitTicks), "wait");
+        if (!conditions.isEmpty()) {
+            lessonRow(toggle(id + ".hide", lesson::isHideLocked, lesson::setHideLocked), "hide");
+            lessonRow(text(id + ".locked", Lesson.MAX_LOCKED_TEXT, lesson::getLockedText, lesson::setLockedText),
+                    "locked");
+        }
+        advanced = false;
+    }
+
+    private static void lessonRow(FormField row, String name) {
+        row.label(FormText.of("role.lesson_" + name)).hint(FormText.of("role.lesson_" + name + ".hint"));
     }
 
     private void job() {

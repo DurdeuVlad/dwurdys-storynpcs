@@ -116,19 +116,38 @@ public final class Integrations implements OutsideNames {
         if (works(kind)) quests.get().countOutside(player, kind.id(), target, amount);
     }
 
-    /** Gives a reward, or tells the log why it was left out. */
-    public void give(ServerPlayer player, String kindId, String target, int amount) {
-        OutsideKind kind = usable(kindId, Use.REWARD, "reward").orElse(null);
-        if (kind == null) return;
-        String wanted = target.trim();
-        if (choices(kind).stream().noneMatch(entry -> entry.id().equals(wanted))) {
-            report("target " + kindId + wanted, "The reward {} is left out: there is no {}", kindId, wanted);
-            return;
-        }
-        ask(kind, mod -> {
+    /**
+     * Gives a reward, or tells the log why it was left out.
+     *
+     * @return whether the other mod took it without an error
+     */
+    public boolean give(ServerPlayer player, String kindId, String target, int amount) {
+        return withReward(kindId, target, (mod, kind, wanted) -> {
             mod.give(player, kind, wanted, amount);
             return true;
         });
+    }
+
+    /** Whether the player would get something from this reward now. */
+    public boolean canGive(ServerPlayer player, String kindId, String target, int amount) {
+        return withReward(kindId, target, (mod, kind, wanted) -> mod.canGive(player, kind, wanted, amount));
+    }
+
+    @FunctionalInterface
+    private interface RewardStep {
+        boolean run(Integration mod, OutsideKind kind, String target);
+    }
+
+    /** False when the kind does not work here, does not know the target, or fails. */
+    private boolean withReward(String kindId, String target, RewardStep step) {
+        OutsideKind kind = usable(kindId, Use.REWARD, "reward").orElse(null);
+        if (kind == null) return false;
+        String wanted = target.trim();
+        if (choices(kind).stream().noneMatch(entry -> entry.id().equals(wanted))) {
+            report("target " + kindId + wanted, "The reward {} is left out: there is no {}", kindId, wanted);
+            return false;
+        }
+        return ask(kind, mod -> step.run(mod, kind, wanted)).orElse(false);
     }
 
     @Override

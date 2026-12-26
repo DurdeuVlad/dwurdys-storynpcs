@@ -8,6 +8,7 @@ import com.storynpcs.domain.dialogue.*;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.*;
 import com.storynpcs.domain.progression.PlayerDataRecord;
+import com.storynpcs.domain.progression.LessonRecord;
 import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.PendingQuestCompletion;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -3854,6 +3855,7 @@ public class StoryNpcsApplicationService {
                     case TRANSPORTER -> "Travel";
                     case COMPANION -> "Hire";
                     case POSTMAN -> "Mail";
+                    case TRAINER -> "Lessons";
                     default -> null;
                 };
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
@@ -6739,6 +6741,31 @@ public class StoryNpcsApplicationService {
         PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
         synchronized (progression) {
             if (progression.getGiftDays().remove(npcId) == null) return false;
+            saveProgression(playerUuid, progression);
+            return true;
+        }
+    }
+
+    /** How the player stands with a lesson of this trainer. */
+    public LessonRecord lessonRecord(UUID playerUuid, NamespacedId npcId, String lessonId) {
+        return progressionRepository.getOrCreate(playerUuid).getLessons()
+                .getOrDefault(npcId, Map.of()).getOrDefault(lessonId, LessonRecord.NONE);
+    }
+
+    /** Remembers a lesson for good. */
+    public void recordLesson(UUID playerUuid, NamespacedId npcId, String lessonId, LessonRecord record) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.getLessons().computeIfAbsent(npcId, id -> new HashMap<>()).put(lessonId, record);
+            saveProgression(playerUuid, progression);
+        }
+    }
+
+    /** Lets the player have all lessons of this trainer again; false when there was none to forget. */
+    public boolean forgetLessons(UUID playerUuid, NamespacedId npcId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (progression.getLessons().remove(npcId) == null) return false;
             saveProgression(playerUuid, progression);
             return true;
         }
