@@ -29,7 +29,7 @@ class BundledSchematicTest {
             "wall_corner");
 
     @Test
-    void bundledSchematicsLoadAndBuild() throws IOException, SchematicParseException {
+    void bundledTargetSchematicsLoadAndBuild() throws IOException, SchematicParseException {
         for (String name : BUNDLED) {
             Schematic schematic = loadBundled(name);
             assertThat(schematic.width()).as("%s width", name)
