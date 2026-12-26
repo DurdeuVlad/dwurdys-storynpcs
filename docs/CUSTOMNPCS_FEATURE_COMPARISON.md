@@ -45,8 +45,9 @@ setting but not tried out. A newer build (20251230) exists and was not run.
    scenes only show a text.
 5. A second setup of the same NPC for night (setting only).
 6. NPCs that fly or swim (setting only).
-7. More in roles and jobs: prices in any item for banks and hiring, several items to give, several
-   NPCs to summon, mobs to choose for guards, shops shared by name.
+7. Smaller things in roles: a price for each bank tab and larger tabs, hiring for a number of days,
+   and lines for being hired and for leaving. Prices in any item, several gifts, several summons,
+   mobs to choose for guards and shared shops came with 1.5.0.
 8. A next quest that starts by itself, one random reward out of several, and mail as a reward.
 9. Skins: CustomNPCs ships 426 entity textures, StoryNPCs 5.
 10. Scripts for blocks, items and players, edited in the game.

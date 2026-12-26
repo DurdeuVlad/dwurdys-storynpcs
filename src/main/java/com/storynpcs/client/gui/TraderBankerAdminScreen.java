@@ -10,12 +10,14 @@ import com.storynpcs.client.ui.widgets.FormRow;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.role.banker.BankerRole;
 import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.npc.NpcEditSession;
 import com.storynpcs.editor.TraderBankerAdminScreenModel;
+import com.storynpcs.item.Payment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
@@ -263,15 +265,34 @@ public class TraderBankerAdminScreen extends UiScreen {
         syncStatus();
     }
 
+    /** Why the text names no item that exists here, or null. */
+    private static String itemProblem(String text) {
+        try {
+            var registries = net.minecraft.client.Minecraft.getInstance().level.registryAccess();
+            if (Payment.stack(registries, ItemKind.of(text), 1).isPresent()) return null;
+        } catch (IllegalArgumentException malformed) {
+            // the same answer as for an item that does not exist
+        }
+        return tr("gui.storynpcs.trader_banker_admin.no_such_item");
+    }
+
     private int argRow(int x, int y, int w, int labelW, String label, String hint,
                        java.util.function.Supplier<String> seed,
                        java.util.function.Consumer<String> responder,
                        FieldValidator check) {
+        return argRow(x, y, w, labelW, label, hint, 96, seed, responder, check);
+    }
+
+    private int argRow(int x, int y, int w, int labelW, String label, String hint, int maxLength,
+                       java.util.function.Supplier<String> seed,
+                       java.util.function.Consumer<String> responder,
+                       FieldValidator check) {
         FormRow row = new FormRow(this.font, Component.literal(label), Component.literal(hint));
-        row.editBox().setMaxLength(96);
+        row.editBox().setMaxLength(maxLength);
         // Seed first: FormRow#setValidator validates immediately, and an
         // un-seeded row would push "" back into the model on every rebuild.
         row.setValue(seed.get());
+        row.editBox().moveCursorToStart(false); // long values show how they begin
         FieldValidator validator = check == null ? v -> null : check;
         row.setValidator(v -> { responder.accept(v); return validator.validate(v); });
         int nextY = row.layout(x, y, w, labelW);
@@ -308,9 +329,18 @@ public class TraderBankerAdminScreen extends UiScreen {
                 "1-" + TraderBankerAdminScreenModel.MAX_TABS,
                 model::getMaxTabsField, model::setMaxTabsField,
                 wholeNumber(BankerRole.MIN_TABS, TraderBankerAdminScreenModel.MAX_TABS));
-        argRow(contentLeft(), y, w, labelW, tr("gui.storynpcs.trader_banker_admin.tab_upgrade_cost"), "0+",
+        y = argRow(contentLeft(), y, w, labelW, tr("gui.storynpcs.trader_banker_admin.tab_upgrade_cost"), "0+",
                 model::getTabUpgradeCostField, model::setTabUpgradeCostField,
                 wholeNumber(0, 1_000_000));
+        argRow(contentLeft(), y, w, labelW, tr("gui.storynpcs.trader_banker_admin.tab_upgrade_item"), "minecraft:emerald",
+                ItemKind.MAX_LENGTH, model::getTabUpgradeItemField, model::setTabUpgradeItemField,
+                TraderBankerAdminScreen::itemProblem);
+
+        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.use_held_item"), b ->
+                HeldItem.kind().ifPresentOrElse(item -> {
+                    model.setTabUpgradeItemField(item.toString());
+                    rebuildWidgets();
+                }, () -> echo(Component.translatable("gui.storynpcs.npc_form.held.empty").withColor(UiTheme.WARNING), 5000)));
 
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.save"), b -> {
             boolean invalid = false;

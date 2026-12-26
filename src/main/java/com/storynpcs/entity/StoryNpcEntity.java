@@ -265,7 +265,10 @@ public class StoryNpcEntity extends PathfinderMob {
         if (followerRole.getState() == FollowerRole.State.GUARDING && !companionPaused
                 && this.tickCount % 20 == 0
                 && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            com.storynpcs.runtime.job.NpcJobRuntime.runGuard(this, serverLevel, GUARD_ORDER_RADIUS);
+            com.storynpcs.runtime.job.NpcJobRuntime.runGuard(this, serverLevel, GUARD_ORDER_RADIUS,
+                    getDefinition().map(NpcDefinition::getJob)
+                            .filter(job -> job.getType() == com.storynpcs.domain.job.JobType.GUARD)
+                            .orElseGet(com.storynpcs.domain.job.JobConfig::new));
         }
     }
 
@@ -836,7 +839,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 companionPaused = true;
                 if (owner != null) {
                     owner.sendSystemMessage(Component.translatable(
-                            "message.storynpcs.companion.unpaid_paused", getName(), companionProfile.getWageAmount()), true);
+                            "message.storynpcs.companion.unpaid_paused", getName(),
+                            com.storynpcs.item.Payment.amount(this.registryAccess(),
+                                    companionProfile.getWageItem(), companionProfile.getWageAmount())), true);
                 }
             }
             case INSUFFICIENT_DISMISSED -> {
@@ -898,7 +903,7 @@ public class StoryNpcEntity extends PathfinderMob {
             return false;
         }
         nextGestureAt = now + GESTURE_PAUSE;
-        if (towards != null) {
+        if (towards != null && towards != this) {
             this.getLookControl().setLookAt(towards, 60.0F, 40.0F);
             if (this.getNavigation().isDone() && !this.isPassenger()) {
                 float yaw = (float) Math.toDegrees(Math.atan2(
@@ -1851,6 +1856,7 @@ public class StoryNpcEntity extends PathfinderMob {
             errand.forget();
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
+            com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
             // One that comes back starts afresh: what it was in the middle of is over.
             scriptMemory.clear();
             var mod = StoryNpcsAccess.mod(this);
@@ -2530,33 +2536,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 + order.name().toLowerCase(java.util.Locale.ROOT), getName());
     }
 
-    /** ITEM_GIVER job: one configured gift per player and cooldown. */
+    /** ITEM_GIVER job: hands the player what is due to them. */
     public void giveJobItemTo(ServerPlayer player, NpcDefinition def) {
-        var job = def.getJob();
-        long now = this.level().getGameTime();
-        Long last = itemGiverCooldowns.get(player.getUUID());
-        if (last != null && now - last < job.getInteractionCooldownTicks()) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.storynpcs.item_giver.cooldown", getName()), true);
-            return;
-        }
-        var itemRl = net.minecraft.resources.ResourceLocation.tryParse(job.getItemId().toString());
-        var item = itemRl != null ? net.minecraft.core.registries.BuiltInRegistries.ITEM
-                .getOptional(itemRl).orElse(null) : null;
-        if (item == null) {
-            StoryNpcs.LOGGER.warn("NPC {} gives unknown item {}", def.getId(), job.getItemId());
-            return;
-        }
-        itemGiverCooldowns.put(player.getUUID(), now);
-        var stack = new net.minecraft.world.item.ItemStack(item, Math.max(1, job.getItemCount()));
-        var label = stack.getHoverName();
-        int count = stack.getCount();
-        com.storynpcs.runtime.NpcGestures.handOver(this, player, stack);
-        if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
-        }
-        player.sendSystemMessage(Component.translatable(
-                "message.storynpcs.item_giver.gives", getName(), count, label), true);
+        com.storynpcs.runtime.job.GiverWork.give(this, player, def, itemGiverCooldowns);
     }
 
     /** Postman role: hands over pending quest mail within the authored range. */
@@ -2850,6 +2832,9 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             // P6-4: jobs stop on actor unload/removal — policy decides pause vs stop.
             if (jobInstance != null) {
+                if (reason.shouldDestroy()) {
+                    com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
+                }
                 var preUnload = jobInstance.getState();
                 jobInstance.onActorUnload();
                 publishJobTransition(jobInstance, preUnload);

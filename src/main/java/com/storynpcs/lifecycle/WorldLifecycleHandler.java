@@ -90,6 +90,11 @@ public class WorldLifecycleHandler {
      * projection rebinds as a refresh.
      */
     public void onEntityJoinLevel(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.loadedFromDisk()
+                && com.storynpcs.runtime.job.SummonerWork.isLeftover(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getLevel().isClientSide()
                 || !(event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
             return;
