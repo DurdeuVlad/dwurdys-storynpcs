@@ -831,8 +831,54 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    /** Ticks between two gestures; an arm that never rests looks broken. */
+    private static final int GESTURE_PAUSE = 30;
+    private long nextGestureAt;
+    /** Which way it looked before it turned to somebody. */
+    @org.jetbrains.annotations.Nullable
+    private Float yawBeforeGesture;
+
+    private void turnBackAfterGesture(long now) {
+        if (yawBeforeGesture == null || now < nextGestureAt + GESTURE_PAUSE) {
+            return;
+        }
+        if (this.getNavigation().isDone() && threatManager.getCurrentTarget().isEmpty()) {
+            this.setYRot(yawBeforeGesture);
+            this.yBodyRot = yawBeforeGesture;
+        }
+        yawBeforeGesture = null;
+    }
+
+    /**
+     * Lifts the arm, and turns to somebody if there is somebody. Does not disturb a fight.
+     * @return whether there was a gesture; not while the last one is only just over
+     */
+    public boolean gesture(@org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity towards) {
+        long now = this.level().getGameTime();
+        if (now < nextGestureAt || this.isSleeping() || threatManager.getCurrentTarget().isPresent()) {
+            return false;
+        }
+        nextGestureAt = now + GESTURE_PAUSE;
+        if (towards != null) {
+            this.getLookControl().setLookAt(towards, 60.0F, 40.0F);
+            if (this.getNavigation().isDone() && !this.isPassenger()) {
+                float yaw = (float) Math.toDegrees(Math.atan2(
+                        towards.getZ() - this.getZ(), towards.getX() - this.getX())) - 90.0F;
+                if (yawBeforeGesture == null) {
+                    yawBeforeGesture = this.getYRot();
+                }
+                this.setYRot(yaw);
+                this.yBodyRot = yaw;
+                this.setYHeadRot(yaw);
+            }
+        }
+        this.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        return true;
+    }
+
     /** Bard buff pulses and healer scans — bounded by each role's own cadence. */
     private void tickSocialRoles(long now) {
+        turnBackAfterGesture(now);
         if (!(this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)
                 || companionPaused || !isAlive()) {
             return;
@@ -853,6 +899,11 @@ public class StoryNpcEntity extends PathfinderMob {
                 for (var p : players) {
                     p.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                             buff, Math.max(20, bardRole.getPlayDurationTicks()), 0, true, true));
+                }
+                if (!players.isEmpty()) {
+                    com.storynpcs.runtime.NpcGestures.bless(this, players);
+                    com.storynpcs.runtime.NpcGestures.song(this,
+                            bardRole.getSongId() == null ? null : bardRole.getSongId().toString());
                 }
             }
         }
@@ -883,6 +934,7 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             if (best != null) {
                 best.heal(healerRole.getHealAmount());
+                com.storynpcs.runtime.NpcGestures.heal(this, best);
                 healerCooldowns.put(best.getUUID(), now);
             }
         }
@@ -2365,6 +2417,7 @@ public class StoryNpcEntity extends PathfinderMob {
         var stack = new net.minecraft.world.item.ItemStack(item, Math.max(1, job.getItemCount()));
         var label = stack.getHoverName();
         int count = stack.getCount();
+        com.storynpcs.runtime.NpcGestures.handOver(this, player, stack);
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }
@@ -2388,6 +2441,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     "message.storynpcs.postman.none", getName()), true);
             return;
         }
+        com.storynpcs.runtime.NpcGestures.deliver(this, player);
         var summary = mail.get();
         player.sendSystemMessage(Component.translatable(
                 "message.storynpcs.postman.delivers", getName(), summary.mailsClaimed()));
