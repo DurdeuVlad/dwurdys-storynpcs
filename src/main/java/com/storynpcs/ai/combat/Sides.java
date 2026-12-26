@@ -1,0 +1,57 @@
+package com.storynpcs.ai.combat;
+
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.ai.FactionRelationshipProvider;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.runtime.job.NpcJobRuntime;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+
+/** Whose side somebody is on, as an NPC sees it, whether or not it would start a fight over it. */
+public final class Sides {
+
+    private Sides() {}
+
+    /**
+     * Enemies are: whoever the NPC is fighting, monsters, NPCs of a faction it fights or is at
+     * war with, and players its own faction hates.
+     */
+    public static boolean isEnemy(StoryNpcEntity npc, LivingEntity other) {
+        if (other == npc || NpcAttackOnSightGoal.isEmployer(npc, other)) return false;
+        if (npc.getThreatManager().getThreatTable().containsKey(other.getUUID())) return true;
+        var mod = StoryNpcsAccess.mod(npc);
+        var registry = mod != null ? mod.getRegistry() : null;
+        if (registry == null) return false;
+        NamespacedId faction = npc.getState().getFactionId(registry).orElse(null);
+        if (other instanceof Player player) {
+            return NpcAttackOnSightGoal.playerHostileStanding(player.getUUID(), faction, registry, mod);
+        }
+        if (other instanceof StoryNpcEntity neighbour) {
+            NamespacedId theirs = neighbour.getState().getFactionId(registry).orElse(null);
+            if (theirs == null || theirs.equals(faction)) return false;
+            return npc.getDefinition().map(def -> def.getAi().getTargetFactionIds().contains(theirs)).orElse(false)
+                    || FactionRelationshipProvider.fromFactions(registry.getAllFactions())
+                            .relationship(faction, theirs) == FactionRelationshipProvider.Relationship.HOSTILE;
+        }
+        return other instanceof Enemy && !isCalledByOwnSide(npc, other);
+    }
+
+    /** Whether a summoner of the NPC's own faction, or the NPC itself, called this mob. */
+    public static boolean isCalledByOwnSide(StoryNpcEntity npc, LivingEntity mob) {
+        var data = mob.getPersistentData();
+        if (!(mob instanceof Mob) || !data.hasUUID(NpcJobRuntime.JOB_SPAWNER_KEY)
+                || !(npc.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        var caller = level.getEntity(data.getUUID(NpcJobRuntime.JOB_SPAWNER_KEY));
+        if (caller == npc) return true;
+        var mod = StoryNpcsAccess.mod(npc);
+        if (mod == null || mod.getRegistry() == null || !(caller instanceof StoryNpcEntity summoner)) return false;
+        var own = npc.getState().getFactionId(mod.getRegistry());
+        return own.isPresent() && own.equals(summoner.getState().getFactionId(mod.getRegistry()));
+    }
+}

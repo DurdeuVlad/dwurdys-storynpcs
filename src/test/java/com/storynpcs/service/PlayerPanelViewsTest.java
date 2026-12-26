@@ -1,5 +1,6 @@
 package com.storynpcs.service;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.panel.PlayerPanels;
@@ -118,7 +119,8 @@ class PlayerPanelViewsTest {
                 new MailMessage(UUID.randomUUID(), "King", "Second", "new body", 2000L));
         mailbox.get(1).setRead(true);
 
-        var view = PlayerPanelViews.mail(mailbox);
+        var view = PlayerPanelViews.mail(mailbox, null);
+        assertThat(view.fee()).isZero();
         assertThat(view.messages()).hasSize(2);
         assertThat(view.messages().get(0).subject()).isEqualTo("Second");
         assertThat(view.messages().get(0).read()).isTrue();
@@ -151,11 +153,11 @@ class PlayerPanelViewsTest {
     void companionAndHireViewsSortRowsAndTolerateNulls() {
         var hired = List.of(
                 new PlayerPanels.CompanionRow(UUID.randomUUID().toString(), "Zed",
-                        18.0, 20.0, "storynpcs:guard", 2, 27, false, "FOLLOWING", 1, 24000),
+                        18.0, 20.0, "storynpcs:guard", 2, 27, false, "FOLLOWING", 1, ItemKind.EMERALD, 24000),
                 new PlayerPanels.CompanionRow(UUID.randomUUID().toString(), "Ada",
-                        20.0, 20.0, "", 0, 9, true, "STAYING", 0, 0),
+                        20.0, 20.0, "", 0, 9, true, "STAYING", 0, ItemKind.EMERALD, 0),
                 new PlayerPanels.CompanionRow(UUID.randomUUID().toString(), null,
-                        1.0, 1.0, "", 0, 9, false, "STAYING", 0, 0));
+                        1.0, 1.0, "", 0, 9, false, "STAYING", 0, ItemKind.EMERALD, 0));
         var view = PlayerPanelViews.companions(hired);
         assertThat(view.companions()).hasSize(3);
         // null names sort last via nullsLast ordering.
@@ -165,8 +167,8 @@ class PlayerPanelViewsTest {
         assertThat(PlayerPanelViews.companions(null).companions()).isEmpty();
 
         var hire = PlayerPanelViews.followerHire(List.of(
-                new PlayerPanels.HireRow(UUID.randomUUID().toString(), "B", 5, 600),
-                new PlayerPanels.HireRow(UUID.randomUUID().toString(), "A", 0, 0)));
+                new PlayerPanels.HireRow(UUID.randomUUID().toString(), "B", 5, ItemKind.EMERALD, 600),
+                new PlayerPanels.HireRow(UUID.randomUUID().toString(), "A", 0, ItemKind.EMERALD, 0)));
         assertThat(hire.candidates()).extracting(PlayerPanels.HireRow::name)
                 .containsExactly("A", "B");
         assertThat(PlayerPanelViews.followerHire(null).candidates()).isEmpty();
