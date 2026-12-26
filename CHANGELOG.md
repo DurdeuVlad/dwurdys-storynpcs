@@ -24,6 +24,11 @@ The server and all players need this version.
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
 
+### Fixed
+
+- An unopened chest of a ruin no longer rules a place out for a zone.
+- Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
+
 ## [1.6.1] - 2026-12-26
 
 ### Fixed

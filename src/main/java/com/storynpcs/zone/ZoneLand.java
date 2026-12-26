@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.world.Container;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -103,13 +105,21 @@ final class ZoneLand {
             for (int z = from.getZ() >> 4; z <= to.getZ() >> 4; z++) {
                 for (var entity : level.getChunk(x, z).getBlockEntities().values()) {
                     BlockPos pos = entity.getBlockPos();
-                    if (entity instanceof Container chest && !chest.isEmpty() && frame.contains(pos.getX(), pos.getZ())
-                            && pos.getY() >= from.getY() && pos.getY() <= to.getY()) containers++;
+                    if (entity instanceof Container chest && frame.contains(pos.getX(), pos.getZ())
+                            && pos.getY() >= from.getY() && pos.getY() <= to.getY() && isSomebodys(chest, pos)) containers++;
                 }
             }
         }
         return new Survey(heights[heights.length / 2], heights[heights.length - 1 - few] - heights[few],
                 100 * wet / heights.length, containers);
+    }
+
+    /** A chest of a ruin that nobody has opened yet is no loss, but those in a village say that one stands here. */
+    private boolean isSomebodys(Container chest, BlockPos pos) {
+        if (chest instanceof RandomizableContainer found && found.getLootTable() != null) {
+            return level.structureManager().getStructureWithPieceAt(pos, StructureTags.VILLAGE).isValid();
+        }
+        return !chest.isEmpty();
     }
 
     // ---- making it fit ----

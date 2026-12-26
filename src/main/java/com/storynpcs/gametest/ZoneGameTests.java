@@ -10,13 +10,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -45,6 +49,7 @@ public final class ZoneGameTests {
     private static final BlockPos FROM = new BlockPos(1, 0, 1), TO = new BlockPos(7, 4, 7);
     private static final BlockPos ARRIVAL = new BlockPos(4, 1, 1);
     private static final BlockPos STAIRS = new BlockPos(2, 1, 5), BARREL = new BlockPos(6, 1, 6);
+    private static final BlockPos TOWER = new BlockPos(6, 1, 3);
     private static final BlockPos STANDS = new BlockPos(3, 1, 4);
 
     private ZoneGameTests() {}
@@ -65,6 +70,11 @@ public final class ZoneGameTests {
                 .thenExecute(() -> roundTrip(helper, straight, turned));
     }
 
+    /** Grass below a building turns to dirt by itself, and grows back once the building is gone. */
+    private static boolean grassWithoutLight(BlockState before, BlockState now) {
+        return before.is(Blocks.GRASS_BLOCK) && now.is(Blocks.DIRT);
+    }
+
     private static void roundTrip(GameTestHelper helper, BlockPos straight, BlockPos turned) {
         ServerLevel level = helper.getLevel();
         StoryNpcs mod = mod(helper);
@@ -74,6 +84,15 @@ public final class ZoneGameTests {
                 Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
         level.setBlockAndUpdate(at(helper, BARREL), Blocks.BARREL.defaultBlockState());
         ((BarrelBlockEntity) level.getBlockEntity(at(helper, BARREL))).setItem(4, new ItemStack(Items.EMERALD, 7));
+        for (int y = 0; y < 4; y++) level.setBlockAndUpdate(at(helper, TOWER.above(y)), Blocks.STONE.defaultBlockState());
+        // On the land of the first copy: a chest of a ruin that nobody has opened, and an animal below the tower.
+        BlockPos ruin = straight.offset(0, 0, 5);
+        level.setBlockAndUpdate(ruin, Blocks.CHEST.defaultBlockState());
+        ((ChestBlockEntity) level.getBlockEntity(ruin)).setLootTable(BuiltInLootTables.RUINED_PORTAL, 1);
+        Chicken chicken = EntityType.CHICKEN.create(level);
+        chicken.moveTo(Vec3.atBottomCenterOf(straight.offset(2, 0, 2)));
+        chicken.setNoAi(true);
+        level.addFreshEntity(chicken);
         StoryNpcEntity keeper = WorkGameTests.npc(helper, "zone_keeper", STANDS, def -> { });
         // With a file, as every NPC that somebody made in the game.
         helper.assertTrue(mod.getApplicationService().saveNpc(keeper.getDefinition().orElseThrow()).isValid(),
@@ -97,6 +116,10 @@ public final class ZoneGameTests {
                 .thenWaitUntil(() -> assertStands(helper, TURNED))
                 .thenIdle(5)
                 .thenExecute(() -> {
+                    helper.assertTrue(level.getBlockState(straight.offset(2, 3, 2)).is(Blocks.STONE), "the tower stands");
+                    helper.assertTrue(chicken.position().distanceTo(Vec3.atBottomCenterOf(straight)) < 1.5,
+                            "the animal is at the arrival place, not on the tower, but at " + chicken.position());
+                    chicken.discard();
                     // Two blocks further west and four ahead, as in the original.
                     assertStairs(helper, straight.offset(-2, 0, 4), Direction.SOUTH);
                     assertBarrel(helper, straight.offset(2, 0, 5));
@@ -121,8 +144,13 @@ public final class ZoneGameTests {
                 })
                 .thenWaitUntil(() -> assertGone(helper, TURNED))
                 .thenExecute(() -> {
-                    before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state,
+                    before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state
+                                    || grassWithoutLight(state, level.getBlockState(pos)),
                             "the land is as before, but at " + pos + " is " + level.getBlockState(pos)));
+                    helper.assertTrue(level.getBlockEntity(ruin) instanceof ChestBlockEntity chest
+                            && BuiltInLootTables.RUINED_PORTAL.equals(chest.getLootTable()), "the chest is back, still unopened");
+                    level.removeBlockEntity(ruin);
+                    level.setBlockAndUpdate(ruin, Blocks.AIR.defaultBlockState());
                     for (BlockPos middle : List.of(straight, turned)) {
                         helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, new AABB(middle).inflate(14))
                                 .isEmpty(), "nobody is left");
@@ -131,6 +159,7 @@ public final class ZoneGameTests {
                     keeper.discard();
                     WorkGameTests.set(helper, STAIRS, Blocks.AIR);
                     WorkGameTests.set(helper, BARREL, Blocks.AIR);
+                    for (int y = 0; y < 4; y++) WorkGameTests.set(helper, TOWER.above(y), Blocks.AIR);
                     StoryNpcsAccess.mod(keeper).getApplicationService().deleteNpc(KEEPER);
                     tidyUp();
                 })
