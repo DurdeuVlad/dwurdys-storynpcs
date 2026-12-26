@@ -20,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.ai.combat.Sides;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobInstance;
@@ -96,7 +97,7 @@ public final class NpcJobRuntime {
      */
     private static void runBuilder(StoryNpcEntity npc, ServerLevel level, JobInstance job) {
         var config = job.getConfig();
-        if (config.getBuildSchematicId() == null) {
+        if (config.getBuildSchematicId() == null || !ServerSettings.BUILD_ENABLED.get()) {
             return;
         }
         var mod = StoryNpcsAccess.mod(level);
@@ -108,8 +109,7 @@ public final class NpcJobRuntime {
         if (buildService.hasActiveBuild(tag)) {
             return; // previous plan still draining — bounded, nothing to do
         }
-        if (job.getTicksRun() > 0 && !config.isBuildMaintain()
-                && job.getBuilderSchematic() != null) {
+        if (job.hasBuilt() && !config.isBuildMaintain()) {
             return; // single-shot build already submitted
         }
         var schematic = job.getBuilderSchematic();
@@ -129,16 +129,17 @@ public final class NpcJobRuntime {
         }
         if (npc.getOldBuilding().stands(npc, level, config.getBuildSchematicId().getPath(), schematic,
                 npc.blockPosition())) {
+            job.setBuilt();
             return;
         }
         var rejection = buildService.startBuild(
                 level, schematic, npc.blockPosition(), 0, tag);
-        rejection.ifPresent(msg -> {
-            if (npc.markUnsupportedJobLogged(JobType.BUILDER)) {
-                StoryNpcs.LOGGER.info("BUILDER job on actor {} rejected: {}",
-                        npc.getUUID(), msg);
-            }
-        });
+        if (rejection.isEmpty()) {
+            job.setBuilt();
+        } else if (npc.markUnsupportedJobLogged(JobType.BUILDER)) {
+            StoryNpcs.LOGGER.info("BUILDER job on actor {} rejected, it keeps trying: {}",
+                    npc.getUUID(), rejection.get());
+        }
     }
 
     /**
@@ -231,22 +232,17 @@ public final class NpcJobRuntime {
     }
 
     /**
-     * CHUNK_LOADER: furthest a loader's wanted set can reach, in chunks — the
-     * same value {@link #runChunkLoader} clamps {@code chunkRadius} to.
-     */
-    private static final int CHUNK_LOADER_MAX_RADIUS = 3;
-
-    /**
      * CHUNK_LOADER job: keep chunks in a bounded radius force-loaded.
      * Forcing is re-asserted every cycle (bounded — at most (2*MAX+1)^2 calls)
      * so a shared chunk released by a departed or moved loader is healed on the
      * survivor's next cycle rather than left permanently un-forced.
      */
     private static void runChunkLoader(StoryNpcEntity npc, ServerLevel level, int chunkRadius) {
-        int radius = Math.max(0, Math.min(chunkRadius, CHUNK_LOADER_MAX_RADIUS));
+        int radius = Math.max(0, Math.min(chunkRadius, ServerSettings.CHUNK_LOADER_MAX_RADIUS.get().intValue()));
+        boolean enabled = ServerSettings.CHUNK_LOADER_ENABLED.get(); // else it wants none and lets go of all
         var center = npc.chunkPosition();
         var wanted = new java.util.HashSet<ChunkPos>();
-        for (int dx = -radius; dx <= radius; dx++) {
+        for (int dx = -radius; dx <= radius && enabled; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 wanted.add(new ChunkPos(center.x + dx, center.z + dz));
             }
@@ -268,13 +264,13 @@ public final class NpcJobRuntime {
 
     /**
      * Un-forces a chunk only when no other loaded loader still claims it.
-     * Another loader can only want this chunk from inside its own clamped
-     * radius, so a scan spanning {@code MAX_RADIUS + 1} chunks around the
+     * Another loader can only want this chunk from inside the largest radius
+     * that any server allows, so a scan of that and a bit more around the
      * position covers every possible claimant — the check is bounded, not a
      * world-wide sweep.
      */
     public static void releaseForcedChunk(StoryNpcEntity owner, ServerLevel level, ChunkPos pos) {
-        double scanBlocks = (CHUNK_LOADER_MAX_RADIUS + 2.0) * 16.0;
+        double scanBlocks = (ServerSettings.CHUNK_LOADER_RADIUS_LIMIT + 2.0) * 16.0;
         var scanBox = new AABB(pos.getMiddleBlockPosition((int) owner.getY())).inflate(scanBlocks);
         for (var other : level.getEntitiesOfClass(StoryNpcEntity.class, scanBox,
                 e -> e != owner && e.jobForcedChunks().contains(pos))) {

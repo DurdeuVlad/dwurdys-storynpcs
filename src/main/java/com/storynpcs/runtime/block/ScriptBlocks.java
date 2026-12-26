@@ -26,7 +26,6 @@ import java.util.function.Supplier;
 /** What scripts make their block or door do. Each call looks the block up again: it may be gone by now. */
 public final class ScriptBlocks {
 
-    private static final int COMMAND_PERMISSION = 2;
     /** Blocks from which a player reads what a block says. */
     private static final double HEARD_FROM = 16;
 
@@ -106,13 +105,13 @@ public final class ScriptBlocks {
         return block == null ? null : saved ? ScriptMemory.read(block.data(), key) : block.memory().get(key);
     }
 
-    /** Runs a command from the middle of the block, with the rights of a command block. */
+    /** Runs a command from the middle of the block, with the rights that the server gives to scripts. */
     public ScriptHostApi.CommandResult runCommand(MinecraftServer running, ScriptContext context, String command) {
         ScriptBlockEntity<?> block = at(context);
         if (block == null) return new ScriptHostApi.CommandResult(0, "", false);
         Component name = block.getBlockState().getBlock().getName();
         return ScriptNpcs.runCommand(running, answer -> new CommandSourceStack(answer,
-                Vec3.atCenterOf(block.getBlockPos()), Vec2.ZERO, (ServerLevel) block.getLevel(), COMMAND_PERMISSION,
+                Vec3.atCenterOf(block.getBlockPos()), Vec2.ZERO, (ServerLevel) block.getLevel(), ScriptNpcs.commandPermission(),
                 name.getString(), name, running, null), context.playerName(), command);
     }
 

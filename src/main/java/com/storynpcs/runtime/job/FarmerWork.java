@@ -1,5 +1,6 @@
 package com.storynpcs.runtime.job;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,7 +34,6 @@ final class FarmerWork implements NpcWork {
 
     /** Crops that one swing makes grow, the same as for a farmer that stands still. */
     static final int GROWN_PER_SWING = 4;
-    private static final double MAX_RADIUS = 16.0;
     /** Longest round through the field; new crops are seen in the next round. */
     private static final int ROUND_TICKS = 1_200;
     /** Pause before the next look at a field where nothing is left to do. */
@@ -45,7 +45,7 @@ final class FarmerWork implements NpcWork {
     private final StoryNpcEntity npc;
     private final ServerLevel level;
     private final Supplier<BlockPos> middle;
-    private final double radius;
+    private final com.storynpcs.domain.job.JobConfig job;
     private final boolean harvest;
     private final int swingPause;
 
@@ -67,7 +67,7 @@ final class FarmerWork implements NpcWork {
         this.npc = npc;
         this.level = level;
         this.middle = middle;
-        this.radius = Math.min(job.getWorkRadiusBlocks(), MAX_RADIUS);
+        this.job = job;
         this.harvest = job.isFarmHarvest();
         this.swingPause = Math.max(8, job.getTickPeriod());
     }
@@ -107,6 +107,7 @@ final class FarmerWork implements NpcWork {
         crops.clear();
         chests.clear();
         BlockPos base = middle.get();
+        double radius = radius(job.getWorkRadiusBlocks());
         int bound = (int) Math.ceil(radius);
         for (BlockPos pos : BlockPos.betweenClosed(base.offset(-bound, -1, -bound), base.offset(bound, 1, bound))) {
             if (!level.isLoaded(pos)) {
@@ -314,12 +315,15 @@ final class FarmerWork implements NpcWork {
 
     @Override
     public void workInPlace(int ticks, long now) {
-        growAround(level, npc.blockPosition(), radius);
+        growAround(level, npc.blockPosition(), job.getWorkRadiusBlocks());
     }
+
+    /** The server may allow less than the file of the NPC asks for. */
+    private static double radius(double wanted) { return Math.min(wanted, ServerSettings.FARMER_MAX_RADIUS.get()); }
 
     /** What a farmer that stands still does: bone meal for a few crops around it. */
     static void growAround(ServerLevel level, BlockPos base, double radius) {
-        int bound = (int) Math.ceil(Math.min(radius, MAX_RADIUS));
+        int bound = (int) Math.ceil(radius(radius));
         int grown = 0;
         for (int dx = -bound; dx <= bound; dx++) {
             for (int dz = -bound; dz <= bound; dz++) {

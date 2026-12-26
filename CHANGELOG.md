@@ -55,7 +55,15 @@ The server and all players need this version.
 - `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
   a setting, `config reset` brings back its default. Changes apply at once, also when you edit
   the file while the server runs.
-- `naturalSpawn.enabled` switches wild NPCs off.
+- Settings for what a server may not want or needs to limit:
+  - `script.enabled` turns all scripts off, `script.commandPermission` sets the operator level of the
+    commands they run, and `script.stopAfterFailures` says how soon a failing script is stopped.
+  - `naturalSpawn.enabled` turns wild NPCs off. `naturalSpawn.blockedDimensions` keeps them out of some
+    dimensions, `naturalSpawn.maxPerDimension` and `naturalSpawn.checkSeconds` limit how many there are.
+  - `schematic.build.enabled` stops all building, `schematic.build.maxActive` allows more or fewer than
+    4 buildings at once.
+  - `chunkLoader.enabled` and `chunkLoader.maxRadiusChunks` limit NPCs that keep chunks loaded, and
+    `farmer.maxRadiusBlocks` the size of fields.
 
 ### Changed
 
@@ -69,6 +77,8 @@ The server and all players need this version.
   are read again now, also those from before this version.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
   until the server restarted, even after `/storynpcs reload`.
+- A builder that stands still never built when 4 other buildings were going up as it started. It now
+  tries again until there is room.
 
 ## [1.5.0] - 2026-12-26
 

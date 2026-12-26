@@ -51,8 +51,25 @@ public final class ServerSettings {
     public static final Setting<Long> LOOT_WALK_BLOCKS;
 
     public static final Setting<Boolean> NATURAL_SPAWN_ENABLED;
+    public static final Setting<Long> NATURAL_SPAWN_CHECK_SECONDS;
+    public static final Setting<Long> NATURAL_SPAWN_MAX_PER_DIMENSION;
+    public static final IdListSetting NATURAL_SPAWN_BLOCKED_DIMENSIONS;
+
+    public static final Setting<Boolean> CHUNK_LOADER_ENABLED;
+    public static final Setting<Long> CHUNK_LOADER_MAX_RADIUS;
+    /** No server can allow more, see {@code chunkRadius} in {@link com.storynpcs.domain.job.JobConfig}. */
+    public static final int CHUNK_LOADER_RADIUS_LIMIT = 4;
+
+    public static final Setting<Long> FARMER_MAX_RADIUS;
 
     public static final Setting<Long> HISTORY_VERSIONS;
+
+    public static final Setting<Boolean> SCRIPT_ENABLED;
+    public static final Setting<Long> SCRIPT_COMMAND_PERMISSION;
+    public static final Setting<Long> SCRIPT_STOP_AFTER_FAILURES;
+
+    public static final Setting<Boolean> BUILD_ENABLED;
+    public static final Setting<Long> BUILD_MAX_ACTIVE;
 
     static {
         section("guide", "The help that players get to find quests, bosses and places.");
@@ -87,23 +104,51 @@ public final class ServerSettings {
 
         section("naturalSpawn", "NPCs that appear by themselves near players, as your natural spawn rules say.");
         NATURAL_SPAWN_ENABLED = toggle("naturalSpawn.enabled", true,
-                "Whether new ones appear. NPCs that are already there stay until they despawn.");
+                "Whether new wild NPCs appear. Those already there stay until they despawn.");
+        NATURAL_SPAWN_CHECK_SECONDS = whole("naturalSpawn.checkSeconds", 10, 1, 3600,
+                "How often a wild NPC may appear in each dimension.");
+        NATURAL_SPAWN_MAX_PER_DIMENSION = whole("naturalSpawn.maxPerDimension", 0, 0, 10_000,
+                "The most wild NPCs in one dimension, for all rules together. 0 is no limit besides those of the rules.");
+        NATURAL_SPAWN_BLOCKED_DIMENSIONS = ids("naturalSpawn.blockedDimensions",
+                "Dimensions where no wild NPCs appear, whatever the rules say.");
+
+        section("chunkLoader", "NPCs with the job of keeping chunks loaded.");
+        CHUNK_LOADER_ENABLED = toggle("chunkLoader.enabled", true,
+                "Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold.");
+        CHUNK_LOADER_MAX_RADIUS = whole("chunkLoader.maxRadiusChunks", 3, 0, CHUNK_LOADER_RADIUS_LIMIT,
+                "The most chunks in each direction that one NPC keeps loaded. 0 is only the chunk it stands in.");
+
+        section("farmer", "NPCs with the job of a farmer.");
+        FARMER_MAX_RADIUS = whole("farmer.maxRadiusBlocks", 16, 1, 32,
+                "The largest field of a farmer, in blocks from its middle. A larger radius in the file of an NPC counts as this.");
 
         section("history", "Earlier versions of content files, painted skins and buildings.");
         HISTORY_VERSIONS = whole("history.versions", FileHistory.KEEP, 0, 500,
                 "How many are kept of each file. 0 keeps none.");
 
         section("dialogue", "Conversations.");
+        tunables("dialogue.");
+
         section("script", "Scripts of NPCs and blocks.");
+        SCRIPT_ENABLED = toggle("script.enabled", true,
+                "Whether scripts run. Without them their NPCs and blocks do everything else as usual.");
+        SCRIPT_COMMAND_PERMISSION = whole("script.commandPermission", 2, 0, 4,
+                "Operator level of the commands that scripts and scenes run. 2 is that of a command block. By command, nobody can set it higher than their own level.");
+        SCRIPT_STOP_AFTER_FAILURES = whole("script.stopAfterFailures", 3, 1, 1000,
+                "A script that fails or is too slow this many times in a row is stopped.");
+        tunables("script.");
+
         section("schematic", "Buildings.");
+        BUILD_ENABLED = toggle("schematic.build.enabled", true,
+                "Whether anything is built, by commands, blocks and NPCs. What is half done waits until you turn it on again.");
+        BUILD_MAX_ACTIVE = whole("schematic.build.maxActive", 4, 1, 64,
+                "The most buildings going up at the same time, besides those that NPCs build by hand.");
+        tunables("schematic.");
+
         section("sim", "How much NPCs do, by the distance to the nearest player. For servers with very many NPCs.");
         section("sim.band", "How far each group of NPCs reaches, in blocks from the nearest player. Each number must be at least as high as the one before it.");
         section("sim.budget", "How often NPCs of each group do something, in ticks (20 are a second). 1 is every tick, -1 is never.");
-        RuntimeTunables.keys().forEach((name, tunable) -> {
-            if (tunable.about() != null) {
-                TUNABLES.put(name, whole(name, tunable.defaultValue(), tunable.min(), tunable.max(), tunable.about()));
-            }
-        });
+        tunables("sim.");
     }
 
     public static final ModConfigSpec SPEC = FILE.build();
@@ -115,6 +160,14 @@ public final class ServerSettings {
     private static void section(String name, String about) {
         FILE.comment(about).translation(LANG + name).push(name);
         FILE.pop(name.split("\\.").length);
+    }
+
+    private static void tunables(String prefix) {
+        RuntimeTunables.keys().forEach((name, tunable) -> {
+            if (name.startsWith(prefix) && tunable.about() != null) {
+                TUNABLES.put(name, whole(name, tunable.defaultValue(), tunable.min(), tunable.max(), tunable.about()));
+            }
+        });
     }
 
     private static Setting<Boolean> toggle(String name, boolean normally, String about) {
@@ -144,6 +197,18 @@ public final class ServerSettings {
         return add(name, about, String.join(", ", names), names,
                 file(name, about, " Default: " + normally).defineEnum(name, normally, words),
                 text -> Stream.of(words).filter(word -> word.name().equalsIgnoreCase(text)).findFirst());
+    }
+
+    /** A list that is empty at first. */
+    @SuppressWarnings("unchecked") // the entries are checked to be strings
+    private static IdListSetting ids(String name, String about) {
+        var value = (ModConfigSpec.ConfigValue<List<String>>) (ModConfigSpec.ConfigValue<?>)
+                file(name, about, " For example: [\"minecraft:the_nether\", \"othermod:*\"]")
+                        .defineListAllowEmpty(name, List.of(), () -> "minecraft:the_nether",
+                                entry -> entry instanceof String id && IdListSetting.isEntry(id));
+        IdListSetting setting = new IdListSetting(name, about, value);
+        ALL.put(name, setting);
+        return setting;
     }
 
     private static ModConfigSpec.Builder file(String name, String... comment) {

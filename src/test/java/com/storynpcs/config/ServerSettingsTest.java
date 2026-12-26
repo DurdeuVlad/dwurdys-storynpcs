@@ -148,6 +148,24 @@ class ServerSettingsTest {
     }
 
     @Test
+    void aListTakesIdsAndWholeMods() throws IOException {
+        var blocked = ServerSettings.NATURAL_SPAWN_BLOCKED_DIMENSIONS;
+        assertThat(blocked.covers("minecraft:the_nether")).isFalse();
+        blocked.set(blocked.parse("[minecraft:the_nether, othermod:*]").orElseThrow());
+        restart();
+        assertThat(blocked.get()).containsExactly("minecraft:the_nether", "othermod:*");
+        assertThat(blocked.covers("minecraft:the_nether")).isTrue();
+        assertThat(blocked.covers("minecraft:overworld")).isFalse();
+        assertThat(blocked.covers("othermod:moon")).isTrue();
+
+        assertThat(blocked.parse(blocked.get().toString())).as("what the commands show can be typed").contains(blocked.get());
+        assertThat(blocked.parse("[]")).contains(List.of());
+        assertThat(blocked.parse("the nether")).isEmpty();
+        assertThat(blocked.with("a:b")).endsWith("a:b").hasSize(3);
+        assertThat(blocked.without("othermod:*")).containsExactly("minecraft:the_nether");
+    }
+
+    @Test
     void everySettingAndGroupHasAnEnglishName() throws IOException {
         var texts = new ObjectMapper().readTree(
                 Path.of("src/main/resources/assets/storynpcs/lang/en_us.json").toFile());
@@ -167,7 +185,7 @@ class ServerSettingsTest {
         List<String> rows = ServerSettings.all().stream().map(setting -> "| `" + setting.name() + "` | `"
                 + setting.defaultValue() + "` | " + setting.allowed() + " | " + setting.about() + " |").toList();
         assertThat(Files.readAllLines(Path.of("docs/CONFIGURATION.md")).stream()
-                .filter(line -> line.startsWith("| `") && !line.contains("/storynpcs config") && !line.contains(".toml"))
+                .filter(line -> line.startsWith("| `") && !line.startsWith("| `/storynpcs config") && !line.contains(".toml"))
                 .toList()).containsExactlyElementsOf(rows);
     }
 }

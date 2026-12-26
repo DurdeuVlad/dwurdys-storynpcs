@@ -2,6 +2,7 @@ package com.storynpcs.block;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.block.BlockKind;
 import com.storynpcs.domain.block.BuilderSettings;
 import com.storynpcs.domain.schematic.BuildPlan;
@@ -23,7 +24,7 @@ public class BuilderBlockEntity extends StoryBlockEntity<BuilderSettings> {
     public enum State { WAITING, BUILDING, DONE }
 
     /** What keeps a building from going up, for the author. */
-    public enum Problem { NONE, NO_BUILDING, NOT_FOUND, NO_ROOM, NOT_LOADED, BUSY }
+    public enum Problem { NONE, NO_BUILDING, NOT_FOUND, NO_ROOM, NOT_LOADED, BUSY, TURNED_OFF }
 
     private static final String STATE = "State";
     private static final String SIZE = "Size";
@@ -134,6 +135,8 @@ public class BuilderBlockEntity extends StoryBlockEntity<BuilderSettings> {
         BlockPos origin = origin();
         if (origin.getY() < level.getMinBuildHeight() || origin.getY() + size[1] > level.getMaxBuildHeight()) {
             problem = Problem.NO_ROOM;
+        } else if (!ServerSettings.BUILD_ENABLED.get()) {
+            problem = Problem.TURNED_OFF;
         } else if (!buildsItself()) {
             problem = Problem.NONE; // NPCs come and get it
             loaded = null;

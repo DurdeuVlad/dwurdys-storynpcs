@@ -21,6 +21,7 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.service.DialogueView;
 import com.storynpcs.service.QuestCompletionResult;
 import com.storynpcs.service.StoryNpcsApplicationService;
@@ -4544,12 +4545,21 @@ public final class StoryNpcsCommands {
 
     // ── P9-2/#84 script host commands ────────────────────────────────────────
 
+    private static boolean areScriptsOff(CommandContext<CommandSourceStack> ctx) {
+        var setting = com.storynpcs.config.ServerSettings.SCRIPT_ENABLED;
+        if (setting.get()) return false;
+        ctx.getSource().sendFailure(PlayerText.of("command.storynpcs.scripts_are_off",
+                "/storynpcs config set " + setting.name() + " true"));
+        return true;
+    }
+
     private static int listScripts(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
         if (mod == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
+        if (areScriptsOff(ctx)) return 0;
         var statuses = mod.getScriptRuntime().statuses();
         if (statuses.isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.no_scripts_registered"), false);
@@ -4578,7 +4588,9 @@ public final class StoryNpcsCommands {
         }
         var handle = mod.getScriptRuntime().handleOf(id.toString());
         String status = definition.isEnabled()
-                ? (handle != null ? handle.status().name() : "unregistered")
+                ? (handle != null ? handle.status().name()
+                        : com.storynpcs.config.ServerSettings.SCRIPT_ENABLED.get() ? "unregistered"
+                        : "all scripts are turned off (script.enabled)")
                 : "disabled";
         String info = "§a[StoryNPCs] Script " + id + "\n"
                 + "  §7version: §f" + definition.getVersion()
@@ -4597,6 +4609,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
+        if (areScriptsOff(ctx)) return 0;
         int count = mod.getScriptRuntime().reload(mod.getRegistry().getAllScripts());
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.scripts_reloaded_enabled", count), true);
         return 1;
@@ -4608,6 +4621,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
             return 0;
         }
+        if (areScriptsOff(ctx)) return 0;
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "script_id").toString());
         var hook = com.storynpcs.script.ScriptHook.fromName(
                 StringArgumentType.getString(ctx, "hook"));

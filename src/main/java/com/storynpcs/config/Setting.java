@@ -10,7 +10,7 @@ import java.util.function.Function;
  * One line of {@code storynpcs-server.toml}. The same object feeds the file, {@code /storynpcs config}
  * and the code that reads the value, so none of them can miss a setting.
  */
-public final class Setting<T> {
+public sealed class Setting<T> permits IdListSetting {
 
     private final String name;
     private final String about;
