@@ -43,6 +43,7 @@ The server and all players need this version.
 
 ### Fixed
 
+- `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
 
