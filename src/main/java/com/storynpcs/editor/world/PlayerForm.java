@@ -86,6 +86,7 @@ public final class PlayerForm extends WorldForm {
         List<FormField> build() {
             quests();
             factions();
+            header("world.player.header.places");
             idList("world.player.places", Source.TRANSPORT, MAX_LISTED, player.places(), changed -> {
                 player.places().clear();
                 player.places().addAll(changed);
@@ -137,6 +138,7 @@ public final class PlayerForm extends WorldForm {
             for (NamespacedId faction : all) {
                 add("world.player.faction." + faction, Kind.NUMBER).label(named(Source.FACTION, faction))
                         .hint(FormText.of("world.player.faction.hint"))
+                        .whenEmpty(FormText.of("world.player.faction.empty"))
                         .bind(() -> player.factions().containsKey(faction)
                                 ? String.valueOf(player.factions().get(faction)) : "", value -> {
                             if (value.isBlank()) player.factions().remove(faction);

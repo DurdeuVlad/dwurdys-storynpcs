@@ -222,8 +222,9 @@ class WorldFormTest {
     void newEntryGetsId() {
         WorldEditSession session = new WorldEditSession(WorldSection.TRAVEL, "", "", 0, CATALOG, () -> here);
         assertTrue(session.isNew());
-        assertTrue(session.isDirty(), "a place that is not saved yet is not to be lost");
+        assertFalse(session.isDirty(), "a form that nobody touched closes at once");
         set(session.form(), "world.travel.name", "Mill");
+        assertTrue(session.isDirty());
         var save = session.submit();
         assertEquals("", save.id());
         assertFalse(save.json().contains("\"id\""));

@@ -29,6 +29,7 @@ public final class FormTexts {
         });
         fits(field.unit(), UNIT);
         exists(field.hint());
+        fits(field.whenEmpty(), VALUE);
         field.options().forEach(option -> fits(option.label(), field.isListed() ? VALUE + 40 : VALUE));
         field.sides().forEach(side -> {
             fits(side.label(), 30);

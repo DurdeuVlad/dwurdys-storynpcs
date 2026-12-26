@@ -87,6 +87,14 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         refreshStatus();
     }
 
+    /** A new place is named first. */
+    @Override
+    protected void setInitialFocus() {
+        if (session.section() == WorldSection.TRAVEL && session.isNew() && session.form().title().isEmpty()) {
+            focusText("world.travel.name");
+        }
+    }
+
     // ---- input ----
 
     @Override

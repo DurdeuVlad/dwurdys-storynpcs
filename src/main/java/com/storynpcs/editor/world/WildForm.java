@@ -4,6 +4,7 @@ import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
+import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.FormField.Source;
 
 import java.util.List;
@@ -31,9 +32,11 @@ public final class WildForm extends DefinitionForm<NaturalSpawnRule> {
             pick("world.wild.npc", Source.SPAWNABLE, () -> text(definition.getTemplateId()),
                     value -> definition.setTemplateId(id(value))).required();
             hinted(pick("world.wild.dimension", Source.DIMENSION, () -> text(definition.getDimensionId()),
-                    value -> definition.setDimensionId(id(value))));
+                    value -> definition.setDimensionId(id(value))))
+                    .whenEmpty(FormText.of("world.wild.dimension.empty"));
             hinted(pick("world.wild.biome", Source.BIOME, () -> text(definition.getBiomeId()),
-                    value -> definition.setBiomeId(id(value))));
+                    value -> definition.setBiomeId(id(value))))
+                    .whenEmpty(FormText.of("world.wild.biome.empty"));
             hinted(whole("world.wild.weight", 0, 1000, definition::getWeight, definition::setWeight));
             hinted(whole("world.wild.max", 1, 128, definition::getMaxPerDimension, definition::setMaxPerDimension));
             hinted(toggle("world.enabled", definition::isEnabled, definition::setEnabled));

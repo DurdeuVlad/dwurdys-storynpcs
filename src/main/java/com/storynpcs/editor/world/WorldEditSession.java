@@ -25,7 +25,7 @@ public final class WorldEditSession {
         this.form = section.open(json, catalog, here);
         this.id = id;
         this.revision = Math.max(0L, revision);
-        this.savedJson = id.isEmpty() ? "" : form.toJson();
+        this.savedJson = form.toJson();
     }
 
     public WorldSection section() { return section; }

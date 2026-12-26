@@ -158,7 +158,7 @@ abstract class FormScreen extends UiScreen {
     }
 
     /** Puts the cursor into the text box of a row; also right after the click that added the row. */
-    private void focusText(String id) {
+    protected void focusText(String id) {
         wantsFocus = null;
         forEachRowInView((field, y) -> {
             if (field.id().equals(id)) focusTextBoxAt(y);
@@ -215,7 +215,8 @@ abstract class FormScreen extends UiScreen {
             case PICK -> {
                 String value = input().value(field);
                 addRowWidget(FlatButton.of(value.isEmpty()
-                                ? Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED)
+                                ? (field.whenEmpty() != null ? PickLists.text(field.whenEmpty()).copy()
+                                        : Component.translatable("gui.storynpcs.npc_form.pick")).withColor(UiTheme.TEXT_MUTED)
                                 : Component.literal(PickLists.label(field.source(), value, catalog())),
                         fieldX, y, width, () -> openPicker(field)));
             }
@@ -241,6 +242,9 @@ abstract class FormScreen extends UiScreen {
     private void addTextBox(FormField field, int y, int width) {
         EditBox box = new EditBox(this.font, fieldX, y, width, UiTheme.BUTTON_H, PickLists.text(field.label()));
         box.setMaxLength(field.maxLength());
+        if (field.whenEmpty() != null) {
+            box.setHint(PickLists.text(field.whenEmpty()).copy().withColor(UiTheme.TEXT_MUTED));
+        }
         box.setValue(input().value(field));
         box.moveCursorToStart(false);
         colorOf(field, box);

@@ -89,6 +89,9 @@ public abstract class WorldForm extends FormInput {
         private static Spot parsePlace(String value, Spot before) {
             String[] parts = value.trim().split("[\\s,;]+");
             if (parts.length != 3) throw new FormField.FormException(FormText.of("world.error.place"));
+            for (String part : parts) {
+                if (!part.matches("-?\\d+(\\.\\d*)?")) throw new FormField.FormException(FormText.of("world.error.place"));
+            }
             return new Spot(before == null ? "minecraft:overworld" : before.dimension(),
                     number(parts[0], -WORLD_EDGE, WORLD_EDGE, false).doubleValue(),
                     number(parts[1], -2032, 2031, false).doubleValue(),
