@@ -30,6 +30,24 @@ public class ScriptDefinition {
     @JsonProperty
     private String language = "javascript";
 
+    /** For which mod it was written. */
+    public enum Dialect {
+        STORYNPCS,
+        /**
+         * It calls {@code e.npc.say(..)} and so on. Its variables belong to one
+         * NPC, and it only hears of talks with an NPC that has this script.
+         */
+        CUSTOMNPCS;
+
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static Dialect fromString(String value) {
+            return value == null ? STORYNPCS : valueOf(value.trim().toUpperCase(java.util.Locale.ROOT));
+        }
+    }
+
+    @JsonProperty
+    private Dialect dialect = Dialect.STORYNPCS;
+
     /** ECMAScript source — bounded. */
     @JsonProperty
     private String source = "";
@@ -60,6 +78,8 @@ public class ScriptDefinition {
     public void setId(NamespacedId id) { this.id = id; }
     public String getLanguage() { return language; }
     public void setLanguage(String language) { this.language = language; }
+    public Dialect getDialect() { return dialect; }
+    public void setDialect(Dialect dialect) { this.dialect = dialect == null ? Dialect.STORYNPCS : dialect; }
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
     public List<String> getHooks() { return hooks; }

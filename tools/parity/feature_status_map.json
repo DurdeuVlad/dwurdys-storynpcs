@@ -502,7 +502,7 @@
    "feature": "Role: Transporter",
    "status": "partial",
    "issue": "#72 P6-3",
-   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. Places are made in transports/*.yaml only, the fee is emeralds only, and a place is not unlocked by talking to its transporter",
+   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. A place can be made in the game and stay hidden until a player finds its transporter. The fee is emeralds only",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/transporter/TransporterRole.java",
@@ -1172,9 +1172,9 @@
   {
    "id": "scenes",
    "feature": "Scenes",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#81 P8-5",
-   "summary": "A scene calls its cast and shows a text for each stage. The NPCs do not speak, walk or act in it, which is what CustomNPCs scenes are for. YAML only",
+   "summary": "NPCs speak, walk, look, pose, dress, follow, fight and run commands at their second; what CustomNPCs scenes do except throwing things, crying and falling dead",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/scene/SceneDefinition.java",
@@ -1191,7 +1191,9 @@
      }
     ],
     "registered": [],
-    "tests": [],
+    "tests": [
+     "src/test/java/com/storynpcs/creator/scene/SceneStepTest.java"
+    ],
     "absent": []
    }
   },
@@ -1365,7 +1367,7 @@
    "feature": "Scripting host",
    "status": "partial",
    "issue": "#84 P9-2, #125 engine pin",
-   "summary": "Rhino JavaScript with 11 NPC hooks, time budgets and per-script capabilities; scripts make their NPC talk, walk, attack, animate, run commands and remember data (`docs/creator/SCRIPTING.md`). No scripts on players, items, blocks or game events, and no script editor in the game",
+   "summary": "JavaScript (Rhino) with time limits; scripts are bound to NPCs and make them talk, walk, attack, animate, run commands and remember data. Scripts written for CustomNPCs run unchanged (`docs/creator/SCRIPTING.md`). Missing: scripts for blocks, items and players, and an editor in the game",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/script/ScriptHook.java",
@@ -1379,7 +1381,9 @@
      }
     ],
     "registered": [],
-    "tests": [],
+    "tests": [
+     "src/test/java/com/storynpcs/service/P92ScriptHostTest.java"
+    ],
     "absent": []
    }
   },
@@ -1664,9 +1668,9 @@
   {
    "id": "import",
    "feature": "CustomNPCs world/data import",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#91 P11-1",
-   "summary": "Clones, dialogs, quests, factions, markets and banks from world/customnpcs, with a report of what was left out",
+   "summary": "Everything in world/customnpcs except linked NPCs and schematics: NPCs in the world, clones, dialogs, quests, factions, markets, banks with their contents, transport, recipes, scenes, scripts and player progress, with a report of what was left out",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/migration/DefinitionImporter.java",

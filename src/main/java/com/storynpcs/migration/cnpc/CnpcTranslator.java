@@ -40,7 +40,8 @@ public final class CnpcTranslator {
     /** A file that gave nothing. */
     public record Refused(String family, String source, String reason) {}
 
-    public record Result(List<Translated> definitions, List<Refused> refused) {}
+    /** @param placed for each entry of "standing": the id of the NPC that takes its place */
+    public record Result(List<Translated> definitions, List<Refused> refused, Map<String, String> placed) {}
 
     /** A definition before it is written as YAML. */
     record Output(String family, String source, String title, Map<String, Object> document, List<FieldMapping> notes) {}
@@ -52,18 +53,32 @@ public final class CnpcTranslator {
 
     /**
      * @param files   folder of CustomNPCs ("clones", "dialogs", "quests",
-     *                "markets", "factions", "banks") to path to SNBT text
+     *                "markets", "factions", "banks", "transport", "recipes",
+     *                "script_files", "global_scripts"),
+     *                or "standing" for characters found in the world,
+     *                to path to SNBT text
      * @param items   reads item stacks
      * @param present whether the server already has a definition, by family and id
      * @param without sources to leave out, as an earlier result named them
      */
     public static Result translate(Map<String, Map<String, String>> files, CnpcItemReader items,
                                    BiPredicate<String, NamespacedId> present, Set<String> without) {
-        CnpcExport export = new CnpcExport(files, items, present, without);
+        return translate(files, items, present, without, (id, yaml) -> true);
+    }
+
+    /** @param same whether the NPC that the server has under an id is the one in this YAML text */
+    public static Result translate(Map<String, Map<String, String>> files, CnpcItemReader items,
+                                   BiPredicate<String, NamespacedId> present, Set<String> without,
+                                   BiPredicate<NamespacedId, String> same) {
+        CnpcExport export = new CnpcExport(files, items, present, without, same);
         List<Output> npcs = new CnpcNpcs(export).translate();
         List<Output> outputs = new ArrayList<>(new CnpcDialogs(export).translate());
         outputs.addAll(CnpcQuests.translate(export));
         outputs.addAll(npcs);
+        outputs.addAll(export.scripts.all());
+        outputs.addAll(CnpcScenes.translate(export));
+        outputs.addAll(CnpcPlaces.translate(export));
+        outputs.addAll(CnpcRecipes.translate(export));
         // Last: the others tell which of the standard factions are in use.
         outputs.addAll(CnpcFactions.translate(export));
 
@@ -72,15 +87,20 @@ public final class CnpcTranslator {
                 export.unreadableFamily.get(path), path, "this file cannot be read: " + reason)));
         export.unused.forEach((path, family) -> refused.put(path, new Refused(family, path,
                 "StoryNPCs has no place for this file")));
+        export.refused.forEach(file -> refused.put(file.source(), file));
         List<Translated> definitions = new ArrayList<>();
         for (Output output : outputs) {
-            try {
-                definitions.add(new Translated(output.family(), output.source(), output.title(),
-                        YAML.writeValueAsString(output.document()), output.notes()));
-            } catch (JsonProcessingException impossible) {
-                throw new IllegalStateException(impossible);
-            }
+            definitions.add(new Translated(output.family(), output.source(), output.title(),
+                    yaml(output.document()), output.notes()));
         }
-        return new Result(List.copyOf(definitions), List.copyOf(refused.values()));
+        return new Result(List.copyOf(definitions), List.copyOf(refused.values()), Map.copyOf(export.placed));
+    }
+
+    static String yaml(Map<String, Object> document) {
+        try {
+            return YAML.writeValueAsString(document);
+        } catch (JsonProcessingException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 }

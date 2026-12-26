@@ -2283,4 +2283,63 @@ class StoryNpcsApplicationServiceTest {
         assertThat(progressionRepository.getOrCreate(player).getUnlockedTransportLocations())
                 .containsExactly(location.getId());
     }
+
+    // ==========================================
+    // Places that players have to find first
+    // ==========================================
+
+    private com.storynpcs.domain.transport.TransportLocation hiddenHarbor() {
+        var location = new com.storynpcs.domain.transport.TransportLocation(
+                NamespacedId.of("storynpcs:hidden_harbor"), "Hidden Harbor", "minecraft:overworld", 1, 64, 1);
+        location.setLockedUntilFound(true);
+        return location;
+    }
+
+    @Test
+    void placeOpensForThePlayerWhoFoundIt() {
+        UUID finder = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        var harbor = hiddenHarbor();
+        assertThat(service.saveTransportLocation(harbor).hasErrors()).isFalse();
+
+        assertThat(service.isTransportLocationUnlocked(finder, harbor.getId())).isFalse();
+        assertThat(service.listTransports(finder)).isEmpty();
+        assertThat(service.findTransportLocation(finder, harbor.getId())).isTrue();
+        assertThat(service.findTransportLocation(finder, harbor.getId())).as("told only once").isFalse();
+
+        assertThat(service.listAvailableTransportLocations(finder)).extracting(l -> l.getId()).containsExactly(harbor.getId());
+        assertThat(service.isTransportLocationUnlocked(other, harbor.getId())).isFalse();
+    }
+
+    @Test
+    void comingNearDoesNotOpenAPlaceWithConditions() {
+        UUID player = UUID.randomUUID();
+        var harbor = hiddenHarbor();
+        harbor.setLockedUntilFound(false);
+        harbor.setUnlockConditions(java.util.List.of(new com.storynpcs.domain.dialogue.DialogueCondition(
+                com.storynpcs.domain.dialogue.DialogueCondition.Type.QUEST_STATUS,
+                "storynpcs:never_completed_quest", "==", "COMPLETED")));
+        service.saveTransportLocation(harbor);
+
+        assertThat(service.findTransportLocation(player, harbor.getId())).isFalse();
+        assertThat(service.isTransportLocationUnlocked(player, harbor.getId())).isFalse();
+    }
+
+    @Test
+    void placeInUseIsNotDeleted() {
+        var harbor = hiddenHarbor();
+        service.saveTransportLocation(harbor);
+        var ferryman = new com.storynpcs.domain.npc.NpcDefinition(NamespacedId.of("storynpcs:ferryman"), "Ferryman");
+        var travel = new com.storynpcs.domain.role.transporter.TransporterRole();
+        travel.setStationId(harbor.getId());
+        ferryman.setTransporter(travel);
+        registry.registerNpc(ferryman);
+
+        assertThat(service.deleteTransportLocation(new MutationRequest("transport.delete", "command",
+                "transport.delete", harbor.getId(), 1L, UUID.randomUUID())).applied()).isFalse();
+        registry.removeNpc(ferryman.getId());
+        assertThat(service.deleteTransportLocation(new MutationRequest("transport.delete", "command",
+                "transport.delete", harbor.getId(), 1L, UUID.randomUUID())).applied()).isTrue();
+        assertThat(registry.getTransportLocation(harbor.getId())).isEmpty();
+    }
 }

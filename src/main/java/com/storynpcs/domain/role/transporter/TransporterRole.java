@@ -20,6 +20,21 @@ import java.util.Set;
  */
 public class TransporterRole {
 
+    /** How a player opens the station of a transporter for travelling back to it. */
+    public enum Discovery {
+        /** Coming near is enough. */
+        NEARBY,
+        /** The player has to talk to the transporter. */
+        TALK
+    }
+
+    /** The destination this transporter stands at; null when it only sends players away. */
+    @JsonProperty
+    private NamespacedId stationId;
+
+    @JsonProperty
+    private Discovery discovery = Discovery.NEARBY;
+
     @JsonProperty
     private Set<NamespacedId> offeredDestinationIds = new LinkedHashSet<>();
 
@@ -64,6 +79,12 @@ public class TransporterRole {
     public boolean offers(NamespacedId destinationId) {
         return destinationId != null && offeredDestinationIds.contains(destinationId);
     }
+
+    public NamespacedId getStationId() { return stationId; }
+    public void setStationId(NamespacedId stationId) { this.stationId = stationId; }
+
+    public Discovery getDiscovery() { return discovery; }
+    public void setDiscovery(Discovery discovery) { this.discovery = discovery == null ? Discovery.NEARBY : discovery; }
 
     public int getFeeOverride() { return feeOverride; }
     public void setFeeOverride(int feeOverride) { this.feeOverride = feeOverride; }

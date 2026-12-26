@@ -518,7 +518,7 @@ public class StoryNpcsNetwork {
                 // A transporter shows what it sells; the remote menu shows the
                 // destinations nobody sells (operators see everything).
                 var visible = service.listTransports(player.getUUID()).stream()
-                        .filter(l -> via != null ? via.offers(l.getId())
+                        .filter(l -> via != null ? via.offers(l.getId()) && !l.getId().equals(via.getStationId())
                                 : player.hasPermissions(2) || !service.isSoldByTransporter(l.getId()))
                         .toList();
                 var unlocked = new java.util.HashSet<com.storynpcs.domain.common.NamespacedId>();

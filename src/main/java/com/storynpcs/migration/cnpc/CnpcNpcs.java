@@ -32,6 +32,9 @@ final class CnpcNpcs {
             "DisablePitch", "OrderedLines", "HideBodyWhenKilled", "FireIndirect", "AimWhileShooting", "GroundSound",
             "pRender3D", "pSpin", "pStick", "pXlr8", "pGlows", "pImpact", "ScriptLanguage", "NpcsTimers");
 
+    /** Settings of the place, or notes the mod makes for itself. */
+    private static final Set<String> PASSING = Set.of("Orientation", "npcInteracting", "NpcsTimers");
+
     private static final String[] EFFECTS = {"", "speed", "slowness", "haste", "mining_fatigue", "strength",
             "instant_health", "instant_damage", "jump_boost", "nausea", "regeneration", "resistance",
             "fire_resistance", "water_breathing", "invisibility", "blindness", "night_vision", "hunger", "weakness",
@@ -46,8 +49,43 @@ final class CnpcNpcs {
 
     List<CnpcTranslator.Output> translate() {
         List<CnpcTranslator.Output> out = new ArrayList<>();
-        export.npcs.forEach((id, document) -> new Npc(id, document).translate(out));
+        Map<String, String> known = new LinkedHashMap<>();
+        export.npcs.forEach((id, document) -> known.putIfAbsent(new Npc(id, document).translate(out), id));
+        for (CnpcExport.Document document : export.standing) standing(document, known, out);
         return out;
+    }
+
+    /**
+     * An NPC in the world. Often it was placed from a clone and is still the same;
+     * then it needs no definition of its own.
+     *
+     * @param known what the NPCs so far look like in YAML, without their ids, and those ids
+     */
+    private void standing(CnpcExport.Document document, Map<String, String> known,
+                          List<CnpcTranslator.Output> out) {
+        String name = document.tag().getString("Name");
+        for (String id : export.freeNpcIds(name)) {
+            List<CnpcTranslator.Output> made = new ArrayList<>();
+            String content = new Npc(id, document).translate(made);
+            String same = known.get(content);
+            if (same == null && !export.mayUse(id, made.getLast())) continue;
+            if (same == null) {
+                known.put(content, id);
+                export.addNpc(id, document.tag());
+                out.addAll(made);
+            }
+            export.placed.put(document.path(), same == null ? id : same);
+            return;
+        }
+    }
+
+    /** The entity without what changes while it stands there, so that equal characters are equal. */
+    static CompoundTag character(CompoundTag entity) {
+        CompoundTag character = entity.copy();
+        for (String key : entity.getAllKeys()) {
+            if (NOT_THE_CHARACTER.contains(key) || PASSING.contains(key)) character.remove(key);
+        }
+        return character;
     }
 
     /** The registry id of an effect, "" for none, or null when StoryNPCs has no such effect. */
@@ -71,7 +109,8 @@ final class CnpcNpcs {
             this.weapons = CnpcNbt.items(tag, "Weapons", export.items);
         }
 
-        void translate(List<CnpcTranslator.Output> out) {
+        /** Returns its content without the id, to compare it with other NPCs. */
+        String translate(List<CnpcTranslator.Output> out) {
             doc.put("schemaVersion", 1);
             doc.put("id", id);
             doc.put("display", display());
@@ -87,6 +126,8 @@ final class CnpcNpcs {
             String name = tag.getString("Name").trim();
             out.add(new CnpcTranslator.Output("npc", document.path(), name.isEmpty() ? document.path() : name,
                     doc, notes.list()));
+            // Its scenes have files of their own.
+            return CnpcTranslator.yaml(doc).replace(id, "@") + CnpcScenes.of(tag);
         }
 
         // ---- looks ----
@@ -537,13 +578,11 @@ final class CnpcNpcs {
         // ---- everything else ----
 
         private void rest() {
-            boolean scripts = CnpcNbt.compounds(tag, "Scripts").stream().anyMatch(script ->
-                    !script.getString("Script").isBlank() || !script.getList("ScriptList", Tag.TAG_COMPOUND).isEmpty());
-            if (scripts) notes.lost("Scripts", "its scripts: StoryNPCs scripts are written differently");
+            List<String> scripts = export.scripts.of(tag, notes);
+            if (!scripts.isEmpty()) doc.put("scripts", scripts);
             if (!tag.getString("LinkedNpcName").isBlank()) {
                 notes.lost("LinkedNpcName", "the link to the NPC \"" + tag.getString("LinkedNpcName") + "\"");
             }
-            if (!CnpcNbt.compounds(tag, "NpcScenes").isEmpty()) notes.lost("NpcScenes", "its scenes");
             boolean transforms = tag.getAllKeys().stream().anyMatch(key ->
                     key.startsWith("TransformHas") && tag.getBoolean(key));
             if (transforms) notes.lost("TransformIsActive", "its second look or behaviour for the night");

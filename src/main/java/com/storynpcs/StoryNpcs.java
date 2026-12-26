@@ -182,6 +182,7 @@ public class StoryNpcs {
 
         StoryNpcRegistry.register(modEventBus);
         com.storynpcs.item.StoryNpcsItems.register(modEventBus);
+        com.storynpcs.creator.recipe.AuthoredCraftingRecipe.SERIALIZERS.register(modEventBus);
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
@@ -195,6 +196,7 @@ public class StoryNpcs {
         // mutable static singleton exists.
         NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopped);
@@ -234,6 +236,7 @@ public class StoryNpcs {
         }
         schematicBuildService.tick();
         spawnerRuntime.tick(server);
+        com.storynpcs.runtime.ImportedNpcs.tick(server);
         // P8-5: durable timer drain (overworld clock — timers schedule against it)
         timerRuntime.tick(server.overworld().getGameTime());
         for (var level : server.getAllLevels()) {

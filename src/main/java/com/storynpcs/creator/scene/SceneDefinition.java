@@ -34,6 +34,12 @@ public class SceneDefinition {
     @JsonProperty
     private List<SceneStage> stages = new java.util.ArrayList<>();
 
+    /** What NPCs do and when, in any order. Unlike stages, they do not wait for each other. */
+    @JsonProperty
+    private List<SceneStep> steps = new java.util.ArrayList<>();
+
+    public static final int MAX_STEPS = 512;
+
     /** Recovery behavior when the scene is cancelled mid-play. */
     @JsonProperty
     private CancelRecovery cancelRecovery = CancelRecovery.RESTORE_POSITIONS;
@@ -96,6 +102,11 @@ public class SceneDefinition {
         this.stages = stages == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(stages);
     }
 
+    public List<SceneStep> getSteps() { return List.copyOf(steps); }
+    public void setSteps(List<SceneStep> steps) {
+        this.steps = steps == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(steps);
+    }
+
     public CancelRecovery getCancelRecovery() { return cancelRecovery; }
     public void setCancelRecovery(CancelRecovery cancelRecovery) {
         this.cancelRecovery = cancelRecovery == null ? CancelRecovery.RESTORE_POSITIONS : cancelRecovery;
@@ -108,8 +119,19 @@ public class SceneDefinition {
             result.addError("SCENE_OVER_BUDGET",
                     participantTemplateIds.size() + " participants exceed maxEntities " + maxEntities);
         }
-        if (stages.isEmpty()) {
-            result.addWarning("SCENE_EMPTY", "scene has no stages");
+        if (stages.isEmpty() && steps.isEmpty()) {
+            result.addWarning("SCENE_EMPTY", "scene has no stages and no steps");
+        }
+        if (steps.size() > MAX_STEPS) {
+            result.addError("SCENE_OVER_BUDGET", steps.size() + " steps exceed " + MAX_STEPS);
+        }
+        for (int i = 0; i < steps.size(); i++) {
+            SceneStep step = steps.get(i);
+            String problem = step == null ? "is empty" : step.problem();
+            if (problem == null && step.tick() >= maxDurationTicks) {
+                problem = "comes after the end of the scene, maxDurationTicks " + maxDurationTicks;
+            }
+            if (problem != null) result.addError("SCENE_BAD_STEP", "step " + (i + 1) + " " + problem);
         }
         return result;
     }
