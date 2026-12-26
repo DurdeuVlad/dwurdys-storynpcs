@@ -29,6 +29,8 @@ import java.util.UUID;
 final class Tools implements Listener {
     /** When somebody last clicked something: a client says after such a click that it uses the item, too. */
     private final Map<UUID, Integer> clicked = new HashMap<>();
+    /** The two messages of one click can arrive in different ticks. Who holds the button clicks every 4 ticks. */
+    private static final int SAME_CLICK_TICKS = 3;
 
     private static InteractionHand hand(EquipmentSlot slot) {
         return slot == EquipmentSlot.OFF_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
@@ -43,7 +45,7 @@ final class Tools implements Listener {
         if (tool == null) return;
         event.setCancelled(true);
         int now = Bukkit.getCurrentTick();
-        if (clicked.getOrDefault(player.getUUID(), -1) == now) return;
+        if (now - clicked.getOrDefault(player.getUUID(), -SAME_CLICK_TICKS) < SAME_CLICK_TICKS) return;
         clicked.put(player.getUUID(), now);
         InteractionResult result = InteractionResult.PASS;
         if (action == Action.RIGHT_CLICK_BLOCK) {
