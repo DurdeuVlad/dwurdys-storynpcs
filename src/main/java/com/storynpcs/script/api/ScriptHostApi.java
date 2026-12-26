@@ -292,7 +292,7 @@ public final class ScriptHostApi {
     /** What {@link #setData} remembered, or null. */
     public Object getData(String key) { return context.owner() != null ? npcs.recall(context, key(key), true) : null; }
 
-    /** Like {@link #setData}, but only until the NPC is unloaded or the server stops. */
+    /** Like {@link #setData}, but only until the NPC is defeated or unloaded, or the server stops. */
     public boolean setTemp(String key, Object value) { return remember(key, value, false); }
 
     public Object getTemp(String key) { return context.owner() != null ? npcs.recall(context, key(key), false) : null; }

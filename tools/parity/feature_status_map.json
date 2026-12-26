@@ -1378,7 +1378,7 @@
    "feature": "Scripting host",
    "status": "partial",
    "issue": "#84 P9-2, #125 engine pin",
-   "summary": "JavaScript (Rhino) with time limits; scripts are bound to NPCs, blocks and doors. Missing: scripts for items and players, an editor in the game, and most of the actions CustomNPCs offers",
+   "summary": "Rhino JavaScript with 15 hooks for NPCs and placed blocks, time budgets and per-script capabilities; scripts make their NPC talk, walk, attack, animate, run commands and remember data, and change their block (`docs/creator/SCRIPTING.md`). No scripts on players, items or game events, and no script editor in the game",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/script/ScriptHook.java",

@@ -186,7 +186,7 @@ the settings say.
 | | |
 |---|---|
 | `setData(key, value)`, `getData(key)` | text (up to 1,024 characters), a number or true/false, saved with this NPC |
-| `setTemp(key, value)`, `getTemp(key)` | the same until the NPC is unloaded |
+| `setTemp(key, value)`, `getTemp(key)` | the same, but forgotten when the NPC is defeated or unloaded or the server stops |
 
 Use these and not a `var` outside of your functions: such a variable is shared by all
 NPCs with the script and is lost on every reload. For lists use `JSON.stringify` and
