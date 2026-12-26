@@ -220,6 +220,8 @@ public final class ScriptGameTests {
                             .getCompound(com.storynpcs.runtime.ScriptNpcs.DATA_KEY).getDouble("clicks") == 2,
                             "what it remembers is saved");
                     helper.assertTrue("click 2".equals(npc.getScriptMemory().get("last")), "it knows the last click");
+                    npc.kill();
+                    helper.assertTrue(npc.getScriptMemory().isEmpty(), "a defeat ends what it was doing");
                     cow.discard();
                     leave(player);
                 })

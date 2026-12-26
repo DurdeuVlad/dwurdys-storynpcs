@@ -145,6 +145,11 @@ applied. Legacy `inventory:` string arrays still load — see
   `/storynpcs author apply <name>` applies through the canonical boundary
   and rolls back on failure. See `examples/guard_patchplan.yaml`.
 
+## 8. Scripts
+
+A script makes an NPC talk, walk, fight and run commands. Read `SCRIPTING.md`, and start
+from `examples/guide_script.yaml` with `examples/guide_npc.yaml`.
+
 ## Evidence & traceability
 
 Parity status per issue lives in `docs/parity/` (`*-PROGRESS.md`,

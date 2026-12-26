@@ -93,15 +93,29 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     @Override
     public int say(ScriptContext context, String text) {
         StoryNpcEntity npc = npc(context);
-        return npc == null || npc.isHiddenDefeat() ? 0 : npc.getSpeaker().announce(withNames(npc, context, text));
+        if (npc == null || npc.isHiddenDefeat()) {
+            return 0;
+        }
+        if (context.playerUuid() != null) {
+            turnTo(npc, playerNear(npc, UUID.fromString(context.playerUuid())));
+        }
+        return npc.getSpeaker().announce(withNames(npc, context, text));
     }
 
     @Override
     public boolean sayTo(ScriptContext context, UUID playerId, String text) {
         StoryNpcEntity npc = npc(context);
         ServerPlayer player = npc == null || npc.isHiddenDefeat() ? null : playerNear(npc, playerId);
+        turnTo(npc, player);
         return player != null && npc.getSpeaker().tellNearby(player, withNames(npc, context, text)
                 .replace("@player", player.getName().getString()));
+    }
+
+    /** Looks at the one it speaks to, unless it is on its way somewhere. */
+    private static void turnTo(StoryNpcEntity npc, @Nullable ServerPlayer player) {
+        if (player != null && !npc.getErrand().isPending()) {
+            npc.attendTo(player);
+        }
     }
 
     private static String withNames(StoryNpcEntity npc, ScriptContext context, String text) {
