@@ -2,6 +2,7 @@ package com.storynpcs.editor.npc;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.common.NamespacedId;
@@ -31,9 +32,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class NpcFormTest {
 
     private final NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs", "mira"), "Mira");
-    private final NpcForm form = new NpcForm(npc, EditorCatalog.EMPTY);
+    private NpcForm form = new NpcForm(npc, EditorCatalog.EMPTY);
 
     private FormField row(String id) { return row(form, id); }
 
@@ -65,6 +68,9 @@ class NpcFormTest {
         return form.set(field, value);
     }
 
+    /** The abilities that are switched on one by one; spells have a list. */
+    private static final Set<AbilityType> SWITCHES = EnumSet.complementOf(EnumSet.of(AbilityType.SPELL));
+
     /** An NPC with every optional block switched on, so that every row exists. */
     private static NpcDefinition everything() {
         var npc = new NpcDefinition(NamespacedId.of("storynpcs", "all"), "All");
@@ -78,9 +84,14 @@ class NpcFormTest {
         for (String switched : List.of("role.travel", "role.hire", "role.mail", "role.healer", "role.bard")) {
             form.set(row(form, switched), "true");
         }
-        for (AbilityType type : AbilityType.values()) {
+        for (AbilityType type : SWITCHES) {
             form.set(row(form, "fight.ability." + type.name().toLowerCase()), "true");
         }
+        var spell = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+        spell.setSpell("irons_spellbooks:fireball");
+        spell.setLevel(1);
+        spell.setRange(16.0);
+        npc.getAbilities().add(0, spell);
         form.set(row(form, "fight.melee_effect"), "minecraft:poison");
         form.set(row(form, "fight.ranged_effect"), "minecraft:poison");
         var lesson = new Lesson("pick", "lifepath:skill_xp", "lifepath:mining", 100);
@@ -511,15 +522,46 @@ class NpcFormTest {
     @Test
     @DisplayName("Every ability the form switches on is valid; several of one type are left alone")
     void abilities() {
-        for (AbilityType type : AbilityType.values()) set("fight.ability." + type.name().toLowerCase(), "true");
-        assertEquals(AbilityType.values().length, npc.getAbilities().size());
+        for (AbilityType type : SWITCHES) set("fight.ability." + type.name().toLowerCase(), "true");
+        assertEquals(SWITCHES.size(), npc.getAbilities().size());
         npc.getAbilities().forEach(NpcAbility::validate);
 
         List<NpcAbility> twice = new ArrayList<>(npc.getAbilities());
-        twice.add(new NpcAbility(AbilityType.SMASH, com.storynpcs.domain.ability.AbilityTrigger.ATTACK));
+        twice.add(new NpcAbility(AbilityType.SMASH, AbilityTrigger.ATTACK));
         npc.setAbilities(twice);
         assertNull(row("fight.ability.smash.chance"), "which of the two would it change?");
         assertEquals("gui.storynpcs.npc_form.fight.ability.several", row("fight.ability.smash").label().key());
+    }
+
+    @Test
+    @DisplayName("Spells are a list that is there only with the mod, and one that is there already is kept")
+    void spells() {
+        assertNull(row("fight.spell.add"), "without the mod there is nothing about spells");
+        form = new NpcForm(npc, new EditorCatalog(Map.of(), List.of(), Map.of("irons_spellbooks:npc_spell", List.of(
+                new EditorCatalog.Entry("irons_spellbooks:fireball", "Fireball"),
+                new EditorCatalog.Entry("irons_spellbooks:heal", "Heal")))));
+        form.run(row("fight.spell.add").run());
+        assertThat(form.problems()).as("a spell has to be chosen").isNotEmpty();
+        assertTrue(set("fight.spell.0.spell", "irons_spellbooks:fireball"));
+        assertTrue(set("fight.spell.0.level", "4"));
+        assertFalse(set("fight.spell.0.level", "0"));
+        form.run(row("fight.spell.add").run());
+        assertTrue(set("fight.spell.1.spell", "irons_spellbooks:heal"));
+        assertTrue(set("fight.spell.1.health", "40"));
+        npc.getAbilities().forEach(NpcAbility::validate);
+        assertEquals(List.of("irons_spellbooks:fireball", "irons_spellbooks:heal"),
+                npc.getAbilities().stream().map(NpcAbility::getSpell).toList());
+        assertEquals(4, npc.getAbilities().get(0).effectiveLevel());
+        assertEquals(40, npc.getAbilities().get(1).getBelowHealthPercent());
+        set("fight.spell.1.health", "100");
+        assertNull(npc.getAbilities().get(1).getBelowHealthPercent());
+        form.run(row("fight.spell.0.spell").remove());
+        assertEquals("irons_spellbooks:heal", npc.getAbilities().get(0).getSpell());
+
+        form = new NpcForm(npc, EditorCatalog.EMPTY);
+        assertNotNull(row("fight.spell.missing"));
+        assertNotNull(row("fight.spell.0.spell"));
+        assertNull(row("fight.spell.add"));
     }
 
     @Test

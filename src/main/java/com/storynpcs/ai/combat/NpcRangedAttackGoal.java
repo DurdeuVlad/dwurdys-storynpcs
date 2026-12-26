@@ -163,7 +163,7 @@ public class NpcRangedAttackGoal extends Goal {
         if (npc.bossBattle().holdsStill()) return;
         npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
         long now = npc.level().getGameTime();
-        if (now < windupUntilTick || now < nextVolleyTick) {
+        if (now < windupUntilTick || now < nextVolleyTick || npc.spellcasting().isCasting()) {
             return;
         }
         // P4-1: volley cadence honors the combat budget — never faster than

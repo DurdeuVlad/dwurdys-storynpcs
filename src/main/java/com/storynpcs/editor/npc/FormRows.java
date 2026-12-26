@@ -44,6 +44,8 @@ import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.integration.FarmersDelightKinds;
 
 import java.util.ArrayList;
@@ -66,6 +68,9 @@ import java.util.function.Supplier;
  * {@link #hinted} is used.
  */
 final class FormRows extends RowBuilder {
+
+    /** More than one NPC needs; each is a few rows. */
+    private static final int MAX_SPELLS = 16;
 
     /** The other variants are mobs, which have a list of their own. */
     private static final NpcVariant[] HUMAN_BODIES = Arrays.stream(NpcVariant.values())
@@ -416,7 +421,10 @@ final class FormRows extends RowBuilder {
 
         advanced = false;
         hinted(header("fight.header.abilities"));
-        for (AbilityType type : AbilityType.values()) ability(type);
+        for (AbilityType type : AbilityType.values()) {
+            if (type != AbilityType.SPELL) ability(type);
+        }
+        spells();
 
         advanced = true;
         header("fight.header.melee");
@@ -485,6 +493,54 @@ final class FormRows extends RowBuilder {
                 .label(FormText.of("fight.effect_level"));
     }
 
+    /** Spells of another mod: only where that mod is, or where the NPC has some already. */
+    private void spells() {
+        OutsideKind kind = OutsideMod.allKinds().filter(any -> any.canBe(OutsideKind.Use.SPELL)).findFirst().orElseThrow();
+        List<NpcAbility> all = npc.getAbilities();
+        List<NpcAbility> spells = all.stream().filter(ability -> ability.getType() == AbilityType.SPELL).toList();
+        boolean works = form.catalog().outside().containsKey(kind.id());
+        if (!works && spells.isEmpty()) return;
+        hinted(header("fight.header.spells"));
+        if (!works) note("fight.spell.missing");
+        for (int i = 0; i < spells.size(); i++) spell("fight.spell." + i, i + 1, spells.get(i), kind);
+        if (!works || spells.size() >= MAX_SPELLS) return;
+        add("fight.spell.add", Kind.ACTION).label(FormText.of("fight.spell.add")).run(() -> {
+            NpcAbility added = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+            added.setLevel(1);
+            added.setCooldownTicks(100);
+            added.setRange(added.effectiveRange());
+            List<NpcAbility> more = new ArrayList<>(all);
+            more.add(added);
+            npc.setAbilities(more);
+        });
+    }
+
+    private void spell(String id, int number, NpcAbility spell, OutsideKind kind) {
+        outsideTarget(id + ".spell", kind, () -> spell.getSpell() == null ? "" : spell.getSpell(), spell::setSpell)
+                .label(FormText.of("fight.spell", number)).remove(() -> {
+                    List<NpcAbility> fewer = new ArrayList<>(npc.getAbilities());
+                    fewer.removeIf(ability -> ability == spell);
+                    npc.setAbilities(fewer);
+                    form.forget("fight.spell.");
+                });
+        whole(id + ".level", 1, NpcAbility.MAX_SPELL_LEVEL, spell::effectiveLevel, spell::setLevel)
+                .label(FormText.of("fight.effect_level"));
+        choice(id + ".when", "ability_when",
+                new AbilityTrigger[] {AbilityTrigger.UPDATE, AbilityTrigger.ATTACK, AbilityTrigger.DAMAGED},
+                spell::getTrigger, spell::setTrigger).label(FormText.of("fight.ability_when"));
+        seconds(id + ".cooldown", 0, (int) NpcAbility.MAX_COOLDOWN_TICKS, () -> (int) spell.getCooldownTicks(),
+                spell::setCooldownTicks).label(FormText.of("fight.ability_cooldown"));
+        whole(id + ".health", 1, 100, () -> spell.getBelowHealthPercent() == null ? 100 : spell.getBelowHealthPercent(),
+                value -> spell.setBelowHealthPercent(value == 100 ? null : value))
+                .label(FormText.of("fight.spell_health")).hint(FormText.of("fight.spell_health.hint")).unit("percent");
+        boolean before = advanced;
+        advanced = true;
+        whole(id + ".chance", 1, 100, () -> (int) Math.round(spell.getChance() * 100),
+                value -> spell.setChance(value / 100.0)).label(FormText.of("fight.ability_chance")).unit("percent");
+        if (spell.getTrigger() == AbilityTrigger.UPDATE) abilityRange(id, spell);
+        advanced = before;
+    }
+
     /** One switch per ability type. A definition may hold several of a type; those stay as they are. */
     private void ability(AbilityType type) {
         String id = "fight.ability." + lower(type);
@@ -539,6 +595,7 @@ final class FormRows extends RowBuilder {
                         value -> ability.setAmplifier(value - 1)).label(FormText.of("fight.effect_level"));
             }
             case TELEPORT -> abilityRange(id, ability);
+            case SPELL -> { } // has rows of its own
         }
         advanced = before;
     }
@@ -678,6 +735,7 @@ final class FormRows extends RowBuilder {
         withOutside(add(id + ".type", Kind.CHOICE), OutsideKind.Use.REWARD, lesson.getCustomType())
                 .bind(lesson::getCustomType, value -> {
                     lesson.setCustomType(value);
+                    lesson.setAmount(1); // 100 XP is a small lesson, 100 levels are not
                     form.forget(id + ".");
                 }).label(FormText.of("role.lesson", at + 1)).remove(() -> {
                     trainer.getLessons().remove(lesson);
@@ -686,8 +744,10 @@ final class FormRows extends RowBuilder {
         OutsideKind kind = OutsideMod.kind(lesson.getCustomType(), OutsideKind.Use.REWARD).orElse(null);
         if (kind == null) return;
         outsideTarget(id + ".target", kind, lesson::getTarget, lesson::setTarget);
-        whole(id + ".amount", 1, 1_000_000, lesson::getAmount, lesson::setAmount)
-                .label(FormText.of(kind.formText() + ".value"));
+        if (kind.hasAmount()) {
+            whole(id + ".amount", 1, 1_000_000, lesson::getAmount, lesson::setAmount)
+                    .label(FormText.of(kind.formText() + ".value"));
+        }
         lessonRow(whole(id + ".price", 0, 100_000, lesson::getPrice, lesson::setPrice), "price");
         lessonRow(item(id + ".item", lesson::getPriceItem, lesson::setPriceItem).required(), "item");
         List<DialogueCondition> conditions = lesson.getConditions();

@@ -57,7 +57,7 @@ class OutsideKindTest {
                 String form = FormText.PREFIX + kind.formText();
                 needed.add(form);
                 needed.add(form + ".target");
-                if (kind.measure() == Measure.NUMBER || kind.canBe(Use.REWARD)) needed.add(form + ".value");
+                if (kind.measure() == Measure.NUMBER || kind.canBe(Use.REWARD) && kind.hasAmount()) needed.add(form + ".value");
                 if (kind.canBe(Use.STEP)) needed.add(kind.stepText());
                 if (kind.canBe(Use.REWARD)) needed.add(kind.rewardText());
             }

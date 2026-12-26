@@ -130,4 +130,20 @@ class TacticalManeuverTest {
         assertThat(TacticalManeuver.stalkWindowTicks(64)).isEqualTo(400);
         assertThat(TacticalManeuver.orbitSwapTicks()).isEqualTo(40);
     }
+
+    @Test
+    void keepsItsDistanceAndStrikesOnlyWhatIsClose() {
+        Decision far = keepDistance(RADIUS_SQ + 1);
+        assertThat(far.move()).as("comes within its radius").isEqualTo(Move.ENGAGE);
+        assertThat(far.attackAllowed()).isFalse();
+        Decision right = keepDistance(49);
+        assertThat(right.move()).isEqualTo(Move.ORBIT);
+        assertThat(right.attackAllowed()).isFalse();
+        assertThat(keepDistance(16).move()).as("backs off when somebody comes near").isEqualTo(Move.RETREAT);
+        assertThat(keepDistance(REACH_SQ).attackAllowed()).as("and defends itself in a corner").isTrue();
+    }
+
+    private static Decision keepDistance(double distSq) {
+        return TacticalManeuver.decide(TacticalBehavior.KEEP_DISTANCE, 1.0, distSq, REACH_SQ, RADIUS, false, false, false);
+    }
 }

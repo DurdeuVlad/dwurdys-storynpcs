@@ -97,7 +97,9 @@ public class StoryNpcEntity extends PathfinderMob {
     private Optional<NpcDefinition> clientView = Optional.empty();
     private final com.storynpcs.ai.combat.ThreatManager threatManager = new com.storynpcs.ai.combat.ThreatManager();
     private final com.storynpcs.ai.combat.NpcAbilityController abilityController =
-            new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble);
+            new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble, () -> spellcasting().isFree());
+    private final com.storynpcs.ai.combat.NpcSpellcasting spellcasting =
+            new com.storynpcs.ai.combat.NpcSpellcasting(this);
     private final com.storynpcs.runtime.boss.BossBattle bossBattle = new com.storynpcs.runtime.boss.BossBattle(this);
     private final com.storynpcs.runtime.interaction.NpcSpeaker speaker =
             new com.storynpcs.runtime.interaction.NpcSpeaker(this);
@@ -553,6 +555,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // enforces its own per-entity minimum update period plus per-ability
         // cooldowns, so the per-tick cost is a map lookup when nothing is due.
         tickAbilities(now);
+        spellcasting.tick();
 
         tickEmployment(now);
         if (this.tickCount % 20 == 0) {
@@ -605,6 +608,24 @@ public class StoryNpcEntity extends PathfinderMob {
         applyAbilityOutcomes(
                 this.abilityController.onUpdate(abilities, abilityEventInput(victim, 0, now)),
                 victim);
+    }
+
+    /** The spell of another mod that this NPC is casting. */
+    public com.storynpcs.ai.combat.NpcSpellcasting spellcasting() { return spellcasting; }
+
+    /** For NPCs with spells, so that these help friends and never hurt them. Some spells ask the caster, some the other one. */
+    @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        if (super.isAlliedTo(other)) return true;
+        if (this.level().isClientSide || !(other instanceof LivingEntity living)) return false;
+        return this.hasSpells() && com.storynpcs.ai.combat.Sides.isFriend(this, living)
+                || other instanceof StoryNpcEntity caster && caster.hasSpells()
+                && com.storynpcs.ai.combat.Sides.isFriend(caster, this);
+    }
+
+    public boolean hasSpells() {
+        return getDefinition().filter(npc -> npc.getAbilities().stream().anyMatch(ability ->
+                ability.getType() == com.storynpcs.domain.ability.AbilityType.SPELL)).isPresent();
     }
 
     /**
@@ -706,6 +727,11 @@ public class StoryNpcEntity extends PathfinderMob {
                 case TARGET_SLOWNESS -> victim.addEffect(new MobEffectInstance(
                         MobEffects.MOVEMENT_SLOWDOWN, outcome.durationTicks(), outcome.amplifier()),
                         this);
+                case CAST_SPELL -> {
+                    if (!spellcasting.start(outcome.spell(), victim)) {
+                        abilityController.spellFailed(outcome.spell(), this.level().getGameTime());
+                    }
+                }
                 case SELF_TELEPORT -> teleportTo(outcome.dx(), outcome.dy(), outcome.dz());
                 case BONUS_DAMAGE -> {
                     // This runs immediately after the triggering hit landed,
@@ -3224,7 +3250,10 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        if (!this.level().isClientSide) bossBattle.stop();
+        if (!this.level().isClientSide) {
+            bossBattle.stop();
+            spellcasting.stop();
+        }
         if (bossBar == null) return;
         bossBar.removeAllPlayers();
         bossBar = null;

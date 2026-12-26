@@ -18,13 +18,20 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -97,6 +104,37 @@ final class PickLists {
                 .toList();
     }
 
+    /** Items, and below each its versions with data that the creative inventory has: scrolls, potions, enchanted books. */
+    static List<EditorCatalog.Entry> itemsWithData(EditorCatalog catalog) {
+        Minecraft game = Minecraft.getInstance();
+        CreativeModeTabs.tryRebuildTabContents(game.player.connection.enabledFeatures(),
+                game.options.operatorItemsTab().get(), game.level.registryAccess());
+        Map<String, List<EditorCatalog.Entry>> versions = new HashMap<>();
+        for (ItemStack stack : CreativeModeTabs.searchTab().getDisplayItems()) {
+            if (stack.getComponentsPatch().isEmpty()) continue;
+            String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            HeldItem.data(stack).ifPresent(data ->
+                    versions.computeIfAbsent(item, any -> new ArrayList<>())
+                            .add(new EditorCatalog.Entry(item + data, nameWithData(stack))));
+        }
+        List<EditorCatalog.Entry> all = new ArrayList<>();
+        for (EditorCatalog.Entry plain : entries(Source.ITEM, catalog)) {
+            all.add(plain);
+            all.addAll(versions.getOrDefault(plain.id(), List.of()));
+        }
+        return all;
+    }
+
+    /** "Potion of Swiftness, Speed (3:00)": what tells the versions of one item apart is in the first line below its name. */
+    private static String nameWithData(ItemStack stack) {
+        Minecraft game = Minecraft.getInstance();
+        String name = stack.getHoverName().getString();
+        if (stack.has(DataComponents.CUSTOM_NAME)) return name;
+        return stack.getTooltipLines(Item.TooltipContext.of(game.level), game.player, TooltipFlag.NORMAL).stream().skip(1)
+                .map(line -> line.getString().trim()).filter(line -> !line.isEmpty()).findFirst()
+                .map(line -> name + ", " + line).orElse(name + " *");
+    }
+
     /** Everything that can be fought, by name. */
     static List<EditorCatalog.Entry> mobs() {
         return BuiltInRegistries.ENTITY_TYPE.stream()
@@ -137,12 +175,12 @@ final class PickLists {
         };
     }
 
-    /** An item with its own name goes by that; any other shows that it is no plain one. */
+    /** An item with its own name goes by that; any other shows what is special about it. */
     private static String itemWithData(String text) {
         try {
             ItemKind kind = ItemKind.of(text);
             var stack = Payment.stack(Minecraft.getInstance().level.registryAccess(), kind, 1).orElseThrow();
-            return stack.getHoverName().getString() + (stack.has(DataComponents.CUSTOM_NAME) ? "" : " *");
+            return nameWithData(stack);
         } catch (RuntimeException unreadable) {
             return text;
         }

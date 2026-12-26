@@ -678,6 +678,37 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "work_circling")
+    public static void anNpcThatCirclesItsEnemyStandsStillAfterTheFight(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity mage = npc(helper, "circler", new BlockPos(8, 1, 2), def -> {
+            def.getAi().setReturnToStart(false);
+            def.getAi().setTacticalBehavior(com.storynpcs.domain.npc.NpcAi.TacticalBehavior.KEEP_DISTANCE);
+            def.getAi().setTacticalRadius(8);
+        });
+        var enemy = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(helper.getLevel());
+        enemy.setNoAi(true);
+        enemy.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(8, 1, 8))));
+        helper.getLevel().addFreshEntity(enemy);
+        Vec3 start = mage.position();
+        Vec3[] end = new Vec3[1];
+        mage.getThreatManager().addThreat(enemy.getUUID(), 100_000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Math.abs(mage.getX() - start.x) > 1.5, "it circles"))
+                .thenExecute(() -> {
+                    enemy.discard();
+                    mage.getThreatManager().clearAll();
+                })
+                .thenExecuteAfter(5, () -> end[0] = mage.position())
+                .thenExecuteAfter(40, () -> {
+                    double slid = mage.position().distanceTo(end[0]);
+                    helper.assertTrue(slid < 0.3, "it stands still, but moved another " + slid);
+                    leave(player);
+                })
+                .thenSucceed();
+    }
+
     /** Whether it is back from work: the mark of its post is gone then. */
     private static void assertRests(GameTestHelper helper, StoryNpcEntity npc) {
         helper.assertFalse(npc.getPersistentData().contains("storynpcs:work_post"),

@@ -65,15 +65,26 @@ The server and all players need this version.
 - **Trainers.** An NPC can sell lessons, such as Mining XP for 4 emeralds or a level for 3 gold ingots. Each lesson
   has its own price in any item or in experience levels, conditions, a limit per player and a waiting time. Set them up
   in the NPC editor, in files or with `/storynpcs npc lesson`. Setting: `trainers.enabled`.
+- **Iron's Spells 'n Spellbooks.** With [version 3.11.0 or newer](https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks)
+  on the server, NPCs cast its spells in a fight: choose spell, level, pause, range and how hurt the NPC has to be, in
+  the editor. They sell scrolls, and quests, conversations and conditions can ask for cast, carried and learned
+  spells and give scrolls or teach a spell. Trainers teach spells for a price. The [guide](docs/creator/IRONS_SPELLS.md) has examples. It stays
+  optional: without the mod nothing changes.
+- A new way to fight, "Staying back": the NPC keeps its distance. It suits mages.
+- Every special ability can wait until the NPC has lost health: `belowHealthPercent` in files, `below_health_percent`
+  in `/storynpcs npc ability set`.
+- Lists of items in the editors have potions, enchanted books and scrolls in all their versions, by name.
 - `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
   choose from them.
 - A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
-- Settings `lifepath.enabled` and `lifepath.multiplyXp`, `farmersdelight.enabled` and `farmersdelight.cookRadiusBlocks`.
+- Settings `lifepath.enabled` and `lifepath.multiplyXp`, `farmersdelight.enabled` and `farmersdelight.cookRadiusBlocks`,
+  and four for `irons_spellbooks`.
 - One place for the next mods: [how to add one](docs/INTEGRATIONS.md).
 
 ### Changed
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+- The way to fight that was called "Keeping away" is now "Fleeing if hurt", because that is what it does.
 - A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
   took nothing back before.
 
@@ -82,6 +93,8 @@ The server and all players need this version.
 - `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
+- An NPC that circled its enemy slid on for up to 15 blocks when the fight was over. It now stands still.
+- "You bought" names the potion, the enchanted book or the scroll, not only the kind of item.
 
 ## [1.6.1] - 2026-12-26
 

@@ -151,6 +151,10 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `script.hook.standard.nanos` | `5000000` | 100000 to 50000000 | Time for one run of any other hook, in nanoseconds. |
 | `lifepath.enabled` | `true` | true or false | Whether conversations, quests and NPCs work together with Lifepath. Without it their conditions about skills, species and specializations are not met, and skill XP is left out. |
 | `lifepath.multiplyXp` | `false` | true or false | Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown. |
+| `irons_spellbooks.enabled` | `true` | true or false | Whether conversations, quests and NPCs work together with Iron's Spells 'n Spellbooks. Without it NPCs cast none of its spells, conditions about spells are not met, and scrolls as a reward are left out. Shops sell scrolls either way. |
+| `irons_spellbooks.npcsCast` | `true` | true or false | Whether NPCs cast the spells that their authors gave them. Without it they fight with everything else they have. |
+| `irons_spellbooks.npcDamagePercent` | `100` | 0 to 1000 | Damage of the spells that NPCs cast, in percent of what the spell does by itself. |
+| `irons_spellbooks.notForNpcs` | `[]` | ids, or modid:* for all of a mod | Spells that no NPC casts, whatever its author chose. |
 | `farmersdelight.enabled` | `true` | true or false | Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone. |
 | `farmersdelight.cookRadiusBlocks` | `16` | 1 to 32 | How far a cook looks for its cooking pot and its chests, in blocks. A larger radius in the file of an NPC counts as this. |
 | `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again. |
