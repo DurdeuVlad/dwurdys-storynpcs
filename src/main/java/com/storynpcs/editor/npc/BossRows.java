@@ -310,6 +310,8 @@ final class BossRows extends RowBuilder {
     private Object spellName(String id) {
         if (id == null) return "?";
         return FormText.literal(spells().flatMap(kind -> form.catalog().outsideName(kind.id(), id))
+                // The list also tells the school and more, for which one line has no room.
+                .map(label -> label.replaceFirst(" \\(.*", ""))
                 .orElse(id.substring(id.indexOf(':') + 1).replace('_', ' ')));
     }
 

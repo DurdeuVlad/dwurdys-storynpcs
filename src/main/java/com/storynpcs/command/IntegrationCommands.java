@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** What conversations and quests can use of other mods: the list of it, and how to put it into a quest. */
 final class IntegrationCommands {
@@ -93,8 +94,12 @@ final class IntegrationCommands {
 
     /** What NPCs can cast here. */
     static final SuggestionProvider<CommandSourceStack> SPELLS = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(OutsideMod.allKinds().filter(kind -> kind.canBe(Use.SPELL))
-                    .flatMap(kind -> mods(ctx).choices(kind).stream()).map(EditorCatalog.Entry::id), builder);
+            SharedSuggestionProvider.suggest(spells(ctx), builder);
+
+    static Stream<String> spells(CommandContext<CommandSourceStack> ctx) {
+        return OutsideMod.allKinds().filter(kind -> kind.canBe(Use.SPELL))
+                .flatMap(kind -> mods(ctx).choices(kind).stream()).map(EditorCatalog.Entry::id);
+    }
 
     static OutsideKind kind(CommandContext<CommandSourceStack> ctx, Use use) throws CommandSyntaxException {
         String id = ResourceLocationArgument.getId(ctx, "kind").toString();

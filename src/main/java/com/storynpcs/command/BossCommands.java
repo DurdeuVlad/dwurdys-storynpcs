@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 /** {@code /storynpcs boss}: run a boss fight by hand, and change it without the editor. */
 final class BossCommands {
@@ -88,7 +89,10 @@ final class BossCommands {
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> value(boolean adding) {
         return Commands.argument("value", StringArgumentType.greedyString()).suggests((ctx, builder) ->
-                SharedSuggestionProvider.suggest(BossPath.suggestValues(path(ctx), adding), builder));
+                SharedSuggestionProvider.suggest(Stream.concat(BossPath.suggestValues(path(ctx), adding).stream(),
+                        BossPath.takesSpell(path(ctx), adding)
+                                ? IntegrationCommands.spells(ctx).map(id -> adding ? "spell " + id : id) : Stream.empty()),
+                        builder));
     }
 
     private static String path(CommandContext<CommandSourceStack> ctx) { return StringArgumentType.getString(ctx, "path"); }
@@ -147,7 +151,9 @@ final class BossCommands {
             for (int i = 0; i < attacks.size(); i++) {
                 String path = i < own ? "phases." + (phase + 1) + ".attacks." + (i + 1) : "attacks." + (i - own + 1);
                 int number = i + 1;
-                String type = attacks.get(i).getType().name().toLowerCase(Locale.ROOT);
+                BossAttack attack = attacks.get(i);
+                String what = attack.getSpell() != null ? attack.getSpell() : attack.getHelper();
+                String type = attack.getType().name().toLowerCase(Locale.ROOT) + (what == null ? "" : " " + what);
                 ctx.getSource().sendSuccess(() -> PlayerText.of(KEY + "attack_line", number, type, path), false);
                 count++;
             }

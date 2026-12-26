@@ -119,6 +119,11 @@ final class BossPath {
         return values;
     }
 
+    /** Whether a spell can follow: after the type of a new attack, or as the spell of one that is there. */
+    static boolean takesSpell(String path, boolean adding) {
+        return adding ? path.endsWith("attacks") : path.endsWith(".spell");
+    }
+
     static List<String> types() {
         return Arrays.stream(BossAttackType.values()).map(type -> type.name().toLowerCase(Locale.ROOT)).toList();
     }
