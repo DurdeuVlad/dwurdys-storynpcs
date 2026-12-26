@@ -230,7 +230,7 @@ final class CnpcRoles {
             case 9 -> notes.lost("NpcJob", "its job as puppet, with its poses");
             case 10 -> notes.lost("NpcJob", "its job as builder");
             case 11 -> {
-                doc.put("job", Map.of("type", "FARMER"));
+                doc.put("job", Map.of("type", "FARMER", "farmHarvest", true));
                 notes.kept("NpcJob", "the farmer");
             }
             default -> notes.lost("NpcJob", "its job, which StoryNPCs does not know");

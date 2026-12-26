@@ -4,6 +4,41 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-26
+
+The server and all players need this version: NPCs move differently on the screen, and the
+NPC editor has new settings.
+
+### Added
+
+- Builders build. An NPC with the job `BUILDER` walks around the house, turns to the spot,
+  swings its tool and places the blocks, a few layers at a time. When something is missing
+  later, it walks there and repairs it, then goes back to where it stood. It works from
+  outside the walls and does not wall itself in. Where it cannot get to a spot, it finishes
+  the building from where it is.
+- `buildBlocksPerSecond` (1 to 200, normally 5) sets how fast a builder works.
+- Farmers walk through the field and swing at the plants that they make grow.
+- `farmHarvest: true` lets a farmer also cut ripe crops, sow them again and carry the harvest
+  to a chest or barrel beside the field. When those are full the crops stay on the field;
+  without any chest the harvest is dropped. It is off for the farmers in your world, and on
+  for farmers that you make in the editor or import from CustomNPCs from now on.
+- Where no player is near enough to see it (80 blocks, more for giants), builders and farmers
+  work without walking. That keeps large towns fast.
+- `walkToWork: false` brings back the old way: the NPC stands still and the work happens
+  around it. Buildings with a volume of more than 65,536 blocks still go up that way.
+
+### Fixed
+
+- No NPC ever moved its arm. Swords, axes and fists hit without a swing; now you see it.
+- An NPC that you talk to or trade with stops and looks at you instead of walking on.
+- A builder that repairs its house closed doors that stood open and put chests and signs back
+  to how they were in the building plan, every second. It replaces only what is missing or
+  wrong now.
+- A builder that moved, or was pushed, started a second house where it stood. The place of
+  the building is remembered now. Bring the NPC more than 64 blocks away to give it a new one.
+- Only four builders could work at the same time.
+- NPCs that walk cost the server less: they look for shortcuts on their path four times less often.
+
 ## [1.3.4] - 2026-12-26
 
 Only the server needs this update, and single player worlds: it works with players on

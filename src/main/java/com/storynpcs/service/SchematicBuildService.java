@@ -5,17 +5,12 @@ import com.storynpcs.admin.RuntimeTunables;
 import com.storynpcs.domain.schematic.BuildPlan;
 import com.storynpcs.domain.schematic.Schematic;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -42,6 +37,7 @@ public final class SchematicBuildService {
 
     public static final int MAX_ACTIVE_BUILDS = 4;
     private static final int MAX_RECENT_RESULTS = 8;
+    private static final int MAX_HAND_BUILDS_SHOWN = 10;
 
     private final RuntimeTunablesView tunables;
     private final List<BuildTask> active = new ArrayList<>();
@@ -57,30 +53,17 @@ public final class SchematicBuildService {
                               int skippedUnloaded, int unresolved,
                               int blockEntitiesApplied, int blockEntitiesSkipped) {}
 
-    /** Legacy MCEdit TileEntities id → modern block-entity registry key. */
-    private static final Map<String, String> LEGACY_BE_IDS = Map.ofEntries(
-            Map.entry("Chest", "minecraft:chest"),
-            Map.entry("TrappedChest", "minecraft:trapped_chest"),
-            Map.entry("EnderChest", "minecraft:ender_chest"),
-            Map.entry("Furnace", "minecraft:furnace"),
-            Map.entry("Sign", "minecraft:sign"),
-            Map.entry("Banner", "minecraft:banner"),
-            Map.entry("Skull", "minecraft:skull"),
-            Map.entry("Beacon", "minecraft:beacon"),
-            Map.entry("Dispenser", "minecraft:dispenser"),
-            Map.entry("Dropper", "minecraft:dropper"),
-            Map.entry("Hopper", "minecraft:hopper"),
-            Map.entry("Jukebox", "minecraft:jukebox"),
-            Map.entry("NoteBlock", "minecraft:note_block"),
-            Map.entry("EnchantTable", "minecraft:enchanting_table"),
-            Map.entry("BrewingStand", "minecraft:brewing_stand"),
-            Map.entry("Comparator", "minecraft:comparator"),
-            Map.entry("DaylightDetector", "minecraft:daylight_detector"),
-            Map.entry("CommandBlock", "minecraft:command_block"),
-            Map.entry("MobSpawner", "minecraft:spawner"),
-            Map.entry("FlowerPot", "minecraft:flower_pot"),
-            Map.entry("Bed", "minecraft:bed"),
-            Map.entry("Structure", "minecraft:structure_block"));
+    /** Buildings that NPCs are putting up by hand, by NPC. They have their own pace and take no slot. */
+    private final java.util.Map<java.util.UUID, BuildStatus> handBuilds = new java.util.LinkedHashMap<>();
+
+    /** @param status how far the NPC is, or {@code null} once it stops working on it */
+    public void reportHandBuild(java.util.UUID builder, BuildStatus status) {
+        if (status == null) {
+            handBuilds.remove(builder);
+        } else {
+            handBuilds.put(builder, status);
+        }
+    }
 
     private SchematicBuildService(RuntimeTunablesView tunables) {
         this.tunables = tunables;
@@ -143,6 +126,7 @@ public final class SchematicBuildService {
     public int stopAll() {
         int count = active.size();
         active.clear();
+        handBuilds.clear();
         return count;
     }
 
@@ -155,6 +139,7 @@ public final class SchematicBuildService {
                     task.placed, task.plan.placements().size(),
                     task.skippedUnloaded, task.unresolved));
         }
+        handBuilds.values().stream().limit(MAX_HAND_BUILDS_SHOWN).forEach(out::add);
         return out;
     }
 
@@ -201,8 +186,7 @@ public final class SchematicBuildService {
         private final ServerLevel level;
         private final String name;
         private final BuildPlan plan;
-        private final BlockPos origin;
-        private final Rotation rotation;
+        private final SchematicPlacer placer;
         private final String tag;
         private int cursor;
         private int placed;
@@ -212,8 +196,6 @@ public final class SchematicBuildService {
         private int blockEntitiesSkipped;
         private int blockEntityCursor;
         private boolean done;
-        /** Palette name → resolved state; Optional.empty marks unresolvable. */
-        private final Map<String, Optional<BlockState>> stateCache = new LinkedHashMap<>();
         /** Rotated offsets that carry a block-entity record. */
         private final java.util.Set<Long> beOffsets = new java.util.HashSet<>();
         /** BE offsets whose own placement actually landed this build. */
@@ -224,38 +206,30 @@ public final class SchematicBuildService {
             this.level = level;
             this.name = name;
             this.plan = plan;
-            this.origin = origin;
+            this.placer = new SchematicPlacer(level, origin, quarterTurns);
             this.tag = tag;
             for (var be : plan.blockEntities()) {
                 beOffsets.add(packOffset(be.x(), be.y(), be.z()));
             }
-            this.rotation = switch (Math.floorMod(quarterTurns, 4)) {
-                case 1 -> Rotation.CLOCKWISE_90;
-                case 2 -> Rotation.CLOCKWISE_180;
-                case 3 -> Rotation.COUNTERCLOCKWISE_90;
-                default -> Rotation.NONE;
-            };
         }
 
         /** Applies up to {@code budget} cells; returns the count processed. */
         int tick(int budget) {
-            var registry = level.registryAccess().lookupOrThrow(Registries.BLOCK);
             int processed = 0;
             while (cursor < plan.placements().size() && processed < budget) {
                 BuildPlan.Placement p = plan.placements().get(cursor++);
                 processed++;
-                BlockPos pos = origin.offset(p.dx(), p.dy(), p.dz());
+                BlockPos pos = placer.at(p);
                 if (!level.hasChunkAt(pos)) {
                     skippedUnloaded++;
                     continue;
                 }
-                Optional<BlockState> state = stateCache.computeIfAbsent(p.palette(),
-                        n -> Optional.ofNullable(resolveOrNull(registry, n)));
+                Optional<BlockState> state = placer.state(p);
                 if (state.isEmpty()) {
                     unresolved++;
                     continue;
                 }
-                level.setBlock(pos, state.get().rotate(rotation), 3);
+                level.setBlock(pos, state.get(), 3);
                 placed++;
                 if (!beOffsets.isEmpty()) {
                     long key = packOffset(p.dx(), p.dy(), p.dz());
@@ -278,18 +252,6 @@ public final class SchematicBuildService {
             return processed;
         }
 
-        private BlockState resolveOrNull(
-                net.minecraft.core.HolderLookup<net.minecraft.world.level.block.Block> registry,
-                String name) {
-            try {
-                var parsed = net.minecraft.commands.arguments.blocks.BlockStateParser
-                        .parseForBlock(registry, name, false);
-                return parsed.blockState();
-            } catch (Exception e) {
-                return null;
-            }
-        }
-
         /**
          * Applies one carried block-entity payload once all placements land.
          * Only fires when this build actually placed the cell's own block —
@@ -297,42 +259,13 @@ public final class SchematicBuildService {
          * onto a pre-existing block entity at that position.
          */
         private boolean applyBlockEntity(Schematic.BlockEntityRecord record) {
-            if (!placedBeOffsets.contains(packOffset(record.x(), record.y(), record.z()))) {
-                return false;
-            }
-            BlockPos pos = origin.offset(record.x(), record.y(), record.z());
-            if (!level.hasChunkAt(pos)) {
-                return false;
-            }
-            var blockEntity = level.getBlockEntity(pos);
-            if (blockEntity == null || !typeMatches(record.id(), blockEntity)) {
-                return false;
-            }
-            try {
-                blockEntity.loadWithComponents(record.data(), level.registryAccess());
-                blockEntity.setChanged();
-                return true;
-            } catch (Exception ignored) {
-                // A payload that doesn't match the placed block is skipped —
-                // the build result still stands.
-                return false;
-            }
+            return placedBeOffsets.contains(packOffset(record.x(), record.y(), record.z()))
+                    && placer.applyBlockEntity(record);
         }
 
         /** Local offsets are in-footprint ({@code <}512 per axis) — pack losslessly. */
         private static long packOffset(int x, int y, int z) {
             return ((long) y << 20) | ((long) z << 10) | (long) x;
-        }
-
-        /** Recorded BE id must match the placed block entity's registry type. */
-        private boolean typeMatches(String recordedId, net.minecraft.world.level.block.entity.BlockEntity be) {
-            String expected = recordedId.indexOf(':') >= 0 ? recordedId
-                    : LEGACY_BE_IDS.getOrDefault(recordedId, "");
-            if (expected.isEmpty()) {
-                return false;
-            }
-            var actual = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
-            return actual != null && expected.equals(actual.toString());
         }
     }
 }
