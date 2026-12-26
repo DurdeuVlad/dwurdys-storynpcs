@@ -363,6 +363,7 @@ public final class StoryNpcsCommands {
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
                 .then(AnimationCommands.build())
+                .then(HistoryCommands.build())
                 .then(Commands.literal("script")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScripts))
@@ -1595,12 +1596,18 @@ public final class StoryNpcsCommands {
     private static com.storynpcs.domain.common.ValidationResult reloadDefinitions(
             net.minecraft.server.MinecraftServer server, StoryNpcs mod) throws java.io.IOException {
         DefinitionRegistry staging = new DefinitionRegistry();
-        var result = new com.storynpcs.yaml.YamlDefinitionLoader(staging).loadDirectory(definitionsDir(server));
+        var stagingLoader = new com.storynpcs.yaml.YamlDefinitionLoader(staging);
+        var result = stagingLoader.loadDirectory(definitionsDir(server));
         if (!result.isValid()) {
+            // Also a file with an error is a version: somebody may want to see what they changed.
+            mod.getApplicationService().fileHistory().found(stagingLoader.filesSeen());
             return result;
         }
         mod.getRegistry().copyFrom(staging);
+        mod.getLoader().takeOver(stagingLoader);
         mod.getSkinSync().refresh(server);
+        mod.getApplicationService().fileHistory().found(
+                com.storynpcs.lifecycle.WorldLifecycleHandler.filesOfWorld(mod));
         // Sessions pinned to reloaded dialogue definitions are re-evaluated:
         // vanished/broken/now-unavailable dialogues close; survivors rebind.
         mod.getApplicationService().notifyDialogueDefinitionsReloaded();
@@ -1634,6 +1641,7 @@ public final class StoryNpcsCommands {
             } else {
                 mod.setLastLoadDiagnostics(result);
                 source.sendFailure(Component.translatableEscape("command.storynpcs.validation_errors_during_reload_previous_definitions", result.formatReport(10)));
+                source.sendSystemMessage(com.storynpcs.network.WorldHistory.hint());
                 // Other online ops get a heads-up too — sendFailure only reaches the caller
                 Component summary = Component.translatableEscape("command.storynpcs.reload_by_failed_validation_error_s",
                     source.getTextName(), result.getErrors().size());

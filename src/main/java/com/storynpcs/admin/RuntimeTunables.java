@@ -30,6 +30,8 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     public static final String SCRIPT_STANDARD_HOOK_NANOS = "script.hook.standard.nanos";
     public static final String SCHEMATIC_BUILD_BLOCKS_PER_TICK = "schematic.build.blocks_per_tick";
 
+    /** How many earlier versions of each content file there are to go back to; 0 keeps none. */
+    public static final String HISTORY_VERSIONS = "history.versions";
     /** 1: players can make parties and share quests; 0: nobody can, also not with FTB Teams. */
     public static final String PARTY_ENABLED = "party.enabled";
     /** Members this near, in blocks, share kills, visits and talks. */
@@ -71,6 +73,7 @@ public final class RuntimeTunables implements RuntimeTunablesView {
         keys.put(SCRIPT_STANDARD_HOOK_NANOS,
                 new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS));
         keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L));
+        keys.put(HISTORY_VERSIONS, new Tunable(0L, 500L, com.storynpcs.history.FileHistory.KEEP));
         keys.put(PARTY_ENABLED, new Tunable(0L, 1L, 1L));
         keys.put(PARTY_RANGE, new Tunable(8L, 512L, 64L));
         keys.put(PARTY_MAX_MEMBERS, new Tunable(2L, 40L, 8L));
