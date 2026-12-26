@@ -978,7 +978,7 @@ public final class StoryNpcsCommands {
                     || c >= 'a' && c <= 'z'
                     || c >= 'A' && c <= 'Z'
                     || c == '_' || c == '-' || c == '.' || c == '+'
-                    || c == ':' || c == '/' || c == ',';
+                    || c == ':' || c == '/' || c == ',' || c == '#';
         }
 
         @Override
@@ -1394,10 +1394,11 @@ public final class StoryNpcsCommands {
      *   npc ability list <npc_id>
      *   npc ability add <npc_id> <type> [trigger] [cooldown_ticks] [chance]
      *   npc ability set <npc_id> <index> <param> <value>
+     *   npc ability spell <npc_id> <spell> [level] [trigger] [cooldown_ticks] [chance]
      *   npc ability remove <npc_id> <index>
      *
      * Params: range, strength, damage_multiplier, duration_ticks, amplifier,
-     * bonus_damage — each validated per-type by NpcAbility.validate() on the
+     * bonus_damage, level, below_health_percent, cooldown_ticks, chance — each validated per-type by NpcAbility.validate() on the
      * canonical write path.
      */
     private static LiteralArgumentBuilder<CommandSourceStack> npcAbilityCommands() {
@@ -1415,6 +1416,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.argument("index", IntegerArgumentType.integer(1))
                                 .executes(StoryNpcsCommands::removeNpcAbility))));
 
+        // Both "add" and "spell" end in these; which of them it was shows in the arguments before.
         var chanceArg = Commands.argument("chance",
                         com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
                 .executes(StoryNpcsCommands::addNpcAbility);
@@ -1429,6 +1431,7 @@ public final class StoryNpcsCommands {
         var typeArg = Commands.argument("type", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                         java.util.Arrays.stream(com.storynpcs.domain.ability.AbilityType.values())
+                                .filter(t -> t != com.storynpcs.domain.ability.AbilityType.SPELL)
                                 .map(t -> t.name().toLowerCase()).toList(), b))
                 .executes(StoryNpcsCommands::addNpcAbility)
                 .then(triggerArg);
@@ -1438,12 +1441,25 @@ public final class StoryNpcsCommands {
                         .suggests(NPC_IDS)
                         .then(typeArg)));
 
+        ability.then(Commands.literal("spell")
+                .requires(Right.NPCS::has)
+                .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                        .suggests(NPC_IDS)
+                        .then(Commands.argument("spell", ResourceLocationArgument.id())
+                                .suggests(IntegrationCommands.SPELLS)
+                                .executes(StoryNpcsCommands::addNpcSpell)
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1,
+                                                com.storynpcs.domain.ability.NpcAbility.MAX_SPELL_LEVEL))
+                                        .executes(StoryNpcsCommands::addNpcSpell)
+                                        .then(triggerArg)))));
+
         var valueArg = Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg())
                 .executes(StoryNpcsCommands::setNpcAbilityParam);
         var paramArg = Commands.argument("param", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                         List.of("range", "strength", "damage_multiplier",
-                                "duration_ticks", "amplifier", "bonus_damage"), b))
+                                "duration_ticks", "amplifier", "bonus_damage", "level",
+                                "below_health_percent", "cooldown_ticks", "chance"), b))
                 .then(valueArg);
         ability.then(Commands.literal("set")
                 .requires(Right.NPCS::has)
@@ -4188,6 +4204,13 @@ public final class StoryNpcsCommands {
         return trigger;
     }
 
+    /** Whether the command that is running has an argument of this name. */
+    private static boolean has(CommandContext<CommandSourceStack> ctx, String argument) {
+        return ctx.getNodes().stream().anyMatch(node -> node.getNode().getName().equals(argument));
+    }
+
+    private static int addNpcSpell(CommandContext<CommandSourceStack> ctx) { return addNpcAbility(ctx); }
+
     private static int addNpcAbility(CommandContext<CommandSourceStack> ctx) {
         NamespacedId id = getNamespacedId(ctx, "npc_id");
         StoryNpcs mod = mod(ctx);
@@ -4196,9 +4219,10 @@ public final class StoryNpcsCommands {
             return 0;
         }
 
+        boolean isSpell = has(ctx, "spell") && !has(ctx, "type");
         com.storynpcs.domain.ability.AbilityType type;
         try {
-            type = com.storynpcs.domain.ability.AbilityType.valueOf(
+            type = isSpell ? com.storynpcs.domain.ability.AbilityType.SPELL : com.storynpcs.domain.ability.AbilityType.valueOf(
                     StringArgumentType.getString(ctx, "type").trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.unknown_ability_type_valid_block_pull"));
@@ -4218,7 +4242,7 @@ public final class StoryNpcsCommands {
         try {
             cooldown = IntegerArgumentType.getInteger(ctx, "cooldown_ticks");
         } catch (IllegalArgumentException notBound) {
-            cooldown = 40;
+            cooldown = isSpell ? 100 : 40;
         }
         try {
             chance = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "chance");
@@ -4229,6 +4253,10 @@ public final class StoryNpcsCommands {
         var ability = new com.storynpcs.domain.ability.NpcAbility(type, trigger);
         ability.setCooldownTicks(cooldown);
         ability.setChance(chance);
+        if (isSpell) {
+            ability.setSpell(ResourceLocationArgument.getId(ctx, "spell").toString());
+            ability.setLevel(has(ctx, "level") ? IntegerArgumentType.getInteger(ctx, "level") : 1);
+        }
 
         var result = mutateNpc(ctx, mod.getApplicationService(), id,
                 updated -> updated.getAbilities().add(ability));
@@ -4270,6 +4298,8 @@ public final class StoryNpcsCommands {
                     case "bonus_damage" -> a -> a.setBonusDamage(value);
                     case "cooldown_ticks" -> a -> a.setCooldownTicks((long) value);
                     case "chance" -> a -> a.setChance(value);
+                    case "level" -> a -> a.setLevel((int) value);
+                    case "below_health_percent" -> a -> a.setBelowHealthPercent((int) value);
                     default -> null;
                 };
         if (setter == null) {
@@ -4330,6 +4360,8 @@ public final class StoryNpcsCommands {
             var a = abilities.get(i);
             sb.append(String.format("%n  #%d %s on %s (cooldown %dt, chance %.2f)",
                     i + 1, a.getType(), a.getTrigger(), a.getCooldownTicks(), a.getChance()));
+            if (a.getSpell() != null) sb.append(String.format(" %s level=%d", a.getSpell(), a.effectiveLevel()));
+            if (a.getBelowHealthPercent() != null) sb.append(String.format(" health<=%d%%", a.getBelowHealthPercent()));
             if (a.getRange() != null) sb.append(String.format(" range=%.1f", a.getRange()));
             if (a.getStrength() != null) sb.append(String.format(" strength=%.1f", a.getStrength()));
             if (a.getDamageMultiplier() != null) sb.append(String.format(" dmgMult=%.2f", a.getDamageMultiplier()));

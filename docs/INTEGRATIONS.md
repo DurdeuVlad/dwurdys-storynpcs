@@ -1,6 +1,6 @@
 # Working together with other mods
 
-For whoever adds the next mod to StoryNPCs. Authors of quests and conversations find what they need in the guide of each mod, such as [Lifepath](creator/LIFEPATH.md).
+For whoever adds the next mod to StoryNPCs. Authors of quests and conversations find what they need in the guide of each mod, such as [Lifepath](creator/LIFEPATH.md) and [Iron's Spells](creator/IRONS_SPELLS.md).
 
 ## What the hook does
 
@@ -35,7 +35,7 @@ You write the kinds, one class that talks to the mod, one setting and the texts.
 
 The example is Lifepath. All paths are below `src/main/java/com/storynpcs/`.
 
-**1. Get the API to compile against.** Use `compileOnly`, so that the jar stays free of it. If the mod is on a Maven that the build can reach, name it in `build.gradle`. Else put its small API jar into `libs/` and use `compileOnly files('libs/<name>.jar')`. Look at the license of the mod first. The API jar of Lifepath comes from `./gradlew :common:apiJar` in its repository.
+**1. Get the API to compile against.** Use `compileOnly`, so that the jar stays free of it. If the mod is on a Maven that the build can reach, name it in `build.gradle`. Else put its small API jar into `libs/` and use `compileOnly files('libs/<name>.jar')`. Look at the license of the mod first: one that reserves all rights, such as that of Iron's Spells, may not be copied into this repository. The Maven of Modrinth (`maven.modrinth:<project>:<version>`) has most mods and is set up already. The API jar of Lifepath comes from `./gradlew :common:apiJar` in its repository.
 
 **2. Name the kinds** in `integration/<Mod>Kinds.java`, without any class of the mod, because editors and checks run without it:
 
@@ -44,7 +44,9 @@ The example is Lifepath. All paths are below `src/main/java/com/storynpcs/`.
 | `condition(id, YES_NO or NUMBER)` | a condition only |
 | `conditionAndStep(id, YES_NO or NUMBER)` | a condition, and a step that is done when the player has it or reaches the number |
 | `step(id)` | a step that counts something that happens, such as a meal or a spell |
-| `reward(id)` | a reward of a quest and an action of an answer |
+| `reward(id)` | a reward of a quest and an action of an answer, with an amount |
+| `gift(id)` | the same without an amount, such as a learned spell |
+| `spell(id)` | something that NPCs cast; only one mod can have it, see `Integration.Spells` |
 
 The id starts with the mod id. It is saved in the worlds of players, so never rename it.
 
@@ -70,7 +72,7 @@ CookingIntegration(Integrations hook) {
 
 `count` finds the running steps of the player and asks your test for the target of each one. It does nothing while the integration is switched off.
 
-**4. Add one constant to `OutsideMod`**: the mod id, the name, the oldest version that works, the kinds, the setting and how the class is made.
+**4. Add one constant to `OutsideMod`**: the mod id, the name, the oldest version that works, the kinds, the setting and how the class is made. Write `hook -> new CookingIntegration(hook)`: `CookingIntegration::new` would load the class also when the mod is missing, and the game would not start.
 
 **5. Add the setting** `<mod>.enabled` to `config/ServerSettings.java`, its name to `en_us.json` and its row to [the list of settings](CONFIGURATION.md#all-settings). Add the mod to `META-INF/neoforge.mods.toml` as `type="optional"` and `ordering="AFTER"`, without a version range: with one, an old version of that mod would keep the game from starting.
 

@@ -471,18 +471,25 @@ public class QuestEditorScreen extends UiScreen {
                         .bounds(x + w - chooseW, rowY - 2, chooseW, UiTheme.BUTTON_H).build());
             }
         }
-        y = row(x, y, w / 2, labelW, tr("gui.storynpcs.quest_editor.count"), "1+",
-                () -> rowCount, v -> rowCount = v,
-                v2 -> {
-                    if (v2 == null || v2.isBlank()) return tr("gui.storynpcs.quest_editor.number_required");
-                    try {
-                        return Integer.parseInt(v2.trim()) < 1 ? tr("gui.storynpcs.quest_editor.must_be_1") : null;
-                    } catch (NumberFormatException e) {
-                        return tr("gui.storynpcs.quest_editor.not_a_whole_number");
-                    }
-                });
-
         boolean isObjective = model.getRowKind() == RowKind.OBJECTIVE;
+        var outside = OutsideMod.kind(rowType);
+        if (isObjective || outside.map(OutsideKind::hasAmount).orElse(true)) {
+            String label = isObjective || outside.isEmpty() ? tr("gui.storynpcs.quest_editor.count")
+                    : tr(FormText.PREFIX + outside.get().formText() + ".value").trim();
+            y = row(x, y, w / 2, labelW, label, "1+",
+                    () -> rowCount, v -> rowCount = v,
+                    v2 -> {
+                        if (v2 == null || v2.isBlank()) return tr("gui.storynpcs.quest_editor.number_required");
+                        try {
+                            return Integer.parseInt(v2.trim()) < 1 ? tr("gui.storynpcs.quest_editor.must_be_1") : null;
+                        } catch (NumberFormatException e) {
+                            return tr("gui.storynpcs.quest_editor.not_a_whole_number");
+                        }
+                    });
+        } else {
+            rowCount = "1";
+        }
+
         if (isObjective) {
             y = row(x, y, w, labelW, tr("gui.storynpcs.quest_editor.wording"), tr("gui.storynpcs.quest_editor.optional_shown_instead_of_the_automatic"),
                     () -> rowDescription, v -> rowDescription = v, v -> null);

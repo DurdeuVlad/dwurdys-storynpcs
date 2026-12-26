@@ -51,6 +51,7 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
 - **Works with Lifepath**: conversations, NPCs and quests can ask for a skill level, a species or a specialization of [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath), and give skill XP. It is optional. See the [Lifepath guide](docs/creator/LIFEPATH.md).
+- **Works with Iron's Spells 'n Spellbooks**: NPCs cast its spells in a fight and sell its scrolls, and quests can ask for spells and give scrolls. It is optional. See the [Iron's Spells guide](docs/creator/IRONS_SPELLS.md).
 - **Settings without code**: the rules of a server are in `config/storynpcs-server.toml`, which a modpack can ship. `/storynpcs config` lists them, explains them and changes them while the server runs. See [settings](docs/CONFIGURATION.md).
 - **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over the NPCs standing in your world and your clones, dialogs, quests, factions, shops, travel places, recipes, scenes and scripts, and the progress and bank items of your players. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
 

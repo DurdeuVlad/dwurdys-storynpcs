@@ -3,6 +3,9 @@ package com.storynpcs.gametest;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.config.ServerSettings;
+import com.storynpcs.domain.ability.AbilityTrigger;
+import com.storynpcs.domain.ability.AbilityType;
+import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.quest.Quest;
@@ -10,17 +13,22 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.integration.Integration;
 import com.storynpcs.integration.Integrations;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.service.QuestProgressionMutationRequest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -30,7 +38,7 @@ import java.util.UUID;
 
 /**
  * Conditions, quest steps and rewards of another mod, with a stand-in for Lifepath. Its level in a skill is
- * the experience level of the player. The real Lifepath is tried on a server by hand.
+ * the experience level of the player. The same for the spells of NPCs. The real mods are tried on a server by hand.
  */
 @GameTestHolder(StoryNpcs.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -142,6 +150,100 @@ public final class IntegrationGameTests {
                             "the reward comes once, got " + lifepath.givenTo(player));
                     player.getServer().getPlayerList().remove(player);
                 }).thenSucceed();
+    }
+
+    /** Casts "quick" at once and "slow" within ten ticks. */
+    private static final class Magic implements Integration, Integration.Spells {
+        private final List<String> cast = new ArrayList<>();
+        private int left;
+        private int broken;
+
+        @Override
+        public int measure(ServerPlayer player, OutsideKind kind, String target) { return 0; }
+
+        @Override
+        public List<EditorCatalog.Entry> choices(OutsideKind kind) { return List.of(); }
+
+        @Override
+        public Component name(OutsideKind kind, String target) { return Component.literal(target); }
+
+        @Override
+        public Integration.Spells spells() { return this; }
+
+        @Override
+        public int start(StoryNpcEntity npc, LivingEntity target, String spell, int level) {
+            if (spell.endsWith("never")) return -1;
+            if (left > 0) cast.add("two at once");
+            cast.add(spell.substring(spell.indexOf(':') + 1) + " " + level);
+            left = spell.endsWith("slow") ? 10 : 0;
+            return left;
+        }
+
+        @Override
+        public boolean tick(StoryNpcEntity npc, LivingEntity target) { return left > 0 && --left > 0; }
+
+        @Override
+        public void stop(StoryNpcEntity npc) {
+            if (left > 0) broken++;
+            left = 0;
+        }
+    }
+
+    @AfterBatch(batch = "spells")
+    public static void theMagicIsGoneAgain(ServerLevel level) {
+        StoryNpcsAccess.mod(level).getIntegrations().replace(OutsideMod.IRONS_SPELLS, null);
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "spells")
+    public static void npcCastsItsSpellsInTurnUntilTheFightIsOver(GameTestHelper helper) {
+        Integrations mods = StoryNpcsAccess.mod(helper.getLevel()).getIntegrations();
+        mods.replace(OutsideMod.IRONS_SPELLS, null);
+        Magic magic = new Magic();
+        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", new BlockPos(1, 1, 1), def -> {
+            def.getStats().setAttackDamage(0);
+            def.setAbilities(List.of(spell("never", 9), spell("slow", 3), spell("quick", 2)));
+        });
+        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 5));
+        foe.setInvulnerable(true);
+        ServerPlayer player = player(helper);
+        mage.getThreatManager().addThreat(foe.getUUID(), 100_000);
+        helper.startSequence()
+                .thenExecuteAfter(40, () -> {
+                    helper.assertFalse(mage.spellcasting().isCasting(), "no spells without the mod");
+                    mods.replace(OutsideMod.IRONS_SPELLS, magic);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(magic.cast.size() >= 4, "it casts, so far " + magic.cast))
+                .thenExecute(() -> helper.assertTrue(magic.cast.subList(0, 4).stream().sorted().toList()
+                        .equals(List.of("quick 2", "quick 2", "slow 3", "slow 3")) && !magic.cast.contains("two at once"),
+                        "one at a time, each in turn, got " + magic.cast))
+                .thenExecute(() -> ServerSettings.IRONS_SPELLS_ENABLED.set(false))
+                .thenExecuteAfter(15, magic.cast::clear)
+                .thenExecuteAfter(60, () -> {
+                    ServerSettings.IRONS_SPELLS_ENABLED.set(true);
+                    helper.assertTrue(magic.cast.isEmpty(), "switched off, it casts nothing, got " + magic.cast);
+                    magic.broken = 0;
+                })
+                .thenWaitUntil(() -> helper.assertTrue(magic.left > 4, "a slow spell runs"))
+                .thenExecute(() -> {
+                    helper.assertTrue(mage.spellcasting().isCasting(), "it is casting");
+                    foe.discard();
+                })
+                .thenExecuteAfter(2, () -> {
+                    helper.assertFalse(mage.spellcasting().isCasting(), "nobody is left to cast at");
+                    helper.assertTrue(magic.broken == 1, "the spell was broken off once, got " + magic.broken);
+                    helper.assertTrue(mage.spellcasting().wasBrokenOff(), "and the mage tells so");
+                    mage.discard();
+                    player.getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
+    private static NpcAbility spell(String name, int level) {
+        NpcAbility spell = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+        spell.setSpell("irons_spellbooks:" + name);
+        spell.setLevel(level);
+        spell.setCooldownTicks(20);
+        return spell;
     }
 
     private static boolean meets(StoryNpcs mod, ServerPlayer player, DialogueCondition condition) {

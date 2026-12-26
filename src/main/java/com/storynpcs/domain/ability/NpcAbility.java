@@ -1,6 +1,7 @@
 package com.storynpcs.domain.ability;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.rule.condition.RuleCondition;
 
 import java.util.ArrayList;
@@ -30,6 +31,8 @@ public class NpcAbility {
     public static final int MAX_AMPLIFIER = 3;
     /** Max smash bonus damage. */
     public static final double MAX_BONUS_DAMAGE = 20.0;
+    /** Twice what the strongest spells of players have; the size of some spells grows with it. */
+    public static final int MAX_SPELL_LEVEL = 20;
 
     private AbilityType type;
     private AbilityTrigger trigger;
@@ -48,6 +51,12 @@ public class NpcAbility {
     private Integer amplifier;
     /** Extra attack damage (smash). */
     private Double bonusDamage;
+    /** What to cast, such as {@code irons_spellbooks:fireball} (spell). */
+    private String spell;
+    /** Level of the spell (spell). */
+    private Integer level;
+    /** Only while the NPC has at most this part of its health, in percent. */
+    private Integer belowHealthPercent;
 
     private List<RuleCondition> conditions = new ArrayList<>();
 
@@ -88,6 +97,15 @@ public class NpcAbility {
     public Double getBonusDamage() { return bonusDamage; }
     public void setBonusDamage(Double bonusDamage) { this.bonusDamage = bonusDamage; }
 
+    public String getSpell() { return spell; }
+    public void setSpell(String spell) { this.spell = spell; }
+
+    public Integer getLevel() { return level; }
+    public void setLevel(Integer level) { this.level = level; }
+
+    public Integer getBelowHealthPercent() { return belowHealthPercent; }
+    public void setBelowHealthPercent(Integer belowHealthPercent) { this.belowHealthPercent = belowHealthPercent; }
+
     public List<RuleCondition> getConditions() { return conditions; }
     public void setConditions(List<RuleCondition> conditions) {
         this.conditions = conditions != null ? conditions : new ArrayList<>();
@@ -95,11 +113,20 @@ public class NpcAbility {
 
     /**
      * Effective range with a safe default per type when unset.
-     * Pull/push/snare default to 12 blocks; teleport blinks up to 10.
+     * Pull/push/snare default to 12 blocks; teleport blinks up to 10, spells reach 16.
      */
     public double effectiveRange() {
         if (range != null) return range;
-        return type == AbilityType.TELEPORT ? 10.0 : 12.0;
+        return type == AbilityType.TELEPORT ? 10.0 : type == AbilityType.SPELL ? 16.0 : 12.0;
+    }
+
+    public int effectiveLevel() {
+        return level != null ? level : 1;
+    }
+
+    /** Whether the NPC is hurt enough for this ability. */
+    public boolean fitsHealth(double health, double maxHealth) {
+        return belowHealthPercent == null || health * 100.0 <= belowHealthPercent * maxHealth;
     }
 
     public double effectiveStrength() {
@@ -157,6 +184,14 @@ public class NpcAbility {
             throw new IllegalStateException("ability '" + type + "' amplifier must be in [0, "
                     + MAX_AMPLIFIER + "], got " + amplifier);
         }
+        checkWhole(level, "level", 1, MAX_SPELL_LEVEL);
+        checkWhole(belowHealthPercent, "belowHealthPercent", 1, 100);
+        if (type == AbilityType.SPELL) {
+            if (spell == null || spell.isBlank()) {
+                throw new IllegalStateException("ability 'SPELL' requires a 'spell', such as irons_spellbooks:fireball");
+            }
+            NamespacedId.of(spell);
+        }
         for (RuleCondition condition : conditions) {
             validateConditionTree(condition, 0);
         }
@@ -180,6 +215,13 @@ public class NpcAbility {
             for (RuleCondition child : composite.getConditions()) {
                 validateConditionTree(child, depth + 1);
             }
+        }
+    }
+
+    private void checkWhole(Integer value, String name, int min, int max) {
+        if (value != null && (value < min || value > max)) {
+            throw new IllegalStateException("ability '" + type + "' " + name
+                    + " must be in [" + min + ", " + max + "], got " + value);
         }
     }
 

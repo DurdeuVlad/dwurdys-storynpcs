@@ -1,8 +1,10 @@
 package com.storynpcs.integration;
 
 import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
 
@@ -30,5 +32,21 @@ public interface Integration {
     /** Gives a reward. Only for kinds that can be one. */
     default void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
         throw new UnsupportedOperationException(kind.id() + " is no reward");
+    }
+
+    /** How NPCs cast the spells of this mod; only for mods with a kind made by {@link OutsideKind#spell}. */
+    default Spells spells() { throw new UnsupportedOperationException("no spells"); }
+
+    /** Spells cast by NPCs. An NPC casts one at a time, and looks at its target while it does. */
+    interface Spells {
+
+        /** @return how many ticks it takes to cast, 0 for at once, or -1 when the NPC cannot cast it now */
+        int start(StoryNpcEntity npc, LivingEntity target, String spell, int level);
+
+        /** Every tick from the one after the start. @return false when the spell is over */
+        boolean tick(StoryNpcEntity npc, LivingEntity target);
+
+        /** Ends a spell early and takes back what is left of it, such as a beam. */
+        void stop(StoryNpcEntity npc);
     }
 }

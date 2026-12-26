@@ -120,6 +120,7 @@ public class NpcMeleeAttackGoal extends Goal {
         this.npc.setAggressive(false);
         this.target = null;
         this.npc.getNavigation().stop();
+        this.npc.setXxa(0.0F);
         this.npc.setSprinting(false);
         this.stalkUntilTick = Long.MIN_VALUE;
         this.hitRunUntilTick = Long.MIN_VALUE;
@@ -131,6 +132,14 @@ public class NpcMeleeAttackGoal extends Goal {
         if (target == null) return;
 
         this.npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        // A step to the side of the last tick fades out only slowly: without this it slides on for many blocks.
+        this.npc.setXxa(0.0F);
+
+        if (npc.spellcasting().isCasting()) {
+            // Neither walks nor strikes meanwhile: that is when players can get at it.
+            this.npc.getNavigation().stop();
+            return;
+        }
 
         double distSq = this.npc.distanceToSqr(target.getX(), target.getY(), target.getZ());
         double reachSq = getAttackReachSqr(target);
@@ -138,6 +147,9 @@ public class NpcMeleeAttackGoal extends Goal {
 
         var ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);
         var behavior = ai != null ? ai.getTacticalBehavior() : NpcAi.TacticalBehavior.NONE;
+        if (behavior == NpcAi.TacticalBehavior.KEEP_DISTANCE && !npc.getSensing().hasLineOfSight(target)) {
+            behavior = NpcAi.TacticalBehavior.NONE; // around the corner, where it can see the target again
+        }
         int tacticalRadius = ai != null ? ai.getTacticalRadius() : 8;
         double healthFraction = npc.getMaxHealth() > 0 ? npc.getHealth() / npc.getMaxHealth() : 1.0;
 

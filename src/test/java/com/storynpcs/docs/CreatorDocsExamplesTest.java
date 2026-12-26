@@ -64,6 +64,22 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void ironsSpellsExamplesAreValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var loader = new YamlDefinitionLoader(registry);
+        var quest = loader.loadQuest(read("spell_quest.yaml"), "spell_quest.yaml", result);
+        var mage = loader.loadNpc(read("mage_npc.yaml"), "mage_npc.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerQuest(quest);
+        registry.registerNpc(mage);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(mage.getAbilities()).extracting(com.storynpcs.domain.ability.NpcAbility::getSpell)
+                .containsExactly("irons_spellbooks:firebolt", "irons_spellbooks:fireball", "irons_spellbooks:heal");
+        assertThat(mage.getTrader().getListings().get(0).getOfferItemData()).contains("irons_spellbooks:spell_container");
+    }
+
+    @Test
     void multiRoleNpcExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();

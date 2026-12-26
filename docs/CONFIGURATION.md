@@ -114,6 +114,10 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `script.hook.standard.nanos` | `5000000` | 100000 to 50000000 | Time for one run of any other hook, in nanoseconds. |
 | `lifepath.enabled` | `true` | true or false | Whether conversations, quests and NPCs work together with Lifepath. Without it their conditions about skills, species and specializations are not met, and skill XP is left out. |
 | `lifepath.multiplyXp` | `false` | true or false | Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown. |
+| `irons_spellbooks.enabled` | `true` | true or false | Whether conversations, quests and NPCs work together with Iron's Spells 'n Spellbooks. Without it NPCs cast none of its spells, conditions about spells are not met, and scrolls as a reward are left out. Shops sell scrolls either way. |
+| `irons_spellbooks.npcsCast` | `true` | true or false | Whether NPCs cast the spells that their authors gave them. Without it they fight with everything else they have. |
+| `irons_spellbooks.npcDamagePercent` | `100` | 0 to 1000 | Damage of the spells that NPCs cast, in percent of what the spell does by itself. |
+| `irons_spellbooks.notForNpcs` | `[]` | ids, or modid:* for all of a mod | Spells that no NPC casts, whatever its author chose. |
 | `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again. |
 | `schematic.build.maxActive` | `4` | 1 to 64 | The most buildings going up at the same time, besides those that NPCs build by hand. |
 | `schematic.build.blocks_per_tick` | `512` | 16 to 65536 | Blocks placed in one tick, for all buildings together that are not built by hand. |

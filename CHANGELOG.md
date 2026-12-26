@@ -14,15 +14,25 @@ The server and all players need this version.
   server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
   answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
   The [guide](docs/creator/LIFEPATH.md) has examples. Lifepath stays optional: without it nothing changes.
+- **Iron's Spells 'n Spellbooks.** With [version 3.11.0 or newer](https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks)
+  on the server, NPCs cast its spells in a fight: choose spell, level, pause, range and how hurt the NPC has to be, in
+  the editor. They sell scrolls, and quests, conversations and conditions can ask for cast, carried and learned
+  spells and give scrolls or teach a spell. The [guide](docs/creator/IRONS_SPELLS.md) has examples. It stays
+  optional: without the mod nothing changes.
+- A new way to fight, "Staying back": the NPC keeps its distance. It suits mages.
+- Every special ability can wait until the NPC has lost health: `belowHealthPercent` in files, `below_health_percent`
+  in `/storynpcs npc ability set`.
+- Lists of items in the editors have potions, enchanted books and scrolls in all their versions, by name.
 - `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
   choose from them.
 - A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
-- Settings `lifepath.enabled` and `lifepath.multiplyXp`.
+- Settings `lifepath.enabled` and `lifepath.multiplyXp`, and four for `irons_spellbooks`.
 - One place for the next mods: [how to add one](docs/INTEGRATIONS.md).
 
 ### Changed
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+- The way to fight that was called "Keeping away" is now "Fleeing if hurt", because that is what it does.
 
 ## [1.6.1] - 2026-12-26
 
