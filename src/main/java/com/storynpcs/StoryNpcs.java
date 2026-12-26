@@ -71,12 +71,25 @@ public class StoryNpcs {
     /** Counts kills, items, places and talks towards quests. */
     private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
             new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** Who plays together, and who gets what for a kill. */
+    private final com.storynpcs.runtime.party.Parties parties = new com.storynpcs.runtime.party.Parties(this);
+    private final com.storynpcs.runtime.party.KillCredit killCredit =
+            new com.storynpcs.runtime.party.KillCredit(this);
+    private final com.storynpcs.runtime.party.PartyActions partyActions =
+            new com.storynpcs.runtime.party.PartyActions(this);
+    private final com.storynpcs.runtime.party.PartyWindow partyWindow =
+            new com.storynpcs.runtime.party.PartyWindow(this);
+    private final com.storynpcs.runtime.party.PartyFrames partyFrames =
+            new com.storynpcs.runtime.party.PartyFrames(this);
     /** The placed blocks that are loaded now. */
     private final com.storynpcs.runtime.block.StoryBlockRuntime storyBlocks =
             new com.storynpcs.runtime.block.StoryBlockRuntime();
     /** Client side: what the on-screen quest tracker shows. */
     private final com.storynpcs.runtime.quest.QuestHudState questHud =
             new com.storynpcs.runtime.quest.QuestHudState();
+    /** Client side: the other members of the party. */
+    private final com.storynpcs.runtime.party.PartyHudState partyHud =
+            new com.storynpcs.runtime.party.PartyHudState();
     /** Client: the animations of the server this client is on. */
     private final com.storynpcs.domain.animation.AnimationLibrary animationLibrary =
             new com.storynpcs.domain.animation.AnimationLibrary();
@@ -220,6 +233,11 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(killCredit::onDamage);
+        NeoForge.EVENT_BUS.addListener(killCredit::onEffect);
+        NeoForge.EVENT_BUS.addListener(killCredit::onPotionHit);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, partyActions::onPlayerClicked);
+        NeoForge.EVENT_BUS.addListener(partyFrames::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
@@ -256,6 +274,7 @@ public class StoryNpcs {
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
+        partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
         if (appService != null) {
@@ -352,6 +371,30 @@ public class StoryNpcs {
 
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
         return questWorldTracker;
+    }
+
+    public com.storynpcs.runtime.party.PartyHudState getPartyHud() {
+        return partyHud;
+    }
+
+    public com.storynpcs.runtime.party.Parties getParties() {
+        return parties;
+    }
+
+    public com.storynpcs.runtime.party.KillCredit getKillCredit() {
+        return killCredit;
+    }
+
+    public com.storynpcs.runtime.party.PartyActions getPartyActions() {
+        return partyActions;
+    }
+
+    public com.storynpcs.runtime.party.PartyWindow getPartyWindow() {
+        return partyWindow;
+    }
+
+    public com.storynpcs.runtime.party.PartyFrames getPartyFrames() {
+        return partyFrames;
     }
 
     public com.storynpcs.runtime.block.StoryBlockRuntime getStoryBlocks() {
@@ -532,6 +575,8 @@ public class StoryNpcs {
         tradeStateRepository = null;
         spawnerRuntime.clear();
         questWorldTracker.clear();
+        partyActions.clear();
+        partyFrames.clear();
         squadCoordinators.clear();
         runtimeTunables.resetToDefaults();
         simulationScheduler.evaluate(java.util.List.of());

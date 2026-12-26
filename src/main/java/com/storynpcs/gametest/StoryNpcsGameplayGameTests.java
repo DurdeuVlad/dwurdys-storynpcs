@@ -1123,8 +1123,10 @@ public final class StoryNpcsGameplayGameTests {
 
     /** Like {@link #withPlayer}, but not in creative mode, where nothing fights back. */
     private static void withSurvivalPlayer(GameTestHelper helper, Consumer<ServerPlayer> body) {
+        // A name of their own: tests run side by side, and some find players by name.
+        UUID id = UUID.randomUUID();
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
-                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "test-fighter"), false);
+                new com.mojang.authlib.GameProfile(id, "fighter-" + id.toString().substring(0, 8)), false);
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
                 cookie.gameProfile(), cookie.clientInformation());

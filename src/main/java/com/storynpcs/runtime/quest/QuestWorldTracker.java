@@ -30,9 +30,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -100,8 +98,12 @@ public final class QuestWorldTracker {
 
     /** Also called for NPCs whose defeat hides them or makes them flee instead of dying. */
     public void onDefeated(LivingEntity victim, DamageSource source) {
-        ServerPlayer player = creditedPlayer(victim, source);
-        if (player == null || player == victim) return;
+        for (ServerPlayer player : mod.getKillCredit().creditedFor(victim, source)) {
+            if (player != victim) countKill(player, victim);
+        }
+    }
+
+    private void countKill(ServerPlayer player, LivingEntity victim) {
         List<Active> quests = activeQuests(player);
         if (quests.isEmpty()) return;
         String typeId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
@@ -123,8 +125,16 @@ public final class QuestWorldTracker {
      * A conversation starts: hand over requested items and credit the talk.
      * A talk objective counts once everything listed before it is done, so
      * "kill five, then report back" cannot be reported back early.
+     * Party members nearby get the talk too, but nobody hands over their items for them.
      */
     public void onNpcInteract(ServerPlayer player, StoryNpcEntity npc) {
+        countTalk(player, npc, true);
+        for (ServerPlayer member : mod.getParties().near(player, npc.level(), npc.position())) {
+            countTalk(member, npc, false);
+        }
+    }
+
+    private void countTalk(ServerPlayer player, StoryNpcEntity npc, boolean handsOver) {
         String npcId = npc.getDefinitionId();
         for (Active active : activeQuests(player)) {
             List<QuestObjective> before = new ArrayList<>();
@@ -135,7 +145,7 @@ public final class QuestWorldTracker {
                     boolean ready = true;
                     for (QuestObjective earlier : before) {
                         if (active.done(earlier)) continue;
-                        if (isHandOver(earlier) && held(player, earlier) >= earlier.getRequiredCount()) {
+                        if (handsOver && isHandOver(earlier) && held(player, earlier) >= earlier.getRequiredCount()) {
                             toHandOver.add(earlier);
                         } else {
                             ready = false;
@@ -201,7 +211,7 @@ public final class QuestWorldTracker {
                             changed |= handOver(player, active, o);
                         }
                     } else if (o.getType() == QuestObjective.Type.VISIT_LOCATION
-                            && isAt(player, o.getTarget())) {
+                            && isSomebodyAt(player, o.getTarget())) {
                         changed |= advance(player, active.quest(), o, o.getRequiredCount() - active.count(o));
                     }
                 }
@@ -212,20 +222,10 @@ public final class QuestWorldTracker {
 
     // ---- matching ----
 
-    private static ServerPlayer creditedPlayer(LivingEntity victim, DamageSource source) {
-        ServerPlayer direct = playerBehind(source.getEntity());
-        return direct != null ? direct : playerBehind(victim.getKillCredit());
-    }
-
-    /** The player, or the owner of the companion or pet that did it. */
-    private static ServerPlayer playerBehind(Entity killer) {
-        if (killer instanceof FakePlayer) return null;
-        if (killer instanceof ServerPlayer player) return player;
-        if (killer == null || killer.getServer() == null) return null;
-        UUID owner = killer instanceof StoryNpcEntity npc && npc.getFollowerRole() != null
-                ? npc.getFollowerRole().getOwnerUuid()
-                : killer instanceof OwnableEntity pet ? pet.getOwnerUUID() : null;
-        return owner == null ? null : killer.getServer().getPlayerList().getPlayer(owner);
+    /** The player is there, or a party member nearby is. */
+    private boolean isSomebodyAt(ServerPlayer player, String target) {
+        return isAt(player, target) || mod.getParties().near(player, player.level(), player.position()).stream()
+                .anyMatch(member -> member.isAlive() && isAt(member, target));
     }
 
     private static boolean hasTag(LivingEntity victim, String tag) {
@@ -515,6 +515,26 @@ public final class QuestWorldTracker {
     private static List<QuestObjective> nextSteps(ServerPlayer player, Active active) {
         return QuestSteps.next(active.quest().getObjectives(), o -> active.done(o)
                 || isHandOver(o) && held(player, o) >= o.getRequiredCount());
+    }
+
+    /**
+     * How far another player is with the newest quest that both have: the first step that is
+     * still open for them. Null when they have no quest in common.
+     */
+    public QuestHudState.Line sharedStep(ServerPlayer viewer, ServerPlayer other) {
+        List<Active> theirs = activeQuests(other);
+        if (theirs.isEmpty()) return null;
+        List<NamespacedId> order = recent.getOrDefault(viewer.getUUID(), List.of());
+        return activeQuests(viewer).stream()
+                .sorted(Comparator.<Active>comparingInt(a -> -order.indexOf(a.quest().getId()))
+                        .thenComparing(a -> a.quest().getId().toString()))
+                .flatMap(mine -> theirs.stream().filter(a -> a.quest() == mine.quest()))
+                .findFirst()
+                .flatMap(shared -> shared.quest().getObjectives().stream()
+                        .filter(o -> !shared.done(o)).findFirst()
+                        .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry()),
+                                visibleCount(other, shared, o), o.getRequiredCount())))
+                .orElse(null);
     }
 
     /** What the marks above NPCs mean to this player right now. */

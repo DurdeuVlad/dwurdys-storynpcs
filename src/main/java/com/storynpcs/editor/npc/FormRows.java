@@ -19,6 +19,7 @@ import com.storynpcs.domain.npc.NpcBodyPart;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
+import com.storynpcs.domain.npc.NpcInventory;
 import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.domain.npc.NpcLimbScale;
 import com.storynpcs.domain.npc.NpcMark;
@@ -869,6 +870,8 @@ final class FormRows extends RowBuilder {
         note("items.summary", inventory.getEquipment().size(),
                 inventory.getDrops().stream().filter(drop -> drop != null && drop.getItem() != null).count());
         add("items.open", Kind.ACTION).action(Action.OPEN_ITEMS);
+        hinted(choice("items.loot_for", "loot_for", NpcInventory.LootFor.values(),
+                inventory::getLootFor, inventory::setLootFor));
         whole("items.min_xp", 0, 100_000, inventory::getMinExp, inventory::setMinExp);
         whole("items.max_xp", 0, 100_000, inventory::getMaxExp, inventory::setMaxExp);
     }

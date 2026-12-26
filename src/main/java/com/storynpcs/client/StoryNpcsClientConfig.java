@@ -17,6 +17,11 @@ public final class StoryNpcsClientConfig {
     public static final ModConfigSpec.BooleanValue SUGGEST_QUESTS;
     public static final ModConfigSpec.BooleanValue SHOW_TOASTS;
 
+    public static final ModConfigSpec.BooleanValue SHOW_PARTY;
+    public static final ModConfigSpec.EnumValue<Side> PARTY_SIDE;
+    public static final ModConfigSpec.DoubleValue PARTY_HEIGHT;
+    public static final ModConfigSpec.DoubleValue PARTY_SCALE;
+
     public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
 
     /** Set by the "Show" button of the NPC editor. */
@@ -41,6 +46,16 @@ public final class StoryNpcsClientConfig {
                 .translation("storynpcs.configuration.suggestQuests").define("suggestQuests", true);
         SHOW_TOASTS = b.comment("Show a pop-up when a quest starts or is completed.")
                 .translation("storynpcs.configuration.showToasts").define("showToasts", true);
+        b.pop();
+        b.translation("storynpcs.configuration.party").push("party");
+        SHOW_PARTY = b.comment("Show the other members of your party on the screen.")
+                .translation("storynpcs.configuration.showParty").define("showParty", true);
+        PARTY_SIDE = b.comment("Screen side of the party.")
+                .translation("storynpcs.configuration.partySide").defineEnum("partySide", Side.LEFT);
+        PARTY_HEIGHT = b.comment("Vertical position of the party: 0 is the top, 1 the bottom.")
+                .translation("storynpcs.configuration.partyHeight").defineInRange("partyHeight", 0.3, 0.0, 1.0);
+        PARTY_SCALE = b.comment("Size of the party.")
+                .translation("storynpcs.configuration.partyScale").defineInRange("partyScale", 1.0, 0.5, 2.0);
         b.pop();
         b.translation("storynpcs.configuration.npcs").push("npcs");
         DOWNLOAD_SKINS = b.comment("Download NPC skins that a server or map links from the web.",

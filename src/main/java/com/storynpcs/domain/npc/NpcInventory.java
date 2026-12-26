@@ -47,6 +47,23 @@ public class NpcInventory {
         AUTO_PICKUP
     }
 
+    /**
+     * Who gets what this NPC drops. Except for {@link #ANYONE}, every player who is due gets a
+     * roll of their own, and nobody else can pick it up.
+     */
+    public enum LootFor {
+        /** What the server set as its rule ({@code loot.default.rule}); without a setting {@link #ANYONE}. */
+        DEFAULT,
+        /** One roll, for whoever comes first. */
+        ANYONE,
+        /** The player with the last hit. */
+        LAST_HIT,
+        /** That player and the party members nearby. */
+        PARTY,
+        /** Everyone who fought the NPC or healed a fighter, and their party members nearby. */
+        FIGHTERS
+    }
+
     public enum EquipOutcome {
         EQUIPPED,
         REPLACED,
@@ -106,6 +123,9 @@ public class NpcInventory {
     @JsonProperty
     private LootMode lootMode = LootMode.NORMAL;
 
+    @JsonProperty
+    private LootFor lootFor = LootFor.DEFAULT;
+
     /**
      * Authored experience-drop range — mirrors the target's {@code MinExp} /
      * {@code MaxExp} NBT fields. A kill awards {@code minExp} plus a uniform
@@ -157,6 +177,11 @@ public class NpcInventory {
     public LootMode getLootMode() { return lootMode; }
     public void setLootMode(LootMode lootMode) {
         this.lootMode = lootMode != null ? lootMode : LootMode.NORMAL;
+    }
+
+    public LootFor getLootFor() { return lootFor; }
+    public void setLootFor(LootFor lootFor) {
+        this.lootFor = lootFor != null ? lootFor : LootFor.DEFAULT;
     }
 
     public int getMinExp() { return minExp; }
@@ -249,6 +274,7 @@ public class NpcInventory {
             for (Iterator<String> it = node.fieldNames(); it.hasNext();) {
                 String key = it.next();
                 if (!key.equals("equipment") && !key.equals("drops") && !key.equals("lootMode")
+                        && !key.equals("lootFor")
                         && !key.equals("minExp") && !key.equals("maxExp")) {
                     throw new IllegalArgumentException("inventory." + key + ": unknown field");
                 }
@@ -309,6 +335,18 @@ public class NpcInventory {
                 } catch (IllegalArgumentException e) {
                     throw new IllegalArgumentException(
                             "inventory.lootMode: unknown value '" + lootMode.asText() + "'");
+                }
+            }
+            JsonNode lootFor = node.get("lootFor");
+            if (lootFor != null) {
+                if (!lootFor.isTextual()) {
+                    throw new IllegalArgumentException("inventory.lootFor must be a string");
+                }
+                try {
+                    inventory.setLootFor(LootFor.valueOf(lootFor.asText().trim().toUpperCase(java.util.Locale.ROOT)));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(
+                            "inventory.lootFor: unknown value '" + lootFor.asText() + "'");
                 }
             }
             inventory.setMinExp(requireBoundedInt(node.get("minExp"),

@@ -33,6 +33,13 @@ public record ServerboundPanelActionPayload(
     public static final String ACTION_DISMISS = "dismiss";
     /** From the journal: lead me there. */
     public static final String ACTION_LEAD = "lead";
+    /** Party verbs; the target is the other player. */
+    public static final String ACTION_INVITE = "invite";
+    public static final String ACTION_ACCEPT = "accept";
+    public static final String ACTION_DECLINE = "decline";
+    public static final String ACTION_REMOVE = "remove";
+    public static final String ACTION_MAKE_LEADER = "make_leader";
+    public static final String ACTION_LEAVE = "leave";
 
     public ServerboundPanelActionPayload {
         sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);

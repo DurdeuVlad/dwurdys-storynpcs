@@ -100,6 +100,19 @@ public final class PlayerPanels {
     /** {@code focusUuid}: the companion the panel was opened at, may be empty. */
     public record CompanionView(List<CompanionRow> companions, String focusUuid) {}
 
+    /** What a player in the party window is to the one who looks at it. */
+    public enum PartyRowKind { INVITES_YOU, SELF, MEMBER, NEARBY, INVITED }
+
+    public record PartyRow(PartyRowKind kind, String uuid, String name, boolean leader, boolean online) {}
+
+    /**
+     * @param leads     whether the viewer may invite, remove and choose the leader
+     * @param external  the party is made in FTB Teams and can only be changed there
+     * @param range     how near, in blocks, members have to be to share a quest
+     * @param focusUuid the player the window was opened at, may be empty
+     */
+    public record PartyView(List<PartyRow> rows, boolean leads, boolean external, int range, String focusUuid) {}
+
     /** Follower hire candidate (GuiNpcFollowerHire parity). */
     public record HireRow(String entityUuid, String name,
                           int wageAmount, ItemKind wageItem, int wageIntervalTicks) {}

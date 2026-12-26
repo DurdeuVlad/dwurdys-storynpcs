@@ -37,6 +37,17 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     public static final String GUIDE_JOURNAL_QUESTS = "guide.journal.quests";
     public static final String GUIDE_JOURNAL_BOSSES = "guide.journal.bosses";
     public static final String GUIDE_JOURNAL_PLACES = "guide.journal.places";
+    /** 1: players can make parties and share quests; 0: nobody can, also not with FTB Teams. */
+    public static final String PARTY_ENABLED = "party.enabled";
+    /** Members this near, in blocks, share kills, visits and talks. */
+    public static final String PARTY_RANGE = "party.range";
+    public static final String PARTY_MAX_MEMBERS = "party.max.members";
+    /** Who gets the drops of NPCs that do not say so: 0 anyone, 1 last hit, 2 party, 3 fighters. */
+    public static final String LOOT_DEFAULT_RULE = "loot.default.rule";
+    /** For how long somebody who hit or healed counts as a fighter. */
+    public static final String LOOT_FIGHTER_SECONDS = "loot.fighter.seconds";
+    /** Farther from the body than this, in blocks, players find their own drops at their feet. */
+    public static final String LOOT_WALK_BLOCKS = "loot.walk.blocks";
 
     // P4-1 (#62): simulation-tier distance bands and per-tier capability
     // budgets — the "per-tier budgets are configurable" contract. Band keys
@@ -72,6 +83,12 @@ public final class RuntimeTunables implements RuntimeTunablesView {
             keys.put(toggle, new Tunable(0L, 1L, 1L));
         }
         keys.put(GUIDE_SUGGEST_RANGE, new Tunable(0L, 1_024L, 96L));
+        keys.put(PARTY_ENABLED, new Tunable(0L, 1L, 1L));
+        keys.put(PARTY_RANGE, new Tunable(8L, 512L, 64L));
+        keys.put(PARTY_MAX_MEMBERS, new Tunable(2L, 40L, 8L));
+        keys.put(LOOT_DEFAULT_RULE, new Tunable(0L, 3L, 0L));
+        keys.put(LOOT_FIGHTER_SECONDS, new Tunable(10L, 3_600L, 300L));
+        keys.put(LOOT_WALK_BLOCKS, new Tunable(0L, 64L, 16L));
         keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L));
         keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L));
         keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L));
