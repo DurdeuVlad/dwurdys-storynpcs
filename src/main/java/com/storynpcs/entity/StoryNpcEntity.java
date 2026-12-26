@@ -2265,9 +2265,6 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
-    /** Beyond this distance a player finds their loot at their feet instead of beside the body. */
-    private static final double LOOT_WALK_BLOCKS = 16.0;
-
     /** One roll that only this player can pick up. */
     private void dropOwnLoot(net.minecraft.server.level.ServerLevel level, StoryNpcs mod,
                              com.storynpcs.domain.npc.NpcInventory inventory, ServerPlayer owner) {
@@ -2275,8 +2272,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 new java.util.Random(this.getRandom().nextLong()));
         boolean pickUp = owner.isAlive() && inventory.getLootMode()
                 == com.storynpcs.domain.npc.NpcInventory.LootMode.AUTO_PICKUP;
+        double walk = mod.getRuntimeTunables().longValue(com.storynpcs.admin.RuntimeTunables.LOOT_WALK_BLOCKS);
         boolean atFeet = pickUp || owner.isAlive()
-                && owner.distanceToSqr(this) > LOOT_WALK_BLOCKS * LOOT_WALK_BLOCKS;
+                && owner.distanceToSqr(this) > walk * walk;
         var dropped = new java.util.ArrayList<com.storynpcs.domain.npc.NpcItemStack>();
         for (var rolled : roll.drops()) {
             var stack = resolveDropStack(rolled.item());

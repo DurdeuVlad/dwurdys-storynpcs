@@ -1,6 +1,7 @@
 package com.storynpcs.runtime.party;
 
 import com.storynpcs.StoryNpcs;
+import com.storynpcs.admin.RuntimeTunables;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcInventory;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
@@ -56,8 +57,19 @@ public final class KillCredit {
     }
 
     private LootFor lootFor(StoryNpcEntity npc) {
-        return npc.getDefinition().map(NpcDefinition::getInventory)
-                .map(NpcInventory::getLootFor).orElse(LootFor.ANYONE);
+        LootFor own = npc.getDefinition().map(NpcDefinition::getInventory)
+                .map(NpcInventory::getLootFor).orElse(LootFor.DEFAULT);
+        return own != LootFor.DEFAULT ? own
+                : switch ((int) mod.getRuntimeTunables().longValue(RuntimeTunables.LOOT_DEFAULT_RULE)) {
+                    case 1 -> LootFor.LAST_HIT;
+                    case 2 -> LootFor.PARTY;
+                    case 3 -> LootFor.FIGHTERS;
+                    default -> LootFor.ANYONE;
+                };
+    }
+
+    private long memoryTicks() {
+        return 20 * mod.getRuntimeTunables().longValue(RuntimeTunables.LOOT_FIGHTER_SECONDS);
     }
 
     private List<ServerPlayer> players(LivingEntity victim, DamageSource source, boolean fighters, boolean parties) {
@@ -66,7 +78,7 @@ public final class KillCredit {
         if (last == null) last = playerBehind(victim.getKillCredit());
         if (last != null) did.add(last);
         if (fighters && victim instanceof StoryNpcEntity npc) {
-            for (UUID id : npc.getFightLog().fighters(npc.level().getGameTime())) {
+            for (UUID id : npc.getFightLog().fighters(npc.level().getGameTime(), memoryTicks())) {
                 ServerPlayer fighter = npc.getServer().getPlayerList().getPlayer(id);
                 if (fighter != null && fighter.level() == npc.level() && !fighter.isSpectator()) did.add(fighter);
             }
@@ -137,7 +149,7 @@ public final class KillCredit {
         long now = helped.level().getGameTime();
         for (StoryNpcEntity npc : helped.level().getEntitiesOfClass(StoryNpcEntity.class,
                 helped.getBoundingBox().inflate(HELP_BLOCKS),
-                npc -> npc.getFightLog().fighters(now).contains(helped.getUUID()))) {
+                npc -> npc.getFightLog().fighters(now, memoryTicks()).contains(helped.getUUID()))) {
             note(npc, helper);
         }
     }

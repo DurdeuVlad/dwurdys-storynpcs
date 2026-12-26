@@ -52,6 +52,8 @@ public class NpcInventory {
      * roll of their own, and nobody else can pick it up.
      */
     public enum LootFor {
+        /** What the server set as its rule ({@code loot.default.rule}); without a setting {@link #ANYONE}. */
+        DEFAULT,
         /** One roll, for whoever comes first. */
         ANYONE,
         /** The player with the last hit. */
@@ -122,7 +124,7 @@ public class NpcInventory {
     private LootMode lootMode = LootMode.NORMAL;
 
     @JsonProperty
-    private LootFor lootFor = LootFor.ANYONE;
+    private LootFor lootFor = LootFor.DEFAULT;
 
     /**
      * Authored experience-drop range — mirrors the target's {@code MinExp} /
@@ -179,7 +181,7 @@ public class NpcInventory {
 
     public LootFor getLootFor() { return lootFor; }
     public void setLootFor(LootFor lootFor) {
-        this.lootFor = lootFor != null ? lootFor : LootFor.ANYONE;
+        this.lootFor = lootFor != null ? lootFor : LootFor.DEFAULT;
     }
 
     public int getMinExp() { return minExp; }

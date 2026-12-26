@@ -39,7 +39,8 @@ inventory:
 
 | `lootFor` | Who gets drops and experience |
 | --- | --- |
-| `ANYONE` | One set of drops for whoever picks it up. This is the default, and what every NPC did before 1.6. |
+| `DEFAULT` | What your server set, see [settings](#settings). Every NPC starts with this. |
+| `ANYONE` | One set of drops for whoever picks it up. Every NPC did this before 1.6, and it is the server setting until you change it. |
 | `LAST_HIT` | The player who landed the last hit. |
 | `PARTY` | That player and the party members nearby. |
 | `FIGHTERS` | Everyone who hurt the NPC, was hurt by it or healed one of them in the last five minutes, and the party members near them. |
@@ -48,4 +49,13 @@ Except for `ANYONE`, each of these players gets their own roll of the drops. Nob
 
 ## Settings
 
-`/storynpcs config set party.range 64` is the distance in blocks (8 to 512). `/storynpcs config set party.max.members 8` is the largest party (2 to 40).
+Change them in the game or the console with `/storynpcs config set <key> <value>`. They apply at once and are saved with the world. `/storynpcs config get` shows all.
+
+| Key | Default | Range | What it does |
+| --- | --- | --- | --- |
+| `party.enabled` | 1 | 0 or 1 | 0 turns parties off, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
+| `party.range` | 64 | 8 to 512 | How near, in blocks, members share kills, visits and talks. |
+| `party.max.members` | 8 | 2 to 40 | The largest party made in StoryNPCs. |
+| `loot.default.rule` | 0 | 0 to 3 | Who gets the drops of NPCs with the rule `DEFAULT`: 0 `ANYONE`, 1 `LAST_HIT`, 2 `PARTY`, 3 `FIGHTERS`. |
+| `loot.fighter.seconds` | 300 | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
+| `loot.walk.blocks` | 16 | 0 to 64 | Players farther from the body find their drops at their feet. |

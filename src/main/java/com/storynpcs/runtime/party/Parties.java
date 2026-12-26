@@ -31,6 +31,7 @@ public final class Parties {
 
     /** The party of a player; empty for a player who is alone. */
     public Optional<Party> of(ServerPlayer player) {
+        if (!enabled()) return Optional.empty();
         var external = ftbTeams.partyOf(player);
         if (external.isPresent()) {
             return external.map(p -> new Party(p.id(), null, p.members(), true));
@@ -82,6 +83,10 @@ public final class Parties {
     public boolean isNear(Vec3 a, Vec3 b) {
         double range = range();
         return a.distanceToSqr(b) <= range * range;
+    }
+
+    boolean enabled() {
+        return mod.getRuntimeTunables().longValue(RuntimeTunables.PARTY_ENABLED) != 0;
     }
 
     double range() {

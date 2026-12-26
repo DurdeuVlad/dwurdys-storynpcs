@@ -507,7 +507,7 @@ public class StoryNpcsNetwork {
     /** Opens the party window with this player selected; null for nobody in particular. */
     public static void sendPartyPanel(ServerPlayer player, @org.jetbrains.annotations.Nullable java.util.UUID focus) {
         var mod = StoryNpcsAccess.mod(player);
-        if (mod == null || mod.getApplicationService() == null) return;
+        if (mod == null || mod.getApplicationService() == null || mod.getPartyActions().refusedAsOff(player)) return;
         var sessionId = mod.getRuntimeSessions(player.getServer()).openPanelSession(
                 player.getUUID(), com.storynpcs.service.PlayerPanelViews.PANEL_PARTY, null);
         PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(

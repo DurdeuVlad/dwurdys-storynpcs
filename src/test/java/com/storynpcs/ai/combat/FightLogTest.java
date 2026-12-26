@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class FightLogTest {
 
+    private static final long MEMORY = 6_000;
+
     @Test
     void whoStoppedFightingLongAgoIsForgotten() {
         FightLog log = new FightLog();
@@ -15,10 +17,10 @@ class FightLogTest {
         UUID late = UUID.randomUUID();
         log.note(early, 0);
         log.note(late, 100);
-        assertThat(log.fighters(FightLog.MEMORY_TICKS)).containsExactlyInAnyOrder(early, late);
-        assertThat(log.fighters(FightLog.MEMORY_TICKS + 1)).containsExactly(late);
-        log.note(early, FightLog.MEMORY_TICKS + 2);
-        assertThat(log.fighters(FightLog.MEMORY_TICKS + 2)).contains(early);
+        assertThat(log.fighters(MEMORY, MEMORY)).containsExactlyInAnyOrder(early, late);
+        assertThat(log.fighters(MEMORY + 1, MEMORY)).containsExactly(late);
+        log.note(early, MEMORY + 2);
+        assertThat(log.fighters(MEMORY + 2, MEMORY)).contains(early);
         log.clear();
         assertThat(log.isEmpty()).isTrue();
     }

@@ -16,7 +16,8 @@ The server and all players need this version.
 - Parties of FTB Teams are used when that mod is installed.
 - Every NPC can say who gets its drops: anyone, the last hit, the party, or everyone who fought or
   healed. Each of these players then gets their own drops, which nobody else can see or take.
-  Your NPCs keep dropping for anyone until you change it.
+  Your NPCs keep dropping for anyone until you change it, for one NPC or for the whole server.
+- Settings for parties and loot, among them one that turns parties off: see the guide.
 - `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
 
 ### Changed

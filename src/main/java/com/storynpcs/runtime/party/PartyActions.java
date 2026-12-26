@@ -57,12 +57,19 @@ public final class PartyActions {
                 || !player.isSecondaryUseActive() || player.isSpectator() || !player.getMainHandItem().isEmpty()) {
             return;
         }
+        if (!mod.getParties().enabled()) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         StoryNpcsNetwork.sendPartyPanel(player, target.getUUID());
     }
 
+    /** Tells the player so when the server has turned parties off. */
+    public boolean refusedAsOff(ServerPlayer player) {
+        return !mod.getParties().enabled() && !refuse(player, "off");
+    }
+
     public boolean invite(ServerPlayer player, ServerPlayer target) {
+        if (!mod.getParties().enabled()) return refuse(player, "off");
         if (target == player) return refuse(player, "invite_self");
         if (isExternal(player)) return refuse(player, "external");
         if (mod.getParties().of(target).isPresent()) {
@@ -102,6 +109,7 @@ public final class PartyActions {
     }
 
     public boolean accept(ServerPlayer player, UUID inviter) {
+        if (!mod.getParties().enabled()) return refuse(player, "off");
         if (isExternal(player)) return refuse(player, "external");
         if (mod.getParties().of(player).isPresent()) return refuse(player, "leave_first");
         var roster = inviter == null ? null : mod.getParties().roster(inviter).orElse(null);

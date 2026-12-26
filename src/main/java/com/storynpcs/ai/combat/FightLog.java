@@ -8,9 +8,6 @@ import java.util.UUID;
 /** The players who took part in the fight against one NPC, so that all of them can get their reward. */
 public final class FightLog {
 
-    /** Who did nothing for this long is not part of the fight any more: five minutes. */
-    static final long MEMORY_TICKS = 6_000;
-
     private final Map<UUID, Long> lastSeen = new HashMap<>();
 
     public void note(UUID player, long now) {
@@ -21,8 +18,9 @@ public final class FightLog {
         return lastSeen.isEmpty();
     }
 
-    public List<UUID> fighters(long now) {
-        lastSeen.values().removeIf(seen -> now - seen > MEMORY_TICKS);
+    /** Who did nothing for {@code memoryTicks} is not part of the fight any more. */
+    public List<UUID> fighters(long now, long memoryTicks) {
+        lastSeen.values().removeIf(seen -> now - seen > memoryTicks);
         return List.copyOf(lastSeen.keySet());
     }
 
