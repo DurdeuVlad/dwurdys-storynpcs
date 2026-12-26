@@ -71,6 +71,6 @@ O2='/tmp/promo/storynpcs/gallery/'
 only=sys.argv[1:]
 J=[(*c,O2+f'gallery-{k}.png') for k,c in cards if not only or k in only]
 if not only:
-    B2=dict(BRAND,tagline='NPCs with names, branching dialogue, quests, factions and jobs. Built in game or in YAML.')
+    B2=dict(BRAND,tagline='NPCs with names, branching dialogue, quests, factions and jobs. Built in game or in YAML.',chips=["NeoForge 1.21.1","Forge 1.20.1","NeoForge 26.1.2","Client + server"])
     J.append((*header_banner(B2,HERO),O2+'banner.png'))
 render_all(J)

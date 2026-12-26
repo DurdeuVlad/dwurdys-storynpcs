@@ -1,7 +1,7 @@
 # CustomNPCs ↔ StoryNPCs feature comparison
 
 Status: active readable layer over the engineering register.
-Last compiled: 2026-10-05.
+Last compiled: 2026-12-26, after running both mods in the same game (see [Side by side in the game](#side-by-side-in-the-game-2026-12-26)).
 Companion docs: [CUSTOMNPCS_PARITY_ISSUE_REGISTER.md](CUSTOMNPCS_PARITY_ISSUE_REGISTER.md) (canonical acceptance criteria) and [CUSTOMNPCS_PARITY_GAP_INVENTORY.md](CUSTOMNPCS_PARITY_GAP_INVENTORY.md) (evidence states). This document exists because those are engineering-parity artifacts; this is the feature-level view.
 
 ## Sources and method
@@ -293,4 +293,6 @@ Items where **no open issue clearly owns the target surface**, or ownership is a
 | Part 2 rows (generated) | See the generated table footer — exact per-status counts are emitted by the checker |
 | StoryNPCs-only capabilities | 9 |
 
-**Honest headline**: StoryNPCs has complete *issue coverage* for roughly 90% of the CustomNPCs feature surface, but most of that coverage is "domain types exist, runtime not wired/certified". The genuinely unowned surfaces are small but real: combat abilities, SQL store (recorded deviation), bundled schematic content, and NBT book. Dialogue-graph categories remain scoped under #65 (quest categories are already implemented). The register's certification machinery (P0/P11) is in place; the center of gravity of remaining work is M3 (core NPC capability) and M6/M7 (roles/jobs/economy runtime).
+**Headline**: StoryNPCs covers conversations, quests, factions, shops, combat and jobs, with a simpler
+editor. The gaps that a CustomNPCs user notices first are the ones at the top of
+[Side by side in the game](#side-by-side-in-the-game-2026-12-26).
