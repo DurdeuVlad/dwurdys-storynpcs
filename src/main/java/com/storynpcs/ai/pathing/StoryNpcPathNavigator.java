@@ -6,8 +6,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -144,6 +146,102 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         } finally {
             this.followingPath = false;
         }
+        walkThroughDoorway();
+    }
+
+    /** How far in front of a doorway NPCs let each other go first. */
+    private static final double DOORWAY_QUEUE = 2.5;
+
+    /** One at a time, and through the middle. NPCs that push in together block each other. */
+    private void walkThroughDoorway() {
+        if (this.path == null || this.path.isDone()) {
+            return;
+        }
+        int next = this.path.getNextNodeIndex();
+        for (int i = next; i < Math.min(next + 2, this.path.getNodeCount()); i++) {
+            BlockPos pos = this.path.getNodePos(i);
+            Vec3 gap = doorGap(pos);
+            if (gap == null) {
+                continue;
+            }
+            if (isSomebodyFirst(pos, gap)) {
+                this.stuckDetector.reset();
+                this.mob.getMoveControl().setWantedPosition(
+                        this.mob.getX(), this.mob.getY(), this.mob.getZ(), this.speedModifier);
+            } else {
+                Node to = this.path.getNode(next);
+                boolean alongX = i > next && to.x != pos.getX();
+                boolean alongZ = i > next && !alongX;
+                this.mob.getMoveControl().setWantedPosition(alongX ? to.x + 0.5 : gap.x, to.y,
+                        alongZ ? to.z + 0.5 : gap.z, this.speedModifier);
+            }
+            return;
+        }
+    }
+
+    private boolean isSomebodyFirst(BlockPos door, Vec3 gap) {
+        double mine = this.mob.position().distanceToSqr(gap);
+        if (mine > DOORWAY_QUEUE * DOORWAY_QUEUE) {
+            return false;
+        }
+        return !this.level.getEntitiesOfClass(com.storynpcs.entity.StoryNpcEntity.class,
+                new AABB(door).inflate(DOORWAY_QUEUE), other -> {
+                    double theirs = other.position().distanceToSqr(gap);
+                    return other != this.mob
+                            // Whoever cannot get on must not keep the others waiting.
+                            && !(other.getNavigation() instanceof StoryNpcPathNavigator nav && nav.stuckDetector.isStuck())
+                            && (theirs < mine || (theirs == mine && other.getId() < this.mob.getId()))
+                            && isAboutToCross(other, door);
+                }).isEmpty();
+    }
+
+    /** Whether the NPC's path leads through this block next, and it has not passed the middle of it yet. */
+    public static boolean isAboutToCross(Mob npc, BlockPos pos) {
+        Path path = npc.getNavigation().getPath();
+        if (path == null || path.isDone()) {
+            return false;
+        }
+        int next = path.getNextNodeIndex();
+        for (int i = next; i < Math.min(next + 3, path.getNodeCount()); i++) {
+            if (path.getNodePos(i).equals(pos)) {
+                return true;
+            }
+        }
+        // The path moves on to the next block while the NPC is still in front of this one.
+        if (next == 0 || !path.getNodePos(next - 1).equals(pos)) {
+            return false;
+        }
+        Node beyond = path.getNextNode();
+        double towardsX = beyond.x - pos.getX();
+        double towardsZ = beyond.z - pos.getZ();
+        return (npc.getX() - pos.getX() - 0.5) * towardsX + (npc.getZ() - pos.getZ() - 0.5) * towardsZ < 0;
+    }
+
+    /**
+     * Middle of the free part of a doorway, or {@code null} if there is no door.
+     * An open door takes three sixteenths of its block, so an NPC that aims for
+     * the middle of the block runs into the edge of the door.
+     */
+    private Vec3 doorGap(BlockPos pos) {
+        BlockState state = this.level.getBlockState(pos);
+        if (!(state.getBlock() instanceof DoorBlock)) {
+            return null;
+        }
+        Vec3 middle = Vec3.atBottomCenterOf(pos);
+        var shape = state.getCollisionShape(this.level, pos);
+        if (shape.isEmpty() || !state.getValue(DoorBlock.OPEN)) {
+            return middle;
+        }
+        AABB door = shape.bounds();
+        return door.getXsize() < door.getZsize()
+                ? middle.add(door.minX > 0.5 ? (door.minX - 1) / 2 : door.maxX / 2, 0, 0)
+                : middle.add(0, 0, door.minZ > 0.5 ? (door.minZ - 1) / 2 : door.maxZ / 2);
+    }
+
+    /** Whether the NPC stands in front of the doorway, or in it, and can walk on without touching the frame. */
+    private boolean isLinedUp(Vec3 gap, Node from, Node to) {
+        double offset = from.x != to.x ? this.mob.getZ() - gap.z : this.mob.getX() - gap.x;
+        return Math.abs(offset) < 0.15;
     }
 
     @Override
@@ -174,7 +272,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
 
     /** Path requests also run between two ticks of the NPC, when it has its authored hitbox. */
     @Override
-    protected net.minecraft.world.level.pathfinder.Path createPath(java.util.Set<BlockPos> targets, int range,
+    protected Path createPath(java.util.Set<BlockPos> targets, int range,
                                                                    boolean above, int accuracy, float maxDistance) {
         return this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc
                 ? npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, maxDistance))
@@ -233,6 +331,17 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
                     reachedWaypoint = true;
                 }
             }
+        }
+
+        // A doorway is narrow: line up with it first, then walk through its middle.
+        if (reachedWaypoint && currentIndex + 1 < nodeCount) {
+            Node currentNode = this.path.getNode(currentIndex);
+            Node nextNode = this.path.getNode(currentIndex + 1);
+            Vec3 gap = doorGap(nextNode.asBlockPos());
+            if (gap == null) {
+                gap = doorGap(currentNode.asBlockPos());
+            }
+            reachedWaypoint = gap == null || isLinedUp(gap, currentNode, nextNode);
         }
 
         if (reachedWaypoint) {
