@@ -310,6 +310,7 @@ public final class WorkGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             set(helper, pos, Blocks.STONE);
         }
+        DoorGameTests.forgetPaths(helper.getLevel(), at(helper, BlockPos.ZERO), at(helper, new BlockPos(15, 8, 15)));
         items(helper).forEach(ItemEntity::discard);
     }
 

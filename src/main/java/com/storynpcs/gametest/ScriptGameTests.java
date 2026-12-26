@@ -267,6 +267,7 @@ public final class ScriptGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             level.setBlockAndUpdate(at(helper, pos), Blocks.STONE.defaultBlockState());
         }
+        DoorGameTests.forgetPaths(level, at(helper, BlockPos.ZERO), at(helper, new BlockPos(15, 8, 15)));
     }
 
     /** An NPC that stands at {@link #START} with a script of its own. */

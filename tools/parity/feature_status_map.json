@@ -1365,7 +1365,7 @@
    "feature": "Scripting host",
    "status": "partial",
    "issue": "#84 P9-2, #125 engine pin",
-   "summary": "ScriptHook enum, ScriptBudget, ScriptScheduler wired into lifecycle â€” no interpreter/engine",
+   "summary": "Rhino JavaScript with 11 NPC hooks, time budgets and per-script capabilities; scripts make their NPC talk, walk, attack, animate, run commands and remember data (`docs/creator/SCRIPTING.md`). No scripts on players, items, blocks or game events, and no script editor in the game",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/script/ScriptHook.java",
