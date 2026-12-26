@@ -8,7 +8,7 @@
    "feature": "NPC creation & main editor",
    "status": "partial",
    "issue": "#58 P3-1",
-   "summary": "NpcWandItem, /storynpcs npc create, spawn, edit and set; NpcStarterScreen; NpcEditorScreen with every section on one screen and a live preview (NpcForm); a few display fields such as hitbox state are YAML only",
+   "summary": "Seven ready starting points (villager, shopkeeper, guard and so on) and one editor with 8 sections, a live preview and a Simple / All switch. CustomNPCs has 6 tabs and opens further windows for most settings. Missing: a second setup for night, and a list of nearby NPCs on a screen",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/item/NpcWandItem.java",
@@ -64,7 +64,7 @@
    "feature": "Entity model variants (9)",
    "status": "implemented",
    "issue": "#58 P3-1",
-   "summary": "NpcVariant (9 target variants) + any living mob drawn by its own renderer (MobBody, MobBodyRenderer) with its size, sounds and movement + sizes for head, body, arms and legs (NpcLimbScale) + /storynpcs npc set variant and set mob",
+   "summary": "An NPC looks like any living mob, other mods' included, with its size, texture, sounds, movement, breeds and colors, picked from a list with search and a preview; head, body, arms and legs of a human have sizes of their own; /storynpcs npc set variant and set mob",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/npc/NpcVariant.java",
@@ -359,9 +359,9 @@
   {
    "id": "movement-ai",
    "feature": "Movement AI (wander/path/door/water/indoors/shade)",
-   "status": "implemented",
+   "status": "partial",
    "issue": "#60 P3-3",
-   "summary": "MovementType stand/wander/path + full B6 vocabulary: doorInteract/doorBust, seekShade, shelterIndoors, watchClosest, avoidWater, leap, returnToStart — bounded goals gated per authored flag",
+   "summary": "Standing, wandering, a path of waypoints, doors, shade, shelter, leaping, going home. Missing: NPCs that fly or swim, and an offset to place an NPC between blocks",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/ai/NpcPatrolGoal.java",
@@ -447,7 +447,7 @@
    "feature": "Role: Trader",
    "status": "partial",
    "issue": "#75 P7-1",
-   "summary": "TraderRole, TradeListing, NpcTradeScreen, trade payloads, TradeExecutedEvent; 2nd input slot added",
+   "summary": "Two prices per offer, exact item data, faction requirements, restock and use limits, which CustomNPCs does not have. Missing: one shop shared by several NPCs under a name, and a switch to ignore damage or item data",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/trader/TraderRole.java",
@@ -474,7 +474,7 @@
    "feature": "Role: Banker",
    "status": "partial",
    "issue": "#76 P7-2",
-   "summary": "BankerRole, BankVault, NpcBankScreen, bank payloads, BankTransactionEvent; 6-tab ceiling enforced",
+   "summary": "Up to 6 tabs that a player unlocks. Tabs cost emeralds only; CustomNPCs takes any item, per tab, and can upgrade a tab",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/banker/BankerRole.java",
@@ -502,7 +502,7 @@
    "feature": "Role: Transporter",
    "status": "partial",
    "issue": "#72 P6-3",
-   "summary": "TransporterRole, transports/*.yaml family, TransportEvaluator, /storynpcs transport, requestTransport + player transport-picker panel (#150)",
+   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. Places are made in transports/*.yaml only, the fee is emeralds only, and a place is not unlocked by talking to its transporter",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/transporter/TransporterRole.java",
@@ -532,7 +532,7 @@
    "feature": "Role: Follower",
    "status": "partial",
    "issue": "#71 P6-2, #74 P6-5",
-   "summary": "FollowerRole, FollowerGroup, FormationCalculator/Type/Offset; entity-wired follow/formation tick",
+   "summary": "Hire, follow, stay, guard, formations and a wage. Wages are emeralds only. Missing: hiring for a number of days paid with any item, and the lines for being hired and for leaving",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/follower/FollowerRole.java",
@@ -587,7 +587,7 @@
    "feature": "Role: Postman/mail",
    "status": "partial",
    "issue": "#71 P6-2, #79 P8-3",
-   "summary": "PostmanRole field; MailMessage, QuestMailStore, /storynpcs mail + player mail panel with session-bound send/read actions (#150); no mailbox block or NPC write GUI",
+   "summary": "Players send mail to each other through the NPC or the mail screen. Missing: items in a mail, mail as a quest reward, and the mailbox block",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/social/PostmanRole.java",
@@ -642,7 +642,7 @@
    "feature": "Jobs (11)",
    "status": "partial",
    "issue": "#73 P6-4",
-   "summary": "JobType enum (all 11), JobConfig on def, NpcJobRuntime dispatch â€” 9 types have tick handlers, BUILDER + FOLLOWER fail validation",
+   "summary": "All 11 jobs run and are set in the editor. Thinner than CustomNPCs: the item giver gives one kind of item, the summoner calls one kind of NPC, a guard cannot choose which mobs it attacks, and Conversation only runs a script, where CustomNPCs has 14 timed lines spoken by several NPCs. Better: builders and farmers walk and work by hand",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/job/JobType.java",
@@ -817,7 +817,7 @@
    "feature": "Quests: 6 repeat modes",
    "status": "partial",
    "issue": "#68 P5-4",
-   "summary": "3 of 6 (RepeatSchedule)",
+   "summary": "Once, repeatable, daily and weekly by the real clock, reset and instant. Missing: daily and weekly by Minecraft days",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/quest/RepeatSchedule.java"
@@ -862,7 +862,7 @@
    "feature": "Quest completion/rewards",
    "status": "partial",
    "issue": "#69 P5-5",
-   "summary": "Revisioned via service; RewardOverflowPolicy + quest-mail channel",
+   "summary": "Rewards: experience, items, faction points and commands; what does not fit goes to the quest mail. Missing: one random reward out of several, mail as a reward, and a next quest that starts by itself",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/service/QuestCompletionMutationRequest.java",
@@ -1174,7 +1174,7 @@
    "feature": "Scenes",
    "status": "partial",
    "issue": "#81 P8-5",
-   "summary": "SceneDefinition via API; SceneTimer persisted via SceneTimerStore",
+   "summary": "A scene calls its cast and shows a text for each stage. The NPCs do not speak, walk or act in it, which is what CustomNPCs scenes are for. YAML only",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/scene/SceneDefinition.java",
@@ -1200,7 +1200,7 @@
    "feature": "Linked NPCs / transformations / timers / natural spawn",
    "status": "partial",
    "issue": "#81 P8-5",
-   "summary": "LinkedNpcGraph consumed by LinkedNpcRuntime; TransformRule/NaturalSpawnRule via API definition domains",
+   "summary": "All four run, from YAML files and commands. No screen for any of them (CustomNPCs marks its own natural spawns as unfinished)",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/link/LinkedNpcGraph.java",
@@ -1227,7 +1227,7 @@
    "feature": "Recipes/carpentry",
    "status": "partial",
    "issue": "#80 P8-4",
-   "summary": "CarpentryRecipe consumed by bench craft handler (network) and API domain",
+   "summary": "3x3 carpentry recipes from YAML, crafted on a player screen. CustomNPCs has a 4x4 bench block, but marks its recipe screen as broken",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/recipe/CarpentryRecipe.java",
@@ -1365,7 +1365,7 @@
    "feature": "Scripting host",
    "status": "partial",
    "issue": "#84 P9-2, #125 engine pin",
-   "summary": "ScriptHook enum, ScriptBudget, ScriptScheduler wired into lifecycle â€” no interpreter/engine",
+   "summary": "JavaScript (Rhino) with time limits; scripts are bound to NPCs. Missing: scripts for blocks, items and players, an editor in the game, and most of the actions CustomNPCs offers",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/script/ScriptHook.java",
@@ -1444,7 +1444,7 @@
    "feature": "Global main menu / remote editor / player-data mgmt / achievement GUI",
    "status": "partial",
    "issue": "#86 P9-4, #88 P10-1",
-   "summary": "RemoteAccessProof, PlayerDataScope, RuntimeTunables, ConfigTransaction wired server-side; no admin GUIs",
+   "summary": "List, teleport, freeze, reset and player data work as commands. No screens for them",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/admin/RemoteAccessProof.java",
@@ -1666,7 +1666,7 @@
    "feature": "CustomNPCs world/data import",
    "status": "partial",
    "issue": "#91 P11-1",
-   "summary": "migration/cnpc/ reads clones, dialogs, quests, factions, markets and bank.dat; /storynpcs import customnpcs",
+   "summary": "Clones, dialogs, quests, factions, markets and banks from world/customnpcs, with a report of what was left out",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/migration/DefinitionImporter.java",

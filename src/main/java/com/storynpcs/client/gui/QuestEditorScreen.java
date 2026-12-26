@@ -5,6 +5,7 @@ import static com.storynpcs.client.ui.UiText.tr;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FieldValidator;
+import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.widgets.FormRow;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
@@ -17,8 +18,12 @@ import com.storynpcs.editor.PayloadBoundRequestId;
 import com.storynpcs.editor.QuestEditorScreenModel;
 import com.storynpcs.editor.QuestEditorScreenModel.Mode;
 import com.storynpcs.editor.QuestEditorScreenModel.RowKind;
+import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormField;
 import com.storynpcs.network.ServerboundQuestDeletePayload;
 import com.storynpcs.network.ServerboundQuestSavePayload;
+import com.storynpcs.runtime.quest.QuestText;
+import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -43,6 +48,9 @@ import java.util.UUID;
  */
 public class QuestEditorScreen extends UiScreen {
 
+    /** This screen does not know the server's NPCs and factions, so their names come from their ids. */
+    private static final DefinitionRegistry NOTHING_KNOWN = new DefinitionRegistry();
+
     private final QuestEditorScreenModel model = new QuestEditorScreenModel();
 
     // LIST widgets
@@ -65,6 +73,8 @@ public class QuestEditorScreen extends UiScreen {
     // Row-editor (add/edit objective|reward) drafts — survive rebuilds.
     private String rowType;
     private String rowTarget = "";
+    /** What was typed for each type, so that looking through the types loses nothing. */
+    private final java.util.Map<String, String> rowTargets = new java.util.HashMap<>();
     private String rowCount = "1";
     private String rowDescription = "";
     private boolean rowConsume;
@@ -137,8 +147,11 @@ public class QuestEditorScreen extends UiScreen {
         String msg = model.getStatusMessage();
         if (!msg.isEmpty() && !msg.equals(lastEchoed)) {
             lastEchoed = msg;
-            echo(Component.literal(msg)
-                    .withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT), 4000);
+            var text = Component.literal(msg).withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT);
+            // Beside the footer buttons there is only room for a few words.
+            boolean fits = this.font.width(text) <= contentWidth() / 3;
+            if (!fits) showNotice(text);
+            echo(fits ? text : Component.empty(), 4000);
         }
     }
 
@@ -191,35 +204,30 @@ public class QuestEditorScreen extends UiScreen {
         addRenderableWidget(questList);
         refreshQuestRows();
 
-        // New-quest bar: id + title fields on a row above the footer.
-        int idW = Math.max(60, Math.min(170, contentWidth() / 2));
-        newIdField = new EditBox(this.font, contentLeft(), barY, idW,
-                UiTheme.BUTTON_H, Component.translatable("gui.storynpcs.quest_editor.quest_id"));
-        newIdField.setHint(Component.literal("storynpcs:quest_id"));
-        newIdField.setMaxLength(64);
-        addRenderableWidget(newIdField);
-
-        int titleX = contentLeft() + idW + UiTheme.PAD_S;
-        newTitleField = new EditBox(this.font, titleX, barY,
-                Math.max(60, contentRight() - titleX - 80), UiTheme.BUTTON_H,
+        // New-quest bar above the footer: the title, and an id for those who want their own.
+        int titleW = contentWidth() * 3 / 5;
+        newTitleField = new EditBox(this.font, contentLeft(), barY, titleW, UiTheme.BUTTON_H,
                 Component.translatable("gui.storynpcs.quest_editor.title"));
-        newTitleField.setHint(Component.translatable("gui.storynpcs.quest_editor.title_optional"));
+        newTitleField.setHint(Component.translatable("gui.storynpcs.quest_editor.new_title"));
         newTitleField.setMaxLength(64);
         addRenderableWidget(newTitleField);
 
+        int idX = contentLeft() + titleW + UiTheme.PAD_S;
+        newIdField = new EditBox(this.font, idX, barY, contentRight() - idX, UiTheme.BUTTON_H,
+                Component.translatable("gui.storynpcs.quest_editor.quest_id"));
+        newIdField.setHint(Component.translatable("gui.storynpcs.quest_editor.id_optional"));
+        newIdField.setMaxLength(64);
+        addRenderableWidget(newIdField);
+
         addFooterAction(Component.translatable("gui.storynpcs.quest_editor.new"), b -> {
-            String raw = newIdField.getValue().trim();
-            NamespacedId id;
-            try {
-                id = NamespacedId.of(raw);
-            } catch (Exception e) {
-                echo(Component.translatableEscape("gui.storynpcs.quest_editor.malformed_quest_id", raw)
-                        .withColor(UiTheme.DANGER), 3000);
-                return;
-            }
-            if (model.beginNew(id, newTitleField.getValue().trim())) {
+            String title = newTitleField.getValue().trim();
+            String typedId = newIdField.getValue().trim();
+            if (model.beginNew(model.newQuestId(typedId, title), title.isEmpty() ? typedId : title)) {
                 newIdField.setValue("");
                 rebuildWidgets();
+            } else {
+                lastEchoed = null; // the same answer may be needed again
+                syncStatus();
             }
         });
         addFooterAction(Component.translatable("gui.storynpcs.quest_editor.close"), b -> onClose());
@@ -255,8 +263,8 @@ public class QuestEditorScreen extends UiScreen {
                 () -> q.getTitle() != null ? q.getTitle() : "", model::setTitle,
                 FieldValidator.required("title"));
         addRenderableWidget(cycleBtn(
-                () -> tr("gui.storynpcs.quest_editor.repeat", (q.getRepeatType() != null ? q.getRepeatType()
-                        : Quest.RepeatType.NORMAL)),
+                () -> name("repeat", (q.getRepeatType() != null ? q.getRepeatType()
+                        : Quest.RepeatType.NORMAL).name()),
                 contentRight() - repeatW, y - 2, repeatW, () -> model.cycleRepeatType()));
         y = nextY;
 
@@ -344,15 +352,14 @@ public class QuestEditorScreen extends UiScreen {
         rows.add(new Row(null, tr("gui.storynpcs.quest_editor.objectives_click_a_row_to_edit", objs.size())));
         for (int i = 0; i < objs.size(); i++) {
             QuestObjective o = objs.get(i);
-            rows.add(new Row("o" + i, "§f" + o.getType() + " §7" + o.getTarget()
+            rows.add(new Row("o" + i, "§f" + QuestText.objective(o, NOTHING_KNOWN).getString()
                     + " §ex" + o.getRequiredCount()));
         }
         rows.add(new Row("add-o", tr("gui.storynpcs.quest_editor.add_objective")));
         rows.add(new Row(null, tr("gui.storynpcs.quest_editor.rewards_click_a_row_to_edit", rews.size())));
         for (int i = 0; i < rews.size(); i++) {
             QuestReward r = rews.get(i);
-            rows.add(new Row("r" + i, "§f" + r.getType() + " §7" + r.getTarget()
-                    + " §ex" + r.getAmount()));
+            rows.add(new Row("r" + i, "§f" + QuestText.reward(r, NOTHING_KNOWN).getString()));
         }
         rows.add(new Row("add-r", tr("gui.storynpcs.quest_editor.add_reward")));
         rowList.setRows(rows);
@@ -413,16 +420,34 @@ public class QuestEditorScreen extends UiScreen {
         int labelW = Math.min(56, w / 4);
         int y = contentTop() + 14; // room for the heading line
 
-        addRenderableWidget(cycleBtn(() -> tr("gui.storynpcs.quest_editor.type", rowType),
+        String kind = model.getRowKind() == RowKind.OBJECTIVE ? "objective" : "reward";
+        addRenderableWidget(cycleBtn(() -> tr("gui.storynpcs.quest_editor.type", name(kind, rowType)),
                 x, y, w, () -> {
+                    rowTargets.put(rowType, rowTarget);
                     rowType = nextType(rowType, model.getRowKind());
+                    rowTarget = rowTargets.getOrDefault(rowType, "");
                     rebuildWidgets();
                 }));
         y += UiTheme.BUTTON_H + UiTheme.PAD_M;
 
-        y = row(x, y, w, labelW, tr("gui.storynpcs.quest_editor.target"), targetHint(rowType),
-                () -> rowTarget, v -> rowTarget = v,
-                FieldValidator.required("target"));
+        if (QuestReward.Type.EXPERIENCE.name().equals(rowType)) {
+            if (rowTarget.isBlank()) rowTarget = "xp"; // the amount says it all
+        } else {
+            var choices = targetChoices(rowType);
+            int chooseW = choices == null ? 0 : 58;
+            int rowY = y;
+            y = row(x, y, w - chooseW - (chooseW > 0 ? UiTheme.PAD_S : 0), labelW,
+                    tr("gui.storynpcs.quest_editor.target"), targetHint(rowType),
+                    () -> rowTarget, v -> rowTarget = v,
+                    FieldValidator.required(tr("gui.storynpcs.quest_editor.target")));
+            if (choices != null) {
+                addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.quest_editor.choose"),
+                        b -> this.minecraft.setScreen(new PickerScreen(
+                                Component.literal(name(kind, rowType)), this, choices.get(), rowTarget,
+                                false, true, false, null, picked -> rowTarget = picked)))
+                        .bounds(x + w - chooseW, rowY - 2, chooseW, UiTheme.BUTTON_H).build());
+            }
+        }
         y = row(x, y, w / 2, labelW, tr("gui.storynpcs.quest_editor.count"), "1+",
                 () -> rowCount, v -> rowCount = v,
                 v2 -> {
@@ -471,9 +496,23 @@ public class QuestEditorScreen extends UiScreen {
             model.cancelRowEdit();
             rebuildWidgets();
         });
-        setStatus(Component.literal(isObjective ? tr("gui.storynpcs.quest_editor.objective") : tr("gui.storynpcs.quest_editor.reward_type_cycles_the_enum_target"))
+        setStatus(Component.translatable("gui.storynpcs.quest_editor.click_the_type_to_change_it")
                 .withColor(UiTheme.TEXT_MUTED));
         syncStatus();
+    }
+
+    /** What the author reads for a type, such as "Defeat a mob or NPC" for KILL_ENTITY. */
+    private static String name(String group, String type) {
+        return tr("gui.storynpcs.quest_editor." + group + "." + type.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** A list to choose the target from, or null for types whose targets this client does not know. */
+    private static java.util.function.Supplier<List<EditorCatalog.Entry>> targetChoices(String type) {
+        return switch (type) {
+            case "COLLECT_ITEM", "ITEM" -> () -> PickLists.entries(FormField.Source.ITEM, EditorCatalog.EMPTY);
+            case "KILL_ENTITY" -> PickLists::mobs;
+            default -> null;
+        };
     }
 
     /** What the target field accepts for the selected type. */
@@ -496,6 +535,7 @@ public class QuestEditorScreen extends UiScreen {
         if (kindOrd == rowEditorFor && idx == rowEditorIdx) return;
         rowEditorFor = kindOrd;
         rowEditorIdx = idx;
+        rowTargets.clear();
         rowTarget = "";
         rowCount = "1";
         rowDescription = "";

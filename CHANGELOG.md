@@ -34,6 +34,39 @@ The server and all players need this version.
   boats and horses.
 - **Show name > In a fight** never showed the name.
 
+## [1.4.2] - 2026-12-26
+
+A server with this version works with players on 1.4.0 and 1.4.1. The changes to windows only
+show for players who update too.
+
+If a conversation that you wrote for an NPC was gone after a restart, it comes back with this
+version: the file was never damaged.
+
+### Changed
+
+- The quest editor speaks plain language. A new quest needs only a title, types read like
+  "Defeat a mob or NPC", mobs and items can be chosen from a list, and the list of objectives
+  and rewards shows names instead of ids.
+- A shop or bank says inside its window what happened and what is missing, for example
+  "You need 5 x Emerald. You have 2." Before, the answer was hidden behind the window.
+- An offer in the shop editor reads "6x Bread for 1x Emerald".
+
+### Fixed
+
+- Conversations of NPCs made with the wand were missing after a server restart, and
+  `/storynpcs reload` refused every change. The folder of a file now decides what it defines.
+- A quest reward or purchase that did not fit into the inventory went to a hidden mailbox that
+  only a postman could empty. Now the player is told at once and at the next login, and collects
+  it with a click or with `/storynpcs mail collect`. A postman still delivers it too.
+- `/storynpcs quickstart` on uneven ground put an NPC inside the player and left out a goblin.
+  It now looks for open ground nearby.
+- A shop made with the wand kept "StoryNPC 12345" in its title after the NPC got a name.
+- NPCs without a name of their own were called `entity.storynpcs.npc` in some messages.
+- NPCs with the job `GUARD` now also fight slimes, magma cubes, phantoms, ghasts, shulkers and
+  hoglins. They ignored them before. A guard without a ranged attack leaves alone what flies
+  more than 4 blocks above it.
+- A wandering NPC that falls into water gets out within seconds. It could take minutes.
+
 ## [1.4.1] - 2026-12-26
 
 Only the server needs this update, and single player worlds: it works with players on 1.4.0.

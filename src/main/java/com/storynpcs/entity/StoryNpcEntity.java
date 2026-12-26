@@ -158,13 +158,17 @@ public class StoryNpcEntity extends PathfinderMob {
                 this.level().getPlayerByUUID(target) instanceof ServerPlayer player ? player : null);
     }
 
+    /** At the slow walk of a wanderer, water stops an NPC almost entirely: it took minutes to leave a pond. */
+    private static final double SWIM_SPEED = 3.0D;
+
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D)
-                .add(Attributes.STEP_HEIGHT, 1.0625D);
+                .add(Attributes.STEP_HEIGHT, 1.0625D)
+                .add(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED, SWIM_SPEED);
     }
 
     /**
@@ -2545,13 +2549,7 @@ public class StoryNpcEntity extends PathfinderMob {
         var summary = mail.get();
         player.sendSystemMessage(Component.translatable(
                 "message.storynpcs.postman.delivers", getName(), summary.mailsClaimed()));
-        for (String line : summary.itemLines()) {
-            player.sendSystemMessage(Component.literal("  §7- " + line));
-        }
-        if (summary.experienceGranted() > 0) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.storynpcs.reward.experience", summary.experienceGranted()));
-        }
+        com.storynpcs.runtime.quest.KeptItems.show(player, summary);
     }
 
     /**
