@@ -4,6 +4,20 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.1+mc1.20.1] - 2026-12-26
+
+Only the server needs this update, and single player worlds: it works with players on 1.4.0.
+
+### Added
+
+- Now you see NPCs do what they do for you:
+  - Healers turn to the hurt player and lift their arm. Hearts rise from both.
+  - Bards play while somebody listens: notes rise above their head.
+  - NPCs that give an effect to everybody nearby turn to them, with sparks around each one.
+  - NPCs that give items, sell or bring mail hold out their hand to you.
+  - Summoners lift their arm, and whoever they call appears in a puff of smoke.
+- `songId` of a bard plays that sound when the effect starts. It did nothing before.
+
 ## [1.4.0+mc1.20.1] - 2026-12-26
 
 The server and all players need this version: NPCs move differently on the screen, and the
