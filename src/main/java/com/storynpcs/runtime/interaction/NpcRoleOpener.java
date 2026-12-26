@@ -60,7 +60,7 @@ public final class NpcRoleOpener {
             case COMPANION -> openCompanion(player, npc);
             case ITEM_GIVER -> {
                 if (def.getJob() == null || def.getJob().getType() != JobType.ITEM_GIVER
-                        || def.getJob().getItemId() == null) {
+                        || def.getJob().effectiveGifts().isEmpty()) {
                     yield false;
                 }
                 npc.giveJobItemTo(player, def);
@@ -69,6 +69,7 @@ public final class NpcRoleOpener {
             case POSTMAN -> {
                 if (def.getPostman() == null) yield false;
                 npc.deliverMailTo(player, def, StoryNpcsAccess.mod(npc));
+                StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_MAIL, npc);
                 yield true;
             }
         };

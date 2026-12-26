@@ -2,7 +2,6 @@ package com.storynpcs.client.gui;
 
 import static com.storynpcs.client.ui.UiText.tr;
 
-import com.mojang.serialization.JsonOps;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.common.NamespacedId;
@@ -16,7 +15,6 @@ import com.storynpcs.editor.npc.NpcEditSession;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -239,15 +237,10 @@ public class NpcEquipmentScreen extends UiScreen {
 
     /** Copies a real stack, with its enchantments, dye and custom name. */
     private NpcItemStack describe(ItemStack stack) {
-        String components = "";
-        if (!stack.getComponentsPatch().isEmpty()) {
-            var ops = minecraft.player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            components = DataComponentPatch.CODEC.encodeStart(ops, stack.getComponentsPatch())
-                    .result().map(Object::toString).orElse("");
-            if (components.isEmpty() || components.length() > NpcItemStack.MAX_COMPONENTS_LENGTH) {
-                components = "";
-                echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
-            }
+        String components = HeldItem.data(stack).orElse(null);
+        if (components == null) {
+            components = "";
+            echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
         }
         return NpcItemStack.of(NamespacedId.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
                 Math.min(stack.getCount(), NpcItemStack.MAX_COUNT), components);

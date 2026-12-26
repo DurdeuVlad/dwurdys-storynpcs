@@ -17,6 +17,10 @@ public final class JobInstance {
     private State state = State.RUNNING;
     private long lastRunTick = -1;
     private long ticksRun;
+    /** SPAWNER: whose turn it is, when it last fought, and whether somebody it called may still be there. */
+    private int turn;
+    private long lastFightTick;
+    private boolean called;
     /**
      * BUILDER: schematic resolved once per RUNNING stint — cleared on
      * pause/stop so a resume re-reads the current file rather than holding a
@@ -55,6 +59,19 @@ public final class JobInstance {
             state = config.isPauseOnUnload() ? State.PAUSED : State.STOPPED;
         }
     }
+
+    /** SPAWNER: the next place in a list of {@code size}. */
+    public int nextTurn(int size) {
+        int next = turn % size;
+        turn = next + 1;
+        return next;
+    }
+
+    public long getLastFightTick() { return lastFightTick; }
+    public void setLastFightTick(long tick) { lastFightTick = tick; }
+
+    public boolean hasCalled() { return called; }
+    public void setCalled(boolean called) { this.called = called; }
 
     /** BUILDER schematic cache — runtime-only, cleared when not RUNNING. */
     public com.storynpcs.domain.schematic.Schematic getBuilderSchematic() {

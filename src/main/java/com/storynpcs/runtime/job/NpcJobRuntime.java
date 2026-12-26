@@ -2,13 +2,15 @@ package com.storynpcs.runtime.job;
 
 import java.util.UUID;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -17,6 +19,9 @@ import net.minecraft.world.phys.AABB;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.ai.combat.Sides;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobInstance;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -38,7 +43,6 @@ public final class NpcJobRuntime {
     private static final int GUARD_SIGHT_THREAT = 200;
     /** GUARD: without a ranged attack, a phantom or ghast further up than this is left alone. */
     private static final double GUARD_MELEE_HEIGHT = 4.0;
-    private static final int SPAWNER_MAX_OFFSET_TRIES = 8;
     /** Persistent-data key naming the SPAWNER-job NPC that created an entity. */
     public static final String JOB_SPAWNER_KEY = "JobSpawner";
 
@@ -66,12 +70,12 @@ public final class NpcJobRuntime {
             return; // otherwise NpcWorkGoal does it
         }
         switch (config.getType()) {
-            case HEALER -> runHealer(npc, level, config.getEffectRadiusBlocks());
+            case HEALER -> HealerWork.run(npc, level, config);
             case BARD -> runBard(npc, level, config.getEffectRadiusBlocks());
-            case GUARD -> runGuard(npc, level, config.getEffectRadiusBlocks());
+            case GUARD -> runGuard(npc, level, config.getEffectRadiusBlocks(), config);
             case FARMER -> FarmerWork.growAround(level, npc.blockPosition(), config.getWorkRadiusBlocks());
             case CHUNK_LOADER -> runChunkLoader(npc, level, config.getChunkRadius());
-            case SPAWNER -> runSpawner(npc, level, config);
+            case SPAWNER -> SummonerWork.run(npc, level, job);
             case CONVERSATION ->
                     npc.dispatchScriptHook(com.storynpcs.script.ScriptHook.TICK);
             case PUPPET -> runPuppet(npc, config);
@@ -158,18 +162,6 @@ public final class NpcJobRuntime {
                 com.storynpcs.StoryNpcs.MOD_ID, emotes[next].wire()), ticks);
     }
 
-    /** HEALER job: small periodic heal to players inside the effect radius. */
-    private static void runHealer(StoryNpcEntity npc, ServerLevel level, double radius) {
-        double r2 = radius * radius;
-        var box = npc.getBoundingBox().inflate(radius);
-        for (var player : level.getEntitiesOfClass(Player.class, box,
-                p -> p.isAlive() && p.distanceToSqr(npc) <= r2
-                        && p.getHealth() < p.getMaxHealth())) {
-            player.heal(1.0f);
-            NpcGestures.heal(npc, player);
-        }
-    }
-
     /** BARD job: brief regeneration pulse for players inside the effect radius. */
     private static void runBard(StoryNpcEntity npc, ServerLevel level, double radius) {
         double r2 = radius * radius;
@@ -185,16 +177,15 @@ public final class NpcJobRuntime {
     }
 
     /**
-     * GUARD job: acquire the nearest hostile mob in range when the NPC is not
-     * already fighting — engagement itself runs through the normal melee goal.
-     * Goes by {@link Enemy}: slimes, magma cubes, phantoms, ghasts and hoglins
-     * are no {@code Monster}s.
+     * GUARD job: acquire the nearest mob in range that the guard is set up
+     * against, unless it is already fighting — engagement itself runs through
+     * the normal melee goal.
      * Acquisition feeds the canonical threat table ({@link
      * com.storynpcs.ai.combat.ThreatManager#addThreat}); writing only the
      * vanilla {@code Mob.target} field would be a dead write — no goal consumes
      * it.
      */
-    public static void runGuard(StoryNpcEntity npc, ServerLevel level, double radius) {
+    public static void runGuard(StoryNpcEntity npc, ServerLevel level, double radius, JobConfig config) {
         if (npc.getThreatManager().getCurrentTarget().isPresent()) {
             return;
         }
@@ -204,7 +195,7 @@ public final class NpcJobRuntime {
         double nearestDist = Double.MAX_VALUE;
         for (var monster : level.getEntitiesOfClass(Mob.class,
                 npc.getBoundingBox().inflate(radius),
-                m -> m instanceof Enemy && m.isAlive() && m.distanceToSqr(npc) <= r2
+                m -> guardsAgainst(npc, m, config) && m.isAlive() && m.distanceToSqr(npc) <= r2
                         && (shoots || Math.abs(m.getY() - npc.getY()) <= GUARD_MELEE_HEIGHT))) {
             double d = monster.distanceToSqr(npc);
             if (d < nearestDist) {
@@ -215,6 +206,24 @@ public final class NpcJobRuntime {
         if (nearest != null) {
             npc.getThreatManager().addThreat(nearest.getUUID(), GUARD_SIGHT_THREAT);
         }
+    }
+
+    /**
+     * Monsters go by {@link Enemy}: slimes, magma cubes, phantoms, ghasts and hoglins
+     * are no {@code Monster}s. Never NPCs (their factions decide), nor somebody's pet,
+     * nor what a summoner of the guard's own faction called.
+     */
+    private static boolean guardsAgainst(StoryNpcEntity npc, Mob mob, JobConfig config) {
+        if (mob instanceof StoryNpcEntity
+                || mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null
+                || mob instanceof AbstractHorse horse && horse.isTamed()) {
+            return false;
+        }
+        var type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        var category = mob.getType().getCategory();
+        return config.guardsAgainst(NamespacedId.of(type.getNamespace(), type.getPath()), mob instanceof Enemy,
+                        category.isFriendly() && category != MobCategory.MISC)
+                && !Sides.isCalledByOwnSide(npc, mob);
     }
 
     /**
@@ -268,71 +277,6 @@ public final class NpcJobRuntime {
             return;
         }
         level.setChunkForced(pos.x, pos.z, false);
-    }
-
-    /**
-     * SPAWNER job: spawn up to {@code spawnCount} NPC entities per cycle, never
-     * exceeding {@code maxSpawnedAlive}. Ownership is stamped into each
-     * spawned entity's persistent data.
-     */
-    private static void runSpawner(StoryNpcEntity npc, ServerLevel level,
-                                   com.storynpcs.domain.job.JobConfig config) {
-        if (config.getSpawnDefinitionId() == null) {
-            return;
-        }
-        var mod = StoryNpcsAccess.mod(level);
-        if (mod == null) {
-            return;
-        }
-        var defOpt = mod.getRegistry().getNpc(config.getSpawnDefinitionId());
-        if (defOpt.isEmpty()) {
-            return;
-        }
-        double radius = Math.max(2.0, Math.min(config.getWorkRadiusBlocks(), 32.0));
-        // Counted level-wide: spawned NPCs that wandered off still use a slot.
-        int alive = 0;
-        for (var e : level.getAllEntities()) {
-            if (e instanceof StoryNpcEntity && e.isAlive()
-                    && e.getPersistentData().hasUUID(JOB_SPAWNER_KEY)
-                    && npc.getUUID().equals(e.getPersistentData().getUUID(JOB_SPAWNER_KEY))) {
-                alive++;
-            }
-        }
-        int toSpawn = Math.min(Math.max(1, config.getSpawnCount()),
-                Math.max(0, config.getMaxSpawnedAlive() - alive));
-        for (int i = 0; i < toSpawn; i++) {
-            BlockPos pos = null;
-            for (int attempt = 0; attempt < SPAWNER_MAX_OFFSET_TRIES; attempt++) {
-                var candidate = npc.blockPosition().offset(
-                        level.random.nextInt((int) radius * 2 + 1) - (int) radius,
-                        0,
-                        level.random.nextInt((int) radius * 2 + 1) - (int) radius);
-                var ground = level.getHeightmapPos(
-                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        candidate);
-                if (level.getWorldBorder().isWithinBounds(ground)
-                        && !level.getBlockState(ground).isSolidRender(level, ground)) {
-                    pos = ground;
-                    break;
-                }
-            }
-            if (pos == null) {
-                break;
-            }
-            var spawned = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
-            if (spawned == null) {
-                break;
-            }
-            spawned.setDefinitionId(config.getSpawnDefinitionId().toString());
-            spawned.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
-                    level.random.nextFloat() * 360.0f, 0.0f);
-            spawned.getPersistentData().putUUID(JOB_SPAWNER_KEY, npc.getUUID());
-            // Not saved with the chunk: the job refills them, so an unloaded
-            // copy can never come back on top of its replacement.
-            spawned.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
-            level.addFreshEntity(spawned);
-            NpcGestures.summon(npc, spawned);
-        }
     }
 
     private static void logUnsupportedOnce(StoryNpcEntity npc, JobType type) {
