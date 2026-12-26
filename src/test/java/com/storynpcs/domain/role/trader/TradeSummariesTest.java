@@ -42,4 +42,14 @@ class TradeSummariesTest {
 
         assertThat(TradeSummaries.unavailableReason(listing, 0)).isEqualTo("Sold out");
     }
+
+    @Test
+    void theShopTitleLeavesOutAPlaceholderName() {
+        assertThat(TradeSummaries.title("Riverside Market", "Eve")).isEqualTo("Riverside Market - Eve");
+        assertThat(TradeSummaries.title("StoryNPC 59036", "Eve")).isEqualTo("Eve");
+        assertThat(TradeSummaries.title("Trader", "Eve")).isEqualTo("Eve");
+        assertThat(TradeSummaries.title("Eve", "Eve")).isEqualTo("Eve");
+        assertThat(TradeSummaries.title(null, "Eve")).isEqualTo("Eve");
+        assertThat(TradeSummaries.title("Riverside Market", " ")).isEqualTo("Riverside Market");
+    }
 }

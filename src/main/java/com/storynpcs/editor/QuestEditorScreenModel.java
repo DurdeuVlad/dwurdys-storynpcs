@@ -158,24 +158,47 @@ public final class QuestEditorScreenModel {
     }
 
     /**
-     * LIST → EDIT for a brand-new quest. Mirrors {@code createQuest}: scaffolds one
-     * placeholder CUSTOM objective because the cross-reference validator requires
-     * at least one objective per quest.
+     * The id for a new quest. An empty {@code typedId} takes it from the title, and a typed name
+     * such as "Wolf Trouble" becomes wolf_trouble. Null when neither gives a usable id.
      */
-    public boolean beginNew(NamespacedId id, String title) {
-        if (id == null) {
-            setStatus("Enter a quest id first (e.g. storynpcs:my_quest).", true);
-            return false;
-        }
-        for (Quest q : quests) {
-            if (id.equals(q.getId())) {
-                setStatus("Quest '" + id + "' already exists - pick another id or edit it from the list.", true);
-                return false;
+    public NamespacedId newQuestId(String typedId, String title) {
+        String typed = typedId == null ? "" : typedId.trim();
+        if (!typed.isEmpty()) {
+            try {
+                return NamespacedId.of(typed);
+            } catch (IllegalArgumentException aName) {
+                // Below it is treated like a title.
             }
         }
+        String path = slug(typed.isEmpty() ? title : typed);
+        if (path.isEmpty()) return null;
+        NamespacedId id = NamespacedId.of(path);
+        for (int n = 2; isTaken(id); n++) id = NamespacedId.of(path + "_" + n);
+        return id;
+    }
+
+    private boolean isTaken(NamespacedId id) {
+        return quests.stream().anyMatch(q -> id.equals(q.getId()));
+    }
+
+    private static String slug(String name) {
+        String plain = java.text.Normalizer.normalize(name == null ? "" : name, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT);
+        String slug = plain.replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        return slug.substring(0, Math.min(slug.length(), 48));
+    }
+
+    /** LIST → EDIT for a brand-new quest. It starts without objectives; saving asks for one. */
+    public boolean beginNew(NamespacedId id, String title) {
+        if (id == null) {
+            setStatus("Type a title for the quest first.", true);
+            return false;
+        }
+        if (isTaken(id)) {
+            setStatus("Quest '" + id + "' already exists - pick another id or edit it from the list.", true);
+            return false;
+        }
         Quest q = new Quest(id, title != null && !title.isBlank() ? title.trim() : id.getPath());
-        q.getObjectives().add(new QuestObjective("objective_1",
-                QuestObjective.Type.CUSTOM, "describe_the_objective", 1));
         this.editing = q;
         this.isNew = true;
         this.dirty = true;
@@ -332,7 +355,7 @@ public final class QuestEditorScreenModel {
             return "Quest '" + editing.getId() + "' already exists.";
         }
         if (editing.getTitle() == null || editing.getTitle().isBlank()) return "Quest needs a title.";
-        if (editing.getObjectives().isEmpty()) return "Quest needs at least one objective.";
+        if (editing.getObjectives().isEmpty()) return "Add an objective first.";
         return null;
     }
 
