@@ -234,6 +234,12 @@ public class CrossReferenceValidator {
         // 5. Validate transporter role destination references (issue #72)
         for (NpcDefinition npc : registry.getAllNpcs()) {
             if (npc.getTransporter() != null) {
+                NamespacedId station = npc.getTransporter().getStationId();
+                if (station != null && registry.getTransportLocation(station).isEmpty()) {
+                    result.addError("REF_TRANSPORTER_STATION_MISSING",
+                            String.format("NPC '%s' transporter role stands at unknown destination '%s'",
+                                    npc.getId(), station));
+                }
                 for (NamespacedId destinationId : npc.getTransporter().getOfferedDestinationIds()) {
                     if (registry.getTransportLocation(destinationId).isEmpty()) {
                         result.addError("REF_TRANSPORTER_DESTINATION_MISSING",

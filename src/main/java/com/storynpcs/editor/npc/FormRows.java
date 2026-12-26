@@ -503,6 +503,12 @@ final class FormRows extends RowBuilder {
         if (travel == null) return;
         idList("role.destinations", Source.TRANSPORT, 64, travel.getOfferedDestinationIds(),
                 travel::setOfferedDestinationIds);
+        hinted(pick("role.travel_station", Source.TRANSPORT, () -> text(travel.getStationId()),
+                value -> travel.setStationId(id(value))));
+        if (travel.getStationId() != null) {
+            choice("role.travel_found", "travel_found", TransporterRole.Discovery.values(),
+                    travel::getDiscovery, travel::setDiscovery);
+        }
         hinted(whole("role.travel_fee", -1, 100_000, travel::getFeeOverride, travel::setFeeOverride)).unit("emeralds");
     }
 

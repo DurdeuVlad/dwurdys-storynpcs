@@ -145,6 +145,17 @@ public final class StoryNpcsCommands {
                 // P6-3 transport: player-facing list + server-evaluated transfer
                 .then(Commands.literal("transport")
                         .executes(StoryNpcsCommands::listTransports)
+                        .then(Commands.literal("add")
+                                .requires(source -> source.hasPermission(2))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(StoryNpcsCommands::addTransport)))
+                        .then(Commands.literal("remove")
+                                .requires(source -> source.hasPermission(2))
+                                .then(Commands.argument("location_id", ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider
+                                                .suggest(mod(ctx).getRegistry().getAllTransportLocations().stream()
+                                                        .map(place -> place.getId().toString()), builder))
+                                        .executes(StoryNpcsCommands::removeTransport)))
                         .then(Commands.argument("location_id", ResourceLocationArgument.id())
                                 .executes(StoryNpcsCommands::transport)))
                 // P5-5 shared-party teams: self-service create/invite/join/leave;
@@ -5433,6 +5444,56 @@ public final class StoryNpcsCommands {
                     loc.getId(), loc.getName(), String.format("%.0f", loc.getX()), String.format("%.0f", loc.getY()), String.format("%.0f", loc.getZ()), loc.getFee());
             ctx.getSource().sendSuccess(() -> line, false);
         }
+        return 1;
+    }
+
+    /** Makes a destination of the spot where the command runs; its id comes from the name. */
+    private static int addTransport(CommandContext<CommandSourceStack> ctx) {
+        var mod = modOrNull(ctx);
+        var service = mod != null ? mod.getApplicationService() : null;
+        if (service == null) {
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
+            return 0;
+        }
+        String name = StringArgumentType.getString(ctx, "name").trim();
+        String slug = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+        if (slug.isEmpty()) slug = "place";
+        NamespacedId id = NamespacedId.of("storynpcs:" + slug);
+        for (int n = 2; mod.getRegistry().getTransportLocation(id).isPresent(); n++) {
+            id = NamespacedId.of("storynpcs:" + slug + "_" + n);
+        }
+        var source = ctx.getSource();
+        Vec3 pos = source.getPosition();
+        var place = new com.storynpcs.domain.transport.TransportLocation(id, name,
+                source.getLevel().dimension().location().toString(), pos.x, pos.y, pos.z);
+        place.setYaw(source.getRotation().y);
+        var result = service.createTransportLocation(
+                commandMutationRequest(ctx, service, "transport", "create", id), place);
+        if (!result.applied()) {
+            source.sendFailure(Component.translatableEscape("command.storynpcs.transport_not_saved", result.formatReport(5)));
+            return 0;
+        }
+        NamespacedId added = id;
+        source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.transport_added", name, added), true);
+        return 1;
+    }
+
+    private static int removeTransport(CommandContext<CommandSourceStack> ctx) {
+        var mod = modOrNull(ctx);
+        var service = mod != null ? mod.getApplicationService() : null;
+        if (service == null) {
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
+            return 0;
+        }
+        var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "location_id").toString());
+        var result = service.deleteTransportLocation(commandMutationRequest(ctx, service, "transport", "delete", id));
+        if (!result.applied()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.transport_not_removed", result.formatReport(5)));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.transport_removed", id), true);
         return 1;
     }
 

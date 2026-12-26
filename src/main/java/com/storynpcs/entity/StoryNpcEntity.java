@@ -497,6 +497,7 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             tickCompanionWages(now);
             tickCompanionEffects(now);
+            com.storynpcs.runtime.transport.TransportStations.foundByPlayersNear(this);
             tickSocialRoles(now);
             tickAuthoredRegen();
             speaker.tick(now);
@@ -2314,6 +2315,7 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             var mod = StoryNpcsAccess.mod(this);
             attendGoal.attendTo(serverPlayer);
+            com.storynpcs.runtime.transport.TransportStations.foundBy(serverPlayer, this);
             // P9-2: interact hook — budgeted, before the dialogue/follower flow.
             dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
 

@@ -194,11 +194,12 @@ public class DefinitionRegistry {
         }
     }
 
-    public void removeTransportLocation(NamespacedId id) {
+    public boolean removeTransportLocation(NamespacedId id) {
         rwLock.writeLock().lock();
         try {
-            transportLocations.remove(id);
+            if (transportLocations.remove(id) == null) return false;
             revision.incrementAndGet();
+            return true;
         } finally {
             rwLock.writeLock().unlock();
         }
