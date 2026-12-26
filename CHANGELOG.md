@@ -4,9 +4,10 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.2] - Unreleased
+## [1.6.2] - 2026-12-26
 
-The server and all players need this version.
+The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
+optional, alone or together.
 
 ### Added
 
@@ -49,6 +50,8 @@ The server and all players need this version.
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
 - The way to fight that was called "Keeping away" is now "Fleeing if hurt", because that is what it does.
+- The key for the party window is now **I**. It was **O**, which Lifepath uses for its character screen. Players who had
+  1.6.0 or 1.6.1 keep **O** until they change it under Options > Controls.
 - A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
   took nothing back before.
 
@@ -58,6 +61,8 @@ The server and all players need this version.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
 - An NPC that circled its enemy slid on for up to 15 blocks when the fight was over. It now stands still.
+- The check of a conversation file says which answer has no `targetNodeId`, or leads to a missing node. It only
+  spoke of a formatting problem.
 - "You bought" names the potion, the enchanted book or the scroll, not only the kind of item.
 
 ## [1.6.1] - 2026-12-26
