@@ -2721,9 +2721,9 @@ public class StoryNpcsApplicationService {
             if (policy == null) {
                 result.addError("SCRIPT_UNKNOWN_CAPABILITY",
                         "Unregistered capability grant '" + cap + "'.");
-            } else if (policy != CapabilityRegistry.Policy.PLAYER_SCOPED) {
+            } else if (!CapabilityRegistry.isForScripts(cap)) {
                 result.addError("SCRIPT_CAPABILITY_FORBIDDEN",
-                        "Scripts may only grant player-scoped capabilities, not '" + cap + "'.");
+                        "Scripts may only grant player-scoped and NPC action capabilities, not '" + cap + "'.");
             }
         }
         return result;

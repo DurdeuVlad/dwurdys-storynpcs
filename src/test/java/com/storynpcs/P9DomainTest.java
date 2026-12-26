@@ -38,7 +38,7 @@ class P9DomainTest {
 
     @Test
     void hookMatrixCoversAllTargetHooks() {
-        assertThat(ScriptHook.values()).hasSize(9);
+        assertThat(ScriptHook.values()).hasSize(11);
         assertThat(ScriptHook.TICK.budgetClass()).isEqualTo(ScriptHook.BudgetClass.TICK);
         assertThat(ScriptBudget.forHook(ScriptHook.TICK).maxInstructions()).isEqualTo(20_000);
         assertThat(ScriptBudget.forHook(ScriptHook.INIT).maxInstructions()).isEqualTo(100_000);

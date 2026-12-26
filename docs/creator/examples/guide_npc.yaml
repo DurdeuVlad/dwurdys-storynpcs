@@ -1,0 +1,8 @@
+schemaVersion: 1
+id: "storynpcs:guide"
+display:
+  name: "Mira"
+  title: "Guide"
+ai:
+  movementType: STANDING
+scripts: ["storynpcs:guide"]

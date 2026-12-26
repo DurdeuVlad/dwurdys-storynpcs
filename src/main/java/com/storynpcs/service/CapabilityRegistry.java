@@ -14,10 +14,18 @@ public final class CapabilityRegistry {
         /** Authoring/definition mutations — gated by tool style + permission level. */
         DEFINITION,
         /** Runtime operations on a single player subject — same actor rules as progression. */
-        PLAYER_SCOPED
+        PLAYER_SCOPED,
+        /** What a script may have its NPC do in the world. Only scripts use these. */
+        SCRIPT_NPC
     }
 
     private static final Map<String, Policy> CAPABILITIES = Map.ofEntries(
+            // NPC actions of scripts, see ScriptHostApi
+            Map.entry("npc.say", Policy.SCRIPT_NPC),
+            Map.entry("npc.walk", Policy.SCRIPT_NPC),
+            Map.entry("npc.animate", Policy.SCRIPT_NPC),
+            Map.entry("npc.attack", Policy.SCRIPT_NPC),
+            Map.entry("npc.command", Policy.SCRIPT_NPC),
             // Definition operations (MutationRequest)
             Map.entry("npc.mutate", Policy.DEFINITION),
             Map.entry("npc.edit", Policy.DEFINITION),
@@ -106,6 +114,12 @@ public final class CapabilityRegistry {
 
     public static boolean isRegistered(String capability) {
         return capability != null && CAPABILITIES.containsKey(capability.trim().toLowerCase());
+    }
+
+    /** Whether a script file may ask for this capability. */
+    public static boolean isForScripts(String capability) {
+        Policy policy = policyOf(capability);
+        return policy == Policy.PLAYER_SCOPED || policy == Policy.SCRIPT_NPC;
     }
 
     public static Policy policyOf(String capability) {
