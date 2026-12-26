@@ -477,7 +477,7 @@ public class StoryNpcsNetwork {
             case com.storynpcs.service.PlayerPanelViews.PANEL_MAIL ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.mail(
-                                    service.getMailbox(player.getUUID())));
+                                    service.getMailbox(player.getUUID()), postmanOf(npc)));
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> {
                 var via = npc == null ? null : npc.getDefinition()
                         .map(com.storynpcs.domain.npc.NpcDefinition::getTransporter).orElse(null);
@@ -493,7 +493,7 @@ public class StoryNpcsNetwork {
                 }
                 yield com.storynpcs.domain.role.RoleSerde.toJson(
                         com.storynpcs.service.PlayerPanelViews.transport(visible, unlocked,
-                                via == null ? f -> f : via::effectiveFee));
+                                via));
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
@@ -540,6 +540,12 @@ public class StoryNpcsNetwork {
                         .map(r -> Component.Serializer.toJson(r, registries)).toList());
     }
 
+    private static com.storynpcs.domain.role.social.PostmanRole postmanOf(
+            @org.jetbrains.annotations.Nullable com.storynpcs.entity.StoryNpcEntity npc) {
+        return npc == null ? null : npc.getDefinition()
+                .map(com.storynpcs.domain.npc.NpcDefinition::getPostman).orElse(null);
+    }
+
     private static void handleMailAction(ServerPlayer player, ServerboundMailActionPayload payload) {
         if (!player.isAlive() || player.isSpectator()) return;
         if (isRoleActionThrottled(player)) return;
@@ -563,6 +569,10 @@ public class StoryNpcsNetwork {
                 },
                 "player", player.getUUID(), player.getUUID(), payload.requestId(),
                 player.hasPermissions(2) ? 2 : 0);
+        // The postman whose mailbox this is; none when it was opened with the command.
+        var officeId = sessions.panelNpc(player.getUUID());
+        var office = officeId != null && player.serverLevel().getEntity(officeId)
+                instanceof com.storynpcs.entity.StoryNpcEntity npc ? npc : null;
         com.storynpcs.service.AuthorizedActionResult result;
         switch (payload.action()) {
             case ServerboundMailActionPayload.ACTION_MARK_READ -> {
@@ -595,8 +605,25 @@ public class StoryNpcsNetwork {
                     player.sendSystemMessage(Component.translatable("message.storynpcs.mail_could_not_be_delivered"), true);
                     return;
                 }
+                var postman = postmanOf(office);
+                int fee = postman == null ? 0 : postman.getFeePerMessage();
+                if (postman != null && (!office.isAlive()
+                        || player.distanceToSqr(office) > postman.getDeliveryRangeBlocks() * postman.getDeliveryRangeBlocks())) {
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.postman.too_far", office.getName()), true);
+                    return;
+                }
+                if (com.storynpcs.item.Payment.held(player, postman == null
+                        ? com.storynpcs.domain.common.ItemKind.EMERALD : postman.getFeeItem()) < fee) {
+                    player.sendSystemMessage(Component.translatable("message.storynpcs.postman.cannot_afford", office.getName(),
+                            com.storynpcs.item.Payment.amount(player.registryAccess(), postman.getFeeItem(), fee)), true);
+                    return;
+                }
                 result = service.sendMail(request, recipient,
                         player.getGameProfile().getName(), payload.subject(), payload.body());
+                if (postman != null && result.applied() && !result.duplicate()) {
+                    if (fee > 0) com.storynpcs.item.Payment.take(player, postman.getFeeItem(), fee);
+                    com.storynpcs.runtime.NpcGestures.deliver(office, player);
+                }
             }
             default -> {
                 return;
@@ -610,7 +637,7 @@ public class StoryNpcsNetwork {
                 // the refresh payload carries no open/refresh discriminator.
                 player.sendSystemMessage(Component.translatable("message.storynpcs.mail_sent"), true);
             }
-            sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_MAIL, payload.requestId());
+            sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_MAIL, payload.requestId(), office);
         } else if (result != null && result.decision() != null && !result.decision().allowed()) {
             player.sendSystemMessage(Component.translatableEscape("message.storynpcs.mail_action_rejected", result.decision().code()), true);
         }
@@ -645,6 +672,7 @@ public class StoryNpcsNetwork {
                     npc.companionCarryCapacity(),
                     npc.isCompanionPaused(), role.getState().name(),
                     profile != null ? profile.getWageAmount() : 0,
+                    profile != null ? profile.getWageItem() : com.storynpcs.domain.common.ItemKind.EMERALD,
                     profile != null ? profile.getWageIntervalTicks() : 0));
         }
         return rows;
@@ -668,6 +696,7 @@ public class StoryNpcsNetwork {
                     npc.getUUID().toString(),
                     npc.getName().getString(),
                     profile != null ? profile.getWageAmount() : 0,
+                    profile != null ? profile.getWageItem() : com.storynpcs.domain.common.ItemKind.EMERALD,
                     profile != null ? profile.getWageIntervalTicks() : 0));
         }
         return rows;
@@ -777,7 +806,8 @@ public class StoryNpcsNetwork {
                     .anyMatch(e -> "WAGE_UNAFFORDABLE".equals(e.code()));
             player.sendSystemMessage((unaffordable
                     ? Component.translatable("message.storynpcs.companion.cannot_afford",
-                            npc.getName(), profile.getWageAmount())
+                            npc.getName(), com.storynpcs.item.Payment.amount(
+                                    player.registryAccess(), profile.getWageItem(), profile.getWageAmount()))
                     : Component.translatable("message.storynpcs.companion.not_hireable"))
                     .withStyle(net.minecraft.ChatFormatting.RED), true);
         }
@@ -961,10 +991,22 @@ public class StoryNpcsNetwork {
         }
         if (result.approved()) {
             player.sendSystemMessage(Component.translatableEscape("message.storynpcs.transporting_to",
-                    result.destinationName(), (result.feeCharged() > 0 ? " (fee " + result.feeCharged() + ")" : "")), true);
+                    result.destinationName(), result.feeCharged() > 0
+                            ? Component.literal(" (").append(com.storynpcs.item.Payment.amount(player.registryAccess(),
+                                    transportFeeItem(mod, locationId, via), result.feeCharged())).append(")")
+                            : ""), true);
         } else {
             player.sendSystemMessage(Component.translatableEscape("message.storynpcs.transport_denied", result.detail()), true);
         }
+    }
+
+    private static com.storynpcs.domain.common.ItemKind transportFeeItem(
+            com.storynpcs.StoryNpcs mod, com.storynpcs.domain.common.NamespacedId locationId,
+            com.storynpcs.domain.role.transporter.TransporterRole via) {
+        var own = mod.getRegistry().getTransportLocation(locationId)
+                .map(com.storynpcs.domain.transport.TransportLocation::getFeeItem)
+                .orElse(com.storynpcs.domain.common.ItemKind.EMERALD);
+        return via == null ? own : via.effectiveFeeItem(own);
     }
 
     private static void handleFactionSave(ServerPlayer player, ServerboundFactionSavePayload payload) {
@@ -1456,7 +1498,13 @@ public class StoryNpcsNetwork {
                                      java.util.UUID requestId) {
         var mod = StoryNpcsAccess.mod(player);
         if (mod == null || npc.getTrader() == null) return;
-        var trader = com.storynpcs.domain.role.RoleSerde.copyTrader(npc.getTrader());
+        var shop = mod.getApplicationService().shopOf(npc).orElse(null);
+        if (shop == null) {
+            player.sendSystemMessage(Component.translatable("message.storynpcs.shop_closed"), true);
+            return;
+        }
+        var stockId = shop.ownerId().toString();
+        var trader = com.storynpcs.domain.role.RoleSerde.copyTrader(shop.trader());
         var tradeState = mod.getTradeStateRepository();
         var server = player.getServer();
         if (tradeState != null) {
@@ -1467,12 +1515,12 @@ public class StoryNpcsNetwork {
                     // listing's own interval wins; the role default applies
                     // when the listing does not set one.
                     if (server != null) {
-                        tradeState.restockIfDue(npc.getId().toString(), listing.getListingId(),
+                        tradeState.restockIfDue(stockId, listing.getListingId(),
                                 trader.effectiveRestockInterval(listing),
                                 server.overworld().getGameTime());
                     }
                     listing.setUses(tradeState.getUsesOrMigrateLegacy(
-                            npc.getId().toString(), listing.getListingId(),
+                            stockId, listing.getListingId(),
                             listing.legacyListingIdForMigration().orElse(null)));
                 } catch (java.io.IOException | RuntimeException ignored) {
                     // The service will fail closed if the durable projection is unavailable.
@@ -1588,12 +1636,12 @@ public class StoryNpcsNetwork {
         mod.getRuntimeSessions(player.getServer()).admitRequest(player.getUUID(), payload.requestId());
         var npc = resolveRoleNpc(player, payload.npcId());
         if (npc == null) return;
-        var trader = npc.getTrader();
-        if (trader == null) {
+        var shop = mod.getApplicationService().shopOf(npc).orElse(null);
+        if (shop == null) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.that_npc_is_not_a_trader"), true);
             return;
         }
-        var listings = trader.getListings();
+        var listings = shop.trader().getListings();
         int idx = payload.listingIndex();
         if (idx < 0 || idx >= listings.size()) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.that_listing_no_longer_exists"), true);
@@ -1605,7 +1653,7 @@ public class StoryNpcsNetwork {
             var npcId = requestedNpc;
             boolean ok = mod.getApplicationService()
                     .executeTrade(new com.storynpcs.service.TradeExecutionRequest(
-                            "player", player.getUUID(), player.getUUID(), npcId, idx,
+                            "player", player.getUUID(), player.getUUID(), shop.ownerId(), idx,
                             payload.requestId(), -1), listing)
                     .applied();
             if (ok) {

@@ -3,13 +3,20 @@ package com.storynpcs.client.gui;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.item.Payment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** What a pick row can choose from: the world's own content, or a registry this client knows. */
@@ -18,6 +25,10 @@ final class PickLists {
     private static final String TEXTURES = "textures/entity";
     /** Skins that ship with the mod and have a proper name. */
     private static final List<String> SHIPPED_SKINS = List.of("default", "captain", "merchant", "mercenary", "goblin");
+
+    /** Alive for the game, but nothing that fights or can be called. */
+    private static final Set<EntityType<?>> NOT_MOBS = Set.of(EntityType.PLAYER, EntityType.ARMOR_STAND,
+            EntityType.ENDER_DRAGON, StoryNpcRegistry.STORY_NPC.get());
 
     private PickLists() {}
 
@@ -32,6 +43,9 @@ final class PickLists {
         Stream<ResourceLocation> ids = switch (source) {
             case ITEM -> BuiltInRegistries.ITEM.keySet().stream()
                     .filter(id -> !id.getPath().equals("air"));
+            case ENTITY -> BuiltInRegistries.ENTITY_TYPE.entrySet().stream()
+                    .filter(type -> DefaultAttributes.hasSupplier(type.getValue()) && !NOT_MOBS.contains(type.getValue()))
+                    .map(type -> type.getKey().location());
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.keySet().stream();
             case PARTICLE -> BuiltInRegistries.PARTICLE_TYPE.keySet().stream();
             case SOUND -> Minecraft.getInstance().getSoundManager().getAvailableSounds().stream();
@@ -52,16 +66,30 @@ final class PickLists {
 
     /** A readable name for a chosen id; the id itself when it has none. */
     static String label(Source source, String id, EditorCatalog catalog) {
+        if (source == Source.ITEM && id.indexOf('{') > 0) return itemWithData(id);
         ResourceLocation key = ResourceLocation.tryParse(id);
         if (key == null) return id;
         return switch (source) {
             case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(i -> i.getDescription().getString()).orElse(id);
+            case ENTITY -> BuiltInRegistries.ENTITY_TYPE.getOptional(key)
+                    .map(type -> type.getDescription().getString()).orElse(id);
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
             case TEXTURE -> skin(key);
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
+    }
+
+    /** An item with its own name goes by that; any other shows that it is no plain one. */
+    private static String itemWithData(String text) {
+        try {
+            ItemKind kind = ItemKind.of(text);
+            var stack = Payment.stack(Minecraft.getInstance().level.registryAccess(), kind, 1).orElseThrow();
+            return stack.getHoverName().getString() + (stack.has(DataComponents.CUSTOM_NAME) ? "" : " *");
+        } catch (RuntimeException unreadable) {
+            return text;
+        }
     }
 
     private static String skin(ResourceLocation key) {

@@ -193,6 +193,12 @@ abstract class FormScreen extends UiScreen {
             FormField.Side side = sides.get(i);
             width = addSide(PickLists.text(side.label()), side.hint(), y, width, () -> run(side.run()));
         }
+        if (field.hasItemData()) {
+            width = addSide(Component.translatable("gui.storynpcs.npc_form.held"), FormText.of("held.hint"), y, width,
+                    () -> HeldItem.kind().ifPresentOrElse(item -> change(field, item.toString()),
+                            () -> echo(Component.translatable("gui.storynpcs.npc_form.held.empty")
+                                    .withColor(UiTheme.WARNING), 5000)));
+        }
         if (field.unit() != null) width -= UNIT_W;
         if (field.more() != null) {
             width = addSide(Component.literal("+"), FormText.of("talk.add_line"), y, width, () -> {

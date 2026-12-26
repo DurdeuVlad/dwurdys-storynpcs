@@ -1,6 +1,8 @@
 package com.storynpcs.domain.role.trader;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.NamespacedId;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,6 +19,14 @@ public class TraderRole {
     @JsonProperty
     private int restockIntervalTicks = 24000; // 1 in-game day default
 
+    /**
+     * The NPC whose shop this one is a second counter of: same offers, one stock.
+     * Its own offers are kept but not sold while this is set.
+     */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private NamespacedId sameShopAs;
+
     public TraderRole() {}
 
     public TraderRole(String marketName) {
@@ -25,6 +35,9 @@ public class TraderRole {
 
     public String getMarketName() { return marketName; }
     public void setMarketName(String marketName) { this.marketName = marketName; }
+
+    public NamespacedId getSameShopAs() { return sameShopAs; }
+    public void setSameShopAs(NamespacedId sameShopAs) { this.sameShopAs = sameShopAs; }
 
     public List<TradeListing> getListings() { return Collections.unmodifiableList(listings); }
     public void setListings(List<TradeListing> listings) {

@@ -1,5 +1,7 @@
 package com.storynpcs.domain.panel;
 
+import com.storynpcs.domain.common.ItemKind;
+
 import java.util.List;
 
 /**
@@ -46,11 +48,12 @@ public final class PlayerPanels {
     public record MailRow(String id, String sender, String subject, String body,
                           long deliveredAtEpochMillis, boolean read) {}
 
-    public record MailView(List<MailRow> messages) {}
+    /** @param fee what a letter costs at the postman where the mailbox was opened; 0 elsewhere */
+    public record MailView(List<MailRow> messages, int fee, ItemKind feeItem) {}
 
     /** Transport destination row — only destinations visible to the player. */
     public record TransportRow(String id, String name, String dimensionId,
-                               double x, double y, double z, int fee,
+                               double x, double y, double z, int fee, ItemKind feeItem,
                                boolean unlocked) {}
 
     public record TransportView(List<TransportRow> destinations) {}
@@ -60,14 +63,14 @@ public final class PlayerPanels {
                                double health, double maxHealth,
                                String stageId, int talentCount, int carryCapacity,
                                boolean paused, String state,
-                               int wageAmount, int wageIntervalTicks) {}
+                               int wageAmount, ItemKind wageItem, int wageIntervalTicks) {}
 
     /** {@code focusUuid}: the companion the panel was opened at, may be empty. */
     public record CompanionView(List<CompanionRow> companions, String focusUuid) {}
 
     /** Follower hire candidate (GuiNpcFollowerHire parity). */
     public record HireRow(String entityUuid, String name,
-                          int wageAmount, int wageIntervalTicks) {}
+                          int wageAmount, ItemKind wageItem, int wageIntervalTicks) {}
 
     /** {@code focusUuid}: the NPC the panel was opened at, may be empty. */
     public record HireView(List<HireRow> candidates, String focusUuid) {}

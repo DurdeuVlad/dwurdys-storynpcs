@@ -11,6 +11,7 @@ import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.domain.panel.PlayerPanels.MailRow;
 import com.storynpcs.domain.panel.PlayerPanels.MailView;
+import com.storynpcs.item.Payment;
 import com.storynpcs.network.ServerboundMailActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -185,6 +186,9 @@ public class PlayerMailScreen extends UiScreen {
         addRenderableWidget(recipientBox);
         addRenderableWidget(subjectBox);
         addRenderableWidget(bodyBox);
+        if (view.fee() > 0) {
+            setStatus(Component.translatable("gui.storynpcs.player_mail.price", PriceText.of(view.feeItem(), view.fee())));
+        }
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.send"), b -> sendMail());
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.back"),
                 b -> { composing = false; rebuildWidgets(); });
@@ -216,6 +220,10 @@ public class PlayerMailScreen extends UiScreen {
         if (recipientBox.getValue().trim().isEmpty()) {
             echo(tr("gui.storynpcs.player_mail.recipient_name_is_required"));
             return;
+        }
+        if (view.fee() > 0 && Payment.held(this.minecraft.player, view.feeItem()) < view.fee()) {
+            echo(tr("gui.storynpcs.player_mail.cannot_pay", PriceText.of(view.feeItem(), view.fee())));
+            return; // the letter stays as written
         }
         // The attempt key carries the content: a verbatim retry replays the
         // same id (journal dedupes), but an edited resend is a distinct

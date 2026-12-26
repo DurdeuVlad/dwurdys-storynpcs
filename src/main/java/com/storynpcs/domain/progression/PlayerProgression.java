@@ -77,6 +77,10 @@ public class PlayerProgression {
 
     private static final int MAX_COMPANION_WAGE_PERIODS = 256;
 
+    /** NPC definition -> Minecraft day of the last gift, for gifts that come once or daily. */
+    @JsonProperty
+    private Map<NamespacedId, Long> giftDays = new HashMap<>();
+
     /**
      * Optional shared-party membership (P5-5): the durable
      * {@link com.storynpcs.domain.quest.TeamProgressionStore} holds the team
@@ -106,6 +110,16 @@ public class PlayerProgression {
     public void setVisitedDialogueNodes(Set<String> visitedDialogueNodes) { this.visitedDialogueNodes = visitedDialogueNodes; }
 
     public long getQuestRevision() { return questRevision; }
+
+    /** The Minecraft day of the last gift from this NPC; empty when there was none. */
+    public java.util.Optional<Long> giftDay(NamespacedId npcId) {
+        return java.util.Optional.ofNullable(giftDays.get(npcId));
+    }
+    public void setGiftDay(NamespacedId npcId, long day) { giftDays.put(npcId, day); }
+    public Map<NamespacedId, Long> getGiftDays() { return giftDays; }
+    public void setGiftDays(Map<NamespacedId, Long> giftDays) {
+        this.giftDays = giftDays == null ? new HashMap<>() : new HashMap<>(giftDays);
+    }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -278,6 +292,7 @@ public class PlayerProgression {
         copy.unlockedTransportLocations = new HashSet<>(unlockedTransportLocations);
         copy.appliedActionRequests = new LinkedHashMap<>(appliedActionRequests);
         copy.companionWagePeriods = new LinkedHashMap<>(companionWagePeriods);
+        copy.giftDays = new HashMap<>(giftDays);
         copy.teamId = teamId;
         return copy;
     }
@@ -301,6 +316,7 @@ public class PlayerProgression {
         unlockedTransportLocations = new HashSet<>(snapshot.unlockedTransportLocations);
         appliedActionRequests = new LinkedHashMap<>(snapshot.appliedActionRequests);
         companionWagePeriods = new LinkedHashMap<>(snapshot.companionWagePeriods);
+        giftDays = new HashMap<>(snapshot.giftDays);
         teamId = snapshot.teamId;
     }
 

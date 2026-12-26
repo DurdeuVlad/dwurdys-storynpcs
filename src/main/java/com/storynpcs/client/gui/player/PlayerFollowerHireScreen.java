@@ -55,7 +55,7 @@ public class PlayerFollowerHireScreen extends UiScreen {
                 r -> Component.literal("§f" + r.name()),
                 selection, scroll);
         list.setDetailRenderer(r -> Component.translatable("gui.storynpcs.hire.wage",
-                WageText.of(r.wageAmount(), r.wageIntervalTicks())));
+                WageText.of(r.wageItem(), r.wageAmount(), r.wageIntervalTicks())));
         list.setRows(rows());
         if (selection.selected() == null && !rows().isEmpty()
                 && !selection.select(view.focusUuid())) {

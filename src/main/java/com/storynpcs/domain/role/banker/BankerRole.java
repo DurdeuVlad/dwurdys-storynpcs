@@ -1,6 +1,7 @@
 package com.storynpcs.domain.role.banker;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 
 public class BankerRole {
 
@@ -16,6 +17,10 @@ public class BankerRole {
 
     @JsonProperty
     private int tabUpgradeCost = 1000;
+
+    /** What the next tab is paid in. */
+    @JsonProperty
+    private ItemKind tabUpgradeItem = ItemKind.EMERALD;
 
     /**
      * Authored shared-vault owner (UUID string). When set, every player who
@@ -53,6 +58,9 @@ public class BankerRole {
 
     public int getTabUpgradeCost() { return tabUpgradeCost; }
     public void setTabUpgradeCost(int tabUpgradeCost) { this.tabUpgradeCost = tabUpgradeCost; }
+
+    public ItemKind getTabUpgradeItem() { return tabUpgradeItem; }
+    public void setTabUpgradeItem(ItemKind tabUpgradeItem) { this.tabUpgradeItem = ItemKind.orEmerald(tabUpgradeItem); }
 
     public String getVaultOwnerUuid() { return vaultOwnerUuid; }
     public void setVaultOwnerUuid(String vaultOwnerUuid) {
