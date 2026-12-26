@@ -35,11 +35,15 @@ import java.util.List;
  */
 public abstract class UiScreen extends Screen {
 
+    private static final long NOTICE_MS = 4_000L;
+
     private final List<FooterAction> footerActions = new ArrayList<>();
     private final List<Button> footerButtons = new ArrayList<>();
     private Component status;
     private Component baseStatus;
     private long statusUntilMs = Long.MAX_VALUE;
+    private Component notice;
+    private long noticeUntilMs;
 
     protected int panelX, panelY, panelW, panelH;
 
@@ -128,6 +132,34 @@ public abstract class UiScreen extends Screen {
     }
 
     /**
+     * Shows what the server answered as a strip above the footer. Such answers go to the action
+     * bar, which an open window hides. Refreshing the window does not remove the strip.
+     */
+    public void showNotice(Component message) {
+        notice = message;
+        noticeUntilMs = System.currentTimeMillis() + NOTICE_MS;
+    }
+
+    private void renderNotice(GuiGraphicsExtractor graphics) {
+        if (notice == null) return;
+        if (System.currentTimeMillis() >= noticeUntilMs) {
+            notice = null;
+            return;
+        }
+        var lines = this.font.split(notice, contentWidth() - UiTheme.PAD_M * 2);
+        int lineH = this.font.lineHeight + 1;
+        int top = footerTop() - lines.size() * lineH - UiTheme.PAD_M * 2;
+        graphics.nextStratum(); // above item icons
+        graphics.fill(panelX + 1, top, panelX + panelW - 1, footerTop(), UiTheme.SURFACE_HEADER);
+        graphics.fill(panelX + 1, top, panelX + panelW - 1, top + 1, UiTheme.BORDER);
+        int y = top + UiTheme.PAD_M + 1;
+        for (var line : lines) {
+            graphics.centeredText(this.font, line, panelX + panelW / 2, y, UiTheme.TEXT);
+            y += lineH;
+        }
+    }
+
+    /**
      * Footer buttons in {@link #addFooterAction} declaration order — screens
      * toggle {@code .active} for pending/disabled states without a rebuild.
      */
@@ -169,6 +201,7 @@ public abstract class UiScreen extends Screen {
         renderChrome(graphics);
         renderContent(graphics, mouseX, mouseY, partialTick);
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        renderNotice(graphics);
     }
 
     /** Called when a timed {@link #echo} clears — screens may restore a default status. */

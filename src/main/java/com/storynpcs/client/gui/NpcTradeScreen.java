@@ -69,8 +69,8 @@ public class NpcTradeScreen extends UiScreen {
     }
 
     private static String titleOf(TraderRole trader, String npcName) {
-        String market = trader == null ? tr("gui.storynpcs.npc_trade.trade") : String.valueOf(trader.getMarketName());
-        return npcName == null || npcName.isBlank() ? market : market + " - " + npcName;
+        return TradeSummaries.title(trader == null ? tr("gui.storynpcs.npc_trade.trade") : trader.getMarketName(),
+                npcName);
     }
 
     /** Identity check for the refresh contract — this payload is for this session. */

@@ -1,77 +1,102 @@
 [
  {
-  "file": "01-village.jpg",
-  "title": "A whole town of characters",
-  "description": "Guards, traders, a banker, a farmer, a baker and a chronicler, each with a name, a job and something to say."
+  "file": "01-boss.jpg",
+  "title": "Give your world a story",
+  "description": "A ghost captain, his crew and a quest to get rid of him. All of them are StoryNPCs characters."
  },
  {
-  "file": "02-npcs.jpg",
-  "title": "Named NPCs, not villagers",
-  "description": "Each NPC has its own skin, name, title and a quest mark over its head that shows when it has something for you."
+  "file": "02-crowd.jpg",
+  "title": "500 NPCs, one village",
+  "description": "Characters with their own skin, name and job. Built for servers."
  },
  {
-  "file": "03-dialogue.jpg",
-  "title": "Branching dialogue",
-  "description": "Every option leads to another node. Options can be gated by conditions and can run actions when picked."
+  "file": "03-tps.jpg",
+  "title": "500 NPCs at 20 ticks per second",
+  "description": "A real /tick query in that village: about 13 ms per tick, and the server has 50 to spend."
  },
  {
-  "file": "04-quest-offer.jpg",
-  "title": "Quests start in conversation",
-  "description": "An option tagged [Quest: ...] starts that quest when the player picks it."
+  "file": "04-goblinking.jpg",
+  "title": "Make any NPC a giant",
+  "description": "Change the size and a goblin becomes a boss."
  },
  {
-  "file": "05-graph.jpg",
+  "file": "05-war.jpg",
+  "title": "Wars between factions",
+  "description": "NPCs fight each other without any player near the fight. 22 guards against 22 goblins."
+ },
+ {
+  "file": "06-demon.jpg",
+  "title": "Hit the beggar and find out",
+  "description": "A character can turn into another one when it is beaten."
+ },
+ {
+  "file": "07-dialogue.jpg",
+  "title": "Talk to them",
+  "description": "Every answer can lead somewhere else, start a quest or open a shop."
+ },
+ {
+  "file": "08-builder.jpg",
+  "title": "Builders that build",
+  "description": "Give a builder a schematic and it builds the house block by block. It also repairs it."
+ },
+ {
+  "file": "09-farmer.jpg",
+  "title": "Farmers that farm",
+  "description": "NPCs with a job keep your world busy, with or without you."
+ },
+ {
+  "file": "10-quest.jpg",
+  "title": "Quests with goals and rewards",
+  "description": "Kill, collect, visit or talk. The tracker shows how far you are."
+ },
+ {
+  "file": "11-people.jpg",
+  "title": "A town full of characters",
+  "description": "Guards, merchants, a baker, a wizard and one troublemaker, each with a name and a skin."
+ },
+ {
+  "file": "12-party.jpg",
+  "title": "They even dance",
+  "description": "A script makes the whole village dance around the fire."
+ },
+ {
+  "file": "13-companion.jpg",
+  "title": "Hire a companion",
+  "description": "Two emeralds a day, and Kestrel follows you and fights at your side."
+ },
+ {
+  "file": "14-pirates.jpg",
+  "title": "Pirates, bandits, anything you like",
+  "description": "Every character is a skin, a few words and a role you choose."
+ },
+ {
+  "file": "15-pick.jpg",
+  "title": "Start from a ready-made character",
+  "description": "Shopkeeper, guard, quest giver, enemy or companion. You can change everything later."
+ },
+ {
+  "file": "16-editor.jpg",
+  "title": "Edit them in the game",
+  "description": "Look, fight, movement, jobs and rules on one screen. No code."
+ },
+ {
+  "file": "17-map.jpg",
   "title": "See the whole conversation",
-  "description": "The in-game graph editor shows every node and link. Add nodes, link options, validate, undo and save back to YAML."
+  "description": "Pull a line from an answer to what the NPC says next."
  },
  {
-  "file": "06-quest-editor.jpg",
-  "title": "Quests with objectives and rewards",
-  "description": "Kill, collect, visit or talk-to objectives. Rewards in XP, items, faction points or commands. One-time, daily or weekly."
+  "file": "18-shop.jpg",
+  "title": "Shops",
+  "description": "Traders with their own prices and limited stock."
  },
  {
-  "file": "07-factions.jpg",
-  "title": "Factions remember you",
-  "description": "Each player has a standing with every faction. Below the hostile line, that faction's NPCs attack on sight. Set the lines per faction."
+  "file": "19-bank.jpg",
+  "title": "Banks",
+  "description": "Players keep their valuables with a banker NPC."
  },
  {
-  "file": "08-trade.jpg",
-  "title": "Traders with limited stock",
-  "description": "Each listing costs one or two items. Limited listings count down as players buy, so stock can run out."
- },
- {
-  "file": "09-bank.jpg",
-  "title": "A vault at the banker",
-  "description": "Players deposit and withdraw items at a banker NPC. Extra vault tabs cost what you set, here 16 emeralds."
- },
- {
-  "file": "10-npc-editor.jpg",
-  "title": "Edit an NPC in game",
-  "description": "Sneak and right-click with the NPC Wand: name, title, skin, health, damage, movement, stance and dialogue in one screen."
- },
- {
-  "file": "11-rules.jpg",
-  "title": "Behaviour rules without code",
-  "description": "When damaged, on interact, at low health, on a timer: pick a trigger, a condition and an action."
- },
- {
-  "file": "12-hub.jpg",
-  "title": "One hub for every tool",
-  "description": "The Authoring Hub lists 17 panels, from identity and display to jobs, quests and factions, with the command for each."
- },
- {
-  "file": "13-mail.jpg",
-  "title": "NPC mail",
-  "description": "Quests and NPCs can send players letters. Players read, delete and write their own from the mailbox."
- },
- {
-  "file": "14-tools.jpg",
-  "title": "Nine creator tools",
-  "description": "Wand, cloner, path tool, mounter, dialogue wand, teleporter, remover, soulstone and NBT book, in their own creative tab."
- },
- {
-  "file": "15-reload.jpg",
-  "title": "Change it live",
-  "description": "Edit YAML while the server runs. /storynpcs reload checks every file first and only swaps in content that passes."
+  "file": "20-reload.jpg",
+  "title": "Change a file, type reload, done",
+  "description": "Characters are plain text files. /storynpcs reload applies your change while the server runs."
  }
 ]
