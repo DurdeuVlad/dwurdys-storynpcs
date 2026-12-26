@@ -26,6 +26,7 @@ final class CnpcText {
 
     static String dialogId(int id) { return id("dialog_" + id); }
     static String questId(int id) { return id("quest_" + id); }
+    static String placeId(int id) { return id("place_" + id); }
     static String factionId(int id) { return id("faction_" + id); }
 
     /** Text said to a player. */

@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
+import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.template.NpcTemplate;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -20,6 +21,7 @@ import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.migration.ImportPlan.Step;
 import com.storynpcs.migration.cnpc.CnpcItemReader;
 import com.storynpcs.migration.cnpc.CnpcTranslator;
@@ -63,16 +65,14 @@ public final class DefinitionImporter {
         NpcTemplate snapshotTemplate(NamespacedId id);
     }
 
-    // Transport locations are loadable via YamlDefinitionLoader (transports/)
-    // but intentionally not importable here yet — the sink lacks transport
-    // save/delete/snapshot plumbing (P6-3 scope), so packages carrying them
-    // quarantine fail-closed rather than partially apply.
-    private static final List<String> FAMILIES = List.of("npc", "dialogue", "quest", "faction", "template");
+    private static final List<String> FAMILIES = List.of("npc", "dialogue", "quest", "faction", "template",
+            "transport", "recipe");
 
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
     /** Definitions that others refer to come first, because every single save checks its references. */
-    private static final List<String> APPLY_ORDER = List.of("faction", "quest", "dialogue", "npc", "template");
+    private static final List<String> APPLY_ORDER = List.of("faction", "quest", "dialogue", "transport",
+            "npc", "template", "recipe");
 
     /** Full conflict-aware plan; source documents are snapshotted into the returned plan. */
     public ImportPlan plan(ImportSource source, ConflictPolicy policy,
@@ -472,6 +472,8 @@ public final class DefinitionImporter {
             case "quest" -> loader.loadQuest(content, file, result);
             case "faction" -> loader.loadFaction(content, file, result);
             case "template" -> loader.loadTemplate(content, file, result);
+            case "transport" -> loader.loadTransport(content, file, result);
+            case "recipe" -> loader.loadRecipe(content, file, result);
             default -> null;
         };
     }
@@ -493,6 +495,8 @@ public final class DefinitionImporter {
             case "quest" -> ((Quest) definition).setId(newId);
             case "faction" -> ((Faction) definition).setId(newId);
             case "template" -> ((NpcTemplate) definition).setId(newId);
+            case "transport" -> ((TransportLocation) definition).setId(newId);
+            case "recipe" -> ((CarpentryRecipe) definition).setId(newId);
             default -> { }
         }
     }

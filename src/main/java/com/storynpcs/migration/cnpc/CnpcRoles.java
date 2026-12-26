@@ -33,7 +33,10 @@ final class CnpcRoles {
             case 1 -> trader();
             case 2 -> hire();
             case 3 -> bank();
-            case 4 -> notes.lost("Role", "its role as transporter: add the places it travels to by hand");
+            case 4 -> {
+                Map<String, Object> travel = CnpcPlaces.transporter(export, tag, notes);
+                if (travel != null) doc.put("transporter", travel);
+            }
             case 5 -> {
                 doc.put("postman", Map.of());
                 notes.kept("Role", "the postman");

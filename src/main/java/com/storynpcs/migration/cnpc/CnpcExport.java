@@ -45,7 +45,11 @@ final class CnpcExport {
     final Map<String, Document> npcs = new LinkedHashMap<>();
     final Map<String, CompoundTag> markets = new TreeMap<>();
     final Map<Integer, CompoundTag> banks = new TreeMap<>();
+    final Map<Integer, CnpcPlaces.Place> places = new TreeMap<>();
+    final List<Document> recipes = new ArrayList<>();
     final CnpcItemReader items;
+    /** Parts of files that cannot be used. */
+    final List<CnpcTranslator.Refused> refused = new ArrayList<>();
     /** Files that cannot be read: path to reason. */
     final Map<String, String> unreadable = new TreeMap<>();
     final Map<String, String> unreadableFamily = new TreeMap<>();
@@ -53,6 +57,7 @@ final class CnpcExport {
     final Map<String, String> unused = new TreeMap<>();
 
     private final Map<String, String> npcByName = new LinkedHashMap<>();
+    private final Set<String> without;
     private boolean factionsListed;
     private final BiPredicate<String, NamespacedId> present;
 
@@ -60,6 +65,7 @@ final class CnpcExport {
                BiPredicate<String, NamespacedId> present, Set<String> without) {
         this.items = items;
         this.present = present;
+        this.without = without;
         files.forEach((family, documents) -> new TreeMap<>(documents).forEach((path, text) -> {
             if (without.contains(path)) return;
             CompoundTag tag;
@@ -74,6 +80,7 @@ final class CnpcExport {
             add(family, new Document(path, tag));
         }));
         factions.values().removeIf(faction -> without.contains(faction.path()));
+        places.values().removeIf(place -> without.contains(place.path()));
         Set<String> taken = new LinkedHashSet<>();
         List<Document> clones = new ArrayList<>(npcs.values());
         npcs.clear();
@@ -99,6 +106,8 @@ final class CnpcExport {
                 }
             }
             case "banks" -> CnpcNbt.compounds(tag, "Data").forEach(bank -> banks.put(bank.getInt("BankID"), bank));
+            case "transport" -> CnpcPlaces.read(document, places);
+            case "recipes" -> recipes.add(document);
             default -> unused.put(document.path(), family);
         }
     }
@@ -112,6 +121,15 @@ final class CnpcExport {
             unreadable.put(document.path(), "there is another " + what + " with the number " + id);
             unreadableFamily.put(document.path(), what + "s");
         }
+    }
+
+    /** Whether an earlier try showed that this source gives nothing usable. */
+    boolean isLeftOut(String source) {
+        return without.contains(source);
+    }
+
+    void refuse(String family, String source, String reason) {
+        refused.add(new CnpcTranslator.Refused(family, source, reason));
     }
 
     boolean hasDialog(int id) {

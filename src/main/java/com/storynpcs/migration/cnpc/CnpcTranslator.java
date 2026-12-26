@@ -52,7 +52,8 @@ public final class CnpcTranslator {
 
     /**
      * @param files   folder of CustomNPCs ("clones", "dialogs", "quests",
-     *                "markets", "factions", "banks") to path to SNBT text
+     *                "markets", "factions", "banks", "transport", "recipes")
+     *                to path to SNBT text
      * @param items   reads item stacks
      * @param present whether the server already has a definition, by family and id
      * @param without sources to leave out, as an earlier result named them
@@ -64,6 +65,8 @@ public final class CnpcTranslator {
         List<Output> outputs = new ArrayList<>(new CnpcDialogs(export).translate());
         outputs.addAll(CnpcQuests.translate(export));
         outputs.addAll(npcs);
+        outputs.addAll(CnpcPlaces.translate(export));
+        outputs.addAll(CnpcRecipes.translate(export));
         // Last: the others tell which of the standard factions are in use.
         outputs.addAll(CnpcFactions.translate(export));
 
@@ -72,6 +75,7 @@ public final class CnpcTranslator {
                 export.unreadableFamily.get(path), path, "this file cannot be read: " + reason)));
         export.unused.forEach((path, family) -> refused.put(path, new Refused(family, path,
                 "StoryNPCs has no place for this file")));
+        export.refused.forEach(file -> refused.put(file.source(), file));
         List<Translated> definitions = new ArrayList<>();
         for (Output output : outputs) {
             try {

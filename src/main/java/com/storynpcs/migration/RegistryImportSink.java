@@ -1,5 +1,6 @@
 package com.storynpcs.migration;
 
+import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.template.NpcTemplate;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
@@ -10,8 +11,12 @@ import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestSerde;
+import com.storynpcs.domain.transport.TransportLocation;
+import com.storynpcs.service.MutationRequest;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
+
+import java.util.UUID;
 
 /**
  * Production {@link DefinitionImporter.ImportSink}: reads state from the live
@@ -40,6 +45,8 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "dialogue" -> registry.getDialogue(id).isPresent();
             case "quest" -> registry.getQuest(id).isPresent();
             case "faction" -> registry.getFaction(id).isPresent();
+            case "transport" -> registry.getTransportLocation(id).isPresent();
+            case "recipe" -> registry.getRecipe(id).isPresent();
             default -> false;
         };
     }
@@ -63,6 +70,9 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
                     .map(f -> FactionSerde.fromJson(FactionSerde.toJson(f)).orElseThrow(
                             () -> new IllegalStateException("faction snapshot failed to round-trip: " + id)))
                     .orElse(null);
+            // The service registers a copy with every save and never changes one that is registered.
+            case "transport" -> registry.getTransportLocation(id).orElse(null);
+            case "recipe" -> registry.getRecipe(id).orElse(null);
             default -> null;
         };
     }
@@ -74,6 +84,8 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "dialogue" -> service.saveDialogue(id, (DialogueGraph) definition);
             case "quest" -> service.saveQuest((Quest) definition);
             case "faction" -> service.saveFaction((Faction) definition);
+            case "transport" -> service.saveTransportLocation((TransportLocation) definition);
+            case "recipe" -> service.saveRecipe((CarpentryRecipe) definition);
             default -> throw new IllegalStateException("unknown family: " + family);
         };
         if (result != null && result.hasErrors()) {
@@ -89,6 +101,9 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "dialogue" -> service.deleteDialogue(id);
             case "quest" -> service.deleteQuest(id);
             case "faction" -> service.deleteFaction(id);
+            case "transport" -> service.deleteTransportLocation(new MutationRequest("transport.delete", "adapter",
+                    "transport.delete", id, service.currentRevision("transport", id), UUID.randomUUID())).applied();
+            case "recipe" -> service.deleteRecipe(id);
             default -> throw new IllegalStateException("unknown family: " + family);
         };
         if (!removed) {

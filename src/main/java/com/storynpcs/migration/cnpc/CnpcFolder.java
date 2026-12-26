@@ -22,6 +22,10 @@ public final class CnpcFolder {
 
     private static final long MAX_FILE_BYTES = 16L * 1024 * 1024;
 
+    /** Files that are not text, and the family of what they hold. */
+    private static final Map<String, String> BINARY = Map.of("factions.dat", "factions", "bank.dat", "banks",
+            "transport.dat", "transport", "recipes.dat", "recipes");
+
     private CnpcFolder() {}
 
     /** Folder of CustomNPCs to path to SNBT text; empty when there is none of its files. */
@@ -38,9 +42,8 @@ public final class CnpcFolder {
                 String text = Files.size(file) > MAX_FILE_BYTES ? "" : text(file);
                 String family = family(path, text);
                 if (family != null) files.computeIfAbsent(family, f -> new TreeMap<>()).put(path, text);
-            } else if (name.equals("factions.dat") || name.equals("bank.dat")) {
-                files.computeIfAbsent(name.equals("bank.dat") ? "banks" : "factions", f -> new TreeMap<>())
-                        .put(path, binary(file));
+            } else if (BINARY.containsKey(name)) {
+                files.computeIfAbsent(BINARY.get(name), f -> new TreeMap<>()).put(path, binary(file));
             }
         }
         return files;

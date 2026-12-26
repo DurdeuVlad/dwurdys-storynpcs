@@ -56,6 +56,10 @@ public final class FieldMappingRegistry {
                     "prerequisites", "objectives", "rewards"),
             "faction", Set.of("id", "name", "defaultPoints", "hostileThreshold",
                     "friendlyThreshold", "color", "passive", "relationships"),
+            "transport", Set.of("id", "name", "dimensionId", "x", "y", "z", "yaw", "unlockConditions",
+                    "lockedUntilFound", "fee", "visibleWhenLocked", "dimensionPolicy"),
+            "recipe", Set.of("id", "groupId", "name", "grid", "gridItemData", "outputItemId", "outputCount",
+                    "outputItemData", "shapeless", "craftingTable"),
             "template", Set.of("id", "schemaVersion", "revision", "description", "tags", "definition")
     );
 
