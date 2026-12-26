@@ -1,0 +1,112 @@
+package com.storynpcs.zone;
+
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Names and positions change in place: comments and the order of the lines stay as the owner wrote them. */
+class ZoneTextsTest {
+
+    /** A zone of 10 x 20 blocks at 100, 64, 200, turned once clockwise: x becomes 20 - z, z becomes x. */
+    private static final ZoneFrame TURNED = new ZoneFrame(new BlockPos(100, 64, 200), 1, 10, 5, 20);
+    private static final String HERE = "minecraft:the_nether";
+
+    @Test
+    void waypointsMoveAndCommentsStay() throws IOException {
+        String text = """
+                # The guard \uD83D\uDE00 walks
+                id: "a:guard"
+                ai:
+                  waypointPath:
+                    mode: "LOOP"   # and again
+                    waypoints:
+                      - { x: 1.5, y: 4, z: 2.5, waitTicks: 40 }  # gate
+                      - { z: 0, y: 4, x: 3 }
+                      - x: 0
+                        y: 1
+                        z: 20
+                """;
+        assertThat(ZoneTexts.move("npcs", text, TURNED, HERE)).isEqualTo("""
+                # The guard \uD83D\uDE00 walks
+                id: "a:guard"
+                ai:
+                  waypointPath:
+                    mode: "LOOP"   # and again
+                    waypoints:
+                      - { x: 117.5, y: 68, z: 201.5, waitTicks: 40 }  # gate
+                      - { z: 203, y: 68, x: 120 }
+                      - x: 100
+                        y: 65
+                        z: 200
+                """);
+    }
+
+    @Test
+    void travelPlaceMovesAndLooksTheOtherWay() throws IOException {
+        assertThat(ZoneTexts.move("transports", """
+                id: "a:inn"
+                dimensionId: "minecraft:overworld"
+                x: 1.5
+                y: 1
+                z: 2.5
+                """, TURNED, HERE)).isEqualTo("""
+                id: "a:inn"
+                dimensionId: "minecraft:the_nether"
+                x: 117.5
+                y: 65
+                z: 201.5
+                yaw: 90
+                """);
+        assertThat(ZoneTexts.move("transports", "{\"x\": 1.5, \"y\": 1, \"z\": 2.5, \"yaw\": 180}", TURNED, HERE))
+                .isEqualTo("{\"x\": 117.5, \"y\": 65, \"z\": 201.5, \"yaw\": -90}");
+    }
+
+    @Test
+    void questTargetsMoveOnlyWhereTheyArePlaces() throws IOException {
+        assertThat(ZoneTexts.move("quests", """
+                objectives:
+                  - { type: "VISIT_LOCATION", target: "1.5,1,2.5,6" }
+                  - { type: "VISIT_LOCATION", target: "place:mill" }
+                  - { type: "KILL_ENTITY", target: "a:mouse", guide: "minecraft:overworld@1.5,1,2.5" }
+                """, TURNED, HERE))
+                .contains("target: \"minecraft:the_nether@117.5,65,201.5,6\"")
+                .contains("target: \"place:mill\"")
+                .contains("target: \"a:mouse\", guide: \"minecraft:the_nether@117.5,65,201.5,");
+    }
+
+    @Test
+    void scenesWalkAndLookInTheNewDirection() throws IOException {
+        assertThat(ZoneTexts.move("scenes", """
+                steps:
+                  - { do: WALK, value: "1 1 2" }
+                  - { do: WALK, value: "~3 ~ ~" }
+                  - { do: LOOK, value: "90" }
+                  - { do: SAY, value: "1 1 2" }
+                """, TURNED, HERE)).isEqualTo("""
+                steps:
+                  - { do: WALK, value: "117.5 65 201.5" }
+                  - { do: WALK, value: "~0 ~ ~3" }
+                  - { do: LOOK, value: "-180" }
+                  - { do: SAY, value: "1 1 2" }
+                """);
+    }
+
+    @Test
+    void onlyWholeNamesAreRenamed() {
+        assertThat(ZoneTexts.rename("""
+                dialogueId: "a:odo"   # a:odo talks
+                other: "a:odo_two"
+                goes: "npc:a:odo"
+                says: "Ask a:odo."
+                """, Map.of("a:odo", "b:odo"))).isEqualTo("""
+                dialogueId: "b:odo"   # b:odo talks
+                other: "a:odo_two"
+                goes: "npc:b:odo"
+                says: "Ask b:odo."
+                """);
+    }
+}

@@ -1,0 +1,57 @@
+schemaVersion: 1
+id: "larkhill:tilda"
+title: "Tilda"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Good morning! Or is it noon? I have been up since three."
+    options:
+      - text: "Wat says that you need help."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q3_bread_for_larkhill", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q2_mice_in_the_mill", value: "COMPLETED" }
+      - text: "What did you need again?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q3_bread_for_larkhill", value: "IN_PROGRESS" }
+      - text: "How is the bread?"
+        targetNodeId: "thanks"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q3_bread_for_larkhill", value: "COMPLETED" }
+      - text: "It smells wonderful in here."
+        targetNodeId: "smell"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "I need wheat, twelve of it. Jory has plenty in the field behind the mill. Ask nicely and they fill your arms. Bring it here and I share the first loaves."
+    options:
+      - text: "Twelve wheat. Got it."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q3_bread_for_larkhill" }
+      - text: "Another time."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "You are a treasure. Do not let Jory talk you into weeding."
+  remind:
+    id: "remind"
+    text: "Twelve wheat, from Jory in the field behind the mill. My ovens are waiting."
+  thanks:
+    id: "thanks"
+    text: "Gone before it was cold. If you are looking for more to do, Captain Rowan is at the watchtower in the east, and in a mood."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  smell:
+    id: "smell"
+    text: "That is the last of the flour, burning. Do not tell anybody."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Come back hungry!"

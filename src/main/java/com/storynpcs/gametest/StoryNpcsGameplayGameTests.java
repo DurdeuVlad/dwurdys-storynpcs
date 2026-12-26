@@ -999,8 +999,18 @@ public final class StoryNpcsGameplayGameTests {
     /** A reward that does not fit is announced, waits, and comes with one command: no postman needed. */
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void aRewardThatDoesNotFitWaitsForThePlayer(GameTestHelper helper) {
+        waitsUntil(helper, "full_bag", "storynpcs mail collect");
+    }
+
+    /** The mailbox window lists letters only: it must not say "empty" and keep quiet about the cakes. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aMailboxHandsOverWhatDidNotFit(GameTestHelper helper) {
+        waitsUntil(helper, "full_bag_mailbox", "storynpcs panel mail");
+    }
+
+    private static void waitsUntil(GameTestHelper helper, String quest, String command) {
         StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
-        NamespacedId id = quest(helper, mod, "full_bag", objective("cake", QuestObjective.Type.CUSTOM, "cake", 1));
+        NamespacedId id = quest(helper, mod, quest, objective("cake", QuestObjective.Type.CUSTOM, "cake", 1));
         mod.getRegistry().getQuest(id).orElseThrow().setRewards(List.of(new com.storynpcs.domain.quest.QuestReward(
                 com.storynpcs.domain.quest.QuestReward.Type.ITEM, "minecraft:cake", 2)));
         withSurvivalPlayer(helper, player -> {
@@ -1017,7 +1027,7 @@ public final class StoryNpcsGameplayGameTests {
                 helper.assertTrue(told(player, "message.storynpcs.kept"), "the player should hear about the cakes");
                 player.getInventory().getNonEquipmentItems().set(3, ItemStack.EMPTY);
                 player.getInventory().getNonEquipmentItems().set(4, ItemStack.EMPTY);
-                commands.performPrefixedCommand(player.createCommandSourceStack(), "storynpcs mail collect");
+                commands.performPrefixedCommand(player.createCommandSourceStack(), command);
                 int cakes = player.getInventory().countItem(Items.CAKE);
                 helper.assertTrue(cakes == 2, "the player should have 2 cakes, not " + cakes);
                 helper.assertTrue(mod.getApplicationService().countQuestMail(player.getUUID()) == 0,

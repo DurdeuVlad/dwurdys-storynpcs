@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: "larkhill:anwen"
+title: "Sister Anwen"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Peace, friend. Stand near me for a while and your wounds will close."
+    options:
+      - text: "I am going after Chief Grub."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q7_not_alone", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q6_stolen_tools", value: "COMPLETED" }
+      - text: "Whom should I ask for help?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q7_not_alone", value: "IN_PROGRESS" }
+      - text: "Why is there no bell?"
+        targetNodeId: "bell"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Then do not go alone. If you have friends here, form a party: sneak and right-click them with an empty hand. If you have none, Odo knows somebody who fights for hire. Ask him, and then tell Captain Rowan that you are ready."
+    options:
+      - text: "Good advice."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q7_not_alone" }
+      - text: "I will think about it."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Come back whenever you are hurt. I am always here."
+  remind:
+    id: "remind"
+    text: "Odo at the inn. Then Captain Rowan at the watchtower."
+  bell:
+    id: "bell"
+    text: "Chief Grub took it. He hangs it around his neck, they say, and rings it when he is hungry."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Walk in the light."

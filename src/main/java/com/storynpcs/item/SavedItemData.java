@@ -152,6 +152,36 @@ public final class SavedItemData {
         return current;
     }
 
+    /** A mob, picture or armor stand from a file of this or an older Minecraft version. */
+    public static CompoundTag entity(CompoundTag saved, int version) {
+        return version >= currentVersion() ? saved : (CompoundTag) update(References.ENTITY, saved.copy(), version);
+    }
+
+    /** What a chest, sign or other block of the game holds, from a file of this or an older Minecraft version. */
+    public static CompoundTag blockContents(String id, CompoundTag saved, int version) {
+        if (version >= currentVersion() || saved.isEmpty() || !id.startsWith("minecraft:")) {
+            return saved;
+        }
+        CompoundTag old = saved.copy();
+        old.putString("id", id);
+        CompoundTag current = (CompoundTag) update(References.BLOCK_ENTITY, old, version);
+        if (!saved.contains("id")) {
+            current.remove("id");
+        }
+        return current;
+    }
+
+    /** A block with its properties, as {@link NbtUtils#writeBlockState} wrote it on this or an older version. */
+    public static CompoundTag blockState(CompoundTag saved, int version) {
+        return version >= currentVersion() ? saved
+                : (CompoundTag) update(References.BLOCK_STATE, saved.copy(), version);
+    }
+
+    /** The version that wrote a file. Files of StoryNPCs for 1.21.1 that do not name one are from there. */
+    public static int versionOf(CompoundTag file) {
+        return NbtUtils.getDataVersion(file, DATA_VERSION_1_21_1);
+    }
+
     static CompoundTag currentFormat(CompoundTag saved) {
         // Minecraft 1.20.5 turned "Count" into "count" and "tag" into "components".
         boolean from1201 = saved.get("Count") instanceof net.minecraft.nbt.NumericTag && !saved.contains("count");

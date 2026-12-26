@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: "larkhill:tilda"
+display:
+  name: "Tilda"
+  title: "Baker"
+  skinPainted: "larkhill:tilda"
+stats:
+  maxHealth: 30
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:tilda"
+factionId: "larkhill:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "larkhill:q3_bread_for_larkhill" }
+voice:
+  lines:
+    idle:
+      - "Careful, it is all hot."
+      - "No flour, no bread. No bread, no peace."
+  idleSeconds: 40

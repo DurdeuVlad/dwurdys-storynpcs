@@ -76,6 +76,16 @@ class StoryNpcsCommandsTest {
             assertTrue(storynpcs.getChild(open).getRequirement().test(null), open + " must be open to every player");
         }
 
+        // Whatever is open here is open to every player. A list of all NPCs or quests would tell the story ahead.
+        java.util.Set<String> forEverybody = new java.util.TreeSet<>();
+        for (CommandNode<CommandSourceStack> child : storynpcs.getChildren()) {
+            try {
+                if (child.getRequirement().test(null)) forEverybody.add(child.getName());
+            } catch (NullPointerException asksForARight) { }
+        }
+        assertEquals(java.util.Set.of("beta", "feedback", "follower", "help", "mail", "me", "panel",
+                "party", "playerdata", "report", "team", "transport"), forEverybody);
+
         // The pre-1.0 spelling — player-facing (no permission gate), so a
         // non-op tester can run /storynpcs beta report and beta feedback.
         CommandNode<CommandSourceStack> beta = storynpcs.getChild("beta");
