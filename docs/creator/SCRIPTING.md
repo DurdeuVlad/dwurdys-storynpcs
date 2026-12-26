@@ -43,7 +43,7 @@ guide who greets you, walks ahead, gives you bread and goes back to her post.
 |---|---|
 | `init` | the NPC is loaded. It also runs once without an NPC when the script itself is loaded; `context.npcUuid()` is null then |
 | `interact` | a player clicks the NPC |
-| `damaged` | something hurts the NPC |
+| `damaged` | something hurts the NPC. An NPC that cannot be hurt never gets it |
 | `killed` | the NPC dies |
 | `target` | the NPC picks somebody to fight |
 | `target_lost` | the NPC stops fighting somebody |
@@ -85,7 +85,7 @@ Actions return `true` when they worked. `player` is a UUID, usually
 | `openDialogue(player, dialogueId)` | opens a conversation with this NPC |
 
 How far it is heard, and whether the line also goes to the chat, comes from the
-NPC's `voice` settings; 16 blocks if there are none. A bubble holds 256 characters.
+NPC's `voice` settings; 16 blocks if there are none. A line holds up to 1,024 characters.
 
 ### Walk: `npc.walk`
 
