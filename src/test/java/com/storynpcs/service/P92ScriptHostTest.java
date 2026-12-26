@@ -215,6 +215,18 @@ class P92ScriptHostTest {
     }
 
     @Test
+    void savedScriptKeepsItsLines(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        var script = forCustomNpcs("// \"why\"\nfunction interact(e) {\n    e.npc.say('a: b');\n}\n", "interact");
+        var file = new com.storynpcs.yaml.YamlDefinitionWriter().writeDefinition(folder, "scripts", "s", script);
+        String text = java.nio.file.Files.readString(file);
+        assertThat(text).contains("source: |").contains("\n      e.npc.say('a: b');\n");
+        var loaded = new YamlDefinitionLoader(registry()).loadScript(text, "s.yaml",
+                new com.storynpcs.domain.common.ValidationResult());
+        assertThat(loaded.getSource()).isEqualTo(script.getSource());
+        assertThat(loaded.getDialect()).isEqualTo(ScriptDefinition.Dialect.CUSTOMNPCS);
+    }
+
+    @Test
     void customNpcsScriptStaysInTheSandbox() {
         var log = new ArrayList<String>();
         var runtime = customNpcs(log, "function interact(e) { Java.type('java.lang.Runtime').getRuntime().exec('x'); }",
