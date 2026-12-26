@@ -1609,6 +1609,12 @@ public class StoryNpcsNetwork {
                             payload.requestId(), -1), listing)
                     .applied();
             if (ok) {
+                // Trades are made with a definition; the NPC in front of the player hands it over.
+                player.serverLevel().getEntitiesOfClass(com.storynpcs.entity.StoryNpcEntity.class,
+                                player.getBoundingBox().inflate(8), seller -> seller.isAlive()
+                                        && seller.getDefinition().filter(def -> npcId.equals(def.getId())).isPresent())
+                        .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr))
+                        .ifPresent(seller -> seller.gesture(player));
                 player.sendSystemMessage(Component.translatableEscape("message.storynpcs.traded",
                     com.storynpcs.domain.role.trader.TradeSummaries.describe(listing)), true);
             } else {

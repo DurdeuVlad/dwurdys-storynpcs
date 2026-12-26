@@ -362,6 +362,78 @@ public final class WorkGameTests {
         return found == 25;
     }
 
+    // ---- other jobs ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_heal")
+    public static void healerLiftsItsArmOnlyWhenItHeals(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity npc = worker(helper, "heals", JobType.HEALER, job -> { });
+        player.moveTo(npc.position().add(3, 0, 0));
+        helper.startSequence()
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    helper.assertFalse(npc.swinging, "nobody is hurt");
+                    player.setHealth(10);
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(npc.swinging, "it lifts its arm");
+                    helper.assertTrue(player.getHealth() > 10, "the player is healed");
+                })
+                .thenExecute(() -> leave(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_bard")
+    public static void bardPlaysOnlyForListeners(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity npc = worker(helper, "plays", JobType.BARD, job -> job.setEffectRadiusBlocks(4));
+        helper.startSequence()
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    helper.assertFalse(npc.swinging, "nobody listens");
+                    player.moveTo(npc.position().add(2, 0, 0));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(npc.swinging, "it plays"))
+                .thenExecute(() -> leave(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_gift")
+    public static void giverHandsOverItsGiftOnce(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity npc = worker(helper, "gives", JobType.ITEM_GIVER, job -> {
+            job.setItemId(NamespacedId.of("minecraft", "bread"));
+            job.setItemCount(2);
+        });
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    player.moveTo(npc.position().add(1.5, 0, 0));
+                    npc.giveJobItemTo(player, npc.getDefinition().orElseThrow());
+                    helper.assertTrue(npc.swinging, "it holds out its hand");
+                    helper.assertTrue(player.getInventory().countItem(Items.BREAD) == 2, "the player has the bread");
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    npc.giveJobItemTo(player, npc.getDefinition().orElseThrow());
+                    helper.assertFalse(npc.swinging, "there is nothing to hand over the second time");
+                    helper.assertTrue(player.getInventory().countItem(Items.BREAD) == 2, "no second gift");
+                })
+                .thenExecute(() -> leave(player))
+                .thenSucceed();
+    }
+
+    private static StoryNpcEntity worker(GameTestHelper helper, String name, JobType type, Consumer<JobConfig> setup) {
+        return npc(helper, name, new BlockPos(2, 1, 3), def -> {
+            JobConfig job = new JobConfig(type);
+            setup.accept(job);
+            def.setJob(job);
+        });
+    }
+
     private static StoryNpcEntity farmer(GameTestHelper helper, String name, Consumer<JobConfig> setup) {
         return npc(helper, name, new BlockPos(2, 1, 3), def -> {
             JobConfig job = new JobConfig(JobType.FARMER);

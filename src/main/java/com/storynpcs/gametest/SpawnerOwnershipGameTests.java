@@ -57,7 +57,8 @@ public final class SpawnerOwnershipGameTests {
     }
 
     /** An NPC in an unloaded chunk still exists, so its spawner must not send another one. */
-    @GameTest(template = "gametest/empty_3x3x3", timeoutTicks = 600)
+    // The far chunk loads in the background while the server runs hundreds of ticks a second.
+    @GameTest(template = "gametest/empty_3x3x3", timeoutTicks = 12000)
     public static void unloadedNpcKeepsItsPlaceInTheSpawner(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StoryNpcs mod = StoryNpcsAccess.mod(level);
