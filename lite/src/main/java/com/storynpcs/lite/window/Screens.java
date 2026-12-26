@@ -1,6 +1,7 @@
 package com.storynpcs.lite.window;
 
 import com.storynpcs.lite.Texts;
+import com.storynpcs.lite.editor.Editors;
 import com.storynpcs.network.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
@@ -22,10 +23,12 @@ public final class Screens {
     private final Answers answers;
     private final Tracker tracker = new Tracker();
     private final Overheads overheads = new Overheads();
+    private final Editors editors;
 
     public Screens(JavaPlugin plugin, PayloadRegistrar mod) {
         this.plugin = plugin;
         answers = new Answers(mod);
+        editors = new Editors(answers);
         plugin.getServer().getPluginManager().registerEvents(new Chest.Clicks(), plugin);
     }
 
@@ -34,6 +37,8 @@ public final class Screens {
     public void tick(ServerPlayer player, int tick) { overheads.tick(player, tick); }
 
     public void entitiesForgotten(ServerPlayer player) { overheads.forget(player); }
+
+    public void left(ServerPlayer player) { editors.forget(player.getUUID()); }
 
     public boolean toggleTracker(ServerPlayer player) { return tracker.toggle(player); }
 
@@ -61,7 +66,9 @@ public final class Screens {
                 overheads.marks(player, quests.marks());
             }
             case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
-            default -> plugin.getLogger().info("TODO " + payload.type().id());
+            default -> {
+                if (!editors.show(player, payload)) plugin.getLogger().fine("Not shown: " + payload.type().id());
+            }
         }
     }
 

@@ -12,14 +12,14 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Locale;
 
 /** Items that definitions keep as text, as real ones to show, and prices in words. */
-final class Items {
+public final class Items {
     private static final int TICKS_PER_DAY = 24_000;
     private static final int TICKS_PER_MINUTE = 1_200;
 
     private Items() {}
 
     /** The item to draw; a barrier for one that this server does not have. */
-    static ItemStack icon(ServerPlayer player, String itemId, int count, String data) {
+    public static ItemStack icon(ServerPlayer player, String itemId, int count, String data) {
         Identifier id = Identifier.tryParse(itemId == null ? "" : itemId);
         var item = id == null ? null : SavedItemData.item(id).orElse(null);
         if (item == null || item == net.minecraft.world.item.Items.AIR) {

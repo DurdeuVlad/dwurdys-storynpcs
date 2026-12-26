@@ -58,6 +58,9 @@ def rules = [
         // A plugin has a class loader of its own.
         [/new ScriptEngineManager\(\)/, 'new ScriptEngineManager(ScriptEnginePin.class.getClassLoader())'],
 
+        // The quest editor of Lite offers the NPCs and factions of the world too.
+        [/(?<!public )static String catalogJson\(/, 'public static String catalogJson('],
+
         // Questions to NeoForge.
         [/net\.neoforged\.neoforge\.common\.CommonHooks\.canEntityDestroy\(/, 'com.storynpcs.lite.Paper.mayBreak('],
         [/net\.neoforged\.neoforge\.event\.EventHooks\.finalizeMobSpawn\(\s*mob, /, 'mob.finalizeSpawn('],

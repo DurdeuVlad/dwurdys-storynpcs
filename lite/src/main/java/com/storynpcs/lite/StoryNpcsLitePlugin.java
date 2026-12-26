@@ -64,9 +64,11 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Tools(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
         Paper.describeToClients(StoryNpcsCommands.TargetArgument.class, IdentifierArgument.id());
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                NeoForge.EVENT_BUS.post(new RegisterCommandsEvent(commands(),
-                        CommandBuildContext.simple(server.registryAccess(), FeatureFlags.DEFAULT_FLAGS))));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            NeoForge.EVENT_BUS.post(new RegisterCommandsEvent(commands(),
+                    CommandBuildContext.simple(server.registryAccess(), FeatureFlags.DEFAULT_FLAGS)));
+            LiteCommands.register(commands(), screens);
+        });
         NeoForge.EVENT_BUS.post(new ServerAboutToStartEvent(server));
     }
 

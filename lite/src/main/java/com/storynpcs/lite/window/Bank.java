@@ -51,7 +51,7 @@ final class Bank extends Chest {
         this.vault = vault;
     }
 
-    @Override void fill() {
+    @Override protected void fill() {
         int tabs = Math.max(1, vault.getUnlockedTabs());
         tab = Math.clamp(tab, 0, tabs - 1);
         List<BankVault.VaultItem> items = vault.getTabItems(tab).stream()
@@ -95,7 +95,7 @@ final class Bank extends Chest {
     }
 
     /** The mod stores what is in the hand, so the clicked stack is there for that moment. */
-    @Override void ownItem(int slot) {
+    @Override protected void ownItem(int slot) {
         var inventory = player.getInventory();
         if (slot < 0 || slot >= inventory.getNonEquipmentItems().size() || inventory.getItem(slot).isEmpty()) return;
         int hand = inventory.getSelectedSlot();

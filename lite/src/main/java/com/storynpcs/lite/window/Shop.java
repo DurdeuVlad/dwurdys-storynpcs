@@ -54,7 +54,7 @@ final class Shop extends Chest {
         scores = RoleSerde.fromJson(shop.factionScoresJson(), Map.class).orElse(Map.of());
     }
 
-    @Override void fill() {
+    @Override protected void fill() {
         int size = getInventory().getSize();
         int onPage = (size / WIDTH - 1) * OFFERS_IN_A_ROW;
         int pages = Math.max(1, (offers.size() + onPage - 1) / onPage);

@@ -81,6 +81,7 @@ final class Bridge implements Listener {
     }
 
     @EventHandler public void on(PlayerQuitEvent event) {
+        screens.left(((CraftPlayer) event.getPlayer()).getHandle());
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(((CraftPlayer) event.getPlayer()).getHandle()));
     }
 

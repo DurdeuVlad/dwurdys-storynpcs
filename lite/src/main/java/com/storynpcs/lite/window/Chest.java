@@ -20,14 +20,15 @@ import java.util.List;
 import java.util.Map;
 
 /** A chest window whose items are pictures and buttons: nothing can be put in or taken out by hand. */
-abstract class Chest implements InventoryHolder {
-    static final int WIDTH = 9;
+public abstract class Chest implements InventoryHolder {
+    protected static final int WIDTH = 9;
 
-    final ServerPlayer player;
+    protected final ServerPlayer player;
     private final Inventory shown;
     private final Map<Integer, Runnable> actions = new HashMap<>();
+    private final Map<Integer, Runnable> rightActions = new HashMap<>();
 
-    Chest(ServerPlayer player, Component title, int rows) {
+    protected Chest(ServerPlayer player, Component title, int rows) {
         this.player = player;
         shown = Bukkit.createInventory(this, rows * WIDTH, Texts.render(player, title));
     }
@@ -35,35 +36,39 @@ abstract class Chest implements InventoryHolder {
     @Override public Inventory getInventory() { return shown; }
 
     /** Puts in everything there is to see, with {@link #put}. */
-    abstract void fill();
+    protected abstract void fill();
 
     /** A click on an item of the player, by its place in the inventory. */
-    void ownItem(int slot) {}
+    protected void ownItem(int slot) {}
 
-    void redraw() {
+    public void redraw() {
         shown.clear();
         actions.clear();
+        rightActions.clear();
         fill();
     }
 
-    void open() {
+    public void open() {
         redraw();
         player.getBukkitEntity().openInventory(shown);
     }
 
     /** The chest this player looks at right now, when it is of that kind. */
-    static <C extends Chest> C open(ServerPlayer player, Class<C> kind) {
+    public static <C extends Chest> C open(ServerPlayer player, Class<C> kind) {
         InventoryHolder holder = player.getBukkitEntity().getOpenInventory().getTopInventory().getHolder(false);
         return kind.isInstance(holder) ? kind.cast(holder) : null;
     }
 
-    void put(int slot, ItemStack item, Runnable action) {
+    protected void put(int slot, ItemStack item, Runnable action) {
         shown.setItem(slot, CraftItemStack.asBukkitCopy(item));
         if (action != null) actions.put(slot, action);
     }
 
+    /** What the right button does there instead. */
+    protected void onRightClick(int slot, Runnable action) { rightActions.put(slot, action); }
+
     /** An item with lines of the mod under it. A null name keeps that of the item. */
-    ItemStack picture(ItemStack item, Component name, List<Component> lines) {
+    protected ItemStack picture(ItemStack item, Component name, List<Component> lines) {
         var picture = CraftItemStack.asBukkitCopy(item);
         picture.editMeta(meta -> {
             if (name != null) meta.itemName(Texts.render(player, name));
@@ -88,7 +93,8 @@ abstract class Chest implements InventoryHolder {
             event.setCancelled(true);
             if (!event.isLeftClick() && !event.isRightClick()) return;
             if (event.getClickedInventory() == event.getView().getTopInventory()) {
-                Runnable action = chest.actions.get(event.getSlot());
+                Runnable usual = chest.actions.get(event.getSlot());
+                Runnable action = event.isRightClick() ? chest.rightActions.getOrDefault(event.getSlot(), usual) : usual;
                 if (action != null) later(chest, action);
             } else if (event.getClickedInventory() != null) {
                 int slot = event.getSlot();

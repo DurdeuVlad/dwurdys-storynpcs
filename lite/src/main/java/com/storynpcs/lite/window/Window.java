@@ -8,15 +8,18 @@ import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -56,13 +59,25 @@ public final class Window {
 
     /** @param hint shown while the mouse is on the button, or null */
     public Window button(Component label, Component hint, Consumer<DialogResponseView> action) {
-        buttons.add(make(label, hint, action, columns == 1 ? WIDTH : (WIDTH - 2 * (columns - 1)) / columns));
+        buttons.add(make(label, hint, action, buttonWidth()));
         return this;
     }
 
+    private int buttonWidth() { return columns == 1 ? WIDTH : (WIDTH - 2 * (columns - 1)) / columns; }
+
     /** The button at the bottom, which is also what the escape key does. */
-    public Window exit(Component label, Runnable action) {
-        exit = make(label, null, answer -> action.run(), 150);
+    public Window exit(Component label, Runnable action) { return exit(label, answer -> action.run()); }
+
+    /** @param action gets what was typed, but nothing after the escape key */
+    public Window exit(Component label, Consumer<DialogResponseView> action) {
+        exit = make(label, null, action, 150);
+        return this;
+    }
+
+    /** Copies a text for the player to paste outside the game. */
+    public Window copy(Component label, String text) {
+        buttons.add(ActionButton.builder(text(label)).width(buttonWidth())
+                .action(DialogAction.staticAction(ClickEvent.copyToClipboard(text))).build());
         return this;
     }
 
@@ -86,6 +101,20 @@ public final class Window {
         return this;
     }
 
+    public Window toggle(String key, Component label, boolean on) {
+        inputs.add(DialogInput.bool(key, text(label)).initial(on).build());
+        return this;
+    }
+
+    /** @param options what to show for each value, in order; the answer holds the value */
+    public Window choice(String key, Component label, Map<String, Component> options, String chosen) {
+        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
+        options.forEach((value, shown) ->
+                entries.add(SingleOptionDialogInput.OptionEntry.create(value, text(shown), value.equals(chosen))));
+        inputs.add(DialogInput.singleOption(key, text(label), entries).width(WIDTH).build());
+        return this;
+    }
+
     private static String cut(String value, int longest) {
         return value == null ? "" : value.length() > longest ? value.substring(0, longest) : value;
     }
@@ -93,6 +122,8 @@ public final class Window {
     public void open() {
         if (exit == null) exit(Component.translatable("gui.storynpcs.close"), () -> close(player));
         var base = DialogBase.builder(text(title)).pause(false)
+                // Escape would leave without what was typed.
+                .canCloseWithEscape(inputs.isEmpty())
                 .afterAction(DialogBase.DialogAfterAction.NONE).body(body).inputs(inputs).build();
         var type = buttons.isEmpty() ? DialogType.notice(exit)
                 : DialogType.multiAction(buttons).exitAction(exit).columns(columns).build();
