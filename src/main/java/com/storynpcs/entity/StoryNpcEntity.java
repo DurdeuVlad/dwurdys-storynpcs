@@ -1488,6 +1488,69 @@ public class StoryNpcEntity extends PathfinderMob {
         });
     }
 
+    /** Changes this NPC alone, see {@link com.storynpcs.domain.npc.NpcPart}. */
+    public void changePart(java.util.function.Consumer<com.storynpcs.domain.npc.NpcPart> change) {
+        var part = state.getPart() == null ? new com.storynpcs.domain.npc.NpcPart() : state.getPart();
+        state.setPart(part);
+        change.accept(part);
+        showPart();
+    }
+
+    /** Gives it a new place; {@link #endPart} brings it back to the old one. */
+    public void movePost(net.minecraft.world.phys.Vec3 place) {
+        BlockPos before = getStartPosition();
+        changePart(part -> {
+            if (part.home() == null && before != null) {
+                boolean there = before.closerToCenterThan(this.position(), 1.5);
+                part.setHome(there ? this.getX() : before.getX() + 0.5, there ? this.getY() : before.getY(),
+                        there ? this.getZ() : before.getZ() + 0.5, this.getYRot());
+            }
+        });
+        setStartPosition(BlockPos.containing(place));
+    }
+
+    public boolean hasPart() {
+        return state.getPart() != null;
+    }
+
+    /** The NPC is again as its definition says, where it was before. */
+    public void endPart() {
+        var part = state.getPart();
+        if (part == null) return;
+        state.setPart(null);
+        errand.forget();
+        stopEmote();
+        double[] home = part.home();
+        if (home != null) {
+            this.getNavigation().stop();
+            this.teleportTo(home[0], home[1], home[2]);
+            face((float) home[3]);
+            setStartPosition(BlockPos.containing(home[0], home[1], home[2]));
+        }
+        showPart();
+    }
+
+    /** Turns the whole body. */
+    public void face(float yaw) {
+        this.setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.setYHeadRot(yaw);
+    }
+
+    private void showPart() {
+        clientViewSource = null;
+        syncClientView();
+        getDefinition().ifPresent(npc -> {
+            if (npc.getAi() != null && !isHiddenDefeat()) applyAnimationStance(npc.getAi().getAnimationStance());
+            applyEquipmentProjection(npc.getInventory() == null
+                    ? new com.storynpcs.domain.npc.NpcInventory() : npc.getInventory());
+            var speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed != null && npc.getStats() != null && npc.getStats().getMovementSpeed() > 0) {
+                speed.setBaseValue(npc.getStats().getMovementSpeed());
+            }
+        });
+    }
+
     /**
      * Projects authored equipment onto the live entity slots: armor and hand
      * items render for clients and feed vanilla combat/attribute behavior.
@@ -2830,6 +2893,9 @@ public class StoryNpcEntity extends PathfinderMob {
             compound.putBoolean("HiddenDefeatWasInvulnerable", wasInvulnerableBeforeHide);
             compound.putBoolean("HiddenDefeatWasNoPhysics", wasNoPhysicsBeforeHide);
         }
+        if (state.getPart() != null) {
+            compound.putString("StoryNpcPart", state.getPart().toJson());
+        }
         if (deathDropsResolved) {
             compound.putBoolean("StoryNpcDeathResolved", true);
         }
@@ -2860,6 +2926,8 @@ public class StoryNpcEntity extends PathfinderMob {
             // Resolved-corpse flag: a husk reloading mid-corpse-window runs
             // die() for cleanup only — authored drops/events never re-fire.
             this.deathDropsResolved = compound.getBoolean("StoryNpcDeathResolved");
+            this.state.setPart(compound.contains("StoryNpcPart")
+                    ? com.storynpcs.domain.npc.NpcPart.fromJson(compound.getString("StoryNpcPart")) : null);
             if (compound.contains("StoryNpcDefinitionId")) {
                 setDefinitionId(compound.getString("StoryNpcDefinitionId"));
             }

@@ -203,7 +203,12 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     @Override
     public boolean attack(ScriptContext context, UUID target) {
         StoryNpcEntity npc = npc(context);
-        if (npc == null || !npc.isAlive() || npc.isHiddenDefeat() || target.equals(npc.getUUID())
+        return npc != null && attack(npc, target);
+    }
+
+    /** Makes {@code target} the one the NPC fights, whatever its faction says. */
+    public static boolean attack(StoryNpcEntity npc, UUID target) {
+        if (!npc.isAlive() || npc.isHiddenDefeat() || target.equals(npc.getUUID())
                 || !(((ServerLevel) npc.level()).getEntity(target) instanceof LivingEntity enemy) || !enemy.isAlive()
                 || !enemy.canBeSeenAsEnemy()) {
             return false;

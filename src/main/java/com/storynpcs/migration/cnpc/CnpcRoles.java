@@ -154,7 +154,7 @@ final class CnpcRoles {
         }
         doc.put("banker", banker);
         notes.kept("Role", "a banker");
-        notes.lost("RoleBankID", "what players keep in the old bank, and its prices: let them empty it first");
+        notes.lost("RoleBankID", "the price of more room in the bank");
     }
 
     // ---- the dialog role: a small conversation of its own ----

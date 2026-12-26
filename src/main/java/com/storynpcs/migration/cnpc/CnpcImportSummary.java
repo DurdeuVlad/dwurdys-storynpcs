@@ -16,7 +16,11 @@ import java.util.stream.Stream;
  * What an import from CustomNPCs means for the player: how much came over, and
  * for each NPC, conversation or quest what did not.
  */
-public record CnpcImportSummary(ImportReport report) {
+public record CnpcImportSummary(ImportReport report, List<Loss> playerLosses) {
+
+    public CnpcImportSummary(ImportReport report) {
+        this(report, List.of());
+    }
 
     /** What one definition lost. */
     public record Loss(String name, List<String> what) {
@@ -84,6 +88,7 @@ public record CnpcImportSummary(ImportReport report) {
         whatOf.forEach((name, what) -> {
             if (!what.isEmpty()) losses.add(new Loss(name, what));
         });
+        losses.addAll(playerLosses);
         return losses;
     }
 
@@ -115,6 +120,10 @@ public record CnpcImportSummary(ImportReport report) {
                     .append('\n');
         }
         if (!report.failureReason().isBlank()) text.append("Failure: ").append(report.failureReason()).append('\n');
+        if (!playerLosses.isEmpty()) {
+            text.append("\nPlayers\n");
+            playerLosses.forEach(loss -> text.append("  not brought over: ").append(loss.line()).append('\n'));
+        }
         for (StepResult step : report.steps()) {
             text.append('\n').append(step.sourceName());
             if (step.resolvedId() != null) text.append(" -> ").append(step.resolvedId());

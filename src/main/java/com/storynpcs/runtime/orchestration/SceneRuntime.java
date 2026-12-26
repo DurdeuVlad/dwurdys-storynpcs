@@ -12,13 +12,19 @@ import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
+import com.storynpcs.ai.NpcErrandGoal;
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.api.event.P85OrchestrationEvents.SceneLifecycleEvent;
 import com.storynpcs.creator.scene.SceneDefinition;
+import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.runtime.ScriptNpcs;
 import com.storynpcs.service.StoryNpcsApplicationService;
 import com.storynpcs.yaml.DefinitionRegistry;
 
@@ -32,6 +38,9 @@ import com.storynpcs.yaml.DefinitionRegistry;
 public final class SceneRuntime {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneRuntime.class);
+
+    private static final int FOLLOW_EVERY = 10;
+    private static final double PLAYER_NEAR = 64;
 
     private final Supplier<DefinitionRegistry> registry;
     private final Supplier<StoryNpcsApplicationService> service;
@@ -48,11 +57,20 @@ public final class SceneRuntime {
         final List<Participant> participants = new ArrayList<>();
         int stageCursor = -1;
         long stageBoundary;
+        boolean stagesDone;
+        final List<SceneStep> steps;
+        int stepCursor;
+        /** NPCs that something was asked of. */
+        final java.util.Set<UUID> cast = new java.util.LinkedHashSet<>();
+        final Map<UUID, UUID> followers = new LinkedHashMap<>();
 
         Active(SceneDefinition def, ServerLevel level, long startTick) {
             this.def = def;
             this.level = level;
             this.startTick = startTick;
+            this.steps = def.getSteps().stream()
+                    .sorted(java.util.Comparator.comparingDouble(SceneStep::atSeconds)).toList();
+            this.stagesDone = def.getStages().isEmpty() && !steps.isEmpty();
         }
     }
 
@@ -65,7 +83,7 @@ public final class SceneRuntime {
     }
 
     public enum StartOutcome {
-        STARTED, MISSING_TEMPLATE, OVER_BUDGET, ALREADY_RUNNING, SPAWN_FAILED
+        STARTED, MISSING_TEMPLATE, OVER_BUDGET, ALREADY_RUNNING, SPAWN_FAILED, NOBODY_THERE
     }
 
     public record StartResult(StartOutcome outcome, NamespacedId missingTemplate) {
@@ -88,6 +106,10 @@ public final class SceneRuntime {
             return new StartResult(StartOutcome.OVER_BUDGET, null);
         }
         var session = new Active(def, level, nowTick);
+        if (!session.steps.isEmpty() && def.getParticipantTemplateIds().isEmpty()
+                && session.steps.stream().map(SceneStep::npc).distinct().allMatch(npc -> loaded(level, npc, 1).isEmpty())) {
+            return new StartResult(StartOutcome.NOBODY_THERE, null);
+        }
         int idx = 0;
         for (NamespacedId templateId : def.getParticipantTemplateIds()) {
             if (!SpawnDefinitions.isKnown(registry.get(), templateId)) {
@@ -115,6 +137,7 @@ public final class SceneRuntime {
         if (!def.getStages().isEmpty()) {
             advanceStage(session, nowTick);
         }
+        playSteps(session, nowTick);
         return new StartResult(StartOutcome.STARTED, null);
     }
 
@@ -136,16 +159,27 @@ public final class SceneRuntime {
                 continue;
             }
             if (nowTick - session.startTick >= session.def.getMaxDurationTicks()) {
+                if (session.stagesDone && session.stepCursor >= session.steps.size()) {
+                    finish(e.getKey()); // only somebody still follows somebody
+                    advanced++;
+                    continue;
+                }
                 cancel(e.getKey(), "duration budget exceeded");
                 advanced++;
                 continue;
             }
-            if (session.stageCursor >= 0 && nowTick >= session.stageBoundary) {
+            if (!session.stagesDone && session.stageCursor >= 0 && nowTick >= session.stageBoundary) {
                 if (session.stageCursor + 1 >= session.def.getStages().size()) {
-                    finish(e.getKey());
+                    session.stagesDone = true;
                 } else {
                     advanceStage(session, nowTick);
                 }
+                advanced++;
+            }
+            playSteps(session, nowTick);
+            follow(session, nowTick);
+            if (session.stagesDone && session.stepCursor >= session.steps.size() && session.followers.isEmpty()) {
+                finish(e.getKey());
                 advanced++;
             }
         }
@@ -191,6 +225,15 @@ public final class SceneRuntime {
     }
 
     private void recover(Active session) {
+        if (session.def.getCancelRecovery() != SceneDefinition.CancelRecovery.LEAVE_IN_PLACE) {
+            for (UUID uuid : session.cast) {
+                if (session.level.getEntity(uuid) instanceof StoryNpcEntity npc) {
+                    npc.getErrand().forget();
+                    npc.stopEmote();
+                    npc.endPart();
+                }
+            }
+        }
         switch (session.def.getCancelRecovery()) {
             case LEAVE_IN_PLACE -> { /* participants keep their current state */ }
             case RESTORE_POSITIONS -> {
@@ -213,6 +256,169 @@ public final class SceneRuntime {
                 }
             }
         }
+    }
+
+    // ---- steps ----
+
+    private void playSteps(Active session, long nowTick) {
+        while (session.stepCursor < session.steps.size()
+                && nowTick - session.startTick >= session.steps.get(session.stepCursor).tick()) {
+            SceneStep step = session.steps.get(session.stepCursor++);
+            for (StoryNpcEntity npc : actors(session, step.npc())) {
+                session.cast.add(npc.getUUID());
+                try {
+                    play(session, step, npc);
+                } catch (RuntimeException broken) {
+                    // One bad step must not end the scene, nor the server.
+                    LOGGER.warn("Scene {}: {} could not {} \"{}\": {}", session.def.getId(), step.npc(), step.action(),
+                            step.text(), broken.toString());
+                }
+            }
+        }
+    }
+
+    private static void play(Active session, SceneStep step, StoryNpcEntity npc) {
+        ServerLevel level = session.level;
+        String text = step.text();
+        double[] spot = step.place(npc.getX(), npc.getY(), npc.getZ());
+        Vec3 place = spot == null ? null : new Vec3(spot[0], spot[1], spot[2]);
+        switch (step.action()) {
+            case SAY -> npc.getSpeaker().announce(text.replace("@npc", npc.getName().getString())
+                    .replace("@player", nameOf(nearestPlayer(level, npc))));
+            case WALK -> {
+                npc.movePost(place);
+                session.followers.remove(npc.getUUID());
+                ScriptNpcs.send(npc, new NpcErrandGoal.Errand("scene", place, null, 1, arrived -> { }));
+            }
+            case TELEPORT -> {
+                npc.movePost(place);
+                session.followers.remove(npc.getUUID());
+                npc.getErrand().forget();
+                npc.getNavigation().stop();
+                npc.teleportTo(place.x, place.y, place.z);
+            }
+            case LOOK -> {
+                Float yaw = step.direction();
+                Entity somebody = place == null && yaw == null ? find(session, npc, text) : null;
+                Vec3 at = somebody == null ? place : somebody.position();
+                if (at != null) {
+                    yaw = (float) Math.toDegrees(Math.atan2(at.z - npc.getZ(), at.x - npc.getX())) - 90;
+                }
+                if (yaw != null) npc.face(net.minecraft.util.Mth.wrapDegrees(yaw));
+            }
+            case ANIMATE -> {
+                String[] parts = text.split("\\s+", 2);
+                int ticks = parts.length < 2 ? 0 : (int) (Double.parseDouble(parts[1]) * 20);
+                if (!ScriptNpcs.animate(npc, parts[0], ticks)) {
+                    LOGGER.warn("Scene {}: there is no animation \"{}\"", session.def.getId(), parts[0]);
+                }
+            }
+            case POSE -> npc.changePart(part -> part.setPose(step.pose()));
+            case EQUIP -> npc.changePart(part -> part.setEquipment(step.slot(),
+                    text.isEmpty() || text.equalsIgnoreCase(SceneStep.NOTHING) ? null
+                            : NpcItemStack.of(NamespacedId.of(text), 1, step.itemData())));
+            case FACTION -> npc.changePart(part -> part.setFaction(NamespacedId.of(text)));
+            case SPEED -> npc.changePart(part -> part.setSpeed(step.number(0, 5)));
+            case SIZE -> npc.changePart(part -> part.setSize(step.number(1, 30).intValue()));
+            case FOLLOW -> {
+                Entity leader = find(session, npc, text);
+                if (leader == null) {
+                    session.followers.remove(npc.getUUID());
+                    npc.getErrand().forget();
+                } else {
+                    npc.movePost(npc.position());
+                    session.followers.put(npc.getUUID(), leader.getUUID());
+                }
+            }
+            case ATTACK -> {
+                Entity enemy = find(session, npc, text);
+                if (enemy == null) npc.getThreatManager().clearAll();
+                else ScriptNpcs.attack(npc, enemy.getUUID());
+            }
+            case COMMAND -> {
+                ServerPlayer player = nearestPlayer(level, npc);
+                var result = ScriptNpcs.runCommand(level.getServer(), npc, player == null ? null : nameOf(player), text);
+                if (result.broken()) LOGGER.warn("Scene {}: \"{}\" does not work: {}", session.def.getId(), text, result.output());
+            }
+            case RESET -> {
+                session.followers.remove(npc.getUUID());
+                npc.endPart();
+            }
+        }
+    }
+
+    private static void follow(Active session, long nowTick) {
+        if (nowTick % FOLLOW_EVERY != 0) return;
+        session.followers.entrySet().removeIf(pair -> {
+            if (!(session.level.getEntity(pair.getKey()) instanceof StoryNpcEntity npc) || !npc.isAlive()) return true;
+            Entity leader = session.level.getEntity(pair.getValue());
+            if (leader == null || !leader.isAlive()) return true;
+            npc.setStartPosition(npc.blockPosition());
+            double beside = 2 + (npc.getBbWidth() + leader.getBbWidth()) / 2;
+            if (npc.distanceTo(leader) > beside) {
+                Vec3 back = npc.position().subtract(leader.position()).normalize().scale(beside - 0.5);
+                ScriptNpcs.send(npc, new NpcErrandGoal.Errand("scene", leader.position().add(back.x, 0, back.z), null,
+                        npc.distanceTo(leader) > 8 ? 1.3 : 1, arrived -> { }));
+            }
+            return false;
+        });
+    }
+
+    private static List<? extends StoryNpcEntity> actors(Active session, NamespacedId npc) {
+        var templates = session.def.getParticipantTemplateIds();
+        List<StoryNpcEntity> own = new ArrayList<>();
+        for (int i = 0; i < templates.size() && i < session.participants.size(); i++) {
+            if (templates.get(i).equals(npc)
+                    && session.level.getEntity(session.participants.get(i).uuid()) instanceof StoryNpcEntity actor) {
+                own.add(actor);
+            }
+        }
+        return own.isEmpty() ? loaded(session.level, npc, session.def.getMaxEntities()) : own;
+    }
+
+    private static List<? extends StoryNpcEntity> loaded(ServerLevel level, NamespacedId npc, int most) {
+        List<StoryNpcEntity> found = new ArrayList<>();
+        String id = npc.toString();
+        level.getEntities(com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get(),
+                entity -> entity.isAlive() && !entity.isHiddenDefeat() && id.equals(entity.getDefinitionId()), found, most);
+        return found;
+    }
+
+    /** The nearest NPC with that id or the nearest player; {@code null} for "none" and when nobody is there. */
+    private static Entity find(Active session, StoryNpcEntity from, String who) {
+        if (who.equalsIgnoreCase(SceneStep.NOTHING)) return null;
+        if (who.equalsIgnoreCase(SceneStep.PLAYER)) return nearestPlayer(session.level, from);
+        var there = new ArrayList<Entity>(actors(session, NamespacedId.of(who)));
+        if (there.isEmpty()) there.addAll(loaded(session.level, NamespacedId.of(who), 64));
+        return there.stream().filter(npc -> npc != from)
+                .min(java.util.Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+    }
+
+    private static ServerPlayer nearestPlayer(ServerLevel level, StoryNpcEntity npc) {
+        return level.getNearestPlayer(npc.getX(), npc.getY(), npc.getZ(), PLAYER_NEAR,
+                player -> !player.isSpectator()) instanceof ServerPlayer player ? player : null;
+    }
+
+    private static String nameOf(ServerPlayer player) {
+        return player == null ? "" : player.getName().getString();
+    }
+
+    /**
+     * Everybody whom this scene names is again as before, also long after it ended.
+     * @return how many NPCs had to change
+     */
+    public int reset(SceneDefinition def, net.minecraft.server.MinecraftServer server) {
+        int changed = 0;
+        for (NamespacedId id : def.getSteps().stream().map(SceneStep::npc).distinct().toList()) {
+            for (ServerLevel level : server.getAllLevels()) {
+                for (StoryNpcEntity npc : loaded(level, id, Integer.MAX_VALUE)) {
+                    if (!npc.hasPart()) continue;
+                    npc.endPart();
+                    changed++;
+                }
+            }
+        }
+        return changed;
     }
 
     /** Despawn anything already spawned when a start fails mid-loop. */

@@ -49,6 +49,20 @@ public final class CnpcFolder {
         return files;
     }
 
+    /** What was saved about players: path to SNBT text. */
+    static Map<String, String> players(Path root) throws IOException {
+        Map<String, String> players = new TreeMap<>();
+        try (var walk = Files.walk(root, 8)) {
+            for (Path file : walk.filter(CnpcImport::isPlayerFile).filter(file -> file.toString().endsWith(".json"))
+                    .toList()) {
+                if (Files.size(file) <= MAX_FILE_BYTES) {
+                    players.put(root.relativize(file).toString().replace('\\', '/'), text(file));
+                }
+            }
+        }
+        return players;
+    }
+
     private static String text(Path file) throws IOException {
         // Old worlds have files in the encoding of the computer that wrote them; a wrong letter beats no import.
         String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);

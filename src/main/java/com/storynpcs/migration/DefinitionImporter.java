@@ -20,6 +20,7 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcDefinitionSerde;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.migration.ImportPlan.Step;
@@ -88,8 +89,9 @@ public final class DefinitionImporter {
                     ImportSource.unsupportedReason(source.kind()));
         }
         Map<Integer, String> sourceDocuments = new LinkedHashMap<>();
+        Map<String, NamespacedId> placed = new LinkedHashMap<>();
         List<Step> planned = source.kind() == ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT
-                ? planCustomNpcs(documents, sink, items, sourceDocuments)
+                ? planCustomNpcs(documents, policy, sink, items, sourceDocuments, placed)
                 : planDefinitions(documents, sourceDocuments);
         // IDs claimed by this plan (APPLY_NEW + renamed): renames within one
         // plan can never collide with each other.
@@ -101,7 +103,15 @@ public final class DefinitionImporter {
         boolean abort = steps.stream().anyMatch(s -> s.resolution() == Step.Resolution.ABORT);
         return new ImportPlan(source, policy, List.copyOf(steps), true,
                 abort ? "conflict under FAIL policy - import aborted before any write" : "",
-                sourceDocuments);
+                sourceDocuments, placed);
+    }
+
+    /** Whether the server has exactly this NPC. */
+    private static boolean sameNpc(ImportSink sink, NamespacedId id, String yaml) {
+        return sink.snapshot("npc", id) instanceof NpcDefinition present
+                && new YamlDefinitionLoader(new DefinitionRegistry())
+                        .loadNpc(yaml, id.toString(), new ValidationResult()) instanceof NpcDefinition wanted
+                && NpcDefinitionSerde.toJson(present).equals(NpcDefinitionSerde.toJson(wanted));
     }
 
     private List<Step> planDefinitions(Map<String, Map<String, String>> documents,
@@ -131,11 +141,13 @@ public final class DefinitionImporter {
      * turns out invalid, the rest is translated again without it, so that nothing
      * refers to something that will not be there.
      */
-    private List<Step> planCustomNpcs(Map<String, Map<String, String>> files, ImportSink sink,
-                                      CnpcItemReader items, Map<Integer, String> sourceDocuments) {
+    private List<Step> planCustomNpcs(Map<String, Map<String, String>> files, ConflictPolicy policy, ImportSink sink,
+                                      CnpcItemReader items, Map<Integer, String> sourceDocuments,
+                                      Map<String, NamespacedId> placed) {
         Map<String, Step> refused = new LinkedHashMap<>();
         while (true) {
-            CnpcTranslator.Result result = CnpcTranslator.translate(files, items, sink::contains, refused.keySet());
+            CnpcTranslator.Result result = CnpcTranslator.translate(files, items, sink::contains, refused.keySet(),
+                    (id, yaml) -> policy == ConflictPolicy.REPLACE || sameNpc(sink, id, yaml));
             YamlDefinitionLoader probeLoader = new YamlDefinitionLoader(new DefinitionRegistry());
             List<Step> steps = new ArrayList<>();
             sourceDocuments.clear();
@@ -153,6 +165,7 @@ public final class DefinitionImporter {
                 steps.add(step);
             }
             if (refused.size() > before) continue;
+            result.placed().forEach((place, id) -> placed.put(place, NamespacedId.of(id)));
             result.refused().forEach(file -> steps.add(new Step(steps.size(), file.family(), file.source(), null,
                     Step.Resolution.QUARANTINE, null, List.of(), file.reason())));
             refused.values().forEach(step -> steps.add(new Step(steps.size(), step.family(), step.sourceName(),
