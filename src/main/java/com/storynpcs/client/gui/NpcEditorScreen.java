@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.render.PaintedSkins;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.domain.common.NamespacedId;
@@ -43,7 +44,7 @@ public class NpcEditorScreen extends FormScreen {
     static void send(NpcEditSession session) {
         NpcEditSession.Submission save = session.submit();
         PacketDistributor.sendToServer(new ServerboundNpcSavePayload(
-                save.npcId(), save.json(), save.expectedRevision(), save.requestId()));
+                save.npcId(), save.json(), save.expectedRevision(), save.requestId(), "", save.skin()));
     }
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
@@ -62,6 +63,7 @@ public class NpcEditorScreen extends FormScreen {
     @Override
     protected void initContent() {
         initSidebar();
+        PaintedSkins.showDraft(session.npc().getId(), session.skin());
         boolean showPreview = contentWidth() >= MIN_WIDTH_FOR_PREVIEW;
         int formX = contentLeft() + SIDEBAR_W + UiTheme.PAD_M;
         placeForm(formX, contentRight() - formX - (showPreview ? NpcPreview.WIDTH + UiTheme.PAD_M : 0));
@@ -100,6 +102,7 @@ public class NpcEditorScreen extends FormScreen {
     @Override
     protected void act(FormField.Action action) {
         switch (action) {
+            case OPEN_SKIN -> minecraft.setScreen(new SkinEditorScreen(session).openedFrom(openedFrom()));
             case OPEN_ITEMS -> minecraft.setScreen(new NpcEquipmentScreen(session).openedFrom(openedFrom()));
             case OPEN_TRADE -> minecraft.setScreen(new TraderBankerAdminScreen(session).openedFrom(openedFrom()));
             case OPEN_RULES -> minecraft.setScreen(new NpcRulesScreen(session).openedFrom(openedFrom()));

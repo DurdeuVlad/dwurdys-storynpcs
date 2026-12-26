@@ -1072,6 +1072,43 @@ class StoryNpcsApplicationServiceTest {
     }
 
     @Test
+    void aPaintedSkinIsSavedWithItsNpcOrNotAtAll() throws Exception {
+        com.storynpcs.yaml.YamlDefinitionLoader loader = new com.storynpcs.yaml.YamlDefinitionLoader(registry);
+        loader.loadDirectory(tempDir);
+        service.setLoader(loader);
+        var skins = new com.storynpcs.domain.skin.SkinStore(tempDir);
+        service.setSkinStore(skins);
+        NamespacedId id = NamespacedId.of("storynpcs:painted");
+        NpcDefinition npc = new NpcDefinition(id, "Painted");
+        npc.getDisplay().setSkinPainted(id.toString());
+        byte[] skin = com.storynpcs.domain.skin.SkinPng.encode(64, new int[64 * 64]);
+
+        assertThat(service.replaceNpc(replaceRequest(id, 1), npc, skin).diagnostics().hasErrors())
+                .as("a player without permission").isTrue();
+        assertThat(service.replaceNpc(replaceRequest(id, 2), npc, new byte[64]).diagnostics().formatReport())
+                .contains("SKIN_INVALID");
+        npc.setDialogueId(NamespacedId.of("storynpcs:not_there"));
+        assertThat(service.replaceNpc(replaceRequest(id, 2), npc, skin).applied()).isFalse();
+        assertThat(skins.ids()).isEmpty();
+        assertThat(registry.getNpc(id)).isEmpty();
+
+        npc.setDialogueId(null);
+        MutationRequest request = replaceRequest(id, 2);
+        assertThat(service.replaceNpc(request, npc, skin).applied()).isTrue();
+        assertThat(skins.read(id)).hasValueSatisfying(saved -> assertThat(saved).isEqualTo(skin));
+        assertThat(service.replaceNpc(request, npc, new byte[0]).diagnostics().formatReport())
+                .contains("REQUEST_PAYLOAD_MISMATCH");
+        DefinitionRegistry reloaded = new DefinitionRegistry();
+        new com.storynpcs.yaml.YamlDefinitionLoader(reloaded).loadDirectory(tempDir);
+        assertThat(reloaded.getNpc(id).orElseThrow().getDisplay().wearsPainted(id)).isTrue();
+    }
+
+    private MutationRequest replaceRequest(NamespacedId id, int permission) {
+        return new MutationRequest("npc.replace", "player:" + UUID.randomUUID(), "npc.edit", id,
+                service.currentRevision("npc", id), UUID.randomUUID(), permission);
+    }
+
+    @Test
     void typedReplacementReplayBindsPayloadAndRejectsDialogueTargetRedirect() throws Exception {
         com.storynpcs.yaml.YamlDefinitionLoader loader =
                 new com.storynpcs.yaml.YamlDefinitionLoader(registry);
