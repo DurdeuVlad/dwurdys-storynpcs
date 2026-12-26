@@ -94,7 +94,7 @@ A box can be up to 128 blocks long on each side.
 
 ## Building Site
 
-Puts up a building in the blue box: one that you copied, or one that comes with the mod.
+Puts up a building in the blue box: one that you copied, or [one that comes with the mod](BUILDINGS.md).
 
 - **Built by**: *Itself* takes moments. *Builder NPCs* do it by hand: every NPC with the job `BUILDER`
   whose own building is empty comes from up to 48 blocks away. Several build together.

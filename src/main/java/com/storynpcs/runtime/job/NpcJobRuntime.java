@@ -122,6 +122,10 @@ public final class NpcJobRuntime {
             schematic = loaded.schematic().get();
             job.setBuilderSchematic(schematic);
         }
+        if (npc.getOldBuilding().stands(npc, level, config.getBuildSchematicId().getPath(), schematic,
+                npc.blockPosition())) {
+            return;
+        }
         var rejection = buildService.startBuild(
                 level, schematic, npc.blockPosition(), 0, tag);
         rejection.ifPresent(msg -> {

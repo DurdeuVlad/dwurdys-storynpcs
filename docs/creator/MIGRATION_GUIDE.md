@@ -4,35 +4,25 @@ Status: `CURRENT`: states only what is verified by the test suite.
 
 ## Moving from CustomNPCs
 
-You need operator rights (level 2) and StoryNPCs 1.3.1 or newer.
+You need operator rights (level 2) and StoryNPCs 1.5.0 or newer.
 
 CustomNPCs does not exist for Minecraft 26.1.2. Its files stay in the world when you move
 the world from Minecraft 1.21.1 or 1.20.1, and that is what the import reads.
 
-1. **In the old Minecraft version, save the NPCs you want as clones in CustomNPCs**, with
-   its cloner tool. Only clones are files the import can read; an NPC that merely stands in
-   the world is not brought over, and is gone once the world is moved. Already moved? Open
-   your copy of the old world, save the clones there and copy its `customnpcs` folder into
-   the new world.
-2. Make a copy of the world, then open it in Minecraft 26.1.2 with StoryNPCs and without
-   CustomNPCs. Items that belong to CustomNPCs itself (its coins and tools) cannot be read
-   there. If your shops use them, import in the old Minecraft version first, with StoryNPCs
-   for that version, and move the world afterwards.
+1. Make a copy of the world, then open it in Minecraft 26.1.2 with StoryNPCs. **StoryNPCs has to be
+   there from the first start.** Minecraft throws away NPCs and blocks of a missing mod as soon as
+   somebody comes near them. StoryNPCs saves them first when the world starts, and tells operators
+   when they join. What was thrown away before that can only come from a backup of the world.
+2. Items that belong to CustomNPCs itself (its coins and tools) cannot be read in 26.1.2. If your
+   shops use them, import in the old Minecraft version first, with StoryNPCs for that version, and
+   move the world afterwards.
 3. Run `/storynpcs import customnpcs`. Nothing is changed yet. It shows how much can
-   come over and what cannot.
+   come over and what cannot, also commands that Minecraft 26.1.2 writes differently.
 4. Run `/storynpcs import customnpcs apply`.
 5. Go and look. Every NPC that stood in the world stands there again, in all dimensions; it
-   appears when somebody comes near. NPCs that only existed as clones wait for you:
+   appears when somebody comes near. So do the placed blocks: mailboxes, benches, borders and all
+   others. NPCs that only existed as clones wait for you:
    `/storynpcs npc spawn cnpc:<name>` puts one where you stand. All names: `/storynpcs npc list`.
-6. Remove CustomNPCs. Until then its own NPCs stand beside the new ones.
-7. Start the world without it and run `/storynpcs import customnpcs apply` once more. Now the
-   placed blocks come over: mailboxes, benches, borders and all others stand where they stood.
-   If CustomNPCs was gone from the start, step 4 has done that already.
-
-**CustomNPCs is gone already?** Minecraft throws away NPCs and blocks of a missing mod as soon as somebody
-comes near them. StoryNPCs saves them first when the world starts, and tells operators when they
-join. So install StoryNPCs before anybody plays in the world without CustomNPCs. What was
-thrown away before that can only come from a backup of the world.
 
 The files of CustomNPCs are only read, never changed. The full list of what did and did
 not come over is in `world/storynpcs/import-reports/customnpcs.txt`.
@@ -101,7 +91,7 @@ use `/storynpcs import customnpcs replace apply`.
 | `repeatType: ONCE` | yes | loads as `NORMAL` |
 | CustomNPCs world folder: `clones/`, `dialogs/`, `quests/`, `markets/`, `playerdata/`, `scripts/`, `factions.dat`, `bank.dat`, `transport.dat`, `recipes.dat` | yes | see above; read by `com.storynpcs.migration.cnpc` |
 | CustomNPCs NPCs in the `entities` folders of the world, blocks in the `region` folders | yes | see above |
-| CustomNPCs `schematics/` | yes | `.schem` and `.schematic` files are copied, none is overwritten |
+| CustomNPCs `schematics/` | yes | `.schem` and `.schematic` files are copied, none is overwritten. The 28 buildings inside the CustomNPCs mod do not come along: the same names build [ours](BUILDINGS.md), which look different |
 | CustomNPCs linked NPCs | no | left alone |
 
 ## Package import — `/storynpcs import`

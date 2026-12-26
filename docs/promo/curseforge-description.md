@@ -51,7 +51,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 Source, changelog and issues: [https://github.com/DurdeuVlad/dwurdys-storynpcs](https://github.com/DurdeuVlad/dwurdys-storynpcs)
 
-License: MIT. Free to use in any modpack, public or private, no permission needed. The bundled building schematics ported from CustomNPCs stay CC BY-NC (credit Noppes, non-commercial).
+License: MIT. Free to use in any modpack, public or private, no permission needed.
 
 ***
 

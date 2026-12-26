@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -142,6 +143,92 @@ public final class WorkGameTests {
             assertHutStands(helper, beside);
             npc.discard();
         });
+    }
+
+    /** An NPC from 1.4 whose building looks different now. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "work_old_building")
+    public static void builderLeavesItsOldBuildingAloneUntilThePlaceIsClear(GameTestHelper helper) {
+        ground(helper);
+        var level = helper.getLevel();
+        StoryNpcEntity npc = builder(helper, "old_building", SITE, job -> {
+            job.setBuildSchematicId(NamespacedId.of("storynpcs", "stall"));
+            job.setBuildBlocksPerSecond(100);
+        });
+        npc.setNoAi(true);
+        BlockPos end = SITE.offset(6, 4, 4);
+        for (BlockPos pos : BlockPos.betweenClosed(SITE.offset(1, 0, 2), SITE.offset(5, 2, 2))) {
+            set(helper, pos, Blocks.BIRCH_PLANKS);
+        }
+        CompoundTag saved = saved(npc);
+        saved.putInt(com.storynpcs.entity.EntityDataRevision.KEY, 1);
+        load(npc, saved);
+        helper.startSequence()
+                .thenIdle(120)
+                // Saved again by this version, it still knows.
+                .thenExecute(() -> load(npc, saved(npc)))
+                .thenIdle(220)
+                .thenExecute(() -> {
+                    for (BlockPos pos : BlockPos.betweenClosed(SITE, end)) {
+                        var state = level.getBlockState(at(helper, pos));
+                        helper.assertTrue(state.isAir() || state.is(Blocks.BIRCH_PLANKS),
+                                "nothing is added to the old building, found " + state);
+                    }
+                    BlockPos.betweenClosed(SITE, end).forEach(pos -> set(helper, pos, Blocks.AIR));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        level.getBlockState(at(helper, SITE.offset(3, 4, 2))).is(net.minecraft.tags.BlockTags.WOOL),
+                        "the new stall gets its roof"))
+                .thenExecute(npc::discard)
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_all_buildings")
+    public static void everyBuildingOfTheModStandsAsDesigned(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).offset(-600, 60, -400);
+        for (int x = 0; x <= 4; x++) {
+            for (int z = 0; z <= 4; z++) {
+                level.setChunkForced((origin.getX() >> 4) + x, (origin.getZ() >> 4) + z, true);
+            }
+        }
+        List<String> wrong = new ArrayList<>();
+        int turns = 0;
+        int seen = 0;
+        for (String name : SchematicStore.list(level.getServer())) {
+            if (!SchematicStore.isBundled(level.getServer(), name)) {
+                continue;
+            }
+            seen++;
+            var plan = com.storynpcs.domain.schematic.BuildPlan.of(
+                    SchematicStore.load(level.getServer(), name).schematic().orElseThrow(), turns);
+            var placer = new com.storynpcs.service.SchematicPlacer(level, origin, turns++);
+            var cells = plan.placements();
+            for (var cell : cells) {
+                var state = placer.state(cell);
+                if (state.isEmpty()) {
+                    wrong.add(name + ": unknown block " + cell.palette());
+                } else {
+                    level.setBlock(placer.at(cell), state.get(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+            // Nothing may fall off or change its shape when a player touches the block beside it.
+            for (var cell : cells) {
+                BlockPos pos = placer.at(cell);
+                var state = level.getBlockState(pos);
+                if (!state.canSurvive(level, pos) || Block.updateFromNeighbourShapes(state, level, pos) != state) {
+                    wrong.add(name + " at " + cell.dx() + " " + cell.dy() + " " + cell.dz() + ": " + state
+                            + " becomes " + Block.updateFromNeighbourShapes(state, level, pos));
+                }
+            }
+            for (var cell : cells) {
+                level.setBlock(placer.at(cell), Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
+        wrong.forEach(line -> com.storynpcs.StoryNpcs.LOGGER.warn("Building {}", line));
+        helper.assertTrue(seen == 28, "all buildings are there, not " + seen);
+        helper.assertTrue(wrong.isEmpty(), wrong.size() + " blocks are wrong, first " + wrong.stream().findFirst().orElse(""));
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "work_no_ai")
@@ -564,10 +651,18 @@ public final class WorkGameTests {
 
     /** The same NPC as it comes back when its part of the world loads again. */
     static StoryNpcEntity savedAndLoaded(StoryNpcEntity npc) {
+        StoryNpcEntity loaded = StoryNpcRegistry.STORY_NPC.get().create(npc.level(), EntitySpawnReason.LOAD);
+        load(loaded, saved(npc));
+        return loaded;
+    }
+
+    private static CompoundTag saved(StoryNpcEntity npc) {
         TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, npc.registryAccess());
         npc.saveWithoutId(saved);
-        StoryNpcEntity loaded = StoryNpcRegistry.STORY_NPC.get().create(npc.level(), EntitySpawnReason.LOAD);
-        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, npc.registryAccess(), saved.buildResult()));
-        return loaded;
+        return saved.buildResult();
+    }
+
+    private static void load(StoryNpcEntity npc, CompoundTag saved) {
+        npc.load(TagValueInput.create(ProblemReporter.DISCARDING, npc.registryAccess(), saved));
     }
 }

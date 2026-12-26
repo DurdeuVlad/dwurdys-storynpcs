@@ -60,6 +60,15 @@ final class BuildSite {
         return origin;
     }
 
+    String building() {
+        return building;
+    }
+
+    /** Whether the NPC builds here because of its own job, not for a builder block. */
+    boolean isOwn() {
+        return block == null;
+    }
+
     /** Quarter turns clockwise. */
     int turns() {
         return block == null ? 0 : block.settings().getTurns();
