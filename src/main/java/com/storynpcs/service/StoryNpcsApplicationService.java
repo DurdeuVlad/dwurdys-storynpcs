@@ -15,6 +15,7 @@ import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
 import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.persistence.ProgressionRepository;
+import com.storynpcs.runtime.quest.KeptItems;
 import com.storynpcs.yaml.CrossReferenceValidator;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
@@ -5819,6 +5820,7 @@ public class StoryNpcsApplicationService {
                     enqueueItemRemainderMail(playerUuid, questId,
                             remainderMailItems(NamespacedId.of(itemRl.toString()), remainder, reward.getItemData()),
                             minecraftServer.overworld().getGameTime());
+                    tellItemsAreKept(player, itemRl.toString(), remainder);
                 } catch (IOException mailFailure) {
                     throw new IllegalStateException(
                             "quest reward overflow mail could not be persisted", mailFailure);
@@ -5854,7 +5856,7 @@ public class StoryNpcsApplicationService {
             long tick = minecraftServer.overworld().getGameTime();
             int delivered = 0;
             int experience = 0;
-            var itemSummary = new java.util.ArrayList<String>();
+            var itemSummary = new java.util.ArrayList<net.minecraft.network.chat.Component>();
             for (var mail : pending) {
                 if (delivered >= bound) break;
                 var claimed = mailStore.claim(mail.mailId(), tick).orElse(null);
@@ -5895,7 +5897,8 @@ public class StoryNpcsApplicationService {
      */
     private void deliverMailPayload(net.minecraft.server.level.ServerPlayer player,
                                     com.storynpcs.domain.quest.QuestMail mail,
-                                    long tick, java.util.List<String> itemSummary) {
+                                    long tick,
+                                    java.util.List<net.minecraft.network.chat.Component> itemSummary) {
         var remainderItems = new ArrayList<com.storynpcs.domain.npc.NpcItemStack>();
         var items = mail.items();
         for (int i = 0; i < items.size(); i++) {
@@ -5910,8 +5913,7 @@ public class StoryNpcsApplicationService {
                 // resolved again later rather than confirmed-and-lost.
                 remainderItems.addAll(remainderMailItems(
                         mailItem.itemId(), mailItem.count(), mailItem.components()));
-                itemSummary.add(mailItem.itemId() + " x" + mailItem.count()
-                        + " (unknown item - returned to mail)");
+                itemSummary.add(KeptItems.unknown(mailItem.itemId().toString()));
                 continue;
             }
             var stack = new net.minecraft.world.item.ItemStack(item, mailItem.count());
@@ -5940,7 +5942,7 @@ public class StoryNpcsApplicationService {
                     remainderItems.addAll(remainderMailItems(
                             pendingItem.itemId(), pendingItem.count(), pendingItem.components()));
                 }
-                itemSummary.add("(item grant interrupted - ungranted items returned to mail)");
+                itemSummary.add(KeptItems.interrupted());
                 com.storynpcs.StoryNpcs.LOGGER.warn(
                         "Quest mail {} item grant failed mid-delivery; ungranted items were "
                                 + "re-queued instead of replaying the whole mail",
@@ -5948,7 +5950,7 @@ public class StoryNpcsApplicationService {
                 break;
             }
             if (placed) {
-                itemSummary.add(mailItem.itemId() + " x" + mailItem.count());
+                itemSummary.add(KeptItems.handedOver(mailItem.itemId().toString(), mailItem.count()));
                 continue;
             }
             // Inventory.add leaves the uninserted remainder in `stack`. The
@@ -5958,8 +5960,10 @@ public class StoryNpcsApplicationService {
             int remainder = stack.getCount();
             remainderItems.addAll(
                     remainderMailItems(mailItem.itemId(), remainder, mailItem.components()));
-            itemSummary.add(mailItem.itemId() + " x" + (mailItem.count() - remainder)
-                    + " (remainder " + remainder + " returned to mail)");
+            if (remainder < mailItem.count()) {
+                itemSummary.add(KeptItems.handedOver(mailItem.itemId().toString(), mailItem.count() - remainder));
+            }
+            itemSummary.add(KeptItems.stillKept(mailItem.itemId().toString(), remainder));
         }
         if (!remainderItems.isEmpty()) {
             try {
@@ -5980,7 +5984,7 @@ public class StoryNpcsApplicationService {
                                 remainderMcItem, remainderItem.count()), false);
                     }
                 }
-                itemSummary.add("(mail overflow could not be persisted - remainder dropped at your feet)");
+                itemSummary.add(KeptItems.dropped());
             }
         }
         if (mail.experience() > 0) {
@@ -6071,7 +6075,25 @@ public class StoryNpcsApplicationService {
 
     /** Result of a postman mail delivery for messaging the interacting player. */
     public record MailDeliverySummary(int mailsClaimed, int experienceGranted,
-                                      List<String> itemLines) {}
+                                      List<net.minecraft.network.chat.Component> itemLines) {}
+
+    /** Parcels with rewards or purchases that did not fit into this player's inventory. */
+    public int countQuestMail(UUID playerUuid) {
+        var mailStore = questMailStore;
+        if (mailStore == null || playerUuid == null) return 0;
+        try {
+            return mailStore.pendingFor(playerUuid).size();
+        } catch (IOException | RuntimeException unreadable) {
+            com.storynpcs.StoryNpcs.LOGGER.warn("Quest mail of {} could not be read", playerUuid, unreadable);
+            return 0;
+        }
+    }
+
+    /** Sent once this tick's other messages are out, so it follows the list of rewards. */
+    private void tellItemsAreKept(net.minecraft.server.level.ServerPlayer player, String itemId, int count) {
+        minecraftServer.tell(new net.minecraft.server.TickTask(minecraftServer.getTickCount(),
+                () -> player.sendSystemMessage(KeptItems.kept(itemId, count))));
+    }
 
     /**
      * Validates the entire reward fan-out before any reward or quest state is
@@ -6488,6 +6510,7 @@ public class StoryNpcsApplicationService {
             var inventory = player.getInventory();
             java.util.List<net.minecraft.world.item.ItemStack> inventorySnapshot = inventory.items.stream()
                     .map(net.minecraft.world.item.ItemStack::copy).toList();
+            int kept = 0;
             try {
                 if (priceItem != null) {
                     int toRemove = required;
@@ -6528,6 +6551,7 @@ public class StoryNpcsApplicationService {
                             player.registryAccess(), offerItem, Math.max(1, trade.getOfferCount()),
                             trade.getOfferItemData());
                     inventory.add(offerStack);
+                    kept = offerStack.getCount();
                     if (!offerStack.isEmpty()) {
                         // P7-1 / P5-5 overflow policy: anything the inventory
                         // could not absorb — including a PARTIAL fit, which a
@@ -6555,6 +6579,7 @@ public class StoryNpcsApplicationService {
                     }
                 }
                 reservation.commit();
+                if (kept > 0) tellItemsAreKept(player, trade.getOfferItemId().trim(), kept);
             } catch (RuntimeException failure) {
                 for (int i = 0; i < inventorySnapshot.size(); i++) {
                     inventory.items.set(i, inventorySnapshot.get(i));
