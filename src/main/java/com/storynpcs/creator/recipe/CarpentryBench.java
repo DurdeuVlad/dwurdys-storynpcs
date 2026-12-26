@@ -1,6 +1,6 @@
 package com.storynpcs.creator.recipe;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import com.storynpcs.item.SavedItemData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -54,9 +54,52 @@ public final class CarpentryBench {
         return true;
     }
 
+    /** One kind of ingredient: the item, and what it must have on it (blank for anything). */
+    private record Ingredient(Item item, String data) {
+        boolean accepts(net.minecraft.core.HolderLookup.Provider registries, ItemStack stack) {
+            return CarpentryBench.accepts(registries, stack, item, data);
+        }
+    }
+
+    static boolean accepts(net.minecraft.core.HolderLookup.Provider registries, ItemStack stack, Item item,
+                           String data) {
+        try {
+            return SavedItemData.matches(registries, stack, item, data);
+        } catch (RuntimeException badData) {
+            return false;
+        }
+    }
+
+    /** Null when the recipe names an item that is not there. Special ingredients come first, plain ones take the rest. */
+    private static Map<Ingredient, Integer> ingredients(CarpentryRecipe recipe) {
+        Map<Ingredient, Integer> special = new LinkedHashMap<>();
+        Map<Ingredient, Integer> plain = new LinkedHashMap<>();
+        for (int slot = 0; slot < recipe.getGrid().size(); slot++) {
+            String id = recipe.getGrid().get(slot);
+            if (id == null || id.isBlank()) continue;
+            Item item = resolveItem(id.trim());
+            if (item == null) return null;
+            String data = recipe.itemDataAt(slot);
+            (data.isBlank() ? plain : special).merge(new Ingredient(item, data), 1, Integer::sum);
+        }
+        special.putAll(plain);
+        return special;
+    }
+
+    /** The output of the recipe, or empty when its item is not there or its data is wrong. */
+    public static ItemStack output(net.minecraft.core.HolderLookup.Provider registries, CarpentryRecipe recipe) {
+        Item item = resolveItem(recipe.getOutputItemId());
+        if (item == null) return ItemStack.EMPTY;
+        try {
+            return SavedItemData.stack(registries, item, recipe.getOutputCount(), recipe.getOutputItemData());
+        } catch (RuntimeException badData) {
+            return ItemStack.EMPTY; // a typo in a recipe must not break crafting
+        }
+    }
+
     /**
-     * Craft once against the player's live inventory. Two phases: (1) verify
-     * every ingredient is present in sufficient count; (2) consume + grant.
+     * Craft once against the player's live inventory. Two phases: (1) find
+     * every ingredient in sufficient count; (2) consume + grant.
      * Between them nothing external runs, so the consume cannot see a state
      * the verify phase did not approve. Output overflow drops at the player's
      * feet rather than voiding items.
@@ -65,56 +108,43 @@ public final class CarpentryBench {
         if (player == null || recipe == null) {
             return CraftResult.NO_RECIPE;
         }
-        var required = requiredItems(recipe);
-        // Phase 1: verify — count matching stacks per ingredient.
-        Map<String, Integer> available = new LinkedHashMap<>();
+        var registries = player.registryAccess();
+        var required = ingredients(recipe);
+        ItemStack result = output(registries, recipe);
+        if (required == null || result.isEmpty()) {
+            return CraftResult.NO_RECIPE;
+        }
+        // Phase 1: decide what to take from which slot, without touching anything.
         var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack stack = inv.getItem(i);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            available.merge(key.toString(), stack.getCount(), Integer::sum);
-        }
-        if (!hasIngredients(available, recipe)) {
-            return CraftResult.MISSING_INGREDIENTS;
-        }
-        // Phase 2: consume exactly the required counts, then grant output.
+        int[] take = new int[inv.getContainerSize()];
         for (var e : required.entrySet()) {
-            Item item = resolveItem(e.getKey());
-            if (item == null) {
-                return CraftResult.NO_RECIPE;
-            }
             int remaining = e.getValue();
-            for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            for (int i = 0; i < take.length && remaining > 0; i++) {
                 ItemStack stack = inv.getItem(i);
-                if (stack.isEmpty() || stack.getItem() != item) {
+                int free = stack.getCount() - take[i];
+                if (free <= 0 || !e.getKey().accepts(registries, stack)) {
                     continue;
                 }
-                int take = Math.min(remaining, stack.getCount());
-                stack.shrink(take);
-                remaining -= take;
+                int taken = Math.min(remaining, free);
+                take[i] += taken;
+                remaining -= taken;
             }
             if (remaining > 0) {
-                // Should be unreachable after phase 1 — abort loud rather than
-                // grant output for ingredients that vanished mid-craft.
                 return CraftResult.MISSING_INGREDIENTS;
             }
         }
-        Item output = resolveItem(recipe.getOutputItemId());
-        if (output == null) {
-            return CraftResult.NO_RECIPE;
+        // Phase 2: consume exactly that, then grant the output.
+        for (int i = 0; i < take.length; i++) {
+            if (take[i] > 0) inv.getItem(i).shrink(take[i]);
         }
-        ItemStack result = new ItemStack(output, recipe.getOutputCount());
         if (!inv.add(result)) {
             player.drop(result, false);
         }
         return CraftResult.CRAFTED;
     }
 
-    private static Item resolveItem(String itemId) {
+    static Item resolveItem(String itemId) {
         ResourceLocation rl = ResourceLocation.tryParse(itemId == null ? "" : itemId);
-        return rl == null ? null : BuiltInRegistries.ITEM.getOptional(rl).orElse(null);
+        return rl == null ? null : SavedItemData.item(rl).orElse(null);
     }
 }

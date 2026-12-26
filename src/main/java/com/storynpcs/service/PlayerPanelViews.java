@@ -265,7 +265,7 @@ public final class PlayerPanelViews {
                         r.getId() == null ? "?" : r.getId().toString(),
                         r.getGroupId() == null ? "" : r.getGroupId().toString(),
                         r.getOutputItemId(), r.getOutputCount(), r.isShapeless(),
-                        com.storynpcs.creator.recipe.CarpentryBench.ingredientSummary(r)))
+                        com.storynpcs.creator.recipe.CarpentryBench.ingredientSummary(r), r.getName()))
                 .sorted(Comparator.comparing(PlayerPanels.CarpentryRow::id))
                 .toList();
         return new PlayerPanels.CarpentryView(rows);

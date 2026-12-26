@@ -2373,6 +2373,10 @@ public class StoryNpcsApplicationService {
         copy.setOutputItemId(source.getOutputItemId());
         copy.setOutputCount(source.getOutputCount());
         copy.setShapeless(source.isShapeless());
+        copy.setName(source.getName());
+        copy.setGridItemData(source.getGridItemData());
+        copy.setOutputItemData(source.getOutputItemData());
+        copy.setCraftingTable(source.isCraftingTable());
         return copy;
     }
 
@@ -2386,6 +2390,11 @@ public class StoryNpcsApplicationService {
         fields.add(recipe.getOutputItemId());
         fields.add(Integer.toString(recipe.getOutputCount()));
         fields.add(Boolean.toString(recipe.isShapeless()));
+        fields.add(recipe.getName());
+        fields.add(Integer.toString(recipe.getGridItemData().size()));
+        fields.addAll(recipe.getGridItemData());
+        fields.add(recipe.getOutputItemData());
+        fields.add(Boolean.toString(recipe.isCraftingTable()));
         return fields;
     }
 

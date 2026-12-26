@@ -178,6 +178,7 @@ public class StoryNpcs {
 
         StoryNpcRegistry.register(modEventBus);
         com.storynpcs.item.StoryNpcsItems.register(modEventBus);
+        com.storynpcs.creator.recipe.AuthoredCraftingRecipe.SERIALIZERS.register(modEventBus);
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
