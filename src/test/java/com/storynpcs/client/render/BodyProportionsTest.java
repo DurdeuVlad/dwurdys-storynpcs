@@ -29,7 +29,7 @@ class BodyProportionsTest {
     void partsStayTogether() {
         for (float legs : new float[] {0.3f, 1, 2.5f}) {
             for (float body : new float[] {0.5f, 1, 2}) {
-                BodyProportions.reset(model);
+                model.straighten();
                 // What vanilla sets for every entity before the pose.
                 model.rightArm.x = -5;
                 model.leftArm.x = 5;
@@ -52,7 +52,7 @@ class BodyProportionsTest {
     @DisplayName("The next NPC gets a normal body back")
     void nothingCarriesOver() {
         BodyProportions.apply(model, Map.of(NpcBodyLimb.BODY, new NpcLimbScale(2, 2, 2)));
-        BodyProportions.reset(model);
+        model.straighten();
         model.setPosture(AnimationStance.NORMAL, NpcEmote.NONE, false);
         assertEquals(1, model.body.yScale);
         assertEquals(1.9f, model.leftLeg.x);

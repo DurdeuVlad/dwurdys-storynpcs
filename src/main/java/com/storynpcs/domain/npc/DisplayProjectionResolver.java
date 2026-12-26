@@ -42,6 +42,7 @@ public final class DisplayProjectionResolver {
         NamespacedId skinTexture;
         String skinPlayer = "";
         String skinUrl = "";
+        NamespacedId skinPainted = null;
         switch (display.getSkinSource()) {
             case PLAYER -> {
                 skinPlayer = display.getSkinPlayer().trim();
@@ -68,6 +69,11 @@ public final class DisplayProjectionResolver {
                 } else {
                     skinTexture = DEFAULT_SKIN;
                 }
+            }
+            case PAINTED -> {
+                // The client asks the server for the picture and shows the default until it is there.
+                skinPainted = optionalTextureId(display.getSkinPainted(), "SKIN_PAINTED_INVALID", diagnostics);
+                skinTexture = DEFAULT_SKIN;
             }
             default -> skinTexture = resolveTextureId(display.getSkinTexture(), DEFAULT_SKIN,
                     "SKIN_TEXTURE_INVALID", diagnostics);
@@ -108,7 +114,7 @@ public final class DisplayProjectionResolver {
                 width, height, height * variant.eyeRatio(), solid);
 
         return new Resolution(new DisplayProjection(
-                display.getSkinSource(), skinTexture, skinPlayer, skinUrl,
+                display.getSkinSource(), skinTexture, skinPlayer, skinUrl, skinPainted,
                 cloak, glow,
                 display.getName() == null ? "StoryNPC" : display.getName(),
                 display.getTitle() == null ? "" : display.getTitle(),
@@ -162,7 +168,7 @@ public final class DisplayProjectionResolver {
         return String.join("", String.valueOf(display.getName()), String.valueOf(display.getTitle()),
                 String.valueOf(display.getSkinTexture()),
                 String.valueOf(display.getSkinSource()), String.valueOf(display.getSkinUrl()),
-                String.valueOf(display.getSkinPlayer()),
+                String.valueOf(display.getSkinPlayer()), String.valueOf(display.getSkinPainted()),
                 String.valueOf(display.getCloakTexture()), String.valueOf(display.getGlowTexture()),
                 String.valueOf(display.isOverlayGlowing()), String.valueOf(display.isShowLayers()),
                 String.valueOf(display.getVisibility()), String.valueOf(display.getModelType()),
@@ -224,7 +230,7 @@ public final class DisplayProjectionResolver {
 
     private static DisplayProjection defaultProjection() {
         return new DisplayProjection(
-                NpcDisplay.SkinSource.TEXTURE, DEFAULT_SKIN, "", "",
+                NpcDisplay.SkinSource.TEXTURE, DEFAULT_SKIN, "", "", null,
                 null, null, "StoryNPC", "", DisplayProjection.NameVisibility.ALWAYS,
                 0xFFFFFF, 1.0f, 1.0f, 1.0f, 5, "humanoid", "",
                 true, true, true, 0, 0, NpcDisplay.BossBarColor.PINK,

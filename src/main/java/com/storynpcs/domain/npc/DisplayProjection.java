@@ -12,6 +12,7 @@ public record DisplayProjection(
         NamespacedId skinTexture,
         String skinPlayer,
         String skinUrl,
+        NamespacedId skinPainted,
         NamespacedId cloakTexture,
         NamespacedId glowTexture,
         String name,
@@ -50,19 +51,19 @@ public record DisplayProjection(
      */
     public record ProjectedHitbox(float width, float height, float eyeHeight, boolean solid) {}
 
-    /** Whether the NPC has the body of a mob instead of a human one. */
     /** How far a human body sinks when it sits down, in blocks before its scale: down to the bent legs. */
     public float sitDown() {
         NpcLimbScale legs = bodyScale.getOrDefault(NpcBodyLimb.LEGS, NpcLimbScale.NORMAL);
         return 0.75F * legs.height() - 0.125F * legs.depth();
     }
 
+    /** Whether the NPC has the body of a mob instead of a human one. */
     public boolean isMob() { return !mobId.isEmpty(); }
 
     /** The same look with the hitbox of a body of the given size, before the authored scales. */
     public DisplayProjection withBody(float width, float height, float eyeHeight) {
         float size = modelSize / DisplayProjectionResolver.BASE_MODEL_SIZE;
-        return new DisplayProjection(skinSource, skinTexture, skinPlayer, skinUrl, cloakTexture, glowTexture,
+        return new DisplayProjection(skinSource, skinTexture, skinPlayer, skinUrl, skinPainted, cloakTexture, glowTexture,
                 name, title, nameVisibility, tint, scaleX, scaleY, scaleZ, modelSize, modelType, modelId,
                 overlayGlowing, showLayers, livingAnimation, visibility, bossBarMode, bossBarColor, variant, parts,
                 mobId, mobData, mobTexture, bodyScale, new ProjectedHitbox(width * scaleX * size,

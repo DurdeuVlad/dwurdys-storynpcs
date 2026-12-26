@@ -398,6 +398,9 @@ public class WorldLifecycleHandler {
             appService.setRuntimeTunablesPersister(tunablesPersister);
         }
         mod.setApplicationService(appService);
+        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir);
+        appService.setSkinStore(skinStore);
+        mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
 
         // Load definitions
         try {
@@ -676,6 +679,7 @@ public class WorldLifecycleHandler {
                 mod.getOverlaySessions(server).openSession(
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {
@@ -796,6 +800,7 @@ public class WorldLifecycleHandler {
 
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() != null) {
+            if (mod.getSkinSync() != null) mod.getSkinSync().forget(event.getEntity().getUUID());
             MinecraftServer server = event.getEntity() instanceof ServerPlayer serverPlayer
                     ? serverPlayer.getServer()
                     : null;

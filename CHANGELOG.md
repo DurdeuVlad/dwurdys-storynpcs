@@ -10,6 +10,31 @@ The server and all players need this version.
 
 ### Added
 
+- Animations that you make in the game. `/storynpcs animation` shows all of them, playing.
+  New opens the animator: drag an arm, a leg or the head with the mouse, add the next pose,
+  and press Play. The game fills in the movement from pose to pose. All shows more: how long
+  a pose is held, and whether the figure speeds up or slows down on the way.
+- 21 animations that come with the mod, among them wave, bow, clap, dance, hammer, sweep,
+  drink, think, cry, sit down, lie down and a somersault. Edit makes your own copy.
+- The NPC editor, under Look, sets what an NPC plays while it stands, walks or talks, and
+  with All also when it strikes or works. The gallery shows them on the NPC itself.
+- An answer in a conversation can make the NPC play an animation (`PLAY_ANIMATION`).
+- `/storynpcs animation play`, `stop`, `list`, `edit` and `delete`, for the console and
+  command blocks too.
+- Animations are files in `definitions/animations/`, and mods can use them through
+  `StoryNpcsApi`.
+- Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
+  figure, and you paint directly on it:
+  - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
+    the body at once, and "Uneven color" makes cloth and skin look less flat.
+  - Paint the body and the clothes over it separately, hide a body part to reach what is
+    behind it, and switch between wide and thin arms.
+  - Start from what the NPC wears, from any other skin, or drop a skin file from your
+    computer onto the window. Undo takes back every step, also a whole new skin.
+  - Every player sees the new skin as soon as you save. Nobody needs a resource pack.
+- Painted skins are PNG files in `definitions/skins`. Put your own skin files there
+  (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
+  `/storynpcs reload` shows changed files to everybody.
 - An NPC can look like any mob of the game or of your mods. **Look > Looks like** in the NPC
   editor opens a list with search, and the mob that you point at turns beside it. The NPC gets
   the size, texture, sounds and movement of that mob: a spider crawls, a dragon beats its
@@ -26,8 +51,17 @@ The server and all players need this version.
 - The import from CustomNPCs keeps the mob an NPC looks like, its texture, and the sizes of
   head, body, arms and legs.
 
+### Changed
+
+- The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
+  between two rounds.
+
 ### Fixed
 
+- `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
+  web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
+- NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
+  thin arms, without empty stripes.
 - Golem, dragon, slime, crystal and pony bodies were drawn with a human skin and looked
   scrambled. They are the real mobs now, and they move.
 - Sitting NPCs sit on the ground. They floated half a block above it, and also above chairs,

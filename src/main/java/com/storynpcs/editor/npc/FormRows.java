@@ -5,6 +5,7 @@ import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.ai.WaypointPath;
+import com.storynpcs.domain.animation.AnimationMoment;
 import com.storynpcs.domain.companion.CompanionProfile;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.job.JobConfig;
@@ -126,6 +127,8 @@ final class FormRows extends RowBuilder {
                     value -> mark.setQuest(id(value))));
         }
 
+        if (!display.isMob()) animations(display);
+
         advanced = true;
         header("look.header.details");
         color("look.tint", display::getTint, display::setTint);
@@ -158,8 +161,25 @@ final class FormRows extends RowBuilder {
                 display.setSkinUrl(value.trim());
                 display.setSkinSource(NpcDisplay.SkinSource.URL);
             })).required();
+            case PAINTED -> hinted(pick("look.skin_painted", Source.SKIN, display::getSkinPainted, value -> {
+                display.setSkinPainted(value);
+                display.setSkinSource(NpcDisplay.SkinSource.PAINTED);
+            })).required();
             default -> pick("look.skin", Source.TEXTURE, display::getSkinTexture, display::setSkinTexture).required();
         }
+        hinted(add("look.paint", Kind.ACTION)).action(Action.OPEN_SKIN);
+    }
+
+    /** These move the parts of the human figure; a mob moves in its own way. */
+    private void animations(NpcDisplay display) {
+        hinted(header("look.header.animations"));
+        for (AnimationMoment moment : AnimationMoment.values()) {
+            advanced = moment == AnimationMoment.ATTACKING || moment == AnimationMoment.WORKING;
+            hinted(pick("look.animation." + lower(moment), Source.ANIMATION,
+                    () -> text(display.getAnimations().get(moment)), value -> display.setAnimation(moment, id(value))));
+        }
+        advanced = false;
+        hinted(add("look.open_animations", Kind.ACTION).action(Action.OPEN_ANIMATIONS));
     }
 
     /** What makes a mob look different from others of its kind; its skin is its own. */
@@ -668,17 +688,10 @@ final class FormRows extends RowBuilder {
         advanced = false;
     }
 
-    /** A puppet plays one emote, or all of them in turn. */
+    /** A puppet plays one animation, or a few in turn. */
     private void puppet(JobConfig job) {
-        List<Option> emotes = new ArrayList<>();
-        emotes.add(new Option("", FormText.of("option.emote.all")));
-        for (NpcEmote emote : NpcEmote.values()) {
-            if (emote != NpcEmote.NONE) {
-                emotes.add(new Option("storynpcs:" + lower(emote), FormText.of("option.emote." + lower(emote))));
-            }
-        }
-        add("role.job_emote", Kind.CHOICE).options(emotes)
-                .bind(() -> text(job.getScriptId()), value -> job.setScriptId(id(value)));
+        hinted(pick("role.job_emote", Source.ANIMATION, () -> text(job.getScriptId()),
+                value -> job.setScriptId(id(value))));
     }
 
     private void healer() {

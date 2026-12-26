@@ -1,5 +1,7 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.StoryNpcsClient;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
@@ -84,8 +86,17 @@ final class PickLists {
             case TEXTURE -> skin(key);
             case MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(key).map(e -> e.getDescription().getString()).orElse(id);
             case MOB_TEXTURE -> key.getPath().replace(TEXTURES + "/", "").replace(".png", "");
+            case ANIMATION -> animation(key, id, catalog);
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
+    }
+
+    /** One made just now is not in the catalog that came with the editor. */
+    private static String animation(ResourceLocation key, String id, EditorCatalog catalog) {
+        var library = StoryNpcsClient.animations();
+        var animation = library == null ? null : library.get(NamespacedId.of(id));
+        return animation != null ? animation.label()
+                : catalog.labelOf(Source.ANIMATION, id).orElse(key.getPath());
     }
 
     private static String skin(ResourceLocation key) {

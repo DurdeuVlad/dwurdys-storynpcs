@@ -6,7 +6,9 @@ public class NpcDisplay {
     public enum SkinSource {
         TEXTURE,
         PLAYER,
-        URL
+        URL,
+        /** A skin of this world, painted in the game or put into its skins folder. */
+        PAINTED
     }
 
     public enum BossBarColor {
@@ -37,6 +39,10 @@ public class NpcDisplay {
 
     @JsonProperty
     private String skinPlayer = "";
+
+    /** Which skin of {@code definitions/skins} to wear, as {@code namespace:path}. */
+    @JsonProperty
+    private String skinPainted = "";
 
     @JsonProperty
     private String cloakTexture = "";
@@ -80,6 +86,12 @@ public class NpcDisplay {
     /** MPM-style cosmetic part attachments keyed by body part. */
     @JsonProperty
     private java.util.Map<NpcBodyPart, NpcCosmeticPart> parts = new java.util.EnumMap<>(NpcBodyPart.class);
+
+    /** What the NPC plays by itself, and when; an animation of this world or one that comes with the mod. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private java.util.Map<com.storynpcs.domain.animation.AnimationMoment, com.storynpcs.domain.common.NamespacedId>
+            animations = new java.util.EnumMap<>(com.storynpcs.domain.animation.AnimationMoment.class);
 
     /** Target-compatible base model size, bounded to 1..30. */
     @JsonProperty
@@ -148,6 +160,17 @@ public class NpcDisplay {
         if (!this.skinPlayer.isBlank()) this.skinSource = SkinSource.PLAYER;
     }
 
+    public String getSkinPainted() { return skinPainted; }
+    public void setSkinPainted(String skinPainted) {
+        this.skinPainted = boundedText(skinPainted, "skinPainted", 256);
+        if (!this.skinPainted.isBlank()) this.skinSource = SkinSource.PAINTED;
+    }
+
+    /** Whether the NPC wears this painted skin right now. */
+    public boolean wearsPainted(com.storynpcs.domain.common.NamespacedId skin) {
+        return skinSource == SkinSource.PAINTED && skin != null && skin.toString().equals(skinPainted);
+    }
+
     public String getCloakTexture() { return cloakTexture; }
     public void setCloakTexture(String cloakTexture) {
         this.cloakTexture = boundedText(cloakTexture, "cloakTexture", 512);
@@ -205,6 +228,25 @@ public class NpcDisplay {
 
     public void clearPart(NpcBodyPart part) {
         if (part != null) parts.remove(part);
+    }
+
+    public java.util.Map<com.storynpcs.domain.animation.AnimationMoment, com.storynpcs.domain.common.NamespacedId>
+            getAnimations() {
+        return java.util.Collections.unmodifiableMap(animations);
+    }
+
+    public void setAnimations(java.util.Map<com.storynpcs.domain.animation.AnimationMoment,
+            com.storynpcs.domain.common.NamespacedId> animations) {
+        this.animations.clear();
+        if (animations != null) animations.forEach(this::setAnimation);
+    }
+
+    /** {@code null} takes the animation away. */
+    public void setAnimation(com.storynpcs.domain.animation.AnimationMoment moment,
+                             com.storynpcs.domain.common.NamespacedId animation) {
+        if (moment == null) return;
+        if (animation == null) animations.remove(moment);
+        else animations.put(moment, animation);
     }
 
     public String getModelId() { return modelId; }

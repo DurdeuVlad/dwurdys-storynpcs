@@ -1,12 +1,17 @@
 package com.storynpcs.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.storynpcs.domain.animation.AnimatedPart;
+import com.storynpcs.domain.animation.AnimationFrame;
+import com.storynpcs.domain.animation.FigurePose;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
+import com.storynpcs.domain.npc.NpcBodyLimb;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
 import com.storynpcs.domain.npc.NpcEmote;
+import com.storynpcs.domain.npc.NpcLimbScale;
 import com.storynpcs.domain.npc.NpcVariant;
 import com.storynpcs.entity.MobBody;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -27,6 +32,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -82,7 +88,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
     private EntityModel<StoryNpcEntity> selectModel(StoryNpcEntity entity) {
         DisplayProjection projection = entity.displayProjection();
         NpcVariant variant = projection != null ? projection.variant() : NpcVariant.HUMANOID;
-        return variant.modelFamily() == NpcVariant.ModelFamily.HUMANOID_SLIM || NpcSkins.of(projection).slim()
+        return variant.modelFamily() == NpcVariant.ModelFamily.HUMANOID_SLIM || NpcSkins.of(projection, entity.isPreview()).slim()
                 ? slimModel : wideModel;
     }
 
@@ -108,7 +114,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
 
     @Override
     public ResourceLocation getTextureLocation(StoryNpcEntity entity) {
-        return NpcSkins.of(entity.displayProjection()).texture();
+        return NpcSkins.of(entity.displayProjection(), entity.isPreview()).texture();
     }
 
     /**
@@ -121,9 +127,13 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
     static final class StoryNpcPlayerModel extends PlayerModel<StoryNpcEntity> {
         /** From the shoulder joint down to the hand, in blocks. */
         private static final float HAND = 0.625F;
+        private final ModelPart[] animated;
+        private final FigurePose figure = new FigurePose();
 
         StoryNpcPlayerModel(net.minecraft.client.model.geom.ModelPart root, boolean slim) {
             super(root, slim);
+            // In the order of AnimatedPart.
+            this.animated = new ModelPart[] {head, body, rightArm, leftArm, rightLeg, leftLeg};
         }
 
         @Override
@@ -131,12 +141,36 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
                               float ageInTicks, float netHeadYaw, float headPitch) {
             NpcEmote emote = entity.activeEmote();
             setPosture(entity.animationStance(), emote, entity.isCrouching());
-            BodyProportions.reset(this);
+            straighten();
             super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             applyEmote(emote, entity.emoteProgress(), ageInTicks);
+            if (entity.figure().isHeld()) straighten(); // an author needs a figure that keeps still
             DisplayProjection look = entity.displayProjection();
-            if (look == null || look.bodyScale().isEmpty()) return;
-            BodyProportions.apply(this, look.bodyScale());
+            // The animator drags the joints where they usually are.
+            applyAnimation(entity.figure().at(limbSwingAmount, ageInTicks),
+                    look == null || entity.figure().isHeld() ? Map.of() : look.bodyScale());
+        }
+
+        /** Vanilla sets most angles and places of the parts, but not those that only an animation moves. */
+        void straighten() {
+            for (ModelPart part : animated) part.resetPose();
+        }
+
+        private void applyAnimation(AnimationFrame frame, Map<NpcBodyLimb, NpcLimbScale> proportions) {
+            for (int i = 0; i < animated.length; i++) {
+                AnimatedPart part = AnimatedPart.values()[i];
+                figure.position(part).set(animated[i].x, animated[i].y, animated[i].z);
+                figure.angles(part).set(animated[i].xRot, animated[i].yRot, animated[i].zRot);
+            }
+            figure.apply(frame);
+            for (int i = 0; i < animated.length; i++) {
+                AnimatedPart part = AnimatedPart.values()[i];
+                var at = figure.position(part);
+                var angles = figure.angles(part);
+                animated[i].setPos(at.x, at.y, at.z);
+                animated[i].setRotation(angles.x, angles.y, angles.z);
+            }
+            BodyProportions.apply(this, proportions);
             alignOuterLayer();
         }
 

@@ -74,6 +74,10 @@ public class StoryNpcs {
     /** Client side: what the on-screen quest tracker shows. */
     private final com.storynpcs.runtime.quest.QuestHudState questHud =
             new com.storynpcs.runtime.quest.QuestHudState();
+    /** Client: the animations of the server this client is on. */
+    private final com.storynpcs.domain.animation.AnimationLibrary animationLibrary =
+            new com.storynpcs.domain.animation.AnimationLibrary();
+    private final com.storynpcs.network.AnimationSync animationSync = new com.storynpcs.network.AnimationSync(this);
     /** Bounded live runtime configuration (P9-4) — shared with the app service. */
     private final com.storynpcs.admin.RuntimeTunables runtimeTunables;
     /** Bounded script dispatch host (P9-2) — per-instance, never static. */
@@ -242,6 +246,7 @@ public class StoryNpcs {
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
+        animationSync.tick(server);
         var appService = getApplicationService();
         if (appService != null) {
             // P6-3: cross-dimension arrival verifications expire per authored
@@ -343,9 +348,23 @@ public class StoryNpcs {
         return questHud;
     }
 
+    public com.storynpcs.domain.animation.AnimationLibrary getAnimationLibrary() {
+        return animationLibrary;
+    }
+
+    public com.storynpcs.network.AnimationSync getAnimationSync() {
+        return animationSync;
+    }
+
     public DefinitionRegistry getRegistry() {
         return registry;
     }
+
+    /** The painted skins of the open world and who has them; set when the world opens. */
+    private com.storynpcs.network.SkinSync skinSync;
+
+    public com.storynpcs.network.SkinSync getSkinSync() { return skinSync; }
+    public void setSkinSync(com.storynpcs.network.SkinSync skinSync) { this.skinSync = skinSync; }
 
     public YamlDefinitionLoader getLoader() {
         return loader;

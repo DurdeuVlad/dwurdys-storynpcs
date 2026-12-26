@@ -1,6 +1,7 @@
 package com.storynpcs.client.gui;
 
 import com.storynpcs.client.StoryNpcsClientConfig;
+import com.storynpcs.client.gui.animation.AnimationsScreen;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
@@ -327,10 +328,21 @@ abstract class FormScreen extends UiScreen {
     }
 
     private void openPicker(FormField field) {
+        if (field.source() == FormField.Source.ANIMATION) {
+            minecraft.setScreen(AnimationsScreen.choose(this, look(), input().value(field), !field.isRequired(),
+                    value -> change(field, value)));
+            return;
+        }
         PickerScreen picker = new PickerScreen(PickLists.text(field.label()), this,
                 PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
                 field.source() == FormField.Source.SOUND, field.whenEmpty(), value -> change(field, value));
         minecraft.setScreen(field.source() == FormField.Source.MOB ? picker.withPreview(this::lookOf) : picker);
+    }
+
+    /** The NPC whose editor this is or was opened from, to show animations on; else null. */
+    private NpcDefinition look() {
+        NpcEditorScreen editor = ChildScreen.find(NpcEditorScreen.class, this);
+        return editor == null ? null : editor.npc();
     }
 
     private void openOptions(FormField field) {

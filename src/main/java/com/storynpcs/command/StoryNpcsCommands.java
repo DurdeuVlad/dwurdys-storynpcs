@@ -368,6 +368,7 @@ public final class StoryNpcsCommands {
                 // P9-2/#84: script host administration — list/info/reload/trigger
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
+                .then(AnimationCommands.build())
                 .then(Commands.literal("script")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScripts))
@@ -580,7 +581,9 @@ public final class StoryNpcsCommands {
                                 .then(Commands.literal("skin")
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
                                                 .suggests(NPC_IDS)
-                                                .then(Commands.argument("texture", StringArgumentType.string())
+                                                .then(Commands.argument("texture", StringArgumentType.greedyString())
+                                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                                mod(ctx).getSkinSync().store().ids().stream().map(NamespacedId::toString), builder))
                                                         .executes(StoryNpcsCommands::setNpcSkin))))
                                 .then(Commands.literal("health")
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
@@ -1591,6 +1594,7 @@ public final class StoryNpcsCommands {
             return result;
         }
         mod.getRegistry().copyFrom(staging);
+        mod.getSkinSync().refresh(server);
         // Sessions pinned to reloaded dialogue definitions are re-evaluated:
         // vanished/broken/now-unavailable dialogues close; survivors rebind.
         mod.getApplicationService().notifyDialogueDefinitionsReloaded();
@@ -1797,14 +1801,24 @@ public final class StoryNpcsCommands {
 
     private static int setNpcSkin(CommandContext<CommandSourceStack> ctx) {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
-        String texture = StringArgumentType.getString(ctx, "texture").trim();
+        // Quotes were needed around an id in older versions.
+        String texture = StringArgumentType.getString(ctx, "texture").replace("\"", "").trim();
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
-        var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getDisplay().setSkinTexture(texture));
+        var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> {
+            // One that was painted in this world goes by its short id, such as storynpcs:guard.
+            var painted = NamespacedId.parse(texture).filter(mod.getSkinSync().store().ids()::contains);
+            if (painted.isPresent()) {
+                def.getDisplay().setSkinPainted(painted.get().toString());
+            } else {
+                def.getDisplay().setSkinTexture(texture);
+                def.getDisplay().setSkinSource(com.storynpcs.domain.npc.NpcDisplay.SkinSource.TEXTURE);
+            }
+        });
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
@@ -4704,7 +4718,7 @@ public final class StoryNpcsCommands {
         return sb.buildFuture();
     }
 
-    private static com.storynpcs.service.MutationRequest commandMutationRequest(
+    static com.storynpcs.service.MutationRequest commandMutationRequest(
             CommandContext<CommandSourceStack> ctx,
             StoryNpcsApplicationService service,
             String family,
@@ -5419,6 +5433,7 @@ public final class StoryNpcsCommands {
             counts.put("natural_spawns", reg.getAllNaturalSpawns().size());
             counts.put("gui_layouts", reg.getAllGuiLayouts().size());
             counts.put("scripts", reg.getAllScripts().size());
+            counts.put("animations", reg.getAllAnimations().size());
             counts.put("model_presets", reg.getAllModelPresets().size());
         }
 
