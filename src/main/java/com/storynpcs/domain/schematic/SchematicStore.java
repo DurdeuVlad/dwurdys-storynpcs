@@ -156,6 +156,24 @@ public final class SchematicStore {
         return LoadResult.error("unknown schematic '" + name + "'");
     }
 
+    /** Whether the building with this name is the one in the mod, not one of the owner or of a data pack. */
+    public static boolean isBundled(MinecraftServer server, String name) {
+        Path creatorDir = creatorDirOrNull();
+        for (String ext : new String[]{".schem", ".schematic"}) {
+            if (creatorDir != null && Files.isRegularFile(creatorDir.resolve(name + ext))) {
+                return false;
+            }
+        }
+        for (String ext : new String[]{".schem", ".schematic"}) {
+            var resource = server.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(
+                    NAMESPACE, BUNDLED_DIR + "/" + name + ext));
+            if (resource.isPresent()) {
+                return resource.get().sourcePackId().equals("mod/" + NAMESPACE);
+            }
+        }
+        return false;
+    }
+
     /** Single name-validity rule shared by {@link #list} and {@link #load}. */
     private static boolean isLoadableName(String name) {
         return name != null && VALID_NAME.matcher(name).matches()
