@@ -10,6 +10,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -46,6 +47,8 @@ public final class FileHistory {
     public static final String THE_MOD = "(mod)";
     /** Files that are gone keep their versions until this many others were deleted after them. */
     static final int KEEP_DELETED = 500;
+    /** However many they are: a whole folder may have gone by mistake. */
+    static final Duration KEEP_DELETED_FOR = Duration.ofDays(90);
 
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH-mm-ss.SSS'Z'", Locale.ROOT).withZone(ZoneOffset.UTC);
@@ -218,7 +221,9 @@ public final class FileHistory {
             boolean definition = folders.keySet().stream().noneMatch(one -> !one.isEmpty() && name.startsWith(one));
             if (definition && Files.notExists(pathOf(name))) markDeleted(name, "");
         }
-        entries().stream().filter(Entry::isDeleted).skip(KEEP_DELETED).forEach(old -> drop(old.file()));
+        Instant longAgo = clock.instant().minus(KEEP_DELETED_FOR);
+        entries().stream().filter(Entry::isDeleted).skip(KEEP_DELETED)
+                .filter(old -> old.newest().at().isBefore(longAgo)).forEach(old -> drop(old.file()));
     }
 
     private static Version last(List<Version> known) { return known.get(known.size() - 1); }

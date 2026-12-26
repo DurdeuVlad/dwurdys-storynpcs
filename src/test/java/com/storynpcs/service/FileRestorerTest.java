@@ -167,6 +167,18 @@ class FileRestorerTest {
     }
 
     @Test
+    @DisplayName("A file that an old text editor saved with other letters can be put right")
+    void repairsAnotherEncoding() throws IOException {
+        Files.write(definitions.resolve(FILE), BY_HAND.replace("Old", "\u00c4lter")
+                .getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        assertTrue(start().hasErrors());
+        assertDoesNotThrow(() -> service.compareFile(FILE, 1));
+        ValidationResult result = restore(FILE, 1);
+        assertFalse(result.hasErrors(), result.formatReport());
+        assertEquals("Old Miller", name());
+    }
+
+    @Test
     @DisplayName("A definition that has moved to another file is changed there and not made twice")
     void followsAMovedDefinition() throws IOException {
         rename("Oops");

@@ -4,6 +4,29 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - Unreleased
+
+### Added
+
+- Undo for your content. StoryNPCs keeps the last 20 versions of every NPC, conversation, quest
+  and other file in `definitions/`, of painted skins, and of buildings that you save over.
+  - **Earlier versions** in the StoryNPCs screen (`/storynpcs hub`) lists what was changed or
+    deleted, when and by whom. **Versions** beside an entry, or **More > Earlier versions** for
+    an NPC, opens the versions of that one.
+  - Red and green lines show what a version would change. **Restore this** brings it back, and
+    NPCs in the world change at once. Restoring can itself be undone.
+  - Deleted things come back too, and files that you changed or broke by hand. Comments in
+    your files come back with them.
+  - `/storynpcs history` does the same from chat and from the server console, for example
+    `/storynpcs history restore 3 npcs/miller.yaml`.
+  - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
+    errors, the message says where to find the earlier versions.
+
+### Fixed
+
+- After you moved or renamed the file of an NPC or quest, changing it in the game was refused
+  until the server restarted, even after `/storynpcs reload`.
+
 ## [1.5.0] - 2026-12-26
 
 The server and all players need this version.

@@ -61,7 +61,7 @@ public final class WorldHistory {
 
     /** One file with its versions, after looking whether somebody has just changed it by hand. */
     public Optional<Entry> entry(String file) {
-        history.before(history.pathOf(file));
+        if (history.entry(file).isPresent()) history.before(history.pathOf(file));
         return history.entry(file);
     }
 

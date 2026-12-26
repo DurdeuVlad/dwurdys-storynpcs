@@ -141,7 +141,7 @@ class FileHistoryTest {
     }
 
     @Test
-    @DisplayName("Only the last 500 deleted files are kept")
+    @DisplayName("Of files deleted long ago the last 500 are kept, of the others all")
     void deletedFilesDoNotPileUp() throws IOException {
         for (int i = 0; i < FileHistory.KEEP_DELETED + 5; i++) {
             Path file = definitions.resolve("npcs/n" + i + ".yaml");
@@ -150,6 +150,10 @@ class FileHistoryTest {
             Files.delete(file);
         }
         save("one", "Vlad");
+        history.found(List.of(miller));
+        assertEquals(FileHistory.KEEP_DELETED + 6, history.entries().size(), "a whole folder can be brought back");
+        history = new FileHistory(world.resolve("history"), definitions,
+                Clock.offset(CLOCK, FileHistory.KEEP_DELETED_FOR.plusDays(1)));
         history.found(List.of(miller));
         assertEquals(FileHistory.KEEP_DELETED + 1, history.entries().size());
         assertTrue(history.entry("npcs/miller.yaml").isPresent());

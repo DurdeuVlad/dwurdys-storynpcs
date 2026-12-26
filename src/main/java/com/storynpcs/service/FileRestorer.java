@@ -106,7 +106,8 @@ public final class FileRestorer {
             Read read = read(path, new String(content, StandardCharsets.UTF_8));
             if (read.problem() != null) return Restored.refused("RESTORE_UNREADABLE", read.problem());
             NamespacedId id = read.found().id();
-            Read now = Files.isRegularFile(path) ? read(path, Files.readString(path)) : null;
+            Read now = Files.isRegularFile(path)
+                    ? read(path, new String(Files.readAllBytes(path), StandardCharsets.UTF_8)) : null;
             if (now != null && now.found() != null && !now.found().id().equals(id)) {
                 return Restored.refused("RESTORE_OTHER_ID", "The file holds " + now.found().id() + " now, not " + id
                         + ". Delete " + now.found().id() + " first.");
