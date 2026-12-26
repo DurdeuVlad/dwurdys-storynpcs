@@ -272,7 +272,7 @@ public abstract class RowBuilder {
 
     // ---- values ----
 
-    private static BigDecimal number(String value, double min, double max, boolean whole) {
+    protected static BigDecimal number(String value, double min, double max, boolean whole) {
         BigDecimal number;
         try {
             // A comma is what half the world types for a decimal point.
@@ -289,7 +289,7 @@ public abstract class RowBuilder {
         return number;
     }
 
-    private static String plain(double value) {
+    protected static String plain(double value) {
         String text = BigDecimal.valueOf(value).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         return text.equals("-0") ? "0" : text;
     }

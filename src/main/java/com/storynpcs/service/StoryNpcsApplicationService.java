@@ -6,6 +6,7 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.*;
+import com.storynpcs.domain.progression.PlayerDataRecord;
 import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.PendingQuestCompletion;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -1353,6 +1354,144 @@ public class StoryNpcsApplicationService {
         });
     }
 
+    /** What an operator can correct about a player, or why that is not possible. */
+    public record PlayerDataViewResult(AuthorizedActionResult authorization, PlayerDataRecord record) {}
+
+    /** Reads what {@link #adminEditPlayerData} can change. */
+    public PlayerDataViewResult adminViewPlayerData(PlayerProgressionActionRequest request) {
+        Objects.requireNonNull(request, "request");
+        var record = new PlayerDataRecord[1];
+        var authorization = runProgressionAction(request, "playerdata.read", "view", null, () -> {
+            PlayerProgression progression = progressionRepository.getOrCreate(request.playerUuid());
+            synchronized (progression) {
+                record[0] = playerDataRecord(progression);
+            }
+            return AuthorizedActionResult.of(true);
+        });
+        return new PlayerDataViewResult(authorization, record[0]);
+    }
+
+    private PlayerDataRecord playerDataRecord(PlayerProgression progression) {
+        Map<NamespacedId, QuestProgressState.Status> quests = new HashMap<>();
+        progression.getQuests().forEach((id, state) -> {
+            if (state.getStatus() != QuestProgressState.Status.NOT_STARTED) quests.put(id, state.getStatus());
+        });
+        Set<NamespacedId> dialogues = new HashSet<>();
+        for (var dialogue : registry.getAllDialogues()) {
+            if (progression.hasSeenDialogue(dialogue.getId())) dialogues.add(dialogue.getId());
+        }
+        return new PlayerDataRecord(quests, progression.getFactionPoints(),
+                progression.getUnlockedTransportLocations(), dialogues, progression.getMailbox().size());
+    }
+
+    /**
+     * Corrects a player's stored data, all changes or none. A quest is only marked
+     * as started or done: nobody gets its rewards, and its conditions do not matter.
+     */
+    public AuthorizedActionResult adminEditPlayerData(PlayerProgressionActionRequest request,
+                                                      List<PlayerDataRecord.Change> changes) {
+        Objects.requireNonNull(request, "request");
+        List<PlayerDataRecord.Change> wanted = List.copyOf(changes);
+        List<FactionReputationChangeEvent> standings = new ArrayList<>();
+        var result = runProgressionAction(request, "playerdata.edit", wanted.toString(), null, () -> {
+            Object playerLock = progressionMutationLocks[request.playerUuid().hashCode()
+                    & (progressionMutationLocks.length - 1)];
+            synchronized (playerLock) {
+                PlayerProgression progression = progressionRepository.getOrCreate(request.playerUuid());
+                synchronized (progression) {
+                    PlayerProgression snapshot = progression.copy();
+                    try {
+                        for (PlayerDataRecord.Change change : wanted) applyDataChange(progression, change, standings);
+                        progressionRepository.save(request.playerUuid(), progression);
+                    } catch (IllegalArgumentException refused) {
+                        progression.restoreFrom(snapshot);
+                        return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                                "PLAYER_DATA_REFUSED", refused.getMessage()));
+                    } catch (Exception failure) {
+                        progression.restoreFrom(snapshot);
+                        return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                                "PROGRESSION_COMMIT_FAILED",
+                                "Could not save the player's data: " + failure.getMessage()));
+                    }
+                    for (PlayerDataRecord.Change change : wanted) {
+                        if (change.kind() == PlayerDataRecord.Kind.QUEST) {
+                            propagateTeamQuestState(request.playerUuid(), change.id(), progression);
+                        }
+                    }
+                    return AuthorizedActionResult.of(true);
+                }
+            }
+        }, StoryNpcsApplicationService::operatorsOnly);
+        if (result.applied() && !result.duplicate()) standings.forEach(eventPublisher::publish);
+        return result;
+    }
+
+    /** Players may do much with their own data, but not write it. */
+    private static AuthorizationDecision operatorsOnly(PlayerProgressionActionRequest request) {
+        return request.actorId() != null && request.permissionLevel() < 2
+                ? AuthorizationDecision.deny("PERMISSION_DENIED", "Only operators can change stored player data")
+                : AuthorizationPolicy.evaluate(request);
+    }
+
+    private void applyDataChange(PlayerProgression progression, PlayerDataRecord.Change change,
+                                 List<FactionReputationChangeEvent> standings) {
+        NamespacedId id = change.id();
+        boolean take = change.value().isEmpty();
+        switch (change.kind()) {
+            case QUEST -> {
+                var status = take ? QuestProgressState.Status.NOT_STARTED
+                        : QuestProgressState.Status.valueOf(change.value());
+                progression.getPendingQuestCompletions().remove(id);
+                if (status == QuestProgressState.Status.NOT_STARTED) {
+                    progression.getQuests().remove(id);
+                } else {
+                    if (registry.getQuest(id).isEmpty()) throw new IllegalArgumentException("Quest not found: " + id);
+                    QuestProgressState state = progression.getQuestState(id);
+                    if (status == QuestProgressState.Status.IN_PROGRESS) state.getObjectiveCounts().clear();
+                    if (status == QuestProgressState.Status.COMPLETED) {
+                        state.setLastCompletedAtEpochMillis(System.currentTimeMillis());
+                    }
+                    state.setStatus(status);
+                    state.advanceStateRevision();
+                }
+                progression.setQuestRevision(Math.addExact(progression.getQuestRevision(), 1L));
+            }
+            case FACTION -> {
+                var faction = registry.getFaction(id).orElse(null);
+                int normal = faction == null ? 0 : faction.getDefaultPoints();
+                int before = progression.getFactionScore(id, normal);
+                if (take) {
+                    progression.removeFactionScore(id);
+                } else {
+                    if (faction == null) throw new IllegalArgumentException("Faction not found: " + id);
+                    progression.setFactionScore(id, Integer.parseInt(change.value()));
+                }
+                progression.setFactionRevision(Math.addExact(progression.getFactionRevision(), 1L));
+                standings.add(new FactionReputationChangeEvent(progression.getPlayerUuid(), id, before,
+                        progression.getFactionScore(id, normal), "command"));
+            }
+            case PLACE -> {
+                if (take) {
+                    progression.getUnlockedTransportLocations().remove(id);
+                } else {
+                    if (registry.getTransportLocation(id).isEmpty()) {
+                        throw new IllegalArgumentException("Travel place not found: " + id);
+                    }
+                    progression.getUnlockedTransportLocations().add(id);
+                }
+            }
+            case DIALOGUE -> {
+                if (take) {
+                    progression.clearDialogueVisits(id);
+                } else {
+                    var dialogue = registry.getDialogue(id).orElseThrow(
+                            () -> new IllegalArgumentException("Conversation not found: " + id));
+                    progression.recordDialogueNodeVisit(id, dialogue.getEntryNodeId());
+                }
+            }
+        }
+    }
+
     /**
      * Evaluates authorization then applies the visit to the supplied progression
      * instance, so session paths reuse the object already fetched for the view.
@@ -2021,7 +2160,8 @@ public class StoryNpcsApplicationService {
         }
 
         registry.registerSpawnerRule(rule);
-        if (registry.getTemplate(rule.getTemplateId()).isEmpty()) {
+        if (registry.getTemplate(rule.getTemplateId()).isEmpty()
+                && registry.getNpc(rule.getTemplateId()).isEmpty()) {
             result.addWarning("SPAWNER_TEMPLATE_UNKNOWN",
                     "Spawner '" + rule.getId() + "' references template '" + rule.getTemplateId()
                             + "' which is not loaded - it stays inert until the template registers");

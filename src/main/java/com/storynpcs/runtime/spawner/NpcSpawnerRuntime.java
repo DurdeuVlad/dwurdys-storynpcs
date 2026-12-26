@@ -64,6 +64,8 @@ public final class NpcSpawnerRuntime {
     private static final int EVAL_PERIOD_TICKS = 20;
     private static final long MISSING_GRACE_TICKS = 400;
     private static final int MAX_PLACEMENT_ATTEMPTS = 8;
+    private static final int FLOOR_SEARCH_DOWN = 6;
+    private static final int FLOOR_SEARCH_UP = 3;
 
     private final Supplier<DefinitionRegistry> registry;
     private final Supplier<StoryNpcsApplicationService> appService;
@@ -352,44 +354,21 @@ public final class NpcSpawnerRuntime {
     }
 
     /**
-     * Lazily instantiates the rule's template into a canonical NPC definition
-     * under {@code storynpcs:spawned/<path>}; returns null while the template
-     * is unavailable (the spawner stays inert rather than failing).
+     * The NPC this rule spawns: its own copy of the template, made the first time
+     * it is needed, or the NPC that the rule names. Null while there is neither;
+     * the spawner stays inert rather than failing.
      */
     private NamespacedId resolveSpawnDefinition(SpawnerRule rule, SpawnerRuntimeState state) {
-        if (state.getInstantiatedDefinitionId() != null) {
-            var existing = NamespacedId.of(state.getInstantiatedDefinitionId());
-            if (registry.get().getNpc(existing).isPresent()) {
-                return existing;
-            }
+        NamespacedId found = com.storynpcs.runtime.orchestration.SpawnDefinitions.resolve(
+                registry.get(), appService.get(), rule.getTemplateId(), spawnedIdFor(rule.getId()));
+        if (found != null) {
+            state.setInstantiatedDefinitionId(found.toString());
+            return found;
         }
-        var template = registry.get().getTemplate(rule.getTemplateId()).orElse(null);
-        if (template == null || template.getDefinition() == null) {
-            return null;
-        }
-        NamespacedId instId = spawnedIdFor(rule.getId());
-        if (registry.get().getNpc(instId).isPresent()) {
-            state.setInstantiatedDefinitionId(instId.toString());
-            return instId;
-        }
-        var definition = template.instantiate(instId);
-        var service = appService.get();
-        if (service == null) {
-            return null;
-        }
-        // Canonical create with the internal "system" actor — same op a command
-        // or editor save would take; no registry back door.
-        var request = new com.storynpcs.service.MutationRequest(
-                "npc.create", "system", "npc.mutate", instId,
-                service.currentRevision("npc", instId), UUID.randomUUID());
-        var result = service.createNpc(request, definition);
-        if (result != null && !result.applied()) {
-            LOGGER.warn("Spawner {} could not instantiate template {}: {}",
-                    rule.getId(), rule.getTemplateId(), result.formatReport(5));
-            return null;
-        }
-        state.setInstantiatedDefinitionId(instId.toString());
-        return instId;
+        // The template is gone, but what was made from it can still be spawned.
+        String made = state.getInstantiatedDefinitionId();
+        return made != null && registry.get().getNpc(NamespacedId.of(made)).isPresent()
+                ? NamespacedId.of(made) : null;
     }
 
     /** Deterministic spawn-definition id — stable across restarts, collision-safe. */
@@ -410,15 +389,30 @@ public final class NpcSpawnerRuntime {
                     random.nextInt(radius * 2 + 1) - radius,
                     0,
                     random.nextInt(radius * 2 + 1) - radius);
-            var ground = level.getHeightmapPos(
-                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    candidate);
+            var ground = floorNear(level, candidate);
             if (level.getWorldBorder().isWithinBounds(ground)
                     && !level.getBlockState(ground).isSolidRender(level, ground)) {
                 return ground;
             }
         }
         return null;
+    }
+
+    /** A place to stand close to the anchor's height, so a spawner works in a cave or a house; else the surface. */
+    private static BlockPos floorNear(ServerLevel level, BlockPos candidate) {
+        for (int step = 0; step <= FLOOR_SEARCH_DOWN; step++) {
+            if (canStand(level, candidate.below(step))) return candidate.below(step);
+            if (step <= FLOOR_SEARCH_UP && canStand(level, candidate.above(step))) return candidate.above(step);
+        }
+        return level.getHeightmapPos(
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, candidate);
+    }
+
+    private static boolean canStand(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
+                && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                && level.getFluidState(pos).isEmpty();
     }
 
     private ServerLevel levelFor(MinecraftServer server, SpawnerRule rule) {

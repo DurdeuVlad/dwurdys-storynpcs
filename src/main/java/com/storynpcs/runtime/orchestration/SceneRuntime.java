@@ -90,25 +90,15 @@ public final class SceneRuntime {
         var session = new Active(def, level, nowTick);
         int idx = 0;
         for (NamespacedId templateId : def.getParticipantTemplateIds()) {
-            var template = registry.get().getTemplate(templateId).orElse(null);
-            if (template == null || template.getDefinition() == null) {
+            if (!SpawnDefinitions.isKnown(registry.get(), templateId)) {
                 rollbackSpawned(session);
                 return new StartResult(StartOutcome.MISSING_TEMPLATE, templateId);
             }
-            NamespacedId defId = NamespacedId.of("storynpcs",
-                    "scene/" + def.getId().getPath().replace('/', '_') + "_" + idx);
-            if (registry.get().getNpc(defId).isEmpty()) {
-                var definition = template.instantiate(defId);
-                var request = new com.storynpcs.service.MutationRequest(
-                        "npc.create", "system", "npc.mutate", defId,
-                        svc.currentRevision("npc", defId), UUID.randomUUID());
-                var result = svc.createNpc(request, definition);
-                if (result != null && !result.applied()) {
-                    LOGGER.warn("Scene {} participant create rejected: {}",
-                            def.getId(), result.formatReport(5));
-                    rollbackSpawned(session);
-                    return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
-                }
+            NamespacedId defId = SpawnDefinitions.resolve(registry.get(), svc, templateId,
+                    SpawnDefinitions.sceneCopy(def.getId(), idx));
+            if (defId == null) {
+                rollbackSpawned(session);
+                return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
             }
             var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
             if (entity == null || !place(entity, level, defId, center, idx)) {

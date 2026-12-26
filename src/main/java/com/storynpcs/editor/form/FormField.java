@@ -16,8 +16,8 @@ public final class FormField {
 
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
-        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, SCHEMATIC,
-        ITEM, SOUND, EFFECT, PARTICLE, TEXTURE;
+        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, SPAWNABLE, SCHEMATIC,
+        ITEM, SOUND, EFFECT, PARTICLE, TEXTURE, DIMENSION, BIOME;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
         public boolean fromWorld() { return ordinal() <= SCHEMATIC.ordinal(); }

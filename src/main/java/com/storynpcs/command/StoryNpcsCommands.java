@@ -2375,19 +2375,13 @@ public final class StoryNpcsCommands {
     private static int remoteReset(CommandContext<CommandSourceStack> ctx) {
         var npc = resolveRemoteTarget(ctx, "reset");
         if (npc == null) return 0;
-        var level = ctx.getSource().getLevel();
-        var start = npc.getStartPosition() != null ? npc.getStartPosition() : npc.blockPosition();
-        var defId = npc.getDefinitionId();
-        var fresh = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
+        var fresh = com.storynpcs.runtime.actor.NpcRemote.reset(modOrNull(ctx), npc);
         if (fresh == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.failed_to_create_npc_entity"));
             return 0;
         }
-        npc.discard();
-        fresh.setPos(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
-        fresh.setDefinitionId(defId);
-        fresh.setStartPosition(start);
-        level.addFreshEntity(fresh);
+        var defId = fresh.getDefinitionId();
+        var start = fresh.getStartPosition();
         auditRemote(ctx, "remote.reset", fresh, "respawned at start");
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_remote_npc_to", defId, start.toShortString()), true);
         return 1;
@@ -3686,14 +3680,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", questId));
             return 0;
         }
-        String questsJson = com.storynpcs.domain.quest.QuestSerde.toJsonList(
-                java.util.List.copyOf(mod.getRegistry().getAllQuests()));
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new com.storynpcs.network.ClientboundQuestEditorOpenPayload(
-                        questId != null ? questId.toString() : "", questsJson,
-                        questId != null ? mod.getApplicationService().currentRevision("quest", questId) : 0L,
-                        com.storynpcs.editor.EditorRevisions.toJson(
-                                mod.getApplicationService().currentRevisions("quest"))));
+        com.storynpcs.network.EditorOpener.openQuests(player, mod, questId);
         ctx.getSource().sendSuccess(() -> Component.literal(questId != null
                 ? "[StoryNPCs] Opening quest editor for '" + questId + "'."
                 : "[StoryNPCs] Opening quest browser."), false);
@@ -3886,14 +3873,7 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.faction_not_found", factionId));
             return 0;
         }
-        String factionsJson = com.storynpcs.domain.faction.FactionSerde.toJsonList(
-                java.util.List.copyOf(mod.getRegistry().getAllFactions()));
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new com.storynpcs.network.ClientboundFactionEditorOpenPayload(
-                        factionId != null ? factionId.toString() : "", factionsJson,
-                        factionId != null ? mod.getApplicationService().currentRevision("faction", factionId) : 0L,
-                        com.storynpcs.editor.EditorRevisions.toJson(
-                                mod.getApplicationService().currentRevisions("faction"))));
+        com.storynpcs.network.EditorOpener.openFactions(player, mod, factionId);
         ctx.getSource().sendSuccess(() -> Component.literal(factionId != null
                 ? "[StoryNPCs] Opening faction editor for '" + factionId + "'."
                 : "[StoryNPCs] Opening faction browser."), false);
@@ -5649,7 +5629,7 @@ public final class StoryNpcsCommands {
                 ResourceLocationArgument.getId(ctx, "spawner_id").toString());
         var templateId = NamespacedId.of(
                 ResourceLocationArgument.getId(ctx, "template_id").toString());
-        if (mod.getRegistry().getTemplate(templateId).isEmpty()) {
+        if (!com.storynpcs.runtime.orchestration.SpawnDefinitions.isKnown(mod.getRegistry(), templateId)) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.template_not_found", templateId));
             return 0;
         }

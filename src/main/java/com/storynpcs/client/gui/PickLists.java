@@ -3,9 +3,12 @@ package com.storynpcs.client.gui;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.network.WorldNames;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Comparator;
@@ -40,6 +43,9 @@ final class PickLists {
                     .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
                             && (!id.getNamespace().equals("minecraft") || id.getPath().startsWith(TEXTURES + "/player/")))
                     .keySet().stream();
+            case DIMENSION -> Minecraft.getInstance().getConnection().levels().stream().map(ResourceKey::location);
+            case BIOME -> Minecraft.getInstance().getConnection().registryAccess()
+                    .registryOrThrow(Registries.BIOME).keySet().stream();
             default -> null;
         };
         if (ids == null) return catalog.of(source);
@@ -60,6 +66,8 @@ final class PickLists {
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
             case TEXTURE -> skin(key);
+            case DIMENSION -> WorldNames.dimension(id).getString();
+            case BIOME -> WorldNames.biome(id).getString();
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
     }

@@ -60,6 +60,8 @@ abstract class FormScreen extends UiScreen {
     protected abstract void act(FormField.Action action);
     /** Called after every change. */
     protected void changed() {}
+    /** Where the rows end, for a form that has something below them. */
+    protected int formBottom() { return contentBottom(); }
     /** Part of the row that the label takes. */
     protected float labelShare() { return 0.45f; }
 
@@ -98,7 +100,7 @@ abstract class FormScreen extends UiScreen {
 
     private int scrollTop() { return contentTop() + pinnedHeight(); }
 
-    private int visibleRows() { return Math.max(1, (contentBottom() - scrollTop()) / ROW_H); }
+    private int visibleRows() { return Math.max(1, (formBottom() - scrollTop()) / ROW_H); }
 
     /** Lays out the rows in view. Called whenever a value may have changed which rows there are. */
     protected void rebuildRows() {
@@ -343,8 +345,12 @@ abstract class FormScreen extends UiScreen {
         if (minecraft.player != null) minecraft.player.connection.sendCommand(command);
     }
 
-    /** Shows the row that keeps the form from being saved, and why. */
+    /** Shows the row that keeps the form from being saved, if it is one, and why. */
     protected void showProblem(FormField field, FormText why, int count) {
+        if (field == null) {
+            echo(PickLists.text(why).copy().withColor(UiTheme.DANGER), 8000);
+            return;
+        }
         if (field.isAdvanced() && !showsAll()) showAll(true);
         rebuildWidgets();
         showRow(field.id());

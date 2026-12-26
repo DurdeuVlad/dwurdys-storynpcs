@@ -1695,12 +1695,12 @@
    "feature": "Unified authoring hub",
    "status": "partial",
    "issue": "#88 P10-1",
-   "summary": "AuthoringHub model + GuiParityCatalog (149 rows) rendered by AuthoringHubScreen via /storynpcs hub; navigation-only",
+   "summary": "WorldScreen lists every kind of content and opens its editor, via /storynpcs hub or the NPC wand; GuiParityCatalog maps the 149 target screens",
    "evidence": {
     "files": [
-     "src/main/java/com/storynpcs/editor/hub/AuthoringHub.java",
+     "src/main/java/com/storynpcs/editor/world/WorldSection.java",
      "src/main/java/com/storynpcs/editor/hub/GuiParityCatalog.java",
-     "src/main/java/com/storynpcs/client/gui/AuthoringHubScreen.java"
+     "src/main/java/com/storynpcs/client/gui/WorldScreen.java"
     ],
     "wired": [
      {
@@ -1710,7 +1710,7 @@
     ],
     "registered": [],
     "tests": [
-     "src/test/java/com/storynpcs/editor/hub/AuthoringHubTest.java",
+     "src/test/java/com/storynpcs/editor/world/WorldFormTest.java",
      "src/test/java/com/storynpcs/editor/hub/GuiParityCatalogTest.java"
     ],
     "absent": []

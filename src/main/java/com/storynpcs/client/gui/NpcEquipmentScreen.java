@@ -123,7 +123,7 @@ public class NpcEquipmentScreen extends UiScreen {
 
         addFooterAction(Component.translatable("gui.storynpcs.npc_equipment.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_equipment.back"), b ->
-                minecraft.setScreen(new NpcEditorScreen(session)));
+                minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())));
         setStatus(Component.translatable("gui.storynpcs.npc_equipment.hint"));
         syncFields();
     }
@@ -239,35 +239,18 @@ public class NpcEquipmentScreen extends UiScreen {
 
     /** Copies a real stack, with its enchantments, dye and custom name. */
     private NpcItemStack describe(ItemStack stack) {
-        String components = "";
-        if (!stack.getComponentsPatch().isEmpty()) {
-            var ops = minecraft.player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            components = DataComponentPatch.CODEC.encodeStart(ops, stack.getComponentsPatch())
-                    .result().map(Object::toString).orElse("");
-            if (components.isEmpty() || components.length() > NpcItemStack.MAX_COMPONENTS_LENGTH) {
-                components = "";
-                echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
-            }
+        String components = ItemStacks.dataOf(stack).orElse(null);
+        if (components == null) {
+            components = "";
+            echo(Component.translatable("gui.storynpcs.npc_equipment.details_lost").withColor(UiTheme.WARNING), 4000);
         }
         return NpcItemStack.of(NamespacedId.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
                 Math.min(stack.getCount(), NpcItemStack.MAX_COUNT), components);
     }
 
     private ItemStack icon(NpcItemStack authored) {
-        return icons.computeIfAbsent(authored, key -> {
-            ResourceLocation id = ResourceLocation.tryParse(key.itemId().toString());
-            var item = id != null ? SavedItemData.item(id).orElse(null) : null;
-            if (item == null || item == Items.AIR) return new ItemStack(Items.BARRIER);
-            ItemStack stack = new ItemStack(item, key.count());
-            if (!key.components().isBlank()) {
-                try {
-                    SavedItemData.apply(minecraft.player.registryAccess(), stack, key.components());
-                } catch (RuntimeException malformed) {
-                    // The plain item is still the right picture; the server reports the payload.
-                }
-            }
-            return stack;
-        });
+        return icons.computeIfAbsent(authored, key ->
+                ItemStacks.icon(key.itemId().toString(), key.count(), key.components()));
     }
 
     @Override
@@ -323,5 +306,5 @@ public class NpcEquipmentScreen extends UiScreen {
 
     /** Escape goes back to the editor, like the Back button, so nothing typed here is lost. */
     @Override
-    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session)); }
+    public void onClose() { minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom())); }
 }
