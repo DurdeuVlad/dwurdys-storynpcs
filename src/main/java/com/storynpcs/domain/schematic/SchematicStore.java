@@ -156,6 +156,26 @@ public final class SchematicStore {
         return LoadResult.error("unknown schematic '" + name + "'");
     }
 
+    /** Whether the building with this name is the one in the mod, not one of the owner or of a data pack. */
+    public static boolean isBundled(MinecraftServer server, String name) {
+        Path creatorDir = creatorDirOrNull();
+        for (String ext : new String[]{".schem", ".schematic"}) {
+            if (creatorDir != null && Files.isRegularFile(creatorDir.resolve(name + ext))) {
+                return false;
+            }
+        }
+        for (String ext : new String[]{".schem", ".schematic"}) {
+            var resource = server.getResourceManager().getResource(new ResourceLocation(
+                    NAMESPACE, BUNDLED_DIR + "/" + name + ext));
+            if (resource.isPresent()) {
+                // Forge 1.20.1 names the pack of a mod after the file of the mod.
+                var mod = net.minecraftforge.fml.ModList.get().getModFileById(NAMESPACE);
+                return mod != null && resource.get().sourcePackId().equals(mod.getFile().getFileName());
+            }
+        }
+        return false;
+    }
+
     /** Single name-validity rule shared by {@link #list} and {@link #load}. */
     private static boolean isLoadableName(String name) {
         return name != null && VALID_NAME.matcher(name).matches()

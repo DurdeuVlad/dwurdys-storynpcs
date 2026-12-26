@@ -12,9 +12,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Bundled-asset fixture for issue #149 / ADR-006: every structure shipped as
  * a mod asset under {@code data/storynpcs/schematics/} must parse through
  * {@link SchematicReader} and produce a placeable {@link BuildPlan} under
- * every quarter-turn — the "all bundled target schematics load and build"
- * acceptance criterion. The set below mirrors the pinned target jar's
- * {@code data/customnpcs/schematics/} catalog (probed at 28 files).
+ * every quarter-turn, the "all bundled schematics load and build"
+ * acceptance criterion. The buildings are our own (tools/buildings, ADR-009);
+ * their names are the ones of the target's 28, so that old worlds find them.
  */
 class BundledSchematicTest {
 
@@ -63,8 +63,7 @@ class BundledSchematicTest {
         var names = new TreeSet<String>();
         try (var stream = java.nio.file.Files.list(
                 java.nio.file.Path.of(java.net.URI.create(url.toExternalForm())))) {
-            // Only .schematic payloads are catalog entries — licensing notices
-            // (attribution.txt) and other metadata files are not structures.
+            // Only .schematic payloads are catalog entries.
             stream.filter(java.nio.file.Files::isRegularFile)
                     .map(p -> p.getFileName().toString())
                     .filter(n -> n.endsWith(".schematic"))

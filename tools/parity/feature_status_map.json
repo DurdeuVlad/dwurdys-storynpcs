@@ -1270,7 +1270,7 @@
    "feature": "Schematics (28 bundled + build commands)",
    "status": "implemented",
    "issue": "#149",
-   "summary": "Bounded reader (Sponge v1-v3 + legacy MCEdit), traversal-proof store, budgeted multi-tick build pipeline + schema commands; all 28 bundled .schematic assets shipped at data/storynpcs/schematics/ (ported from the pinned target jar, datapack-overridable)",
+   "summary": "Bounded reader (Sponge v1-v3 + legacy MCEdit), traversal-proof store, budgeted multi-tick build pipeline + schema commands; 28 buildings of our own at data/storynpcs/schematics/ under the names that the target uses (made by tools/buildings, datapack-overridable)",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/schematic/Schematic.java",

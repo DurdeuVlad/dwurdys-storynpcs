@@ -276,9 +276,8 @@ public final class SchematicReader {
                     + " block-entity payloads (applied only when the placed block entity's"
                     + " type matches; legacy item fields are not translated)");
         }
-        // Same loud-loss contract as the Sponge path — the bundled target
-        // assets are all legacy files, and several carry Entities
-        // (minecarts, ...) that builds do not place.
+        // Same loud-loss contract as the Sponge path: legacy
+        // files often carry Entities (minecarts, ...) that builds do not place.
         if (root.get("Entities") instanceof ListTag entities && !entities.isEmpty()) {
             diagnostics.add("legacy Entities section carries " + entities.size()
                     + " entit(ies) - not placed (builds place blocks and block entities only)");

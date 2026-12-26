@@ -526,6 +526,9 @@ public class StoryNpcEntity extends PathfinderMob {
             speaker.tick(now);
         }
 
+        if (getDefinition().isPresent()) {
+            oldBuilding.recognize(jobInstance);
+        }
         // P6-4: per-tick due check — each job honors its own tickPeriod budget.
         if (jobInstance != null && jobInstance.shouldRun(now)
                 && !companionPaused) {
@@ -1851,6 +1854,13 @@ public class StoryNpcEntity extends PathfinderMob {
     /** The job for which {@link #worker} was made, or could not be made. */
     private com.storynpcs.domain.job.JobInstance workerJob;
 
+    private final com.storynpcs.runtime.job.OldBuilding oldBuilding = new com.storynpcs.runtime.job.OldBuilding();
+
+    /** What this NPC built before the buildings of the mod changed. */
+    public com.storynpcs.runtime.job.OldBuilding getOldBuilding() {
+        return oldBuilding;
+    }
+
     /** The builder or farmer in this NPC, or {@code null} if it has no job that is done by hand. */
     public com.storynpcs.runtime.job.NpcWorker getWorker() {
         var job = this.jobInstance;
@@ -3030,6 +3040,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // ADR-007 ModRev-equivalent: the persisted data revision lets future
         // format changes distinguish pre-change saves during migration.
         EntityDataRevision.write(compound);
+        oldBuilding.save(compound);
         compound.putString("StoryNpcDefinitionId", getDefinitionId());
         // Never persist a blank actor ID — an entity loaded before the actor
         // runtime existed would otherwise carry StoryNpcActorId:"" forever,
@@ -3091,6 +3102,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // a replacement projection from first registering a UUID-derived orphan actor.
         try {
             this.loadedDataRevision = EntityDataRevision.read(compound);
+            oldBuilding.load(compound, loadedDataRevision);
             if (compound.contains("StoryNpcActorId")) {
                 this.state.setActorId(compound.getString("StoryNpcActorId"));
             }

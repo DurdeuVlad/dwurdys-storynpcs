@@ -135,6 +135,11 @@ The server and all players need this version.
 
 ### Changed
 
+- The 28 buildings of the mod are new, all designed for StoryNPCs, with furnished rooms. The names are the
+  same. Before, they were the ones from CustomNPCs, which may not be used commercially. The whole mod is
+  under the MIT license now. What stands in your world stays: a builder that was halfway through an old
+  building leaves it alone, and starts the new one when you clear the place. The
+  [guide](docs/creator/BUILDINGS.md) shows all names and sizes, and how to finish an old building.
 - Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
   timers, and the script did not know whose timer it was.
 - `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
