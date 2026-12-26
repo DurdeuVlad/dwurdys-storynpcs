@@ -282,9 +282,11 @@ class P6P9WiringTest {
         giver.setItemId(NamespacedId.of("minecraft:bread"));
         giver.validate(); // valid now
 
-        // BUILDER without buildSchematicId must fail validation; supplying one
-        // passes — the handler submits a tagged bounded build per cycle.
+        // BUILDER without buildSchematicId goes to builder blocks; one that does not
+        // walk has nothing to build, so it must fail validation.
         var builder = new JobConfig(JobType.BUILDER);
+        builder.validate();
+        builder.setWalkToWork(false);
         org.assertj.core.api.Assertions.assertThatThrownBy(builder::validate)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("buildSchematicId");

@@ -3941,8 +3941,13 @@ public class StoryNpcsApplicationService {
                 || definition.getAvailability().getConditions().isEmpty()) {
             return true;
         }
-        return evalConditions(definition.getAvailability().getConditions(),
-                progressionRepository.getOrCreate(playerUuid), null);
+        return meetsConditions(playerUuid, definition.getAvailability().getConditions());
+    }
+
+    /** Whether a player meets every one of these conditions; true when there are none. */
+    public boolean meetsConditions(UUID playerUuid, List<DialogueCondition> conditions) {
+        return conditions == null || conditions.isEmpty()
+                || evalConditions(conditions, progressionRepository.getOrCreate(playerUuid), null);
     }
 
     private net.minecraft.server.level.ServerPlayer onlinePlayer(PlayerProgression progression) {

@@ -63,7 +63,7 @@ public final class ScriptMemory extends SavedData {
 
     /** Text, a {@code Double}, a {@code Boolean}, or null. */
     @Nullable
-    static Object read(CompoundTag data, String key) {
+    public static Object read(CompoundTag data, String key) {
         return switch (data.getTagType(key)) {
             case Tag.TAG_STRING -> data.getString(key);
             case Tag.TAG_BYTE -> data.getBoolean(key);
@@ -72,7 +72,8 @@ public final class ScriptMemory extends SavedData {
         };
     }
 
-    static boolean write(CompoundTag data, String key, @Nullable Object value, int most) {
+    /** @return false when there is no room for one more key */
+    public static boolean write(CompoundTag data, String key, @Nullable Object value, int most) {
         if (value == null) {
             data.remove(key);
         } else if (!data.contains(key) && data.size() >= most) {

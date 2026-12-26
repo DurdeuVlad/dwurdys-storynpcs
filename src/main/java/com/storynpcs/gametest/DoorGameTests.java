@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -62,6 +63,7 @@ public final class DoorGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "doors_night")
     public static void villagersGoHomeAndCloseTheDoor(GameTestHelper helper) {
         house(helper, false);
+        fence(helper, Blocks.BARRIER);
         List<StoryNpcEntity> villagers = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
             villagers.add(npc(helper, "home_" + i, new BlockPos(1 + i % 3 * 2, 1, i / 3), ai -> {
@@ -74,6 +76,7 @@ public final class DoorGameTests {
             helper.assertTrue(inside == villagers.size(), "all six are at home, " + inside + " are: "
                     + villagers.stream().map(npc -> where(helper, npc)).toList());
             helper.assertFalse(isOpen(helper), "the last one closes the door");
+            fence(helper, Blocks.AIR);
         });
     }
 
@@ -175,6 +178,18 @@ public final class DoorGameTests {
         level.setBlock(at(helper, DOOR.above()),
                 door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
         forgetPaths(level, at(helper, new BlockPos(-1, 0, -2)), at(helper, new BlockPos(7, 5, 10)));
+    }
+
+    /**
+     * Round the ground of the house. Whoever waits for a free place strolls about meanwhile, and
+     * a villager that leaves the chunk of the test stops there for good.
+     */
+    private static void fence(GameTestHelper helper, Block block) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-2, 1, -3), new BlockPos(8, 2, 11))) {
+            if (pos.getX() == -2 || pos.getX() == 8 || pos.getZ() == -3 || pos.getZ() == 11) {
+                helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
+            }
+        }
     }
 
     private static boolean isOpen(GameTestHelper helper) {

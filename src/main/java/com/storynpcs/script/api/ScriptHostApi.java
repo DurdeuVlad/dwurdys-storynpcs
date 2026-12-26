@@ -82,6 +82,20 @@ public final class ScriptHostApi {
         boolean setHealth(ScriptContext context, float health);
         /** The name over its head, or {@code null} without an NPC. */
         String name(ScriptContext context);
+
+        // What a placed block does, for hooks that are about one.
+
+        /** @param signal from 0 to 15 */
+        default boolean setPower(ScriptContext context, int signal) { return false; }
+        /** @param light from 0 to 15 */
+        default boolean setLight(ScriptContext context, int light) { return false; }
+        /** @param block for example {@code minecraft:oak_stairs[facing=east]} */
+        default boolean setLook(ScriptContext context, String block) { return false; }
+        default boolean setSolid(ScriptContext context, boolean solid) { return false; }
+        default boolean openDoor(ScriptContext context, boolean open) { return false; }
+        default boolean isDoorOpen(ScriptContext context) { return false; }
+        /** @return the redstone signal that the block gets, from 0 to 15 */
+        default int receivedPower(ScriptContext context) { return 0; }
     }
 
     /**
@@ -181,16 +195,17 @@ public final class ScriptHostApi {
 
     /**
      * The NPC says a line in a bubble over its head. {@code @player} and
-     * {@code @npc} stand for the names, as in the lines of its voice.
+     * {@code @npc} stand for the names, as in the lines of its voice. For a
+     * placed block, players nearby read the line in their chat.
      * @return whether anybody was near enough to hear it
      */
     public boolean say(String text) {
-        return mayWithNpc("npc.say") && !isBlank(text) && npcs.say(context, line(text)) > 0;
+        return mayHere("npc.say") && !isBlank(text) && npcs.say(context, line(text)) > 0;
     }
 
     /** Like {@link #say}, but only this player sees it. */
     public boolean sayTo(String playerUuid, String text) {
-        return mayWithNpc("npc.say") && !isBlank(text) && npcs.sayTo(context, uuid(playerUuid), line(text));
+        return mayHere("npc.say") && !isBlank(text) && npcs.sayTo(context, uuid(playerUuid), line(text));
     }
 
     /** Opens a conversation with the NPC on the player's screen. */
@@ -244,21 +259,21 @@ public final class ScriptHostApi {
 
     public boolean isWalking() { return hasNpc() && npcs.isWalking(context); }
 
-    /** Where the NPC stands; 0 without an NPC. */
+    /** Where the NPC or the block is; 0 without either. */
     public double npcX() { return position(0); }
     public double npcY() { return position(1); }
     public double npcZ() { return position(2); }
 
     private double position(int axis) {
-        double[] position = hasNpc() ? npcs.position(context) : null;
+        double[] position = context.owner() != null ? npcs.position(context) : null;
         return position == null ? 0 : position[axis];
     }
 
     public String npcName() { return hasNpc() ? npcs.name(context) : null; }
 
-    /** Blocks between the NPC and the player, or -1 if they are not in the same world. */
+    /** Blocks between the NPC or the block and the player, or -1 if they are not in the same world. */
     public double distanceTo(String playerUuid) {
-        return hasNpc() ? npcs.distanceTo(context, uuid(playerUuid)) : -1;
+        return context.owner() != null ? npcs.distanceTo(context, uuid(playerUuid)) : -1;
     }
 
     private static String name(String name) {
@@ -284,19 +299,19 @@ public final class ScriptHostApi {
     // ── The NPC: memory (needs nothing) ──────────────────────────────────────
 
     /**
-     * Remembers a text, a number or true/false about this NPC; it is saved with
-     * the world. All scripts of the NPC share it. {@code null} and
+     * Remembers a text, a number or true/false about this NPC or block; it is saved
+     * with the world. All scripts of the NPC share it. {@code null} and
      * {@code undefined} forget the key.
      */
     public boolean setData(String key, Object value) { return remember(key, value, true); }
 
     /** What {@link #setData} remembered, or null. */
-    public Object getData(String key) { return hasNpc() ? npcs.recall(context, key(key), true) : null; }
+    public Object getData(String key) { return context.owner() != null ? npcs.recall(context, key(key), true) : null; }
 
     /** Like {@link #setData}, but only until the NPC is defeated or unloaded, or the server stops. */
     public boolean setTemp(String key, Object value) { return remember(key, value, false); }
 
-    public Object getTemp(String key) { return hasNpc() ? npcs.recall(context, key(key), false) : null; }
+    public Object getTemp(String key) { return context.owner() != null ? npcs.recall(context, key(key), false) : null; }
 
     // ── Memory about players and the world (needs nothing) ───────────────────
 
@@ -320,7 +335,7 @@ public final class ScriptHostApi {
 
     private boolean remember(String key, Object value, boolean saved) {
         meter.canonicalOp();
-        return hasNpc() && npcs.remember(context, key(key), plain(key, value), saved);
+        return context.owner() != null && npcs.remember(context, key(key), plain(key, value), saved);
     }
 
     /** The value as it can be saved. */
@@ -364,12 +379,50 @@ public final class ScriptHostApi {
         return mayWithNpc("npc.animate") && npcs.stopAnimation(context);
     }
 
+    // ── The placed block (needs block.change) ────────────────────────────────
+
+    /** The block gives this redstone signal from now on, 0 to 15. */
+    public boolean setPower(int signal) { return mayWithBlock() && npcs.setPower(context, level(signal)); }
+
+    /** The block shines from now on, 0 to 15. */
+    public boolean setLight(int light) { return mayWithBlock() && npcs.setLight(context, level(light)); }
+
+    /** The block looks like another one, for example {@code minecraft:oak_stairs[facing=east]}. */
+    public boolean setLook(String block) {
+        if (!mayWithBlock() || isBlank(block)) return false;
+        if (npcs.setLook(context, line(block.trim()))) return true;
+        logger.hint(scriptId, "there is no block '" + shorten(block) + "' to look like");
+        return false;
+    }
+
+    /** Whether players and mobs bump into the block or walk through it. */
+    public boolean setSolid(boolean solid) { return mayWithBlock() && npcs.setSolid(context, solid); }
+
+    /** Opens or closes the door, whoever may open it by hand. */
+    public boolean openDoor(boolean open) { return mayWithBlock() && npcs.openDoor(context, open); }
+
+    public boolean isDoorOpen() { return context.block() != null && npcs.isDoorOpen(context); }
+
+    /** The redstone signal that the block gets, 0 to 15. */
+    public int receivedPower() { return context.block() == null ? 0 : npcs.receivedPower(context); }
+
+    private static int level(int value) { return Math.clamp(value, 0, 15); }
+
+    private boolean mayWithBlock() {
+        if (!may("block.change")) return false;
+        if (context.block() != null) return true;
+        if (!"init".equals(context.hook())) {
+            logger.hint(scriptId, "this run of " + context.hook() + " is not about a scripted block or door");
+        }
+        return false;
+    }
+
     // ── Commands (needs npc.command) ─────────────────────────────────────────
 
     /**
      * Runs a command as the NPC, from where it stands, with the rights of a
      * command block. {@code %player%} stands for the name of the player the hook
-     * is about. Hooks without an NPC run it as the server.
+     * is about. Hooks of a block run it from the block, others as the server.
      * @return what the command returned, 0 if it failed
      */
     public int runCommand(String command) {
@@ -404,6 +457,11 @@ public final class ScriptHostApi {
         if (AuthorizationPolicy.evaluateScriptedNpcAction(capability, grants).allowed()) return true;
         logger.hint(scriptId, "may not do this yet: add " + capability + " to its capabilities");
         return false;
+    }
+
+    /** For what a placed block can do as well. */
+    private boolean mayHere(String capability) {
+        return context.block() != null ? may(capability) : mayWithNpc(capability);
     }
 
     private boolean mayWithNpc(String capability) {

@@ -113,7 +113,7 @@ public class NpcEditorScreen extends FormScreen {
                 command("storynpcs dialogue edit " + session.npc().getDialogueId());
             }
             case OPEN_ANIMATIONS -> minecraft.setScreen(new AnimationsScreen(this, session.npc()));
-            case COPY, PASTE -> { }
+            default -> { }
         }
     }
 

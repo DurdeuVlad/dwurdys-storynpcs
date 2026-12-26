@@ -10,6 +10,7 @@ import com.storynpcs.editor.form.FormText;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 /** What players can craft, and from what. The grid is drawn by its screen; the rest are rows. */
 public final class RecipeForm extends DefinitionForm<CarpentryRecipe> {
@@ -88,6 +89,21 @@ public final class RecipeForm extends DefinitionForm<CarpentryRecipe> {
         if (width == LARGE) definition.setCraftingTable(false);
     }
 
+    /** Blank for the group that every recipe belongs to at first. */
+    private String group() {
+        NamespacedId group = definition.getGroupId();
+        return group.equals(GROUP) ? ""
+                : group.getNamespace().equals(GROUP.getNamespace()) ? group.getPath() : group.toString();
+    }
+
+    /** Takes a plain name such as "Smith" as well as an id. */
+    private void setGroup(String name) {
+        String wanted = name.trim();
+        definition.setGroupId(wanted.isEmpty() ? GROUP
+                : (wanted.contains(":") ? NamespacedId.parse(wanted) : Optional.<NamespacedId>empty())
+                        .orElseGet(() -> EntryIds.forName(wanted, GROUP.getPath(), taken -> false)));
+    }
+
     @Override
     protected FormText missing() {
         if (at(OUTPUT).isEmpty()) return FormText.of("world.error.no_output");
@@ -113,6 +129,7 @@ public final class RecipeForm extends DefinitionForm<CarpentryRecipe> {
             hinted(toggle("world.recipe.shapeless", definition::isShapeless, definition::setShapeless));
             advanced = true;
             hinted(text("world.recipe.name", 64, definition::getName, value -> definition.setName(value.trim())));
+            hinted(text("world.recipe.group", 64, RecipeForm.this::group, RecipeForm.this::setGroup));
             return rows();
         }
     }

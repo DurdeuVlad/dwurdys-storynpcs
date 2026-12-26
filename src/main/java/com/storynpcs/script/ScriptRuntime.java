@@ -45,8 +45,8 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     /** A hook that found the tick window spent. The context holds only plain strings. */
     private record DeferredDispatch(String scriptId, ScriptHook hook, ScriptContext context) {}
 
-    /** @param npcUuid the NPC it belongs to, or null */
-    private record TimerKey(String npcUuid, String name) {}
+    /** @param owner the NPC or block it belongs to, or null */
+    private record TimerKey(String owner, String name) {}
 
     private record Timer(long due, ScriptContext context) {}
 
@@ -229,9 +229,9 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     @Override
     public synchronized boolean startTimer(String scriptId, String name, long delayTicks, ScriptContext origin) {
         Map<TimerKey, Timer> perScript = timers.computeIfAbsent(scriptId, k -> new LinkedHashMap<>());
-        TimerKey key = new TimerKey(origin.npcUuid(), name);
+        TimerKey key = new TimerKey(origin.owner(), name);
         if (!perScript.containsKey(key) && (perScript.size() >= MAX_TIMERS_PER_SCRIPT
-                || perScript.keySet().stream().filter(other -> Objects.equals(other.npcUuid(), origin.npcUuid()))
+                || perScript.keySet().stream().filter(other -> Objects.equals(other.owner(), origin.owner()))
                         .count() >= MAX_TIMERS_PER_NPC)) {
             return false;
         }
@@ -244,7 +244,7 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     @Override
     public synchronized boolean cancelTimer(String scriptId, String name, ScriptContext origin) {
         Map<TimerKey, Timer> perScript = timers.get(scriptId);
-        return perScript != null && perScript.remove(new TimerKey(origin.npcUuid(), name)) != null;
+        return perScript != null && perScript.remove(new TimerKey(origin.owner(), name)) != null;
     }
 
     // ── ScriptHostApi.LogSink ────────────────────────────────────────────────

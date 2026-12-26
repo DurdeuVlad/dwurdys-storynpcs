@@ -17,6 +17,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 
@@ -53,6 +55,11 @@ final class PickLists {
         Stream<ResourceLocation> ids = switch (source) {
             case ITEM -> BuiltInRegistries.ITEM.keySet().stream()
                     .filter(id -> !id.getPath().equals("air"));
+            case BLOCK -> BuiltInRegistries.BLOCK.keySet().stream()
+                    .filter(id -> BuiltInRegistries.BLOCK.get(id).defaultBlockState().getRenderShape() == RenderShape.MODEL);
+            case DOOR -> BuiltInRegistries.BLOCK.keySet().stream()
+                    .filter(id -> BuiltInRegistries.BLOCK.get(id) instanceof DoorBlock)
+                    .filter(id -> !id.getNamespace().equals("storynpcs"));
             case ENTITY -> BuiltInRegistries.ENTITY_TYPE.entrySet().stream()
                     .filter(type -> DefaultAttributes.hasSupplier(type.getValue()) && !NOT_MOBS.contains(type.getValue()))
                     .map(type -> type.getKey().location());
@@ -104,6 +111,7 @@ final class PickLists {
         if (key == null) return id;
         return switch (source) {
             case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(i -> i.getDescription().getString()).orElse(id);
+            case BLOCK, DOOR -> BuiltInRegistries.BLOCK.getOptional(key).map(b -> b.getName().getString()).orElse(id);
             case ENTITY -> BuiltInRegistries.ENTITY_TYPE.getOptional(key)
                     .map(type -> type.getDescription().getString()).orElse(id);
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)

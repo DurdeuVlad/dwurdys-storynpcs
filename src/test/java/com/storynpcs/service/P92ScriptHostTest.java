@@ -765,7 +765,7 @@ class P92ScriptHostTest {
                 line -> new com.storynpcs.script.api.ScriptHostApi.CommandResult(1, "", false);
 
         private boolean note(ScriptContext context, String call) {
-            calls.add(context.npcUuid().substring(34) + " " + call);
+            calls.add((context.block() == null ? context.npcUuid().substring(34) : context.block()) + " " + call);
             return true;
         }
 
@@ -798,6 +798,15 @@ class P92ScriptHostTest {
         }
         @Override public boolean attack(ScriptContext c, UUID target) { return note(c, "attack"); }
         @Override public boolean stopAttacking(ScriptContext c) { return note(c, "peace"); }
+        @Override public boolean setPower(ScriptContext c, int signal) { return note(c, "power " + signal); }
+        @Override public boolean setLight(ScriptContext c, int light) { return note(c, "light " + light); }
+        @Override public boolean setSolid(ScriptContext c, boolean solid) { return note(c, "solid " + solid); }
+        @Override public boolean setLook(ScriptContext c, String block) {
+            return block.startsWith("minecraft:") && note(c, "look " + block);
+        }
+        @Override public boolean openDoor(ScriptContext c, boolean open) { return note(c, "door " + open); }
+        @Override public boolean isDoorOpen(ScriptContext c) { return true; }
+        @Override public int receivedPower(ScriptContext c) { return 7; }
         final Map<String, Object> memory = new java.util.HashMap<>();
         @Override public boolean remember(ScriptContext c, String key, Object value, boolean saved) {
             if (value == null) memory.remove(key + saved); else memory.put(key + saved, value);
@@ -814,6 +823,36 @@ class P92ScriptHostTest {
     }
 
     private final RecordingNpcs npcs = new RecordingNpcs();
+
+    private static ScriptContext blockCtx(ScriptHook hook) {
+        return ScriptContext.of(hook.jsName(), null, null, PLAYER, "Vlad", "minecraft:overworld").atBlock("1 64 2");
+    }
+
+    @Test
+    void scriptChangesItsBlock() {
+        var log = interact("""
+                storynpcs.setPower(99);
+                storynpcs.setLight(-4);
+                storynpcs.setSolid(false);
+                storynpcs.setLook(' minecraft:oak_log[axis=x] ');
+                storynpcs.setLook('nothing');
+                storynpcs.openDoor(true);
+                storynpcs.say('creak');
+                storynpcs.log(context.block() + ' ' + storynpcs.isDoorOpen() + ' ' + storynpcs.receivedPower());
+                """, List.of("npc.say", "block.change"), blockCtx(ScriptHook.INTERACT));
+        assertThat(npcs.calls).containsExactly("1 64 2 power 15", "1 64 2 light 0", "1 64 2 solid false",
+                "1 64 2 look minecraft:oak_log[axis=x]", "1 64 2 door true", "1 64 2 say creak");
+        assertThat(log).anyMatch(l -> l.endsWith("1 64 2 true 7")).anyMatch(l -> l.contains("no block 'nothing'"));
+    }
+
+    @Test
+    void blockActionsNeedTheGrantAndABlock() {
+        assertThat(interact("storynpcs.setPower(5);", List.of(), blockCtx(ScriptHook.INTERACT))).isNotEmpty();
+        assertThat(interact("storynpcs.setPower(5);", List.of("block.change"), npcCtx(ScriptHook.INTERACT, NPC)))
+                .anyMatch(l -> l.contains("not about a scripted block or door"));
+        assertThat(interact("storynpcs.walkHome();", NPC_GRANTS, blockCtx(ScriptHook.INTERACT))).isNotEmpty();
+        assertThat(npcs.calls).isEmpty();
+    }
 
     private static ScriptContext npcCtx(ScriptHook hook, String npcUuid) {
         return ScriptContext.of(hook.jsName(), "storynpcs:npc1", npcUuid, PLAYER, "Vlad", "minecraft:overworld");

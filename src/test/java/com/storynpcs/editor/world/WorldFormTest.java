@@ -182,6 +182,22 @@ class WorldFormTest {
         assertEquals("minecraft:stick", form.at(5).itemId());
     }
 
+    @Test
+    @DisplayName("A recipe can be put into the group of one carpentry bench")
+    void recipeGroup() {
+        RecipeForm form = new RecipeForm("", CATALOG);
+        NamespacedId usual = form.definition().getGroupId();
+        assertEquals("", row(form, "world.recipe.group").read());
+        set(form, "world.recipe.group", "Village smith");
+        assertEquals(NamespacedId.of("storynpcs:village_smith"), form.definition().getGroupId());
+        assertEquals("village_smith", row(form, "world.recipe.group").read());
+        set(form, "world.recipe.group", "mypack:baker");
+        assertEquals(NamespacedId.of("mypack:baker"), form.definition().getGroupId());
+        assertEquals("mypack:baker", row(form, "world.recipe.group").read());
+        set(form, "world.recipe.group", "");
+        assertEquals(usual, form.definition().getGroupId());
+    }
+
     // ---- scenes ----
 
     @Test

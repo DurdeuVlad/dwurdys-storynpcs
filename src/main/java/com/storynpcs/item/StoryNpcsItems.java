@@ -62,6 +62,7 @@ public final class StoryNpcsItems {
                         output.accept(NPC_TELEPORTER.get());
                         output.accept(NPC_REMOVER.get());
                         output.accept(NPC_SOULSTONE.get());
+                        com.storynpcs.block.StoryBlocks.items().forEach(output::accept);
                     })
                     .build());
 

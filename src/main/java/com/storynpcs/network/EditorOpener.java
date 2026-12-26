@@ -1,6 +1,9 @@
 package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
+import com.storynpcs.block.StoryBlockEntity;
+import com.storynpcs.domain.block.BlockKind;
+import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.domain.animation.NpcAnimation;
 import com.storynpcs.domain.animation.ReadyAnimations;
 import com.storynpcs.domain.common.NamespacedId;
@@ -31,6 +34,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -90,6 +94,12 @@ public final class EditorOpener {
                 catalogJson(player, mod)));
     }
 
+    /** The caller has checked that the player may edit blocks. */
+    public static void openBlock(ServerPlayer player, StoryNpcs mod, StoryBlockEntity<?> block) {
+        PacketDistributor.sendToPlayer(player, new ClientboundBlockEditorOpenPayload(block.getBlockPos(), block.kind(),
+                BlockKind.write(block.settings()), catalogJson(player, mod), block.status()));
+    }
+
     /** Opens the quest editor on one quest, or on the list when there is no id. */
     public static void openQuests(ServerPlayer player, StoryNpcs mod, NamespacedId questId) {
         var service = mod.getApplicationService();
@@ -137,6 +147,9 @@ public final class EditorOpener {
         entries.put(Source.SKIN, entries(mod.getSkinSync().store().ids(), limit, id -> id, id -> ""));
         entries.put(Source.SCHEMATIC, entries(SchematicStore.list(player.getServer()), limit,
                 name -> NamespacedId.of(SchematicStore.NAMESPACE, name), name -> ""));
+        entries.put(Source.RECIPE_GROUP, registry.getAllRecipes().stream().map(CarpentryRecipe::getGroupId)
+                .filter(Objects::nonNull).distinct().map(group -> new EditorCatalog.Entry(group.toString(), ""))
+                .sorted(Comparator.comparing(EditorCatalog.Entry::id)).limit(limit).toList());
         return new EditorCatalog(entries, names(player, mod));
     }
 
