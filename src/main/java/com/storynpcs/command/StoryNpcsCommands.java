@@ -426,6 +426,7 @@ public final class StoryNpcsCommands {
                                         .executes(StoryNpcsCommands::applyPatchPlan))))
                 // NPC commands
                 .then(Commands.literal("npc")
+                        .requires(Right.NPCS::has)
                         .executes(StoryNpcsCommands::sendNpcHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
                         .then(Commands.literal("gift")
@@ -701,6 +702,7 @@ public final class StoryNpcsCommands {
                         .then(npcBankCommands()))
                 // Dialogue commands
                 .then(Commands.literal("dialogue")
+                        .requires(orHelper(Right.DIALOGUES))
                         .executes(StoryNpcsCommands::sendDialogueHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listDialogues))
                         .then(Commands.literal("info")
@@ -983,8 +985,14 @@ public final class StoryNpcsCommands {
         }
     }
 
+    /** Who helps players with their quests has to look things up. To other players the lists would tell the whole story. */
+    private static java.util.function.Predicate<CommandSourceStack> orHelper(Right right) {
+        return source -> right.has(source) || Right.PLAYERS.has(source);
+    }
+
     private static LiteralArgumentBuilder<CommandSourceStack> questCommands() {
         var quest = Commands.literal("quest")
+                .requires(orHelper(Right.QUESTS))
                 .executes(StoryNpcsCommands::sendQuestHelp)
                 .then(Commands.literal("list").executes(StoryNpcsCommands::listQuests))
                 .then(Commands.literal("info")
@@ -1160,14 +1168,11 @@ public final class StoryNpcsCommands {
     /** Hands over items that did not fit into the inventory, so nobody needs a postman for them. */
     private static int collectMail(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        var summary = mod(ctx).getApplicationService().deliverQuestMail(player.getUUID(),
-                com.storynpcs.domain.role.social.PostmanRole.MAX_MAILBOX_CAPACITY);
-        if (summary.isEmpty()) {
+        if (!com.storynpcs.runtime.quest.KeptItems.handOver(player, mod(ctx).getApplicationService())) {
             ctx.getSource().sendFailure(com.storynpcs.runtime.PlayerText.of("command.storynpcs.mail.nothing_waiting"));
             return 0;
         }
-        com.storynpcs.runtime.quest.KeptItems.show(player, summary.get());
-        return summary.get().mailsClaimed();
+        return 1;
     }
 
     private static int readMail(CommandContext<CommandSourceStack> ctx, int index1Based) {
@@ -1223,6 +1228,7 @@ public final class StoryNpcsCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> factionCommands() {
         var faction = Commands.literal("faction")
+                .requires(orHelper(Right.FACTIONS))
                 .executes(StoryNpcsCommands::sendFactionHelp)
                 .then(Commands.literal("list").executes(StoryNpcsCommands::listFactions))
                 .then(Commands.literal("info")
@@ -2506,6 +2512,7 @@ public final class StoryNpcsCommands {
             var role = entity.getFollowerRole();
             if (role == null) continue;
             if (filter != null && !filter.toString().equals(entity.getDefinitionId())) continue;
+            if (!role.isOwnedBy(player.getUUID()) && !Right.PLAYERS.has(ctx.getSource())) continue;
             followers.add(entity);
         }
         if (followers.isEmpty()) {
@@ -5501,7 +5508,8 @@ public final class StoryNpcsCommands {
 
     private static int sendHelp(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
-        source.sendSuccess(() -> Component.translatable("command.storynpcs.dwurdys_storynpcs_help_storynpcs_quickstart_one"), false);
+        source.sendSuccess(() -> Component.translatable(Right.hasAny(source)
+                ? "command.storynpcs.dwurdys_storynpcs_help_storynpcs_quickstart_one" : "command.storynpcs.help_player"), false);
         return 1;
     }
 

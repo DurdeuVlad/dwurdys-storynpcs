@@ -25,7 +25,7 @@ If you know the place, stand where players should arrive, look the way they shou
 |---|---|
 | `/storynpcs zone list` | the zones you can place, and those in this world |
 | `/storynpcs zone info <zone>` | what a zone is and what it brings along |
-| `/storynpcs zone find <zone>` | looks for flat, dry land |
+| `/storynpcs zone find <zone>` | looks for flat, dry land away from villages of the game |
 | `/storynpcs zone place <zone> [<x> <y> <z> [north\|east\|south\|west]] [as <name>] [anyway]` | builds it. The position is where players arrive, the direction is where they look |
 | `/storynpcs zone goto <name>` | takes you there |
 | `/storynpcs zone spawn <name>` | new players start there |

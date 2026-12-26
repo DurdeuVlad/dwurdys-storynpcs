@@ -12,7 +12,8 @@ stats:
   maxHealth: 90
   attackDamage: 4
   movementSpeed: 0.27
-  aggroRange: 8
+  # Far enough from his raiders that a player who fights one of them does not wake him.
+  aggroRange: 6
   respawnTimeSeconds: 180
   xpReward: 5
   melee:

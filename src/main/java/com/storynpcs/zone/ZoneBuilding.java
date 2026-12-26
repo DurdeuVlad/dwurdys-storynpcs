@@ -179,7 +179,10 @@ final class ZoneBuilding implements ZoneJob {
             if (survey.spread() > MAX_SPREAD) doubts.add(text("doubt.hilly", survey.spread()));
             if (survey.wet() > MAX_WET) doubts.add(text("doubt.wet", survey.wet()));
             if (survey.containers() > 0) doubts.add(text("doubt.containers", survey.containers()));
-            if (!doubts.isEmpty()) throw new Refused(doubtful(doubts));
+            if (!doubts.isEmpty()) {
+                mod.getZones().markUnsuitable(dimension, frame);
+                throw new Refused(doubtful(doubts));
+            }
         }
         contents = ZoneContents.of(zone);
         ZoneDefinitions.checkSkins(contents);

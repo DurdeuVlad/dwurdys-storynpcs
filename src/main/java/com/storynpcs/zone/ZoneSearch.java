@@ -1,8 +1,12 @@
 package com.storynpcs.zone;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 import java.util.Arrays;
 import java.util.List;
@@ -19,6 +23,8 @@ final class ZoneSearch {
     private static final int SAMPLES = 7;
     private static final int GOOD_SPREAD = 4;
     private static final int USABLE_SPREAD = 10;
+    /** So far from their middle do villages of the game reach. */
+    private static final int VILLAGE_REACH = 80;
 
     /** @param feet where people would arrive */
     record Spot(BlockPos feet, int spread) {}
@@ -73,11 +79,35 @@ final class ZoneSearch {
             high = Math.max(high, top);
             if (high - low > 2 * USABLE_SPREAD) return null;
         }
+        if (isAtVillage(level, corner.getX() - blend, corner.getZ() - blend, end.getX() + blend, end.getZ() + blend,
+                heights[0])) return null;
         Arrays.sort(heights);
         int few = heights.length / 20;
         ZoneFrame there = frame.withFloor(heights[heights.length / 2] - zone.manifest().ground());
         ZoneManifest.Spot arrival = zone.manifest().arrival();
         return new Spot(BlockPos.containing(there.point(arrival.x(), arrival.y(), arrival.z())),
                 heights[heights.length - 1 - few] - heights[few]);
+    }
+
+    /** Villages of the game like flat, dry land as well, and nobody wants one cut in half. */
+    private static boolean isAtVillage(ServerLevel level, int fromX, int fromZ, int toX, int toZ, int ground) {
+        var villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getTag(StructureTags.VILLAGE);
+        if (villages.isEmpty() || !level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
+        var chunks = level.getChunkSource();
+        var state = chunks.getGeneratorState();
+        var biomes = chunks.getGenerator().getBiomeSource();
+        for (Holder<Structure> village : villages.get()) {
+            for (var placement : state.getPlacementsForStructure(village)) {
+                for (int x = fromX - VILLAGE_REACH >> 4; x <= toX + VILLAGE_REACH >> 4; x++) {
+                    for (int z = fromZ - VILLAGE_REACH >> 4; z <= toZ + VILLAGE_REACH >> 4; z++) {
+                        if (placement.isStructureChunk(state, x, z) && village.value().biomes().contains(
+                                biomes.getNoiseBiome((x << 2) + 2, ground >> 2, (z << 2) + 2, state.randomState().sampler()))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 }

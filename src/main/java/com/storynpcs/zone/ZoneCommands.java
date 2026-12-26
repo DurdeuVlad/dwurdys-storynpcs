@@ -208,8 +208,7 @@ public final class ZoneCommands {
         ServerLevel level = source.getLevel();
         if (level.dimensionType().hasCeiling()) return fail(ctx, text("find.ceiling"));
         String dimension = level.dimension().location().toString();
-        List<ZoneFrame> taken = zones(ctx).all(source.getServer()).stream()
-                .filter(one -> one.dimension().equals(dimension)).map(PlacedZone::frame).toList();
+        List<ZoneFrame> taken = zones(ctx).notHere(source.getServer(), dimension);
         BlockPos from = BlockPos.containing(source.getPosition());
         say(ctx, text("find.looking", zone.shownName()));
         CompletableFuture.supplyAsync(() -> ZoneSearch.find(level, zone, from, taken), Util.backgroundExecutor())

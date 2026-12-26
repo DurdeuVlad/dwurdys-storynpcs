@@ -38,7 +38,7 @@ nodes:
         targetNodeId: "bye"
   accept:
     id: "accept"
-    text: "The raiders carry them. The camp is at the end of the eastern road. Do not run in, pull them out one at a time."
+    text: "The raiders carry them. The camp is at the end of the eastern road. Do not run in, pull them out one at a time. And stay away from the big one at the back, he is not for you yet."
   remind:
     id: "remind"
     text: "Three tools, from the raiders in the goblin camp. My name is on the handles."
