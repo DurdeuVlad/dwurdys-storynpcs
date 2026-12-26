@@ -219,7 +219,7 @@ public final class IntegrationGameTests {
         mods.replace(OutsideMod.IRONS_SPELLS, null);
         Magic magic = new Magic();
         WorkGameTests.ground(helper);
-        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", new BlockPos(1, 1, 1), def -> {
+        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", casterPlace(helper), def -> {
             def.getStats().setAttackDamage(0);
             def.setAbilities(List.of(spell("never", 9), spell("slow", 3), spell("quick", 2)));
         });
@@ -267,7 +267,7 @@ public final class IntegrationGameTests {
         Magic magic = new Magic();
         mods.replace(OutsideMod.IRONS_SPELLS, null);
         WorkGameTests.ground(helper);
-        StoryNpcEntity boss = WorkGameTests.npc(helper, "boss_mage", new BlockPos(1, 1, 1), def -> {
+        StoryNpcEntity boss = WorkGameTests.npc(helper, "boss_mage", casterPlace(helper), def -> {
             def.getStats().setAttackDamage(0);
             def.setBoss(fightWithASpell());
         });
@@ -317,10 +317,17 @@ public final class IntegrationGameTests {
         return fight;
     }
 
-    /** Counted from the corner of the chunk, as the NPCs are: otherwise the way between them is another one in every run. */
+    /**
+     * Caster and target both stand in the chunk of the test, since others may not tick, and on the side of it that is
+     * away from the template: the game puts barriers around that, which nobody sees through.
+     */
+    private static BlockPos casterPlace(GameTestHelper helper) {
+        return new BlockPos(2, 1, (helper.absolutePos(BlockPos.ZERO).getZ() & 15) < 8 ? 13 : 2);
+    }
+
     private static Mob foe(GameTestHelper helper) {
         Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
-        foe.moveTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, new BlockPos(5, 1, 5))));
+        foe.moveTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, casterPlace(helper).east(6))));
         return foe;
     }
 
