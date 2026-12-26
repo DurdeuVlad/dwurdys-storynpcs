@@ -45,6 +45,13 @@ public final class StoryNpcsClient {
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
                 });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {
+                    if (event.isOverlay() && Minecraft.getInstance().screen
+                            instanceof com.storynpcs.client.ui.UiScreen open) {
+                        open.showNotice(event.getMessage());
+                    }
+                });
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 (net.neoforged.neoforge.client.gui.IConfigScreenFactory)
