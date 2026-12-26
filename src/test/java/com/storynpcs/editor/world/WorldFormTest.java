@@ -259,8 +259,10 @@ class WorldFormTest {
         form.run(row(form, "world.scene.add").run());
         set(form, "world.scene.step.0.does", "ANIMATE");
         set(form, "world.scene.step.0.value.seconds", "4.5");
-        set(form, "world.scene.step.0.value", "bow");
-        assertEquals("bow 4.5", form.definition().getSteps().get(0).value());
+        set(form, "world.scene.step.0.value", "mypack:cartwheel");
+        assertEquals("mypack:cartwheel 4.5", form.definition().getSteps().get(0).value());
+        set(form, "world.scene.step.0.value.seconds", "");
+        assertEquals("mypack:cartwheel", form.definition().getSteps().get(0).value(), "as it was made");
         set(form, "world.scene.actors.0", "storynpcs:goblin");
         set(form, "world.scene.actors.1", "storynpcs:goblin");
         assertEquals(2, form.definition().getParticipantTemplateIds().size());

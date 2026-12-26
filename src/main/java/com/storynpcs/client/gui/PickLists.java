@@ -1,6 +1,8 @@
 package com.storynpcs.client.gui;
 
 import com.storynpcs.creator.scene.SceneStep;
+import com.storynpcs.client.StoryNpcsClient;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
@@ -94,8 +96,17 @@ final class PickLists {
             case DIMENSION -> WorldNames.dimension(id).getString();
             case BIOME -> WorldNames.biome(id).getString();
             case SOMEBODY -> id.contains(":") ? label(Source.SPAWNABLE, id, catalog) : id;
+            case ANIMATION -> animation(key, id, catalog);
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
+    }
+
+    /** One made just now is not in the catalog that came with the editor. */
+    private static String animation(ResourceLocation key, String id, EditorCatalog catalog) {
+        var library = StoryNpcsClient.animations();
+        var animation = library == null ? null : library.get(NamespacedId.of(id));
+        return animation != null ? animation.label()
+                : catalog.labelOf(Source.ANIMATION, id).orElse(key.getPath());
     }
 
     private static String skin(ResourceLocation key) {

@@ -2,7 +2,6 @@ package com.storynpcs.runtime;
 
 import com.storynpcs.ai.NpcErrandGoal;
 import com.storynpcs.domain.common.NamespacedId;
-import com.storynpcs.domain.npc.NpcEmote;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.StoryNpcsNetwork;
 import com.storynpcs.script.ScriptHook;
@@ -92,15 +91,29 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     @Override
     public int say(ScriptContext context, String text) {
         StoryNpcEntity npc = npc(context);
-        return npc == null || npc.isHiddenDefeat() ? 0 : npc.getSpeaker().announce(withNames(npc, context, text));
+        if (npc == null || npc.isHiddenDefeat()) {
+            return 0;
+        }
+        if (context.playerUuid() != null) {
+            turnTo(npc, playerNear(npc, UUID.fromString(context.playerUuid())));
+        }
+        return npc.getSpeaker().announce(withNames(npc, context, text));
     }
 
     @Override
     public boolean sayTo(ScriptContext context, UUID playerId, String text) {
         StoryNpcEntity npc = npc(context);
         ServerPlayer player = npc == null || npc.isHiddenDefeat() ? null : playerNear(npc, playerId);
+        turnTo(npc, player);
         return player != null && npc.getSpeaker().tellNearby(player, withNames(npc, context, text)
                 .replace("@player", player.getName().getString()));
+    }
+
+    /** Looks at the one it speaks to, unless it is on its way somewhere. */
+    private static void turnTo(StoryNpcEntity npc, @Nullable ServerPlayer player) {
+        if (player != null && !npc.getErrand().isPending()) {
+            npc.attendTo(player);
+        }
     }
 
     private static String withNames(StoryNpcEntity npc, ScriptContext context, String text) {
@@ -309,20 +322,18 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     }
 
     /**
-     * The one place where the name of an animation is looked up.
-     * @param ticks how long, or 0 for as long as the animation takes
+     * Plays an animation of this world or one that comes with the mod.
+     * @param animation its id; {@code wave} is short for {@code storynpcs:wave}
+     * @param ticks     how long, or 0 to play it as it was made
      * @return whether there is an animation with that name
      */
     public static boolean animate(StoryNpcEntity npc, String animation, int ticks) {
-        String name = animation.startsWith("storynpcs:") ? animation.substring("storynpcs:".length()) : animation;
-        NpcEmote emote;
         try {
-            emote = NpcEmote.fromWire(name);
-        } catch (IllegalArgumentException unknown) {
+            return npc.playAnimation(NamespacedId.of(animation.contains(":") ? animation : "storynpcs:" + animation),
+                    ticks);
+        } catch (IllegalArgumentException notAnId) {
             return false;
         }
-        npc.playEmote(emote, ticks > 0 ? ticks : NpcEmote.DEFAULT_DURATION_TICKS);
-        return true;
     }
 
     @Override
@@ -332,6 +343,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
             return false;
         }
         npc.stopEmote();
+        npc.stopAnimation();
         return true;
     }
 

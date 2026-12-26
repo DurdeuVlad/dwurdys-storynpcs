@@ -82,6 +82,23 @@ public class StoryNpcsNetwork {
                 }
         );
 
+        registrar.playToClient(ClientboundAnimationsPayload.TYPE, ClientboundAnimationsPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateAnimations(payload)));
+        registrar.playToClient(ClientboundAnimationEditorPayload.TYPE, ClientboundAnimationEditorPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.openAnimations(payload)));
+        registrar.playToServer(ServerboundAnimationSavePayload.TYPE, ServerboundAnimationSavePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        context.enqueueWork(() -> handleAnimationSave(serverPlayer, payload));
+                    }
+                });
+        registrar.playToClient(ClientboundAnimationSaveResultPayload.TYPE,
+                ClientboundAnimationSaveResultPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.handleAnimationSaveResult(payload)));
+
         // NPC Editor payloads
         registrar.playToClient(
                 ClientboundNpcEditorOpenPayload.TYPE,
@@ -1195,6 +1212,47 @@ public class StoryNpcsNetwork {
         PacketDistributor.sendToPlayer(player, new ClientboundDialogueSaveResultPayload(
                 success, message, code, requestId, revision));
         player.sendSystemMessage(Component.literal((success ? "§a[StoryNPCs] " : "§c[StoryNPCs] ") + message));
+    }
+
+    private static void handleAnimationSave(ServerPlayer player, ServerboundAnimationSavePayload payload) {
+        if (!player.hasPermissions(2)) {
+            sendAnimationResult(player, payload, false, "Only operators (level 2) can change animations.",
+                    payload.expectedRevision());
+            return;
+        }
+        var mod = StoryNpcsAccess.mod(player);
+        var service = mod == null ? null : mod.getApplicationService();
+        if (service == null) {
+            sendAnimationResult(player, payload, false, "StoryNPCs is not available on this server.",
+                    payload.expectedRevision());
+            return;
+        }
+        boolean delete = payload.json().isEmpty();
+        var animation = com.storynpcs.domain.animation.NpcAnimationSerde.fromJson(payload.json()).orElse(null);
+        com.storynpcs.domain.common.NamespacedId id;
+        try {
+            id = com.storynpcs.domain.common.NamespacedId.of(payload.animationId());
+        } catch (RuntimeException malformed) {
+            id = null;
+        }
+        if (id == null || !delete && (animation == null || !id.equals(animation.getId()))) {
+            sendAnimationResult(player, payload, false, "The server cannot read this animation.",
+                    payload.expectedRevision());
+            return;
+        }
+        var request = new MutationRequest(delete ? "animation.delete" : "animation.replace",
+                "player:" + player.getUUID(), delete ? "animation.delete" : "animation.edit", id,
+                payload.expectedRevision(), payload.requestId(), 2);
+        var mutation = delete ? service.deleteAnimation(request) : service.saveAnimation(request, animation);
+        var errors = mutation.diagnostics().getErrors();
+        sendAnimationResult(player, payload, errors.isEmpty(), errors.isEmpty() ? ""
+                : errors.get(0).message(), mutation.revision());
+    }
+
+    private static void sendAnimationResult(ServerPlayer player, ServerboundAnimationSavePayload request,
+                                            boolean success, String message, long revision) {
+        PacketDistributor.sendToPlayer(player, new ClientboundAnimationSaveResultPayload(
+                success, message, request.requestId(), revision));
     }
 
     private static void handleNpcSave(ServerPlayer player, ServerboundNpcSavePayload payload) {

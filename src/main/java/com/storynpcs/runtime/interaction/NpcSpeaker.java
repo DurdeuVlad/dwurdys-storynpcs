@@ -25,6 +25,9 @@ public final class NpcSpeaker {
         this.npc = npc;
     }
 
+    /** When a script last made it speak. */
+    private long lastScriptLine = -1;
+
     /** Once a second on the server: says an idle line when its time has come and someone can hear it. */
     public void tick(long now) {
         NpcVoice voice = voice();
@@ -52,7 +55,10 @@ public final class NpcSpeaker {
     /** Says a line about {@code subject}; false when there is no line for the moment. */
     public boolean say(NpcVoice.Moment moment, @Nullable LivingEntity subject) {
         NpcVoice voice = voice();
-        if (voice == null || !(npc.level() instanceof ServerLevel level)) return false;
+        if (!(npc.level() instanceof ServerLevel level)) return false;
+        // Its script has just answered the click: a standard line would cover that.
+        if (moment == NpcVoice.Moment.INTERACT && lastScriptLine == level.getGameTime()) return true;
+        if (voice == null) return false;
         if (moment == NpcVoice.Moment.ATTACK) {
             if (level.getGameTime() < nextAttackLine) return false;
             nextAttackLine = level.getGameTime() + ATTACK_LINE_PAUSE_TICKS;
@@ -69,6 +75,7 @@ public final class NpcSpeaker {
     /** Says a line of a script to everybody near. @return how many players see it */
     public int announce(String line) {
         NpcVoice voice = voiceOrDefault();
+        lastScriptLine = npc.level().getGameTime();
         int heard = 0;
         for (ServerPlayer player : ((ServerLevel) npc.level()).players()) {
             if (hears(player, voice.getRange())) {
@@ -83,6 +90,7 @@ public final class NpcSpeaker {
     public boolean tellNearby(ServerPlayer player, String line) {
         NpcVoice voice = voiceOrDefault();
         if (!hears(player, voice.getRange())) return false;
+        lastScriptLine = npc.level().getGameTime();
         sendTo(player, line, voice.isShowInChat());
         return true;
     }

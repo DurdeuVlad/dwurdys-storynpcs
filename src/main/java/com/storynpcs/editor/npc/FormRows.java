@@ -5,6 +5,7 @@ import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.ai.WaypointPath;
+import com.storynpcs.domain.animation.AnimationMoment;
 import com.storynpcs.domain.companion.CompanionProfile;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.job.JobConfig;
@@ -15,7 +16,6 @@ import com.storynpcs.domain.npc.NpcBodyPart;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
-import com.storynpcs.domain.npc.NpcEmote;
 import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcStats;
 import com.storynpcs.domain.npc.NpcVariant;
@@ -131,6 +131,15 @@ final class FormRows extends RowBuilder {
             hinted(pick("look.mark_quest", Source.QUEST, () -> text(mark.getQuest()),
                     value -> mark.setQuest(id(value))));
         }
+
+        hinted(header("look.header.animations"));
+        for (AnimationMoment moment : AnimationMoment.values()) {
+            advanced = moment == AnimationMoment.ATTACKING || moment == AnimationMoment.WORKING;
+            hinted(pick("look.animation." + lower(moment), Source.ANIMATION,
+                    () -> text(display.getAnimations().get(moment)), value -> display.setAnimation(moment, id(value))));
+        }
+        advanced = false;
+        hinted(add("look.open_animations", Kind.ACTION).action(Action.OPEN_ANIMATIONS));
 
         advanced = true;
         header("look.header.details");
@@ -605,17 +614,10 @@ final class FormRows extends RowBuilder {
         advanced = false;
     }
 
-    /** A puppet plays one emote, or all of them in turn. */
+    /** A puppet plays one animation, or a few in turn. */
     private void puppet(JobConfig job) {
-        List<Option> emotes = new ArrayList<>();
-        emotes.add(new Option("", FormText.of("option.emote.all")));
-        for (NpcEmote emote : NpcEmote.values()) {
-            if (emote != NpcEmote.NONE) {
-                emotes.add(new Option("storynpcs:" + lower(emote), FormText.of("option.emote." + lower(emote))));
-            }
-        }
-        add("role.job_emote", Kind.CHOICE).options(emotes)
-                .bind(() -> text(job.getScriptId()), value -> job.setScriptId(id(value)));
+        hinted(pick("role.job_emote", Source.ANIMATION, () -> text(job.getScriptId()),
+                value -> job.setScriptId(id(value))));
     }
 
     private void healer() {

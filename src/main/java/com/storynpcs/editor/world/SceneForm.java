@@ -5,7 +5,6 @@ import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.scene.SceneStep.Action;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
-import com.storynpcs.domain.npc.NpcEmote;
 import com.storynpcs.domain.npc.NpcInventory.ItemSlot;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
@@ -15,7 +14,6 @@ import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -104,6 +102,9 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
     @Override
     protected List<FormField> rows() { return new SceneRows().build(); }
 
+    /** A scene goes on for an hour at most. */
+    private static final int LONGEST_SECONDS = 3600;
+
     private static String time(SceneStep step) { return RowBuilder.plain(step.atSeconds()); }
 
     // ---- a line of the script ----
@@ -114,7 +115,7 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
             case FACTION -> name(Source.FACTION, value);
             case LOOK, FOLLOW, ATTACK -> somebody(value);
             case POSE -> step.pose() == null ? value : FormText.of("option.pose." + RowBuilder.lower(step.pose()));
-            case ANIMATE -> FormText.of("option.emote." + RowBuilder.lower(emote(step)));
+            case ANIMATE -> name(Source.ANIMATION, animation(step));
             case EQUIP -> value.isEmpty() || value.equalsIgnoreCase(SceneStep.NOTHING)
                     ? FormText.of("world.scene.nothing") : readable(value);
             default -> value;
@@ -137,12 +138,10 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
 
     private static String readable(String id) { return id.substring(id.indexOf(':') + 1).replace('_', ' '); }
 
-    private static NpcEmote emote(SceneStep step) {
-        try {
-            return NpcEmote.fromWire(step.text().split("\\s+")[0]);
-        } catch (IllegalArgumentException unknown) {
-            return NpcEmote.NONE;
-        }
+    /** The id of the animation; "wave" is short for "storynpcs:wave". */
+    private static String animation(SceneStep step) {
+        String name = step.text().split("\\s+")[0];
+        return name.isEmpty() || name.contains(":") ? name : "storynpcs:" + name;
     }
 
     /** What an action starts out with, so that most of them work at once. */
@@ -289,18 +288,17 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
         }
 
         private FormField animation(String id, int at) {
-            FormField row = choice(id, Arrays.stream(NpcEmote.values()).filter(emote -> emote != NpcEmote.NONE)
-                            .map(NpcEmote::wire).toList(), "emote", () -> emote(steps.get(at)).wire(),
-                    chosen -> set(at, chosen + lasting(at)));
-            decimal(id + ".seconds", 0.5, NpcEmote.MAX_DURATION_TICKS / 20.0, () -> {
-                String lasting = lasting(at).trim();
-                return lasting.isEmpty() ? NpcEmote.DEFAULT_DURATION_TICKS / 20.0 : Double.parseDouble(lasting);
-            }, value -> set(at, emote(steps.get(at)).wire() + " " + plain(value)))
-                    .label(FormText.of("world.scene.lasts")).unit("seconds");
+            FormField row = pick(id, Source.ANIMATION, () -> SceneForm.animation(steps.get(at)),
+                    chosen -> set(at, chosen + lasting(at))).required();
+            add(id + ".seconds", Kind.NUMBER).label(FormText.of("world.scene.lasts"))
+                    .hint(FormText.of("world.scene.lasts.hint")).unit("seconds")
+                    .whenEmpty(FormText.of("world.scene.lasts.empty"))
+                    .bind(() -> lasting(at).trim(), value -> set(at, SceneForm.animation(steps.get(at))
+                            + (value.isBlank() ? "" : " " + plain(number(value, 0.5, LONGEST_SECONDS, false).doubleValue()))));
             return row;
         }
 
-        /** The seconds behind the name of an animation, with a space in front; empty for the usual time. */
+        /** The seconds behind the name of an animation, with a space in front; empty to play it as it was made. */
         private String lasting(int at) {
             String[] parts = get(at).split("\\s+", 2);
             try {
