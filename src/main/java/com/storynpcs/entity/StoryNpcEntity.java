@@ -278,6 +278,8 @@ public class StoryNpcEntity extends PathfinderMob {
         return new com.storynpcs.ai.pathing.StoryNpcPathNavigator(this, level);
     }
 
+    private com.storynpcs.ai.NpcAttendGoal attendGoal;
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
@@ -287,7 +289,11 @@ public class StoryNpcEntity extends PathfinderMob {
         // B7 "avoid": selector-matched flight outranks engagement.
         this.goalSelector.addGoal(1, new com.storynpcs.ai.combat.NpcAvoidTargetsGoal(this));
         this.goalSelector.addGoal(2, new com.storynpcs.ai.combat.NpcMeleeAttackGoal(this, 1.25D));
+        this.attendGoal = new com.storynpcs.ai.NpcAttendGoal(this);
+        this.goalSelector.addGoal(2, this.attendGoal);
         this.goalSelector.addGoal(3, new NpcFollowFormationGoal(this, 1.0D, 1.35D, 1.75F, 24.0F));
+        // Never at the same time as following: hired NPCs do their job without walking.
+        this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWorkGoal(this));
         this.goalSelector.addGoal(4, new NpcPatrolGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new NpcReturnToStartGoal(this, 1.0D));
         // B6 vocabulary goals — authored flags gate each wrapped primitive.
@@ -403,6 +409,8 @@ public class StoryNpcEntity extends PathfinderMob {
             return;
         }
         super.aiStep();
+        // Vanilla does this only for monsters and players; without it no swing is ever seen.
+        updateSwingTime();
         if (this.level().isClientSide) {
             if (this.deathTime > 0 && this.getHealth() > 0.0F) {
                 // Respawned after death: stand the model back up.
@@ -1506,6 +1514,33 @@ public class StoryNpcEntity extends PathfinderMob {
 
     // ---- P6 runtime: scheduled job instance + companion/social-role state ----
     private com.storynpcs.domain.job.JobInstance jobInstance;
+    private com.storynpcs.runtime.job.NpcWorker worker;
+    /** The job for which {@link #worker} was made, or could not be made. */
+    private com.storynpcs.domain.job.JobInstance workerJob;
+
+    /** The builder or farmer in this NPC, or {@code null} if it has no job that is done by hand. */
+    public com.storynpcs.runtime.job.NpcWorker getWorker() {
+        var job = this.jobInstance;
+        if (job != workerJob) {
+            closeWorker();
+            workerJob = job;
+            worker = job == null ? null : com.storynpcs.runtime.job.NpcWorker.start(this, job);
+        }
+        return worker;
+    }
+
+    /** Tries again to make a worker for the job the next time one is asked for. */
+    public void retryWork() {
+        closeWorker();
+    }
+
+    private void closeWorker() {
+        if (worker != null) {
+            worker.close();
+            worker = null;
+        }
+        workerJob = null;
+    }
     private com.storynpcs.domain.companion.CompanionProfile companionProfile;
     private com.storynpcs.domain.role.social.BardRole bardRole;
     private com.storynpcs.domain.role.social.HealerRole healerRole;
@@ -2218,6 +2253,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 return InteractionResult.SUCCESS;
             }
             var mod = StoryNpcsAccess.mod(this);
+            attendGoal.attendTo(serverPlayer);
             // P9-2: interact hook — budgeted, before the dialogue/follower flow.
             dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
 
@@ -2623,6 +2659,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 jobInstance.onActorUnload();
                 publishJobTransition(jobInstance, preUnload);
             }
+            closeWorker();
             releaseJobForcedChunks();
             // P4-2: drop any squad target claim so the slot is reclaimable.
             if (mod != null) {

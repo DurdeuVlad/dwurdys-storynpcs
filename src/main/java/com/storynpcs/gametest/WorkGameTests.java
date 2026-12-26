@@ -1,0 +1,482 @@
+package com.storynpcs.gametest;
+
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobType;
+import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.schematic.SchematicStore;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.entity.StoryNpcRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * Builders and farmers do their work where one can see it. Everything happens
+ * inside one chunk, the only one that is sure to run, so every test has a
+ * batch of its own.
+ */
+@GameTestHolder(StoryNpcs.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class WorkGameTests {
+
+    private static final String TEMPLATE = "gametest/empty_3x3x3";
+    private static final String HUT = "gametest_hut";
+    /** The hut is 5 by 5 blocks and 4 high, with a door in the north wall. */
+    private static final BlockPos SITE = new BlockPos(5, 1, 5);
+    private static final BlockPos DOOR = SITE.offset(2, 0, 0);
+    private static final BlockPos BARREL = SITE.offset(1, 0, 3);
+
+    private WorkGameTests() {}
+
+    // ---- building ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1200, batch = "work_build")
+    public static void builderWalksAroundTheHouseItBuilds(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity npc = builder(helper, "walks", SITE, job -> job.setBuildBlocksPerSecond(20));
+        npc.setYRot(90);
+        Set<String> sides = new HashSet<>();
+        helper.onEachTick(() -> {
+            if (npc.swinging) {
+                sides.add(side(helper, npc));
+            }
+        });
+        helper.succeedWhen(() -> {
+            assertHutStands(helper);
+            helper.assertTrue(sides.containsAll(Set.of("north", "south", "west", "east")),
+                    "it worked on all four sides, not only " + sides);
+            assertRests(helper, npc);
+            helper.assertTrue(npc.level().noCollision(npc), "it does not stand in a wall, is at " + where(helper, npc));
+            leave(player);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1200, batch = "work_repair")
+    public static void builderRepairsWhatIsMissingAndNothingElse(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        var level = helper.getLevel();
+        StoryNpcEntity npc = builder(helper, "repairs", SITE, job -> job.setBuildBlocksPerSecond(100));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    assertHutStands(helper);
+                    assertRests(helper, npc);
+                })
+                .thenExecute(() -> {
+                    var barrel = (BarrelBlockEntity) level.getBlockEntity(at(helper, BARREL));
+                    barrel.setItem(5, new ItemStack(Items.DIAMOND));
+                    ((DoorBlock) Blocks.OAK_DOOR).setOpen(null, level, level.getBlockState(at(helper, DOOR)),
+                            at(helper, DOOR), true);
+                    for (int y = 0; y < 4; y++) {
+                        level.removeBlock(at(helper, SITE.offset(4, y, 4)), false);
+                    }
+                })
+                .thenWaitUntil(() -> assertHutStands(helper))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(level.getBlockState(at(helper, DOOR)).getValue(DoorBlock.OPEN),
+                            "the open door is left alone");
+                    helper.assertTrue(((BarrelBlockEntity) level.getBlockEntity(at(helper, BARREL)))
+                            .getItem(5).is(Items.DIAMOND), "the barrel keeps what is in it");
+                })
+                .thenExecute(() -> leave(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "work_locked_in")
+    public static void builderThatCannotGetOutFinishesAllTheSame(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        BlockPos cell = new BlockPos(1, 1, 1);
+        for (BlockPos pos : BlockPos.betweenClosed(cell.offset(-1, 0, -1), cell.offset(1, 2, 1))) {
+            if (pos.getX() != cell.getX() || pos.getZ() != cell.getZ()) {
+                set(helper, pos, Blocks.GLASS);
+            }
+        }
+        StoryNpcEntity npc = builder(helper, "locked_in", SITE, job -> job.setBuildBlocksPerSecond(100));
+        helper.runAfterDelay(1, () -> { // the site is where it stood first
+            Vec3 inside = Vec3.atBottomCenterOf(at(helper, cell));
+            npc.teleportTo(inside.x, inside.y, inside.z);
+        });
+        helper.succeedWhen(() -> {
+            assertHutStands(helper);
+            leave(player);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_still")
+    public static void builderThatMayNotWalkBuildsFromItsPlace(GameTestHelper helper) {
+        ground(helper);
+        BlockPos beside = SITE.offset(-1, 0, 0);
+        StoryNpcEntity npc = builder(helper, "still", beside, job -> job.setWalkToWork(false));
+        Vec3 start = npc.position();
+        helper.onEachTick(() -> helper.assertTrue(npc.position().distanceTo(start) < 0.5, "it stays where it is"));
+        helper.succeedWhen(() -> {
+            assertHutStands(helper, beside);
+            npc.discard();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "work_no_ai")
+    public static void builderWithoutAiGoesOnBuilding(GameTestHelper helper) {
+        ground(helper);
+        StoryNpcEntity npc = builder(helper, "no_ai", SITE.offset(-1, 0, 0),
+                job -> job.setBuildBlocksPerSecond(40));
+        npc.setNoAi(true);
+        helper.succeedWhen(() -> {
+            assertHutStands(helper, SITE.offset(-1, 0, 0));
+            npc.discard();
+        });
+    }
+
+    // ---- farming ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1200, batch = "work_grow")
+    public static void farmerWalksThroughTheFieldAndLeavesTheHarvest(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        field(helper, 0);
+        StoryNpcEntity npc = farmer(helper, "grows", job -> { });
+        double[] farthest = {0};
+        Vec3 start = npc.position();
+        helper.onEachTick(() -> {
+            if (npc.swinging) {
+                farthest[0] = Math.max(farthest[0], npc.position().distanceTo(start));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(crops(helper, 7) == 25, "all is ripe, not only " + crops(helper, 7)
+                    + ", field" + field(helper) + ", at " + where(helper, npc));
+            helper.assertTrue(farthest[0] > 4, "it worked across the field, " + farthest[0]);
+            assertRests(helper, npc);
+            helper.assertTrue(items(helper).isEmpty(), "nothing is cut");
+            leave(player);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 1200, batch = "work_harvest")
+    public static void farmerBringsTheHarvestToTheBarrel(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        field(helper, 7);
+        BlockPos barrel = new BlockPos(10, 1, 3);
+        set(helper, barrel, Blocks.BARREL);
+        farmer(helper, "harvests", job -> job.setFarmHarvest(true));
+        helper.succeedWhen(() -> {
+            var storage = (BarrelBlockEntity) helper.getLevel().getBlockEntity(at(helper, barrel));
+            int wheat = storage.countItem(Items.WHEAT);
+            helper.assertTrue(wheat >= 30, "the wheat is in the barrel, " + wheat);
+            helper.assertTrue(fieldIsSown(helper), "every crop was sown again: " + field(helper));
+            helper.assertTrue(items(helper).isEmpty(), "nothing lies around: " + items(helper));
+            leave(player);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 500, batch = "work_full")
+    public static void farmerWithAFullBarrelLeavesTheCropsStanding(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        field(helper, 7);
+        BlockPos barrel = new BlockPos(10, 1, 3);
+        set(helper, barrel, Blocks.BARREL);
+        var storage = (BarrelBlockEntity) helper.getLevel().getBlockEntity(at(helper, barrel));
+        for (int slot = 0; slot < storage.getContainerSize(); slot++) {
+            storage.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        }
+        farmer(helper, "full", job -> job.setFarmHarvest(true));
+        helper.runAfterDelay(300, () -> {
+            helper.assertTrue(crops(helper, 7) == 25, "the crops stay");
+            helper.assertTrue(items(helper).isEmpty(), "nothing is dropped");
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "work_no_chest")
+    public static void farmerWithoutAChestDropsTheHarvest(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        field(helper, 7);
+        farmer(helper, "drops", job -> job.setFarmHarvest(true));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(items(helper).stream().anyMatch(item -> item.getItem().is(Items.WHEAT)), "wheat to pick up");
+            helper.assertTrue(fieldIsSown(helper), "every crop was sown again: " + field(helper));
+            leave(player);
+        });
+    }
+
+    // ---- being seen ----
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 700, batch = "work_talk")
+    public static void farmerStopsForAPlayerWhoSpeaksToIt(GameTestHelper helper) {
+        ground(helper);
+        field(helper, 0);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity npc = farmer(helper, "talks", job -> job.setFarmHarvest(true));
+        Vec3[] stop = new Vec3[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(npc.swinging, "it is at work"))
+                .thenExecute(() -> {
+                    player.moveTo(npc.position().add(1.5, 0, 0));
+                    npc.mobInteract(player, InteractionHand.MAIN_HAND);
+                })
+                .thenIdle(12)
+                .thenExecute(() -> stop[0] = npc.position())
+                .thenIdle(35)
+                .thenExecute(() -> {
+                    helper.assertTrue(npc.position().distanceTo(stop[0]) < 0.1, "it stays with the player");
+                    helper.assertFalse(npc.swinging, "it does not work meanwhile");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(npc.position().distanceTo(stop[0]) > 1 && npc.swinging,
+                        "it goes back to work"))
+                .thenExecute(() -> leave(player))
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "work_swing")
+    public static void aSwingMovesTheArm(GameTestHelper helper) {
+        ground(helper);
+        StoryNpcEntity npc = npc(helper, "swings", new BlockPos(2, 1, 2), def -> { });
+        npc.swing(InteractionHand.MAIN_HAND);
+        float[] most = {0};
+        helper.onEachTick(() -> most[0] = Math.max(most[0], npc.getAttackAnim(1.0F)));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(most[0] > 0.5F, "the arm moves, " + most[0]);
+            helper.assertFalse(npc.swinging, "the swing comes to an end");
+        });
+    }
+
+    // ---- fixtures ----
+
+    /** NPCs walk only while somebody is near who could see it. Call {@link #leave} at the end. */
+    private static ServerPlayer onlooker(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.join(helper);
+        player.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(14, 1, 1))));
+        return player;
+    }
+
+    private static void leave(ServerPlayer player) {
+        player.serverLevel().getEntitiesOfClass(StoryNpcEntity.class, player.getBoundingBox().inflate(24))
+                .forEach(StoryNpcEntity::discard); // or it goes on working beside the next test
+        player.getServer().getPlayerList().remove(player);
+    }
+
+    /** World position of a place on the flat ground of the test. */
+    private static BlockPos at(GameTestHelper helper, BlockPos pos) {
+        BlockPos test = helper.absolutePos(BlockPos.ZERO);
+        return new BlockPos(test.getX() & ~15, test.getY(), test.getZ() & ~15).offset(pos);
+    }
+
+    private static void set(GameTestHelper helper, BlockPos pos, Block block) {
+        helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
+    }
+
+    private static void ground(GameTestHelper helper) {
+        // Whoever is left over from an earlier test in the same chunk.
+        var level = helper.getLevel();
+        level.getEntitiesOfClass(StoryNpcEntity.class, area(helper)).forEach(StoryNpcEntity::discard);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(15, 8, 15))) {
+            level.setBlock(at(helper, pos), Blocks.AIR.defaultBlockState(), 18);
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
+            set(helper, pos, Blocks.STONE);
+        }
+        items(helper).forEach(ItemEntity::discard);
+    }
+
+    private static AABB area(GameTestHelper helper) {
+        return new AABB(at(helper, new BlockPos(8, 2, 8))).inflate(12);
+    }
+
+    private static List<ItemEntity> items(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper));
+    }
+
+    /** Five by five blocks of wheat. */
+    private static void field(GameTestHelper helper, int age) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 0, 4), new BlockPos(8, 0, 8))) {
+            var level = helper.getLevel();
+            level.setBlockAndUpdate(at(helper, pos),
+                    Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
+            // Without updates: the light may still be the one from before the ground was cleared.
+            level.setBlock(at(helper, pos.above()), ((CropBlock) Blocks.WHEAT).getStateForAge(age), 18);
+        }
+    }
+
+    private static int crops(GameTestHelper helper, int age) {
+        int found = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 1, 4), new BlockPos(8, 1, 8))) {
+            var state = helper.getLevel().getBlockState(at(helper, pos));
+            if (state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == age) {
+                found++;
+            }
+        }
+        return found;
+    }
+
+    /** What stands on the field, row by row, to read when a test fails. */
+    private static String field(GameTestHelper helper) {
+        var rows = new StringBuilder();
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 1, 4), new BlockPos(8, 1, 8))) {
+            var state = helper.getLevel().getBlockState(at(helper, pos));
+            rows.append(pos.getX() == 4 ? " " : "").append(state.is(Blocks.WHEAT) ? state.getValue(CropBlock.AGE)
+                    : helper.getLevel().getBlockState(at(helper, pos.below())).is(Blocks.DIRT) ? "d" : "-");
+        }
+        return rows.toString();
+    }
+
+    private static boolean fieldIsSown(GameTestHelper helper) {
+        int found = 0;
+        for (int age = 0; age <= 7; age++) {
+            found += crops(helper, age);
+        }
+        return found == 25;
+    }
+
+    private static StoryNpcEntity farmer(GameTestHelper helper, String name, Consumer<JobConfig> setup) {
+        return npc(helper, name, new BlockPos(2, 1, 3), def -> {
+            JobConfig job = new JobConfig(JobType.FARMER);
+            job.setTickPeriod(8);
+            setup.accept(job);
+            def.setJob(job);
+        });
+    }
+
+    private static StoryNpcEntity builder(GameTestHelper helper, String name, BlockPos pos, Consumer<JobConfig> setup) {
+        writeHut();
+        return npc(helper, name, pos, def -> {
+            JobConfig job = new JobConfig(JobType.BUILDER);
+            job.setBuildSchematicId(NamespacedId.of("storynpcs", HUT));
+            setup.accept(job);
+            def.setJob(job);
+        });
+    }
+
+    private static final List<String> PALETTE = List.of("minecraft:air", "minecraft:stone_bricks",
+            "minecraft:oak_door[facing=south,half=lower]", "minecraft:oak_door[facing=south,half=upper]",
+            "minecraft:barrel[facing=up]", "minecraft:wall_torch[facing=south]");
+
+    /** What the plan of the hut has at a place, as an index into {@link #PALETTE}. */
+    private static int hut(int x, int y, int z) {
+        if (x == 2 && z == 0 && y < 2) {
+            return 2 + y;
+        }
+        if (x == 1 && z == 3 && y == 0) {
+            return 4;
+        }
+        if (x == 3 && z == 1 && y == 2) {
+            return 5;
+        }
+        return x == 0 || x == 4 || z == 0 || z == 4 || y == 3 ? 1 : 0;
+    }
+
+    private static void writeHut() {
+        CompoundTag palette = new CompoundTag();
+        for (int i = 0; i < PALETTE.size(); i++) {
+            palette.putInt(PALETTE.get(i), i);
+        }
+        byte[] blocks = new byte[5 * 4 * 5];
+        for (int y = 0; y < 4; y++) {
+            for (int z = 0; z < 5; z++) {
+                for (int x = 0; x < 5; x++) {
+                    blocks[(y * 5 + z) * 5 + x] = (byte) hut(x, y, z);
+                }
+            }
+        }
+        CompoundTag root = new CompoundTag();
+        root.putInt("Version", 2);
+        root.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        root.putShort("Width", (short) 5);
+        root.putShort("Height", (short) 4);
+        root.putShort("Length", (short) 5);
+        root.putInt("PaletteMax", PALETTE.size());
+        root.put("Palette", palette);
+        root.putByteArray("BlockData", blocks);
+        try {
+            Files.createDirectories(SchematicStore.creatorDir());
+            NbtIo.writeCompressed(root, SchematicStore.creatorDir().resolve(HUT + ".schem").toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void assertHutStands(GameTestHelper helper) {
+        assertHutStands(helper, SITE);
+    }
+
+    private static void assertHutStands(GameTestHelper helper, BlockPos site) {
+        for (int y = 0; y < 4; y++) {
+            for (int z = 0; z < 5; z++) {
+                for (int x = 0; x < 5; x++) {
+                    var found = helper.getLevel().getBlockState(at(helper, site.offset(x, y, z)));
+                    String wanted = PALETTE.get(hut(x, y, z)).replaceAll("\\[.*", "");
+                    String is = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(found.getBlock()).toString();
+                    helper.assertTrue(is.equals(wanted), "at " + x + " " + y + " " + z + " is " + is + ", not " + wanted);
+                }
+            }
+        }
+    }
+
+    private static String side(GameTestHelper helper, StoryNpcEntity npc) {
+        Vec3 pos = npc.position().subtract(Vec3.atLowerCornerOf(at(helper, SITE)));
+        return pos.z < 0 ? "north" : pos.z > 5 ? "south" : pos.x < 0 ? "west" : pos.x > 5 ? "east" : "inside";
+    }
+
+    /** Whether it is back from work: the mark of its post is gone then. */
+    private static void assertRests(GameTestHelper helper, StoryNpcEntity npc) {
+        helper.assertFalse(npc.getPersistentData().contains("storynpcs:work_post"),
+                "it goes back when the work is done, is at " + where(helper, npc));
+    }
+
+    private static String where(GameTestHelper helper, StoryNpcEntity npc) {
+        return npc.position().subtract(Vec3.atLowerCornerOf(at(helper, BlockPos.ZERO)))
+                + ", path " + npc.getNavigation().getPath();
+    }
+
+    private static StoryNpcEntity npc(GameTestHelper helper, String name, BlockPos pos, Consumer<NpcDefinition> setup) {
+        NamespacedId id = NamespacedId.of("storynpcs:test/work_" + name);
+        NpcDefinition definition = new NpcDefinition(id, name);
+        definition.getAi().setWatchClosest(false);
+        definition.getAi().setMovementType(com.storynpcs.domain.npc.NpcAi.MovementType.STANDING);
+        setup.accept(definition);
+        StoryNpcEntity npc = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), BlockPos.ZERO);
+        Vec3 start = Vec3.atBottomCenterOf(at(helper, pos));
+        npc.moveTo(start.x, start.y, start.z);
+        npc.setStartPosition(npc.blockPosition());
+        var service = StoryNpcsAccess.mod(npc).getApplicationService();
+        // The test world is kept between runs; start from a clean definition.
+        service.deleteNpc(id);
+        service.createNpc(definition);
+        npc.setDefinitionId(id.toString());
+        return npc;
+    }
+}
