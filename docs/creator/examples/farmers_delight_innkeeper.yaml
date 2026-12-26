@@ -1,0 +1,27 @@
+# Example: an innkeeper who cooks what she sells (validated in CI). Needs Farmer's Delight.
+# Put a cooking pot on a lit campfire or a stove within 8 blocks of her.
+schemaVersion: 1
+id: "storynpcs:innkeeper"
+display:
+  name: "Rosalind"
+  title: "Innkeeper"
+  showName: true
+  modelType: "humanoid"
+  modelSize: 5
+  skinSource: TEXTURE
+  skinTexture: "storynpcs:textures/entity/merchant.png"
+ai:
+  movementType: "STANDING"
+  tacticalStance: PASSIVE
+trader:
+  marketName: "The Copper Pot"
+  restockIntervalTicks: 24000   # what she did not get to cook is back after a day
+  listings:
+    - { listingId: "stew", offerItemId: "farmersdelight:beef_stew", offerCount: 1, priceItemId: "minecraft:emerald", priceCount: 1, maxUses: 8 }
+    - { listingId: "soup", offerItemId: "farmersdelight:vegetable_soup", offerCount: 1, priceItemId: "minecraft:emerald", priceCount: 1, maxUses: 8 }
+job:
+  type: "COOK"
+  cookForShop: true             # each cooked meal puts back one that was sold
+  cookSupplies: "OWN"           # CHEST: takes ingredients and bowls out of chests nearby
+  workRadiusBlocks: 8.0
+  cookPauseTicks: 200

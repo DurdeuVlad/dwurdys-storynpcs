@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: "storynpcs:soup_for_the_guard"
+title: "Soup for the Guard"
+description: "The night was cold. Rosalind asks you to cook something hot and bring it to her."
+category: "work"
+objectives:
+  - id: "cook"
+    type: "CUSTOM"
+    customType: "farmersdelight:cook"
+    target: "farmersdelight:vegetable_soup"
+    requiredCount: 2
+  - id: "bring"
+    type: "COLLECT_ITEM"
+    target: "farmersdelight:vegetable_soup"
+    requiredCount: 2
+rewards:
+  - type: "ITEM"
+    target: "minecraft:emerald"
+    amount: 4

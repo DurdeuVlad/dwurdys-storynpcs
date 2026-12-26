@@ -14,15 +14,29 @@ The server and all players need this version.
   server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
   answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
   The [guide](docs/creator/LIFEPATH.md) has examples. Lifepath stays optional: without it nothing changes.
+- **Farmer's Delight.** With [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) 1.2.4
+  or newer on the server:
+  - NPCs can have the job **Cook**. They add the ingredients to a hot cooking pot one by one, stir and serve. They cook
+    for show, or take ingredients and bowls out of chests nearby and put the meals back there. Meals can fill up what the
+    NPC's own shop has sold.
+  - A new NPC can start as an **Innkeeper**, who cooks and sells three meals.
+  - Quests can ask for a meal that the player cooks in a pot.
+  - Farmers grow and pick tomatoes on ropes and rice in water, and also use the cabinets of the mod.
+
+  The [guide](docs/creator/FARMERS_DELIGHT.md) has examples. Farmer's Delight stays optional: without it nothing changes.
+- Block tags for data packs, so that farmers can look after plants of more mods: `storynpcs:farmer_grows`,
+  `storynpcs:farmer_picks` and `storynpcs:worker_storage`.
 - `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
   choose from them.
 - A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
-- Settings `lifepath.enabled` and `lifepath.multiplyXp`.
+- Settings `lifepath.enabled` and `lifepath.multiplyXp`, `farmersdelight.enabled` and `farmersdelight.cookRadiusBlocks`.
 - One place for the next mods: [how to add one](docs/INTEGRATIONS.md).
 
 ### Changed
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+- A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
+  took nothing back before.
 
 ## [1.6.1] - 2026-12-26
 

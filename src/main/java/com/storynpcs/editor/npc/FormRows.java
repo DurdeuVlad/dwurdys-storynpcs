@@ -40,6 +40,7 @@ import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
+import com.storynpcs.integration.FarmersDelightKinds;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -651,7 +652,12 @@ final class FormRows extends RowBuilder {
         JobConfig job = npc.getJob();
         List<Option> jobs = new ArrayList<>();
         jobs.add(new Option("", FormText.of("option.none")));
-        for (JobType type : JobType.values()) jobs.add(option("job", type));
+        boolean hasPots = !form.catalog().outside(FarmersDelightKinds.COOK.id()).isEmpty();
+        for (JobType type : JobType.values()) {
+            // Without the mod there is nothing to cook in.
+            if (type == JobType.COOK && !hasPots && (job == null || job.getType() != type)) continue;
+            jobs.add(option("job", type));
+        }
         FormField row = add("role.job", Kind.CHOICE).options(jobs)
                 .bind(() -> job == null || job.getType() == null ? "" : job.getType().name(), value -> {
                     form.forget("role.job_");
@@ -662,7 +668,8 @@ final class FormRows extends RowBuilder {
                     npc.setJob(chosen);
                 });
         if (job == null || job.getType() == null) return;
-        row.hint(FormText.of("role.job_hint." + lower(job.getType())));
+        row.hint(FormText.of("role.job_hint." + lower(job.getType())
+                + (job.getType() == JobType.COOK && !hasPots ? ".missing" : "")));
         switch (job.getType()) {
             case BARD -> effectRadius(job);
             case HEALER -> {
@@ -695,13 +702,15 @@ final class FormRows extends RowBuilder {
             case PUPPET -> puppet(job);
             case CONVERSATION -> pick("role.job_script", Source.SCRIPT, () -> text(job.getScriptId()),
                     value -> job.setScriptId(id(value)));
+            case COOK -> cooking(job);
             case FOLLOWER -> { }
         }
         if (job.getType() != JobType.FOLLOWER && job.getType() != JobType.ITEM_GIVER) {
             seconds("role.job_every", 1, 72_000, job::getTickPeriod, job::setTickPeriod);
         }
         advanced = true;
-        if (job.getType() == JobType.BUILDER || job.getType() == JobType.FARMER) {
+        if (job.getType() == JobType.BUILDER || job.getType() == JobType.FARMER
+                || job.getType() == JobType.COOK) {
             hinted(toggle("role.job_walks", job::isWalkToWork, job::setWalkToWork));
         }
         toggle("role.job_enabled", job::isEnabled, job::setEnabled);
@@ -710,6 +719,26 @@ final class FormRows extends RowBuilder {
 
     private void effectRadius(JobConfig job) {
         decimal("role.job_radius", 0.5, 64, job::getEffectRadiusBlocks, job::setEffectRadiusBlocks).unit("blocks");
+    }
+
+    private void cooking(JobConfig job) {
+        List<Option> meals = new ArrayList<>();
+        meals.add(new Option("", FormText.of("option.none")));
+        form.catalog().outside(FarmersDelightKinds.COOK.id()).stream()
+                .filter(meal -> !meal.id().equals(FarmersDelightKinds.ANY))
+                .forEach(meal -> meals.add(new Option(meal.id(), FormText.literal(meal.label()))));
+        idList("role.job_meal", JobConfig.MAX_MEALS, job.getCookMeals(), job::setCookMeals, (id, read, write) ->
+                meals.size() == 1 ? pick(id, Source.ITEM, read, write)
+                        : add(id, Kind.CHOICE).listed().options(meals).bind(read, write))
+                .hint(FormText.of("role.job_meal.hint"));
+        choice("role.job_supplies", "job_supplies", JobConfig.CookSupplies.values(),
+                job::getCookSupplies, job::setCookSupplies)
+                .hint(FormText.of("option.job_supplies." + lower(job.getCookSupplies()) + ".hint"));
+        if (npc.getTrader() != null || job.isCookForShop()) {
+            hinted(toggle("role.job_for_shop", job::isCookForShop, job::setCookForShop));
+        }
+        decimal("role.job_radius", 0.5, 64, job::getWorkRadiusBlocks, job::setWorkRadiusBlocks).unit("blocks");
+        seconds("role.job_cook_pause", 0, 72_000, job::getCookPauseTicks, job::setCookPauseTicks);
     }
 
     private void healing(JobConfig job) {

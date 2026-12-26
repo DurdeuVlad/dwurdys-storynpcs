@@ -1,6 +1,6 @@
 # Working together with other mods
 
-For whoever adds the next mod to StoryNPCs. Authors of quests and conversations find what they need in the guide of each mod, such as [Lifepath](creator/LIFEPATH.md).
+For whoever adds the next mod to StoryNPCs. Authors of quests and conversations find what they need in the guide of each mod: [Lifepath](creator/LIFEPATH.md) and [Farmer's Delight](creator/FARMERS_DELIGHT.md).
 
 ## What the hook does
 
@@ -35,7 +35,7 @@ You write the kinds, one class that talks to the mod, one setting and the texts.
 
 The example is Lifepath. All paths are below `src/main/java/com/storynpcs/`.
 
-**1. Get the API to compile against.** Use `compileOnly`, so that the jar stays free of it. If the mod is on a Maven that the build can reach, name it in `build.gradle`. Else put its small API jar into `libs/` and use `compileOnly files('libs/<name>.jar')`. Look at the license of the mod first. The API jar of Lifepath comes from `./gradlew :common:apiJar` in its repository.
+**1. Get the API to compile against.** Use `compileOnly`, so that the jar stays free of it. If the mod is on a Maven that the build can reach, name it in `build.gradle`, as for Farmer's Delight, which comes from the Maven of Modrinth. Else put its small API jar into `libs/` and use `compileOnly files('libs/<name>.jar')`. Look at the license of the mod first. The API jar of Lifepath comes from `./gradlew :common:apiJar` in its repository.
 
 **2. Name the kinds** in `integration/<Mod>Kinds.java`, without any class of the mod, because editors and checks run without it:
 
@@ -70,7 +70,7 @@ CookingIntegration(Integrations hook) {
 
 `count` finds the running steps of the player and asks your test for the target of each one. It does nothing while the integration is switched off.
 
-**4. Add one constant to `OutsideMod`**: the mod id, the name, the oldest version that works, the kinds, the setting and how the class is made.
+**4. Add one constant to `OutsideMod`**: the mod id, the name, the oldest version that works, the kinds, the setting and how the class is made. Write `hook -> new SpellsIntegration(hook)`, never `SpellsIntegration::new`: Java loads the class for the short form at once, and without the mod the game then does not start.
 
 **5. Add the setting** `<mod>.enabled` to `config/ServerSettings.java`, its name to `en_us.json` and its row to [the list of settings](CONFIGURATION.md#all-settings). Add the mod to `META-INF/neoforge.mods.toml` as `type="optional"` and `ordering="AFTER"`, without a version range: with one, an old version of that mod would keep the game from starting.
 
@@ -84,9 +84,16 @@ CookingIntegration(Integrations hook) {
 | `quest.storynpcs.outside.<kind>.step` | steps; `%1$s` is the target, `%2$s` the count | `Reach level %2$s in %1$s` |
 | `quest.storynpcs.outside.<kind>.reward` | rewards; `%1$s` is the amount, `%2$s` the target | `+%1$s %2$s XP` |
 
+## When NPCs use the mod
+
+Some mods are for the hands of NPCs, not only for conditions and quests. Farmer's Delight is the example: `Kitchen` says in the words of StoryNPCs what a cook needs from a pot, `FarmersDelightIntegration` implements it and returns itself from `kitchen()`, and the job (`runtime/job/CookWork`) asks through `Integrations.inKitchen`, which answers nothing when the mod is missing, switched off or fails. So the job has no class of the mod in it, and a game test can cook in a cauldron.
+
+Blocks that need no code, such as crops, go into a block tag with `"required": false` instead (`runtime/job/WorkBlocks`).
+
 ## Test it
 
 - `OutsideKindTest` and the editor tests cover your kinds by themselves.
 - In a game test, put a stand-in in the place of the mod: `mod.getIntegrations().replace(OutsideMod.LIFEPATH, standIn)`. `IntegrationGameTests` shows it. Use an own batch, since this changes the whole server.
+- Tests with the real mod can be in the jar too, if they succeed at once without it. Put the mod into `run/mods` to run them, see `FarmersDelightGameTests`.
 - Then play it on a real server with a real client, four times: with the mod, without it, switched off, and with a version that is too old.
 - Write a guide for authors in `docs/creator/`, with one complete example in `docs/creator/examples/`.

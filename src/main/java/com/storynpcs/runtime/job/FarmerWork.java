@@ -5,19 +5,13 @@ import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.AbstractChestBlock;
-import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LevelEvent;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -40,7 +34,10 @@ final class FarmerWork implements NpcWork {
     private static final int IDLE_PAUSE = 100;
     /** Crops cut before the farmer walks to the chest. */
     private static final int ARMFUL = 12;
-    private static final int LID_OPEN_TICKS = 12;
+    /** Crops above each other, such as tomatoes that climb a rope. */
+    private static final int CLIMBS = 2;
+    /** How far a farmer beside the water reaches for what grows in it, like a player. */
+    private static final double REACH_OVER_WATER = 4.5;
 
     private final StoryNpcEntity npc;
     private final ServerLevel level;
@@ -51,7 +48,7 @@ final class FarmerWork implements NpcWork {
 
     /** Crops that the farmer has not been to in this round. Without rounds it would never leave the first one. */
     private final List<BlockPos> crops = new ArrayList<>();
-    private final List<BlockPos> chests = new ArrayList<>();
+    private final WorkChests chests;
     private long listedAt = Long.MIN_VALUE / 2;
     private long nextLookAt;
     private BlockPos target;
@@ -59,13 +56,12 @@ final class FarmerWork implements NpcWork {
     private int cut;
     /** The chest that took the last harvest. */
     private BlockPos chest;
-    private BlockPos openLid;
-    private long closeLidAt;
 
     FarmerWork(StoryNpcEntity npc, ServerLevel level, com.storynpcs.domain.job.JobConfig job,
                Supplier<BlockPos> middle) {
         this.npc = npc;
         this.level = level;
+        this.chests = new WorkChests(level);
         this.middle = middle;
         this.job = job;
         this.harvest = job.isFarmHarvest();
@@ -75,9 +71,7 @@ final class FarmerWork implements NpcWork {
     @Override
     @Nullable
     public BlockPos next(long now) {
-        if (openLid != null && now >= closeLidAt) {
-            closeLid();
-        }
+        chests.tick(now);
         if (target != null && (target.equals(chest) ? cut > 0 : needsWork(target))) {
             return target;
         }
@@ -114,19 +108,26 @@ final class FarmerWork implements NpcWork {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof CropBlock) {
+            if (isCrop(level, state)) {
                 crops.add(pos.immutable());
-            } else if (harvest && isStorage(state)) {
-                chests.add(pos.immutable());
+                for (int up = 1; up <= CLIMBS && pos.getY() + up > base.getY() + 1
+                        && isCrop(level, level.getBlockState(pos.above(up))); up++) {
+                    crops.add(pos.above(up));
+                }
+            } else if (harvest && chests.isChest(state)) {
+                chests.add(pos);
             }
         }
         crops.removeIf(pos -> !needsWork(pos));
     }
 
-    /** Chests, trapped chests and barrels, but no furnace, hopper or ender chest. */
-    private static boolean isStorage(BlockState state) {
-        return (state.getBlock() instanceof AbstractChestBlock<?> || state.getBlock() instanceof BarrelBlock)
-                && !(state.getBlock() instanceof net.minecraft.world.level.block.EnderChestBlock);
+    private static boolean isCrop(ServerLevel level, BlockState state) {
+        return state.getBlock() instanceof CropBlock || isOtherPlant(level, state);
+    }
+
+    /** A plant that is no crop for the game, but that farmers can make grow. */
+    private static boolean isOtherPlant(ServerLevel level, BlockState state) {
+        return state.getBlock() instanceof BonemealableBlock && WorkBlocks.is(level, state, WorkBlocks.FARMER_GROWS);
     }
 
     @Nullable
@@ -153,68 +154,78 @@ final class FarmerWork implements NpcWork {
         }
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof CropBlock crop)) {
-            return false;
+            return canGrow(level, pos, state);
         }
         return crop.isMaxAge(state) ? harvest && hasRoomForHarvest() : crop.isValidBonemealTarget(level, pos, state);
     }
 
     /** With full chests the crops stay on the field. Without any chest the harvest is dropped. */
     private boolean hasRoomForHarvest() {
-        return chests.isEmpty() || chests.stream().anyMatch(this::hasRoom);
+        return chests.isEmpty() || chests.hasRoom();
     }
 
-    private boolean hasRoom(BlockPos pos) {
-        Container container = storage(pos);
-        if (container != null) {
-            for (int slot = 0; slot < container.getContainerSize(); slot++) {
-                if (container.getItem(slot).isEmpty()) {
-                    return true;
-                }
-            }
+    /** The lowest part of a plant, where the farmer goes for all of it. */
+    private BlockPos root(BlockPos crop) {
+        BlockPos root = crop;
+        while (crop.getY() - root.getY() < CLIMBS && isCrop(level, level.getBlockState(root.below()))) {
+            root = root.below();
         }
-        return false;
+        return root;
     }
 
-    @Nullable
-    private Container storage(BlockPos pos) {
-        return level.isLoaded(pos) && isStorage(level.getBlockState(pos))
-                ? HopperBlockEntity.getContainerAt(level, pos) : null;
-    }
+    private boolean isInWater(BlockPos root) { return !level.getFluidState(root).isEmpty(); }
 
     @Override
     public long place(BlockPos target) {
-        return target.asLong();
+        return target.equals(chest) ? target.asLong() : root(target).asLong();
     }
 
     @Override
     public boolean isInReach(BlockPos target) {
         double dx = npc.getX() - target.getX() - 0.5;
         double dz = npc.getZ() - target.getZ() - 0.5;
-        return dx * dx + dz * dz <= 2.0 * 2.0 && Math.abs(npc.getY() - target.getY()) <= 2.0;
+        double reach = !target.equals(chest) && isInWater(root(target)) ? REACH_OVER_WATER : 2.0;
+        return dx * dx + dz * dz <= reach * reach && Math.abs(npc.getY() - target.getY()) <= 2.5;
     }
 
     @Override
     public List<BlockPos> standsFor(BlockPos target) {
+        BlockPos root = target.equals(chest) ? target : root(target);
         List<BlockPos> stands = new ArrayList<>();
+        if (!target.equals(chest) && isInWater(root)) {
+            int around = (int) REACH_OVER_WATER;
+            for (BlockPos pos : BlockPos.withinManhattan(root, around, 0, around)) {
+                BlockPos bank = Footing.inColumn(level, pos.immutable(), 1, 0);
+                if (bank != null && isInReachFrom(bank, root)) {
+                    stands.add(bank);
+                }
+            }
+        }
         for (Direction side : Direction.Plane.HORIZONTAL) {
-            BlockPos stand = Footing.inColumn(level, target.relative(side), 1, 1);
+            BlockPos stand = Footing.inColumn(level, root.relative(side), 1, 1);
             if (stand != null) {
                 stands.add(stand);
             }
         }
-        if (Footing.canStand(level, target)) {
-            stands.add(target);
+        if (Footing.canStand(level, root)) {
+            stands.add(root);
         }
         BlockPos here = npc.blockPosition();
         stands.sort(Comparator.comparingDouble(here::distSqr));
         return stands;
     }
 
+    private static boolean isInReachFrom(BlockPos stand, BlockPos crop) {
+        double dx = stand.getX() - crop.getX();
+        double dz = stand.getZ() - crop.getZ();
+        return dx * dx + dz * dz <= (REACH_OVER_WATER - 0.5) * (REACH_OVER_WATER - 0.5);
+    }
+
     @Override
     public int work(BlockPos target, long now) {
         if (target.equals(chest)) {
             visitChest(now);
-            return LID_OPEN_TICKS + 8;
+            return WorkChests.LID_OPEN_TICKS + 8;
         }
         this.target = null;
         crops.remove(target);
@@ -236,39 +247,36 @@ final class FarmerWork implements NpcWork {
 
     static boolean grow(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)
-                && crop.isValidBonemealTarget(level, pos, state)) {
-            crop.performBonemeal(level, level.random, pos, state);
-            return true;
+        boolean young = state.getBlock() instanceof CropBlock crop
+                ? !crop.isMaxAge(state) && crop.isValidBonemealTarget(level, pos, state) : canGrow(level, pos, state);
+        if (young) {
+            ((BonemealableBlock) state.getBlock()).performBonemeal(level, level.random, pos, state);
         }
-        return false;
+        return young;
+    }
+
+    /** Rice says that it can grow also below a ceiling, where nothing happens. */
+    private static boolean canGrow(ServerLevel level, BlockPos pos, BlockState state) {
+        return isOtherPlant(level, state) && ((BonemealableBlock) state.getBlock()).isValidBonemealTarget(level, pos, state)
+                && !level.getBlockState(pos.above()).isCollisionShapeFullBlock(level, pos.above());
     }
 
     private void reap(BlockPos pos, BlockState state, CropBlock crop) {
         List<ItemStack> yield = Block.getDrops(state, level, pos, null, npc, npc.getMainHandItem());
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
-        level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
+        level.setBlock(pos, sownAgain(state, crop), Block.UPDATE_ALL);
+        ItemStack seed = crop.getCloneItemStack(level, pos, state);
         for (ItemStack stack : yield) {
-            if (stack.is(crop.asItem())) {
+            if (stack.is(seed.getItem()) && !WorkBlocks.is(level, state, WorkBlocks.FARMER_PICKS)) {
                 stack.shrink(1); // goes back into the ground
                 break;
             }
         }
         for (ItemStack stack : yield) {
             // Put away at once, so that nothing is lost if the NPC never gets to the chest.
-            ItemStack rest = stack;
-            for (BlockPos storage : chests) {
-                Container container = rest.isEmpty() ? null : storage(storage);
-                if (container != null) {
-                    int before = rest.getCount();
-                    rest = HopperBlockEntity.addItem(null, container, rest, null);
-                    if (rest.getCount() < before) {
-                        chest = storage;
-                    }
-                }
-            }
-            if (!rest.isEmpty()) {
-                Block.popResource(level, pos, rest);
+            BlockPos storage = chests.store(stack, pos);
+            if (storage != null) {
+                chest = storage;
             }
         }
         if (chest != null) {
@@ -276,40 +284,29 @@ final class FarmerWork implements NpcWork {
         }
     }
 
+    /** The youngest crop. What has nothing to do with its age stays, such as the rope that it climbs. */
+    private static BlockState sownAgain(BlockState ripe, CropBlock crop) {
+        BlockState young = crop.getStateForAge(0);
+        BlockState grown = crop.getStateForAge(crop.getMaxAge());
+        for (Property<?> property : ripe.getProperties()) {
+            if (young.hasProperty(property) && grown.hasProperty(property)
+                    && young.getValue(property).equals(grown.getValue(property))) {
+                young = withValueOf(ripe, young, property);
+            }
+        }
+        return young;
+    }
+
+    private static <T extends Comparable<T>> BlockState withValueOf(BlockState from, BlockState to, Property<T> property) {
+        return to.setValue(property, from.getValue(property));
+    }
+
     private void visitChest(long now) {
         cut = 0;
-        BlockState state = level.getBlockState(chest);
-        if (!isStorage(state)) {
+        if (chests.isChest(chest)) {
+            chests.openLid(chest, now);
+        } else {
             chest = null;
-            return;
-        }
-        closeLid();
-        boolean barrel = state.getBlock() instanceof BarrelBlock;
-        level.playSound(null, chest, barrel ? SoundEvents.BARREL_OPEN : SoundEvents.CHEST_OPEN,
-                SoundSource.BLOCKS, 0.5F, 1.0F);
-        openLid = chest;
-        closeLidAt = now + LID_OPEN_TICKS;
-        moveLid(openLid, 1);
-    }
-
-    private void closeLid() {
-        if (openLid == null) {
-            return;
-        }
-        BlockPos lid = openLid;
-        openLid = null;
-        if (level.isLoaded(lid) && ChestBlockEntity.getOpenCount(level, lid) == 0) {
-            moveLid(lid, 0);
-            level.playSound(null, lid, level.getBlockState(lid).getBlock() instanceof BarrelBlock
-                    ? SoundEvents.BARREL_CLOSE : SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.0F);
-        }
-    }
-
-    /** What clients see when a player opens the chest; {@code 1} is the lid event of chests. */
-    private void moveLid(BlockPos pos, int openers) {
-        BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof ChestBlock) {
-            level.blockEvent(pos, state.getBlock(), 1, openers);
         }
     }
 
@@ -343,6 +340,6 @@ final class FarmerWork implements NpcWork {
 
     @Override
     public void close() {
-        closeLid();
+        chests.closeLid();
     }
 }

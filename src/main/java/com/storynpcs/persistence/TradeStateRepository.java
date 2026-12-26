@@ -127,6 +127,24 @@ public final class TradeStateRepository {
         }
     }
 
+    /** The NPC made some of it again: that many sales are forgotten. @return how many there were to forget */
+    public synchronized int giveBack(String npcId, String listingId, int uses) throws IOException {
+        String key = key(npcId, listingId);
+        State current = state();
+        int sold = current.getUses().getOrDefault(key, 0);
+        int back = Math.min(sold, uses);
+        if (back <= 0) return 0;
+        State snapshot = copy(current);
+        current.getUses().put(key, sold - back);
+        try {
+            store().write(current);
+            return back;
+        } catch (IOException | RuntimeException failure) {
+            state = snapshot;
+            throw failure;
+        }
+    }
+
     /** Compensates a reserved use only when no other operation has advanced the same listing. */
     public synchronized boolean rollbackUse(String npcId, String listingId,
                                              int reservedUses, int expectedUses) throws IOException {
