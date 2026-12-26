@@ -1204,7 +1204,9 @@
      }
     ],
     "registered": [],
-    "tests": [],
+    "tests": [
+     "src/test/java/com/storynpcs/creator/scene/SceneStepTest.java"
+    ],
     "absent": []
    }
   },
