@@ -52,6 +52,15 @@ public class QuestObjective {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private String itemData = "";
 
+    /**
+     * Where the arrow of the quest tracker leads, a transport location id,
+     * {@code x,y,z}, {@code place:<name>} or {@code npc:<id>}. Blank finds it out from the target;
+     * {@code none} shows no arrow.
+     */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String guide = "";
+
     public QuestObjective() {}
 
     public QuestObjective(String id, Type type, String target, int requiredCount) {
@@ -81,6 +90,9 @@ public class QuestObjective {
 
     public String getItemData() { return itemData; }
     public void setItemData(String itemData) { this.itemData = itemData == null ? "" : itemData; }
+
+    public String getGuide() { return guide; }
+    public void setGuide(String guide) { this.guide = guide == null ? "" : guide.trim(); }
 
     public String getCustomType() { return customType; }
     public void setCustomType(String customType) { this.customType = customType == null ? "" : customType; }

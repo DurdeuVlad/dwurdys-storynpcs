@@ -35,6 +35,13 @@ public final class ServerSettings {
     /** The numbers of {@link RuntimeTunables}, by the same names. */
     private static final Map<String, Setting<Long>> TUNABLES = new LinkedHashMap<>();
 
+    public static final Setting<Boolean> GUIDE_ENABLED;
+    public static final Setting<Boolean> GUIDE_ARROWS;
+    public static final Setting<Long> GUIDE_SUGGEST_RANGE_BLOCKS;
+    public static final Setting<Boolean> GUIDE_JOURNAL_QUESTS;
+    public static final Setting<Boolean> GUIDE_JOURNAL_BOSSES;
+    public static final Setting<Boolean> GUIDE_JOURNAL_PLACES;
+
     public static final Setting<Boolean> PARTY_ENABLED;
     public static final Setting<Long> PARTY_RANGE_BLOCKS;
     public static final Setting<Long> PARTY_MAX_MEMBERS;
@@ -48,6 +55,20 @@ public final class ServerSettings {
     public static final Setting<Long> HISTORY_VERSIONS;
 
     static {
+        section("guide", "The help that players get to find quests, bosses and places.");
+        GUIDE_ENABLED = toggle("guide.enabled", true,
+                "Whether players are guided at all. Without it the journal lists only their own quests.");
+        GUIDE_ARROWS = toggle("guide.arrows", true,
+                "Arrows, distances and \"Show the way\" in the journal.");
+        GUIDE_SUGGEST_RANGE_BLOCKS = whole("guide.suggestRangeBlocks", 96, 0, 1024,
+                "How near a quest must start for a player without a quest to hear of it. 0 is never.");
+        GUIDE_JOURNAL_QUESTS = toggle("guide.journalQuests", true,
+                "Whether the journal lists quests that the player can start.");
+        GUIDE_JOURNAL_BOSSES = toggle("guide.journalBosses", true,
+                "Whether the journal lists bosses.");
+        GUIDE_JOURNAL_PLACES = toggle("guide.journalPlaces", true,
+                "Whether the journal lists travel places.");
+
         section("party", "Players who do quests together.");
         PARTY_ENABLED = toggle("party.enabled", true,
                 "Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again.");

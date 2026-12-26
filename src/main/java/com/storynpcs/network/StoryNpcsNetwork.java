@@ -290,6 +290,9 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateQuestTracker(payload)));
+        registrar.playToClient(ClientboundQuestGuidePayload.TYPE, ClientboundQuestGuidePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateQuestGuide(payload)));
         registrar.playToClient(ClientboundPartyPayload.TYPE, ClientboundPartyPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateParty(payload)));
@@ -563,10 +566,7 @@ public class StoryNpcsNetwork {
         }
         String viewJson = switch (panel) {
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG ->
-                    com.storynpcs.domain.role.RoleSerde.toJson(
-                            com.storynpcs.service.PlayerPanelViews.questLog(
-                                    mod.getRegistry(), progression,
-                                    (quest, state) -> questDetails(mod, player, quest, state)));
+                    com.storynpcs.domain.role.RoleSerde.toJson(QuestJournal.of(mod, player, progression));
             case com.storynpcs.service.PlayerPanelViews.PANEL_FACTIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.factionPanel(
@@ -619,22 +619,6 @@ public class StoryNpcsNetwork {
                 npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
-    }
-
-    /** Readable objective and reward lines; sent as components so clients translate them. */
-    private static com.storynpcs.domain.panel.PlayerPanels.QuestDetails questDetails(
-            com.storynpcs.StoryNpcs mod, ServerPlayer player,
-            com.storynpcs.domain.quest.Quest quest,
-            com.storynpcs.domain.progression.QuestProgressState state) {
-        var registries = player.registryAccess();
-        return new com.storynpcs.domain.panel.PlayerPanels.QuestDetails(
-                quest.getDescription() == null ? "" : quest.getDescription(),
-                mod.getQuestWorldTracker().logLines(player, quest, state).stream()
-                        .map(l -> new com.storynpcs.domain.panel.PlayerPanels.QuestLine(
-                                Component.Serializer.toJson(l.text(), registries), l.current(), l.required()))
-                        .toList(),
-                com.storynpcs.runtime.quest.QuestText.rewards(quest, mod.getRegistry()).stream()
-                        .map(r -> Component.Serializer.toJson(r, registries)).toList());
     }
 
     private static com.storynpcs.domain.role.social.PostmanRole postmanOf(
@@ -867,7 +851,26 @@ public class StoryNpcsNetwork {
                 }
                 handleCarpentryCraft(player, mod, payload);
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG -> {
+                if (!ServerboundPanelActionPayload.ACTION_LEAD.equals(payload.action())) {
+                    return;
+                }
+                handleLead(player, mod, payload);
+            }
             default -> { /* unknown panel verb — fail closed */ }
+        }
+    }
+
+    /** The player picked something in the journal to be led to; a blank target stops that. */
+    private static void handleLead(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                   ServerboundPanelActionPayload payload) {
+        var tracker = mod.getQuestWorldTracker();
+        if (!tracker.guide().follow(player, payload.target())) {
+            player.sendSystemMessage(Component.translatable("quest.storynpcs.guide.gone"), true);
+        }
+        tracker.refresh(player);
+        if (payload.target().isBlank()) {
+            sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG);
         }
     }
 

@@ -42,6 +42,12 @@ still count for that world, over the file, until you set or reset the same setti
 
 | Setting | Default | Takes | What it does |
 | --- | --- | --- | --- |
+| `guide.enabled` | `true` | true or false | Whether players are guided at all. Without it the journal lists only their own quests. |
+| `guide.arrows` | `true` | true or false | Arrows, distances and "Show the way" in the journal. |
+| `guide.suggestRangeBlocks` | `96` | 0 to 1024 | How near a quest must start for a player without a quest to hear of it. 0 is never. |
+| `guide.journalQuests` | `true` | true or false | Whether the journal lists quests that the player can start. |
+| `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
+| `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
 | `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
 | `party.rangeBlocks` | `64` | 8 to 512 | How near members share kills, visits and talks. |
 | `party.maxMembers` | `8` | 2 to 40 | The largest party made in StoryNPCs. |
