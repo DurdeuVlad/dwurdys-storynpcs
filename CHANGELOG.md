@@ -25,6 +25,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- What you set with `/storynpcs config set` was forgotten at every restart. The saved values
+  are read again now, also those from before this version.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
   until the server restarted, even after `/storynpcs reload`.
 
