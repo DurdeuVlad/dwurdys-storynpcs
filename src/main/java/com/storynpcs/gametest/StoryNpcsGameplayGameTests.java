@@ -490,6 +490,21 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Slimes, phantoms and hoglins are hostile without being a Monster, and guards used to look past them. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "guard_slime")
+    public static void guardJobFightsASlime(GameTestHelper helper) {
+        StoryNpcEntity guard = npc(helper, "slime_guard",
+                def -> def.setJob(new com.storynpcs.domain.job.JobConfig(com.storynpcs.domain.job.JobType.GUARD)));
+        var slime = helper.spawn(EntityType.SLIME, new BlockPos(2, 1, 2));
+        slime.setNoAi(true);
+        slime.setPersistenceRequired();
+        withSurvivalPlayer(helper, player -> helper.succeedWhen(() -> {
+            helper.assertTrue(!slime.isAlive() || fights(guard, slime), "the guard should fight the slime");
+            slime.discard();
+            leave(player);
+        }));
+    }
+
     /** One guard used to take the boss while the others stood by. */
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
     public static void everyGuardFightsALoneBoss(GameTestHelper helper) {
@@ -820,9 +835,63 @@ public final class StoryNpcsGameplayGameTests {
                 commands.performPrefixedCommand(source, "storynpcs quickstart remove");
                 helper.assertTrue(level.getEntitiesOfClass(StoryNpcEntity.class, area).isEmpty(),
                         "the demo scene should be gone");
+                // A cliff where the cast wants to stand: everybody finds a place beside it,
+                // and nobody stands inside the player.
+                for (BlockPos pos : BlockPos.betweenClosed(floor.offset(-6, 1, 3), floor.offset(6, 7, 6))) {
+                    level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                }
+                commands.performPrefixedCommand(source, "storynpcs quickstart");
+                var cast = level.getEntitiesOfClass(StoryNpcEntity.class, area);
+                helper.assertTrue(cast.size() == 6, "six demo NPCs should fit beside a cliff, not " + cast.size());
+                for (StoryNpcEntity npc : cast) {
+                    helper.assertFalse(npc.getBoundingBox().intersects(player.getBoundingBox()),
+                            npc.getDefinitionId() + " stands inside the player");
+                    helper.assertTrue(level.noCollision(npc), npc.getDefinitionId() + " stands inside the rock");
+                }
+                commands.performPrefixedCommand(source, "storynpcs quickstart remove");
                 leave(player);
             }).thenSucceed();
         });
+    }
+
+    /** A reward that does not fit is announced, waits, and comes with one command: no postman needed. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aRewardThatDoesNotFitWaitsForThePlayer(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        NamespacedId id = quest(helper, mod, "full_bag", objective("cake", QuestObjective.Type.CUSTOM, "cake", 1));
+        mod.getRegistry().getQuest(id).orElseThrow().setRewards(List.of(new com.storynpcs.domain.quest.QuestReward(
+                com.storynpcs.domain.quest.QuestReward.Type.ITEM, "minecraft:cake", 2)));
+        withSurvivalPlayer(helper, player -> {
+            for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                player.getInventory().items.set(slot, new ItemStack(Items.DIRT, 64));
+            }
+            start(helper, mod, player, id);
+            var result = mod.getApplicationService().completeQuest(player.getUUID(), id);
+            helper.assertTrue(completed(mod, player, id), "the quest should be done: " + result.code());
+            helper.assertTrue(mod.getApplicationService().countQuestMail(player.getUUID()) > 0,
+                    "the cakes should wait for the player");
+            var commands = player.getServer().getCommands();
+            helper.startSequence().thenExecuteAfter(2, () -> {
+                helper.assertTrue(told(player, "message.storynpcs.kept"), "the player should hear about the cakes");
+                player.getInventory().items.set(3, ItemStack.EMPTY);
+                player.getInventory().items.set(4, ItemStack.EMPTY);
+                commands.performPrefixedCommand(player.createCommandSourceStack(), "storynpcs mail collect");
+                int cakes = player.getInventory().countItem(Items.CAKE);
+                helper.assertTrue(cakes == 2, "the player should have 2 cakes, not " + cakes);
+                helper.assertTrue(mod.getApplicationService().countQuestMail(player.getUUID()) == 0,
+                        "nothing should be left waiting");
+                leave(player);
+            }).thenSucceed();
+        });
+    }
+
+    private static boolean told(ServerPlayer player, String key) {
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        channel.runPendingTasks();
+        return channel.outboundMessages().stream()
+                .filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(packet -> ((ClientboundSystemChatPacket) packet).content())
+                .anyMatch(text -> text.getContents() instanceof TranslatableContents said && said.getKey().equals(key));
     }
 
     /**

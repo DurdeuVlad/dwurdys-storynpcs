@@ -43,6 +43,13 @@ public final class StoryNpcsClient {
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
                 });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ClientChatReceivedEvent.System event) -> {
+                    if (event.isOverlay() && Minecraft.getInstance().screen
+                            instanceof com.storynpcs.client.ui.UiScreen open) {
+                        open.showNotice(event.getMessage());
+                    }
+                });
         var context = net.minecraftforge.fml.ModLoadingContext.get();
         context.registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, StoryNpcsClientConfig.SPEC);
         context.registerExtensionPoint(
