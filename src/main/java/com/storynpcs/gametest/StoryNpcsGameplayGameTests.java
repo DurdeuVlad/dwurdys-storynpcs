@@ -564,6 +564,21 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Slimes, phantoms and hoglins are hostile without being a Monster, and guards used to look past them. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "guard_slime")
+    public static void guardJobFightsASlime(GameTestHelper helper) {
+        StoryNpcEntity guard = npc(helper, "slime_guard",
+                def -> def.setJob(new com.storynpcs.domain.job.JobConfig(com.storynpcs.domain.job.JobType.GUARD)));
+        var slime = helper.spawn(EntityType.SLIME, new BlockPos(2, 1, 2));
+        slime.setNoAi(true);
+        slime.setPersistenceRequired();
+        withSurvivalPlayer(helper, player -> helper.succeedWhen(() -> {
+            helper.assertTrue(!slime.isAlive() || fights(guard, slime), "the guard should fight the slime");
+            slime.discard();
+            leave(player);
+        }));
+    }
+
     /** One guard used to take the boss while the others stood by. */
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
     public static void everyGuardFightsALoneBoss(GameTestHelper helper) {
