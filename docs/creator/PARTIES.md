@@ -49,13 +49,4 @@ Except for `ANYONE`, each of these players gets their own roll of the drops. Nob
 
 ## Settings
 
-Change them in the game or the console with `/storynpcs config set <key> <value>`. They apply at once and are saved with the world. `/storynpcs config get` shows all.
-
-| Key | Default | Range | What it does |
-| --- | --- | --- | --- |
-| `party.enabled` | 1 | 0 or 1 | 0 turns parties off, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
-| `party.range` | 64 | 8 to 512 | How near, in blocks, members share kills, visits and talks. |
-| `party.max.members` | 8 | 2 to 40 | The largest party made in StoryNPCs. |
-| `loot.default.rule` | 0 | 0 to 3 | Who gets the drops of NPCs with the rule `DEFAULT`: 0 `ANYONE`, 1 `LAST_HIT`, 2 `PARTY`, 3 `FIGHTERS`. |
-| `loot.fighter.seconds` | 300 | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
-| `loot.walk.blocks` | 16 | 0 to 64 | Players farther from the body find their drops at their feet. |
+The settings that start with `party.` and `loot.` are in `config/storynpcs-server.toml`. In the game or the console, `/storynpcs config set <setting> <value>` changes them at once. You can turn parties off, say how near members must be and how many fit in a party, and choose who gets the drops of NPCs that do not say so themselves. All of them are listed in [settings](../CONFIGURATION.md#all-settings).

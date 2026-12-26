@@ -25,7 +25,7 @@ The server and all players need this version.
 - Secret quests and secret bosses stay out of the journal: `secret: true` in a quest, `secretBoss: true`
   in the `display` of an NPC, or the buttons in the editors.
 - Server owners can turn off the arrows, the nearby quests and each page of the journal, or all of it at
-  once: `/storynpcs config set guide.enabled 0`. The [quickstart](docs/creator/QUICKSTART.md) lists the settings.
+  once: `/storynpcs config set guide.enabled false`. The [settings](docs/CONFIGURATION.md) turn off single parts.
 - Players can turn off the arrows and the nearby quests in the settings of the mod.
 - Parties. Sneak and right-click a player with an empty hand to invite them, or press O. Kills, visits
   and talks count for all members within 64 blocks who have the quest. The other members are shown on
@@ -34,7 +34,7 @@ The server and all players need this version.
 - Every NPC can say who gets its drops: anyone, the last hit, the party, or everyone who fought or
   healed. Each of these players then gets their own drops, which nobody else can see or take.
   Your NPCs keep dropping for anyone until you change it, for one NPC or for the whole server.
-- Settings for parties and loot, among them one that turns parties off: see the guide.
+- Settings for parties and loot, among them one that turns parties off.
 - `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
 - Undo for your content. StoryNPCs keeps the last 20 versions of every NPC, conversation, quest
   and other file in `definitions/`, of painted skins, and of buildings that you save over.
@@ -47,12 +47,20 @@ The server and all players need this version.
     your files come back with them.
   - `/storynpcs history` does the same from chat and from the server console, for example
     `/storynpcs history restore 3 npcs/miller.yaml`.
-  - `/storynpcs config set history.versions 50` keeps more or fewer than 20 in this world, 0 keeps none.
+  - `/storynpcs config set history.versions 50` keeps more or fewer than 20, 0 keeps none.
   - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
     errors, the message says where to find the earlier versions.
+- `config/storynpcs-server.toml`, the rules of a server, with an explanation of each setting. A
+  modpack can ship it. All settings are listed in [the guide](docs/CONFIGURATION.md).
+- `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
+  a setting, `config reset` brings back its default. Changes apply at once, also when you edit
+  the file while the server runs.
+- `naturalSpawn.enabled` switches wild NPCs off.
 
 ### Changed
 
+- `/storynpcs config set` saves in that file. What older versions saved in the world still counts
+  for that world until you set or reset it.
 - Joining a party leaves a team that you are alone in.
 
 ### Fixed

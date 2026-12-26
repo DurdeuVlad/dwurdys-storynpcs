@@ -52,7 +52,7 @@ public class NpcInventory {
      * roll of their own, and nobody else can pick it up.
      */
     public enum LootFor {
-        /** What the server set as its rule ({@code loot.default.rule}); without a setting {@link #ANYONE}. */
+        /** What the server set as its rule ({@code loot.defaultRule}); without a setting {@link #ANYONE}. */
         DEFAULT,
         /** One roll, for whoever comes first. */
         ANYONE,

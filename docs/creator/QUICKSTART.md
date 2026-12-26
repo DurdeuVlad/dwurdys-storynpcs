@@ -90,17 +90,9 @@ The journal (K) lists every quest that a player can start now, every boss and ev
 - A boss is an NPC with a boss bar (`bossBarMode` 1 or 2 in `display`).
 - To keep a surprise, set `secret: true` in the quest, or `secretBoss: true` in the `display` of the NPC.
 
-Server owners choose how much help players get. These commands work at once, also from the console,
-and are saved with the world. 1 is on and 0 is off:
-
-| `/storynpcs config set ...` | Default | What it does |
-| --- | --- | --- |
-| `guide.enabled` | 1 | 0 turns all of the below off; the journal then only lists the player's own quests |
-| `guide.arrows` | 1 | arrows, distances and "Show the way" |
-| `guide.suggest.range` | 96 | how near, in blocks, a quest must start to show up for a player without a quest; 0 for never |
-| `guide.journal.quests` | 1 | the journal lists quests that the player can start |
-| `guide.journal.bosses` | 1 | the journal lists bosses |
-| `guide.journal.places` | 1 | the journal lists travel places |
+Server owners choose how much help players get, with the settings that start with `guide.`. For example,
+`/storynpcs config set guide.arrows false` turns the arrows off at once. All of them are listed in
+[settings](../CONFIGURATION.md#all-settings).
 
 The mod learns where an NPC or a Quest Location block is when its part of the world is loaded for the
 first time. In a world from an older version, that is when somebody goes there again.

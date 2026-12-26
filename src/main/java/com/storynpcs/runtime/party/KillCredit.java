@@ -1,7 +1,7 @@
 package com.storynpcs.runtime.party;
 
 import com.storynpcs.StoryNpcs;
-import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcInventory;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
@@ -59,17 +59,11 @@ public final class KillCredit {
     private LootFor lootFor(StoryNpcEntity npc) {
         LootFor own = npc.getDefinition().map(NpcDefinition::getInventory)
                 .map(NpcInventory::getLootFor).orElse(LootFor.DEFAULT);
-        return own != LootFor.DEFAULT ? own
-                : switch ((int) mod.getRuntimeTunables().longValue(RuntimeTunables.LOOT_DEFAULT_RULE)) {
-                    case 1 -> LootFor.LAST_HIT;
-                    case 2 -> LootFor.PARTY;
-                    case 3 -> LootFor.FIGHTERS;
-                    default -> LootFor.ANYONE;
-                };
+        return own != LootFor.DEFAULT ? own : ServerSettings.LOOT_DEFAULT_RULE.get();
     }
 
     private long memoryTicks() {
-        return 20 * mod.getRuntimeTunables().longValue(RuntimeTunables.LOOT_FIGHTER_SECONDS);
+        return 20 * ServerSettings.LOOT_FIGHTER_SECONDS.get();
     }
 
     private List<ServerPlayer> players(LivingEntity victim, DamageSource source, boolean fighters, boolean parties) {

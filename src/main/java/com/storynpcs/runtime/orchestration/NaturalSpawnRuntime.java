@@ -14,6 +14,7 @@ import net.minecraft.util.RandomSource;
 
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.api.event.P85OrchestrationEvents.NaturalSpawnEvent;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -53,7 +54,7 @@ public final class NaturalSpawnRuntime {
 
     /** Per-dimension evaluation pass — called from the server tick drain. */
     public int tick(ServerLevel level, long nowTick) {
-        if (nowTick % EVAL_INTERVAL_TICKS != 0) {
+        if (nowTick % EVAL_INTERVAL_TICKS != 0 || !ServerSettings.NATURAL_SPAWN_ENABLED.get()) {
             return 0;
         }
         var rules = rulesFor(level);

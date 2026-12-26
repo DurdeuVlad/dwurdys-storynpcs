@@ -1,7 +1,7 @@
 package com.storynpcs.runtime.party;
 
 import com.storynpcs.StoryNpcs;
-import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.quest.TeamProgressionStore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -86,14 +86,14 @@ public final class Parties {
     }
 
     boolean enabled() {
-        return mod.getRuntimeTunables().longValue(RuntimeTunables.PARTY_ENABLED) != 0;
+        return ServerSettings.PARTY_ENABLED.get();
     }
 
     double range() {
-        return mod.getRuntimeTunables().longValue(RuntimeTunables.PARTY_RANGE);
+        return ServerSettings.PARTY_RANGE_BLOCKS.get();
     }
 
     int maxMembers() {
-        return (int) mod.getRuntimeTunables().longValue(RuntimeTunables.PARTY_MAX_MEMBERS);
+        return ServerSettings.PARTY_MAX_MEMBERS.get().intValue();
     }
 }

@@ -2,6 +2,7 @@ package com.storynpcs.gametest;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcInventory;
@@ -196,28 +197,21 @@ public class PartyGameTests {
         ServerPlayer friend = player(helper, "Friend");
         party(helper, mod, hero, friend);
         try {
-            set(helper, mod, "loot.default.rule", "2");
+            ServerSettings.LOOT_DEFAULT_RULE.set(LootFor.PARTY);
             npc.hurt(hero.damageSources().playerAttack(hero), Float.MAX_VALUE);
             assertOwners(helper, loot(npc), hero, friend);
             own.hurt(hero.damageSources().playerAttack(hero), Float.MAX_VALUE);
             helper.assertTrue(loot(npc).size() == 2, "the NPC's own rule comes first");
-            set(helper, mod, "party.enabled", "0");
+            ServerSettings.PARTY_ENABLED.set(false);
             helper.assertTrue(mod.getParties().of(hero).isEmpty(), "no parties while they are off");
             helper.assertFalse(mod.getPartyActions().invite(hero, friend), "nor new ones");
         } finally {
-            set(helper, mod, "loot.default.rule", "0");
-            set(helper, mod, "party.enabled", "1");
+            ServerSettings.LOOT_DEFAULT_RULE.set(LootFor.ANYONE);
+            ServerSettings.PARTY_ENABLED.set(true);
         }
         helper.assertTrue(mod.getParties().of(hero).isPresent(), "turned on again, the party is still there");
         leave(hero, friend);
         helper.succeed();
-    }
-
-    private static void set(GameTestHelper helper, StoryNpcs mod, String key, String value) {
-        var result = mod.getApplicationService().mutateRuntimeTunables(new com.storynpcs.service.MutationRequest(
-                "config.mutate", "command", "config.mutate", NamespacedId.of("storynpcs:config"),
-                mod.getRuntimeTunables().revision(), UUID.randomUUID(), 2), java.util.Map.of(key, value));
-        helper.assertTrue(result.applied(), key + " should be set: " + result.formatReport(3));
     }
 
     /** An NPC from before 1.6 keeps dropping for whoever is first. */

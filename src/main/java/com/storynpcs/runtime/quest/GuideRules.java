@@ -1,7 +1,6 @@
 package com.storynpcs.runtime.quest;
 
-import com.storynpcs.admin.RuntimeTunables;
-import com.storynpcs.admin.RuntimeTunablesView;
+import com.storynpcs.config.ServerSettings;
 
 /**
  * How much help the owner of the server lets players have. Read again for every use, so that
@@ -17,14 +16,12 @@ public record GuideRules(boolean arrows, int suggestRange, boolean offers, boole
 
     static final GuideRules NO_HELP = new GuideRules(false, 0, false, false, false);
 
-    public static GuideRules of(RuntimeTunablesView settings) {
-        if (!isOn(settings, RuntimeTunables.GUIDE_ENABLED)) return NO_HELP;
-        return new GuideRules(isOn(settings, RuntimeTunables.GUIDE_ARROWS),
-                (int) settings.longValue(RuntimeTunables.GUIDE_SUGGEST_RANGE),
-                isOn(settings, RuntimeTunables.GUIDE_JOURNAL_QUESTS),
-                isOn(settings, RuntimeTunables.GUIDE_JOURNAL_BOSSES),
-                isOn(settings, RuntimeTunables.GUIDE_JOURNAL_PLACES));
+    public static GuideRules now() {
+        if (!ServerSettings.GUIDE_ENABLED.get()) return NO_HELP;
+        return new GuideRules(ServerSettings.GUIDE_ARROWS.get(),
+                ServerSettings.GUIDE_SUGGEST_RANGE_BLOCKS.get().intValue(),
+                ServerSettings.GUIDE_JOURNAL_QUESTS.get(),
+                ServerSettings.GUIDE_JOURNAL_BOSSES.get(),
+                ServerSettings.GUIDE_JOURNAL_PLACES.get());
     }
-
-    private static boolean isOn(RuntimeTunablesView settings, String key) { return settings.longValue(key) != 0; }
 }

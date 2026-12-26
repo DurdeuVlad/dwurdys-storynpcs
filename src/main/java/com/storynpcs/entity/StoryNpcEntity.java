@@ -2272,7 +2272,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 new java.util.Random(this.getRandom().nextLong()));
         boolean pickUp = owner.isAlive() && inventory.getLootMode()
                 == com.storynpcs.domain.npc.NpcInventory.LootMode.AUTO_PICKUP;
-        double walk = mod.getRuntimeTunables().longValue(com.storynpcs.admin.RuntimeTunables.LOOT_WALK_BLOCKS);
+        double walk = com.storynpcs.config.ServerSettings.LOOT_WALK_BLOCKS.get();
         boolean atFeet = pickUp || owner.isAlive()
                 && owner.distanceToSqr(this) > walk * walk;
         var dropped = new java.util.ArrayList<com.storynpcs.domain.npc.NpcItemStack>();

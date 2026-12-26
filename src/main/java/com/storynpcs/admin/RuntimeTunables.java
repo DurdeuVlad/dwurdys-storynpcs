@@ -20,8 +20,11 @@ import java.util.Map;
  */
 public final class RuntimeTunables implements RuntimeTunablesView {
 
-    /** Descriptor for one tunable: parse bound + default. */
-    private record Tunable(long min, long max, long defaultValue) {}
+    /**
+     * Descriptor for one tunable: parse bound + default.
+     * @param about what it does, for the settings file; {@code null} keeps it out of there
+     */
+    public record Tunable(long min, long max, long defaultValue, String about) {}
 
     public static final String DIALOGUE_TOKEN_EXPIRY_TICKS = "dialogue.token.expiry.ticks";
     public static final String DIALOGUE_TOKEN_MAX_PENDING = "dialogue.token.max.pending";
@@ -29,27 +32,6 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     public static final String SCRIPT_TICK_HOOK_NANOS = "script.hook.tick.nanos";
     public static final String SCRIPT_STANDARD_HOOK_NANOS = "script.hook.standard.nanos";
     public static final String SCHEMATIC_BUILD_BLOCKS_PER_TICK = "schematic.build.blocks_per_tick";
-
-    /** The quest guide and the journal; 1 is on and 0 is off, except for the range in blocks. */
-    public static final String GUIDE_ENABLED = "guide.enabled";
-    public static final String GUIDE_ARROWS = "guide.arrows";
-    public static final String GUIDE_SUGGEST_RANGE = "guide.suggest.range";
-    public static final String GUIDE_JOURNAL_QUESTS = "guide.journal.quests";
-    public static final String GUIDE_JOURNAL_BOSSES = "guide.journal.bosses";
-    public static final String GUIDE_JOURNAL_PLACES = "guide.journal.places";
-    /** How many earlier versions of each content file there are to go back to; 0 keeps none. */
-    public static final String HISTORY_VERSIONS = "history.versions";
-    /** 1: players can make parties and share quests; 0: nobody can, also not with FTB Teams. */
-    public static final String PARTY_ENABLED = "party.enabled";
-    /** Members this near, in blocks, share kills, visits and talks. */
-    public static final String PARTY_RANGE = "party.range";
-    public static final String PARTY_MAX_MEMBERS = "party.max.members";
-    /** Who gets the drops of NPCs that do not say so: 0 anyone, 1 last hit, 2 party, 3 fighters. */
-    public static final String LOOT_DEFAULT_RULE = "loot.default.rule";
-    /** For how long somebody who hit or healed counts as a fighter. */
-    public static final String LOOT_FIGHTER_SECONDS = "loot.fighter.seconds";
-    /** Farther from the body than this, in blocks, players find their own drops at their feet. */
-    public static final String LOOT_WALK_BLOCKS = "loot.walk.blocks";
 
     // P4-1 (#62): simulation-tier distance bands and per-tier capability
     // budgets — the "per-tier budgets are configurable" contract. Band keys
@@ -70,32 +52,30 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     static {
         Map<String, Tunable> keys = new LinkedHashMap<>();
         keys.put(DIALOGUE_TOKEN_EXPIRY_TICKS,
-                new Tunable(20L, 72_000L, DialogueChoiceProtocol.DEFAULT_EXPIRY_TICKS));
+                new Tunable(20L, 72_000L, DialogueChoiceProtocol.DEFAULT_EXPIRY_TICKS,
+                        "How long a player can take to pick an answer, in ticks (20 are a second)."));
         keys.put(DIALOGUE_TOKEN_MAX_PENDING,
-                new Tunable(16L, 65_536L, DialogueChoiceProtocol.DEFAULT_MAX_PENDING));
+                new Tunable(16L, 65_536L, DialogueChoiceProtocol.DEFAULT_MAX_PENDING,
+                        "How many answers on offer the server remembers, for all players together."));
         keys.put(SCRIPT_TICK_AGGREGATE_NANOS,
-                new Tunable(500_000L, 100_000_000L, ScriptScheduler.TICK_AGGREGATE_NANOS));
+                new Tunable(500_000L, 100_000_000L, ScriptScheduler.TICK_AGGREGATE_NANOS,
+                        "Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond)."));
         keys.put(SCRIPT_TICK_HOOK_NANOS,
-                new Tunable(100_000L, 50_000_000L, ScriptScheduler.TICK_HOOK_NANOS));
+                new Tunable(100_000L, 50_000_000L, ScriptScheduler.TICK_HOOK_NANOS,
+                        "Time for one run of a script's tick hook, in nanoseconds."));
         keys.put(SCRIPT_STANDARD_HOOK_NANOS,
-                new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS));
-        keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L));
-        for (String toggle : new String[]{GUIDE_ENABLED, GUIDE_ARROWS, GUIDE_JOURNAL_QUESTS,
-                GUIDE_JOURNAL_BOSSES, GUIDE_JOURNAL_PLACES}) {
-            keys.put(toggle, new Tunable(0L, 1L, 1L));
-        }
-        keys.put(GUIDE_SUGGEST_RANGE, new Tunable(0L, 1_024L, 96L));
-        keys.put(HISTORY_VERSIONS, new Tunable(0L, 500L, com.storynpcs.history.FileHistory.KEEP));
-        keys.put(PARTY_ENABLED, new Tunable(0L, 1L, 1L));
-        keys.put(PARTY_RANGE, new Tunable(8L, 512L, 64L));
-        keys.put(PARTY_MAX_MEMBERS, new Tunable(2L, 40L, 8L));
-        keys.put(LOOT_DEFAULT_RULE, new Tunable(0L, 3L, 0L));
-        keys.put(LOOT_FIGHTER_SECONDS, new Tunable(10L, 3_600L, 300L));
-        keys.put(LOOT_WALK_BLOCKS, new Tunable(0L, 64L, 16L));
-        keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L));
-        keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L));
-        keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L));
-        keys.put(SIM_BAND_DORMANT, new Tunable(1L, 4_096L, 512L));
+                new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS,
+                        "Time for one run of any other hook, in nanoseconds."));
+        keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L,
+                "Blocks placed in one tick, for all buildings together that are not built by hand."));
+        keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L,
+                "Up to this distance NPCs are \"active\"."));
+        keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L,
+                "Up to this distance they are \"nearby\"."));
+        keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L,
+                "Up to this distance they are \"distant\"."));
+        keys.put(SIM_BAND_DORMANT, new Tunable(1L, 4_096L, 512L,
+                "Up to this distance they are \"dormant\", further away \"unloaded\". More than 512 is the same as 512."));
         var defaults = com.storynpcs.sim.TierBudgets.defaults();
         for (String tier : SIM_TIERS) {
             var budget = defaults.forTier(
@@ -108,10 +88,24 @@ public final class RuntimeTunables implements RuntimeTunablesView {
                     case "combat" -> budget.combatEvalTicks();
                     default -> budget.persistenceTicks();
                 };
-                keys.put(simBudgetKey(tier, cap), new Tunable(-1L, 72_000L, period));
+                String does = switch (cap) {
+                    case "sensing" -> "look for enemies";
+                    case "pathing" -> "look for a way";
+                    case "animation" -> "refresh their boss bar";
+                    case "combat" -> "decide what to do in a fight";
+                    default -> null; // persistence: nothing reads it yet
+                };
+                keys.put(simBudgetKey(tier, cap), new Tunable(-1L, 72_000L, period,
+                        does == null ? null : "How often NPCs that are \"" + tier + "\" " + does
+                                + ", in ticks. -1 is never."));
             }
         }
-        KEYS = Map.copyOf(keys);
+        KEYS = java.util.Collections.unmodifiableMap(keys);
+    }
+
+    /** Every tunable, in the order of the settings file. */
+    public static Map<String, Tunable> keys() {
+        return KEYS;
     }
 
     private final Map<String, String> live = new LinkedHashMap<>();
@@ -259,6 +253,13 @@ public final class RuntimeTunables implements RuntimeTunablesView {
         live.putAll(candidate);
         revision = persistedRevision;
         return result;
+    }
+
+    /** Takes over values set elsewhere, as a new revision if they change anything. */
+    public synchronized ValidationResult adopt(Map<String, String> values) {
+        var candidate = new LinkedHashMap<>(live);
+        candidate.putAll(values);
+        return candidate.equals(live) ? ValidationResult.valid() : restore(candidate, revision + 1);
     }
 
     /**

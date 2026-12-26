@@ -75,7 +75,7 @@ storynpcs history npcs/miller.yaml                  the versions of one file
 storynpcs history restore 3 npcs/miller.yaml        bring version 3 back
 ```
 
-To keep more or fewer than 20 versions in this world, use `/storynpcs config set history.versions 50` (0 to 500; 0 keeps none). A lower number removes the oldest versions of a file the next time it is saved, and of all files on the next reload or restart.
+To keep more or fewer than 20 versions, use `/storynpcs config set history.versions 50` (0 to 500; 0 keeps none). A lower number removes the oldest versions of a file the next time it is saved, and of all files on the next reload or restart.
 
 A version is refused when it does not fit the world any more, for example because its faction was deleted. The message names what is missing: bring that back first.
 
@@ -89,6 +89,10 @@ This does not replace a backup of your world. What players have done, such as qu
 - `/storynpcs report <what happened>`: save a problem report
 
 The quest tracker's side, height, size and pop-ups are in **Mods > StoryNPCs > Config**. The same screen can turn off skins linked from the web.
+
+## Settings for a server or a modpack
+
+The rules of the server are in `config/storynpcs-server.toml`. `/storynpcs config` lists them, and changes them while the server runs. See [settings](CONFIGURATION.md).
 
 ## If something goes wrong
 

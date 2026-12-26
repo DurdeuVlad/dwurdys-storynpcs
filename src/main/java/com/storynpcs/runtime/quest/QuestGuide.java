@@ -65,7 +65,7 @@ public final class QuestGuide {
     public void register(IEventBus events) { whereabouts.register(events); }
 
     /** What the owner of the server allows. */
-    public GuideRules rules() { return GuideRules.of(mod.getApplicationService().runtimeTunables()); }
+    public GuideRules rules() { return GuideRules.now(); }
 
     public Whereabouts whereabouts() { return whereabouts; }
 
