@@ -395,6 +395,33 @@ class NpcFormTest {
     }
 
     @Test
+    @DisplayName("A level brings its rows, and lets every drop have levels too")
+    void levels() {
+        var drop = new com.storynpcs.domain.npc.NpcInventory.DropEntry();
+        drop.setItem(new com.storynpcs.domain.npc.NpcItemStack(NamespacedId.of("minecraft:iron_ingot"), 3, ""));
+        npc.getInventory().setDrops(new ArrayList<>(Arrays.asList(null, drop)));
+        assertNull(row("level.min"));
+        assertNull(row("level.drop.0"), "an NPC without a level drops as before");
+
+        assertTrue(set("level.has", "true"));
+        set("level.min", "3");
+        set("level.max", "7");
+        set("level.rank", "ELITE");
+        assertEquals("3 7 ELITE", npc.getLevel().getMin() + " " + npc.getLevel().getMax() + " " + npc.getLevel().getRank());
+        assertEquals("3 x iron ingot", row("level.drop.0").label().literal());
+        for (var one : Map.of("5", "5 5", "5-10", "5 10", "5-", "5 0", "-10", "0 10", "", "0 0").entrySet()) {
+            assertTrue(set("level.drop.0", one.getKey()), one.getKey());
+            assertEquals(one.getValue(), drop.getMinLevel() + " " + drop.getMaxLevel(), one.getKey());
+            assertEquals(one.getKey(), form.value(row("level.drop.0")));
+        }
+        assertFalse(set("level.drop.0", "10-5"));
+        assertFalse(set("level.drop.0", "many"));
+
+        set("level.has", "false");
+        assertNull(npc.getLevel());
+    }
+
+    @Test
     @DisplayName("A trainer gets its lessons from the mods that work here")
     void lessons() {
         assertTrue(set("role.train", "true"));

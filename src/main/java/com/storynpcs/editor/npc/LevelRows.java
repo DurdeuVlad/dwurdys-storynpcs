@@ -5,6 +5,7 @@ import com.storynpcs.domain.level.LevelSource;
 import com.storynpcs.domain.level.NpcLevel;
 import com.storynpcs.domain.level.NpcRank;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.domain.npc.NpcInventory.DropEntry;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormField.FormException;
@@ -48,9 +49,16 @@ final class LevelRows extends RowBuilder {
         for (int i = 0; i < drops.size(); i++) {
             DropEntry drop = drops.get(i);
             text("level.drop." + i, 16, () -> written(drop), value -> read(drop, value.trim()))
-                    .label(FormText.literal(drop.getItem().toString())).whenEmpty(FormText.of("level.drop.empty"));
+                    .label(FormText.literal(name(drop.getItem()))).whenEmpty(FormText.of("level.drop.empty"));
         }
         return rows();
+    }
+
+    /** "3 x iron ingot": this side of the editor does not know the names of the game. */
+    private static String name(NpcItemStack item) {
+        String path = item.itemId().getPath();
+        String plain = path.substring(path.lastIndexOf('/') + 1).replace('_', ' ');
+        return item.count() > 1 ? item.count() + " x " + plain : plain;
     }
 
     static String written(DropEntry drop) {

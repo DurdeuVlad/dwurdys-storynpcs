@@ -110,8 +110,11 @@ final class LevelCommands {
             level.setMax(highest);
             if (rank != null) level.setRank(rank);
             npc.setLevel(level);
-        }, npc -> PlayerText.of(KEY + "npc", npc.getId().toString(), lowest, highest,
-                npc.getLevel().getRank().name().toLowerCase(Locale.ROOT)));
+        }, npc -> {
+            String shownRank = npc.getLevel().getRank().name().toLowerCase(Locale.ROOT);
+            return lowest == highest ? PlayerText.of(KEY + "npc_one", npc.getId().toString(), lowest, shownRank)
+                    : PlayerText.of(KEY + "npc", npc.getId().toString(), lowest, highest, shownRank);
+        });
     }
 
     private static int byRegion(CommandContext<CommandSourceStack> ctx) {
@@ -165,9 +168,13 @@ final class LevelCommands {
             double xp = growth.experience().factor(at, level.getRank(), level.getStatsFor());
             ctx.getSource().sendSuccess(() -> PlayerText.of(KEY + "table_row", at,
                     number(stats.getMaxHealth() * health), number(stats.getAttackDamage() * damage),
-                    Math.round(inventory.getMinExp() * xp) + "-" + Math.round(inventory.getMaxExp() * xp)), false);
+                    experience(Math.round(inventory.getMinExp() * xp), Math.round(inventory.getMaxExp() * xp))), false);
         }
         return steps.size();
+    }
+
+    private static String experience(long least, long most) {
+        return least == most ? String.valueOf(least) : least + " to " + most;
     }
 
     private static String number(double value) {

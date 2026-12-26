@@ -557,7 +557,8 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
             // Whoever closed the screen in the meantime does not want it back.
-            if (mc.screen instanceof WorldScreen world) WorldFormScreen.open(payload, world);
+            if (payload.byItself()) WorldFormScreen.open(payload, null);
+            else if (mc.screen instanceof WorldScreen world) WorldFormScreen.open(payload, world);
         });
     }
 

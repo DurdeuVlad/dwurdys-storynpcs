@@ -153,6 +153,40 @@ public class RegionGameTests {
         return stays;
     }
 
+    /** The console makes a region, changes everything about it and deletes it, without the editor. */
+    @GameTest(template = TEMPLATE)
+    public static void commandsDoItAll(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1)).above(60);
+        String corner = at.getX() + " " + at.getY() + " " + at.getZ();
+        String id = "storynpcs:command_lake";
+        run(helper, "region create " + corner + " " + corner + " Command Lake");
+        java.util.function.Supplier<Region> now = () -> mod.getRegistry().getRegion(NamespacedId.of(id)).orElse(null);
+        helper.assertTrue(now.get() != null && now.get().getAreas().size() == 1, "made");
+        run(helper, "region area " + id + " add 100 0 100 120 20 120");
+        run(helper, "region area " + id + " remove 1");
+        run(helper, "region set " + id + " minLevel 5");
+        run(helper, "region set " + id + " subtitle Cold and deep");
+        run(helper, "region rule " + id + " build deny");
+        Region lake = now.get();
+        helper.assertTrue(lake.getAreas().size() == 1 && lake.getAreas().get(0).contains(110, 10, 110), "areas");
+        helper.assertTrue(lake.getMinLevel() == 5 && lake.getSubtitle().equals("Cold and deep"), "fields");
+        helper.assertTrue(lake.decision(RegionRule.BUILD).orElse(null) == Decision.DENY, "rule");
+        run(helper, "region rule " + id + " build default");
+        run(helper, "region set " + id + " subtitle");
+        lake = now.get();
+        helper.assertTrue(lake.decision(RegionRule.BUILD).isEmpty() && !"Cold and deep".equals(lake.getSubtitle()), "taken back");
+        run(helper, "region delete " + id);
+        helper.assertTrue(now.get() == null, "deleted");
+        helper.succeed();
+    }
+
+    private static void run(GameTestHelper helper, String command) {
+        var server = helper.getLevel().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(helper.getLevel()),
+                "storynpcs " + command);
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public static void aPlayerFindsTheRegionOnce(GameTestHelper helper) {
         StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());

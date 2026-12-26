@@ -60,10 +60,10 @@ A drop can say at which levels of the NPC it falls. In the editor these rows are
 inventory:
   drops:
     - item: {itemId: "minecraft:iron_ingot"}
-      chance: 50
+      chancePercent: 50
       maxLevel: 9
     - item: {itemId: "minecraft:diamond"}
-      chance: 20
+      chancePercent: 20
       minLevel: 10
 ```
 
