@@ -22,7 +22,7 @@ The server and all players need this version.
 
 ### Changed
 
-- In the quest editor, NPCs and factions are chosen from a list instead of typed.
+- In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
 
 ## [1.6.0] - 2026-12-26
 

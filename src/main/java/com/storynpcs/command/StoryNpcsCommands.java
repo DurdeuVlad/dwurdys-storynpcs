@@ -3299,6 +3299,11 @@ public final class StoryNpcsCommands {
         return quests.size();
     }
 
+    /** The kind of another mod says more than the type CUSTOM. */
+    private static String kindOr(String customType, Enum<?> type) {
+        return customType == null || customType.isBlank() ? type.name() : customType;
+    }
+
     private static int infoQuest(CommandContext<CommandSourceStack> ctx) {
         NamespacedId id = getNamespacedId(ctx, "quest_id");
         DefinitionRegistry reg = mod(ctx).getRegistry();
@@ -3316,13 +3321,13 @@ public final class StoryNpcsCommands {
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.objectives", q.getObjectives().size()), false);
         for (var obj : q.getObjectives()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.target_required",
-                    obj.getType(), obj.getId(), obj.getTarget(), obj.getRequiredCount()), false);
+                    kindOr(obj.getCustomType(), obj.getType()), obj.getId(), obj.getTarget(), obj.getRequiredCount()), false);
         }
         if (q.getRewards() != null && !q.getRewards().isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.rewards", q.getRewards().size()), false);
             for (var rew : q.getRewards()) {
                 ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.amount",
-                    rew.getType(), rew.getTarget(), rew.getAmount()), false);
+                    kindOr(rew.getCustomType(), rew.getType()), rew.getTarget(), rew.getAmount()), false);
             }
         }
         if (Right.QUESTS.has(ctx.getSource())) {

@@ -364,8 +364,10 @@ public class QuestEditorScreen extends UiScreen {
         rows.add(new Row(null, tr("gui.storynpcs.quest_editor.objectives_click_a_row_to_edit", objs.size())));
         for (int i = 0; i < objs.size(); i++) {
             QuestObjective o = objs.get(i);
+            // The words of another mod's step name the number themselves, such as "Reach level 10 in Mining".
+            String count = OutsideMod.kind(o.getCustomType()).isPresent() ? "" : " §ex" + o.getRequiredCount();
             rows.add(new Row("o" + i, "§f" + QuestText.objective(o, NOTHING_KNOWN, this::outsideName).getString()
-                    + " §ex" + o.getRequiredCount()));
+                    + count));
         }
         rows.add(new Row("add-o", tr("gui.storynpcs.quest_editor.add_objective")));
         rows.add(new Row(null, tr("gui.storynpcs.quest_editor.rewards_click_a_row_to_edit", rews.size())));
@@ -437,13 +439,18 @@ public class QuestEditorScreen extends UiScreen {
         int y = contentTop() + 14; // room for the heading line
 
         String kind = model.getRowKind() == RowKind.OBJECTIVE ? "objective" : "reward";
-        addRenderableWidget(cycleBtn(() -> tr("gui.storynpcs.quest_editor.type", name(kind, rowType)),
-                x, y, w, () -> {
-                    rowTargets.put(rowType, rowTarget);
-                    rowType = nextType(rowType, model.getRowKind(), catalog);
-                    rowTarget = rowTargets.getOrDefault(rowType, "");
-                    rebuildWidgets();
-                }));
+        addRenderableWidget(FlatButton.builder(
+                Component.literal(tr("gui.storynpcs.quest_editor.type", name(kind, rowType))),
+                b -> this.minecraft.setScreen(new PickerScreen(
+                        Component.translatable("gui.storynpcs.quest_editor.choose_type"), this,
+                        types(model.getRowKind(), catalog).stream()
+                                .map(type -> new EditorCatalog.Entry(type, name(kind, type))).toList(),
+                        rowType, false, false, false, picked -> {
+                            rowTargets.put(rowType, rowTarget);
+                            rowType = picked;
+                            rowTarget = rowTargets.getOrDefault(rowType, "");
+                        })))
+                .bounds(x, y, w, UiTheme.BUTTON_H).build());
         y += UiTheme.BUTTON_H + UiTheme.PAD_M;
 
         if (QuestReward.Type.EXPERIENCE.name().equals(rowType)) {
@@ -595,7 +602,7 @@ public class QuestEditorScreen extends UiScreen {
         return type == custom && OutsideMod.kind(customType).isPresent() ? customType : type.name();
     }
 
-    private static String nextType(String current, RowKind kind, EditorCatalog catalog) {
+    private static List<String> types(RowKind kind, EditorCatalog catalog) {
         boolean step = kind == RowKind.OBJECTIVE;
         List<String> types = new ArrayList<>();
         for (Enum<?> type : step ? QuestObjective.Type.values() : QuestReward.Type.values()) {
@@ -603,7 +610,7 @@ public class QuestEditorScreen extends UiScreen {
         }
         OutsideMod.allKinds().filter(k -> k.canBe(step ? OutsideKind.Use.STEP : OutsideKind.Use.REWARD))
                 .map(OutsideKind::id).filter(catalog.outside()::containsKey).forEach(types::add);
-        return types.get((types.indexOf(current) + 1) % types.size());
+        return types;
     }
 
     private void save() {

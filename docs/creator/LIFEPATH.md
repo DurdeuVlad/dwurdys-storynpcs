@@ -19,7 +19,7 @@ Skills, species and specializations from data packs work too.
 ## In the editors
 
 - **Conditions** (NPC: who sees it and who may talk to it; conversations and answers): add a condition and choose **Lifepath: skill level**, **species** or **specialization**. The row below lists the names.
-- **Answers**: add an action and choose **Lifepath: skill XP** or **skill levels**. With **once only**, an answer cannot be used again and again for XP.
+- **Answers**: add an action and choose **Lifepath: skill XP** or **skill levels**. A player can pick such an answer again in the next conversation, also with **Only once**, so keep the amount small. For XP that a player gets one time, use a quest.
 - **Quests**: the same kinds are in the type list of a step and of a reward.
 
 ## With commands
@@ -49,7 +49,7 @@ An answer that gives XP:
 options:
   - text: "Show me how you hold the pick."
     targetNodeId: "lesson"
-    onceOnly: true
+    onceOnly: true   # gone until the next conversation
     actions:
       - { type: "CUSTOM", customType: "lifepath:skill_xp", target: "lifepath:mining", value: "50" }
 ```

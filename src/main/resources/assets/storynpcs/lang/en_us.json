@@ -1750,6 +1750,7 @@
   "gui.storynpcs.quest_editor.reward.experience": "Experience",
   "gui.storynpcs.quest_editor.reward.faction_points": "Faction points",
   "gui.storynpcs.quest_editor.reward.command": "Run a command",
+  "gui.storynpcs.quest_editor.choose_type": "Choose a type",
   "gui.storynpcs.quest_editor.click_the_type_to_change_it": "Click the type to change it.",
   "gui.storynpcs.npc_form.block.any_player": "For every player.",
   "gui.storynpcs.npc_form.block.scripts": "Scripts",
