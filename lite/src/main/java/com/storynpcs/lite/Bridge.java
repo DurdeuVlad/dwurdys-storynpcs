@@ -1,8 +1,10 @@
 package com.storynpcs.lite;
 
+import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
+import com.storynpcs.creator.recipe.AuthoredCraftingRecipe;
 import com.storynpcs.lite.entity.NpcBody;
 import com.storynpcs.lite.entity.Viewers;
 import com.storynpcs.lite.window.Screens;
@@ -65,6 +67,11 @@ final class Bridge implements Listener {
         if (started) return;
         started = true;
         NeoForge.EVENT_BUS.post(new ServerStartedEvent(server()));
+        AuthoredCraftingRecipe.addTo(server());
+    }
+
+    @EventHandler public void on(ServerResourcesReloadedEvent event) {
+        if (started) AuthoredCraftingRecipe.addTo(server());
     }
 
     @EventHandler public void on(ServerTickEndEvent event) {

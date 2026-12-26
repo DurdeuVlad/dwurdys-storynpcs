@@ -55,6 +55,11 @@ def rules = [
          'new SavedDataType<>(StoryNpcs.MOD_ID + "_" + name, () -> load.apply(new CompoundTag()),'],
         [/level -> (CompoundTag\.CODEC\.xmap\(load, data -> save\.apply\(data\)\.copy\(\)\))\);/, '$1, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);'],
 
+        // The game does not look for data files in a plugin.
+        [/server\.getResourceManager\(\)/, 'com.storynpcs.lite.ModData.of(server)'],
+        // Paper wants to know why a mob gets a target.
+        [/(?<![\w.])mob\.setTarget\(target\)/, 'mob.setTarget(target, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CUSTOM)'],
+
         // A plugin has a class loader of its own.
         [/new ScriptEngineManager\(\)/, 'new ScriptEngineManager(ScriptEnginePin.class.getClassLoader())'],
 

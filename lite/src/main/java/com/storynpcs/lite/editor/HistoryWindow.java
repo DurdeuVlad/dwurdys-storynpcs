@@ -61,6 +61,7 @@ final class HistoryWindow {
             Component label = when.copy().append("  ").append(row.happened().copy().withStyle(ChatFormatting.GRAY));
             window.button(label, () -> {
                 if (row.isVersion() && row.number() != inUse()) ask(Action.COMPARE, row.number());
+                else show();
             });
         }
         window.exit(Component.translatable("gui.storynpcs.npc_form.back"), () -> {

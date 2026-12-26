@@ -57,6 +57,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        ModData.open(getFile().toPath());
         ModList.get().add(StoryNpcs.MOD_ID, getPluginMeta().getVersion());
         FMLPaths.setConfig(getDataFolder().toPath());
         Texts.register(this);
@@ -122,6 +123,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         NeoForge.EVENT_BUS.post(new ServerStoppedEvent(server));
         NeoForge.EVENT_BUS.clear();
         for (var level : server.getAllLevels()) level.getDataStorage().saveAndJoin();
+        ModData.close();
         loadAllClasses();
     }
 
