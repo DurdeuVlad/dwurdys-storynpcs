@@ -42,3 +42,6 @@ part of the world. A conversation can start a scene with the same command.
 - A scene can have 512 steps in up to an hour. `maxDurationTicks` ends it; 20 ticks are a second.
 
 Scenes from CustomNPCs come over with the [import](MIGRATION_GUIDE.md).
+
+You can also write a scene in the game: right-click the air with the NPC Wand, choose **Scenes** and
+press **New**. **Play here** starts it in front of you, and starts it over when you press it again.

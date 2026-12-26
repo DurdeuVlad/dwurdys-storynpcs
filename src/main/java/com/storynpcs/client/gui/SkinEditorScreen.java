@@ -436,7 +436,7 @@ public class SkinEditorScreen extends UiScreen implements SkinView.Host {
     @Override
     public void onClose() {
         view.release();
-        minecraft.setScreen(new NpcEditorScreen(session));
+        minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom()));
     }
 
     @Override

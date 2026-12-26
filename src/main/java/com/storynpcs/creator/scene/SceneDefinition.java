@@ -19,6 +19,10 @@ public class SceneDefinition {
     @JsonProperty(required = true)
     private NamespacedId id;
 
+    /** What authors call it; players never see it. */
+    @JsonProperty
+    private String name = "";
+
     @JsonProperty
     private List<NamespacedId> participantTemplateIds = new java.util.ArrayList<>();
 
@@ -75,6 +79,9 @@ public class SceneDefinition {
 
     public NamespacedId getId() { return id; }
     public void setId(NamespacedId id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name == null ? "" : name; }
 
     public List<NamespacedId> getParticipantTemplateIds() { return List.copyOf(participantTemplateIds); }
     public void setParticipantTemplateIds(List<NamespacedId> ids) {

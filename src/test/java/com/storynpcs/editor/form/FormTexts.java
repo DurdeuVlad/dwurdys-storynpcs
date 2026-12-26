@@ -24,11 +24,12 @@ public final class FormTexts {
     /** @param labelRoom width that the screen gives to labels */
     public void check(FormField field, int labelRoom) {
         fits(field.label(), switch (field.kind()) {
-            case NOTE, HEADER, ACTION, PARAGRAPH -> WHOLE_ROW;
+            case NOTE, HEADER, ACTION, ENTRY, PARAGRAPH -> WHOLE_ROW;
             default -> labelRoom;
         });
         fits(field.unit(), UNIT);
         exists(field.hint());
+        fits(field.whenEmpty(), VALUE);
         field.options().forEach(option -> fits(option.label(), field.isListed() ? VALUE + 40 : VALUE));
         field.sides().forEach(side -> {
             fits(side.label(), 30);

@@ -26,6 +26,8 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
 - **Jobs and behaviour rules** for guards, bards, healers, farmers, builders, spawners and more, with no code.
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy or companion.
+- **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
+- **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.
 - **Voices**: lines in a bubble over the head when clicked, now and then, or in a fight, and your choice of sounds.
 - **NPCs for some players only**: hide an NPC, or let it turn players away, until they finish a quest, reach a level, earn a faction's trust and more.
 - **Animations you make in the game**: pose the figure with the mouse, add the next pose, press Play. NPCs play them while they stand, walk, talk, fight or work, or as an answer in a conversation. 21 come with the mod, from waving to a somersault.

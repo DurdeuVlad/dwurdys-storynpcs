@@ -39,6 +39,8 @@ public final class SceneRuntime {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneRuntime.class);
 
+    /** Marks an NPC that came just for a scene, with the id of the scene. */
+    private static final String SCENE_KEY = "storynpcs:scene";
     private static final int FOLLOW_EVERY = 10;
     private static final double PLAYER_NEAR = 64;
 
@@ -112,28 +114,18 @@ public final class SceneRuntime {
         }
         int idx = 0;
         for (NamespacedId templateId : def.getParticipantTemplateIds()) {
-            var template = registry.get().getTemplate(templateId).orElse(null);
-            if (template == null || template.getDefinition() == null) {
+            if (!SpawnDefinitions.isKnown(registry.get(), templateId)) {
                 rollbackSpawned(session);
                 return new StartResult(StartOutcome.MISSING_TEMPLATE, templateId);
             }
-            NamespacedId defId = NamespacedId.of("storynpcs",
-                    "scene/" + def.getId().getPath().replace('/', '_') + "_" + idx);
-            if (registry.get().getNpc(defId).isEmpty()) {
-                var definition = template.instantiate(defId);
-                var request = new com.storynpcs.service.MutationRequest(
-                        "npc.create", "system", "npc.mutate", defId,
-                        svc.currentRevision("npc", defId), UUID.randomUUID());
-                var result = svc.createNpc(request, definition);
-                if (result != null && !result.applied()) {
-                    LOGGER.warn("Scene {} participant create rejected: {}",
-                            def.getId(), result.formatReport(5));
-                    rollbackSpawned(session);
-                    return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
-                }
+            NamespacedId defId = SpawnDefinitions.resolve(registry.get(), svc, templateId,
+                    SpawnDefinitions.sceneCopy(def.getId(), idx));
+            if (defId == null) {
+                rollbackSpawned(session);
+                return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
             }
             var entity = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get().create(level);
-            if (entity == null || !place(entity, level, defId, center, idx)) {
+            if (entity == null || !place(entity, def.getId(), level, defId, center, idx)) {
                 rollbackSpawned(session);
                 return new StartResult(StartOutcome.SPAWN_FAILED, templateId);
             }
@@ -151,12 +143,13 @@ public final class SceneRuntime {
         return new StartResult(StartOutcome.STARTED, null);
     }
 
-    private boolean place(StoryNpcEntity entity, ServerLevel level,
+    private boolean place(StoryNpcEntity entity, NamespacedId sceneId, ServerLevel level,
                           NamespacedId defId, BlockPos center, int idx) {
         entity.setDefinitionId(defId.toString());
         var pos = center.offset((idx % 3) - 1, 0, (idx / 3) % 3 - 1);
         entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
         entity.getPersistentData().putString("storynpcs:scene_owner", defId.toString());
+        entity.getPersistentData().putString(SCENE_KEY, sceneId.toString());
         return level.addFreshEntity(entity);
     }
 
@@ -429,6 +422,16 @@ public final class SceneRuntime {
             }
         }
         return changed;
+    }
+
+    /** Takes away the NPCs that came just for this scene, also long after it ended. */
+    public void dismiss(NamespacedId sceneId, net.minecraft.server.MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            List<StoryNpcEntity> came = new ArrayList<>();
+            level.getEntities(com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get(), entity ->
+                    sceneId.toString().equals(entity.getPersistentData().getString(SCENE_KEY)), came);
+            came.forEach(Entity::discard);
+        }
     }
 
     /** Despawn anything already spawned when a start fails mid-loop. */

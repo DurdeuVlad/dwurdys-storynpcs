@@ -27,6 +27,8 @@ public class StoryNpcsNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
 
+        WorldEditor.register(registrar);
+
         registrar.playToServer(
                 ServerboundDialogueChoosePayload.TYPE,
                 ServerboundDialogueChoosePayload.STREAM_CODEC,
