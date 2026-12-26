@@ -218,6 +218,11 @@ public class StoryNpcs {
         // mutable static singleton exists.
         NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(com.storynpcs.permission.Right::register);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.storynpcs.permission.Right::onLogin);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.storynpcs.permission.Right::onRespawn);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);

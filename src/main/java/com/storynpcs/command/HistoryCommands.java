@@ -9,6 +9,7 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.history.FileHistory;
 import com.storynpcs.network.WorldHistory;
+import com.storynpcs.permission.Right;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -43,7 +44,7 @@ final class HistoryCommands {
     private HistoryCommands() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> build() {
-        return Commands.literal("history").requires(source -> source.hasPermission(2))
+        return Commands.literal("history").requires(Right.ADMIN::has)
                 .executes(ctx -> list(ctx, ""))
                 .then(Commands.literal("restore")
                         .then(Commands.argument("version", IntegerArgumentType.integer(1))

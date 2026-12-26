@@ -55,6 +55,10 @@ The server and all players need this version.
 - `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
   a setting, `config reset` brings back its default. Changes apply at once, also when you edit
   the file while the server runs.
+- Permissions for LuckPerms and other permission mods. Let builders make NPCs, writers write quests or
+  helpers correct player data without making them operators, or take one of these from an operator.
+  The [settings guide](docs/CONFIGURATION.md#permissions) lists all of them. Without a permission mod
+  nothing changes: operators of level 2 may do everything.
 - Settings for what a server may not want or needs to limit:
   - `script.enabled` turns all scripts off, `script.commandPermission` sets the operator level of the
     commands they run, and `script.stopAfterFailures` says how soon a failing script is stopped.

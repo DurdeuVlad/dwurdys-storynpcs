@@ -185,7 +185,7 @@ class ServerSettingsTest {
         List<String> rows = ServerSettings.all().stream().map(setting -> "| `" + setting.name() + "` | `"
                 + setting.defaultValue() + "` | " + setting.allowed() + " | " + setting.about() + " |").toList();
         assertThat(Files.readAllLines(Path.of("docs/CONFIGURATION.md")).stream()
-                .filter(line -> line.startsWith("| `") && !line.startsWith("| `/storynpcs config") && !line.contains(".toml"))
+                .dropWhile(line -> !line.equals("## All settings")).filter(line -> line.startsWith("| `"))
                 .toList()).containsExactlyElementsOf(rows);
     }
 }

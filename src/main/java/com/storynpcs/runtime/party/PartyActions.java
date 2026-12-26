@@ -2,6 +2,7 @@ package com.storynpcs.runtime.party;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.PlayerPanelViews;
@@ -259,7 +260,7 @@ public final class PartyActions {
 
     private static PlayerProgressionActionRequest request(String operation, ServerPlayer player) {
         return new PlayerProgressionActionRequest(operation, "player", player.getUUID(), player.getUUID(),
-                UUID.randomUUID(), player.hasPermissions(2) ? 2 : 0);
+                UUID.randomUUID(), Right.PLAYERS.has(player) ? 2 : 0);
     }
 
     /** Whether it worked; a refusal that the checks before did not foresee is told as it is. */

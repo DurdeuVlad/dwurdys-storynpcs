@@ -342,7 +342,7 @@ applied. Legacy `inventory:` string arrays still load — see
 
 ## 8. The authoring hub & AI patch plans
 
-- `/storynpcs hub` (op level 2) opens the unified authoring hub — a
+- `/storynpcs hub` (op level 2 or a [permission](../CONFIGURATION.md#permissions)) opens the unified authoring hub — a
   searchable, paginated panel list that routes to every domain's editor
   surface or its documented YAML/command path. Identity, display, AI, combat
   scalars, equipment, drops, dialogue, quest, and faction are fully

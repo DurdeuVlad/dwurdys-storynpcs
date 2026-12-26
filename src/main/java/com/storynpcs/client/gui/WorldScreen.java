@@ -49,7 +49,8 @@ public final class WorldScreen extends UiScreen {
 
     private final Map<WorldSection, Place> places = new EnumMap<>(WorldSection.class);
     private final List<FlatButton> needSelection = new ArrayList<>();
-    private WorldSection section = WorldSection.NPCS;
+    private final List<WorldSection> sections;
+    private WorldSection section;
     private SelectableList<Row, String> list;
     private FlatButton freezeOrPlay;
     private List<Row> shown = List.of();
@@ -57,9 +58,12 @@ public final class WorldScreen extends UiScreen {
     private long armedUntilMs;
     private Component arrivedMessage;
 
-    public WorldScreen() {
+    /** @param sections what the player may use, at least one */
+    public WorldScreen(List<WorldSection> sections) {
         super(Component.translatable("gui.storynpcs.world.title"));
         for (WorldSection one : WorldSection.values()) places.put(one, new Place());
+        this.sections = sections;
+        section = sections.getFirst();
     }
 
     private Place place() { return places.get(section); }
@@ -76,10 +80,9 @@ public final class WorldScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        WorldSection[] sections = WorldSection.values();
-        int pitch = Math.min(SIDEBAR_ROW_H, (contentBottom() - contentTop() + UiTheme.PAD_S) / sections.length);
-        for (int i = 0; i < sections.length; i++) {
-            WorldSection one = sections[i];
+        int pitch = Math.min(SIDEBAR_ROW_H, (contentBottom() - contentTop() + UiTheme.PAD_S) / sections.size());
+        for (int i = 0; i < sections.size(); i++) {
+            WorldSection one = sections.get(i);
             FlatButton button = FlatButton.of(PickLists.text(one.label()), contentLeft(), contentTop() + i * pitch,
                     SIDEBAR_W, () -> openSection(one)).leftAligned().chosen(one == section);
             button.setTooltip(Tooltip.create(about(one)));

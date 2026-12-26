@@ -12,6 +12,7 @@ import com.storynpcs.config.IdListSetting;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.config.Setting;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.service.MutationRequest;
 import net.minecraft.ChatFormatting;
@@ -62,7 +63,7 @@ final class ConfigCommands {
     private ConfigCommands() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> create() {
-        return Commands.literal("config").requires(source -> source.hasPermission(2))
+        return Commands.literal("config").requires(Right.ADMIN::has)
                 .executes(context -> list(context, ServerSettings.sections(), false))
                 .then(Commands.literal("list")
                         .executes(context -> list(context, ServerSettings.sections(), true))
@@ -218,7 +219,7 @@ final class ConfigCommands {
             }
             var result = service.mutateRuntimeTunables(new MutationRequest("config.mutate", "command",
                     "config.mutate", NamespacedId.of("storynpcs:config"), mod.getRuntimeTunables().revision(),
-                    UUID.randomUUID(), source.hasPermission(2) ? 2 : 0), Map.of(setting.name(), value.toString()));
+                    UUID.randomUUID(), Right.ADMIN.has(source) ? 2 : 0), Map.of(setting.name(), value.toString()));
             if (!result.applied()) {
                 // The value itself is fine, so only the order of the distances can be wrong.
                 source.sendFailure(setting.name().startsWith("sim.band.") ? PlayerText.of(KEY + "distances")

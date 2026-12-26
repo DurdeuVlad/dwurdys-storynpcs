@@ -15,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.permission.Right;
 
 /**
  * NPC Mounter — Mounts or dismounts entities onto each other (e.g. NPC on Horse).
@@ -43,7 +44,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to"));
             return InteractionResult.FAIL;
         }
@@ -136,7 +137,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.FAIL;
         }
         StoryNpcs mod = StoryNpcsAccess.mod(serverPlayer);

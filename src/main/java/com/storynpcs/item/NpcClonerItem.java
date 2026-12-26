@@ -6,6 +6,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.permission.Right;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -49,7 +50,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
                 return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)) {
+            if (player instanceof ServerPlayer serverPlayer && Right.NPCS.has(serverPlayer)) {
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
                     NpcDefinition def = defOpt.get();
@@ -79,7 +80,7 @@ public class NpcClonerItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2"));
             }
