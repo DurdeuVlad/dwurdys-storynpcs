@@ -2,9 +2,9 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.6.0 is out for Minecraft 1.21.1.** The versions for 1.20.1 and 26.1.2 are at 1.5.1 and get 1.6.0 next. What is marked with *(1.6)* needs 1.6.0. The server and all players need the same version.
+**1.6.1 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** All three have everything on this page. The server and all players need the same version.
 
-## A whole village in one command *(1.6)*
+## A whole village in one command
 
 Type `/storynpcs zone find starter_village` and click **Build it here**. StoryNPCs looks for flat land and builds **Larkhill**: 14 villagers with homes and jobs, shops, an inn, a goblin camp with a boss, and 8 quests that take a new player to about level 10, alone or with friends. One more click makes it the place where new players start. Play it as it is, or open any part of it in the editors and make it your own. One command takes it away and puts the land back.
 
@@ -18,7 +18,7 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 - **Branching dialogue:** each option leads to another node. Options can be hidden behind conditions and can run actions when picked, such as starting a quest or opening the shop.
 - **Conversation editor:** write what the NPC says and what players can answer, like a script. Try it before you save, see the whole talk on a map, and undo anything.
 
-## Always know where to go, and go together *(1.6)*
+## Always know where to go, and go together
 
 - **Arrows:** an arrow and a distance under each quest step lead to the NPC, the enemy or the place, also when it is far away.
 - **Journal:** one key shows the quests a player can take now, all bosses and all travel places. **Show the way** puts any of them on the screen. Quests and bosses can be secret.
@@ -51,8 +51,8 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 - **Everything is a file.** `world/storynpcs/definitions` holds every NPC, dialogue, quest and faction as YAML you can read, diff, version and copy into another world.
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
-- **Undo for everything** *(1.6)*. The last 20 versions of every NPC, conversation, quest, skin and building are kept. See what changed, when and by whom, and restore it with one click, deleted things too.
-- **Your rules** *(1.6)*. One settings file with explanations, `/storynpcs config` in the game, and permissions for LuckPerms: let writers write quests and builders make NPCs without making them operators. Shops, banks, travel, parties, scripts, wild NPCs and more can be limited or turned off.
+- **Undo for everything**. The last 20 versions of every NPC, conversation, quest, skin and building are kept. See what changed, when and by whom, and restore it with one click, deleted things too.
+- **Your rules**. One settings file with explanations, `/storynpcs config` in the game, and permissions for LuckPerms: let writers write quests and builders make NPCs without making them operators. Shops, banks, travel, parties, scripts, wild NPCs and more can be limited or turned off.
 - **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. Nine creator tools have their own creative tab.
 - **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes and player data, with a search. You never type an id.
 - **Nine blocks.** Player detector, border that only some players pass, quest location, mailbox, carpentry bench for your own recipes, building copier, building site, scripted block and story door.
@@ -63,7 +63,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 ## Getting started
 
 1. Install StoryNPCs on the server **and** on every client (NeoForge on Minecraft 26.1.2 or 1.21.1, or Forge on Minecraft 1.20.1). It needs nothing else.
-2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up. From 1.6.0 on, `/storynpcs zone find starter_village` builds a whole village.
+2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up. `/storynpcs zone find starter_village` builds a whole village.
 3. `/storynpcs npc create <id> [name]` writes a new NPC file and spawns it. `/storynpcs hub` shows everything you have made.
 4. Players use `/storynpcs me` to see their quests and faction standing, and `/storynpcs report <what happened>` to save a problem report for the server owner.
 
