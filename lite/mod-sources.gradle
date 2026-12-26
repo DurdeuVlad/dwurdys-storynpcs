@@ -1,0 +1,132 @@
+// The mod's sources as the plugin compiles them.
+//
+// Left out: what only runs in a player's game, and every file that Lite has its own version of
+// (same path below lite/src/main/java). Then a few words are replaced where Paper's Minecraft
+// 1.21.11 differs from the Minecraft 26.1 the sources are written for. A rule that no longer
+// finds anything fails the build, so none outlives its reason.
+def modJava = file('../src/main/java')
+def own = file('src/main/java')
+def target = layout.buildDirectory.dir('mod-sources')
+
+def rules = [
+        // Forge's data on an entity: Paper keeps such data too, under another name.
+        [/(\w+)\.getPersistentData\(\)/, 'com.storynpcs.lite.Paper.data($1)'],
+        [/(?<![\w.])getPersistentData\(\)/, 'com.storynpcs.lite.Paper.data(this)'],
+        // Whether a player has the mod's window for something: here, whether Lite has one.
+        [/[\w.]+\.connection\.hasChannel\(/, 'com.storynpcs.lite.Paper.shows('],
+        // The mod's own entities send themselves to clients as something those know.
+        [/class StoryNpcEntity extends PathfinderMob/, 'class StoryNpcEntity extends com.storynpcs.lite.entity.NpcBody'],
+        [/class NpcProjectileEntity extends AbstractArrow/, 'class NpcProjectileEntity extends com.storynpcs.lite.entity.ArrowBody'],
+        [/class ChairMountEntity extends Entity /, 'class ChairMountEntity extends com.storynpcs.lite.entity.SeatBody '],
+        [/class FakeLivingEntity extends LivingEntity/, 'class FakeLivingEntity extends com.storynpcs.lite.entity.PuppetBody'],
+        [/protected void dropAllDeathLoot\(/, 'protected void dropLoot('],
+        [/super\.dropAllDeathLoot\(/, 'super.dropLoot('],
+        [/protected (net\.minecraft\.sounds\.SoundEvent get(?:Ambient|Hurt|Death)Sound)/, 'public $1'],
+        [/output\.store\((compound|tag)\);/, 'SavedTags.write(output, $1);'],
+        [/(\.add\(Attributes\.STEP_HEIGHT, 1\.0625D\))\s*\.add\([\w.]+SWIM_SPEED, SWIM_SPEED\)/, '$1.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0D)'],
+        [/new net\.minecraft\.server\.level\.ServerBossEvent\(java\.util\.UUID\.randomUUID\(\),/, 'new net.minecraft.server.level.ServerBossEvent('],
+
+        // The tools are vanilla items with a mark.
+        [/class (Npc\w+Item|NbtBookItem) extends Item implements/, 'class $1 extends com.storynpcs.lite.ToolItem implements'],
+        [/[\w.]*CreatorToolItem\.isCreatorTool\((player\.\w+\(\w*\))\.getItem\(\)\)/, 'com.storynpcs.lite.Tool.isTool($1)'],
+        [/stack\.getItem\(\) instanceof NpcWandItem/, 'com.storynpcs.item.StoryNpcsItems.NPC_WAND.is(stack)'],
+        [/s\.is\(wand\.get\(\)\)/, 'wand.is(s)'],
+        [/new ItemStack\(wand\.get\(\)\)/, 'wand.toStack()'],
+        [/stack\.set\(DataComponents\.CUSTOM_DATA, CustomData\.of\(tag\)\)/, 'CustomData.update(DataComponents.CUSTOM_DATA, stack, all -> all.merge(tag))'],
+
+        // Names that changed between Minecraft 1.21.11 and 26.1.
+        [/(?<![\w.])(player|p|event\.getEntity\(\))\.sendSystemMessage\(/, 'com.storynpcs.lite.Paper.chat($1).sendSystemMessage('],
+        [/\.getOverworldClockTime\(\)/, '.getDayTime()'],
+        [/net\.minecraft\.world\.item\.ItemStackTemplate\.fromNonEmptyStack\((\w+)\)/, '$1'],
+        [/\.entityTags\(\)/, '.getTags()'],
+        [/victim\.is\(/, 'victim.getType().is('],
+        [/BlockTags\.SUBSTRATE_OVERWORLD/, 'BlockTags.DIRT'],
+        [/getSoundType\(level, pos, npc\)/, 'getSoundType()'],
+        [/(\w+(?:\.chunkPosition\(\))?)\.pack\(\)/, '$1.toLong()'],
+        [/\b(center|pos)\.([xz])\(\)/, '$1.$2'],
+        [/ChunkPos\.pack\(/, 'ChunkPos.asLong('],
+
+        [/BlockEntityType\.BlockEntitySupplier/, 'com.storynpcs.lite.Paper.BlockEntityMaker'],
+        [/@Override(\s+public void onLoad\(\) \{\s+)super\.onLoad\(\);/, '$1'],
+
+        [/(?<!StoryNpcsItems\.)StoryNpcsItems\.NPC_WAND\.get\(\)/, 'net.minecraft.world.item.Items.AIR'],
+        // Its worlds were never on an older version of the mod, so it starts with nothing.
+        [/new SavedDataType<>\(Identifier\.fromNamespaceAndPath\(StoryNpcs\.MOD_ID, name\),\s*level -> load\.apply\(fromOlderVersion\(level, name\)\),/,
+         'new SavedDataType<>(StoryNpcs.MOD_ID + "_" + name, () -> load.apply(new CompoundTag()),'],
+        [/level -> (CompoundTag\.CODEC\.xmap\(load, data -> save\.apply\(data\)\.copy\(\)\))\);/, '$1, net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);'],
+
+        // The game does not look for data files in a plugin.
+        [/server\.getResourceManager\(\)/, 'com.storynpcs.lite.ModData.of(server)'],
+        // Paper wants to know why a mob gets a target.
+        [/(?<![\w.])mob\.setTarget\(target\)/, 'mob.setTarget(target, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CUSTOM)'],
+
+        // A plugin has a class loader of its own.
+        [/new ScriptEngineManager\(\)/, 'new ScriptEngineManager(ScriptEnginePin.class.getClassLoader())'],
+
+        // The quest editor of Lite offers the NPCs and factions of the world too.
+        [/(?<!public )static String catalogJson\(/, 'public static String catalogJson('],
+
+        // What a player follows. Paper keeps the data of a player through death.
+        [/Player\.PERSISTED_NBT_TAG/, '"kept"'],
+        // The settings are in config.yml, as plugins have it.
+        [/"storynpcs-server\.toml(: )?"/, '"config.yml$1"'],
+
+        [/(?m)^        section\("party", /, '''        section("skins", "The skins of NPCs. Players get them as a small resource pack.");
+        toggle("skins.sendPack", true, "Whether players are offered the skins. Without them NPCs look like ordinary players, except those with a player's name as skin.");
+        toggle("skins.required", false, "Whether a player who refuses the skins has to leave.");
+        text("skins.packUrl", "Where players download them. Empty is this server itself, on its normal port. Behind a proxy such as Velocity, put skins.zip from this folder on a web server after each change and write its address here.");
+
+$0'''],
+        [/(?m)^    private static Setting<Long> whole\(/, '''    private static Setting<String> text(String name, String about) {
+        return add(name, about, "any text", List.of(), file(name, about, " Default: empty").defineText(name), Optional::of);
+    }
+
+$0'''],
+
+        // Blocks of the mod and its animator need the mod in the player's game.
+        [/\s*\.then\(BlockListCommand\.create\(\)\)/, ''],
+        [/PacketDistributor\.sendToPlayer\(player, new ClientboundAnimationEditorPayload\([^;]*;\s*return 1;/,
+         'ctx.getSource().sendFailure(Component.translatable("command.storynpcs.lite.no_animator"));\n        return 0;'],
+
+        // Questions to NeoForge.
+        [/player\.isAddedToLevel\(\) && /, ''],
+        [/net\.neoforged\.neoforge\.event\.EventHooks\.getExperienceDrop\(\s*this, owner, (getExperienceReward\(level, killer\))\)/, '$1'],
+        [/net\.neoforged\.neoforge\.common\.CommonHooks\.canEntityDestroy\(/, 'com.storynpcs.lite.Paper.mayBreak('],
+        [/net\.neoforged\.neoforge\.event\.EventHooks\.finalizeMobSpawn\(\s*mob, /, 'mob.finalizeSpawn('],
+        [/(?s)for \(var node : net\.neoforged[\w.]+PermissionAPI\.getRegisteredNodes\(\)\) \{.*?return false; \/\/ unregistered node[^\n]*/, 'return player.getBukkitEntity().hasPermission(permTarget);'],
+        [/Commands\.CURRENT_EXECUTION_CONTEXT\b/, 'com.storynpcs.lite.Paper.RUNNING_COMMANDS'],
+        [/(private static final class Answer implements CommandSource \{)/, '$1\n        @Override public org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack stack) { return org.bukkit.Bukkit.getConsoleSender(); }\n'],
+]
+
+tasks.register('modSources') {
+    inputs.dir(modJava).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(own).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file('mod-sources.gradle')
+    outputs.dir(target)
+    doLast {
+        def out = target.get().asFile
+        delete(out)
+        def used = new HashSet()
+        fileTree(modJava) {
+            include '**/*.java'
+            // Blocks of its own are what a player without the mod cannot see.
+            exclude 'com/storynpcs/block/CarpentryBenchBlock.java', 'com/storynpcs/block/BenchMenu.java'
+            exclude '**/client/**', '**/gametest/**', '**/mixin/**', '**/package-info.java'
+        }.visit { f ->
+            if (f.directory || new File(own, f.path).exists()) return
+            String text = f.file.getText('UTF-8')
+            rules.eachWithIndex { rule, i ->
+                def changed = text.replaceAll(rule[0], rule[1])
+                if (changed != text) used << i
+                text = changed
+            }
+            def to = new File(out, f.path)
+            to.parentFile.mkdirs()
+            to.setText(text, 'UTF-8')
+        }
+        def idle = rules.indices.findAll { !used.contains(it) }.collect { rules[it][0] }
+        if (idle) throw new GradleException("These replacements found nothing any more: $idle")
+    }
+}
+
+sourceSets.main.java.srcDir(tasks.named('modSources'))

@@ -1,0 +1,124 @@
+# StoryNPCs Lite
+
+[StoryNPCs](../README.md) as a plugin for Paper servers. NPCs with conversations, quests, shops, jobs
+and fights, made in the game with windows. **Players need no mod.**
+
+It is a smaller product beside the mod. It runs the mod's own server code, so NPCs, quests and
+conversations follow the same rules, and both read the same files. What needs the mod in the player's
+game is left out, and the lists below say what that is.
+
+**State: test build 0.2.0, not released.** For Paper 1.21.11 with Java 21.
+
+## Start
+
+1. Put `storynpcs-lite-0.2.0.jar` in `plugins/` and restart the server.
+2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
+   bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
+3. `/storynpcs hub` opens every editor. `/storynpcs tool` gives the wands and other tools.
+
+## What works as in the mod
+
+- **Conversations** with branches, conditions, and answers that start quests, open the shop, give items or run commands.
+- **Quests**: kill, gather, deliver, visit and talk, with item, experience, faction, command and mail
+  rewards; one-time, repeatable, daily or weekly.
+- **Shops** with stock and restocking, **banks** with fees, **travel places**, **mail**, gifts and healers.
+- **Companions** for hire, who follow and fight for their player.
+- **Factions** with standing for each player.
+- **Jobs**: guard, farmer, builder with the mod's 28 buildings, bard, healer and more.
+- **Fights**: bosses with helpers and a health bar, respawning, and fair loot for everybody who fought.
+- **Parties** with shared quests and the members' health on the screen.
+- **NPCs for some players only**, by quest, level, faction and more.
+- **Scenes** in which several NPCs talk and act on cue, **behaviour rules**, **spawners**, **wild NPCs**.
+- **Scripts** in JavaScript, and windows of your own that scripts open.
+- **Undo**: the last 20 versions of every file, with what changed.
+- **Any mob of the game** as the body of an NPC, and any size.
+
+## What works in another way
+
+| In the mod | In Lite |
+| --- | --- |
+| Screens of the mod | Minecraft's own dialog windows; chests for shops and banks |
+| Quest tracker and party frames at the edge | The sidebar. `/storynpcs tracker` hides it |
+| Journal key | `/journal` |
+| Arrow to the next step | An arrow and the distance in the sidebar |
+| Speech bubbles and quest marks | Floating text that each player sees for themselves |
+| Conversation map | An outline of the conversation |
+| Skins | A small resource pack that the server offers when players join, see below |
+| 10 emotes and 21 ready animations | Sitting, lying, crawling, sneaking, bowing, nodding, waving, pointing and dancing with what Minecraft can move. `think`, `cry` and `somersault` are not shown |
+| Carpentry bench | Your recipes work in every crafting table |
+| Tools from the creative tab | `/storynpcs tool` |
+| `storynpcs-server.toml` | `plugins/StoryNPCsLite/config.yml` |
+
+## What is left out
+
+These need the mod in the player's game:
+
+- the animator, and animations made with it
+- painting skins in the game (skins painted with the mod are shown)
+- the mod's own blocks
+- body proportions such as dwarf and elf, single body parts, tint, glow
+- the NPC's portrait in conversations, and the live preview in the editor
+- mobs and items of other mods, and links to mods such as FTB Teams
+
+## Which players can join
+
+Minecraft 1.21.11. With [ViaVersion](https://viaversion.com) and ViaBackwards also others:
+
+| Player's game | Windows | Skins |
+| --- | --- | --- |
+| 1.21.9 and newer (looked at: 1.21.11, 26.1.2) | dialogs | yes |
+| before 1.21.9 (looked at: 1.21.4) | ViaBackwards makes chest windows of them | NPCs look like one of Minecraft's default players; mob bodies are not affected |
+
+Players with a game before 1.21.9 are not asked for the skins, because it could not show them.
+
+## Skins
+
+- `skinTexture` in an NPC's file, the skin field in the editor, or the name of a Minecraft player.
+- Your own pictures: `plugins/StoryNPCsLite/skins/guard.png` is the skin
+  `storynpcs:textures/entity/guard.png`.
+- A web address. The server downloads the picture, not the players.
+
+The server puts them in a small resource pack and hands it out itself, on the port that players join
+by. Nothing has to be hosted or opened. After a change, `/storynpcs skins` sends the new ones.
+
+Behind a proxy such as Velocity this port is not reachable. Put `plugins/StoryNPCsLite/skins.zip` on a
+web server and write its address in `skins.packUrl`.
+
+A player who says no still sees every NPC, only without its skin.
+
+## Settings, texts and permissions
+
+- `plugins/StoryNPCsLite/config.yml` has every setting with a comment. Changes count when you save
+  the file. `/storynpcs config` lists, explains and changes them in the game or from the console. What
+  they do: [settings of the mod](../docs/CONFIGURATION.md#all-settings), and these:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `skins.sendPack` | `true` | Whether players are offered the skins |
+| `skins.required` | `false` | Whether a player who refuses them has to leave |
+| `skins.packUrl` | empty | Where players download them, when that is not this server |
+
+- Every text can be changed or translated: `plugins/StoryNPCsLite/lang/en_us.json` or another
+  language, with only the lines that differ.
+- [The mod's permissions](../docs/CONFIGURATION.md#permissions), such as `storynpcs.quests`, work with
+  LuckPerms. Operators have all of them.
+- NPCs, quests and the rest are files in `world/storynpcs/definitions/`, the same as in the mod. See the
+  [quickstart for files](../docs/creator/QUICKSTART.md).
+
+## Not tried yet
+
+Many players at once, Folia, forks of Paper, bosses in the journal, and the import from CustomNPCs.
+
+## Building
+
+```bash
+./gradlew -p lite build                                            # the plugin, in lite/build/libs
+.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.2.0.jar   # on a real server
+```
+
+The code of the mod in `../src/main/java` is compiled against Paper, which has the same Minecraft
+inside. `mod-sources.gradle` replaces the few words that differ and says why; a replacement that finds
+nothing fails the build. What the mod asks of NeoForge is in `src/main/java/net/neoforged`. Files with
+the same path here as in the mod take their place.
+
+Each Minecraft version needs a build of its own.

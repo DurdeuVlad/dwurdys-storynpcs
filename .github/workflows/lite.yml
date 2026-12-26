@@ -1,0 +1,50 @@
+name: StoryNPCs Lite
+
+# The Paper plugin compiles the mod's own code, so a change to either can break it.
+on:
+  pull_request:
+    branches:
+      - ver/26.1.2
+    paths:
+      - 'lite/**'
+      - 'src/main/**'
+      - 'gradle/**'
+      - '.github/workflows/lite.yml'
+      - '.github/scripts/lite-boot.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, Test & Boot the Paper Plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and Test
+        run: bash ./gradlew -p lite build --stacktrace
+
+      - name: Boot a Real Paper Server Twice
+        run: bash .github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-?.?.?.jar
+
+      - name: Upload Plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: storynpcs-lite
+          path: lite/build/libs/storynpcs-lite-?.?.?.jar
