@@ -1,5 +1,6 @@
 package com.storynpcs.ai;
 
+import com.storynpcs.ai.pathing.StoryNpcPathNavigator;
 import com.storynpcs.domain.ai.Waypoint;
 import com.storynpcs.domain.ai.WaypointPath;
 import com.storynpcs.domain.npc.NpcAi;
@@ -10,12 +11,21 @@ import java.util.EnumSet;
 
 public class NpcPatrolGoal extends Goal {
 
+    /** Paths in a row that brought the NPC no nearer to its point, after which it gives the point up. */
+    private static final int MAX_VAIN_PATHS = 3;
+
     private final StoryNpcEntity npc;
     private final double speedModifier;
     private int currentWaypointIndex = 0;
     private boolean movingForward = true;
-    private int waitTicksRemaining = 0;
-    private int repathDelay = 0;
+    /** Game time until which the NPC stays at the point it has reached. */
+    private long waitUntil;
+    /** Game time from which the next path may be asked for. */
+    private long pathAt;
+    /** Whether the walk to the current point has begun. */
+    private boolean onWay;
+    private double nearest = Double.MAX_VALUE;
+    private int vainPaths;
 
     public NpcPatrolGoal(StoryNpcEntity npc, double speedModifier) {
         this.npc = npc;
@@ -63,8 +73,8 @@ public class NpcPatrolGoal extends Goal {
 
     @Override
     public void start() {
-        this.waitTicksRemaining = 0;
-        this.repathDelay = 0;
+        this.waitUntil = 0;
+        setOut();
         moveToCurrentWaypoint();
     }
 
@@ -77,64 +87,89 @@ public class NpcPatrolGoal extends Goal {
 
     @Override
     public void tick() {
-        if (waitTicksRemaining > 0) {
-            waitTicksRemaining--;
+        long now = npc.level().getGameTime();
+        if (now < waitUntil) {
             return;
         }
 
-        var defOpt = npc.getDefinition();
-        if (defOpt.isEmpty()) return;
-
-        WaypointPath path = defOpt.get().getAi().getWaypointPath();
+        WaypointPath path = path();
         if (path == null || path.size() == 0) return;
 
         Waypoint current = path.getWaypoint(currentWaypointIndex);
-        if (current == null) return;
+        if (current == null) {
+            // Points were taken away or replaced while the NPC was on its way.
+            this.currentWaypointIndex = 0;
+            this.movingForward = true;
+            setOut();
+            return;
+        }
 
-        if (hasReached(current)) {
-            if (current.waitTicks() > 0 && waitTicksRemaining == 0) {
-                waitTicksRemaining = current.waitTicks();
+        if (!onWay) {
+            if (now >= pathAt) {
+                moveToCurrentWaypoint(); // the wait is over, or the queue of path requests was full
             }
-
-            int[] next = path.computeNextIndex(currentWaypointIndex, movingForward);
-            this.currentWaypointIndex = next[0];
-            this.movingForward = (next[1] == 1);
-            this.repathDelay = 0;
-
-            moveToCurrentWaypoint();
-        } else if (npc.getNavigation().isDone()) {
-            if (--this.repathDelay <= 0) {
-                // At most one repath per second, widened to the tier's
-                // pathing period when the budget degrades it further.
-                this.repathDelay = Math.max(20, npc.simulationCapabilityPeriod(
-                        com.storynpcs.sim.SimulationScheduler.Capability.PATHING));
+        } else if (hasReached(current)) {
+            this.waitUntil = now + current.waitTicks();
+            goOn(path);
+            if (current.waitTicks() <= 0) {
                 moveToCurrentWaypoint();
             }
+        } else if (npc.getNavigation().isDone() && now >= pathAt) {
+            // One path reaches about as far as the NPC sees; long ways take several.
+            double left = Math.sqrt(npc.distanceToSqr(current.x(), current.y(), current.z()));
+            if (left < nearest - 1) {
+                this.nearest = left;
+                this.vainPaths = 0;
+            } else if (++vainPaths >= MAX_VAIN_PATHS) {
+                // Built over or fenced in. The other points are still worth a visit.
+                goOn(path);
+            }
+            moveToCurrentWaypoint();
         }
     }
 
     /**
-     * Within 1.5 blocks, or where a path to the waypoint ended: that may be one block beside it, and
-     * an NPC that only counted the distance would stand there for good.
+     * Whether the NPC is at the point, or as near as its path leads. A path may end
+     * a block early and counts as walked within another block or so, more for a giant.
      */
-    private boolean hasReached(Waypoint waypoint) {
-        double distSq = npc.distanceToSqr(waypoint.x(), waypoint.y(), waypoint.z());
-        if (distSq <= 2.25) return true;
-        var navigation = npc.getNavigation();
-        return distSq <= 9.0 && navigation.isDone()
-                && navigation.getPath() != null && navigation.getPath().canReach();
+    private boolean hasReached(Waypoint point) {
+        return npc.distanceToSqr(point.x(), point.y(), point.z()) <= 2.25 // within 1.5 blocks
+                || npc.getNavigation() instanceof StoryNpcPathNavigator navigator
+                        && navigator.hasLedTo(point.x(), point.z());
+    }
+
+    /** Picks the next point. At the last point of a path that is walked once, that is the same one. */
+    private void goOn(WaypointPath path) {
+        int before = currentWaypointIndex;
+        int[] next = path.computeNextIndex(currentWaypointIndex, movingForward);
+        this.currentWaypointIndex = next[0];
+        this.movingForward = (next[1] == 1);
+        if (currentWaypointIndex != before) {
+            setOut();
+        }
+    }
+
+    private void setOut() {
+        this.onWay = false;
+        this.pathAt = 0;
+        this.nearest = Double.MAX_VALUE;
+        this.vainPaths = 0;
+    }
+
+    private WaypointPath path() {
+        return npc.getDefinition().map(definition -> definition.getAi().getWaypointPath()).orElse(null);
     }
 
     private void moveToCurrentWaypoint() {
-        var defOpt = npc.getDefinition();
-        if (defOpt.isEmpty()) return;
-
-        WaypointPath path = defOpt.get().getAi().getWaypointPath();
-        if (path != null && path.size() > 0) {
-            Waypoint target = path.getWaypoint(currentWaypointIndex);
-            if (target != null) {
-                npc.getNavigation().moveTo(target.x(), target.y(), target.z(), speedModifier);
-            }
+        WaypointPath path = path();
+        Waypoint target = path == null ? null : path.getWaypoint(currentWaypointIndex);
+        if (target == null) {
+            return;
         }
+        // At most one path per second, or per pathing period of the tier if that is longer.
+        this.pathAt = npc.level().getGameTime() + Math.max(20, npc.simulationCapabilityPeriod(
+                com.storynpcs.sim.SimulationScheduler.Capability.PATHING));
+        // A full queue of path requests is no reason to skip the point.
+        this.onWay = npc.getNavigation().moveTo(target.x(), target.y(), target.z(), speedModifier);
     }
 }

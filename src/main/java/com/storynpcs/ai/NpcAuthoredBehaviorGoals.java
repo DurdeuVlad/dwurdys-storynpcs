@@ -93,6 +93,8 @@ public final class NpcAuthoredBehaviorGoals {
     public static class SeekShadeGoal extends Goal {
         private final StoryNpcEntity npc;
         private int scanCooldown;
+        private BlockPos spot;
+        private int lastStepTicks;
 
         public SeekShadeGoal(StoryNpcEntity npc) {
             this.npc = npc;
@@ -119,14 +121,30 @@ public final class NpcAuthoredBehaviorGoals {
                 return false;
             }
             var shelter = findShelteredBlock(npc, ai.getWalkingRange());
-            return shelter.isPresent() && npc.getNavigation().moveTo(
-                    shelter.get().getX() + 0.5, shelter.get().getY(),
-                    shelter.get().getZ() + 0.5, 0.8D);
+            if (shelter.isEmpty()) {
+                return false;
+            }
+            spot = shelter.get();
+            return npc.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.8D);
+        }
+
+        @Override
+        public void start() {
+            lastStepTicks = 0;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !npc.getNavigation().isDone();
+            return !npc.getNavigation().isDone() || needsLastStep(npc, spot, lastStepTicks);
+        }
+
+        /** The nearest shade is the edge of it, so a path that ends early ends in the sun. */
+        @Override
+        public void tick() {
+            if (npc.getNavigation().isDone()) {
+                lastStepTicks++;
+                lastStep(npc, spot, 0.8D);
+            }
         }
     }
 
@@ -183,8 +201,7 @@ public final class NpcAuthoredBehaviorGoals {
         @Override
         public boolean canContinueToUse() {
             return wantsShelter(npc) && (!npc.getNavigation().isDone()
-                    || (lastStepTicks < 40 && spot.closerToCenterThan(npc.position(), 3.0)
-                            && !spot.equals(npc.blockPosition())));
+                    || needsLastStep(npc, spot, lastStepTicks));
         }
 
         /** A path may end more than a block early, which can be in the middle of the doorway. */
@@ -192,10 +209,18 @@ public final class NpcAuthoredBehaviorGoals {
         public void tick() {
             if (npc.getNavigation().isDone()) {
                 lastStepTicks++;
-                npc.getMoveControl().setWantedPosition(
-                        spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0D);
+                lastStep(npc, spot, 1.0D);
             }
         }
+    }
+
+    /** Whether a path to this block has ended beside it. Somebody may stand there, so this is not tried for long. */
+    private static boolean needsLastStep(StoryNpcEntity npc, BlockPos spot, int triedFor) {
+        return triedFor < 40 && spot.closerToCenterThan(npc.position(), 3.0) && !spot.equals(npc.blockPosition());
+    }
+
+    private static void lastStep(StoryNpcEntity npc, BlockPos spot, double speed) {
+        npc.getMoveControl().setWantedPosition(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, speed);
     }
 
     /** Whether the NPC belongs indoors now: at night and in the rain, if it does that at all. */

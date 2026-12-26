@@ -247,6 +247,31 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         return Math.abs(offset) < 0.15;
     }
 
+    /**
+     * Whether the NPC has walked to the end of a path to this place. That can be about
+     * two blocks away from it, and more for a giant: a path may end one block early, and
+     * its last block counts as reached from {@link #reach()} away. Another path to the
+     * same place would end at once, so no goal may wait for the NPC to get any closer.
+     */
+    public boolean hasLedTo(double x, double z) {
+        if (this.path == null || !isDone() || !this.path.canReach()) {
+            return false;
+        }
+        BlockPos target = this.path.getTarget();
+        Node end = this.path.getEndNode();
+        // Where it stopped, not only that it stopped: getting unstuck skips parts of a path.
+        double slack = reach() + 0.5;
+        return end != null && target.getX() == Mth.floor(x) && target.getZ() == Mth.floor(z)
+                && Math.abs(this.mob.getX() - end.x - 0.5) < slack
+                && Math.abs(this.mob.getZ() - end.z - 0.5) < slack
+                && Math.abs(this.mob.getY() - end.y) < 1.5;
+    }
+
+    /** How near a block of the path must be to count as reached. */
+    private double reach() {
+        return Math.max(0.85D, (double) this.mob.getBbWidth() * 1.25D);
+    }
+
     @Override
     public boolean isDone() {
         // A queued request is in-progress navigation: report not-done so
@@ -311,7 +336,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         double dz = Math.abs(this.mob.getZ() - (currentPos.getZ() + 0.5));
         double dy = Math.abs(this.mob.getY() - currentPos.getY());
 
-        double advanceRadius = Math.max(0.85D, (double) this.mob.getBbWidth() * 1.25D);
+        double advanceRadius = reach();
 
         boolean reachedWaypoint = (dx < advanceRadius && dz < advanceRadius && dy < 1.5D);
 
