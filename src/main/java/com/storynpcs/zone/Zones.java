@@ -14,7 +14,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.level.storage.LevelResource;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletionException;
 
@@ -28,6 +32,8 @@ public final class Zones {
     private MinecraftServer server;
     private PlacedZones placed;
     private ZoneJob job;
+    /** Places that turned out not to be good, by dimension, so that a search does not offer them again. */
+    private final Map<String, List<ZoneFrame>> unsuitable = new HashMap<>();
 
     public Zones(StoryNpcs mod) { this.mod = mod; }
 
@@ -44,6 +50,7 @@ public final class Zones {
         if (server != now) {
             server = now;
             job = null; // the world it belonged to is gone
+            unsuitable.clear();
             placed = new PlacedZones(now.getWorldPath(LevelResource.ROOT).resolve("storynpcs").resolve("zones"));
         }
         return placed;
@@ -52,6 +59,18 @@ public final class Zones {
     public Collection<PlacedZone> all(MinecraftServer server) { return placed(server).all(); }
 
     public Optional<PlacedZone> get(MinecraftServer server, String name) { return placed(server).get(name); }
+
+    void markUnsuitable(String dimension, ZoneFrame frame) {
+        unsuitable.computeIfAbsent(dimension, key -> new ArrayList<>()).add(frame);
+    }
+
+    /** Where a search has no need to look: other zones stand there, or the place was looked at before. */
+    List<ZoneFrame> notHere(MinecraftServer server, String dimension) {
+        List<ZoneFrame> frames = new ArrayList<>();
+        for (PlacedZone zone : all(server)) if (zone.dimension().equals(dimension)) frames.add(zone.frame());
+        frames.addAll(unsuitable.getOrDefault(dimension, List.of()));
+        return frames;
+    }
 
     /** The zone that something is happening with, or null. */
     public String busyWith() { return job == null ? null : job.name(); }

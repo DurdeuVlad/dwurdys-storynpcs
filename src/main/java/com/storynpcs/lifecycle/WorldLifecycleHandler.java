@@ -568,12 +568,15 @@ public class WorldLifecycleHandler {
 
     private void sendStarterAnnouncement(ServerPlayer player, String npcId) {
         player.sendSystemMessage(Component.translatable("message.storynpcs.starter.ready",
-                Component.literal("/storynpcs quickstart").withStyle(style -> style
-                        .withColor(net.minecraft.ChatFormatting.YELLOW).withUnderlined(true)
-                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(
-                                net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND,
-                                "/storynpcs quickstart"))))
+                clickable("/storynpcs quickstart"), clickable("/storynpcs zone find starter_village"))
                 .withStyle(net.minecraft.ChatFormatting.GREEN));
+    }
+
+    private static Component clickable(String command) {
+        return Component.literal(command).withStyle(style -> style
+                .withColor(net.minecraft.ChatFormatting.YELLOW).withUnderlined(true)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                        net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, command)));
     }
 
     private Path pendingSeedMarkerPath() {

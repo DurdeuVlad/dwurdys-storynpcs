@@ -55,7 +55,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.spawns` | Spawners and wild NPCs. |
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
-| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
 

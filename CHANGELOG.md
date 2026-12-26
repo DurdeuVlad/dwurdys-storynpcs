@@ -4,7 +4,7 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.0] - Unreleased
+## [1.6.0] - 2026-12-26
 
 The server and all players need this version.
 
@@ -89,6 +89,8 @@ The server and all players need this version.
 - `/storynpcs config set` saves in that file. What older versions saved in the world still counts
   for that world until you set or reset it.
 - Joining a party leaves a team that you are alone in.
+- Players without a permission see only their own companions in `/storynpcs follower owner`, and
+  `/storynpcs help` shows them only the commands that they can use.
 
 ### Fixed
 
@@ -99,8 +101,6 @@ The server and all players need this version.
 - An NPC on patrol stood still for good when it was on its way to a point that you then removed.
 - `waitTicks` of a patrol point did nothing that you could see. The NPC now stays at the point that long.
 - NPCs that look for shade stopped in the sun, right beside it.
-- What you set with `/storynpcs config set` was forgotten at every restart. The saved values
-  are read again now, also those from before this version.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
   until the server restarted, even after `/storynpcs reload`.
 - Guards, bosses and other NPCs that stand still never went back to their place after a fight, although
@@ -109,8 +109,19 @@ The server and all players need this version.
   while it was shown.
 - An NPC that tolerates no hit at all still warned with "That is enough! Defend yourself!" at the first one.
 - `/storynpcs me` showed 0 for items that a player was carrying for a quest.
+- Every player could list all NPCs, conversations, quests and factions of a server with commands. Now this
+  takes the permission for the thing, or `storynpcs.players`.
+- The mailbox said that it was empty while a reward that did not fit into the inventory was waiting. It
+  now hands over what fits.
 - A builder that stands still never built when 4 other buildings were going up as it started. It now
   tries again until there is room.
+
+## [1.5.1] - 2026-12-26
+
+### Fixed
+
+- What you set with `/storynpcs config set` was forgotten at every restart. The saved values
+  are read again now, also those from before this version.
 
 ## [1.5.0] - 2026-12-26
 
