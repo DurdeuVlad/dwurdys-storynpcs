@@ -443,7 +443,14 @@ public class WorldLifecycleHandler {
             appService.setRuntimeTunablesPersister(tunablesPersister);
         }
         mod.setApplicationService(appService);
-        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir);
+        // Each world has its own files, and the loader outlives a world in singleplayer.
+        var history = new com.storynpcs.history.FileHistory(storyNpcsDir.resolve("history"), definitionsDir);
+        if (server != null) {
+            history.with(com.storynpcs.service.FileRestorer.BUILDINGS,
+                    com.storynpcs.domain.schematic.SchematicStore.creatorDir());
+        }
+        mod.getLoader().getDefinitionWriteCoordinator().setHistory(history);
+        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir, history);
         appService.setSkinStore(skinStore);
         mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
 
@@ -455,6 +462,7 @@ public class WorldLifecycleHandler {
             // Stored so operators logging in can be told about load errors in-game
             // instead of having to hunt through the console log.
             mod.setLastLoadDiagnostics(result);
+            history.found(filesOfWorld(mod));
             if (result.isValid()) {
                 LOGGER.info("StoryNPCs definitions loaded: {}", result.formatReport());
                 appService.notifyRecipesLoaded("load");
@@ -472,6 +480,13 @@ public class WorldLifecycleHandler {
         } catch (Exception e) {
             LOGGER.error("Error loading definitions from {}: {}", definitionsDir, e.getMessage(), e);
         }
+    }
+
+    /** Every file that the history of the world watches for changes made by hand. */
+    public static List<Path> filesOfWorld(StoryNpcs mod) {
+        List<Path> files = new java.util.ArrayList<>(mod.getLoader().filesSeen());
+        if (mod.getSkinSync() != null) files.addAll(mod.getSkinSync().store().files());
+        return files;
     }
 
     /**
@@ -841,6 +856,9 @@ public class WorldLifecycleHandler {
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "§7      hint: " + com.storynpcs.domain.common.DiagnosticHints.hintFor(d)));
                 });
+        if (mod.getApplicationService() != null && mod.getApplicationService().fileHistory() != null) {
+            sp.sendSystemMessage(com.storynpcs.network.WorldHistory.hint());
+        }
         int extra = errorCount - MAX_DIAGNOSTIC_LINES;
         if (extra > 0) {
             sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.and_more_see_the_server_log", extra));

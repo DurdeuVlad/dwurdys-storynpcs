@@ -1,6 +1,7 @@
 package com.storynpcs.service;
 
 import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.block.CopyBlockEntity;
 import com.storynpcs.domain.block.CopySettings;
 import com.storynpcs.domain.schematic.Schematic;
@@ -35,9 +36,10 @@ public final class BuildingCopier {
      * Reads the blocks now and writes the file aside, so that the server does not wait for the disk.
      *
      * @param replace whether a building of the same name may be lost
+     * @param author  who is saving it
      * @param whenDone called on the server thread
      */
-    static void copy(ServerLevel level, CopyBlockEntity block, boolean replace, Consumer<BlockEditResult> whenDone) {
+    static void copy(ServerLevel level, CopyBlockEntity block, boolean replace, String author, Consumer<BlockEditResult> whenDone) {
         CopySettings settings = block.settings();
         String name = settings.getName();
         if (name.isEmpty()) {
@@ -67,11 +69,21 @@ public final class BuildingCopier {
         }
         Schematic schematic = read(level, name, origin, settings, block.getBlockPos());
         int dataVersion = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+        StoryNpcs mod = StoryNpcsAccess.mod(level);
+        var history = mod == null || mod.getApplicationService() == null ? null : mod.getApplicationService().fileHistory();
         CompletableFuture.supplyAsync(() -> {
             try {
                 byte[] bytes = SchematicWriter.toBytes(schematic, dataVersion);
                 SchematicReader.read(name, bytes); // a file that cannot be read back is worth nothing
-                SchematicWriter.write(file, bytes);
+                if (history == null) {
+                    SchematicWriter.write(file, bytes);
+                } else {
+                    try (var who = history.by(author)) {
+                        history.before(file);
+                        SchematicWriter.write(file, bytes);
+                        history.after(file, false);
+                    }
+                }
                 return BlockEditResult.done("copied", name);
             } catch (Exception e) {
                 StoryNpcs.LOGGER.error("The building {} could not be saved", name, e);

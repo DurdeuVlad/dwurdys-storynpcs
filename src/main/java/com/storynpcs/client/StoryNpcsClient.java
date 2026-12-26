@@ -7,6 +7,7 @@ import com.storynpcs.client.gui.DialogueEditorScreen;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
 import com.storynpcs.client.gui.WorldFormScreen;
+import com.storynpcs.client.gui.HistoryScreen;
 import com.storynpcs.client.gui.WorldScreen;
 import com.storynpcs.client.gui.animation.AnimationsScreen;
 import com.storynpcs.client.gui.animation.AnimatorScreen;
@@ -503,8 +504,27 @@ public final class StoryNpcsClient {
         mc.tell(() -> {
             WorldFormScreen form = ChildScreen.find(WorldFormScreen.class, mc.screen);
             WorldScreen world = ChildScreen.find(WorldScreen.class, mc.screen);
-            if (form != null) form.onResult(payload);
+            if (mc.screen instanceof HistoryScreen history) history.onResult(payload);
+            else if (form != null) form.onResult(payload);
             else if (world != null) world.onResult(payload);
+        });
+    }
+
+    public static void showHistory(com.storynpcs.network.ClientboundHistoryPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            if (mc.screen instanceof HistoryScreen history) {
+                if (history.file().equals(payload.file())) history.update(payload);
+            } else if (mc.screen instanceof WorldScreen world) {
+                mc.setScreen(new HistoryScreen(payload, world));
+            }
+        });
+    }
+
+    public static void showComparison(com.storynpcs.network.ClientboundComparisonPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            if (mc.screen instanceof HistoryScreen history) history.show(payload);
         });
     }
 
