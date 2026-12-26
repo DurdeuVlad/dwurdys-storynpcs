@@ -17,12 +17,12 @@ import java.nio.file.Path;
 import java.util.function.Function;
 
 /** Data that is saved with the world as plain NBT, in the same layout as on Minecraft 1.21.1. */
-final class WorldTags {
+public final class WorldTags {
 
     private WorldTags() {}
 
     /** @param name of the file; Minecraft 1.21.1 kept it as {@code data/storynpcs_<name>.dat} */
-    static <T extends SavedData> SavedDataType<T> type(String name, Function<CompoundTag, T> load,
+    public static <T extends SavedData> SavedDataType<T> type(String name, Function<CompoundTag, T> load,
                                                        Function<T, CompoundTag> save) {
         return new SavedDataType<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, name),
                 level -> load.apply(fromOlderVersion(level, name)),

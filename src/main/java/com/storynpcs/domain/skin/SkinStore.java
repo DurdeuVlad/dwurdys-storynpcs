@@ -31,14 +31,25 @@ public final class SkinStore {
     private record Entry(Path file, FileTime changed, long length) {}
 
     private final Path root;
+    private final com.storynpcs.history.FileHistory history;
     private Map<NamespacedId, Entry> skins = new TreeMap<>();
 
-    public SkinStore(Path definitionsRoot) {
+    public SkinStore(Path definitionsRoot) { this(definitionsRoot, null); }
+
+    /** @param history keeps the skins that are painted over; null keeps none */
+    public SkinStore(Path definitionsRoot, com.storynpcs.history.FileHistory history) {
+        this.history = history;
         this.root = definitionsRoot.resolve("skins");
         refresh();
     }
 
     public List<NamespacedId> ids() { return List.copyOf(skins.keySet()); }
+
+    /** Every picture in the folder. */
+    public List<Path> files() { return skins.values().stream().map(Entry::file).toList(); }
+
+    /** The file of a skin, if there is one. */
+    public Optional<Path> fileOf(NamespacedId id) { return Optional.ofNullable(skins.get(id)).map(Entry::file); }
 
     /** Looks at the folder again. @return the skins that are new, changed or gone */
     public Set<NamespacedId> refresh() {
@@ -100,7 +111,9 @@ public final class SkinStore {
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.write(temporary, picture);
+            if (history != null) history.before(file);
             Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            if (history != null) history.after(file, false);
         } finally {
             Files.deleteIfExists(temporary);
         }

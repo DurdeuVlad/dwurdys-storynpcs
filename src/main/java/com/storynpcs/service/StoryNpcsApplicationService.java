@@ -1,6 +1,7 @@
 package com.storynpcs.service;
 
 import com.storynpcs.command.OpLevel;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.api.event.*;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -151,6 +152,43 @@ public class StoryNpcsApplicationService {
 
     public void setLoader(YamlDefinitionLoader loader) {
         this.loader = loader;
+    }
+
+    /** The earlier versions of this world's files; null in tests that have no world. */
+    public com.storynpcs.history.FileHistory fileHistory() {
+        return loader == null ? null : loader.getDefinitionWriteCoordinator().history();
+    }
+
+    /** Compares and restores earlier versions; empty while no history is kept. */
+    private Optional<FileRestorer> fileRestorer() {
+        return Optional.ofNullable(fileHistory()).map(history -> new FileRestorer(this, loader, history));
+    }
+
+    public FileRestorer.Comparison compareFile(String file, int number) throws IOException {
+        return fileRestorer().orElseThrow(() -> new IOException("No earlier versions are kept here"))
+                .compare(file, number);
+    }
+
+    /** Puts an earlier version of a file back in use, see {@link FileRestorer}. */
+    public FileRestorer.Restored restoreFile(String file, int number, String actorType, int permissionLevel) {
+        return fileRestorer().map(restorer -> restorer.restore(file, number, actorType, permissionLevel))
+                .orElseGet(() -> FileRestorer.Restored.refused("RESTORE_FAILED", "No earlier versions are kept here"));
+    }
+
+    /** Who stands behind the actor of a request, as the history writes it down. */
+    String nameOfActor(String actorType) {
+        if (actorType.equals("system")) return com.storynpcs.history.FileHistory.THE_MOD;
+        if (actorType.equals("console")) return "Server";
+        if (!actorType.startsWith("player:") || minecraftServer == null) return "";
+        try {
+            UUID player = UUID.fromString(actorType.substring("player:".length()));
+            var online = minecraftServer.getPlayerList().getPlayer(player);
+            if (online != null) return online.getScoreboardName();
+            return minecraftServer.services().nameToIdCache().get(player)
+                    .map(net.minecraft.server.players.NameAndId::name).orElse("");
+        } catch (IllegalArgumentException notAnId) {
+            return "";
+        }
     }
 
     public void setTradeStateRepository(com.storynpcs.persistence.TradeStateRepository tradeStateRepository) {
@@ -638,7 +676,8 @@ public class StoryNpcsApplicationService {
             }
             ValidationResult diagnostics;
             inProgressMutationRequests.put(request.requestId(), request);
-            try {
+            var history = fileHistory();
+            try (var who = history == null ? null : history.by(nameOfActor(request.actorType()))) {
                 diagnostics = operation.get();
             } catch (RuntimeException exception) {
                 diagnostics = ValidationResult.valid();
@@ -4683,7 +4722,7 @@ public class StoryNpcsApplicationService {
             added |= progression.getUnlockedTransportLocations().addAll(known.getUnlockedTransportLocations());
             var mailbox = progression.getMailbox();
             for (var letter : known.getMailbox()) {
-                if (mailbox.size() >= MAILBOX_MAX_MESSAGES
+                if (mailbox.size() >= ServerSettings.MAIL_MAILBOX_SIZE.get()
                         || mailbox.stream().anyMatch(there -> there.getId().equals(letter.getId()))) continue;
                 mailbox.add(letter.copy());
                 added = true;
@@ -4732,9 +4771,8 @@ public class StoryNpcsApplicationService {
     // ==========================================
 
     private static final int MAIL_SUBJECT_MAX_LENGTH = 128;
-    private static final int MAIL_BODY_MAX_LENGTH = 2048;
+    private static final int MAIL_BODY_MAX_LENGTH = ServerSettings.MAIL_LETTER_LIMIT;
     private static final int MAIL_SENDER_MAX_LENGTH = 128;
-    private static final int MAILBOX_MAX_MESSAGES = 256;
 
     /**
      * Delivers a durable mail message to a player's mailbox, evicting the oldest
@@ -4758,7 +4796,7 @@ public class StoryNpcsApplicationService {
         synchronized (progression) {
             List<com.storynpcs.domain.progression.MailMessage> mailbox = progression.getMailbox();
             mailbox.add(message);
-            while (mailbox.size() > MAILBOX_MAX_MESSAGES) {
+            while (mailbox.size() > ServerSettings.MAIL_MAILBOX_SIZE.get()) {
                 mailbox.remove(0);
             }
             saveProgression(playerUuid, progression);
@@ -4834,9 +4872,13 @@ public class StoryNpcsApplicationService {
                                            String subject, String body) {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(recipientUuid, "recipientUuid");
+        if (!ServerSettings.MAIL_BETWEEN_PLAYERS.get()) {
+            return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                    "MAIL_BETWEEN_PLAYERS_OFF", "Players can't write to each other on this server."));
+        }
         if ((senderLabel != null && senderLabel.length() > MAIL_SENDER_MAX_LENGTH)
                 || (subject != null && subject.length() > MAIL_SUBJECT_MAX_LENGTH)
-                || (body != null && body.length() > MAIL_BODY_MAX_LENGTH)) {
+                || (body != null && body.length() > ServerSettings.MAIL_MAX_LETTER_LENGTH.get())) {
             return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                     "MAIL_CONTENT_TOO_LONG",
                     "Mail sender, subject, or body exceeds the allowed length."));
@@ -4877,8 +4919,6 @@ public class StoryNpcsApplicationService {
      * it, the self-scoped {@code mail.send} authorization would let a sender
      * flush a victim's durable mailbox by forcing oldest-first evictions.
      */
-    private static final int MAIL_SENDER_QUOTA_PER_RECIPIENT = 8;
-
     private AuthorizedActionResult applySendMail(
             PlayerProgressionActionRequest request, UUID recipientUuid,
             String senderLabel, String subject, String body, String fingerprint) {
@@ -4902,7 +4942,7 @@ public class StoryNpcsApplicationService {
             long fromSender = recipient.getMailbox().stream()
                     .filter(m -> Objects.equals(senderLabel, m.getSender()))
                     .count();
-            if (fromSender >= MAIL_SENDER_QUOTA_PER_RECIPIENT) {
+            if (fromSender >= ServerSettings.MAIL_MAX_FROM_ONE_SENDER.get()) {
                 return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                         "MAIL_SENDER_QUOTA_EXCEEDED",
                         "Recipient mailbox already holds the maximum messages from this sender."));
@@ -5094,18 +5134,24 @@ public class StoryNpcsApplicationService {
         PlayerProgression progression = progressionRepository.getOrCreate(request.playerUuid());
         synchronized (progression) {
             UUID existing = progression.getTeamId();
+            UUID aloneIn = null;
             if (existing != null) {
                 try {
                     var existingTeam = store.get(existing);
                     if (existingTeam.isPresent() && existingTeam.get().isMember(request.playerUuid())) {
-                        return AuthorizedActionResult.denied(AuthorizationDecision.deny(
-                                "ALREADY_IN_TEAM", "Leave the current team before joining another"));
+                        // Alone in a team, for example after inviting somebody who never came.
+                        boolean alone = existingTeam.get().getMemberUuids().size() == 1 && !existing.equals(teamId);
+                        if (!alone) {
+                            return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                                    "ALREADY_IN_TEAM", "Leave the current team before joining another"));
+                        }
+                        aloneIn = existing;
                     }
                 } catch (Exception e) {
                     return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                             "TEAM_STORE_UNAVAILABLE", "Team record could not be read"));
                 }
-                progression.setTeamId(null); // dangling ref — self-heal and continue
+                if (aloneIn == null) progression.setTeamId(null); // dangling ref — self-heal and continue
             }
             try {
                 var teamOpt = store.get(teamId);
@@ -5119,6 +5165,7 @@ public class StoryNpcsApplicationService {
                     return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                             "NOT_INVITED", "Joining a team requires an invitation from its owner"));
                 }
+                if (aloneIn != null) store.delete(aloneIn);
                 // Player ref first: a failure after this leaves a dangling
                 // ref that the next op self-heals — never a ghost member.
                 progression.setTeamId(teamId);
@@ -5129,6 +5176,68 @@ public class StoryNpcsApplicationService {
                 return AuthorizedActionResult.of(true);
             } catch (Exception e) {
                 progression.setTeamId(null);
+                return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                        "TEAM_STORE_UNAVAILABLE", "Team record could not be persisted"));
+            }
+        }
+    }
+
+    /** The subject turns down the invitation to the team that {@code inviterUuid} is in. */
+    public AuthorizedActionResult teamDecline(PlayerProgressionActionRequest request, UUID inviterUuid) {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(inviterUuid, "inviterUuid");
+        return runProgressionAction(request, "team.decline", inviterUuid.toString(), null,
+                () -> changeTeam(inviterUuid, team -> AuthorizedActionResult.of(
+                        team.revokeInvite(request.playerUuid()))));
+    }
+
+    /** The owner, who is the subject, takes another member out of the team. */
+    public AuthorizedActionResult teamRemove(PlayerProgressionActionRequest request, UUID memberUuid) {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(memberUuid, "memberUuid");
+        return runProgressionAction(request, "team.remove", memberUuid.toString(), null, () -> {
+            var result = changeTeam(request.playerUuid(), team -> {
+                if (!request.playerUuid().equals(team.getOwnerUuid())) {
+                    return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                            "NOT_OWNER", "Only the team owner can remove members"));
+                }
+                if (!team.isMember(memberUuid) || memberUuid.equals(request.playerUuid())) {
+                    return AuthorizedActionResult.of(false);
+                }
+                team.removeMember(memberUuid);
+                return AuthorizedActionResult.of(true);
+            });
+            if (result.applied()) {
+                // The team record decides who is in; a reference that stays behind heals itself later.
+                PlayerProgression removed = progressionRepository.getOrCreate(memberUuid);
+                synchronized (removed) {
+                    removed.setTeamId(null);
+                    saveProgression(memberUuid, removed);
+                }
+            }
+            return result;
+        });
+    }
+
+    /** Changes the team that a player is in and saves it when the change applied. */
+    private AuthorizedActionResult changeTeam(UUID playerUuid,
+            java.util.function.Function<com.storynpcs.domain.quest.TeamProgression, AuthorizedActionResult> change) {
+        var store = teamProgressionStore;
+        if (store == null) {
+            return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                    "TEAM_STORE_UNAVAILABLE", "Team progression store is not open"));
+        }
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            UUID teamId = progression.getTeamId();
+            if (teamId == null) return AuthorizedActionResult.of(false);
+            try {
+                var team = store.get(teamId).orElse(null);
+                if (team == null || !team.isMember(playerUuid)) return AuthorizedActionResult.of(false);
+                var result = change.apply(team);
+                if (result.applied()) store.save(team);
+                return result;
+            } catch (java.io.IOException e) {
                 return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                         "TEAM_STORE_UNAVAILABLE", "Team record could not be persisted"));
             }
@@ -5378,6 +5487,14 @@ public class StoryNpcsApplicationService {
             }
             var state = progression.peekQuestState(questId);
             if (state == null) {
+                return;
+            }
+            // A party makes the same step together: one write for all of them, not one each.
+            var shared = team.getQuests().get(questId.toString());
+            if (shared != null && shared.getStatus() == state.getStatus()
+                    && state.getStatus() == QuestProgressState.Status.IN_PROGRESS
+                    && state.getObjectiveCounts().entrySet().stream()
+                            .allMatch(count -> count.getValue() <= shared.getCount(count.getKey()))) {
                 return;
             }
             team.putQuestState(questId, state.copy());

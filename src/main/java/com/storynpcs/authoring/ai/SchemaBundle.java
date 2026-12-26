@@ -36,7 +36,7 @@ public record SchemaBundle(
                         Set.of("create", "update", "delete"))),
                 Map.entry("quest", new FamilySchema("quest", 1,
                         Set.of("id", "title", "description", "completionText", "category", "repeatType",
-                                "prerequisites", "objectives", "rewards"),
+                                "prerequisites", "objectives", "rewards", "secret"),
                         Set.of("completer"),
                         Set.of("create", "update", "delete", "assign", "complete"))),
                 Map.entry("faction", new FamilySchema("faction", 1,

@@ -13,11 +13,13 @@ import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.network.ClientboundHistoryPayload;
 import com.storynpcs.network.ClientboundWorldListPayload;
 import com.storynpcs.network.ClientboundWorldResultPayload;
 import com.storynpcs.network.ServerboundWorldPayload;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
 import com.storynpcs.network.WorldEditor;
+import com.storynpcs.network.WorldHistory;
 import com.storynpcs.runtime.actor.NpcRemote;
 import com.storynpcs.runtime.spawner.NpcSpawnerRuntime;
 import com.storynpcs.service.MutationRequest;
@@ -185,6 +187,50 @@ public final class WorldEditorGameTests {
         return helper.getLevel().getEntities(EntityTypeTest.forClass(StoryNpcEntity.class),
                 new AABB(helper.absolutePos(new BlockPos(1, 1, 1))).inflate(16),
                 npc -> id.toString().equals(npc.getDefinitionId())).size();
+    }
+
+    /** As an owner who notices a mistake in an NPC that everybody can see. */
+    @GameTest(template = TEMPLATE, batch = "world_editor")
+    public static void anEarlierVersionShowsOnTheNpcAtOnce(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        NamespacedId id = define(helper, mod, "history_npc");
+        StoryNpcEntity npc = spawn(helper, id, new BlockPos(1, 1, 1));
+        npc.applyDefinition();
+        var service = mod.getApplicationService();
+        String file = "npcs/history_npc.yaml";
+        withOperator(helper, player -> {
+            String actor = "player:" + player.getUUID();
+            service.mutateNpc(id, one -> one.getDisplay().setName("Typing Eror"));
+            npc.applyDefinition();
+            helper.assertValueEqual(npc.getDisplayName().getString(), "Typing Eror", "name after the mistake");
+            var versions = service.fileHistory().entry(file).orElseThrow().versions();
+            String earlier = String.valueOf(versions.get(1).number());
+            travels(helper, ClientboundHistoryPayload.STREAM_CODEC, new WorldHistory(player.level().getServer(), mod)
+                    .versions(service.fileHistory().entry(file).orElseThrow()));
+
+            player.level().getServer().getPlayerList().getOps().remove(player.nameAndId());
+            helper.assertFalse(act(player, Action.RESTORE, WorldSection.HISTORY, file, earlier, 0), "only operators may");
+            makeOperator(player);
+            helper.assertFalse(act(player, Action.RESTORE, WorldSection.HISTORY, file, "nonsense", 0), "a broken packet");
+            helper.assertFalse(act(player, Action.RESTORE, WorldSection.HISTORY, "../level.dat", "1", 0), "other files");
+            helper.assertTrue(act(player, Action.RESTORE, WorldSection.HISTORY, file, earlier, 0), "it is restored");
+            helper.assertValueEqual(npc.getDisplayName().getString(), "history_npc", "name of the NPC in the world");
+            helper.assertValueEqual(service.fileHistory().entry(file).orElseThrow().newest().author(),
+                    player.getGameProfile().name(), "who did it");
+
+            service.deleteNpc(new MutationRequest("npc.delete", actor, "npc.delete", id,
+                    service.currentRevision("npc", id), UUID.randomUUID(), 2));
+            helper.assertTrue(mod.getRegistry().getNpc(id).isEmpty(), "deleted");
+            helper.assertValueEqual(new WorldHistory(player.level().getServer(), mod).name(file).getString(), "history_npc",
+                    "it is still called by its name");
+            helper.assertTrue(WorldEditor.answer(player, new ServerboundWorldPayload(UUID.randomUUID(), Action.VERSIONS,
+                    WorldSection.NPCS, npc.getUUID().toString(), "", 0)) == null, "its versions open from the NPC left behind");
+            helper.assertTrue(act(player, Action.RESTORE, WorldSection.HISTORY, file, earlier, 0), "and brought back");
+            helper.assertValueEqual(mod.getRegistry().getNpc(id).orElseThrow().getDisplay().getName(), "history_npc", "name");
+        });
+        npc.discard();
+        forget(mod, id);
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, batch = "world_editor")

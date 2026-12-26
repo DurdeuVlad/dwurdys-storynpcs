@@ -1,6 +1,5 @@
 package com.storynpcs.runtime.block;
 
-import com.storynpcs.command.OpLevel;
 import com.storynpcs.block.DoorBlockEntity;
 import com.storynpcs.block.ScriptBlockEntity;
 import com.storynpcs.block.ScriptedBlock;
@@ -13,11 +12,11 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +26,6 @@ import java.util.function.Supplier;
 /** What scripts make their block or door do. Each call looks the block up again: it may be gone by now. */
 public final class ScriptBlocks {
 
-    private static final int COMMAND_PERMISSION = 2;
     /** Blocks from which a player reads what a block says. */
     private static final double HEARD_FROM = 16;
 
@@ -107,14 +105,14 @@ public final class ScriptBlocks {
         return block == null ? null : saved ? ScriptMemory.read(block.data(), key) : block.memory().get(key);
     }
 
-    /** Runs a command from the middle of the block, with the rights of a command block. */
+    /** Runs a command from the middle of the block, with the rights that the server gives to scripts. */
     public ScriptHostApi.CommandResult runCommand(MinecraftServer running, ScriptContext context, String command) {
         ScriptBlockEntity<?> block = at(context);
         if (block == null) return new ScriptHostApi.CommandResult(0, "", false);
         Component name = block.getBlockState().getBlock().getName();
         return ScriptNpcs.runCommand(running, answer -> new CommandSourceStack(answer,
-                Vec3.atCenterOf(block.getBlockPos()), Vec2.ZERO, (ServerLevel) block.getLevel(),
-                OpLevel.permissions(COMMAND_PERMISSION), name.getString(), name, running, null), context.playerName(), command);
+                Vec3.atCenterOf(block.getBlockPos()), Vec2.ZERO, (ServerLevel) block.getLevel(), ScriptNpcs.commandPermission(),
+                name.getString(), name, running, null), context.playerName(), command);
     }
 
     // ---- as only a block can ----

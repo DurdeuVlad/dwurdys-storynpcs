@@ -266,4 +266,24 @@ class QuestEditorScreenModelTest {
         assertThat(EditorRevisions.parse(null)).isEmpty();
         assertThat(EditorRevisions.toJson(null)).isEqualTo("{}");
     }
+
+    @Test
+    void anObjectiveKeepsItsGuideUntilItIsChanged() {
+        model.beginEdit(NamespacedId.of("storynpcs:m3test"));
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 0);
+        model.applyRowEdit("KILL_ENTITY", "minecraft:zombie", 3, null, null, "10,64,-20");
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 0);
+        model.applyRowEdit("KILL_ENTITY", "minecraft:zombie", 5, null, null);
+        assertThat(model.getEditing().getObjectives().get(0).getGuide()).isEqualTo("10,64,-20");
+        assertThat(QuestSerde.toJson(model.getEditing())).contains("10,64,-20");
+    }
+
+    @Test
+    void aQuestCanBeKeptOutOfTheJournal() {
+        model.beginEdit(NamespacedId.of("storynpcs:m3test"));
+        assertThat(QuestSerde.toJson(model.getEditing())).doesNotContain("secret").doesNotContain("guide");
+        model.toggleSecret();
+        assertThat(model.isDirty()).isTrue();
+        assertThat(QuestSerde.fromJson(QuestSerde.toJson(model.getEditing())).orElseThrow().isSecret()).isTrue();
+    }
 }

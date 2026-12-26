@@ -2,6 +2,7 @@ package com.storynpcs.runtime;
 
 import com.storynpcs.command.OpLevel;
 import com.storynpcs.ai.NpcErrandGoal;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.StoryNpcsNetwork;
@@ -21,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec2;
@@ -36,7 +38,6 @@ import java.util.function.Supplier;
 public final class ScriptNpcs implements ScriptHostApi.NpcSink {
 
     /** The rights of a command block and of a function in a datapack. */
-    private static final int COMMAND_PERMISSION = 2;
     /** Where scripts keep what they save about an NPC. */
     public static final String DATA_KEY = "storynpcs:script_data";
     /** As much as a few hard hits. */
@@ -423,8 +424,12 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
 
     // ---- running a command ----
 
+    public static LevelBasedPermissionSet commandPermission() {
+        return OpLevel.permissions(ServerSettings.SCRIPT_COMMAND_PERMISSION.get().intValue());
+    }
+
     /**
-     * Runs a command with the rights of a command block and waits for its result.
+     * Runs a command with the rights that the server gives to scripts and waits for its result.
      * @param npc        who runs it from where it stands, or {@code null} for the server
      * @param playerName what {@code %player%} stands for, or {@code null}
      */
@@ -433,7 +438,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         return runCommand(running, answer -> npc == null
                 ? running.createCommandSourceStack().withSource(answer)
                 : new CommandSourceStack(answer, npc.position(), new Vec2(npc.getXRot(), npc.getYRot()),
-                        (ServerLevel) npc.level(), OpLevel.permissions(COMMAND_PERMISSION), npc.getName().getString(),
+                        (ServerLevel) npc.level(), commandPermission(), npc.getName().getString(),
                         npc.getDisplayName(), running, npc), playerName, command);
     }
 
@@ -443,7 +448,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
                                                          @Nullable String playerName, String command) {
         Answer answer = new Answer();
         CommandSourceStack source = from.apply(answer)
-                .withPermission(OpLevel.permissions(COMMAND_PERMISSION))
+                .withPermission(commandPermission())
                 .withCallback((success, result) -> {
                     answer.answered = true;
                     answer.value += success ? result : 0;

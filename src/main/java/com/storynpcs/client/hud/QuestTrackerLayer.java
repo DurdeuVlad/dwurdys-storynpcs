@@ -2,7 +2,9 @@ package com.storynpcs.client.hud;
 
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.client.StoryNpcsClientConfig;
+import com.storynpcs.client.StoryNpcsKeys;
 import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.runtime.quest.QuestHudState;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -25,7 +27,12 @@ public final class QuestTrackerLayer implements GuiLayer {
     private static final int BACKGROUND = 0x70101218;
     private static final int TITLE_COLOR = 0xFFFFD75E;
 
-    private record Row(FormattedCharSequence text, int color, int indent) {}
+    /** @param spot what the arrow in front of the text points at, or null */
+    private record Row(FormattedCharSequence text, int color, int indent, GuideSpot spot) {
+        Row(FormattedCharSequence text, int color, int indent) {
+            this(text, color, indent, null);
+        }
+    }
 
     @Override
     public void render(GuiGraphicsExtractor g, DeltaTracker delta) {
@@ -35,10 +42,12 @@ public final class QuestTrackerLayer implements GuiLayer {
             return;
         }
         var mod = StoryNpcsAccess.mod(mc.level);
-        if (mod == null || mod.getQuestHud().entries().isEmpty()) {
+        if (mod == null || mc.player == null || mod.getQuestHud().entries().isEmpty()
+                || mod.getQuestHud().guide().suggestion() && !StoryNpcsClientConfig.SUGGEST_QUESTS.get()) {
             return;
         }
-        List<Row> rows = rows(mc.font, mod.getQuestHud().entries());
+        GuideView view = GuideView.of(mc.player, delta.getGameTimeDeltaPartialTick(true));
+        List<Row> rows = rows(mc.font, mod.getQuestHud(), view);
         int width = 0;
         for (Row row : rows) {
             width = Math.max(width, row.indent() + mc.font.width(row.text()));
@@ -57,25 +66,41 @@ public final class QuestTrackerLayer implements GuiLayer {
         g.fill(x, y, x + width, y + height, BACKGROUND);
         int ty = y + MARGIN;
         for (Row row : rows) {
-            g.text(mc.font, row.text(), x + MARGIN + row.indent(), ty, row.color());
+            int left = x + MARGIN + row.indent();
+            if (row.spot() != null) view.drawArrow(g, row.spot(), left - GuideView.ARROW_SPACE, ty);
+            g.text(mc.font, row.text(), left, ty, row.color());
             ty += LINE_H;
         }
         g.pose().popMatrix();
     }
 
-    private static List<Row> rows(Font font, List<QuestHudState.Entry> entries) {
+    private static List<Row> rows(Font font, QuestHudState hud, GuideView view) {
+        List<QuestHudState.Entry> entries = hud.entries();
         List<Row> rows = new ArrayList<>();
         int limit = Math.min(entries.size(), StoryNpcsClientConfig.TRACKER_MAX_QUESTS.get());
-        for (QuestHudState.Entry entry : entries.subList(0, limit)) {
+        for (int e = 0; e < limit; e++) {
+            QuestHudState.Entry entry = entries.get(e);
             for (var part : font.split(entry.title(), MAX_TEXT_WIDTH)) {
                 rows.add(new Row(part, TITLE_COLOR, 0));
             }
-            for (QuestHudState.Line line : entry.lines()) {
+            for (int l = 0; l < entry.lines().size(); l++) {
+                QuestHudState.Line line = entry.lines().get(l);
                 int color = line.done() ? UiTheme.SUCCESS : UiTheme.TEXT;
                 for (var part : font.split(lineText(line), MAX_TEXT_WIDTH - 6)) {
                     rows.add(new Row(part, color, 6));
                 }
+                GuideSpot spot = StoryNpcsClientConfig.SHOW_ARROWS.get() ? hud.guide().at(e, l).orElse(null) : null;
+                if (spot != null) {
+                    rows.add(new Row(view.text(spot).getVisualOrderText(), GuideView.COLOR,
+                            6 + (view.hasArrow(spot) ? GuideView.ARROW_SPACE : 0),
+                            view.hasArrow(spot) ? spot : null));
+                }
             }
+        }
+        Component key = hud.guide().suggestion() ? StoryNpcsKeys.journalKey() : null;
+        if (key != null) {
+            rows.add(new Row(Component.translatable("quest.storynpcs.guide.journal_key", key).getVisualOrderText(),
+                    UiTheme.TEXT_MUTED, 0));
         }
         return rows;
     }

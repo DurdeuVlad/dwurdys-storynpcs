@@ -235,6 +235,13 @@ public class CrossReferenceValidator {
                                                 + " name of a quest location block to track it",
                                         quest.getId(), obj.getId(), obj.getTarget()));
                     }
+                    if (!com.storynpcs.domain.quest.QuestTargets.isGuide(obj.getGuide())) {
+                        result.addWarning("QUEST_GUIDE_UNKNOWN",
+                                String.format("Quest '%s' objective '%s' guide '%s' is no place an arrow can lead to."
+                                                + " Use a transport location id, x,y,z, place: with the name of a quest"
+                                                + " location block, npc: with an NPC id, or none",
+                                        quest.getId(), obj.getId(), obj.getGuide()));
+                    }
                 }
             }
 

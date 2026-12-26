@@ -1,5 +1,6 @@
 package com.storynpcs.runtime.interaction;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -13,9 +14,6 @@ import org.jetbrains.annotations.Nullable;
 
 /** Decides when one NPC says its authored lines and sends them to the players who can see it. */
 public final class NpcSpeaker {
-
-    /** A group fight sets off many target changes; one shout covers them. */
-    private static final int ATTACK_LINE_PAUSE_TICKS = 200;
 
     private final StoryNpcEntity npc;
     private long nextIdleLine = -1;
@@ -61,7 +59,8 @@ public final class NpcSpeaker {
         if (voice == null) return false;
         if (moment == NpcVoice.Moment.ATTACK) {
             if (level.getGameTime() < nextAttackLine) return false;
-            nextAttackLine = level.getGameTime() + ATTACK_LINE_PAUSE_TICKS;
+            // A group fight sets off many target changes; one shout covers them.
+            nextAttackLine = level.getGameTime() + ServerSettings.SPEECH_FIGHT_LINE_SECONDS.get() * 20;
         }
         var line = voice.pick(moment, npc.getRandom()::nextInt, npc.getName().getString(),
                 subject == null ? "" : subject.getName().getString());

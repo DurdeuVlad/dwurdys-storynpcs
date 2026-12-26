@@ -10,6 +10,7 @@ import com.storynpcs.domain.animation.ReadyAnimations;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ClientboundAnimationEditorPayload;
+import com.storynpcs.permission.Right;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -41,7 +42,7 @@ final class AnimationCommands {
     private AnimationCommands() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> build() {
-        return Commands.literal("animation").requires(source -> OpLevel.has(source, 2))
+        return Commands.literal("animation").requires(Right.NPCS::has)
                 .executes(ctx -> open(ctx, null))
                 .then(Commands.literal("edit")
                         .executes(ctx -> open(ctx, null))
