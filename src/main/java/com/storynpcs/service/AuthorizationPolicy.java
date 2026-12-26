@@ -163,6 +163,15 @@ public final class AuthorizationPolicy {
         return evaluateScriptGrant(request.actorType(), request.operation(), grants);
     }
 
+    /** What a script may have its NPC do: exactly what its file declares. */
+    public static AuthorizationDecision evaluateScriptedNpcAction(
+            String capability, java.util.Set<String> grants) {
+        if (CapabilityRegistry.policyOf(capability) != CapabilityRegistry.Policy.SCRIPT_NPC) {
+            return AuthorizationDecision.deny("UNKNOWN_CAPABILITY", "Capability is not registered: " + capability);
+        }
+        return evaluateScriptGrant("script", capability, grants);
+    }
+
     private static AuthorizationDecision evaluateScriptGrant(
             String actorType, String operation, java.util.Set<String> grants) {
         if (!"script".equals(actorType)) {

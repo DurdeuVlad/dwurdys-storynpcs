@@ -41,7 +41,7 @@ public class ScriptDefinition {
     /**
      * Canonical capabilities the script may invoke (e.g. "faction.progress.set").
      * Validated against the capability registry at load; grants never widen
-     * beyond PLAYER_SCOPED policies — definition writes stay unreachable.
+     * beyond PLAYER_SCOPED and SCRIPT_NPC policies, definition writes stay unreachable.
      */
     @JsonProperty
     private List<String> capabilities = new ArrayList<>();

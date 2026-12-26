@@ -9,7 +9,8 @@ import java.util.EnumSet;
 
 /**
  * Somebody who is spoken to stops, turns to the player and stays until the
- * conversation or the shop is closed. A fight comes first.
+ * conversation or the shop is closed. A fight comes first. When a script answers
+ * the click by sending the NPC somewhere, it goes as soon as no screen is open.
  */
 public class NpcAttendGoal extends Goal {
 
@@ -43,7 +44,7 @@ public class NpcAttendGoal extends Goal {
         boolean attends = !player.isRemoved() && player.isAlive() && player.level() == npc.level()
                 && player.closerThan(npc, NEAR) && !npc.isHired()
                 && npc.getThreatManager().getCurrentTarget().isEmpty()
-                && passed < (hasScreenOpen() ? LONGEST : MOMENT);
+                && passed < (hasScreenOpen() ? LONGEST : npc.getErrand().isOrderedSince(since) ? 0 : MOMENT);
         if (!attends) {
             player = null;
         }

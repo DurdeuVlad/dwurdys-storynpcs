@@ -35,6 +35,24 @@ The server and all players need this version.
 - Painted skins are PNG files in `definitions/skins`. Put your own skin files there
   (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
   `/storynpcs reload` shows changed files to everybody.
+- Scripts can control their NPC. Each action needs its line under `capabilities` in the script:
+  - `npc.say`: talk in a bubble to everybody near or to one player, and open a conversation.
+  - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
+    whether the NPC got there. A fight or a talk on the way only interrupts the walk.
+  - `npc.attack`: attack somebody, or stop fighting.
+  - `npc.animate`: play an animation such as `wave`, or one that you made.
+  - `npc.command`: run a command with the rights of a command block, and read its result and answer.
+- `setData` and `getData` let a script remember something about each NPC across restarts.
+- New hook `target_lost`, when the NPC stops fighting. `context` now also knows the player's name
+  and, in `dialog`, which line was reached and by which answer.
+- A [scripting guide](docs/creator/SCRIPTING.md) with every hook and action, what CustomNPCs calls
+  them, and an example: a guide who shows players the way and hands them bread.
+
+### Changed
+
+- Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
+  timers, and the script did not know whose timer it was.
+- `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
 
 ### Changed
 
@@ -47,6 +65,7 @@ The server and all players need this version.
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
+- NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 
 ## [1.4.2] - 2026-12-26
 
