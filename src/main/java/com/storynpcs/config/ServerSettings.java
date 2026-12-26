@@ -95,6 +95,9 @@ public final class ServerSettings {
     public static final Setting<Long> SCRIPT_COMMAND_PERMISSION;
     public static final Setting<Long> SCRIPT_STOP_AFTER_FAILURES;
 
+    public static final Setting<Boolean> LIFEPATH_ENABLED;
+    public static final Setting<Boolean> LIFEPATH_MULTIPLY_XP;
+
     public static final Setting<Boolean> BUILD_ENABLED;
     public static final Setting<Long> BUILD_MAX_ACTIVE;
 
@@ -209,6 +212,12 @@ public final class ServerSettings {
         SCRIPT_STOP_AFTER_FAILURES = whole("script.stopAfterFailures", 3, 1, 1000,
                 "A script that fails or is too slow this many times in a row is stopped.");
         tunables("script.");
+
+        section("lifepath", "Lifepath, when that mod is installed.");
+        LIFEPATH_ENABLED = toggle("lifepath.enabled", true,
+                "Whether conversations, quests and NPCs work together with Lifepath. Without it their conditions about skills, species and specializations are not met, and skill XP is left out.");
+        LIFEPATH_MULTIPLY_XP = toggle("lifepath.multiplyXp", false,
+                "Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown.");
 
         section("schematic", "Buildings.");
         BUILD_ENABLED = toggle("schematic.build.enabled", true,

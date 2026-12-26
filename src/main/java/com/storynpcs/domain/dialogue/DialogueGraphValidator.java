@@ -9,6 +9,8 @@ import java.util.Queue;
 import java.util.Set;
 
 import com.storynpcs.domain.common.ValidationResult;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 
 /**
  * Static diagnostics for dialogue graphs: entry existence, node reachability,
@@ -186,6 +188,19 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has time '" + time + "', use DAY or NIGHT");
                 }
             }
+            case CUSTOM -> {
+                OutsideKind kind = checkKind(result, where, code, condition.getCustomType(), OutsideKind.Use.CONDITION);
+                if (kind == null) return;
+                boolean number = kind.measure() == OutsideKind.Measure.NUMBER;
+                Set<String> operators = number ? Set.of(">=", "<=", ">", "<", "==", "!=") : Set.of("==", "!=");
+                if (!operators.contains(condition.getOperator() == null ? "" : condition.getOperator().trim())) {
+                    result.addError(code, where + " has unsupported operator '" + condition.getOperator()
+                            + "', use one of " + String.join(" ", new java.util.TreeSet<>(operators)));
+                }
+                if (number && !isInt(value)) {
+                    result.addError(code, where + " has non-numeric value '" + value + "'");
+                }
+            }
             case PLAYER_LEVEL, SCOREBOARD -> {
                 if (!Set.of(">=", "<=", ">", "<", "==").contains(condition.getOperator())) {
                     result.addError(code, where + " has unsupported operator '"
@@ -242,7 +257,36 @@ public final class DialogueGraphValidator {
             case OPEN_DIALOGUE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "dialogue");
             case CLOSE_DIALOGUE -> { /* no fields required */ }
+            case CUSTOM -> {
+                checkKind(result, where, "DIALOGUE_BAD_EDGE_ACTION", action.getCustomType(), OutsideKind.Use.REWARD);
+                if (target.isEmpty()) result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " without target");
+                if (!value.isEmpty() && (!isInt(value) || Integer.parseInt(value) < 1)) {
+                    result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " has non-positive amount '" + value + "'");
+                }
+            }
         }
+    }
+
+    /**
+     * Whether {@code customType} names something of another mod. That mod need not be installed; a kind that
+     * nobody knows is only a warning, as it may come from a newer version.
+     *
+     * @return null when there is nothing more to check
+     */
+    public static OutsideKind checkKind(ValidationResult result, String where, String code, String customType,
+                                        OutsideKind.Use use) {
+        if (customType.isBlank()) {
+            result.addError(code, where + " is CUSTOM without customType, such as "
+                    + OutsideMod.allKinds().filter(kind -> kind.canBe(use)).findFirst().orElseThrow().id());
+            return null;
+        }
+        OutsideKind kind = OutsideMod.kind(customType, use).orElse(null);
+        if (kind == null) {
+            result.addWarning(code, where + " has unknown customType '" + customType + "', so it does nothing. Known: "
+                    + OutsideMod.allKinds().filter(known -> known.canBe(use)).map(OutsideKind::id)
+                            .collect(java.util.stream.Collectors.joining(", ")));
+        }
+        return kind;
     }
 
     private static void requireNamespacedTarget(ValidationResult result, String where,

@@ -71,6 +71,9 @@ public class StoryNpcs {
     /** Counts kills, items, places and talks towards quests. */
     private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
             new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** What other mods know about players and can give them. */
+    private final com.storynpcs.integration.Integrations integrations =
+            new com.storynpcs.integration.Integrations(this::getQuestWorldTracker);
     /** Who plays together, and who gets what for a kill. */
     private final com.storynpcs.runtime.party.Parties parties = new com.storynpcs.runtime.party.Parties(this);
     private final com.storynpcs.runtime.party.KillCredit killCredit =
@@ -383,6 +386,10 @@ public class StoryNpcs {
 
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
         return questWorldTracker;
+    }
+
+    public com.storynpcs.integration.Integrations getIntegrations() {
+        return integrations;
     }
 
     public com.storynpcs.runtime.party.PartyHudState getPartyHud() {

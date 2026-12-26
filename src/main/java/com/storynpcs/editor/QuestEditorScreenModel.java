@@ -6,6 +6,9 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
 
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -249,6 +252,12 @@ public final class QuestEditorScreenModel {
         return next;
     }
 
+    /** What this version does not know stays as the author wrote it. */
+    private static String customType(boolean custom, OutsideKind chosen, String before) {
+        if (chosen != null) return chosen.id();
+        return custom && OutsideMod.kind(before).isEmpty() ? before : "";
+    }
+
     /** Opens the row-editor modal for a new or existing row. index=-1 → new row. */
     public void beginRowEdit(RowKind kind, int index) {
         if (editing == null) return;
@@ -275,6 +284,7 @@ public final class QuestEditorScreenModel {
     }
 
     /**
+     * {@code typeRaw} is one of the types, or the id of a kind of another mod.
      * {@code description}, {@code consume} and {@code guide} apply to objectives; null keeps the
      * current value.
      */
@@ -286,10 +296,12 @@ public final class QuestEditorScreenModel {
             setStatus("Target must not be blank.", true);
             return;
         }
+        OutsideKind outside = OutsideMod.kind(typeRaw,
+                rowKind == RowKind.OBJECTIVE ? OutsideKind.Use.STEP : OutsideKind.Use.REWARD).orElse(null);
         if (rowKind == RowKind.OBJECTIVE) {
             QuestObjective.Type type;
             try {
-                type = QuestObjective.Type.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT));
+                type = outside != null ? QuestObjective.Type.CUSTOM : QuestObjective.Type.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 setStatus("Invalid objective type '" + typeRaw + "'.", true);
                 return;
@@ -305,26 +317,30 @@ public final class QuestEditorScreenModel {
                 o = new QuestObjective(nextObjectiveId(), type, t, count);
                 editing.getObjectives().add(o);
             }
+            o.setCustomType(customType(type == QuestObjective.Type.CUSTOM, outside, o.getCustomType()));
             if (description != null) o.setDescription(description.trim());
             if (guide != null) o.setGuide(guide);
             if (consume != null) o.setConsume(consume && type == QuestObjective.Type.COLLECT_ITEM);
         } else {
             QuestReward.Type type;
             try {
-                type = QuestReward.Type.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT));
+                type = outside != null ? QuestReward.Type.CUSTOM : QuestReward.Type.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 setStatus("Invalid reward type '" + typeRaw + "'.", true);
                 return;
             }
+            QuestReward r;
             if (rowIndex >= 0 && rowIndex < editing.getRewards().size()) {
-                QuestReward r = editing.getRewards().get(rowIndex);
+                r = editing.getRewards().get(rowIndex);
                 r.setType(type);
                 if (!t.equals(r.getTarget())) r.setItemData("");
                 r.setTarget(t);
                 r.setAmount(count);
             } else {
-                editing.getRewards().add(new QuestReward(type, t, count));
+                r = new QuestReward(type, t, count);
+                editing.getRewards().add(r);
             }
+            r.setCustomType(customType(type == QuestReward.Type.CUSTOM, outside, r.getCustomType()));
         }
         cancelRowEdit();
         touch();

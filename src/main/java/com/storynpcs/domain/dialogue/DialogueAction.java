@@ -1,5 +1,6 @@
 package com.storynpcs.domain.dialogue;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class DialogueAction {
@@ -16,7 +17,9 @@ public class DialogueAction {
         OPEN_ROLE,
         /** Goes on with another conversation of the same NPC; the answer is hidden while that one is unavailable. */
         OPEN_DIALOGUE,
-        CLOSE_DIALOGUE;
+        CLOSE_DIALOGUE,
+        /** Gives what another mod can give: customType names it, target which one, value how much. */
+        CUSTOM;
 
         /** Whether a line can do this by itself: it must not lead away from the line that is being said. */
         public boolean worksOnLine() {
@@ -33,12 +36,23 @@ public class DialogueAction {
     @JsonProperty
     private String value = "";
 
+    /** CUSTOM only: what is meant, such as {@code lifepath:skill_xp}; see {@link com.storynpcs.integration.OutsideKind}. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String customType = "";
+
     public DialogueAction() {}
 
     public DialogueAction(Type type, String target, String value) {
         this.type = type;
         this.target = target;
         this.value = value;
+    }
+
+    public DialogueAction copy() {
+        DialogueAction copy = new DialogueAction(type, target, value);
+        copy.customType = customType;
+        return copy;
     }
 
     public Type getType() { return type; }
@@ -49,4 +63,7 @@ public class DialogueAction {
 
     public String getValue() { return value; }
     public void setValue(String value) { this.value = value; }
+
+    public String getCustomType() { return customType; }
+    public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }
 }

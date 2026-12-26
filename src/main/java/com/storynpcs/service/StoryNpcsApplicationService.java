@@ -16,8 +16,12 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
 import com.storynpcs.domain.quest.RepeatSchedule;
+import com.storynpcs.integration.Integrations;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.persistence.ProgressionRepository;
 import com.storynpcs.runtime.quest.KeptItems;
+import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.yaml.CrossReferenceValidator;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
@@ -307,6 +311,13 @@ public class StoryNpcsApplicationService {
 
     public com.storynpcs.domain.quest.TeamProgressionStore getTeamProgressionStore() {
         return teamProgressionStore;
+    }
+
+    /** Null in tests without a game: then nothing of other mods works. */
+    private volatile Integrations integrations;
+
+    public void setIntegrations(Integrations integrations) {
+        this.integrations = integrations;
     }
 
     public StoryNpcsApplicationService(DefinitionRegistry registry,
@@ -3846,12 +3857,25 @@ public class StoryNpcsApplicationService {
                     default -> null;
                 };
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
+                case CUSTOM -> outsideHint(action);
             };
             if (label != null && !parts.contains(label)) {
                 parts.add(label);
             }
         }
         return String.join(", ", parts);
+    }
+
+    /** e.g. "+50 Mining XP"; nothing for a gift that would be left out. */
+    private String outsideHint(DialogueAction action) {
+        OutsideKind kind = OutsideMod.kind(action.getCustomType(), OutsideKind.Use.REWARD).orElse(null);
+        if (kind == null || integrations == null || !integrations.works(kind)) return null;
+        return QuestText.outsideReward(kind, action.getTarget(), amountOf(action), integrations).getString();
+    }
+
+    private static int amountOf(DialogueAction action) {
+        String value = action.getValue();
+        return value == null || value.isBlank() ? 1 : Integer.parseInt(value.trim());
     }
 
     /** e.g. "Kingdom +50" / "Kingdom -20" — players see reputation shifts before choosing. */
@@ -3994,16 +4018,6 @@ public class StoryNpcsApplicationService {
                 : minecraftServer.getPlayerList().getPlayer(progression.getPlayerUuid());
     }
 
-    private static boolean compare(int actual, String operator, int wanted) {
-        return switch (operator == null ? "==" : operator) {
-            case ">=" -> actual >= wanted;
-            case "<=" -> actual <= wanted;
-            case ">" -> actual > wanted;
-            case "<" -> actual < wanted;
-            default -> actual == wanted;
-        };
-    }
-
     private boolean evalCondition(DialogueCondition cond, PlayerProgression progression) {
         if (cond == null || cond.getType() == null) return true;
         try {
@@ -4027,7 +4041,7 @@ public class StoryNpcsApplicationService {
                     int defPts = faction != null ? faction.getDefaultPoints() : 1000;
                     int pts = progression.getFactionScore(fid, defPts);
                     int targetVal = Integer.parseInt(cond.getValue() != null ? cond.getValue().trim() : "0");
-                    return compare(pts, cond.getOperator(), targetVal);
+                    return DialogueCondition.compare(pts, cond.getOperator(), targetVal);
                 }
                 case DIALOGUE_SEEN -> {
                     boolean seen = progression.hasSeenDialogue(NamespacedId.of(cond.getTarget()));
@@ -4043,7 +4057,7 @@ public class StoryNpcsApplicationService {
                 }
                 case PLAYER_LEVEL -> {
                     var player = onlinePlayer(progression);
-                    return player != null && compare(player.experienceLevel, cond.getOperator(),
+                    return player != null && DialogueCondition.compare(player.experienceLevel, cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
                 }
                 case SCOREBOARD -> {
@@ -4052,8 +4066,12 @@ public class StoryNpcsApplicationService {
                     var objective = player.getScoreboard().getObjective(cond.getTarget().trim());
                     if (objective == null) return false;
                     var score = player.getScoreboard().getPlayerScoreInfo(player, objective);
-                    return compare(score == null ? 0 : score.value(), cond.getOperator(),
+                    return DialogueCondition.compare(score == null ? 0 : score.value(), cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
+                }
+                case CUSTOM -> {
+                    var player = onlinePlayer(progression);
+                    return player != null && integrations != null && integrations.meets(player, cond);
                 }
                 case HAS_ITEM -> {
                     // VULN-45: Check live player inventory for the required item and count
@@ -4239,6 +4257,12 @@ public class StoryNpcsApplicationService {
                         roleOpenRequests.put(playerUuid, new RoleOpenRequest(open.getNpcEntityUuid(),
                                 com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)));
+                    }
+                }
+                case CUSTOM -> {
+                    var player = minecraftServer == null ? null : minecraftServer.getPlayerList().getPlayer(playerUuid);
+                    if (player != null && integrations != null) {
+                        integrations.give(player, action.getCustomType(), action.getTarget(), amountOf(action));
                     }
                 }
                 case CLOSE_DIALOGUE -> closeDialogue(playerUuid);
@@ -6153,8 +6177,9 @@ public class StoryNpcsApplicationService {
                 for (QuestReward reward : quest.getRewards()) {
                     String rewardKey = index++ + "|" + reward.getType()
                             + "|" + reward.getTarget() + "|" + reward.getAmount();
+                    if (reward.getType() == QuestReward.Type.CUSTOM) rewardKey += "|" + reward.getCustomType();
                     switch (reward.getType()) {
-                        case EXPERIENCE, ITEM, COMMAND -> {
+                        case EXPERIENCE, ITEM, COMMAND, CUSTOM -> {
                             Set<String> delivered = progression.getDeliveredQuestRewards().get(questId);
                             if (delivered != null && delivered.contains(rewardKey)) {
                                 break; // granted before a failed commit — never deliver twice
@@ -6256,6 +6281,12 @@ public class StoryNpcsApplicationService {
         if (player == null) throw new IllegalStateException("player is offline");
         switch (reward.getType()) {
             case EXPERIENCE -> player.giveExperiencePoints(reward.getAmount());
+            case CUSTOM -> {
+                // A mod that is missing now must not keep a finished quest open.
+                if (integrations != null) {
+                    integrations.give(player, reward.getCustomType(), reward.getTarget(), reward.getAmount());
+                }
+            }
             case COMMAND -> {
                 // Non-atomic reward: runs once under the durable delivered
                 // mark; %player% is sanitized exactly like the dialogue
@@ -6618,6 +6649,15 @@ public class StoryNpcsApplicationService {
                             if (itemRl == null || net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).isEmpty()) {
                                 return QuestCompletionResult.rejected("ITEM_NOT_FOUND");
                             }
+                        }
+                    }
+                    case CUSTOM -> {
+                        if (reward.getCustomType().isBlank() || reward.getTarget() == null
+                                || reward.getTarget().isBlank() || reward.getAmount() <= 0) {
+                            return QuestCompletionResult.rejected("INVALID_REWARD");
+                        }
+                        if (minecraftServer != null && minecraftServer.getPlayerList().getPlayer(playerUuid) == null) {
+                            return QuestCompletionResult.rejected("PLAYER_OFFLINE");
                         }
                     }
                     case COMMAND -> {

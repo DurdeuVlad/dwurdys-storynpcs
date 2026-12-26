@@ -107,7 +107,7 @@ public final class EditorOpener {
                 questId != null ? questId.toString() : "",
                 QuestSerde.toJsonList(List.copyOf(mod.getRegistry().getAllQuests())),
                 questId != null ? service.currentRevision("quest", questId) : 0L,
-                EditorRevisions.toJson(service.currentRevisions("quest"))));
+                EditorRevisions.toJson(service.currentRevisions("quest")), catalogJson(player, mod)));
     }
 
     /** Opens the faction editor on one faction, or on the list when there is no id. */
@@ -150,7 +150,7 @@ public final class EditorOpener {
         entries.put(Source.RECIPE_GROUP, registry.getAllRecipes().stream().map(CarpentryRecipe::getGroupId)
                 .filter(Objects::nonNull).distinct().map(group -> new EditorCatalog.Entry(group.toString(), ""))
                 .sorted(Comparator.comparing(EditorCatalog.Entry::id)).limit(limit).toList());
-        return new EditorCatalog(entries, names(player, mod));
+        return new EditorCatalog(entries, names(player, mod), mod.getIntegrations().catalog(limit));
     }
 
     /** NPCs that somebody made, without the copies that spawners and scenes keep for themselves. */

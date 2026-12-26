@@ -52,6 +52,18 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void lifepathQuestExampleIsValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var quest = new YamlDefinitionLoader(registry)
+                .loadQuest(read("lifepath_quest.yaml"), "lifepath_quest.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerQuest(quest);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(quest.getObjectives().get(0).getCustomType()).isEqualTo("lifepath:skill_level");
+    }
+
+    @Test
     void multiRoleNpcExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();

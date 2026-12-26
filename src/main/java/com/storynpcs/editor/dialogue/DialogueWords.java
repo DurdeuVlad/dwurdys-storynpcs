@@ -7,6 +7,9 @@ import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
+
 import java.util.List;
 import java.util.Locale;
 
@@ -31,6 +34,7 @@ final class DialogueWords {
                     + NpcRoleKind.parse(target).orElse(NpcRoleKind.AUTO).name().toLowerCase(Locale.ROOT)));
             case OPEN_DIALOGUE -> FormText.of("dialog.extra.other", name(Source.DIALOGUE, target, catalog));
             case CLOSE_DIALOGUE -> FormText.of("dialog.then.end");
+            case CUSTOM -> outside(action.getCustomType(), target, "+" + value, catalog);
         };
     }
 
@@ -41,6 +45,13 @@ final class DialogueWords {
 
     /** Answers are mostly told apart by the state of a quest, so that one is spelled out. */
     private static FormText of(DialogueCondition condition, EditorCatalog catalog) {
+        if (condition.getType() == DialogueCondition.Type.CUSTOM) {
+            String operator = condition.getOperator() == null ? "==" : condition.getOperator().trim();
+            boolean number = OutsideMod.kind(condition.getCustomType())
+                    .filter(kind -> kind.measure() == OutsideKind.Measure.NUMBER).isPresent();
+            return outside(condition.getCustomType(), condition.getTarget(),
+                    number ? operator + " " + condition.getValue() : operator.equals("!=") ? "!=" : "", catalog);
+        }
         String type = condition.getType().name().toLowerCase(Locale.ROOT);
         if (condition.getType() != DialogueCondition.Type.QUEST_STATUS || condition.getValue() == null) {
             return FormText.of("option.condition." + type);
@@ -50,6 +61,17 @@ final class DialogueWords {
                 FormText.of("option.quest_status." + condition.getValue().trim().toLowerCase(Locale.ROOT)));
     }
 
+    /** "Lifepath: skill level: Mining >= 20". */
+    private static FormText outside(String kindId, String target, String amount, EditorCatalog catalog) {
+        FormText label = OutsideMod.kind(kindId).map(kind -> FormText.of(kind.formText()))
+                .orElseGet(() -> FormText.literal(kindId));
+        String name = target.isBlank() ? "?" : catalog.outsideName(kindId, target).orElseGet(() -> readable(target));
+        return FormText.of("dialog.extra.outside", label, amount.equals("!=") ? "!= " + name
+                : amount.isEmpty() ? name : name + " " + amount);
+    }
+
+    private static String readable(String id) { return id.substring(id.indexOf(':') + 1).replace('_', ' '); }
+
     /** "a, b, c", or null for nothing. */
     static FormText join(List<FormText> parts) {
         return parts.stream().reduce((a, b) -> FormText.of("dialog.joined", a, b)).orElse(null);
@@ -57,6 +79,6 @@ final class DialogueWords {
 
     private static Object name(Source source, String id, EditorCatalog catalog) {
         if (id.isBlank()) return "?";
-        return catalog.labelOf(source, id).orElse(id.substring(id.indexOf(':') + 1).replace('_', ' '));
+        return catalog.labelOf(source, id).orElseGet(() -> readable(id));
     }
 }

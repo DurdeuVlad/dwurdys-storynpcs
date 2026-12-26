@@ -1,7 +1,7 @@
 package com.storynpcs.domain.dialogue;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.storynpcs.domain.common.NamespacedId;
 
 public class DialogueCondition {
     public enum Type {
@@ -13,7 +13,8 @@ public class DialogueCondition {
         DIALOGUE_SEEN,    // target: dialogueId, value: true (default) or false
         TIME_OF_DAY,      // target: DAY or NIGHT
         PLAYER_LEVEL,     // target: LEVEL, operator: >=, <=, >, <, ==, value: experience level
-        SCOREBOARD        // target: objective name, operator: >=, <=, >, <, ==, value: score
+        SCOREBOARD,       // target: objective name, operator: >=, <=, >, <, ==, value: score
+        CUSTOM            // customType: what another mod knows, the rest depends on it
     }
 
     @JsonProperty(required = true)
@@ -28,6 +29,11 @@ public class DialogueCondition {
     @JsonProperty
     private String value = "";
 
+    /** CUSTOM only: what is meant, such as {@code lifepath:skill_level}; see {@link com.storynpcs.integration.OutsideKind}. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String customType = "";
+
     public DialogueCondition() {}
 
     public DialogueCondition(Type type, String target, String operator, String value) {
@@ -35,6 +41,30 @@ public class DialogueCondition {
         this.target = target;
         this.operator = operator;
         this.value = value;
+    }
+
+    /** A condition that another mod answers. */
+    public static DialogueCondition outside(String customType, String target, String operator, String value) {
+        DialogueCondition condition = new DialogueCondition(Type.CUSTOM, target, operator, value);
+        condition.setCustomType(customType);
+        return condition;
+    }
+
+    public DialogueCondition copy() {
+        DialogueCondition copy = new DialogueCondition(type, target, operator, value);
+        copy.customType = customType;
+        return copy;
+    }
+
+    public static boolean compare(int actual, String operator, int wanted) {
+        return switch (operator == null ? "==" : operator.trim()) {
+            case ">=" -> actual >= wanted;
+            case "<=" -> actual <= wanted;
+            case ">" -> actual > wanted;
+            case "<" -> actual < wanted;
+            case "!=" -> actual != wanted;
+            default -> actual == wanted;
+        };
     }
 
     public Type getType() { return type; }
@@ -48,4 +78,7 @@ public class DialogueCondition {
 
     public String getValue() { return value; }
     public void setValue(String value) { this.value = value; }
+
+    public String getCustomType() { return customType; }
+    public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }
 }

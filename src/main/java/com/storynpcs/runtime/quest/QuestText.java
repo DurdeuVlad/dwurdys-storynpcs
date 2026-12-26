@@ -5,6 +5,10 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.integration.Integrations;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
+import com.storynpcs.integration.OutsideNames;
 import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,7 +33,8 @@ public final class QuestText {
     }
 
     /** The authored description when there is one, otherwise a generated sentence. */
-    public static MutableComponent objective(QuestObjective objective, DefinitionRegistry registry) {
+    public static MutableComponent objective(QuestObjective objective, DefinitionRegistry registry,
+                                             OutsideNames names) {
         if (objective.getDescription() != null && !objective.getDescription().isBlank()) {
             return Component.literal(objective.getDescription());
         }
@@ -40,22 +45,28 @@ public final class QuestText {
                     KEY + (objective.isConsume() ? "bring" : "collect"), item(target));
             case VISIT_LOCATION -> Component.translatable(KEY + "visit", place(target, registry));
             case TALK_TO_NPC -> Component.translatable(KEY + "talk", npc(target, registry));
-            case CUSTOM -> Component.literal(pretty(target));
+            case CUSTOM -> OutsideMod.kind(objective.getCustomType(), OutsideKind.Use.STEP)
+                    .map(kind -> Component.translatable(kind.stepText(), name(kind, target, names),
+                            objective.getRequiredCount()))
+                    .orElseGet(() -> Component.literal(pretty(target)));
         };
     }
 
-    /** Rewards worth telling the player about; commands stay silent. */
-    public static List<Component> rewards(Quest quest, DefinitionRegistry registry) {
+    /** Rewards worth telling the player about; commands stay silent, and so does what no mod is there to give. */
+    public static List<Component> rewards(Quest quest, DefinitionRegistry registry, Integrations mods) {
         List<Component> out = new ArrayList<>();
         if (quest.getRewards() == null) return out;
         for (QuestReward reward : quest.getRewards()) {
             if (reward == null || reward.getType() == null) continue;
-            if (reward.getType() != QuestReward.Type.COMMAND) out.add(reward(reward, registry));
+            if (reward.getType() == QuestReward.Type.COMMAND) continue;
+            if (reward.getType() == QuestReward.Type.CUSTOM && OutsideMod.kind(reward.getCustomType(),
+                    OutsideKind.Use.REWARD).filter(mods::works).isEmpty()) continue;
+            out.add(reward(reward, registry, mods));
         }
         return out;
     }
 
-    public static Component reward(QuestReward reward, DefinitionRegistry registry) {
+    public static Component reward(QuestReward reward, DefinitionRegistry registry, OutsideNames names) {
         return switch (reward.getType()) {
             case EXPERIENCE -> Component.translatable(KEY + "reward.experience", reward.getAmount());
             case ITEM -> Component.translatable(KEY + "reward.item", reward.getAmount(), item(reward.getTarget()));
@@ -63,7 +74,18 @@ public final class QuestText {
                     faction(reward.getTarget(), registry),
                     (reward.getAmount() > 0 ? "+" : "") + reward.getAmount());
             case COMMAND -> Component.literal("/" + reward.getTarget());
+            case CUSTOM -> OutsideMod.kind(reward.getCustomType(), OutsideKind.Use.REWARD)
+                    .map(kind -> outsideReward(kind, reward.getTarget(), reward.getAmount(), names))
+                    .orElseGet(() -> Component.literal(reward.getAmount() + " x " + pretty(reward.getTarget())));
         };
+    }
+
+    public static Component outsideReward(OutsideKind kind, String target, int amount, OutsideNames names) {
+        return Component.translatable(kind.rewardText(), amount, name(kind, target, names));
+    }
+
+    private static Component name(OutsideKind kind, String target, OutsideNames names) {
+        return names.name(kind, target).orElseGet(() -> Component.literal(pretty(target)));
     }
 
     private static Component killTarget(String target, DefinitionRegistry registry) {

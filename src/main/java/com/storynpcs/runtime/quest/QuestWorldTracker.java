@@ -45,6 +45,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Turns what players do in the world into quest progress, and tells them
@@ -164,6 +165,18 @@ public final class QuestWorldTracker {
         }
     }
 
+    /** Something that happened in another mod; see {@link com.storynpcs.integration.Integrations#count}. */
+    public void countOutside(ServerPlayer player, String kindId, Predicate<String> target, int amount) {
+        for (Active active : activeQuests(player)) {
+            for (QuestObjective o : active.quest().getObjectives()) {
+                if (o.getType() == QuestObjective.Type.CUSTOM && kindId.equals(o.getCustomType())
+                        && !active.done(o) && target.test(o.getTarget().trim())) {
+                    advance(player, active.quest(), o, amount);
+                }
+            }
+        }
+    }
+
     public void onServerTick(MinecraftServer server) {
         int tick = server.getTickCount();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -212,6 +225,10 @@ public final class QuestWorldTracker {
                     } else if (o.getType() == QuestObjective.Type.VISIT_LOCATION
                             && isSomebodyAt(player, o.getTarget())) {
                         changed |= advance(player, active.quest(), o, o.getRequiredCount() - active.count(o));
+                    } else if (o.getType() == QuestObjective.Type.CUSTOM && !o.getCustomType().isBlank()) {
+                        // The most ever reached counts, as with items: a level can go down again.
+                        changed |= advance(player, active.quest(), o, mod.getIntegrations().reached(player,
+                                o.getCustomType(), o.getTarget(), o.getRequiredCount()) - active.count(o));
                     }
                 }
             }
@@ -414,7 +431,7 @@ public final class QuestWorldTracker {
         if (event instanceof QuestCompleteEvent) {
             guide.stopFollowing(player, QuestGuide.QUEST + questId);
             send(player, new ClientboundQuestToastPayload(true, QuestText.title(quest)));
-            List<Component> rewards = QuestText.rewards(quest, mod.getRegistry());
+            List<Component> rewards = QuestText.rewards(quest, mod.getRegistry(), mod.getIntegrations());
             player.sendSystemMessage(Component.translatable("quest.storynpcs.completed", QuestText.title(quest))
                     .withStyle(ChatFormatting.GOLD));
             if (!quest.getCompletionText().isBlank()) {
@@ -432,7 +449,7 @@ public final class QuestWorldTracker {
         } else if (event instanceof QuestObjectiveProgressEvent p && p.requiredCount() > 0) {
             quest.getObjectives().stream().filter(o -> p.objectiveId().equals(o.getId())).findFirst()
                     .ifPresent(o -> player.sendSystemMessage(Component.translatable("quest.storynpcs.progress",
-                            QuestText.objective(o, mod.getRegistry()),
+                            QuestText.objective(o, mod.getRegistry(), mod.getIntegrations()),
                             Math.min(p.currentCount(), p.requiredCount()), p.requiredCount())
                             .withStyle(p.currentCount() >= p.requiredCount()
                                     ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true));
@@ -531,7 +548,7 @@ public final class QuestWorldTracker {
                 .findFirst()
                 .flatMap(shared -> shared.quest().getObjectives().stream()
                         .filter(o -> !shared.done(o)).findFirst()
-                        .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry()),
+                        .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry(), mod.getIntegrations()),
                                 visibleCount(other, shared, o), o.getRequiredCount())))
                 .orElse(null);
     }
@@ -582,7 +599,7 @@ public final class QuestWorldTracker {
 
     private List<QuestHudState.Line> lines(ServerPlayer player, Active active, List<QuestObjective> shown) {
         return shown.stream()
-                .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry()),
+                .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry(), mod.getIntegrations()),
                         visibleCount(player, active, o), o.getRequiredCount()))
                 .toList();
     }
@@ -604,7 +621,7 @@ public final class QuestWorldTracker {
         Active active = new Active(quest, Map.copyOf(state.getObjectiveCounts()));
         boolean finished = state.getStatus() == QuestProgressState.Status.COMPLETED;
         return quest.getObjectives().stream()
-                .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry()),
+                .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry(), mod.getIntegrations()),
                         finished ? o.getRequiredCount() : visibleCount(player, active, o), o.getRequiredCount()))
                 .toList();
     }

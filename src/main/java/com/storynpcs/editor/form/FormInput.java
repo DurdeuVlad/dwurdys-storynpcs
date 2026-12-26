@@ -13,6 +13,9 @@ public abstract class FormInput {
     private final Map<String, FormText> errors = new HashMap<>();
     private String focus;
 
+    /** What the world has to choose from. */
+    public abstract EditorCatalog catalog();
+
     /** What the row shows: the definition's value, or the text that could not be used yet. */
     public String value(FormField field) {
         String draft = drafts.get(field.id());
