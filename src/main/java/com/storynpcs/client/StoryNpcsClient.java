@@ -25,6 +25,8 @@ public final class StoryNpcsClient {
     /** Client-only wiring: renderers, quest tracker, keys, settings screen. */
     public static void init(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
         modBus.addListener(StoryNpcsClient::registerRenderers);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> event.register(
+                com.storynpcs.block.BenchMenu.type(), com.storynpcs.client.gui.BenchScreen::new));
         modBus.addListener(StoryNpcsKeys::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)
@@ -66,6 +68,7 @@ public final class StoryNpcsClient {
     }
 
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        com.storynpcs.client.render.StoryBlockRenderer.register(event);
         event.registerEntityRenderer(StoryNpcRegistry.STORY_NPC.get(), StoryNpcRenderer::new);
         event.registerEntityRenderer(StoryNpcRegistry.NPC_PROJECTILE.get(),
                 com.storynpcs.client.render.NpcProjectileRenderer::new);
@@ -193,6 +196,27 @@ public final class StoryNpcsClient {
                         payload.revision());
             }
         });
+    }
+
+    public static void openBlockEditor(com.storynpcs.network.ClientboundBlockEditorOpenPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> mc.setScreen(new com.storynpcs.client.gui.BlockEditorScreen(payload.pos(),
+                new com.storynpcs.editor.block.BlockForm(payload.kind(), payload.json(), payload.status(),
+                        com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson())))));
+    }
+
+    public static void handleBlockEditResult(com.storynpcs.network.ClientboundBlockEditResultPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            var editor = ChildScreen.find(com.storynpcs.client.gui.BlockEditorScreen.class, mc.screen);
+            if (editor != null) editor.onResult(payload);
+        });
+    }
+
+    public static void showBenchRecipes(com.storynpcs.network.ClientboundBenchRecipesPayload payload) {
+        if (Minecraft.getInstance().screen instanceof com.storynpcs.client.gui.BenchScreen bench) {
+            bench.show(payload);
+        }
     }
 
     public static void openQuestEditor(com.storynpcs.network.ClientboundQuestEditorOpenPayload payload) {

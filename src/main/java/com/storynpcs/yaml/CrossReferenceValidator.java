@@ -190,7 +190,8 @@ public class CrossReferenceValidator {
                         result.addWarning("QUEST_VISIT_NOT_TRACKED",
                                 String.format("Quest '%s' objective '%s' target '%s' is a description, so only a"
                                                 + " dialogue, script, or command can complete it. Use a transport"
-                                                + " location id, x,y,z, biome:, structure:, or dimension: to track it",
+                                                + " location id, x,y,z, biome:, structure:, dimension:, or place: with the"
+                                                + " name of a quest location block to track it",
                                         quest.getId(), obj.getId(), obj.getTarget()));
                     }
                 }

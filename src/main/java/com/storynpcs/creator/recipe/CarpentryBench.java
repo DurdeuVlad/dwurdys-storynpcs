@@ -143,7 +143,45 @@ public final class CarpentryBench {
         return CraftResult.CRAFTED;
     }
 
-    static Item resolveItem(String itemId) {
+    /** The first of the recipes that what lies on a table makes, or null. */
+    public static CarpentryRecipe find(net.minecraft.core.HolderLookup.Provider registries,
+                                       List<CarpentryRecipe> recipes,
+                                       net.minecraft.world.item.crafting.CraftingInput input) {
+        for (CarpentryRecipe recipe : recipes) {
+            if (CarpentryBenchMatcher.matchesTable(recipe, input.width(), input.height(), input.items(),
+                    ItemStack::isEmpty, (slot, stack) -> fits(registries, recipe, slot, stack))
+                    && !output(registries, recipe).isEmpty()) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    /** Whether an item can lie in this place of the recipe's grid. */
+    public static boolean fits(net.minecraft.core.HolderLookup.Provider registries, CarpentryRecipe recipe,
+                               int slot, ItemStack stack) {
+        Item item = itemAt(recipe, slot);
+        return item != null && accepts(registries, stack, item, recipe.itemDataAt(slot));
+    }
+
+    /** What the recipe wants in this place of its grid, for showing it; empty for a free place. */
+    public static ItemStack ingredient(net.minecraft.core.HolderLookup.Provider registries,
+                                       CarpentryRecipe recipe, int slot) {
+        Item item = itemAt(recipe, slot);
+        if (item == null) return ItemStack.EMPTY;
+        try {
+            return SavedItemData.stack(registries, item, 1, recipe.itemDataAt(slot));
+        } catch (RuntimeException badData) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    private static Item itemAt(CarpentryRecipe recipe, int slot) {
+        String id = recipe.getGrid().get(slot);
+        return id == null || id.isBlank() ? null : resolveItem(id.trim());
+    }
+
+    private static Item resolveItem(String itemId) {
         ResourceLocation rl = ResourceLocation.tryParse(itemId == null ? "" : itemId);
         return rl == null ? null : SavedItemData.item(rl).orElse(null);
     }

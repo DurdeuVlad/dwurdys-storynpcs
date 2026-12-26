@@ -32,7 +32,7 @@ public final class NpcWorker {
 
     private static final String POST_KEY = "storynpcs:work_post";
     /** Larger buildings (about 40 blocks on each side) would take hours by hand and go up around the NPC instead. */
-    private static final int MAX_VOLUME = 65_536;
+    public static final int MAX_VOLUME = 65_536;
     private static final double WALK_SPEED = 1.0;
     /** Ways tried to one place before the NPC works from where it stands. */
     private static final int MAX_WAYS = 3;

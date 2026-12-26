@@ -1,0 +1,105 @@
+package com.storynpcs.block;
+
+import com.storynpcs.StoryNpcs;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.GameMasterBlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
+
+/** Every block of the mod, with its item and its block entity. */
+public final class StoryBlocks {
+
+    private StoryBlocks() {}
+
+    private static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(Registries.BLOCK, StoryNpcs.MOD_ID);
+    private static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(Registries.ITEM, StoryNpcs.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, StoryNpcs.MOD_ID);
+    /** In the order of the creative tab. */
+    private static final List<DeferredHolder<Item, ? extends Item>> ALL_ITEMS = new ArrayList<>();
+
+    public static final DeferredHolder<Block, MailboxBlock> MAILBOX =
+            forEveryone("mailbox", () -> new MailboxBlock(wood()));
+    public static final DeferredHolder<Block, CarpentryBenchBlock> CARPENTRY_BENCH =
+            forEveryone("carpentry_bench", () -> new CarpentryBenchBlock(wood()));
+    public static final DeferredHolder<Block, PlayerSignalBlock> REDSTONE_BLOCK =
+            forAuthors("redstone_block", () -> new PlayerSignalBlock(author()));
+    public static final DeferredHolder<Block, BorderBlock> BORDER =
+            forAuthors("border", () -> new BorderBlock(author()));
+    public static final DeferredHolder<Block, HiddenBlock> QUEST_LOCATION =
+            forAuthors("quest_location", () -> new HiddenBlock(author(), LocationBlockEntity::new));
+    public static final DeferredHolder<Block, AuthorBlock> COPY_BLOCK =
+            forAuthors("copy_block", () -> new AuthorBlock(author(), CopyBlockEntity::new));
+    public static final DeferredHolder<Block, BuilderBlock> BUILDER_BLOCK =
+            forAuthors("builder_block", () -> new BuilderBlock(author()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BenchBlockEntity>> BENCH_ENTITY =
+            entity("carpentry_bench", BenchBlockEntity::new, CARPENTRY_BENCH);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RedstoneBlockEntity>> REDSTONE_ENTITY =
+            entity("redstone_block", RedstoneBlockEntity::new, REDSTONE_BLOCK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BorderBlockEntity>> BORDER_ENTITY =
+            entity("border", BorderBlockEntity::new, BORDER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LocationBlockEntity>> LOCATION_ENTITY =
+            entity("quest_location", LocationBlockEntity::new, QUEST_LOCATION);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CopyBlockEntity>> COPY_ENTITY =
+            entity("copy_block", CopyBlockEntity::new, COPY_BLOCK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BuilderBlockEntity>> BUILDER_ENTITY =
+            entity("builder_block", BuilderBlockEntity::new, BUILDER_BLOCK);
+
+    private static BlockBehaviour.Properties wood() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS)
+                .strength(2.5F).sound(SoundType.WOOD).ignitedByLava();
+    }
+
+    /** Like a command block: nothing in the game breaks or moves it. */
+    private static BlockBehaviour.Properties author() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN)
+                .strength(-1.0F, 3_600_000.0F).noLootTable().pushReaction(PushReaction.BLOCK);
+    }
+
+    private static <B extends Block> DeferredHolder<Block, B> forEveryone(String name, Supplier<B> block) {
+        return withItem(name, block, BlockItem::new);
+    }
+
+    private static <B extends Block> DeferredHolder<Block, B> forAuthors(String name, Supplier<B> block) {
+        return withItem(name, block, GameMasterBlockItem::new);
+    }
+
+    private static <B extends Block> DeferredHolder<Block, B> withItem(
+            String name, Supplier<B> block, BiFunction<Block, Item.Properties, Item> item) {
+        DeferredHolder<Block, B> holder = BLOCKS.register(name, block);
+        ALL_ITEMS.add(ITEMS.register(name, () -> item.apply(holder.get(), new Item.Properties())));
+        return holder;
+    }
+
+    private static <E extends StoryBlockEntity<?>> DeferredHolder<BlockEntityType<?>, BlockEntityType<E>> entity(
+            String name, BlockEntityType.BlockEntitySupplier<E> create, Supplier<? extends Block> block) {
+        return ENTITIES.register(name, () -> BlockEntityType.Builder.of(create, block.get()).build(null));
+    }
+
+    public static List<Item> items() { return ALL_ITEMS.stream().<Item>map(DeferredHolder::get).toList(); }
+
+    public static void register(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        ENTITIES.register(modEventBus);
+        BenchMenu.MENUS.register(modEventBus);
+    }
+}

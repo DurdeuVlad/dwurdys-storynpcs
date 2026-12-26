@@ -104,6 +104,23 @@ public class StoryNpcsNetwork {
                 }
         );
 
+        // Placed blocks
+        registrar.playToClient(ClientboundBlockEditorOpenPayload.TYPE, ClientboundBlockEditorOpenPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.openBlockEditor(payload)));
+        registrar.playToServer(ServerboundBlockEditPayload.TYPE, ServerboundBlockEditPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        context.enqueueWork(() -> handleBlockEdit(serverPlayer, payload));
+                    }
+                });
+        registrar.playToClient(ClientboundBlockEditResultPayload.TYPE, ClientboundBlockEditResultPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.handleBlockEditResult(payload)));
+        registrar.playToClient(ClientboundBenchRecipesPayload.TYPE, ClientboundBenchRecipesPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showBenchRecipes(payload)));
+
         // Trader/banker role interaction payloads
         registrar.playToClient(
                 ClientboundTradeOpenPayload.TYPE,
@@ -1176,6 +1193,13 @@ public class StoryNpcsNetwork {
         PacketDistributor.sendToPlayer(player, new ClientboundDialogueSaveResultPayload(
                 success, message, code, requestId, revision));
         player.sendSystemMessage(Component.literal((success ? "§a[StoryNPCs] " : "§c[StoryNPCs] ") + message));
+    }
+
+    private static void handleBlockEdit(ServerPlayer player, ServerboundBlockEditPayload payload) {
+        com.storynpcs.service.BlockEditService.edit(player, payload.pos(), payload.kind(), payload.action(),
+                payload.json(), result -> PacketDistributor.sendToPlayer(player, new ClientboundBlockEditResultPayload(
+                        payload.requestId(), result.success(), result.text(), result.detail(),
+                        com.storynpcs.service.BlockEditService.status(player, payload.pos()))));
     }
 
     private static void handleNpcSave(ServerPlayer player, ServerboundNpcSavePayload payload) {

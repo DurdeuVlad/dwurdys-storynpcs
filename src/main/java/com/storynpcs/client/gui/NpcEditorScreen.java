@@ -108,7 +108,7 @@ public class NpcEditorScreen extends FormScreen {
                 if (session.isDirty() && !trySave()) return;
                 command("storynpcs dialogue edit " + session.npc().getDialogueId());
             }
-            case COPY, PASTE -> { }
+            default -> { }
         }
     }
 
