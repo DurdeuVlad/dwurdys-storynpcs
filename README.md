@@ -16,15 +16,26 @@ As an operator, on dry open ground:
 
 You get a small scene to play: a guard captain with a goblin bounty, a merchant with a shop and an errand, a sword for hire who follows you once paid, and the goblins. You also get the wands to edit all of them. `/storynpcs quickstart remove` cleans the scene up again.
 
+## A finished village in one command
+
+```
+/storynpcs zone find starter_village
+```
+
+finds flat land and offers to build **Larkhill** there: a farming village with its own buildings, 14 villagers, a goblin camp with a boss, and 8 quests that take a new player to about level 10, alone or in a party. Make it the spawn of your world with one click, and change everything about it, because it is made of ordinary NPCs, files and blocks. If you do not like it, one command takes it away and puts the land back.
+
+The same commands save a piece of your own world, with its NPCs, quests and buildings, as one file that you can share. See [zones](docs/creator/ZONES.md).
+
 ## What you can build
 
 - **Conversations** that branch, remember, and react to quests, faction standing and items. Options can start quests, open the shop, give items or run commands. Write them in game like a script, look at the whole talk on a map, and try it before you save.
-- **Quests**: kill, gather, deliver, visit and talk-to objectives, with item, XP, faction, command and mail rewards. One-time, repeatable, daily or weekly. A tracker on the player's screen follows progress, and the mark over an NPC's head shows each player their own next step.
+- **Quests**: kill, gather, deliver, visit and talk-to objectives, with item, XP, faction, command and mail rewards. One-time, repeatable, daily or weekly. A tracker on the player's screen follows progress and points an arrow at the next step, a journal lists every quest, boss and place that is open to the player, and the mark over an NPC's head shows each player their own next step.
 - **Shops, banks, travel points and mail**, opened by talking to an NPC.
 - **Scripts** in JavaScript that make an NPC talk, walk, fight and run commands. Start from the [scripting guide](docs/creator/SCRIPTING.md) and its example.
 - **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
 - **Jobs and behaviour rules** for guards, bards, healers, farmers, builders, spawners and more, with no code.
+- **Parties**: do quests together, see your friends' health and progress on the screen, and get your own drops from a boss. Parties of FTB Teams work too. See [parties and shared loot](docs/creator/PARTIES.md).
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy or companion.
 - **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
 - **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.
@@ -36,8 +47,10 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 ## For server owners and pack makers
 
 - Everything is a file in `world/storynpcs/definitions/`. Edit it while the server runs, then `/storynpcs reload`. Files are checked first, and a broken file is reported by name instead of being loaded.
+- **Undo for everything you make**: the last 20 versions of every file are kept, with who changed it and what is different. Bring back an earlier version, or something that was deleted, with one click or from the server console.
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
+- **Settings without code**: the rules of a server are in `serverconfig/storynpcs-server.toml` in the folder of the world, and a modpack can ship its own. `/storynpcs config` lists them, explains them and changes them while the server runs. See [settings](docs/CONFIGURATION.md).
 - **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over the NPCs standing in your world and your clones, dialogs, quests, factions, shops, travel places, recipes, scenes and scripts, and the progress and bank items of your players. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
 
 ## For mod developers

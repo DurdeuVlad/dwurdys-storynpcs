@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.api.event.RemoteAdminAuditEvent;
+import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -13,6 +14,8 @@ import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
+import com.storynpcs.permission.ContentCommands;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.actor.NpcRemote;
 import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.CanonicalMutationResult;
@@ -78,6 +81,12 @@ public final class WorldEditor {
         registrar.playToClient(ClientboundWorldEntryPayload.TYPE, ClientboundWorldEntryPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.openWorldEntry(payload)));
+        registrar.playToClient(ClientboundHistoryPayload.TYPE, ClientboundHistoryPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showHistory(payload)));
+        registrar.playToClient(ClientboundComparisonPayload.TYPE, ClientboundComparisonPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showComparison(payload)));
         registrar.playToClient(ClientboundWorldResultPayload.TYPE, ClientboundWorldResultPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.handleWorldResult(payload)));
@@ -87,8 +96,9 @@ public final class WorldEditor {
     public static ClientboundWorldResultPayload answer(ServerPlayer player, ServerboundWorldPayload payload) {
         StoryNpcs mod = StoryNpcsAccess.mod(player);
         Outcome outcome;
-        if (!player.hasPermissions(OPERATOR)) {
-            outcome = Outcome.refused("error.permission");
+        Right needed = rightFor(payload);
+        if (!needed.has(player)) {
+            outcome = Outcome.refused("error.permission", needed.nodeName());
         } else if (mod == null || mod.getApplicationService() == null) {
             outcome = Outcome.refused("error.not_running");
         } else {
@@ -101,6 +111,16 @@ public final class WorldEditor {
         }
         return outcome == null ? null : new ClientboundWorldResultPayload(payload.requestId(), payload.action(),
                 outcome.success(), outcome.message(), outcome.id(), outcome.revision());
+    }
+
+    /** By what the action does: a client could name any section with it. */
+    private static Right rightFor(ServerboundWorldPayload payload) {
+        return switch (payload.action()) {
+            case LIST, OPEN, CREATE, SAVE, DELETE, GO_THERE -> Right.of(payload.section());
+            case BRING, FREEZE, RESET, FOLLOW -> Right.NPCS;
+            case PLAY, STOP -> Right.SCENES;
+            case VERSIONS, COMPARE, RESTORE -> Right.ADMIN;
+        };
     }
 
     /** @return null when the answer is a list or an editor that opens */
@@ -117,6 +137,9 @@ public final class WorldEditor {
             case DELETE -> delete(section, payload.id(), payload.requestId());
             case GO_THERE -> goThere(section, payload.id());
             case BRING, FREEZE, RESET, FOLLOW -> command(payload.action(), payload.id(), payload.text());
+            case VERSIONS -> versions(section, payload.id());
+            case COMPARE -> compare(payload.id(), Integer.parseInt(payload.text()));
+            case RESTORE -> restore(payload.id(), Integer.parseInt(payload.text()));
             case PLAY, STOP -> playScene(payload.action() == Action.PLAY, NamespacedId.of(payload.id()));
         };
     }
@@ -131,6 +154,7 @@ public final class WorldEditor {
             case DIALOGUES -> named(registry.getAllDialogues(), d -> d.getId(), d -> d.getTitle());
             case QUESTS -> named(registry.getAllQuests(), q -> q.getId(), q -> q.getTitle());
             case FACTIONS -> named(registry.getAllFactions(), f -> f.getId(), f -> f.getName());
+            case HISTORY -> new WorldHistory(player.getServer(), mod).rows();
             default -> entries.of(section).rows();
         };
     }
@@ -225,6 +249,7 @@ public final class WorldEditor {
             }
             case QUESTS -> EditorOpener.openQuests(player, mod, NamespacedId.of(id));
             case FACTIONS -> EditorOpener.openFactions(player, mod, NamespacedId.of(id));
+            case HISTORY -> { return versionsOf(id); }
             default -> {
                 NamespacedId target = NamespacedId.of(id);
                 var entry = entries.of(section).find(target);
@@ -265,7 +290,7 @@ public final class WorldEditor {
                 if (!result.applied()) return refusal(result);
                 EditorOpener.openFactions(player, mod, id);
             }
-            case PLAYERS -> throw new IllegalArgumentException("players cannot be made");
+            case PLAYERS, HISTORY -> throw new IllegalArgumentException("cannot be made: " + section);
             default -> send(section, "", "", "", 0);
         }
         return null;
@@ -278,6 +303,14 @@ public final class WorldEditor {
 
     private Outcome save(ServerboundWorldPayload payload) {
         if (payload.section() == WorldSection.PLAYERS) return savePlayer(payload);
+        if (payload.section() == WorldSection.SCENES && !Right.ADMIN.has(player)) {
+            var before = payload.id().isEmpty() ? null
+                    : mod.getRegistry().getScene(NamespacedId.of(payload.id())).orElse(null);
+            var after = DefinitionForm.read(SceneDefinition.class, payload.text());
+            if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
+                return Outcome.refused("error.permission", Right.ADMIN.nodeName());
+            }
+        }
         var family = entries.of(payload.section());
         var saved = family.save(mod, player.getUUID(), payload.id(), payload.text(), payload.revision(),
                 payload.requestId()).orElse(null);
@@ -316,7 +349,7 @@ public final class WorldEditor {
                 return result.applied() ? Outcome.done(WorldEntries.text("done.cleared", playerName(subject)))
                         : refusal(result);
             }
-            case DIALOGUES, QUESTS, FACTIONS -> throw new IllegalArgumentException("deleted in their own editor");
+            case DIALOGUES, QUESTS, FACTIONS, HISTORY -> throw new IllegalArgumentException("deleted in their own editor");
             default -> {
                 var result = entries.of(section).delete(mod, player.getUUID(), NamespacedId.of(id), requestId);
                 return result.applied() ? Outcome.done(WorldEntries.text("done.deleted")) : refusal(result);
@@ -342,6 +375,51 @@ public final class WorldEditor {
 
     private static Outcome refusal(AuthorizedActionResult result) {
         return Outcome.refused(Component.literal(String.valueOf(result.decision().message())));
+    }
+
+    // ---- earlier versions ----
+
+    private Outcome versions(WorldSection section, String id) {
+        NamespacedId target;
+        if (section == WorldSection.NPCS) {
+            StoryNpcEntity npc = npc(id);
+            if (npc == null) return Outcome.refused("error.npc_gone");
+            // Also of an NPC whose file is gone: that is the one to bring back.
+            if (npc.getDefinitionId().isEmpty()) return Outcome.refused("detail.no_definition");
+            target = NamespacedId.of(npc.getDefinitionId());
+        } else {
+            target = NamespacedId.of(id);
+        }
+        var file = new WorldHistory(player.getServer(), mod).fileOf(WorldHistory.typeOf(section), target);
+        return file.isEmpty() ? Outcome.refused("history.none") : versionsOf(file.get());
+    }
+
+    private Outcome versionsOf(String file) {
+        var history = new WorldHistory(player.getServer(), mod);
+        var entry = history.entry(file);
+        if (entry.isEmpty()) return Outcome.refused("history.none");
+        if (PacketDistributor.canReceive(player)) {
+            PacketDistributor.sendToPlayer(player, history.versions(entry.get()));
+        }
+        return null;
+    }
+
+    private Outcome compare(String file, int number) {
+        try {
+            var found = new WorldHistory(player.getServer(), mod).compare(file, number);
+            PacketDistributor.sendToPlayer(player, new ClientboundComparisonPayload(
+                    file, number, found.difference(), found.lines(), found.problem()));
+            return null;
+        } catch (IOException gone) {
+            return Outcome.refused("history.gone");
+        }
+    }
+
+    private Outcome restore(String file, int number) {
+        var result = new WorldHistory(player.getServer(), mod)
+                .restore(file, number, "player:" + player.getUUID(), OPERATOR);
+        if (result.success()) versionsOf(file);
+        return new Outcome(result.success(), result.message(), file, 0);
     }
 
     // ---- NPCs, places and scenes in the world ----

@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: "larkhill:goblin_scout"
+display:
+  name: "Goblin Scout"
+  skinPainted: "larkhill:scout"
+  modelSize: 4
+stats:
+  maxHealth: 12
+  attackDamage: 2
+  melee:
+    attackDelayTicks: 25
+  movementSpeed: 0.28
+  aggroRange: 7
+  respawnTimeSeconds: 45
+  xpReward: 1
+ai:
+  movementType: "WANDERING"
+  walkingRange: 3
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings all goblins within 16 blocks.
+  defendAllies: false
+factionId: "larkhill:goblins"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bone", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:gold_nugget", count: 2 }, chancePercent: 40 }
+voice:
+  lines:
+    attack:
+      - "Shiny! Give shiny!"
+      - "One of the tall ones!"
+    death:
+      - "Tell Grub..."

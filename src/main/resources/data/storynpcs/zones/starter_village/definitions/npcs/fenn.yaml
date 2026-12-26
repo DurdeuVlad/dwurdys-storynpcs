@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: "larkhill:fenn"
+display:
+  name: "Fenn"
+  title: "Bard"
+  skinPainted: "larkhill:fenn"
+stats:
+  maxHealth: 30
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:fenn"
+factionId: "larkhill:villagers"
+voice:
+  lines:
+    idle:
+      - "Oh, the goblins came by moonlight..."
+      - "What rhymes with Grub? Do not answer."
+      - "Any requests? Not that one."
+  idleSeconds: 25

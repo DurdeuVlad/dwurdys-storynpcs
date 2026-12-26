@@ -23,6 +23,7 @@ public final class ByteBufCodecs {
     public static final StreamCodec<ByteBuf, Long> VAR_LONG = StreamCodec.of(
             (buf, value) -> new FriendlyByteBuf(buf).writeVarLong(value),
             buf -> new FriendlyByteBuf(buf).readVarLong());
+    public static final StreamCodec<ByteBuf, Double> DOUBLE = StreamCodec.of(ByteBuf::writeDouble, ByteBuf::readDouble);
     public static final StreamCodec<ByteBuf, String> STRING_UTF8 = stringUtf8(FriendlyByteBuf.MAX_STRING_LENGTH);
     public static final StreamCodec<ByteBuf, Component> COMPONENT = StreamCodec.of(
             (buf, value) -> new FriendlyByteBuf(buf).writeComponent(value),

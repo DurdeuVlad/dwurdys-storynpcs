@@ -3,6 +3,7 @@ package com.storynpcs.item;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.permission.Right;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +31,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
     }
 
     private boolean allowed(Player player) {
-        return player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2);
+        return player instanceof ServerPlayer serverPlayer && Right.NPCS.has(serverPlayer);
     }
 
     @Override
@@ -51,7 +52,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.hasPermissions(2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.PASS;
         }
         // Sneak-click on a block falls through to use() — it clears the
@@ -87,7 +88,7 @@ public class NpcTeleporterItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         // Sneak + use clears a dangling selection without a world hit.
-        if (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)
+        if (player instanceof ServerPlayer serverPlayer && Right.NPCS.has(serverPlayer)
                 && player.isShiftKeyDown()) {
             StoryNpcsAccess.mod(serverPlayer).getRuntimeSessions(serverPlayer.getServer())
                     .clearSelectedTeleportEntity(serverPlayer.getUUID());

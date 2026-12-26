@@ -50,7 +50,8 @@ public final class WorldScreen extends UiScreen {
 
     private final Map<WorldSection, Place> places = new EnumMap<>(WorldSection.class);
     private final List<FlatButton> needSelection = new ArrayList<>();
-    private WorldSection section = WorldSection.NPCS;
+    private final List<WorldSection> sections;
+    private WorldSection section;
     private SelectableList<Row, String> list;
     private FlatButton freezeOrPlay;
     private List<Row> shown = List.of();
@@ -58,9 +59,12 @@ public final class WorldScreen extends UiScreen {
     private long armedUntilMs;
     private Component arrivedMessage;
 
-    public WorldScreen() {
+    /** @param sections what the player may use, at least one */
+    public WorldScreen(List<WorldSection> sections) {
         super(Component.translatable("gui.storynpcs.world.title"));
         for (WorldSection one : WorldSection.values()) places.put(one, new Place());
+        this.sections = sections;
+        section = sections.get(0);
     }
 
     private Place place() { return places.get(section); }
@@ -77,10 +81,9 @@ public final class WorldScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        WorldSection[] sections = WorldSection.values();
-        int pitch = Math.min(SIDEBAR_ROW_H, (contentBottom() - contentTop() + UiTheme.PAD_S) / sections.length);
-        for (int i = 0; i < sections.length; i++) {
-            WorldSection one = sections[i];
+        int pitch = Math.min(SIDEBAR_ROW_H, (contentBottom() - contentTop() + UiTheme.PAD_S) / sections.size());
+        for (int i = 0; i < sections.size(); i++) {
+            WorldSection one = sections.get(i);
             FlatButton button = FlatButton.of(PickLists.text(one.label()), contentLeft(), contentTop() + i * pitch,
                     SIDEBAR_W, () -> openSection(one)).leftAligned().chosen(one == section);
             button.setTooltip(Tooltip.create(about(one)));
@@ -141,27 +144,31 @@ public final class WorldScreen extends UiScreen {
                 commands.add(new Command("more", true, this::moreForNpc));
                 commands.add(new Command("remove", true, this::delete));
             }
-            case PLAYERS -> commands.add(new Command("open", true, this::openSelected));
+            case PLAYERS, HISTORY -> commands.add(new Command("open", true, this::openSelected));
             case TRAVEL, SPAWNERS -> {
                 commands.add(new Command("new_here", false, this::create));
                 commands.add(new Command("edit", true, this::openSelected));
                 commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
+                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
                 commands.add(new Command("delete", true, this::delete));
             }
             case SCENES -> {
                 commands.add(new Command("new", false, this::create));
                 commands.add(new Command("edit", true, this::openSelected));
                 commands.add(new Command("play", true, this::playOrStop));
+                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
                 commands.add(new Command("delete", true, this::delete));
             }
             case WILD, RECIPES -> {
                 commands.add(new Command("new", false, this::create));
                 commands.add(new Command("edit", true, this::openSelected));
+                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
                 commands.add(new Command("delete", true, this::delete));
             }
             case DIALOGUES, QUESTS, FACTIONS -> {
                 commands.add(new Command("new", false, this::create));
                 commands.add(new Command("edit", true, this::openSelected));
+                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
             }
         }
         needSelection.clear();
@@ -249,7 +256,7 @@ public final class WorldScreen extends UiScreen {
         Row npc = list.selectedRow();
         if (npc == null) return;
         List<EditorCatalog.Entry> choices = new ArrayList<>();
-        for (Action action : List.of(Action.BRING, Action.FREEZE, Action.RESET, Action.FOLLOW)) {
+        for (Action action : List.of(Action.BRING, Action.FREEZE, Action.RESET, Action.FOLLOW, Action.VERSIONS)) {
             String key = action == Action.FREEZE && npc.active() ? "let_go" : action.name().toLowerCase(Locale.ROOT);
             choices.add(new EditorCatalog.Entry(action.name(),
                     Component.translatable("gui.storynpcs.world.npc." + key).getString()));

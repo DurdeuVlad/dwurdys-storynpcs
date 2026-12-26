@@ -1,0 +1,71 @@
+package com.storynpcs.network;
+
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.domain.panel.PlayerPanels.BossRow;
+import com.storynpcs.domain.panel.PlayerPanels.OfferRow;
+import com.storynpcs.domain.panel.PlayerPanels.PlaceRow;
+import com.storynpcs.domain.panel.PlayerPanels.QuestDetails;
+import com.storynpcs.domain.panel.PlayerPanels.QuestLine;
+import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
+import com.storynpcs.domain.progression.PlayerProgression;
+import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.quest.GuideSpot;
+import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.runtime.quest.QuestGuide;
+import com.storynpcs.runtime.quest.QuestText;
+import com.storynpcs.runtime.quest.QuestWorldTracker;
+import com.storynpcs.service.PlayerPanelViews;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** What the journal of one player shows, written on the server. */
+final class QuestJournal {
+
+    /** Of each kind the closest ones, so that a huge world still fits into one message. */
+    private static final int MAX_ROWS = 200;
+
+    private QuestJournal() {}
+
+    static QuestLogView of(StoryNpcs mod, ServerPlayer player, PlayerProgression progression) {
+        QuestWorldTracker tracker = mod.getQuestWorldTracker();
+        QuestGuide guide = tracker.guide();
+        boolean arrows = guide.rules().arrows(); // without them nobody is told where anything is
+        QuestLogView own = PlayerPanelViews.questLog(mod.getRegistry(), progression, (quest, state) ->
+                details(mod, player, quest, state, state.getStatus() == QuestProgressState.Status.IN_PROGRESS
+                        ? tracker.nextSpot(player, quest.getId()).orElse(null) : null));
+        List<OfferRow> offers = guide.offers(player).stream().limit(MAX_ROWS)
+                .map(o -> new OfferRow(o.quest().getId().toString(), QuestText.title(o.quest()).getString(),
+                        o.giver().getDisplay().getName(),
+                        details(mod, player, o.quest(), new QuestProgressState(o.quest().getId()), arrows ? o.spot() : null)))
+                .toList();
+        List<BossRow> bosses = guide.bosses(player).stream().limit(MAX_ROWS)
+                .map(b -> new BossRow(b.npc().getId().toString(), b.npc().getDisplay().getName(),
+                        b.npc().getDisplay().getTitle(), b.present(), arrows ? b.spot() : null))
+                .toList();
+        Set<String> open = new HashSet<>();
+        mod.getApplicationService().listAvailableTransportLocations(player.getUUID())
+                .forEach(place -> open.add(place.getId().toString()));
+        List<PlaceRow> places = guide.places(player).stream().limit(MAX_ROWS)
+                .map(p -> new PlaceRow(p.getId().toString(), p.getName(), open.contains(p.getId().toString()),
+                        arrows ? QuestGuide.spotOf(p) : null))
+                .toList();
+        return new QuestLogView(own.quests(), own.pending(), own.revision(), offers, bosses, places,
+                guide.followed(player));
+    }
+
+    /** Readable objective and reward lines; sent as components so clients translate them. */
+    private static QuestDetails details(StoryNpcs mod, ServerPlayer player, Quest quest,
+                                        QuestProgressState state, GuideSpot where) {
+        return new QuestDetails(quest.getDescription() == null ? "" : quest.getDescription(),
+                mod.getQuestWorldTracker().logLines(player, quest, state).stream()
+                        .map(l -> new QuestLine(Component.Serializer.toJson(l.text()),
+                                l.current(), l.required()))
+                        .toList(),
+                QuestText.rewards(quest, mod.getRegistry()).stream()
+                        .map(r -> Component.Serializer.toJson(r)).toList(), where);
+    }
+}

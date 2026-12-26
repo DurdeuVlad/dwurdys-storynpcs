@@ -4,10 +4,98 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.0+mc1.20.1] - Unreleased
+## [1.6.1+mc1.20.1] - 2026-12-26
+
+The server and all players need this version.
+
+### Added
+
+- **A starter village in one command.** `/storynpcs zone find starter_village` finds flat land and offers to
+  build Larkhill there: a village with 14 villagers, a goblin camp with a boss, and 8 quests that take a new
+  player to about level 10, alone or in a party. One click makes it the place where new players start.
+  `/storynpcs zone remove` takes it away again and puts the land back as it was.
+- **Zones: a piece of your world as one file.** `/storynpcs zone save` keeps the buildings with their NPCs,
+  conversations, quests, factions, shops and painted skins. Place the file in any world, turned to any side
+  and as often as you like, or ship it with a modpack or data pack. The [guide](docs/creator/ZONES.md) shows
+  how, and the permission is `storynpcs.zones`.
+- **An arrow and a distance under each quest step.** They lead to the NPC to talk to, the enemy to
+  beat or the place to find, also when that is far away or in a part of the world that is not loaded.
+  In another dimension the tracker names the dimension.
+- **The journal** (K) replaces the quest log and lists everything a player can do now:
+  - Quests: the running ones, the ones that somebody would give them now with the name of that NPC,
+    and the finished ones.
+  - Bosses: every NPC with a boss bar.
+  - Places: the travel places, also those the player still has to find.
+  - "Show the way" puts any of them at the top of the tracker with an arrow, until it is done.
+- A player with no running quest sees the nearest quest that they can start, within 96 blocks.
+- Quest steps have the field `guide`, in the quest editor "Arrow to". It gives an arrow to steps that
+  have no place of their own, such as gathering items, and `none` takes an arrow away.
+- Secret quests and secret bosses stay out of the journal: `secret: true` in a quest, `secretBoss: true`
+  in the `display` of an NPC, or the buttons in the editors.
+- Server owners can turn off the arrows, the nearby quests and each page of the journal, or all of it at
+  once: `/storynpcs config set guide.enabled false`. The [settings](docs/CONFIGURATION.md) turn off single parts.
+- Players can turn off the arrows and the nearby quests in the settings of the mod.
+- Parties. Sneak and right-click a player with an empty hand to invite them, or press O. Kills, visits
+  and talks count for all members within 64 blocks who have the quest. The other members are shown on
+  the screen with their health and their next step. The [guide](docs/creator/PARTIES.md) has the details.
+- Parties of FTB Teams are used when that mod is installed.
+- Every NPC can say who gets its drops: anyone, the last hit, the party, or everyone who fought or
+  healed. Each of these players then gets their own drops, which nobody else can see or take.
+  Your NPCs keep dropping for anyone until you change it, for one NPC or for the whole server.
+- Settings for parties and loot, among them one that turns parties off.
+- `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
+- Undo for your content. StoryNPCs keeps the last 20 versions of every NPC, conversation, quest
+  and other file in `definitions/`, of painted skins, and of buildings that you save over.
+  - **Earlier versions** in the StoryNPCs screen (`/storynpcs hub`) lists what was changed or
+    deleted, when and by whom. **Versions** beside an entry, or **More > Earlier versions** for
+    an NPC, opens the versions of that one.
+  - Red and green lines show what a version would change. **Restore this** brings it back, and
+    NPCs in the world change at once. Restoring can itself be undone.
+  - Deleted things come back too, and files that you changed or broke by hand. Comments in
+    your files come back with them.
+  - `/storynpcs history` does the same from chat and from the server console, for example
+    `/storynpcs history restore 3 npcs/miller.yaml`.
+  - `/storynpcs config set history.versions 50` keeps more or fewer than 20, 0 keeps none.
+  - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
+    errors, the message says where to find the earlier versions.
+- `serverconfig/storynpcs-server.toml` in the folder of the world, the rules of a server, with an explanation
+  of each setting. A modpack can ship its own in `defaultconfigs/`. All settings are listed in [the guide](docs/CONFIGURATION.md).
+- `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
+  a setting, `config reset` brings back its default. Changes apply at once, also when you edit
+  the file while the server runs.
+- Permissions for LuckPerms and other permission mods. Let builders make NPCs, writers write quests or
+  helpers correct player data without making them operators, or take one of these from an operator.
+  The [settings guide](docs/CONFIGURATION.md#permissions) lists all of them. Without a permission mod
+  nothing changes: operators of level 2 may do everything.
+- Settings for what a server may not want or needs to limit:
+  - `script.enabled` turns all scripts off, `script.commandPermission` sets the operator level of the
+    commands they run, and `script.stopAfterFailures` says how soon a failing script is stopped.
+  - `naturalSpawn.enabled` turns wild NPCs off. `naturalSpawn.blockedDimensions` keeps them out of some
+    dimensions, `naturalSpawn.maxPerDimension` and `naturalSpawn.checkSeconds` limit how many there are.
+  - `schematic.build.enabled` stops all building, `schematic.build.maxActive` allows more or fewer than
+    4 buildings at once.
+  - `chunkLoader.enabled` and `chunkLoader.maxRadiusChunks` limit NPCs that keep chunks loaded, and
+    `farmer.maxRadiusBlocks` the size of fields.
+  - `shops.enabled`, `banks.enabled`, `travel.enabled` and `companions.hiring` turn off what NPCs offer.
+    `travel.withoutNpc` lets players travel only at an NPC.
+  - `mail.betweenPlayers` stops letters between players, and three more settings limit them.
+  - `starterContent.enabled` keeps the NPCs that come with the mod out of new worlds.
+  - `report.byPlayers` leaves problem reports to operators.
+  - `guide.trackerQuests` and `guide.trackerSteps` say how much of the running quests is on the screen,
+    up to 10 quests instead of 3.
+
+### Changed
+
+- `/storynpcs config set` saves in that file. What older versions saved in the world still counts
+  for that world until you set or reset it.
+- Joining a party leaves a team that you are alone in.
+- Players without a permission see only their own companions in `/storynpcs follower owner`, and
+  `/storynpcs help` shows them only the commands that they can use.
 
 ### Fixed
 
+- Deleting an NPC while it was in a fight stopped the server: with `/storynpcs npc delete`, or by
+  deleting its file and `/storynpcs reload`. The NPC now just goes on until you take it away.
 - NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
   and waited to get closer. They walk their round now, giants too.
 - A patrol point that nobody can reach any more, for example because a house stands there, held up the
@@ -15,6 +103,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An NPC on patrol stood still for good when it was on its way to a point that you then removed.
 - `waitTicks` of a patrol point did nothing that you could see. The NPC now stays at the point that long.
 - NPCs that look for shade stopped in the sun, right beside it.
+- After you moved or renamed the file of an NPC or quest, changing it in the game was refused
+  until the server restarted, even after `/storynpcs reload`.
+- Guards, bosses and other NPCs that stand still never went back to their place after a fight, although
+  "Returns home" was on. They walk back now and look the way they did before.
+- The health bar of a boss stayed on the screen for good when the boss was removed or its land was unloaded
+  while it was shown.
+- An NPC that tolerates no hit at all still warned with "That is enough! Defend yourself!" at the first one.
+- `/storynpcs me` showed 0 for items that a player was carrying for a quest.
+- Every player could list all NPCs, conversations, quests and factions of a server with commands. Now this
+  takes the permission for the thing, or `storynpcs.players`.
+- The mailbox said that it was empty while a reward that did not fit into the inventory was waiting. It
+  now hands over what fits.
+- A builder that stands still never built when 4 other buildings were going up as it started. It now
+  tries again until there is room.
 
 ## [1.5.1+mc1.20.1] - 2026-12-26
 

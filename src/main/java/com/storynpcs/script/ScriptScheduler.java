@@ -1,5 +1,7 @@
 package com.storynpcs.script;
 
+import com.storynpcs.config.ServerSettings;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,8 +22,6 @@ public final class ScriptScheduler {
 
     /** {@link DispatchOutcome.OverBudget} metric of a hook that finished, but too late. */
     public static final String ELAPSED_METRIC = "elapsed_nanos";
-
-    private static final int QUARANTINE_AFTER_FAILURES = 3;
 
     /**
      * Runs after registration in which finishing late is not a failure. After a
@@ -225,7 +225,7 @@ public final class ScriptScheduler {
 
     private DispatchOutcome recordRuntimeFailure(UUID scriptId, ScriptHandle handle, String reason) {
         int failures = handle.consecutiveFailures() + 1;
-        Status next = failures >= QUARANTINE_AFTER_FAILURES ? Status.QUARANTINED : Status.ACTIVE;
+        Status next = failures >= ServerSettings.SCRIPT_STOP_AFTER_FAILURES.get() ? Status.QUARANTINED : Status.ACTIVE;
         scripts.put(scriptId, new ScriptHandle(scriptId, handle.actorId(), next, failures,
                 nextWarmUp(handle)));
         return new DispatchOutcome.Skipped(reason);
@@ -233,7 +233,7 @@ public final class ScriptScheduler {
 
     private DispatchOutcome recordBudgetFailure(UUID scriptId, ScriptHandle handle, String metric) {
         int failures = handle.consecutiveFailures() + 1;
-        Status next = failures >= QUARANTINE_AFTER_FAILURES ? Status.QUARANTINED : Status.ACTIVE;
+        Status next = failures >= ServerSettings.SCRIPT_STOP_AFTER_FAILURES.get() ? Status.QUARANTINED : Status.ACTIVE;
         scripts.put(scriptId, new ScriptHandle(scriptId, handle.actorId(), next, failures,
                 nextWarmUp(handle)));
         return new DispatchOutcome.OverBudget(metric);

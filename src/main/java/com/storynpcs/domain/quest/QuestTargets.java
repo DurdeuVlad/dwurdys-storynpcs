@@ -23,6 +23,10 @@ public final class QuestTargets {
 
     public static final String FACTION_PREFIX = "faction:";
     public static final String PLACE_PREFIX = "place:";
+    /** As the guide of an objective: no arrow leads there. */
+    public static final String NO_GUIDE = "none";
+    /** As the guide of an objective: the arrow leads to this NPC. */
+    public static final String NPC_PREFIX = "npc:";
     public static final double DEFAULT_RADIUS = 8.0;
     public static final double MAX_RADIUS = 256.0;
 
@@ -86,6 +90,15 @@ public final class QuestTargets {
         }
         if (t.indexOf(',') >= 0) return parseCoordinates(t);
         return isId(t) ? Optional.of(Place.named(PlaceKind.TRANSPORT_LOCATION, t)) : Optional.empty();
+    }
+
+    /** Whether an arrow can lead to what this guide says; blank and {@code none} are fine too. */
+    public static boolean isGuide(String guide) {
+        if (guide == null || guide.isBlank() || guide.trim().equals(NO_GUIDE)) return true;
+        String t = guide.trim();
+        if (t.startsWith(NPC_PREFIX)) return isId(t.substring(NPC_PREFIX.length()).trim());
+        return parsePlace(t).filter(place -> place.kind() == PlaceKind.TRANSPORT_LOCATION
+                || place.kind() == PlaceKind.COORDINATES || place.kind() == PlaceKind.QUEST_LOCATION).isPresent();
     }
 
     private static Optional<Place> parseCoordinates(String t) {

@@ -14,6 +14,7 @@ import net.minecraft.util.RandomSource;
 
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.api.event.P85OrchestrationEvents.NaturalSpawnEvent;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.entity.StoryNpcEntity;
@@ -31,8 +32,6 @@ public final class NaturalSpawnRuntime {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NaturalSpawnRuntime.class);
 
-    /** Global evaluation cadence — every 200 ticks per dimension. */
-    public static final long EVAL_INTERVAL_TICKS = 200;
     /** Spawn candidates land in a ring beyond minPlayerDistanceBlocks. */
     private static final int CANDIDATE_RADIUS_EXTRA = 24;
     private static final int PLACEMENT_ATTEMPTS = 8;
@@ -53,7 +52,9 @@ public final class NaturalSpawnRuntime {
 
     /** Per-dimension evaluation pass — called from the server tick drain. */
     public int tick(ServerLevel level, long nowTick) {
-        if (nowTick % EVAL_INTERVAL_TICKS != 0) {
+        if (nowTick % (ServerSettings.NATURAL_SPAWN_CHECK_SECONDS.get() * 20) != 0
+                || !ServerSettings.NATURAL_SPAWN_ENABLED.get()
+                || ServerSettings.NATURAL_SPAWN_BLOCKED_DIMENSIONS.covers(level.dimension().location().toString())) {
             return 0;
         }
         var rules = rulesFor(level);
@@ -63,9 +64,14 @@ public final class NaturalSpawnRuntime {
         // Weighted pick of ONE eligible rule per eval — seeded per (dim, tick)
         // so selection is deterministic and the rule set cannot amplify into
         // one-spawn-per-rule-per-pass.
+        var living = taggedViews(level);
+        long most = ServerSettings.NATURAL_SPAWN_MAX_PER_DIMENSION.get();
+        if (most > 0 && living.size() >= most) {
+            return 0;
+        }
         var eligible = new ArrayList<NaturalSpawnRule>();
         for (var rule : rules) {
-            int live = countLive(rule, level);
+            int live = countLive(rule, living);
             if (rule.eligible(live)) {
                 eligible.add(rule);
             }
@@ -101,9 +107,9 @@ public final class NaturalSpawnRuntime {
     }
 
     /** Living actors tagged to this rule in this level — the quota check. */
-    private int countLive(NaturalSpawnRule rule, ServerLevel level) {
+    private int countLive(NaturalSpawnRule rule, List<EntityView> living) {
         int count = 0;
-        for (EntityView e : taggedViews(level)) {
+        for (EntityView e : living) {
             if (e.tags().contains(TAG_PREFIX + rule.getId())) {
                 count++;
             }
@@ -197,13 +203,17 @@ public final class NaturalSpawnRuntime {
     /** Entity-tag view seam — production scans the level's entities. */
     public record EntityView(java.util.Set<String> tags) {}
 
+    /** The NPCs in this level that some rule spawned. */
     private List<EntityView> taggedViews(ServerLevel level) {
         var out = new ArrayList<EntityView>();
         for (var entity : level.getAllEntities()) {
             if (entity instanceof StoryNpcEntity) {
-                out.add(new EntityView(entity.getPersistentData().getAllKeys().stream()
+                var tags = entity.getPersistentData().getAllKeys().stream()
                         .filter(k -> k.startsWith(TAG_PREFIX))
-                        .collect(java.util.stream.Collectors.toSet())));
+                        .collect(java.util.stream.Collectors.toSet());
+                if (!tags.isEmpty()) {
+                    out.add(new EntityView(tags));
+                }
             }
         }
         return out;
