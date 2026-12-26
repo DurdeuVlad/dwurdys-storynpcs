@@ -154,6 +154,11 @@ Use these and not a `var` outside of your functions: such a variable is shared b
 NPCs with the script and is lost on every reload. For lists use `JSON.stringify` and
 `JSON.parse`. `null` forgets a key. One NPC can have 128 keys of each kind.
 
+| | |
+|---|---|
+| `setPlayerData(player, key, value)`, `getPlayerData(player, key)` | the same about a player, for all scripts and NPCs |
+| `setWorldData(key, value)`, `getWorldData(key)` | the same about the world, up to 1,024 keys |
+
 ### Timers: nothing needed
 
 | | |
@@ -179,7 +184,12 @@ Each NPC has its own timers, up to eight for each script. They end when the serv
 | `unlockTransport(player, location)` | `transport.unlock` |
 | `sendMail(player, recipient, sender, subject, text)` | `mail.send` |
 
-`storynpcs.log(text)` writes a line to the server log.
+These only tell you something and need nothing: `questStatus(player, quest)` is `NOT_STARTED`,
+`IN_PROGRESS`, `COMPLETED` or `FAILED`; `factionPoints(player, faction)` is a number;
+`hasReadDialogue(player, dialogue)` is true or false.
+
+`storynpcs.log(text)` writes a line to the server log; `storynpcs.hint(text)` writes the same line
+only once.
 
 ## 5. An answer in a conversation that sends the NPC off
 
@@ -208,6 +218,41 @@ The NPC leaves when the player closes the conversation.
 
 ## 7. Coming from CustomNPCs
 
+You do not have to rewrite your scripts. `/storynpcs import customnpcs` brings them over
+unchanged, with the shared files they use, and marks them with `dialect: customnpcs`. You can
+write that line into a script file yourself, too:
+
+```yaml
+id: "mypack:greeter"
+dialect: customnpcs
+hooks: [interact]
+capabilities: [npc.say, npc.command]
+source: |
+  var count = 0;
+  function interact(e) {
+    count++;
+    e.npc.say("Hello " + e.player.getName() + ", visit " + count);
+  }
+```
+
+Such a script gets an event `e` as in CustomNPCs, and each NPC has its own variables.
+
+- **Runs:** `init`, `tick` (twice a second), `interact`, `damaged`, `died`, `target`, `targetLost`,
+  `timer`, `dialog`, `dialogOption`. Many calls are done with commands, so the script needs
+  `npc.command`.
+- **Never runs:** `kill`, `meleeAttack`, `rangedLaunched`, `collide`, `trigger`, `dialogClose`, `role`.
+- **`e.npc`:** name, position, health, tags, effects, `say`, `sayTo`, `executeCommand`, `navigateTo`,
+  `setAttackTarget`, `playAnimation`, `giveItem`, `dropItem`, timers, stored and temporary data.
+- **`e.player`:** name, position, health, tags, effects, `message`, `giveItem`, `removeItem`,
+  `inventoryItemCount`, item in hand, level, game mode, sounds, quests, dialogs, faction points, stored data.
+- **`e.npc.world`:** `broadcast`, `createItem`, time, rain, `setBlock`, sounds, particles, lightning, players, stored data.
+- `e.npc.name` is the same as `e.npc.getName()`, and so on for every `get`, `is` and `set`.
+- **Not here:** `setCanceled` (the script runs after it happened), how much damage a hit did, custom
+  windows, `getMCEntity()` and Java classes. The import names the calls in your script that are missing.
+- All limits of section 6 count. Asking for one coordinate of a player is one action.
+
+If you write new scripts, or want to change an old one to the StoryNPCs way:
+
 | CustomNPCs | StoryNPCs |
 |---|---|
 | `npc.say(text)` | `storynpcs.say(text)` |
@@ -217,6 +262,7 @@ The NPC leaves when the player closes the conversation.
 | `npc.executeCommand(command)` | `storynpcs.runCommand(command)`, its text is `storynpcs.commandOutput()` |
 | `npc.setAttackTarget(entity)`, with `null` | `storynpcs.attack(uuid)`, `storynpcs.stopAttacking()` |
 | `npc.getStoreddata()`, `npc.getTempdata()` | `setData`/`getData`, `setTemp`/`getTemp` |
+| `player.getStoreddata()`, `world.getStoreddata()` | `setPlayerData`/`getPlayerData`, `setWorldData`/`getWorldData` |
 | `npc.getTimers().start(id, ticks, repeat)` | `storynpcs.startTimer(name, ticks)`; start it again in `timer` to repeat |
 | `died`, `targetLost` | `killed`, `target_lost` |
 

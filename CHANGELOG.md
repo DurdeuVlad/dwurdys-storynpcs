@@ -4,6 +4,37 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
+  lot behind. `/storynpcs import customnpcs apply` now also brings:
+  - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
+    already removed
+  - the progress of players: quests, faction points, dialogs they have read, places, letters
+  - the items in banks and letters, with their names and enchantments
+  - transport locations and recipes
+  - scenes
+  - scripts of NPCs, unchanged, with the files they share and what they had saved
+- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for
+  each NPC. Write `dialect: customnpcs` into the script file. The
+  [scripting guide](docs/creator/SCRIPTING.md) lists what works.
+- Scenes let NPCs act: they speak, walk, turn, change their pose and equipment, follow, fight and run
+  commands, each at its second. See the [guide to scenes](docs/creator/SCENES.md).
+- Recipes can be made on the normal crafting table, use up to 4x4 fields on the carpentry bench, and
+  ask for and give items with names and enchantments.
+- Travel places can be hidden until a player finds the transporter there, and an NPC with the
+  transporter role can be made for a place in the game.
+- Scripts remember things about players and about the world, and can ask for quests, faction points
+  and dialogs a player has read.
+
+### Fixed
+
+- A condition "has read this conversation" was false for imported dialogs that the player reached from
+  another dialog.
+- The bank window shows every tab that a player has unlocked.
+
 ## [1.4.2] - 2026-12-26
 
 A server with this version works with players on 1.4.0 and 1.4.1. The changes to windows only
