@@ -50,8 +50,14 @@ public final class TradeSummaries {
             return "Sold out";
         }
         if (listing.getRequiredFaction() != null && playerFactionScore < listing.getRequiredFactionPoints()) {
-            return "Requires " + listing.getRequiredFaction() + " >= " + listing.getRequiredFactionPoints();
+            return "Needs " + listing.getRequiredFactionPoints() + " points with " + readable(listing.getRequiredFaction().getPath());
         }
         return null;
+    }
+
+    /** "town_guard" as "Town guard": players know no ids. */
+    private static String readable(String path) {
+        String words = path.substring(path.lastIndexOf('/') + 1).replace('_', ' ').trim();
+        return words.isEmpty() ? path : Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 }
