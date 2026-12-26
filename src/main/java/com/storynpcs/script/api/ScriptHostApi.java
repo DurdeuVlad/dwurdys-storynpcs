@@ -79,6 +79,7 @@ public final class ScriptHostApi {
         /** @param player whom it is about, or {@code null} for the world */
         boolean rememberAbout(UUID player, String key, Object value);
         Object recallAbout(UUID player, String key);
+        boolean setHealth(ScriptContext context, float health);
         /** The name over its head, or {@code null} without an NPC. */
         String name(ScriptContext context);
     }
@@ -384,6 +385,11 @@ public final class ScriptHostApi {
                     + "': " + shorten(result.output()));
         }
         return result.value();
+    }
+
+    /** Sets how much health the NPC has left, up to its most; 0 kills it. */
+    public boolean setNpcHealth(double health) {
+        return mayWithNpc("npc.command") && Double.isFinite(health) && npcs.setHealth(context, (float) health);
     }
 
     /** What the last {@code runCommand} of this hook answered. */

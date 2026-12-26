@@ -6609,6 +6609,7 @@ public final class StoryNpcsCommands {
                     case "transports", "transport" -> "transport";
                     case "recipes", "recipe" -> "recipe";
                     case "scenes", "scene" -> "scene";
+                    case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it
                 };
                 documents.computeIfAbsent(family, k -> new java.util.TreeMap<>())

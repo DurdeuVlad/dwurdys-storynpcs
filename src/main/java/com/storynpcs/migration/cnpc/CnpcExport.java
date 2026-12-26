@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -47,6 +48,9 @@ final class CnpcExport {
     final Map<Integer, CompoundTag> banks = new TreeMap<>();
     final Map<Integer, CnpcPlaces.Place> places = new TreeMap<>();
     final List<Document> recipes = new ArrayList<>();
+    /** Files with scripts that several NPCs share: path to text. */
+    private final Map<String, String> scriptFiles = new TreeMap<>();
+    final CnpcScripts scripts = new CnpcScripts(this);
     final CnpcItemReader items;
     /** Parts of files that cannot be used. */
     final List<CnpcTranslator.Refused> refused = new ArrayList<>();
@@ -80,6 +84,10 @@ final class CnpcExport {
         this.without = without;
         files.forEach((family, documents) -> new TreeMap<>(documents).forEach((path, text) -> {
             if (without.contains(path)) return;
+            if (family.equals(CnpcFolder.SHARED_SCRIPTS)) {
+                scriptFiles.put(path.toLowerCase(Locale.ROOT), text);
+                return;
+            }
             CompoundTag tag;
             try {
                 tag = TagParser.parseTag(text == null ? "" : text);
@@ -141,6 +149,13 @@ final class CnpcExport {
             case "standing" -> standing.add(document);
             case "transport" -> CnpcPlaces.read(document, places);
             case "recipes" -> recipes.add(document);
+            case CnpcFolder.GLOBAL_SCRIPTS -> {
+                if (CnpcNbt.compounds(tag, "Scripts").stream().anyMatch(script -> !script.getString("Script").isBlank()
+                        || !script.getList("ScriptList", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty())) {
+                    refuse("script", document.path(), "these scripts are about all players or the whole world: "
+                            + "StoryNPCs runs the scripts of NPCs only");
+                }
+            }
             default -> unused.put(document.path(), family);
         }
     }
@@ -159,6 +174,13 @@ final class CnpcExport {
     /** Whether an earlier try showed that this source gives nothing usable. */
     boolean isLeftOut(String source) {
         return without.contains(source);
+    }
+
+    /** What a shared script says, or null. */
+    String scriptFile(String name) {
+        String end = "/" + name.toLowerCase(Locale.ROOT).replace('\\', '/');
+        return scriptFiles.entrySet().stream().filter(file -> ("/" + file.getKey()).endsWith(end))
+                .map(Map.Entry::getValue).findFirst().orElse(null);
     }
 
     void refuse(String family, String source, String reason) {

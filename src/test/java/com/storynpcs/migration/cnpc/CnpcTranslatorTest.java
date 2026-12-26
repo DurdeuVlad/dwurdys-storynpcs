@@ -319,6 +319,52 @@ class CnpcTranslatorTest {
                 + "\", \"Enabled\": 1b, \"Button\": " + button + ", \"Ticks\": 0}]}";
     }
 
+    // ---- scripts ----
+
+    @Test
+    @DisplayName("Scripts come over as they are, with the files they share")
+    void scripts() {
+        files.put("script_files", Map.of("scripts/ecmascript/lib.js", "function greeting(p) { return 'Hi ' + p.name; }"));
+        String own = "function init(e) { e.npc.storeddata.put('a', 1); }\nfunction interact(e) { e.npc.say(greeting(e.player)); }";
+        npc("Coder", scripts(1, script(own, "lib.js")));
+        npc("Second", scripts(1, script(own, "lib.js"), script("", "lib.js"), script("function tick(e) {", "")));
+        npc("Off", scripts(0, script("function died(e) { e.npc.fly(); e.setCanceled(true); print(e.damage); }\n"
+                + "function meleeAttack(e) { var File = Java.type('java.io.File'); e.npc.executeCommand('noppes clone x'); }",
+                "gone.js")));
+        ImportReport report = run();
+
+        var coder = registry.getNpc(id("coder")).orElseThrow().getScripts();
+        var second = registry.getNpc(id("second")).orElseThrow().getScripts();
+        assertThat(coder).hasSize(1);
+        assertThat(second).hasSize(3).startsWith(coder.getFirst());
+        var script = registry.getScript(coder.getFirst()).orElseThrow();
+        assertThat(script.getId().toString()).startsWith("cnpc:script_coder_");
+        assertThat(script.getDialect()).isEqualTo(com.storynpcs.domain.script.ScriptDefinition.Dialect.CUSTOMNPCS);
+        assertThat(script.isEnabled()).isTrue();
+        assertThat(script.getHooks()).containsExactlyInAnyOrder("init", "interact");
+        assertThat(script.getSource()).startsWith("// from lib.js\nfunction greeting").contains(own);
+        assertThat(registry.getScript(second.get(1)).orElseThrow().getId().toString()).startsWith("cnpc:script_lib_");
+        assertThat(registry.getScript(second.get(2)).orElseThrow().isEnabled()).as("broken").isFalse();
+        var off = registry.getScript(registry.getNpc(id("off")).orElseThrow().getScripts().getFirst()).orElseThrow();
+        assertThat(off.isEnabled()).isFalse();
+        assertThat(off.getHooks()).containsExactly("killed");
+        assertThat(losses(report)).noneMatch(loss -> loss.startsWith("Script of Coder"))
+                .anyMatch(loss -> loss.startsWith("Script of Second") && loss.contains("cannot read it"))
+                .anyMatch(loss -> loss.startsWith("Off") && loss.contains("gone.js"))
+                .anySatisfy(loss -> assertThat(loss).startsWith("Script of Off").contains("calls fly,", "setCanceled",
+                        "how much damage", "java.io.File", "meleeAttack never runs", "noppes clone x"));
+    }
+
+    private static String scripts(int enabled, String... scripts) {
+        return ", \"ScriptEnabled\": " + enabled + "b, \"ScriptLanguage\": \"ECMAScript\", \"Scripts\": ["
+                + String.join(", ", scripts) + "]";
+    }
+
+    private static String script(String text, String file) {
+        return "{\"Script\": \"" + text + "\", \"Console\": [], \"ScriptList\": ["
+                + (file.isEmpty() ? "" : "{\"Line\": \"" + file + "\"}") + "]}";
+    }
+
     // ---- factions ----
 
     @Test
@@ -386,7 +432,7 @@ class CnpcTranslatorTest {
         assertThat(npc.getInventory().getDrops().get(0).getItem().count()).isEqualTo(3);
         assertThat(npc.getInventory().getDrops().get(0).getChancePercent()).isEqualTo(1);
         assertThat(losses(report)).singleElement().asString()
-                .contains("bursts of 3").contains("scripts").contains("0.2%");
+                .contains("bursts of 3").contains("0.2%");
     }
 
     @Test

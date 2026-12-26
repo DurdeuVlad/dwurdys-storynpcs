@@ -3,6 +3,7 @@ package com.storynpcs.migration;
 import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.template.NpcTemplate;
 import com.storynpcs.creator.scene.SceneDefinition;
+import com.storynpcs.domain.script.ScriptDefinition;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.dialogue.DialogueGraphSerde;
@@ -49,6 +50,7 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "transport" -> registry.getTransportLocation(id).isPresent();
             case "recipe" -> registry.getRecipe(id).isPresent();
             case "scene" -> registry.getScene(id).isPresent();
+            case "script" -> registry.getScript(id).isPresent();
             default -> false;
         };
     }
@@ -76,6 +78,7 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "transport" -> registry.getTransportLocation(id).orElse(null);
             case "recipe" -> registry.getRecipe(id).orElse(null);
             case "scene" -> registry.getScene(id).orElse(null);
+            case "script" -> registry.getScript(id).orElse(null);
             default -> null;
         };
     }
@@ -90,6 +93,7 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "transport" -> service.saveTransportLocation((TransportLocation) definition);
             case "recipe" -> service.saveRecipe((CarpentryRecipe) definition);
             case "scene" -> service.saveScene((SceneDefinition) definition);
+            case "script" -> service.saveScript((ScriptDefinition) definition);
             default -> throw new IllegalStateException("unknown family: " + family);
         };
         if (result != null && result.hasErrors()) {
@@ -110,6 +114,8 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "recipe" -> service.deleteRecipe(id);
             case "scene" -> service.deleteScene(new MutationRequest("scene.delete", "adapter",
                     "scene.delete", id, service.currentRevision("scene", id), UUID.randomUUID())).applied();
+            case "script" -> service.deleteScript(new MutationRequest("script.delete", "adapter",
+                    "script.delete", id, service.currentRevision("script", id), UUID.randomUUID())).applied();
             default -> throw new IllegalStateException("unknown family: " + family);
         };
         if (!removed) {

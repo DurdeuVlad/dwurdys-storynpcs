@@ -578,9 +578,8 @@ final class CnpcNpcs {
         // ---- everything else ----
 
         private void rest() {
-            boolean scripts = CnpcNbt.compounds(tag, "Scripts").stream().anyMatch(script ->
-                    !script.getString("Script").isBlank() || !script.getList("ScriptList", Tag.TAG_COMPOUND).isEmpty());
-            if (scripts) notes.lost("Scripts", "its scripts: StoryNPCs scripts are written differently");
+            List<String> scripts = export.scripts.of(tag, notes);
+            if (!scripts.isEmpty()) doc.put("scripts", scripts);
             if (!tag.getString("LinkedNpcName").isBlank()) {
                 notes.lost("LinkedNpcName", "the link to the NPC \"" + tag.getString("LinkedNpcName") + "\"");
             }

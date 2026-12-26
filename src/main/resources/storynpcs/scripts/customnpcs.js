@@ -18,6 +18,15 @@
 
   function run(command) { return storynpcs.runCommand(command); }
 
+  /** A command of the script itself. Scenes are the one thing whose command has another name here. */
+  function theirCommand(command) {
+    run(String(command).replace(/^\/?noppes\s+scene\s+(start|reset|stop)\s+(\S+)/, function (all, what, scene) {
+      return 'storynpcs scene ' + (what == 'start' ? 'start' : 'cancel') + ' cnpc:scene_'
+        + scene.toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').replace(/^[_.]+|[_.]+$/g, '');
+    }));
+    return storynpcs.commandOutput();
+  }
+
   /** What "data get" answers about somebody, or null. */
   function read(who, path) {
     run('data get entity ' + who + ' ' + path);
@@ -291,12 +300,9 @@
     getZ: function () { return storynpcs.npcZ(); },
     say: function (text) { storynpcs.say(String(text)); },
     sayTo: function (player, text) { storynpcs.sayTo(player.getUUID(), String(text)); },
-    setHealth: function (health) { run('data merge entity @s {Health:' + health + 'f}'); },
+    setHealth: function (health) { storynpcs.setNpcHealth(health); },
     setMaxHealth: function (health) { run('attribute @s minecraft:generic.max_health base set ' + health); },
-    executeCommand: function (command) {
-      run(String(command));
-      return storynpcs.commandOutput();
-    },
+    executeCommand: function (command) { return theirCommand(command); },
     navigateTo: function (x, y, z, speed) { storynpcs.walkTo(x, y, z, speed === undefined ? 1 : speed); },
     clearNavigation: function () { storynpcs.stopWalking(); },
     isNavigating: function () { return storynpcs.isWalking(); },
@@ -327,10 +333,7 @@
   // ---- events ----
 
   var Api = kind(null, {
-    executeCommand: function (world, command) {
-      run(String(command));
-      return storynpcs.commandOutput();
-    }
+    executeCommand: function (world, command) { return theirCommand(command); }
   });
   var api = make(Api, {});
 

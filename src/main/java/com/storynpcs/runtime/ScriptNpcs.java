@@ -285,6 +285,15 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     }
 
     @Override
+    public boolean setHealth(ScriptContext context, float health) {
+        StoryNpcEntity npc = npc(context);
+        if (npc == null || !npc.isAlive()) return false;
+        if (health > 0) npc.setHealth(health);
+        else npc.kill();
+        return true;
+    }
+
+    @Override
     @Nullable
     public String name(ScriptContext context) {
         StoryNpcEntity npc = npc(context);

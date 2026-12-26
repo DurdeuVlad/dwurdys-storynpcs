@@ -152,7 +152,7 @@ class P92ScriptHostTest {
                     e.npc.setAttackTarget(e.player);
                     e.npc.playAnimation(10);
                     e.npc.executeCommand('/say x');
-                    api.executeCommand(e.npc.world, 'time set day');
+                    api.executeCommand(e.npc.world, '/noppes scene start Big Day');
                     e.player.x;
                     e.setCanceled(true);
                 }
@@ -163,7 +163,7 @@ class P92ScriptHostTest {
                 "run tellraw Vlad {\"text\":\"He said \\\"hi\\\"\"}",
                 "run clear Vlad minecraft:apple 0", "run clear Vlad minecraft:apple 2",
                 "run give Vlad minecraft:iron_sword[custom_name='{\"text\":\"Tom\\'s\"}'] 1",
-                "aa walk 1.0 2.0 3.0 '' 1.5", "aa attack", "aa animate wave 0", "run /say x", "run time set day",
+                "aa walk 1.0 2.0 3.0 '' 1.5", "aa attack", "aa animate wave 0", "run /say x", "run storynpcs scene start cnpc:scene_big Day",
                 "run data get entity Vlad Pos[0]");
         assertThat(log).anyMatch(l -> l.endsWith("Vlad3truenull")).anyMatch(l -> l.contains("setCanceled"));
     }
@@ -797,6 +797,7 @@ class P92ScriptHostTest {
             return true;
         }
         @Override public Object recallAbout(UUID player, String key) { return memory.get(player + key); }
+        @Override public boolean setHealth(ScriptContext c, float health) { return note(c, "health " + health); }
         @Override public String name(ScriptContext c) { return "Mara"; }
     }
 
