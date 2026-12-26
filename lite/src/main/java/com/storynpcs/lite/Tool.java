@@ -62,9 +62,9 @@ public final class Tool {
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(mark));
         stack.set(DataComponents.MAX_STACK_SIZE, 1);
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.storynpcs." + id).withStyle(ChatFormatting.GOLD));
+        stack.set(DataComponents.ITEM_NAME, Texts.written(Component.translatable("item.storynpcs." + id).withStyle(ChatFormatting.GOLD)));
         List<Component> lines = new ArrayList<>();
-        behavior.appendHoverText(stack, null, null, line -> lines.add(line.copy()
+        behavior.appendHoverText(stack, null, null, line -> lines.add(Texts.written(line).copy()
                 .withStyle(style -> style.withItalic(false).applyTo(Style.EMPTY.withColor(ChatFormatting.GRAY)))), TooltipFlag.NORMAL);
         stack.set(DataComponents.LORE, new ItemLore(lines));
         return stack;
