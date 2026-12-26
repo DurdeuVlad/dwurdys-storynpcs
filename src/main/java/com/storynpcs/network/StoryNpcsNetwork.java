@@ -600,6 +600,22 @@ public class StoryNpcsNetwork {
                 .map(com.storynpcs.domain.npc.NpcDefinition::getPostman).orElse(null);
     }
 
+    /**
+     * The player of that name, if they ever joined this world. The name cache alone is not enough:
+     * without online mode it makes up an account for any name, and with it any Minecraft account
+     * passes, so a typing mistake would send the letter to nobody.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static java.util.UUID playerWhoWasHere(net.minecraft.server.MinecraftServer server, String name) {
+        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        if (online != null) return online.getUUID();
+        if (name.isBlank() || server.getProfileCache() == null) return null;
+        return server.getProfileCache().get(name).map(com.mojang.authlib.GameProfile::getId)
+                .filter(id -> java.nio.file.Files.exists(server.getWorldPath(
+                        net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).resolve(id + ".dat")))
+                .orElse(null);
+    }
+
     private static void handleMailAction(ServerPlayer player, ServerboundMailActionPayload payload) {
         if (!player.isAlive() || player.isSpectator()) return;
         if (isRoleActionThrottled(player)) return;
@@ -648,15 +664,10 @@ public class StoryNpcsNetwork {
                 result = service.deleteMail(request, mailId);
             }
             case ServerboundMailActionPayload.ACTION_SEND -> {
-                // Resolve the recipient server-side — the client only names a
-                // player; unknown names fail before any mailbox write. The
-                // rejection is generic so it does not echo the queried name.
-                var profile = player.getServer().getProfileCache() != null
-                        ? player.getServer().getProfileCache().get(payload.target())
-                        : java.util.Optional.<com.mojang.authlib.GameProfile>empty();
-                java.util.UUID recipient = profile.map(p -> p.getId()).orElse(null);
+                java.util.UUID recipient = playerWhoWasHere(player.getServer(), payload.target());
                 if (recipient == null) {
-                    player.sendSystemMessage(Component.translatable("message.storynpcs.mail_could_not_be_delivered"), true);
+                    player.sendSystemMessage(Component.translatable(
+                            "message.storynpcs.mail_no_such_player", payload.target()), true);
                     return;
                 }
                 var postman = postmanOf(office);

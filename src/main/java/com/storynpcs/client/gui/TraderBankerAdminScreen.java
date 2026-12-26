@@ -65,7 +65,7 @@ public class TraderBankerAdminScreen extends UiScreen {
 
     public void onSaveResult(UUID requestId, boolean success, String message, long revision) {
         if (!session.onResult(requestId, success, revision)) return;
-        model.setStatus(message, !success);
+        model.setStatus(success ? tr("gui.storynpcs.npc_form.saved") : message, !success);
         syncStatus();
     }
 
@@ -86,9 +86,7 @@ public class TraderBankerAdminScreen extends UiScreen {
     @Override
     protected void initContent() {
         fieldRows.clear();
-        if (model.isEditingListing()) {
-            initListingEdit();
-        } else if (model.getTab() == TraderBankerAdminScreenModel.Tab.TRADER) {
+        if (model.getTab() == TraderBankerAdminScreenModel.Tab.TRADER) {
             initTabBar();
             initTraderList();
         } else {
@@ -128,13 +126,13 @@ public class TraderBankerAdminScreen extends UiScreen {
                 ListingRow::index,
                 r -> Component.literal("§7[" + (r.index() + 1) + "] §f" + r.label()),
                 selection, scroll);
+        listingList.setOnActivate(row -> editOffer(row.index()));
         addRenderableWidget(listingList);
         refreshListings();
 
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.add_listing"), b -> {
-            model.beginAddListing();
             armedListing = -1;
-            rebuildWidgets();
+            editOffer(-1);
         });
         addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.edit"), b -> {
             ListingRow row = listingList.selectedRow();
@@ -143,8 +141,7 @@ public class TraderBankerAdminScreen extends UiScreen {
                 return;
             }
             armedListing = -1;
-            model.beginEditListing(row.index());
-            rebuildWidgets();
+            editOffer(row.index());
         });
         addFooterAction(Component.literal(armedListing >= 0 ? tr("gui.storynpcs.trader_banker_admin.sure") : tr("gui.storynpcs.trader_banker_admin.remove")), b -> {
             ListingRow row = listingList.selectedRow();
@@ -187,83 +184,15 @@ public class TraderBankerAdminScreen extends UiScreen {
         listingList.setRows(rows);
     }
 
-    // ── Add / edit a listing ────────────────────────────────────────────────
-
-    private void initListingEdit() {
-        int labelW = Math.min(72, contentWidth() / 4);
-        int colW = Math.max(60, (contentWidth() - UiTheme.PAD_L) / 2);
-        int leftX = contentLeft();
-        int rightX = contentLeft() + colW + UiTheme.PAD_L;
-        int y = contentTop();
-
-        // Bounds mirror the model's commitListing parseInt/parseLong ranges so
-        // inline errors match what a commit would accept or reject.
-        FieldValidator nsId = FieldValidator.namespacedOrBare();
-        FieldValidator optionalNsId = v -> v == null || v.isBlank() ? null : nsId.validate(v);
-        FieldValidator requiredNsId = FieldValidator.all(FieldValidator.required(tr("gui.storynpcs.trader_banker_admin.item_id")), nsId);
-
-        // Left column
-        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.listing_id"), "optional",
-                model::getListingIdField, model::setListingIdField, null);
-        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.offer_item"), "e.g. minecraft:emerald",
-                model::getOfferItemIdField, model::setOfferItemIdField, requiredNsId);
-        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.offer_count"), "1-64",
-                model::getOfferCountField, model::setOfferCountField,
-                wholeNumber(1, 64));
-        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.price_item"), "e.g. minecraft:diamond",
-                model::getPriceItemIdField, model::setPriceItemIdField, requiredNsId);
-        y = argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.price_count"), "1-64",
-                model::getPriceCountField, model::setPriceCountField,
-                wholeNumber(1, 64));
-        argRow(leftX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.max_uses"), "0 = unlimited",
-                model::getMaxUsesField, model::setMaxUsesField,
-                wholeNumber(0, 1_000_000));
-
-        // Right column
-        y = contentTop();
-        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.2nd_item"), tr("gui.storynpcs.trader_banker_admin.optional_second_input"),
-                model::getSecondaryPriceItemIdField, model::setSecondaryPriceItemIdField,
-                optionalNsId);
-        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.2nd_count"), "0",
-                model::getSecondaryPriceCountField, model::setSecondaryPriceCountField,
-                wholeNumber(0, 64));
-        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.page"), "0-99",
-                model::getPageField, model::setPageField, wholeNumber(0, 99));
-        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.restock_ticks"), tr("gui.storynpcs.trader_banker_admin.0_role_default"),
-                model::getRestockIntervalField, model::setRestockIntervalField,
-                wholeNumber(0, 1_000_000_000L));
-        y = argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.req_faction"), "optional",
-                model::getRequiredFactionField, model::setRequiredFactionField, optionalNsId);
-        argRow(rightX, y, colW, labelW, tr("gui.storynpcs.trader_banker_admin.req_points"), tr("gui.storynpcs.trader_banker_admin.min_points"),
-                model::getRequiredFactionPointsField, model::setRequiredFactionPointsField,
-                wholeNumber(-100_000, 100_000));
-
-        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.save_listing"), b -> {
-            boolean invalid = false;
-            for (FormRow row : fieldRows) {
-                if (!row.validate()) invalid = true;
-            }
-            if (invalid) {
-                echo(Component.translatable("gui.storynpcs.trader_banker_admin.fix_the_highlighted_field_s")
-                        .withStyle(UiCompat.color(UiTheme.DANGER)), 3000);
-                return;
-            }
-            String err = model.commitListing();
-            if (err == null) {
-                sendSave(tr("gui.storynpcs.trader_banker_admin.saving_listing"));
-            }
+    /** @param index the offer to change, or -1 for a new one */
+    private void editOffer(int index) {
+        TradeListing offer = index < 0 ? null : model.getListings().get(index);
+        minecraft.setScreen(new OfferScreen(this, offer, session.form().catalog(), changed -> {
+            model.putListing(index, changed);
+            sendSave(tr("gui.storynpcs.trader_banker_admin.saving_listing"));
             rebuildWidgets();
             syncStatus();
-        });
-        addFooterAction(Component.translatable("gui.storynpcs.trader_banker_admin.cancel"), b -> {
-            model.cancelEditListing();
-            rebuildWidgets();
-        });
-        setStatus(Component.literal(model.isAddingListing()
-                        ? tr("gui.storynpcs.trader_banker_admin.new_listing_offer_on_the_left")
-                        : tr("gui.storynpcs.trader_banker_admin.editing_listing_uses_counter_is_preserved"))
-                .withStyle(UiCompat.color(UiTheme.TEXT_MUTED)));
-        syncStatus();
+        }));
     }
 
     /** Why the text names no item that exists here, or null. */
@@ -387,13 +316,6 @@ public class TraderBankerAdminScreen extends UiScreen {
         // widget and already rendered.
         for (FormRow row : fieldRows) {
             row.render(g, mouseX, mouseY);
-        }
-        if (model.isEditingListing()) {
-            if (!model.isAddingListing()) {
-                g.drawString(this.font, tr("gui.storynpcs.trader_banker_admin.uses_read_only", model.currentUsesForEditingListing()),
-                        contentLeft(), contentBottom() - 8, UiTheme.TEXT_MUTED);
-            }
-            return;
         }
         if (model.getTab() == TraderBankerAdminScreenModel.Tab.TRADER
                 && model.getListings().isEmpty()) {

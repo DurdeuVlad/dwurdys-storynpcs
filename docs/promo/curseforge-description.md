@@ -1,4 +1,4 @@
-![StoryNPCs](https://media.forgecdn.net/attachments/2459/601/storynpcs-banner-1-png.png)
+![StoryNPCs](https://media.forgecdn.net/attachments/2500/279/storynpcs-banner-versions-png.png)
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
@@ -36,7 +36,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 ## Getting started
 
-1. Install StoryNPCs on the server **and** on every client (NeoForge 1.21.1, Java 21). It needs nothing else.
+1. Install StoryNPCs on the server **and** on every client (NeoForge on Minecraft 26.1.2 or 1.21.1, or Forge on Minecraft 1.20.1). It needs nothing else.
 2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up.
 3. `/storynpcs npc create <id> [name]` writes a new NPC file and spawns it. `/storynpcs hub` opens the Authoring Hub.
 4. Players use `/storynpcs me` to see their quests and faction standing, and `/storynpcs report <what happened>` to save a problem report for the server owner.

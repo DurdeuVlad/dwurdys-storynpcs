@@ -13,6 +13,8 @@ import com.storynpcs.network.ServerboundBankActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.storynpcs.compat.net.PacketDistributor;
 
 import java.util.ArrayList;
@@ -46,6 +48,8 @@ public class NpcBankScreen extends UiScreen {
     private final AttemptIds requestIds = new AttemptIds();
     private final PendingAck pending = new PendingAck();
     private final List<Button> rowButtons = new ArrayList<>();
+    /** The items of the rows in view, read once and not for every frame. */
+    private final List<ItemStack> rowItems = new ArrayList<>();
     private boolean wasPending;
     private int currentTab = 0;
     private int scrollOffset = 0;
@@ -105,6 +109,7 @@ public class NpcBankScreen extends UiScreen {
     protected void initContent() {
         currentTab = Math.min(currentTab, unlockedTabs() - 1);
         rowButtons.clear();
+        rowItems.clear();
 
         // Tab row: [ < ] Tab X/Y [ > ] when multiple tabs are unlocked.
         if (unlockedTabs() > 1) {
@@ -123,6 +128,7 @@ public class NpcBankScreen extends UiScreen {
         int visible = Math.min(items.size() - scrollOffset, maxVisibleRows());
         for (int i = 0; i < visible; i++) {
             var item = items.get(scrollOffset + i);
+            rowItems.add(ItemStacks.banked(item));
             int y = rowsTop() + i * ROW_H;
             int tab = currentTab;
             int slot = item.getSlot();
@@ -203,20 +209,21 @@ public class NpcBankScreen extends UiScreen {
         var items = tabItems();
         int visible = Math.min(items.size() - scrollOffset, maxVisibleRows());
         int textW = contentWidth() - WD_W - UiTheme.PAD_M;
+        ItemStack hovered = null;
         graphics.enableScissor(contentLeft(), rowsTop(), contentRight() - WD_W - UiTheme.PAD_S,
                 rowsTop() + visible * ROW_H);
         for (int i = 0; i < visible; i++) {
             var item = items.get(scrollOffset + i);
             int y = rowsTop() + i * ROW_H;
             int x = contentLeft();
-            var rl = net.minecraft.resources.ResourceLocation.tryParse(item.getItemId());
-            var icon = rl == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getOptional(rl).map(net.minecraft.world.item.ItemStack::new).orElse(null);
-            if (icon != null) {
-                graphics.renderItem(icon, x, y + 1);
-                x += 18;
+            ItemStack stack = i < rowItems.size() ? rowItems.get(i) : ItemStacks.banked(item);
+            graphics.renderItem(stack, x, y + 1);
+            x += 18;
+            if (mouseX >= contentLeft() && mouseX < contentLeft() + textW && mouseY >= y && mouseY < y + ROW_H) {
+                hovered = stack;
             }
-            String label = item.getCount() + "x " + itemName(item.getItemId());
+            String name = stack.is(Items.BARRIER) ? item.getItemId() : stack.getHoverName().getString();
+            String label = item.getCount() + "x " + name;
             int labelW = textW - (x - contentLeft());
             if (this.font.width(label) > labelW) {
                 label = this.font.plainSubstrByWidth(label, Math.max(0, labelW));
@@ -231,14 +238,7 @@ public class NpcBankScreen extends UiScreen {
             graphics.drawString(this.font, tr("gui.storynpcs.npc_bank.scroll_for_more"),
                     contentLeft(), contentBottom() - 9, UiTheme.TEXT_MUTED);
         }
-    }
-
-    private static String itemName(String itemId) {
-        var rl = net.minecraft.resources.ResourceLocation.tryParse(itemId);
-        if (rl == null) return itemId;
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(rl)
-                .map(i -> new net.minecraft.world.item.ItemStack(i).getHoverName().getString())
-                .orElse(itemId);
+        if (hovered != null) graphics.renderTooltip(this.font, hovered, mouseX, mouseY);
     }
 
     @Override
