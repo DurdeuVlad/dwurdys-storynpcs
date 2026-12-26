@@ -22,7 +22,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.4.0";
+    public static final String VERSION = "1.5.0";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
@@ -236,6 +236,20 @@ public class StoryNpcsNetwork {
                     context.enqueueWork(() -> com.storynpcs.client.StoryNpcsClient.openPlayerPanel(payload));
                 }
         );
+
+        registrar.playToServer(ServerboundSkinRequestPayload.TYPE, ServerboundSkinRequestPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        context.enqueueWork(() -> {
+                            var skins = StoryNpcsAccess.mod(player) == null ? null
+                                    : StoryNpcsAccess.mod(player).getSkinSync();
+                            if (skins != null) skins.requested(player, payload.id());
+                        });
+                    }
+                });
+        registrar.playToClient(ClientboundSkinPayload.TYPE, ClientboundSkinPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.render.PaintedSkins.receive(payload)));
 
         registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
@@ -1309,8 +1323,11 @@ public class StoryNpcsNetwork {
         }
         var mutation = service.replaceNpc(new MutationRequest(
                 "npc.replace", "player:" + player.getUUID(), "npc.edit", id,
-                payload.expectedRevision(), payload.requestId(), 2), def);
+                payload.expectedRevision(), payload.requestId(), 2), def, payload.skin());
         var result = mutation.diagnostics();
+        if (mutation.newlyApplied() && payload.skin().length > 0) {
+            StoryNpcsAccess.mod(player).getSkinSync().changed(player.getServer(), id);
+        }
         if (result.hasErrors()) {
             String first = result.getErrors().isEmpty() ? "validation failed"
                     : result.getErrors().get(0).toString() + " - " + DiagnosticHints.hintFor(result.getErrors().get(0));

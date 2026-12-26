@@ -218,7 +218,7 @@ class NetworkPayloadsTest {
         ServerboundNpcSavePayload.STREAM_CODEC.encode(buf, payload);
         ServerboundNpcSavePayload decoded = ServerboundNpcSavePayload.STREAM_CODEC.decode(buf);
 
-        assertEquals(payload, decoded);
+        org.assertj.core.api.Assertions.assertThat(decoded).usingRecursiveComparison().isEqualTo(payload);
         assertEquals(4L, decoded.expectedRevision());
         assertEquals(requestId, decoded.requestId());
         assertEquals(ServerboundNpcSavePayload.TYPE, payload.type());
@@ -229,13 +229,14 @@ class NetworkPayloadsTest {
     void testServerboundNpcSavePayloadRandomizeField() {
         UUID requestId = UUID.randomUUID();
         ServerboundNpcSavePayload payload = new ServerboundNpcSavePayload(
-                "storynpcs:guard_captain", "{}", 1L, requestId, "storynpcs:old_norse");
+                "storynpcs:guard_captain", "{}", 1L, requestId, "storynpcs:old_norse", new byte[] {1, 2, 3});
 
         ByteBuf buf = Unpooled.buffer();
         ServerboundNpcSavePayload.STREAM_CODEC.encode(buf, payload);
         ServerboundNpcSavePayload decoded = ServerboundNpcSavePayload.STREAM_CODEC.decode(buf);
 
-        assertEquals(payload, decoded);
+        assertEquals(requestId, decoded.requestId());
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new byte[] {1, 2, 3}, decoded.skin());
         assertEquals("storynpcs:old_norse", decoded.randomizeNameCulture());
         // The 4-arg convenience form carries no randomization request.
         ServerboundNpcSavePayload plain = new ServerboundNpcSavePayload(

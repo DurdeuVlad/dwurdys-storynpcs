@@ -4,12 +4,24 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.5.0] - Unreleased
 
 The server and all players need this version.
 
 ### Added
 
+- Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
+  figure, and you paint directly on it:
+  - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
+    the body at once, and "Uneven color" makes cloth and skin look less flat.
+  - Paint the body and the clothes over it separately, hide a body part to reach what is
+    behind it, and switch between wide and thin arms.
+  - Start from what the NPC wears, from any other skin, or drop a skin file from your
+    computer onto the window. Undo takes back every step, also a whole new skin.
+  - Every player sees the new skin as soon as you save. Nobody needs a resource pack.
+- Painted skins are PNG files in `definitions/skins`. Put your own skin files there
+  (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
+  `/storynpcs reload` shows changed files to everybody.
 - Prices in any item. Bank tabs, travel, wages and letters can cost gold, copper or a coin of
   your own with a name on it. In the editor, **Held** takes the item from your hand. NPCs you
   already have still ask for emeralds.
@@ -34,6 +46,10 @@ The server and all players need this version.
 
 - The price per letter of a postman did nothing. Sending a letter at the postman now costs it.
   The command `/storynpcs panel mail` stays free.
+- `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
+  web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
+- NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
+  thin arms, without empty stripes.
 
 ## [1.4.2] - 2026-12-26
 

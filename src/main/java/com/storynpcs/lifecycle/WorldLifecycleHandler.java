@@ -403,6 +403,9 @@ public class WorldLifecycleHandler {
             appService.setRuntimeTunablesPersister(tunablesPersister);
         }
         mod.setApplicationService(appService);
+        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir);
+        appService.setSkinStore(skinStore);
+        mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
 
         // Load definitions
         try {
@@ -801,6 +804,7 @@ public class WorldLifecycleHandler {
 
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() != null) {
+            if (mod.getSkinSync() != null) mod.getSkinSync().forget(event.getEntity().getUUID());
             MinecraftServer server = event.getEntity() instanceof ServerPlayer serverPlayer
                     ? serverPlayer.getServer()
                     : null;
