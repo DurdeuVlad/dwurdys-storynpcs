@@ -1,9 +1,9 @@
-# Example: an innkeeper who cooks what she sells (validated in CI). Needs Farmer's Delight.
-# Put a cooking pot on a lit campfire or a stove within 8 blocks of her.
+# Example: an innkeeper who cooks what the inn sells (validated in CI). Needs Farmer's Delight.
+# Put a cooking pot on a lit campfire or a stove within 8 blocks.
 schemaVersion: 1
 id: "storynpcs:innkeeper"
 display:
-  name: "Rosalind"
+  name: "Bertram"
   title: "Innkeeper"
   showName: true
   modelType: "humanoid"
@@ -15,7 +15,7 @@ ai:
   tacticalStance: PASSIVE
 trader:
   marketName: "The Copper Pot"
-  restockIntervalTicks: 24000   # what she did not get to cook is back after a day
+  restockIntervalTicks: 24000   # what was not cooked in time is back after a day
   listings:
     - { listingId: "stew", offerItemId: "farmersdelight:beef_stew", offerCount: 1, priceItemId: "minecraft:emerald", priceCount: 1, maxUses: 8 }
     - { listingId: "soup", offerItemId: "farmersdelight:vegetable_soup", offerCount: 1, priceItemId: "minecraft:emerald", priceCount: 1, maxUses: 8 }

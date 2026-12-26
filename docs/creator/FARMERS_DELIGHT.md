@@ -17,7 +17,7 @@ You need no extra file. `/storynpcs integrations` shows whether Farmer's Delight
 | Fills up its shop | `cookForShop` | `false` | Each cooked meal puts back one that the shop has sold. |
 | Works within | `workRadiusBlocks` | `8` | How far it looks for its pot and its chests. The server allows 16 at most, see `farmersdelight.cookRadiusBlocks`. |
 | Rests between | `cookPauseTicks` | `200` | The pause after each dish, in ticks. 20 are a second. |
-| Every | `tickPeriod` | `20` | The time from one stir to the next, at least 10 ticks. |
+| Stirs every | `tickPeriod` | `20` | The time from one stir to the next, at least 10 ticks. |
 | Walks to its work | `walkToWork` | `true` | Off: it cooks from where it stands. |
 
 ### A cook who really cooks
@@ -75,6 +75,6 @@ Farmers know every crop that is built like wheat. For other plants, a data pack 
 
 ## Good to know
 
-- Farmer's Delight can be switched off for StoryNPCs with `/storynpcs config set farmersdelight.enabled false`. It applies at once: cooks rest, and meals do not count.
+- Farmer's Delight can be switched off for StoryNPCs with `/storynpcs config set farmersdelight.enabled false`. It applies at once: cooks rest, meals do not count, and farmers do not know the cabinets any more. A farmer without another chest then drops the harvest.
 - Without Farmer's Delight, cooks stand still and the steps do not count. Your files stay as they are and work again when it is back. Offers of its meals can't be bought in the meantime.
 - Shops can sell and take meals like any other item. The editor lists them by name.

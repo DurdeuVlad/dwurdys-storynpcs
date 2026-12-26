@@ -1371,6 +1371,7 @@
   "gui.storynpcs.npc_form.role.job_for_shop": "Fills up its shop",
   "gui.storynpcs.npc_form.role.job_for_shop.hint": "Each cooked meal puts back one that the shop has sold. Only for offers with a limited stock.",
   "gui.storynpcs.npc_form.role.job_cook_pause": "Rests between",
+  "gui.storynpcs.npc_form.role.job_stirs": "Stirs every",
   "gui.storynpcs.npc_form.role.job_walks": "Walks to its work",
   "gui.storynpcs.npc_form.role.job_walks.hint": "Off: it stands still and the work happens around it.",
   "gui.storynpcs.npc_form.role.job_emote": "Plays",

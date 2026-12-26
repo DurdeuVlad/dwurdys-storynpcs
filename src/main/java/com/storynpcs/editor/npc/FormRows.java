@@ -706,7 +706,8 @@ final class FormRows extends RowBuilder {
             case FOLLOWER -> { }
         }
         if (job.getType() != JobType.FOLLOWER && job.getType() != JobType.ITEM_GIVER) {
-            seconds("role.job_every", 1, 72_000, job::getTickPeriod, job::setTickPeriod);
+            seconds("role.job_every", 1, 72_000, job::getTickPeriod, job::setTickPeriod)
+                    .label(FormText.of(job.getType() == JobType.COOK ? "role.job_stirs" : "role.job_every"));
         }
         advanced = true;
         if (job.getType() == JobType.BUILDER || job.getType() == JobType.FARMER

@@ -15,6 +15,7 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -85,8 +86,8 @@ final class CookWork implements NpcWork {
     private List<ItemStack> ingredients = List.of();
     private int added;
     private long doneAt;
-    /** Counts the dishes, so that the next one is another. */
-    private int turn;
+    /** The recipe of the last dish, so that the next one is another. */
+    private ResourceLocation last;
 
     /** What the NPC held before it took something for its work, and what it was given to hold. */
     private ItemStack own = ItemStack.EMPTY;
@@ -98,7 +99,6 @@ final class CookWork implements NpcWork {
         this.job = job;
         this.middle = middle;
         this.chests = new WorkChests(level);
-        this.turn = npc.getId(); // cooks side by side begin with different dishes
     }
 
     private boolean fromChests() { return job.getCookSupplies() == JobConfig.CookSupplies.CHEST; }
@@ -173,7 +173,7 @@ final class CookWork implements NpcWork {
         this.dish = dish;
         go(first);
         added = 0;
-        turn++;
+        last = dish.recipe();
     }
 
     private void go(Step next) {
@@ -243,13 +243,22 @@ final class CookWork implements NpcWork {
             menu = dishes.stream().filter(dish -> shop.containsKey(idOf(dish.meal()))).toList();
             if (menu.isEmpty()) menu = dishes;
         }
-        List<Dish> next = new ArrayList<>(menu.stream().filter(dish -> shop.getOrDefault(idOf(dish.meal()), false)).toList());
-        Collections.rotate(next, -turn);
-        List<Dish> others = new ArrayList<>(menu);
-        Collections.rotate(others, -turn);
+        List<Dish> next = inTurn(menu.stream().filter(dish -> shop.getOrDefault(idOf(dish.meal()), false)).toList());
+        List<Dish> others = inTurn(menu);
         others.removeAll(next);
         next.addAll(others);
         return next;
+    }
+
+    /** Begins after the last dish. The first one differs, so that cooks side by side do not all make the same. */
+    private List<Dish> inTurn(List<Dish> menu) {
+        List<Dish> inTurn = new ArrayList<>(menu);
+        int from = last == null ? npc.getId() : 0;
+        for (int i = 0; i < menu.size(); i++) {
+            if (menu.get(i).recipe().equals(last)) from = i + 1;
+        }
+        Collections.rotate(inTurn, -from);
+        return inTurn;
     }
 
     // ---- going there ----

@@ -1,7 +1,7 @@
 schemaVersion: 1
 id: "storynpcs:soup_for_the_guard"
 title: "Soup for the Guard"
-description: "The night was cold. Rosalind asks you to cook something hot and bring it to her."
+description: "The night was cold. Cook something hot for the guard at the gate."
 category: "work"
 objectives:
   - id: "cook"
