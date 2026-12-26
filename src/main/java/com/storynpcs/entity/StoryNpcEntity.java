@@ -320,6 +320,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // B6 vocabulary goals — authored flags gate each wrapped primitive.
         this.goalSelector.addGoal(5, new com.storynpcs.ai.NpcAuthoredBehaviorGoals.SeekShadeGoal(this));
         this.goalSelector.addGoal(5, new com.storynpcs.ai.NpcAuthoredBehaviorGoals.DoorBustGoal(this));
+        this.goalSelector.addGoal(5, new com.storynpcs.ai.NpcUseDoorsGoal(this));
         this.goalSelector.addGoal(6, new com.storynpcs.ai.NpcAuthoredBehaviorGoals.ShelterIndoorsGoal(this));
         // B6 "watch closest" — authored flag gates the vanilla look-at.
         this.goalSelector.addGoal(6, new com.storynpcs.ai.NpcAuthoredBehaviorGoals.WatchClosestGoal(this, 8.0F));
@@ -356,7 +357,7 @@ public class StoryNpcEntity extends PathfinderMob {
             if (ai == null || ai.getMovementType() != com.storynpcs.domain.npc.NpcAi.MovementType.WANDERING) {
                 return false;
             }
-            return super.canUse();
+            return super.canUse() && !com.storynpcs.ai.NpcAuthoredBehaviorGoals.staysUnderRoof(npc);
         }
 
         @Override
