@@ -19,6 +19,11 @@ public final class StoryNpcsKeys {
 
     private StoryNpcsKeys() {}
 
+    /** The key that opens the journal, or null when the player gave it none. */
+    public static net.minecraft.network.chat.Component journalKey() {
+        return QUEST_LOG.isUnbound() ? null : QUEST_LOG.getTranslatedKeyMessage();
+    }
+
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.storynpcs." + name, KeyConflictContext.IN_GAME,
                 InputConstants.Type.KEYSYM, code, CATEGORY);

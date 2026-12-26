@@ -1,0 +1,91 @@
+package com.storynpcs.client.gui.player;
+
+import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.domain.panel.PlayerPanels.QuestDetails;
+import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
+import com.storynpcs.domain.panel.PlayerPanels.QuestRow;
+import com.storynpcs.domain.quest.GuideSpot;
+import com.storynpcs.runtime.quest.QuestGuide;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** A page of the journal, and what is written on it. */
+public enum JournalPage {
+    QUESTS, BOSSES, PLACES;
+
+    /**
+     * One line of a page.
+     *
+     * @param key       what it is, as {@link QuestGuide} names it; null for the headline of a group
+     * @param title     the name, or which group begins here
+     * @param note      a word about its state, or null
+     * @param giver     who gives the quest, or null
+     * @param canFollow whether the player can be led there
+     */
+    public record Row(String key, String title, int color, String note, String giver, Component about,
+                      QuestDetails details, GuideSpot where, boolean canFollow) {
+
+        private static Row group(String name) {
+            return new Row(null, name, UiTheme.TEXT_MUTED, null, null, null, null, null, false);
+        }
+    }
+
+    public String key() { return name().toLowerCase(Locale.ROOT); }
+
+    /** How much there is to do; what is done does not count. */
+    public int count(QuestLogView view) {
+        return switch (this) {
+            case QUESTS -> (int) quests(view).stream().filter(JournalPage::isRunning).count() + view.offers().size();
+            case BOSSES -> view.bosses().size();
+            case PLACES -> view.places().size();
+        };
+    }
+
+    public List<Row> rows(QuestLogView view) {
+        List<Row> rows = new ArrayList<>();
+        switch (this) {
+            case QUESTS -> {
+                addGroup(rows, "running", quests(view).stream().filter(JournalPage::isRunning)
+                        .map(JournalPage::own).toList());
+                addGroup(rows, "offers", view.offers().stream().map(o -> new Row(QuestGuide.QUEST + o.questId(),
+                        o.title(), UiTheme.TEXT, null, o.giver(), null, o.details(), o.details().where(), true)).toList());
+                // A quest that can be started again is listed once, where it can be started.
+                addGroup(rows, "done", quests(view).stream().filter(q -> !isRunning(q)
+                                && view.offers().stream().noneMatch(o -> o.questId().equals(q.questId())))
+                        .map(JournalPage::own).toList());
+            }
+            case BOSSES -> view.bosses().forEach(b -> rows.add(new Row(QuestGuide.NPC + b.npcId(), b.name(),
+                    b.present() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, b.present() ? null : "beaten", null,
+                    b.title() == null || b.title().isBlank() ? null : Component.literal(b.title()),
+                    null, b.where(), true)));
+            case PLACES -> view.places().forEach(p -> rows.add(new Row(QuestGuide.PLACE + p.locationId(), p.name(),
+                    p.open() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, p.open() ? null : "not_found", null,
+                    Component.translatable("gui.storynpcs.quest_log.place." + (p.open() ? "open" : "closed")),
+                    null, p.where(), true)));
+        }
+        return rows;
+    }
+
+    private static List<QuestRow> quests(QuestLogView view) {
+        return view.quests() == null ? List.of() : view.quests();
+    }
+
+    private static boolean isRunning(QuestRow quest) { return "IN_PROGRESS".equals(quest.status()); }
+
+    private static Row own(QuestRow quest) {
+        boolean running = isRunning(quest);
+        String note = quest.pendingCompletion() ? "pending" : "FAILED".equals(quest.status()) ? "failed" : null;
+        return new Row(QuestGuide.QUEST + quest.questId(), quest.title(),
+                running ? UiTheme.WARNING : "FAILED".equals(quest.status()) ? UiTheme.DANGER : UiTheme.SUCCESS,
+                note, null, null, quest.details(), quest.details() == null ? null : quest.details().where(), running);
+    }
+
+    private static void addGroup(List<Row> rows, String name, List<Row> group) {
+        if (group.isEmpty()) return;
+        rows.add(Row.group(name));
+        rows.addAll(group);
+    }
+}

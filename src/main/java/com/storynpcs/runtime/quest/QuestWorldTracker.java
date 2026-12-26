@@ -1,17 +1,21 @@
 package com.storynpcs.runtime.quest;
 
 import com.storynpcs.StoryNpcs;
+import com.storynpcs.api.event.NpcDefeatedEvent;
 import com.storynpcs.api.event.QuestCompleteEvent;
 import com.storynpcs.api.event.QuestObjectiveProgressEvent;
 import com.storynpcs.api.event.QuestStartEvent;
 import com.storynpcs.api.event.StoryNpcsEvent;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
+import com.storynpcs.domain.quest.QuestSteps;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.SavedItemData;
+import com.storynpcs.network.ClientboundQuestGuidePayload;
 import com.storynpcs.network.ClientboundQuestToastPayload;
 import com.storynpcs.network.ClientboundQuestTrackerPayload;
 import com.storynpcs.service.QuestProgressionMutationRequest;
@@ -63,9 +67,16 @@ public final class QuestWorldTracker {
     private final Map<UUID, ClientboundQuestTrackerPayload> lastHud = new HashMap<>();
     /** Quest ids per player, the most recently advanced last. */
     private final Map<UUID, List<NamespacedId>> recent = new HashMap<>();
+    private final Map<UUID, QuestHudState.Guide> lastGuide = new HashMap<>();
+    private final QuestGuide guide;
 
     public QuestWorldTracker(StoryNpcs mod) {
         this.mod = mod;
+        this.guide = new QuestGuide(mod);
+    }
+
+    public QuestGuide guide() {
+        return guide;
     }
 
     /** One quest in progress, with a snapshot of its committed counts. */
@@ -157,11 +168,15 @@ public final class QuestWorldTracker {
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         lastHud.remove(event.getEntity().getUUID());
         recent.remove(event.getEntity().getUUID());
+        lastGuide.remove(event.getEntity().getUUID());
+        guide.forget(event.getEntity().getUUID());
     }
 
     public void clear() {
         lastHud.clear();
         recent.clear();
+        lastGuide.clear();
+        guide.clear();
     }
 
     private void scan(ServerPlayer player) {
@@ -353,6 +368,10 @@ public final class QuestWorldTracker {
 
     /** Quest event listener: toast, sound and progress line for the player. */
     public void onStoryEvent(StoryNpcsEvent event) {
+        if (event instanceof NpcDefeatedEvent defeated) {
+            onBossDefeated(defeated);
+            return;
+        }
         UUID playerId;
         NamespacedId questId;
         if (event instanceof QuestStartEvent e) {
@@ -372,13 +391,29 @@ public final class QuestWorldTracker {
         server.executeIfPossible(() -> notifyPlayer(server, playerId, questId, event));
     }
 
+    /** Whoever was led to it and is there has arrived where they wanted to go. */
+    private void onBossDefeated(NpcDefeatedEvent event) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null || event.definitionId() == null) return;
+        server.executeIfPossible(() -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                var npc = player.serverLevel().getEntity(event.entityUuid());
+                if (npc != null && npc.distanceToSqr(player) <= 64 * 64) {
+                    guide.stopFollowing(player, QuestGuide.NPC + event.definitionId());
+                }
+            }
+        });
+    }
+
     private void notifyPlayer(MinecraftServer server, UUID playerId, NamespacedId questId, StoryNpcsEvent event) {
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         Quest quest = mod.getRegistry().getQuest(questId).orElse(null);
         if (player == null || quest == null || player.connection == null || player instanceof FakePlayer) return;
         var order = recent.computeIfAbsent(playerId, k -> new ArrayList<>());
         order.remove(questId);
+        guide.forget(playerId); // what is on offer changes with every quest
         if (event instanceof QuestCompleteEvent) {
+            guide.stopFollowing(player, QuestGuide.QUEST + questId);
             send(player, new ClientboundQuestToastPayload(true, QuestText.title(quest)));
             List<Component> rewards = QuestText.rewards(quest, mod.getRegistry());
             player.sendSystemMessage(Component.translatable("quest.storynpcs.completed", QuestText.title(quest))
@@ -412,12 +447,38 @@ public final class QuestWorldTracker {
 
     private void syncHud(ServerPlayer player, List<Active> quests) {
         List<NamespacedId> order = recent.getOrDefault(player.getUUID(), List.of());
-        List<QuestHudState.Entry> entries = quests.stream()
-                .sorted(Comparator.<Active>comparingInt(a -> -order.indexOf(a.quest().getId()))
+        String followed = guide.followed(player);
+        List<QuestHudState.Entry> entries = new ArrayList<>();
+        List<QuestHudState.Arrow> arrows = new ArrayList<>();
+        guide.destination(player).ifPresent(there -> {
+            entries.add(there.entry());
+            arrows.add(new QuestHudState.Arrow(0, 0, there.spot().rounded()));
+        });
+        quests.stream()
+                .sorted(Comparator.<Active, Boolean>comparing(
+                                a -> !followed.equals(QuestGuide.QUEST + a.quest().getId()))
+                        .thenComparingInt(a -> -order.indexOf(a.quest().getId()))
                         .thenComparing(a -> a.quest().getId().toString()))
-                .limit(HUD_MAX_QUESTS)
-                .map(a -> new QuestHudState.Entry(QuestText.title(a.quest()), lines(player, a)))
-                .toList();
+                .limit(HUD_MAX_QUESTS - entries.size())
+                .forEach(a -> {
+                    List<QuestObjective> shown = shownObjectives(a);
+                    guide.nextStep(player, nextSteps(player, a)).ifPresent(step -> {
+                        int line = shown.indexOf(step.objective());
+                        if (line >= 0) {
+                            arrows.add(new QuestHudState.Arrow(entries.size(), line, step.spot().rounded()));
+                        }
+                    });
+                    entries.add(new QuestHudState.Entry(QuestText.title(a.quest()), lines(player, a, shown)));
+                });
+        boolean suggestion = false;
+        if (entries.isEmpty() && !player.isSpectator()) {
+            var offer = guide.suggestion(player).map(QuestGuide::toStart).orElse(null);
+            if (offer != null) {
+                entries.add(offer.entry());
+                arrows.add(new QuestHudState.Arrow(0, 0, offer.spot().rounded()));
+                suggestion = true;
+            }
+        }
         var next = new ClientboundQuestTrackerPayload(entries,
                 marks(player, quests));
         var previous = lastHud.getOrDefault(player.getUUID(),
@@ -426,6 +487,34 @@ public final class QuestWorldTracker {
             lastHud.put(player.getUUID(), next);
             send(player, next);
         }
+        // On its own, since the NPC an arrow leads to may walk around all day.
+        var arrowsNow = new QuestHudState.Guide(arrows, suggestion);
+        if (!arrowsNow.equals(lastGuide.getOrDefault(player.getUUID(), QuestHudState.Guide.NONE))) {
+            lastGuide.put(player.getUUID(), arrowsNow);
+            send(player, new ClientboundQuestGuidePayload(arrowsNow));
+        }
+    }
+
+    /** Shows a change at once instead of within a second. */
+    public void refresh(ServerPlayer player) {
+        guide.forget(player.getUUID());
+        syncHud(player, activeQuests(player));
+    }
+
+    public boolean isRunning(ServerPlayer player, String questId) {
+        return activeQuests(player).stream().anyMatch(a -> a.quest().getId().toString().equals(questId));
+    }
+
+    /** Where the next step of a running quest is, if anybody can tell. */
+    public java.util.Optional<GuideSpot> nextSpot(ServerPlayer player, NamespacedId questId) {
+        return activeQuests(player).stream().filter(a -> a.quest().getId().equals(questId)).findFirst()
+                .flatMap(a -> guide.nextStep(player, nextSteps(player, a))).map(QuestGuide.Step::spot);
+    }
+
+    /** What can be done now; items that will be handed over later count once they are carried. */
+    private static List<QuestObjective> nextSteps(ServerPlayer player, Active active) {
+        return QuestSteps.next(active.quest().getObjectives(), o -> active.done(o)
+                || isHandOver(o) && held(player, o) >= o.getRequiredCount());
     }
 
     /** What the marks above NPCs mean to this player right now. */
@@ -455,22 +544,25 @@ public final class QuestWorldTracker {
     private static List<String> turnIns(ServerPlayer player, List<Active> quests) {
         List<String> out = new ArrayList<>();
         for (Active active : quests) {
-            for (QuestObjective o : active.quest().getObjectives()) {
-                if (active.done(o)
-                        || isHandOver(o) && held(player, o) >= o.getRequiredCount()) continue;
+            for (QuestObjective o : nextSteps(player, active)) {
                 if (o.getType() == QuestObjective.Type.TALK_TO_NPC && o.getTarget() != null) {
                     out.add(o.getTarget().trim());
                 }
-                break;
             }
         }
         return out.stream().distinct().sorted().limit(ClientboundQuestTrackerPayload.MAX_MARKS).toList();
     }
 
-    private List<QuestHudState.Line> lines(ServerPlayer player, Active active) {
+    /** Open objectives first, otherwise in the order they were written. */
+    private static List<QuestObjective> shownObjectives(Active active) {
         return active.quest().getObjectives().stream()
-                .sorted(Comparator.comparing(active::done)) // open objectives first, authored order kept
+                .sorted(Comparator.comparing(active::done))
                 .limit(HUD_MAX_LINES)
+                .toList();
+    }
+
+    private List<QuestHudState.Line> lines(ServerPlayer player, Active active, List<QuestObjective> shown) {
+        return shown.stream()
                 .map(o -> new QuestHudState.Line(QuestText.objective(o, mod.getRegistry()),
                         visibleCount(player, active, o), o.getRequiredCount()))
                 .toList();

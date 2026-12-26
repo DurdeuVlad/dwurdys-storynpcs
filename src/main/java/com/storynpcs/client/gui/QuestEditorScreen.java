@@ -14,6 +14,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
+import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.editor.PayloadBoundRequestId;
 import com.storynpcs.editor.QuestEditorScreenModel;
 import com.storynpcs.editor.QuestEditorScreenModel.Mode;
@@ -78,6 +79,7 @@ public class QuestEditorScreen extends UiScreen {
     private String rowCount = "1";
     private String rowDescription = "";
     private boolean rowConsume;
+    private String rowGuide = "";
     private int rowEditorFor = -2; // RowKind ordinal+index pair the drafts seed from
     private int rowEditorIdx = -2;
 
@@ -276,7 +278,12 @@ public class QuestEditorScreen extends UiScreen {
                 Math.max(60, contentRight() - contentLeft() - catW - UiTheme.PAD_M),
                 Math.min(70, contentWidth() / 5), tr("gui.storynpcs.quest_editor.description"), "optional",
                 () -> shown(q.getDescription()), text -> model.setDescription(typed(text)), null);
-        y = row(contentLeft(), nextY, contentWidth(), labelW,
+        var secret = cycleBtn(() -> tr("gui.storynpcs.quest_editor." + (q.isSecret() ? "secret" : "listed")),
+                contentRight() - repeatW, nextY - 2, repeatW, model::toggleSecret);
+        secret.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.translatable("gui.storynpcs.quest_editor.secret.hint")));
+        addRenderableWidget(secret);
+        y = row(contentLeft(), nextY, contentWidth() - repeatW - UiTheme.PAD_M, labelW,
                 tr("gui.storynpcs.quest_editor.when_done"), tr("gui.storynpcs.quest_editor.when_done.hint"),
                 () -> shown(q.getCompletionText()), text -> model.setCompletionText(typed(text)), null);
 
@@ -463,6 +470,9 @@ public class QuestEditorScreen extends UiScreen {
         if (isObjective) {
             y = row(x, y, w, labelW, tr("gui.storynpcs.quest_editor.wording"), tr("gui.storynpcs.quest_editor.optional_shown_instead_of_the_automatic"),
                     () -> rowDescription, v -> rowDescription = v, v -> null);
+            y = row(x, y, w, labelW, tr("gui.storynpcs.quest_editor.guide"), tr("gui.storynpcs.quest_editor.guide.hint"),
+                    () -> rowGuide, v -> rowGuide = v, v -> QuestTargets.isGuide(v) ? null
+                            : tr("gui.storynpcs.quest_editor.guide.unknown"));
             if (QuestObjective.Type.COLLECT_ITEM.name().equals(rowType)) {
                 addRenderableWidget(cycleBtn(() -> rowConsume
                                 ? tr("gui.storynpcs.quest_editor.items_taken_from_the_player") : tr("gui.storynpcs.quest_editor.items_player_keeps_them"),
@@ -488,7 +498,7 @@ public class QuestEditorScreen extends UiScreen {
             // Leaving the row editor: drafts must reseed on the next entry,
             // even for the same kind+index pair.
             rowEditorFor = -2;
-            model.applyRowEdit(rowType, rowTarget, count, rowDescription, rowConsume);
+            model.applyRowEdit(rowType, rowTarget, count, rowDescription, rowConsume, rowGuide);
             rebuildWidgets();
         });
         addFooterAction(Component.translatable("gui.storynpcs.quest_editor.cancel"), b -> {
@@ -540,6 +550,7 @@ public class QuestEditorScreen extends UiScreen {
         rowCount = "1";
         rowDescription = "";
         rowConsume = false;
+        rowGuide = "";
         if (model.getRowKind() == RowKind.OBJECTIVE) {
             if (idx >= 0 && idx < q.getObjectives().size()) {
                 QuestObjective o = q.getObjectives().get(idx);
@@ -548,6 +559,7 @@ public class QuestEditorScreen extends UiScreen {
                 rowCount = String.valueOf(o.getRequiredCount());
                 rowDescription = o.getDescription() != null ? o.getDescription() : "";
                 rowConsume = o.isConsume();
+                rowGuide = o.getGuide();
             } else {
                 rowType = QuestObjective.Type.KILL_ENTITY.name();
             }

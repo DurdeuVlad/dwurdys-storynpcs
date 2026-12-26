@@ -20,5 +20,14 @@ public class LocationBlockEntity extends StoryBlockEntity<LocationSettings> {
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        com.storynpcs.runtime.quest.Whereabouts.remember(this);
+    }
+
+    @Override
+    protected void settingsChanged() { com.storynpcs.runtime.quest.Whereabouts.remember(this); }
+
+    @Override
     protected BlockOutline makeOutline() { return BlockOutline.ball(settings().getRange()); }
 }

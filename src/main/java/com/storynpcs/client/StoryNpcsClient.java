@@ -73,6 +73,12 @@ public final class StoryNpcsClient {
         if (mod != null) mod.getQuestHud().set(payload.entries(), payload.marks());
     }
 
+    public static void updateQuestGuide(com.storynpcs.network.ClientboundQuestGuidePayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getQuestHud().setGuide(payload.guide());
+    }
+
     /** The animations of the world; null while this client is in none. */
     public static com.storynpcs.domain.animation.AnimationLibrary animations() {
         var level = Minecraft.getInstance().level;
@@ -360,6 +366,13 @@ public final class StoryNpcsClient {
                 com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
                                 com.storynpcs.domain.panel.PlayerPanels.MailView.class)
                         .ifPresent(v -> open.updateView(v, payload.requestId()));
+                return;
+            }
+            if (com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG.equals(payload.panel())
+                    && mc.screen instanceof com.storynpcs.client.gui.player.PlayerQuestLogScreen open) {
+                com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                com.storynpcs.domain.panel.PlayerPanels.QuestLogView.class)
+                        .ifPresent(v -> open.updateView(v, payload.sessionId()));
                 return;
             }
             net.minecraft.client.gui.screens.Screen screen = switch (payload.panel()) {

@@ -31,6 +31,8 @@ public record ServerboundPanelActionPayload(
     public static final String ACTION_STAY = "stay";
     public static final String ACTION_GUARD = "guard";
     public static final String ACTION_DISMISS = "dismiss";
+    /** From the journal: lead me there. */
+    public static final String ACTION_LEAD = "lead";
 
     public ServerboundPanelActionPayload {
         sessionId = sessionId != null ? sessionId : new UUID(0L, 0L);

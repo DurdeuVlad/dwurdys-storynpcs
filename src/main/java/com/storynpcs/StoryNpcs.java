@@ -221,6 +221,7 @@ public class StoryNpcs {
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
+        questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
     }
 

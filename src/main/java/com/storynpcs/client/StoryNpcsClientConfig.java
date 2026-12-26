@@ -13,6 +13,8 @@ public final class StoryNpcsClientConfig {
     public static final ModConfigSpec.DoubleValue TRACKER_HEIGHT;
     public static final ModConfigSpec.IntValue TRACKER_MAX_QUESTS;
     public static final ModConfigSpec.DoubleValue TRACKER_SCALE;
+    public static final ModConfigSpec.BooleanValue SHOW_ARROWS;
+    public static final ModConfigSpec.BooleanValue SUGGEST_QUESTS;
     public static final ModConfigSpec.BooleanValue SHOW_TOASTS;
 
     public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
@@ -33,6 +35,10 @@ public final class StoryNpcsClientConfig {
                 .translation("storynpcs.configuration.trackerScale").defineInRange("trackerScale", 1.0, 0.5, 2.0);
         TRACKER_MAX_QUESTS = b.comment("How many quests the tracker shows at once.")
                 .translation("storynpcs.configuration.trackerMaxQuests").defineInRange("trackerMaxQuests", 3, 1, 3);
+        SHOW_ARROWS = b.comment("Show an arrow and the distance to the next step of a quest.")
+                .translation("storynpcs.configuration.showArrows").define("showArrows", true);
+        SUGGEST_QUESTS = b.comment("Show a quest that starts nearby while you have none.")
+                .translation("storynpcs.configuration.suggestQuests").define("suggestQuests", true);
         SHOW_TOASTS = b.comment("Show a pop-up when a quest starts or is completed.")
                 .translation("storynpcs.configuration.showToasts").define("showToasts", true);
         b.pop();
