@@ -29,6 +29,7 @@ These commands need operator level 2. They also work from the console and from c
 | `/storynpcs config list <group>` | Lists every setting of one group. |
 | `/storynpcs config get <setting>` | Explains one setting: its value, what it does, what it takes. |
 | `/storynpcs config set <setting> <value>` | Changes it. |
+| `/storynpcs config add <setting> <entry>` | Adds something to a list. `remove` takes it out. |
 | `/storynpcs config reset <setting>` | Back to the default. |
 
 A change applies at once and is saved in the file. You can also edit the file while the server runs:
@@ -54,13 +55,24 @@ still count for that world, over the file, until you set or reset the same setti
 | `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
 | `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
 | `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
-| `naturalSpawn.enabled` | `true` | true or false | Whether new ones appear. NPCs that are already there stay until they despawn. |
+| `naturalSpawn.enabled` | `true` | true or false | Whether new wild NPCs appear. Those already there stay until they despawn. |
+| `naturalSpawn.checkSeconds` | `10` | 1 to 3600 | How often a wild NPC may appear in each dimension. |
+| `naturalSpawn.maxPerDimension` | `0` | 0 to 10000 | The most wild NPCs in one dimension, for all rules together. 0 is no limit besides those of the rules. |
+| `naturalSpawn.blockedDimensions` | `[]` | ids, or modid:* for all of a mod | Dimensions where no wild NPCs appear, whatever the rules say. |
+| `chunkLoader.enabled` | `true` | true or false | Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold. |
+| `chunkLoader.maxRadiusChunks` | `3` | 0 to 4 | The most chunks in each direction that one NPC keeps loaded. 0 is only the chunk it stands in. |
+| `farmer.maxRadiusBlocks` | `16` | 1 to 32 | The largest field of a farmer, in blocks from its middle. A larger radius in the file of an NPC counts as this. |
 | `history.versions` | `20` | 0 to 500 | How many are kept of each file. 0 keeps none. |
 | `dialogue.token.expiry.ticks` | `600` | 20 to 72000 | How long a player can take to pick an answer, in ticks (20 are a second). |
 | `dialogue.token.max.pending` | `256` | 16 to 65536 | How many answers on offer the server remembers, for all players together. |
+| `script.enabled` | `true` | true or false | Whether scripts run. Without them their NPCs and blocks do everything else as usual. |
+| `script.commandPermission` | `2` | 0 to 4 | Operator level of the commands that scripts and scenes run. 2 is that of a command block. By command, nobody can set it higher than their own level. |
+| `script.stopAfterFailures` | `3` | 1 to 1000 | A script that fails or is too slow this many times in a row is stopped. |
 | `script.tick.aggregate.nanos` | `4000000` | 500000 to 100000000 | Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond). |
 | `script.hook.tick.nanos` | `1000000` | 100000 to 50000000 | Time for one run of a script's tick hook, in nanoseconds. |
 | `script.hook.standard.nanos` | `5000000` | 100000 to 50000000 | Time for one run of any other hook, in nanoseconds. |
+| `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks and NPCs. What is half done waits until you turn it on again. |
+| `schematic.build.maxActive` | `4` | 1 to 64 | The most buildings going up at the same time, besides those that NPCs build by hand. |
 | `schematic.build.blocks_per_tick` | `512` | 16 to 65536 | Blocks placed in one tick, for all buildings together that are not built by hand. |
 | `sim.band.active` | `64` | 1 to 4096 | Up to this distance NPCs are "active". |
 | `sim.band.nearby` | `128` | 1 to 4096 | Up to this distance they are "nearby". |

@@ -27,6 +27,8 @@ public final class JobInstance {
      * stale copy. Runtime-only; never serialized.
      */
     private transient com.storynpcs.domain.schematic.Schematic builderSchematic;
+    /** BUILDER: the building was started, or stands already. As long-lived as the schematic. */
+    private boolean built;
 
     public JobInstance(UUID actorId, JobConfig config) {
         this.actorId = actorId;
@@ -81,12 +83,16 @@ public final class JobInstance {
         this.builderSchematic = schematic;
     }
 
+    public boolean hasBuilt() { return built; }
+    public void setBuilt() { built = true; }
+
     public void pause() {
         if (state == State.RUNNING) {
             state = State.PAUSED;
             builderSchematic = null;
+            built = false;
         }
     }
     public void resume() { if (state == State.PAUSED) state = State.RUNNING; }
-    public void stop() { state = State.STOPPED; builderSchematic = null; }
+    public void stop() { state = State.STOPPED; builderSchematic = null; built = false; }
 }

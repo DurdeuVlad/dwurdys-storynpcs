@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.config.IdListSetting;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.config.Setting;
 import com.storynpcs.domain.common.NamespacedId;
@@ -38,6 +39,9 @@ final class ConfigCommands {
     private static final DynamicCommandExceptionType UNKNOWN_SECTION = new DynamicCommandExceptionType(
             name -> PlayerText.of(KEY + "unknown_section", name, String.join(", ", ServerSettings.sections())));
 
+    private static final DynamicCommandExceptionType NO_LIST =
+            new DynamicCommandExceptionType(name -> PlayerText.of(KEY + "no_list", name));
+
     private static final SuggestionProvider<CommandSourceStack> NAMES = (context, builder) ->
             SharedSuggestionProvider.suggest(ServerSettings.all().stream().map(Setting::name), builder);
     private static final SuggestionProvider<CommandSourceStack> SECTIONS = (context, builder) ->
@@ -48,6 +52,12 @@ final class ConfigCommands {
         return SharedSuggestionProvider.suggest(!setting.choices().isEmpty() ? setting.choices()
                 : List.of(value(context, setting), setting.defaultValue().toString()), builder);
     };
+
+    private static final SuggestionProvider<CommandSourceStack> LISTS = (context, builder) ->
+            SharedSuggestionProvider.suggest(ServerSettings.all().stream()
+                    .filter(IdListSetting.class::isInstance).map(Setting::name), builder);
+    private static final SuggestionProvider<CommandSourceStack> ENTRIES = (context, builder) ->
+            SharedSuggestionProvider.suggest(list(context).get(), builder);
 
     private ConfigCommands() {}
 
@@ -67,6 +77,14 @@ final class ConfigCommands {
                                 .then(Commands.argument("value", StringArgumentType.greedyString()).suggests(VALUES)
                                         .executes(context -> set(context, setting(context),
                                                 StringArgumentType.getString(context, "value"))))))
+                .then(Commands.literal("add")
+                        .then(Commands.argument("key", StringArgumentType.word()).suggests(LISTS)
+                                .then(Commands.argument("entry", StringArgumentType.greedyString())
+                                        .executes(ConfigCommands::add))))
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("key", StringArgumentType.word()).suggests(LISTS)
+                                .then(Commands.argument("entry", StringArgumentType.greedyString()).suggests(ENTRIES)
+                                        .executes(ConfigCommands::remove))))
                 .then(Commands.literal("reset")
                         .then(Commands.argument("key", StringArgumentType.word()).suggests(NAMES)
                                 .executes(context -> reset(context, setting(context)))));
@@ -75,6 +93,11 @@ final class ConfigCommands {
     private static Setting<?> setting(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String name = StringArgumentType.getString(context, "key");
         return ServerSettings.find(name).orElseThrow(() -> UNKNOWN_SETTING.create(name));
+    }
+
+    private static IdListSetting list(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (setting(context) instanceof IdListSetting list) return list;
+        throw NO_LIST.create(setting(context).name());
     }
 
     private static String section(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -151,9 +174,41 @@ final class ConfigCommands {
         return change(context, setting, value.get());
     }
 
+    private static int add(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        IdListSetting list = list(context);
+        String text = StringArgumentType.getString(context, "entry");
+        var entry = list.parse(text).filter(read -> read.size() == 1);
+        if (entry.isEmpty()) {
+            context.getSource().sendFailure(PlayerText.of(KEY + "not_allowed", list.name(), list.allowed(), text));
+            return 0;
+        }
+        String id = entry.get().getFirst();
+        if (list.get().contains(id)) {
+            context.getSource().sendFailure(PlayerText.of(KEY + "already_in", id, list.name()));
+            return 0;
+        }
+        return change(context, list, list.with(id));
+    }
+
+    private static int remove(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        IdListSetting list = list(context);
+        String entry = StringArgumentType.getString(context, "entry").trim();
+        if (!list.get().contains(entry)) {
+            context.getSource().sendFailure(PlayerText.of(KEY + "not_in", entry, list.name()));
+            return 0;
+        }
+        return change(context, list, list.without(entry));
+    }
+
     private static <T> int change(CommandContext<CommandSourceStack> context, Setting<T> setting, T value) {
         CommandSourceStack source = context.getSource();
         String before = value(context, setting);
+        if (setting == ServerSettings.SCRIPT_COMMAND_PERMISSION && value instanceof Long level
+                && !source.hasPermission(level.intValue())) {
+            // Or somebody could give themselves every right with a script.
+            source.sendFailure(PlayerText.of(KEY + "above_own_level", setting.name()));
+            return 0;
+        }
         if (RuntimeTunables.keys().containsKey(setting.name())) {
             var mod = StoryNpcsAccess.mod(source.getLevel());
             var service = mod == null ? null : mod.getApplicationService();

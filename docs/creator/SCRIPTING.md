@@ -133,7 +133,8 @@ NPC's `voice` settings; 16 blocks if there are none. A line holds up to 1,024 ch
 | `commandOutput()` | what the last command answered |
 
 - The NPC runs it: `@s` is the NPC and `~ ~ ~` is where it stands.
-- It has the rights of a command block (permission level 2). It works even if
+- It has the rights of a command block (permission level 2), unless the server sets
+  `script.commandPermission` to another level. It works even if
   `enable-command-block` is off, so give `npc.command` only to scripts you trust.
 - `%player%` becomes the name of the player the hook is about. Commands that change
   players do not take a UUID, so use the name.
@@ -252,8 +253,10 @@ The NPC leaves when the player closes the conversation.
   through that NPC. Without `execute as`, the script has no NPC to act.
 - One run may do 32 actions and has 5 milliseconds (`tick`: 1). The time commands take
   does not count. A script that breaks the limits or fails three times in a row is
-  stopped, and the log says why. After the repair: `/storynpcs script reload`.
+  stopped (`script.stopAfterFailures` changes the three), and the log says why. After the repair: `/storynpcs script reload`.
 - What a script sets off in other scripts, for example by hurting an NPC, runs a tick later.
+- `/storynpcs config set script.enabled false` turns all scripts of a server off, and `true` on
+  again. See the [settings](../CONFIGURATION.md).
 
 ## 7. Coming from CustomNPCs
 

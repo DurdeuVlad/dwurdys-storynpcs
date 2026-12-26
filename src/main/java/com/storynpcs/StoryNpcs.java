@@ -605,7 +605,11 @@ public class StoryNpcs {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (settings != null && server != null
                 && event.getConfig().getSpec() == com.storynpcs.config.ServerSettings.SPEC) {
-            server.execute(settings::apply);
+            server.execute(() -> {
+                settings.apply();
+                var scripts = scriptRuntime;
+                if (scripts != null) scripts.followSetting(registry.getAllScripts());
+            });
         }
     }
 
