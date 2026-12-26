@@ -5,6 +5,8 @@ import com.storynpcs.domain.block.BorderSettings;
 import com.storynpcs.domain.block.BorderWall;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** An invisible wall; {@link com.storynpcs.runtime.block.BorderGuard} keeps players from passing it. */
@@ -28,6 +30,13 @@ public class BorderBlockEntity extends StoryBlockEntity<BorderSettings> {
 
     @Override
     protected void settingsChanged() { wall = null; }
+
+    /** Also when a command changes the data. */
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        wall = null;
+    }
 
     @Override
     @SuppressWarnings("deprecation")

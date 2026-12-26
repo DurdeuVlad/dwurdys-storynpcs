@@ -6,6 +6,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Nine blocks, in the StoryNPCs creative tab. The [guide](docs/creator/BLOCKS.md) shows what each one does:
+  - **Player Detector**: a redstone signal while a player who meets your conditions is near.
+  - **Border**: an invisible wall that only some players get through.
+  - **Quest Location**: gives a place a name, for quests with the target `place:<name>`.
+  - **Mailbox**: players read and write their mail.
+  - **Carpentry Bench**: players craft your 3x3 and 4x4 recipes, with a list of them beside it.
+  - **Building Copier**: saves a part of the world as a building.
+  - **Building Site**: puts up a building, by itself or by NPCs with the job `BUILDER`.
+  - **Scripted Block** and **Story Door**: look like any block or door and run your scripts. The
+    door opens only for players who meet your conditions.
+- NPCs with the job `BUILDER` and no building of their own work at the Building Sites within 48 blocks.
+- `/storynpcs blocks` lists the placed blocks nearby, also the invisible ones.
+- Scripts have the hooks `redstone`, `clicked`, `touch` and `door`, and can change their block.
+
 ### Fixed
 
 - NPCs with the job `GUARD` now also fight slimes, magma cubes, phantoms, ghasts, shulkers and

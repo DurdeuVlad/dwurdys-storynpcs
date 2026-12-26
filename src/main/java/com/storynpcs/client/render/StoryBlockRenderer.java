@@ -7,6 +7,7 @@ import com.storynpcs.block.StoryBlockEntity;
 import com.storynpcs.block.StoryBlocks;
 import com.storynpcs.item.StoryNpcsItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,7 +15,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -31,6 +32,8 @@ public class StoryBlockRenderer<E extends StoryBlockEntity<?>> implements BlockE
     /** Lines of a ball's circles. */
     private static final int SEGMENTS = 48;
     private static final int VIEW_DISTANCE = 128;
+    /** With the wand all blocks show themselves, but only what is this near shows its space too. */
+    private static final double OUTLINES_WITH_WAND = 24;
 
     protected StoryBlockRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -44,23 +47,26 @@ public class StoryBlockRenderer<E extends StoryBlockEntity<?>> implements BlockE
         event.registerBlockEntityRenderer(StoryBlocks.DOOR_ENTITY.get(), LookRenderer::new);
     }
 
-    private static boolean isAuthorAt(BlockState state) {
-        var player = Minecraft.getInstance().player;
-        if (player == null || !player.hasPermissions(2)) return false;
-        for (ItemStack held : player.getHandSlots()) {
-            if (held.is(StoryNpcsItems.NPC_WAND.get()) || held.is(state.getBlock().asItem())) return true;
-        }
-        return false;
+    private static boolean isAuthor(LocalPlayer player) { return player != null && player.hasPermissions(2); }
+
+    private static boolean holds(LocalPlayer player, ItemLike item) {
+        return player.isHolding(item.asItem());
     }
 
     @Override
     public void render(E block, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         BlockState state = block.getBlockState();
-        if (!isAuthorAt(state)) return;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (!isAuthor(player)) return;
+        boolean ownItem = holds(player, state.getBlock());
+        if (!ownItem && !holds(player, StoryNpcsItems.NPC_WAND.get())) return;
         if (state.getRenderShape() == RenderShape.INVISIBLE) drawModel(state, pose, buffers, LevelRenderer.getLightColor(
                 block.getLevel(), block.getBlockPos()));
         BlockOutline outline = block.outline();
-        if (outline == null) return;
+        if (outline == null || !ownItem
+                && !block.getBlockPos().closerToCenterThan(player.position(), OUTLINES_WITH_WAND)) {
+            return;
+        }
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         if (outline.round()) drawBall(outline.box(), pose, lines);
         else LevelRenderer.renderLineBox(pose, lines, outline.box(), 0.22F, 0.74F, 0.97F, 1.0F);

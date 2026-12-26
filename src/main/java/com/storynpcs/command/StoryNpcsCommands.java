@@ -744,6 +744,7 @@ public final class StoryNpcsCommands {
                 // to every parity-domain panel/editor.
                 .then(Commands.literal("hub").requires(s -> s.hasPermission(2))
                         .executes(StoryNpcsCommands::openHub))
+                .then(BlockListCommand.create())
                 // Follower commands (permission 0: available to players commanding their own hired followers)
                 .then(Commands.literal("follower")
                         .executes(StoryNpcsCommands::sendFollowerHelp)

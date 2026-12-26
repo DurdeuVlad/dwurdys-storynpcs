@@ -199,6 +199,8 @@ public final class BlockGameTests {
         List<BlockEditResult> answers = copySomething(helper, author);
         var settings = building(BuilderSettings.Builder.BLOCK);
         settings.setTurns(1);
+        settings.setOffsetX(0); // over the block itself
+        settings.setOffsetZ(0);
         BlockPos site = new BlockPos(9, 1, 9);
         var builder = (BuilderBlockEntity) place(helper, site, StoryBlocks.BUILDER_BLOCK.get(), new BuilderSettings());
         helper.startSequence()
@@ -211,6 +213,7 @@ public final class BlockGameTests {
                     // A quarter turn clockwise: what was in the west corner in the north is in the east now.
                     BlockPos corner = site.offset(settings.getOffsetX(), settings.getOffsetY(), settings.getOffsetZ());
                     assertIs(helper, corner.offset(1, 0, 0), Blocks.GOLD_BLOCK);
+                    assertIs(helper, site, StoryBlocks.BUILDER_BLOCK.get());
                     assertIs(helper, corner.offset(1, 0, 2), Blocks.BARREL);
                     var barrel = (BarrelBlockEntity) helper.getLevel().getBlockEntity(at(helper, corner.offset(1, 0, 2)));
                     helper.assertTrue(barrel.getItem(4).is(Items.EMERALD), "the barrel is filled");

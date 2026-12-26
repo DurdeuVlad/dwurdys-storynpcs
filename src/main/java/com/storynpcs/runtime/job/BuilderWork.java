@@ -178,7 +178,8 @@ final class BuilderWork implements NpcWork {
             return false;
         }
         BlockState wanted = placer.state(cell).orElse(null);
-        if (wanted == null || isBuilt(level.getBlockState(pos), wanted) || placed.contains(index)) {
+        if (wanted == null || isBuilt(level.getBlockState(pos), wanted) || placed.contains(index)
+                || placer.isTaken(pos)) {
             return false;
         }
         if (placedBefore.remove(index)) {

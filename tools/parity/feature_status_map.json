@@ -587,7 +587,7 @@
    "feature": "Role: Postman/mail",
    "status": "partial",
    "issue": "#71 P6-2, #79 P8-3",
-   "summary": "Players send mail to each other through the NPC or the mail screen. Missing: items in a mail, mail as a quest reward, and the mailbox block",
+   "summary": "Players send mail to each other through the NPC or the mail screen. Missing: items in a mail, and mail as a quest reward",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/social/PostmanRole.java",
@@ -1099,56 +1099,71 @@
   {
    "id": "creator-blocks",
    "feature": "Creator blocks (11)",
-   "status": "planned",
+   "status": "implemented",
    "issue": "#79 P8-3, #80 P8-4",
-   "summary": "None â€” zero block registrations",
+   "summary": "Player Detector, Border, Quest Location, Mailbox, Carpentry Bench, Building Copier, Building Site, Scripted Block, Story Door",
    "evidence": {
-    "files": [],
-    "wired": [],
+    "files": [
+     "src/main/java/com/storynpcs/block/StoryBlocks.java",
+     "src/main/java/com/storynpcs/block/StoryBlockEntity.java"
+    ],
+    "wired": [
+     {
+      "file": "src/main/java/com/storynpcs/StoryNpcs.java",
+      "pattern": "StoryBlocks.register"
+     }
+    ],
     "registered": [],
-    "tests": [],
-    "absent": [
-     "DeferredRegister<\\s*Block\\b|\\bBLOCKS\\.register\\(|Registries\\.BLOCK\\.register"
-    ]
+    "tests": [
+     "src/test/java/com/storynpcs/domain/block/BlockSettingsTest.java",
+     "src/test/java/com/storynpcs/editor/block/BlockFormTest.java"
+    ],
+    "absent": []
    }
   },
   {
    "id": "scripted-block-door",
    "feature": "Scripted block/door",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#79 P8-3, #84 P9-2",
-   "summary": "ScriptedHookBinding + WorldToolDefinition referenced by persistence catalog and API; hook dispatch inert",
+   "summary": "Look like any block or door, run up to eight scripts with hooks and actions of their own; the door can be locked with conditions",
    "evidence": {
     "files": [
-     "src/main/java/com/storynpcs/creator/world/ScriptedHookBinding.java",
-     "src/main/java/com/storynpcs/creator/world/WorldToolDefinition.java"
+     "src/main/java/com/storynpcs/block/ScriptedBlock.java",
+     "src/main/java/com/storynpcs/block/StoryDoorBlock.java",
+     "src/main/java/com/storynpcs/runtime/block/ScriptBlocks.java"
     ],
     "wired": [
      {
-      "file": "src/main/java/com/storynpcs/domain/persistence/PersistenceStoreCatalog.java",
-      "pattern": "ScriptedHookBinding"
+      "file": "src/main/java/com/storynpcs/block/ScriptBlockEntity.java",
+      "pattern": "dispatchFor"
      },
      {
-      "file": "src/main/java/com/storynpcs/api/StoryNpcsApi.java",
-      "pattern": "WorldToolDefinition"
+      "file": "src/main/java/com/storynpcs/block/StoryBlocks.java",
+      "pattern": "scripted_door"
      }
     ],
     "registered": [],
-    "tests": [],
+    "tests": [
+     "src/test/java/com/storynpcs/service/P92ScriptHostTest.java"
+    ],
     "absent": []
    }
   },
   {
    "id": "mailbox-carpentry",
    "feature": "Mailbox block / carpentry bench",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#79 P8-3, #80 P8-4",
-   "summary": "CarpentryRecipe + CarpentryBench consumed by network craft handler and persistence map; mailbox block absent",
+   "summary": "Both blocks; the bench has 4x4 places and a list of its recipes, and can be limited to one group",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/recipe/CarpentryRecipe.java",
      "src/main/java/com/storynpcs/creator/recipe/CarpentryBench.java",
-     "src/main/java/com/storynpcs/creator/recipe/CarpentryBenchMatcher.java"
+     "src/main/java/com/storynpcs/creator/recipe/CarpentryBenchMatcher.java",
+     "src/main/java/com/storynpcs/block/MailboxBlock.java",
+     "src/main/java/com/storynpcs/block/CarpentryBenchBlock.java",
+     "src/main/java/com/storynpcs/block/BenchMenu.java"
     ],
     "wired": [
      {
@@ -1164,9 +1179,7 @@
     "tests": [
      "src/test/java/com/storynpcs/creator/recipe/CarpentryBenchTest.java"
     ],
-    "absent": [
-     "MailboxBlock|BlockMailbox|MailboxScreen|MailboxMenu"
-    ]
+    "absent": []
    }
   },
   {
@@ -1227,7 +1240,7 @@
    "feature": "Recipes/carpentry",
    "status": "partial",
    "issue": "#80 P8-4",
-   "summary": "3x3 carpentry recipes from YAML, crafted on a player screen. CustomNPCs has a 4x4 bench block, but marks its recipe screen as broken",
+   "summary": "3x3 and 4x4 carpentry recipes from YAML, crafted at the Carpentry Bench or on a player screen",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/recipe/CarpentryRecipe.java",
@@ -1365,7 +1378,7 @@
    "feature": "Scripting host",
    "status": "partial",
    "issue": "#84 P9-2, #125 engine pin",
-   "summary": "JavaScript (Rhino) with time limits; scripts are bound to NPCs. Missing: scripts for blocks, items and players, an editor in the game, and most of the actions CustomNPCs offers",
+   "summary": "JavaScript (Rhino) with time limits; scripts are bound to NPCs, blocks and doors. Missing: scripts for items and players, an editor in the game, and most of the actions CustomNPCs offers",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/script/ScriptHook.java",

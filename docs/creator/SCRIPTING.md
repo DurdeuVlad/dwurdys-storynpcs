@@ -1,4 +1,4 @@
-# Scripting: make an NPC do what you want
+# Scripting: make an NPC or a block do what you want
 
 For server owners and pack makers who want an NPC to react in ways the editors do
 not offer: talk when something happens, walk somewhere, start a fight, run a
@@ -49,6 +49,10 @@ guide who greets you, walks ahead, gives you bread and goes back to her post.
 | `target_lost` | the NPC stops fighting somebody |
 | `arrived` | a walk that this script started has ended |
 | `timer` | a timer that this script started is due |
+| `redstone` | the redstone signal at a scripted block or door has changed |
+| `clicked` | a player in survival mode hits a scripted block or door |
+| `touch` | a player stands on a scripted block, or in one that is not solid. At most twice a second |
+| `door` | a scripted door was opened or closed, by whomever |
 | `tick` | 20 times a second. Prefer a timer |
 | `dialog` | a player opens **any** conversation or picks an answer, also with other NPCs. Check `context.dialogueId()` |
 | `quest` | a player starts or finishes **any** quest. Check `context.questId()` |
@@ -59,6 +63,7 @@ Each of these is a function, so write the brackets. What does not apply is null.
 
 | | |
 |---|---|
+| `block()` | the scripted block or door the hook is about, as `"x y z"`. Otherwise null |
 | `npcId()`, `npcUuid()` | the NPC's file id, and this one NPC in the world |
 | `playerUuid()`, `playerName()` | the player who clicked, hit, talks and so on |
 | `levelKey()` | the world, such as `minecraft:overworld` |
@@ -143,6 +148,39 @@ if (storynpcs.runCommand("clear %player% emerald 0") >= 5) {
 }
 ```
 
+### Change a block: `block.change`
+
+Scripts of a [Scripted Block or a Story Door](BLOCKS.md) act on that block.
+
+| | |
+|---|---|
+| `setLook(block)` | looks like another block, such as `minecraft:oak_log[axis=x]`. A door can look like other doors |
+| `setPower(signal)` | gives a redstone signal from 0 to 15. Not for doors |
+| `setLight(light)` | shines, from 0 to 15. Not for doors |
+| `setSolid(true or false)` | `false`: players walk through it. Not for doors |
+| `openDoor(true or false)`, `isDoorOpen()` | moves the door, whoever may open it by hand |
+| `receivedPower()` | the redstone signal the block gets. Needs no capability |
+
+The hooks `init`, `interact`, `timer` and `tick` work for blocks too. `say` and `sayTo` write
+into the chat of players within 16 blocks, `runCommand` runs from the middle of the block, and
+`setData` saves with the block. A lamp that a click turns on and off:
+
+```yaml
+id: "storynpcs:lamp"
+hooks: [interact]
+capabilities: [block.change]
+source: |
+  function interact() {
+    var on = !storynpcs.getData("on");
+    storynpcs.setData("on", on);
+    storynpcs.setLight(on ? 15 : 0);
+    storynpcs.setLook(on ? "minecraft:sea_lantern" : "minecraft:stone");
+  }
+```
+
+Saving the settings of the block in the game puts its look, light and signal back to what
+the settings say.
+
 ### Remember things: nothing needed
 
 | | |
@@ -218,6 +256,9 @@ The NPC leaves when the player closes the conversation.
 | `npc.setAttackTarget(entity)`, with `null` | `storynpcs.attack(uuid)`, `storynpcs.stopAttacking()` |
 | `npc.getStoreddata()`, `npc.getTempdata()` | `setData`/`getData`, `setTemp`/`getTemp` |
 | `npc.getTimers().start(id, ticks, repeat)` | `storynpcs.startTimer(name, ticks)`; start it again in `timer` to repeat |
+| `block.setModel(name)`, `block.setRedstonePower(power)`, `block.setLight(light)` | `storynpcs.setLook(name)`, `setPower(power)`, `setLight(light)` |
+| `block.setIsPassible(passible)`, `block.setOpen(open)` | `storynpcs.setSolid(!passible)`, `storynpcs.openDoor(open)` |
+| `collide`, `doorToggle` | `touch`, `door` |
 | `died`, `targetLost` | `killed`, `target_lost` |
 
 Scripts cannot reach Java or Minecraft classes. What has no function here can often be
