@@ -2,6 +2,7 @@ package com.storynpcs.service;
 
 import com.storynpcs.admin.RuntimeTunables;
 import com.storynpcs.api.event.EventPublisher;
+import com.storynpcs.config.SettingsFile;
 import com.storynpcs.domain.command.CommandParityStatus;
 import com.storynpcs.domain.command.ScriptHookMatrix;
 import com.storynpcs.domain.common.NamespacedId;
@@ -713,6 +714,41 @@ class P92ScriptHostTest {
         runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
         assertThat(log.stream().filter(l -> l.contains("v1")).count()).isEqualTo(1);
         assertThat(log.stream().filter(l -> l.contains("v2")).count()).isEqualTo(1);
+    }
+
+    @Test
+    void aServerCanTurnScriptsOffAndOnAgain() {
+        var log = new ArrayList<String>();
+        var runtime = runtimeWithLog(log, stoppedClock());
+        var all = List.of(script("storynpcs:chatty", "1",
+                "function interact() { storynpcs.log('heard'); }", List.of("interact"), List.of()));
+        try (var file = new SettingsFile(tempDir)) {
+            runtime.reload(all);
+            file.edit("script.enabled", false);
+            runtime.followSetting(all);
+            assertThat(runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT))).isEmpty();
+            assertThat(runtime.reload(all)).as("/storynpcs reload does not bring them back").isZero();
+
+            file.edit("script.enabled", true);
+            runtime.followSetting(all);
+            runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
+            assertThat(log).hasSize(1);
+        }
+    }
+
+    @Test
+    void aServerSaysAfterHowManyFailuresAScriptStops() {
+        var runtime = runtimeWithLog(new ArrayList<>(), stoppedClock());
+        try (var file = new SettingsFile(tempDir)) {
+            file.edit("script.stopAfterFailures", 5);
+            runtime.register(script("storynpcs:broken", "1",
+                    "function interact() { throw new Error('no'); }", List.of("interact"), List.of()));
+            for (int run = 1; run <= 5; run++) {
+                assertThat(runtime.status("storynpcs:broken").status()).isEqualTo(ScriptScheduler.Status.ACTIVE);
+                runtime.dispatch(ScriptHook.INTERACT, ctx(ScriptHook.INTERACT));
+            }
+            assertThat(runtime.status("storynpcs:broken").status()).isEqualTo(ScriptScheduler.Status.QUARANTINED);
+        }
     }
 
     @Test

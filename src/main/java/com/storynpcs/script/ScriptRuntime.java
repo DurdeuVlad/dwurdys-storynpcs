@@ -1,5 +1,6 @@
 package com.storynpcs.script;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.script.ScriptDefinition;
 import com.storynpcs.script.api.ScriptContext;
 import com.storynpcs.script.api.ScriptHostApi;
@@ -63,6 +64,8 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     /** Hooks waiting for a tick with time left, oldest first. */
     private final Deque<DeferredDispatch> deferred = new ArrayDeque<>();
     private boolean overflowLogged;
+    /** What the server allowed when scripts were last loaded. */
+    private boolean enabled = true;
     private long nowTick;
     /** Whether a script is running; what it sets off must wait until it is done. */
     private boolean running;
@@ -90,6 +93,9 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
     public synchronized boolean register(ScriptDefinition definition) {
         Objects.requireNonNull(definition, "definition");
         String scriptId = definition.getId().toString();
+        if (!ServerSettings.SCRIPT_ENABLED.get()) {
+            return false;
+        }
         if (registered.containsKey(scriptId)) {
             return false;
         }
@@ -123,9 +129,11 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
      * Definition reload (YAML re-read or canonical save): drops every
      * registered script, evicts compiled units, clears timers and waiting hooks, and
      * re-registers enabled definitions. Bumped {@code version}s recompile;
-     * unchanged definitions reuse the host's compiled-unit cache.
+     * unchanged definitions reuse the host's compiled-unit cache. A server that
+     * turned scripts off gets none.
      */
     public synchronized int reload(java.util.Collection<ScriptDefinition> definitions) {
+        enabled = ServerSettings.SCRIPT_ENABLED.get();
         for (String scriptId : registered.keySet()) {
             scheduler.unregister(ScriptHostApi.actorUuidFor(scriptId));
         }
@@ -142,6 +150,13 @@ public final class ScriptRuntime implements ScriptHostApi.TimerSink, ScriptHostA
             }
         }
         return count;
+    }
+
+    /** Starts or stops all scripts if the server turned them on or off since they were loaded. */
+    public synchronized void followSetting(java.util.Collection<ScriptDefinition> definitions) {
+        if (enabled != ServerSettings.SCRIPT_ENABLED.get()) {
+            reload(definitions);
+        }
     }
 
     /** Releases every script and timer when the world closes. */

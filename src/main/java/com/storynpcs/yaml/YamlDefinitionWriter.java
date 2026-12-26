@@ -65,6 +65,18 @@ public class YamlDefinitionWriter {
         return writeDefinition(definitionsRoot, "dialogues", fileNameFor(graph.getId()), graph);
     }
 
+    /** What the file of a definition says when an editor saves it. */
+    public String asText(String subdir, Object value) throws IOException {
+        JsonNode tree = mapper.valueToTree(value);
+        return writerFor(subdir).writeValueAsString(tree);
+    }
+
+    /** The lines of a script stay lines, so that a person can read and change them. */
+    private com.fasterxml.jackson.databind.ObjectWriter writerFor(String subdir) {
+        return subdir.equals("scripts") ? mapper.writer().with(YAMLGenerator.Feature.LITERAL_BLOCK_STYLE)
+                : mapper.writer();
+    }
+
     /** Atomically writes {@code value} to {@code <root>/<subdir>/<baseName>.yaml}. */
     public Path writeDefinition(Path root, String subdir, String baseName, Object value) throws IOException {
         return writeDefinition(root, subdir, baseName, value, List.of());
@@ -112,13 +124,18 @@ public class YamlDefinitionWriter {
         ((ObjectNode) tree).put(DefinitionSchema.VERSION_FIELD, DefinitionSchema.CURRENT_VERSION);
 
         try (DefinitionWriteLock ignored = writeCoordinator.acquire(dir)) {
-            Path target = resolveTarget(root, dir, realRoot, realDirectory, requestedTarget,
-                    definitionId, indexedDefinitionFiles);
+            var earlier = writeCoordinator.earlierFile();
+            Path target = earlier != null && isBroken(earlier.file(), indexedDefinitionFiles)
+                    ? earlier.file().toAbsolutePath().normalize()
+                    : resolveTarget(root, dir, realRoot, realDirectory,
+                            earlier == null ? requestedTarget : earlier.file(), definitionId, indexedDefinitionFiles);
+            Files.createDirectories(target.getParent());
+            var history = writeCoordinator.history();
+            if (history != null) history.before(target);
             Path tmp = Files.createTempFile(target.getParent(), target.getFileName() + ".", ".tmp");
             try {
-                // The lines of a script stay lines, so that a person can read and change them.
-                (subdir.equals("scripts") ? mapper.writer().with(YAMLGenerator.Feature.LITERAL_BLOCK_STYLE)
-                        : mapper.writer()).writeValue(tmp.toFile(), tree);
+                if (earlier != null) Files.write(tmp, earlier.content());
+                else writerFor(subdir).writeValue(tmp.toFile(), tree);
                 Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException failure) {
                 deleteTemporaryFile(tmp, failure);
@@ -127,7 +144,27 @@ public class YamlDefinitionWriter {
                 deleteTemporaryFile(tmp, failure);
                 throw failure;
             }
+            if (history != null) history.after(target, earlier != null);
             return target;
+        }
+    }
+
+    /**
+     * Whether this file cannot be read as a definition any more, after somebody edited it by hand.
+     * That is what an earlier version is wanted for, so it may be replaced, unless the definition
+     * lives in another file by now.
+     */
+    private boolean isBroken(Path file, List<Path> indexedDefinitionFiles) {
+        Path normalized = file.toAbsolutePath().normalize();
+        if (!Files.isRegularFile(normalized, LinkOption.NOFOLLOW_LINKS)
+                || indexedDefinitionFiles.stream().anyMatch(one -> !one.toAbsolutePath().normalize().equals(normalized))) {
+            return false;
+        }
+        try {
+            readDefinitionId(normalized);
+            return false;
+        } catch (IOException unreadable) {
+            return true;
         }
     }
 

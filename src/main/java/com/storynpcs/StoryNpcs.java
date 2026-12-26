@@ -69,18 +69,33 @@ public class StoryNpcs {
     /** Counts kills, items, places and talks towards quests. */
     private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
             new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** Who plays together, and who gets what for a kill. */
+    private final com.storynpcs.runtime.party.Parties parties = new com.storynpcs.runtime.party.Parties(this);
+    private final com.storynpcs.runtime.party.KillCredit killCredit =
+            new com.storynpcs.runtime.party.KillCredit(this);
+    private final com.storynpcs.runtime.party.PartyActions partyActions =
+            new com.storynpcs.runtime.party.PartyActions(this);
+    private final com.storynpcs.runtime.party.PartyWindow partyWindow =
+            new com.storynpcs.runtime.party.PartyWindow(this);
+    private final com.storynpcs.runtime.party.PartyFrames partyFrames =
+            new com.storynpcs.runtime.party.PartyFrames(this);
     /** The placed blocks that are loaded now. */
     private final com.storynpcs.runtime.block.StoryBlockRuntime storyBlocks =
             new com.storynpcs.runtime.block.StoryBlockRuntime();
     /** Client side: what the on-screen quest tracker shows. */
     private final com.storynpcs.runtime.quest.QuestHudState questHud =
             new com.storynpcs.runtime.quest.QuestHudState();
+    /** Client side: the other members of the party. */
+    private final com.storynpcs.runtime.party.PartyHudState partyHud =
+            new com.storynpcs.runtime.party.PartyHudState();
     /** Client: the animations of the server this client is on. */
     private final com.storynpcs.domain.animation.AnimationLibrary animationLibrary =
             new com.storynpcs.domain.animation.AnimationLibrary();
     private final com.storynpcs.network.AnimationSync animationSync = new com.storynpcs.network.AnimationSync(this);
     /** Bounded live runtime configuration (P9-4) — shared with the app service. */
     private final com.storynpcs.admin.RuntimeTunables runtimeTunables;
+    /** Keeps them and storynpcs-server.toml the same while a world is open. */
+    private volatile com.storynpcs.config.TunableSettings tunableSettings;
     /** Bounded script dispatch host (P9-2) — per-instance, never static. */
     private final com.storynpcs.script.ScriptScheduler scriptScheduler;
     /** Sandboxed script runtime (P9-2) — built lazily once the service exists. */
@@ -189,6 +204,9 @@ public class StoryNpcs {
         StoryNpcsAttachments.register(modEventBus);
         com.storynpcs.gametest.GameTestRegistration.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
+                com.storynpcs.config.ServerSettings.SPEC);
+        modEventBus.addListener(this::onConfigChanged);
         if (net.neoforged.fml.loading.FMLEnvironment.getDist().isClient()) {
             com.storynpcs.client.StoryNpcsClient.init(modEventBus, modContainer);
         }
@@ -199,6 +217,11 @@ public class StoryNpcs {
         // mutable static singleton exists.
         NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(com.storynpcs.permission.Right::register);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.storynpcs.permission.Right::onLogin);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.storynpcs.permission.Right::onRespawn);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStarted);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onServerStopping);
@@ -219,7 +242,13 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(killCredit::onDamage);
+        NeoForge.EVENT_BUS.addListener(killCredit::onEffect);
+        NeoForge.EVENT_BUS.addListener(killCredit::onPotionHit);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, partyActions::onPlayerClicked);
+        NeoForge.EVENT_BUS.addListener(partyFrames::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
+        questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
     }
 
@@ -254,6 +283,7 @@ public class StoryNpcs {
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
+        partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
         if (appService != null) {
@@ -350,6 +380,30 @@ public class StoryNpcs {
 
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
         return questWorldTracker;
+    }
+
+    public com.storynpcs.runtime.party.PartyHudState getPartyHud() {
+        return partyHud;
+    }
+
+    public com.storynpcs.runtime.party.Parties getParties() {
+        return parties;
+    }
+
+    public com.storynpcs.runtime.party.KillCredit getKillCredit() {
+        return killCredit;
+    }
+
+    public com.storynpcs.runtime.party.PartyActions getPartyActions() {
+        return partyActions;
+    }
+
+    public com.storynpcs.runtime.party.PartyWindow getPartyWindow() {
+        return partyWindow;
+    }
+
+    public com.storynpcs.runtime.party.PartyFrames getPartyFrames() {
+        return partyFrames;
     }
 
     public com.storynpcs.runtime.block.StoryBlockRuntime getStoryBlocks() {
@@ -530,7 +584,10 @@ public class StoryNpcs {
         tradeStateRepository = null;
         spawnerRuntime.clear();
         questWorldTracker.clear();
+        partyActions.clear();
+        partyFrames.clear();
         squadCoordinators.clear();
+        tunableSettings = null;
         runtimeTunables.resetToDefaults();
         simulationScheduler.evaluate(java.util.List.of());
         pathScheduler.clear();
@@ -538,10 +595,26 @@ public class StoryNpcs {
         registry.clear();
     }
 
-    /** Puts back what {@code /storynpcs config} has saved in this world. */
-    public com.storynpcs.domain.common.ValidationResult restoreRuntimeTunables(
-            com.storynpcs.persistence.RuntimeTunablesStore.PersistedTunables saved) {
-        return runtimeTunables.restore(saved.values(), saved.revision());
+    /** Called once per world, before anything asks for a tunable. */
+    public com.storynpcs.config.TunableSettings openSettings(
+            com.storynpcs.persistence.RuntimeTunablesStore older) throws java.io.IOException {
+        var settings = new com.storynpcs.config.TunableSettings(runtimeTunables, older);
+        settings.open();
+        return tunableSettings = settings;
+    }
+
+    /** After a command or an editor on the disk changed the file; the latter tells it on another thread. */
+    private void onConfigChanged(net.neoforged.fml.event.config.ModConfigEvent.Reloading event) {
+        var settings = tunableSettings;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (settings != null && server != null
+                && event.getConfig().getSpec() == com.storynpcs.config.ServerSettings.SPEC) {
+            server.execute(() -> {
+                settings.apply();
+                var scripts = scriptRuntime;
+                if (scripts != null) scripts.followSetting(registry.getAllScripts());
+            });
+        }
     }
 
     /** Read-only view of the shared live tunable store. */

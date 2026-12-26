@@ -137,7 +137,7 @@ public abstract class StoryBlockEntity<S extends BlockSettings> extends BlockEnt
     }
 
     @Override
-    protected final void loadAdditional(ValueInput input) {
+    protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         read(SavedTags.read(input));
     }

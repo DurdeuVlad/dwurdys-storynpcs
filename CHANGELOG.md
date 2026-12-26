@@ -4,6 +4,91 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0+mc26.1.2] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **An arrow and a distance under each quest step.** They lead to the NPC to talk to, the enemy to
+  beat or the place to find, also when that is far away or in a part of the world that is not loaded.
+  In another dimension the tracker names the dimension.
+- **The journal** (K) replaces the quest log and lists everything a player can do now:
+  - Quests: the running ones, the ones that somebody would give them now with the name of that NPC,
+    and the finished ones.
+  - Bosses: every NPC with a boss bar.
+  - Places: the travel places, also those the player still has to find.
+  - "Show the way" puts any of them at the top of the tracker with an arrow, until it is done.
+- A player with no running quest sees the nearest quest that they can start, within 96 blocks.
+- Quest steps have the field `guide`, in the quest editor "Arrow to". It gives an arrow to steps that
+  have no place of their own, such as gathering items, and `none` takes an arrow away.
+- Secret quests and secret bosses stay out of the journal: `secret: true` in a quest, `secretBoss: true`
+  in the `display` of an NPC, or the buttons in the editors.
+- Server owners can turn off the arrows, the nearby quests and each page of the journal, or all of it at
+  once: `/storynpcs config set guide.enabled false`. The [settings](docs/CONFIGURATION.md) turn off single parts.
+- Players can turn off the arrows and the nearby quests in the settings of the mod.
+- Parties. Sneak and right-click a player with an empty hand to invite them, or press O. Kills, visits
+  and talks count for all members within 64 blocks who have the quest. The other members are shown on
+  the screen with their health and their next step. The [guide](docs/creator/PARTIES.md) has the details.
+- Parties of FTB Teams are used when that mod is installed.
+- Every NPC can say who gets its drops: anyone, the last hit, the party, or everyone who fought or
+  healed. Each of these players then gets their own drops, which nobody else can see or take.
+  Your NPCs keep dropping for anyone until you change it, for one NPC or for the whole server.
+- Settings for parties and loot, among them one that turns parties off.
+- `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
+- Undo for your content. StoryNPCs keeps the last 20 versions of every NPC, conversation, quest
+  and other file in `definitions/`, of painted skins, and of buildings that you save over.
+  - **Earlier versions** in the StoryNPCs screen (`/storynpcs hub`) lists what was changed or
+    deleted, when and by whom. **Versions** beside an entry, or **More > Earlier versions** for
+    an NPC, opens the versions of that one.
+  - Red and green lines show what a version would change. **Restore this** brings it back, and
+    NPCs in the world change at once. Restoring can itself be undone.
+  - Deleted things come back too, and files that you changed or broke by hand. Comments in
+    your files come back with them.
+  - `/storynpcs history` does the same from chat and from the server console, for example
+    `/storynpcs history restore 3 npcs/miller.yaml`.
+  - `/storynpcs config set history.versions 50` keeps more or fewer than 20, 0 keeps none.
+  - After a failed `/storynpcs reload`, and when an operator joins a server whose files have
+    errors, the message says where to find the earlier versions.
+- `config/storynpcs-server.toml`, the rules of a server, with an explanation of each setting. A
+  modpack can ship it. All settings are listed in [the guide](docs/CONFIGURATION.md).
+- `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
+  a setting, `config reset` brings back its default. Changes apply at once, also when you edit
+  the file while the server runs.
+- Permissions for LuckPerms and other permission mods. Let builders make NPCs, writers write quests or
+  helpers correct player data without making them operators, or take one of these from an operator.
+  The [settings guide](docs/CONFIGURATION.md#permissions) lists all of them. Without a permission mod
+  nothing changes: operators of level 2 may do everything.
+- Settings for what a server may not want or needs to limit:
+  - `script.enabled` turns all scripts off, `script.commandPermission` sets the operator level of the
+    commands they run, and `script.stopAfterFailures` says how soon a failing script is stopped.
+  - `naturalSpawn.enabled` turns wild NPCs off. `naturalSpawn.blockedDimensions` keeps them out of some
+    dimensions, `naturalSpawn.maxPerDimension` and `naturalSpawn.checkSeconds` limit how many there are.
+  - `schematic.build.enabled` stops all building, `schematic.build.maxActive` allows more or fewer than
+    4 buildings at once.
+  - `chunkLoader.enabled` and `chunkLoader.maxRadiusChunks` limit NPCs that keep chunks loaded, and
+    `farmer.maxRadiusBlocks` the size of fields.
+  - `shops.enabled`, `banks.enabled`, `travel.enabled` and `companions.hiring` turn off what NPCs offer.
+    `travel.withoutNpc` lets players travel only at an NPC.
+  - `mail.betweenPlayers` stops letters between players, and three more settings limit them.
+  - `starterContent.enabled` keeps the NPCs that come with the mod out of new worlds.
+  - `report.byPlayers` leaves problem reports to operators.
+  - `guide.trackerQuests` and `guide.trackerSteps` say how much of the running quests is on the screen,
+    up to 10 quests instead of 3.
+
+### Changed
+
+- `/storynpcs config set` saves in that file. What older versions saved in the world still counts
+  for that world until you set or reset it.
+- Joining a party leaves a team that you are alone in.
+
+### Fixed
+
+- After you moved or renamed the file of an NPC or quest, changing it in the game was refused
+  until the server restarted, even after `/storynpcs reload`.
+- A builder that stands still never built when 4 other buildings were going up as it started. It now
+  tries again until there is room.
+
 ## [1.5.1+mc26.1.2] - 2026-12-26
 
 A server with 1.5.1 and players with 1.5.0 can play together, and the other way round. Only the

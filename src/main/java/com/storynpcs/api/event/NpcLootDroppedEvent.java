@@ -10,7 +10,8 @@ import java.util.UUID;
  * Fired server-side after an NPC's authored drop table rolled on death
  * (P3-4). {@code items} are the winning stacks (immutable) and
  * {@code experience} the rolled XP amount; {@code killerUuid} is the resolved
- * damage-source entity when one exists. The event is observational — the
+ * damage-source entity when one exists. An NPC whose drops belong to several players
+ * ({@code lootFor}) fires it once for each of them, with that player as {@code killerUuid}. The event is observational — the
  * drops have already been determined; subscribers observe, they do not
  * rewrite the roll.
  */

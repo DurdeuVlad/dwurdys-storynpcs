@@ -2,6 +2,7 @@ package com.storynpcs.service;
 
 import com.storynpcs.admin.RuntimeTunablesView;
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.schematic.BuildPlan;
 import com.storynpcs.domain.schematic.Schematic;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,7 @@ import java.util.Optional;
  *
  * <p>Chunk safety: positions whose chunk is not loaded are skipped and
  * counted, never force-loaded. One service instance per mod lifecycle; builds
- * are capped at {@link #MAX_ACTIVE_BUILDS}. Block-state resolution goes through
+ * are capped at {@link ServerSettings#BUILD_MAX_ACTIVE}. Block-state resolution goes through
  * vanilla's {@code BlockStateParser}; unresolvable palette entries are counted
  * once each and skipped. Block-entity payloads apply at completion only when
  * the placed block entity's type matches the recorded id.
@@ -35,7 +36,6 @@ import java.util.Optional;
  */
 public final class SchematicBuildService {
 
-    public static final int MAX_ACTIVE_BUILDS = 4;
     private static final int MAX_RECENT_RESULTS = 8;
     private static final int MAX_HAND_BUILDS_SHOWN = 10;
 
@@ -87,8 +87,11 @@ public final class SchematicBuildService {
      */
     public Optional<String> startBuild(ServerLevel level, Schematic schematic,
                                        BlockPos origin, int quarterTurns, String tag) {
-        if (active.size() >= MAX_ACTIVE_BUILDS) {
-            return Optional.of("too many active builds (max " + MAX_ACTIVE_BUILDS + ")");
+        if (!ServerSettings.BUILD_ENABLED.get()) {
+            return Optional.of("building is turned off on this server (" + ServerSettings.BUILD_ENABLED.name() + ")");
+        }
+        if (active.size() >= ServerSettings.BUILD_MAX_ACTIVE.get()) {
+            return Optional.of("too many active builds (max " + ServerSettings.BUILD_MAX_ACTIVE.get() + ")");
         }
         if (origin.getY() < level.getMinY()
                 || origin.getY() + schematic.height() > level.getMaxY() + 1) {
@@ -154,7 +157,7 @@ public final class SchematicBuildService {
      * exceeds it regardless of build count.
      */
     public void tick() {
-        if (active.isEmpty()) {
+        if (active.isEmpty() || !ServerSettings.BUILD_ENABLED.get()) {
             return;
         }
         long budget = Math.max(16L,

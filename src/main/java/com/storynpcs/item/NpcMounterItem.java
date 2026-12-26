@@ -1,20 +1,19 @@
 package com.storynpcs.item;
 
-import com.storynpcs.command.OpLevel;
+import com.storynpcs.permission.Right;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 
 /**
  * NPC Mounter — Mounts or dismounts entities onto each other (e.g. NPC on Horse).
@@ -45,7 +44,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to"));
             return InteractionResult.FAIL;
         }
@@ -138,7 +137,7 @@ public class NpcMounterItem extends Item implements CreatorToolItem {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.FAIL;
         }
         StoryNpcs mod = StoryNpcsAccess.mod(serverPlayer);
