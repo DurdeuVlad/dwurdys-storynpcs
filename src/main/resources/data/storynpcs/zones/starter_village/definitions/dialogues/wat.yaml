@@ -1,0 +1,69 @@
+schemaVersion: 1
+id: "larkhill:wat"
+title: "Wat"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Shoo! Oh. Not you."
+    options:
+      - text: "What is all the shouting about?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q2_mice_in_the_mill", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q1_warm_welcome", value: "COMPLETED" }
+      - text: "How many were there again?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q2_mice_in_the_mill", value: "IN_PROGRESS" }
+      - text: "The mill is quiet now."
+        targetNodeId: "thanks"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q2_mice_in_the_mill", value: "COMPLETED" }
+      - text: "What do you do here?"
+        targetNodeId: "work"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Mice! In my mill! Big gray ones with too many legs. Take that knife of yours and get rid of four of them. They sit between the sacks and out in the grass behind the mill."
+    options:
+      - text: "Those are not mice."
+        targetNodeId: "sure"
+      - text: "I will do it."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q2_mice_in_the_mill" }
+      - text: "Not now."
+        targetNodeId: "bye"
+  sure:
+    id: "sure"
+    text: "They eat grain, so they are mice. I am the miller, I should know."
+    options:
+      - text: "Mice it is. I will do it."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q2_mice_in_the_mill" }
+      - text: "Not now."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Bless you. The door is right here. Watch your ankles."
+  remind:
+    id: "remind"
+    text: "Four. In the mill, or in the grass behind it."
+  thanks:
+    id: "thanks"
+    text: "Listen to that. Nothing! Tilda needs you next. No grain from me means no bread from her. Her bakery is across the road, south of the plaza."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  work:
+    id: "work"
+    text: "Wheat goes in, flour comes out, and the wind does the rest. When there is wheat."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Close the door behind you. They hear everything."

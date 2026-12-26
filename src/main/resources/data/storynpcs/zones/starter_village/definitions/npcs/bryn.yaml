@@ -1,0 +1,28 @@
+# For hire: the first wage is due at once, then once a day. While Bryn follows one player,
+# others have to wait, so no quest needs Bryn.
+schemaVersion: 1
+id: "larkhill:bryn"
+display:
+  name: "Bryn"
+  title: "Sellsword"
+  skinPainted: "larkhill:bryn"
+stats:
+  maxHealth: 50
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 2
+  movementSpeed: 0.3
+  healthRegenPerSecond: 0.5
+  respawnTimeSeconds: 60
+ai:
+  movementType: "STANDING"
+  defendOwner: true
+dialogueId: "larkhill:bryn"
+factionId: "larkhill:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+companion:
+  wageAmount: 2
+  wageIntervalTicks: 24000
+  insufficientFundsPolicy: "PAUSE_SERVICE"
+  stance: "GUARD"

@@ -1,0 +1,52 @@
+# Larkhill, a village that takes a new player from level 1 to level 10.
+# Place it with:  /storynpcs zone place starter_village
+#
+# All positions in this folder count from the north-west corner of the ground:
+# x goes east, y goes up, z goes south. They become real ones when the zone is placed.
+formatVersion: 1
+title: "Larkhill"
+description: "A farming village below a goblin camp, with 14 villagers and 8 quests from level 1 to level 10."
+author: "StoryNPCs"
+# The layer of blocks.schem that is level with the land outside: here it is the grass.
+ground: 3
+# So many blocks around the zone, the land is made to rise or fall towards it.
+blend: 12
+# Where people come in, and which way they look. 0 is south, 90 west, 180 north, -90 east.
+arrival: { x: 48.5, y: 4, z: 93.5, yaw: 180 }
+people:
+  # The village
+  - { npc: "larkhill:maren", x: 47.5, y: 4, z: 56.5, yaw: 0 }
+  - { npc: "larkhill:odo", x: 57.5, y: 5, z: 22.5, yaw: 90 }
+  - { npc: "larkhill:wat", x: 80.5, y: 4, z: 29.5, yaw: 45 }
+  - { npc: "larkhill:tilda", x: 68.5, y: 5, z: 58.5, yaw: 90 }
+  - { npc: "larkhill:jory", x: 88.5, y: 4, z: 17.5, yaw: 0 }
+  - { npc: "larkhill:rowan", x: 98.5, y: 4, z: 48.5, yaw: 135 }
+  - { npc: "larkhill:pim", x: 106.5, y: 19, z: 53.5, yaw: -90 }
+  - { npc: "larkhill:hilda", x: 67.5, y: 4, z: 22.5, yaw: 0 }
+  - { npc: "larkhill:anwen", x: 22.5, y: 5, z: 45.5, yaw: -90 }
+  - { npc: "larkhill:bryn", x: 40.5, y: 5, z: 24.5, yaw: -90 }
+  - { npc: "larkhill:fenn", x: 53.5, y: 4, z: 51.5, yaw: 45 }
+  - { npc: "larkhill:tobin", x: 36.5, y: 4, z: 44.5, yaw: -90 }
+  - { npc: "larkhill:guard", x: 51.5, y: 4, z: 88.5, yaw: 0 }
+  - { npc: "larkhill:patrol", x: 49.5, y: 4, z: 60.5, yaw: 0 }
+  # Mice in and around the mill
+  - { npc: "larkhill:grain_mouse", x: 87.5, y: 5, z: 25.5, yaw: 0 }
+  - { npc: "larkhill:grain_mouse", x: 86.5, y: 5, z: 30.5, yaw: 90 }
+  - { npc: "larkhill:grain_mouse", x: 89.5, y: 5, z: 29.5, yaw: 180 }
+  - { npc: "larkhill:grain_mouse", x: 92.5, y: 4, z: 21.5, yaw: 90 }
+  - { npc: "larkhill:grain_mouse", x: 85.5, y: 4, z: 20.5, yaw: 0 }
+  # Goblins in the woods in front of their camp, far enough from the watchtower to climb it in peace
+  - { npc: "larkhill:goblin_scout", x: 118.5, y: 7, z: 22.5, yaw: 90 }
+  - { npc: "larkhill:goblin_scout", x: 116.5, y: 7, z: 30.5, yaw: 90 }
+  - { npc: "larkhill:goblin_scout", x: 114.5, y: 5, z: 38.5, yaw: 90 }
+  - { npc: "larkhill:goblin_scout", x: 118.5, y: 8, z: 62.5, yaw: 90 }
+  - { npc: "larkhill:goblin_scout", x: 114.5, y: 9, z: 66.5, yaw: 90 }
+  - { npc: "larkhill:goblin_scout", x: 120.5, y: 8, z: 70.5, yaw: 90 }
+  # Goblins in the camp, so far apart that they come one or two at a time
+  - { npc: "larkhill:goblin_raider", x: 124.5, y: 4, z: 42.5, yaw: 0 }
+  - { npc: "larkhill:goblin_raider", x: 124.5, y: 4, z: 51.5, yaw: 180 }
+  - { npc: "larkhill:goblin_raider", x: 132.5, y: 4, z: 38.5, yaw: 0 }
+  - { npc: "larkhill:goblin_raider", x: 132.5, y: 4, z: 54.5, yaw: 180 }
+  - { npc: "larkhill:goblin_raider", x: 134.5, y: 4, z: 43.5, yaw: 90 }
+  - { npc: "larkhill:goblin_raider", x: 134.5, y: 4, z: 49.5, yaw: 90 }
+  - { npc: "larkhill:chief_grub", x: 142.5, y: 4, z: 46.5, yaw: 90 }

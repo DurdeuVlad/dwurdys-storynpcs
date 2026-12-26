@@ -12,6 +12,7 @@ import com.storynpcs.domain.role.follower.FollowerGroup;
 import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.follower.FormationType;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.actor.ActorLifecycleService;
 import com.storynpcs.service.DialogueView;
 import net.minecraft.world.damagesource.DamageSource;
@@ -117,6 +118,9 @@ public class StoryNpcEntity extends PathfinderMob {
      * authored drops and events must never fire twice (duplication exploit).
      */
     private boolean deathDropsResolved = false;
+    private final com.storynpcs.ai.combat.FightLog fightLog = new com.storynpcs.ai.combat.FightLog();
+    /** Who gets the drops of the death that is happening now; empty: whoever comes first. */
+    private java.util.List<ServerPlayer> lootOwners = java.util.List.of();
     /** Set by /kill: an operator removing an NPC must not see it come back. */
     private boolean removalRequested = false;
     private static final String OUTLINE_FIXED = "StoryNpcOutlineFixed";
@@ -159,6 +163,9 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Every threat-target transition is observable with its reason. */
     private void publishAggroChange(java.util.UUID target, boolean isAggro, String reason) {
         if (this.level() == null || this.level().isClientSide) return;
+        if (isAggro) {
+            rememberFightPost();
+        }
         if (isAggro && !isHiddenDefeat() && this.level() instanceof net.minecraft.server.level.ServerLevel level) {
             speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.ATTACK,
                     level.getEntity(target) instanceof LivingEntity victim ? victim : null);
@@ -244,6 +251,7 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             observedOwner = owner;
             holdPost = null;
+            forgetFightPost();
             companionPaused = false;
             lastWageOutcome = null;
             companionWageLedger.setLastChargedPeriod(-1);
@@ -487,9 +495,6 @@ public class StoryNpcEntity extends PathfinderMob {
         boolean sensingDue = sim == null || sim.stateOf(this.getUUID()) == null
                 || sim.shouldRun(this.getUUID(),
                         com.storynpcs.sim.SimulationScheduler.Capability.SENSING, now);
-        boolean animationDue = sim == null || sim.stateOf(this.getUUID()) == null
-                || sim.shouldRun(this.getUUID(),
-                        com.storynpcs.sim.SimulationScheduler.Capability.ANIMATION, now);
 
         // Threat calm-down runs on the sensing grid, throttled to ~20 game
         // ticks per pulse by the elapsed-time marker itself. Gating on
@@ -515,9 +520,8 @@ public class StoryNpcEntity extends PathfinderMob {
 
         tickEmployment(now);
         if (this.tickCount % 20 == 0) {
-            if (animationDue) {
-                updateBossBar();
-            }
+            // Also far away, or somebody who walks off keeps the bar for good.
+            updateBossBar();
             tickCompanionWages(now);
             tickCompanionEffects(now);
             com.storynpcs.runtime.transport.TransportStations.foundByPlayersNear(this);
@@ -1183,6 +1187,52 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    private static final String FIGHT_POST_KEY = "storynpcs:fight_post";
+
+    /**
+     * An NPC that stands somewhere notes the spot when a fight begins and goes back to it
+     * afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
+     * NPCs with commands, and those belong where they were put last.
+     */
+    private void rememberFightPost() {
+        if (isHired() || isHiddenDefeat() || getPersistentData().contains(FIGHT_POST_KEY)
+                || getPersistentData().contains(com.storynpcs.runtime.job.NpcWorker.POST_KEY)) {
+            return; // a companion follows, a worker goes back to its work place by itself
+        }
+        boolean stands = getDefinition().map(NpcDefinition::getAi)
+                .filter(ai -> ai.isReturnToStart()
+                        && ai.getMovementType() == com.storynpcs.domain.npc.NpcAi.MovementType.STANDING)
+                .isPresent();
+        if (stands) {
+            CompoundTag post = new CompoundTag();
+            post.putDouble("x", getX());
+            post.putDouble("y", getY());
+            post.putDouble("z", getZ());
+            post.putFloat("yaw", getYRot());
+            getPersistentData().put(FIGHT_POST_KEY, post);
+        }
+    }
+
+    /** Where it stood before the fight, or null when it has nowhere to go back to. */
+    @org.jetbrains.annotations.Nullable
+    public net.minecraft.world.phys.Vec3 fightPost() {
+        if (!getPersistentData().contains(FIGHT_POST_KEY)) return null;
+        CompoundTag post = getPersistentData().getCompound(FIGHT_POST_KEY);
+        return new net.minecraft.world.phys.Vec3(post.getDouble("x"), post.getDouble("y"), post.getDouble("z"));
+    }
+
+    /** It is back at its post, and looks the way it did before the fight. */
+    public void takeFightPost() {
+        if (getPersistentData().contains(FIGHT_POST_KEY)) {
+            face(getPersistentData().getCompound(FIGHT_POST_KEY).getFloat("yaw"));
+            forgetFightPost();
+        }
+    }
+
+    public void forgetFightPost() {
+        getPersistentData().remove(FIGHT_POST_KEY);
+    }
+
     public BlockPos getStartPosition() {
         if (startPosition == null) {
             // Never pin a below-world position — a lazy snapshot taken while
@@ -1198,6 +1248,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     public void setStartPosition(BlockPos startPosition) {
         this.startPosition = startPosition;
+        forgetFightPost();
     }
 
     public StoryNpcState getState() {
@@ -2026,6 +2077,7 @@ public class StoryNpcEntity extends PathfinderMob {
                         publishDefeatedEvent(mod, stats);
                         // No LivingDeathEvent fires for these outcomes.
                         mod.getQuestWorldTracker().onDefeated(this, source);
+                        fightLog.clear();
                         return;
                     }
                     publishDefeatedEvent(mod, stats);
@@ -2139,14 +2191,54 @@ public class StoryNpcEntity extends PathfinderMob {
             return;
         }
         this.deathDropsResolved = true;
-        super.dropAllDeathLoot(source);
         var mod = StoryNpcsAccess.mod(this);
+        this.lootOwners = mod == null ? java.util.List.of() : mod.getKillCredit().lootOwners(this, source);
+        try {
+            super.dropAllDeathLoot(source);
+            dropAuthoredLoot(level, source, mod);
+        } finally {
+            this.lootOwners = java.util.List.of();
+            this.fightLog.clear();
+        }
+    }
+
+    public com.storynpcs.ai.combat.FightLog getFightLog() {
+        return fightLog;
+    }
+
+    /** With loot of their own, all of them also get the full experience. */
+    @Override
+    protected void dropExperience() {
+        if (lootOwners.isEmpty()) {
+            super.dropExperience();
+            return;
+        }
+        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel level) || wasExperienceConsumed()
+                || !shouldDropExperience()
+                || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT)) {
+            return;
+        }
+        for (ServerPlayer owner : lootOwners) {
+            int reward = net.minecraftforge.event.ForgeEventFactory.getExperienceDrop(
+                    this, owner, getExperienceReward());
+            net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), reward);
+        }
+    }
+
+    private void dropAuthoredLoot(net.minecraft.server.level.ServerLevel level, DamageSource source,
+                                  StoryNpcs mod) {
         var inventory = mod != null
                 ? state.resolveDefinition(mod.getRegistry())
                         .map(NpcDefinition::getInventory).orElse(null)
                 : null;
         if (inventory == null
                 || inventory.getLootMode() == com.storynpcs.domain.npc.NpcInventory.LootMode.NOTHING) {
+            return;
+        }
+        if (!lootOwners.isEmpty()) {
+            for (ServerPlayer owner : lootOwners) {
+                dropOwnLoot(level, mod, inventory, owner);
+            }
             return;
         }
         // Seeded off the world RNG — the roller itself stays headless and
@@ -2228,6 +2320,44 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    /** One roll that only this player can pick up. */
+    private void dropOwnLoot(net.minecraft.server.level.ServerLevel level, StoryNpcs mod,
+                             com.storynpcs.domain.npc.NpcInventory inventory, ServerPlayer owner) {
+        var roll = com.storynpcs.domain.npc.NpcDropRoll.roll(inventory,
+                new java.util.Random(this.getRandom().nextLong()));
+        boolean pickUp = owner.isAlive() && inventory.getLootMode()
+                == com.storynpcs.domain.npc.NpcInventory.LootMode.AUTO_PICKUP;
+        double walk = com.storynpcs.config.ServerSettings.LOOT_WALK_BLOCKS.get();
+        boolean atFeet = pickUp || owner.isAlive()
+                && owner.distanceToSqr(this) > walk * walk;
+        var dropped = new java.util.ArrayList<com.storynpcs.domain.npc.NpcItemStack>();
+        for (var rolled : roll.drops()) {
+            var stack = resolveDropStack(rolled.item());
+            if (stack == null || stack.isEmpty()) continue;
+            dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(rolled.item().itemId(),
+                    Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT),
+                    rolled.item().components()));
+            if (atFeet) {
+                var item = new OwnedLoot(level, owner.getX(), owner.getY() + 0.3, owner.getZ(), stack, owner.getUUID());
+                item.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                item.setPickUpDelay(pickUp ? 0 : 10);
+                level.addFreshEntity(item);
+                if (pickUp) item.playerTouch(owner); // what does not fit stays there
+            } else {
+                scatter(new OwnedLoot(level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(),
+                        stack, owner.getUUID()));
+            }
+        }
+        if (roll.experience() > 0) {
+            net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), roll.experience());
+        }
+        if (mod.getEventPublisher() != null && (!dropped.isEmpty() || roll.experience() > 0)) {
+            mod.getEventPublisher().publish(new com.storynpcs.api.event.NpcLootDroppedEvent(
+                    state.resolveDefinition(mod.getRegistry()).map(NpcDefinition::getId).orElse(null),
+                    this.getUUID(), owner.getUUID(), java.util.List.copyOf(dropped), roll.experience()));
+        }
+    }
+
     /** Resolves an authored drop to a live {@code ItemStack}, or null when the item is unknown. */
     private net.minecraft.world.item.ItemStack resolveDropStack(
             com.storynpcs.domain.npc.NpcItemStack authored) {
@@ -2236,8 +2366,11 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** World-drop spawn — VERIFIED_TARGET_SOURCE geometry: eye-level, 40-tick delay, random scatter. */
     private void spawnWorldDrop(net.minecraft.world.item.ItemStack stack) {
-        var entity = new net.minecraft.world.entity.item.ItemEntity(
-                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack);
+        scatter(new net.minecraft.world.entity.item.ItemEntity(
+                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack));
+    }
+
+    private void scatter(net.minecraft.world.entity.item.ItemEntity entity) {
         entity.setPickUpDelay(40);
         float spread = this.getRandom().nextFloat() * 0.5F;
         float angle = this.getRandom().nextFloat() * (float) Math.PI * 2.0F;
@@ -2342,6 +2475,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * re-activate physics/visibility. Emits {@link com.storynpcs.api.event.NpcRespawnedEvent}.
      */
     private void reappearFromHiddenDefeat() {
+        forgetFightPost();
         net.minecraft.core.BlockPos home = getStartPosition();
         // A home below the world floor (lazy snapshot, corrupt NBT) resolves
         // in place — never teleport into the void.
@@ -2425,7 +2559,7 @@ public class StoryNpcEntity extends PathfinderMob {
         return !isAvailableTo(player) && !ownedBy(player)
                 && getDefinition().map(d -> d.getAvailability().getOtherwise()
                         == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
-                && !(player.hasPermissions(2)
+                && !(Right.NPCS.has(player)
                         && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
                         || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
     }
@@ -2674,7 +2808,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     if (spoke || scripted) {
                         return InteractionResult.SUCCESS;
                     }
-                    if (serverPlayer.hasPermissions(2)) {
+                    if (Right.NPCS.has(serverPlayer)) {
                         serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.npc_has_no_dialogue_configured_or",
                     this.getName().getString(), getDefinitionId()));
                     } else {
@@ -2976,6 +3110,15 @@ public class StoryNpcEntity extends PathfinderMob {
         super.makeStuckInBlock(state, multiplier);
     }
 
+    /** Unlike {@link #remove}, this is called when only the chunk unloads as well. */
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        if (bossBar == null) return;
+        bossBar.removeAllPlayers();
+        bossBar = null;
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         // Path goals never outlive the entity: cancel navigation before the
@@ -3003,10 +3146,6 @@ public class StoryNpcEntity extends PathfinderMob {
             if (mod != null) {
                 mod.releaseSquadAssignment(this.getUUID());
             }
-        }
-        if (bossBar != null) {
-            bossBar.removeAllPlayers();
-            bossBar = null;
         }
         net.minecraft.server.MinecraftServer server = this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel
                 ? serverLevel.getServer()

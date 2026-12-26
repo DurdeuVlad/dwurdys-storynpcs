@@ -3,6 +3,7 @@ package com.storynpcs.runtime.job;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.ai.NpcAuthoredBehaviorGoals;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.job.JobInstance;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcAi;
@@ -30,7 +31,7 @@ import java.util.List;
  */
 public final class NpcWorker {
 
-    private static final String POST_KEY = "storynpcs:work_post";
+    public static final String POST_KEY = "storynpcs:work_post";
     /** Larger buildings (about 40 blocks on each side) would take hours by hand and go up around the NPC instead. */
     public static final int MAX_VOLUME = 65_536;
     private static final double WALK_SPEED = 1.0;
@@ -145,10 +146,15 @@ public final class NpcWorker {
     @Nullable
     private BlockPos target(long now) {
         if (now >= lookAgainAt) {
-            target = work.next(now);
+            target = mayWork() ? work.next(now) : null;
             lookAgainAt = now + (target == null ? 1 : LOOK_PERIOD);
         }
         return target;
+    }
+
+    /** A server can turn building off; the builder then stands at its post. */
+    private boolean mayWork() {
+        return job.getConfig().getType() != JobType.BUILDER || ServerSettings.BUILD_ENABLED.get();
     }
 
     /** Fighting comes first, and so does going inside at night for those who do that. */
@@ -159,7 +165,7 @@ public final class NpcWorker {
 
     /** The job's own beat, for NPCs that can't walk to their work. */
     public void workInPlace(long now) {
-        if (!isBusy()) {
+        if (!isBusy() && mayWork()) {
             work.workInPlace(job.getConfig().getTickPeriod(), now);
         }
     }

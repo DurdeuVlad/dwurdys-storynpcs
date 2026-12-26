@@ -13,7 +13,14 @@ public final class StoryNpcsClientConfig {
     public static final ForgeConfigSpec.DoubleValue TRACKER_HEIGHT;
     public static final ForgeConfigSpec.IntValue TRACKER_MAX_QUESTS;
     public static final ForgeConfigSpec.DoubleValue TRACKER_SCALE;
+    public static final ForgeConfigSpec.BooleanValue SHOW_ARROWS;
+    public static final ForgeConfigSpec.BooleanValue SUGGEST_QUESTS;
     public static final ForgeConfigSpec.BooleanValue SHOW_TOASTS;
+
+    public static final ForgeConfigSpec.BooleanValue SHOW_PARTY;
+    public static final ForgeConfigSpec.EnumValue<Side> PARTY_SIDE;
+    public static final ForgeConfigSpec.DoubleValue PARTY_HEIGHT;
+    public static final ForgeConfigSpec.DoubleValue PARTY_SCALE;
 
     public static final ForgeConfigSpec.BooleanValue DOWNLOAD_SKINS;
 
@@ -31,10 +38,24 @@ public final class StoryNpcsClientConfig {
                 .translation("storynpcs.configuration.trackerHeight").defineInRange("trackerHeight", 0.3, 0.0, 1.0);
         TRACKER_SCALE = b.comment("Size of the quest tracker.")
                 .translation("storynpcs.configuration.trackerScale").defineInRange("trackerScale", 1.0, 0.5, 2.0);
-        TRACKER_MAX_QUESTS = b.comment("How many quests the tracker shows at once.")
-                .translation("storynpcs.configuration.trackerMaxQuests").defineInRange("trackerMaxQuests", 3, 1, 3);
+        TRACKER_MAX_QUESTS = b.comment("The most quests that the tracker shows. The server shows 3, unless its owner changed that.")
+                .translation("storynpcs.configuration.trackerMaxQuests").defineInRange("trackerMaxQuests", 10, 1, 10);
+        SHOW_ARROWS = b.comment("Show an arrow and the distance to the next step of a quest.")
+                .translation("storynpcs.configuration.showArrows").define("showArrows", true);
+        SUGGEST_QUESTS = b.comment("Show a quest that starts nearby while you have none.")
+                .translation("storynpcs.configuration.suggestQuests").define("suggestQuests", true);
         SHOW_TOASTS = b.comment("Show a pop-up when a quest starts or is completed.")
                 .translation("storynpcs.configuration.showToasts").define("showToasts", true);
+        b.pop();
+        b.translation("storynpcs.configuration.party").push("party");
+        SHOW_PARTY = b.comment("Show the other members of your party on the screen.")
+                .translation("storynpcs.configuration.showParty").define("showParty", true);
+        PARTY_SIDE = b.comment("Screen side of the party.")
+                .translation("storynpcs.configuration.partySide").defineEnum("partySide", Side.LEFT);
+        PARTY_HEIGHT = b.comment("Vertical position of the party: 0 is the top, 1 the bottom.")
+                .translation("storynpcs.configuration.partyHeight").defineInRange("partyHeight", 0.3, 0.0, 1.0);
+        PARTY_SCALE = b.comment("Size of the party.")
+                .translation("storynpcs.configuration.partyScale").defineInRange("partyScale", 1.0, 0.5, 2.0);
         b.pop();
         b.translation("storynpcs.configuration.npcs").push("npcs");
         DOWNLOAD_SKINS = b.comment("Download NPC skins that a server or map links from the web.",

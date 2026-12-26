@@ -30,18 +30,19 @@ public final class ClientSettingsScreen extends UiScreen {
     protected void initContent() {
         row = 0;
         toggle("showTracker", StoryNpcsClientConfig.SHOW_TRACKER);
-        add("trackerSide", () -> Component.translatable(
-                        StoryNpcsClientConfig.TRACKER_SIDE.get() == StoryNpcsClientConfig.Side.LEFT
-                                ? "options.mainHand.left" : "options.mainHand.right"),
-                direction -> StoryNpcsClientConfig.TRACKER_SIDE.set(
-                        StoryNpcsClientConfig.TRACKER_SIDE.get() == StoryNpcsClientConfig.Side.LEFT
-                                ? StoryNpcsClientConfig.Side.RIGHT : StoryNpcsClientConfig.Side.LEFT));
+        side("trackerSide", StoryNpcsClientConfig.TRACKER_SIDE);
         percent("trackerHeight", StoryNpcsClientConfig.TRACKER_HEIGHT, 0, 100, 10);
         percent("trackerScale", StoryNpcsClientConfig.TRACKER_SCALE, 50, 200, 25);
         add("trackerMaxQuests", () -> Component.literal(String.valueOf(StoryNpcsClientConfig.TRACKER_MAX_QUESTS.get())),
                 direction -> StoryNpcsClientConfig.TRACKER_MAX_QUESTS.set(
-                        step(StoryNpcsClientConfig.TRACKER_MAX_QUESTS.get(), direction, 1, 3, 1)));
+                        step(StoryNpcsClientConfig.TRACKER_MAX_QUESTS.get(), direction, 1, 10, 1)));
+        toggle("showArrows", StoryNpcsClientConfig.SHOW_ARROWS);
+        toggle("suggestQuests", StoryNpcsClientConfig.SUGGEST_QUESTS);
         toggle("showToasts", StoryNpcsClientConfig.SHOW_TOASTS);
+        toggle("showParty", StoryNpcsClientConfig.SHOW_PARTY);
+        side("partySide", StoryNpcsClientConfig.PARTY_SIDE);
+        percent("partyHeight", StoryNpcsClientConfig.PARTY_HEIGHT, 0, 100, 10);
+        percent("partyScale", StoryNpcsClientConfig.PARTY_SCALE, 50, 200, 25);
         toggle("downloadSkins", StoryNpcsClientConfig.DOWNLOAD_SKINS);
         toggle("editorShowsAll", StoryNpcsClientConfig.EDITOR_SHOWS_ALL);
         addFooterAction(CommonComponents.GUI_DONE, b -> onClose());
@@ -54,6 +55,13 @@ public final class ClientSettingsScreen extends UiScreen {
     private void toggle(String key, ForgeConfigSpec.BooleanValue value) {
         add(key, () -> value.get() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF,
                 direction -> value.set(!value.get()));
+    }
+
+    private void side(String key, ForgeConfigSpec.EnumValue<StoryNpcsClientConfig.Side> value) {
+        add(key, () -> Component.translatable(value.get() == StoryNpcsClientConfig.Side.LEFT
+                        ? "options.mainHand.left" : "options.mainHand.right"),
+                direction -> value.set(value.get() == StoryNpcsClientConfig.Side.LEFT
+                        ? StoryNpcsClientConfig.Side.RIGHT : StoryNpcsClientConfig.Side.LEFT));
     }
 
     private void percent(String key, ForgeConfigSpec.DoubleValue value, int min, int max, int by) {

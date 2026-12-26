@@ -1,0 +1,21 @@
+# Teaches: collecting things and handing them over.
+schemaVersion: 1
+id: "larkhill:q3_bread_for_larkhill"
+title: "Bread for Larkhill"
+description: "Tilda's ovens are hot and her flour bin is empty. Farmer Jory has wheat in the field behind the mill. Bring her twelve."
+completionText: "The first loaf is yours."
+category: "Larkhill"
+repeatType: "NORMAL"
+prerequisites:
+  - "larkhill:q2_mice_in_the_mill"
+objectives:
+  - { id: "jory", type: "TALK_TO_NPC", target: "larkhill:jory", description: "Ask Jory for wheat, in the field behind the mill" }
+  # "consume" hands the wheat over at the next talk. Without it, carrying the wheat would be enough.
+  - { id: "wheat", type: "COLLECT_ITEM", target: "minecraft:wheat", requiredCount: 12, consume: true, guide: "npc:larkhill:jory", description: "Get wheat from Jory or from his field" }
+  - { id: "tilda", type: "TALK_TO_NPC", target: "larkhill:tilda", description: "Bring the wheat to Tilda" }
+rewards:
+  # Together with the quests before it, this is enough for level 4.
+  - { type: "EXPERIENCE", target: "xp", amount: 13 }
+  - { type: "ITEM", target: "minecraft:bread", amount: 8 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 1 }
+  - { type: "FACTION_POINTS", target: "larkhill:villagers", amount: 50 }

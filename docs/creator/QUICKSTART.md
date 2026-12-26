@@ -55,6 +55,48 @@ the `COLLECT_ITEM` objective and end with a `TALK_TO_NPC` objective. A target
 that starts with `#` is an item tag, such as `#minecraft:logs`. The starter file
 `definitions/quests/firewood.yaml` is a complete delivery quest.
 
+### Showing players the way
+
+Under each open step, the quest tracker shows an arrow and a distance. You do nothing for it:
+
+| Step | The arrow leads to |
+| --- | --- |
+| `TALK_TO_NPC`, or `KILL_ENTITY` with an NPC | the nearest of these NPCs, or their spawner |
+| `VISIT_LOCATION` with a travel place, `x,y,z` or `place:<name>` | that place |
+| Gathering items, killing mobs, finding a biome or structure | nowhere, unless you set `guide` |
+
+A step after a `TALK_TO_NPC` step gets its arrow once that talk is done, so the arrow never sends
+players to the end of the story first.
+
+`guide` on an objective sends the arrow where you want:
+
+```yaml
+objectives:
+  - id: "iron"
+    type: "COLLECT_ITEM"
+    target: "minecraft:raw_iron"
+    requiredCount: 3
+    guide: "place:Old Mine"
+```
+
+It takes a travel place id, `x,y,z`, `place:` with the name of a Quest Location block, `npc:` with an
+NPC id such as `npc:storynpcs:merchant`, or `none` when players should search on their own. In the
+quest editor it is the field "Arrow to" of an objective.
+
+The journal (K) lists every quest that a player can start now, every boss and every travel place:
+
+- A quest is listed when an NPC in the world would give it to this player now, in a conversation or
+  with a quest mark. The conditions of the conversation count.
+- A boss is an NPC with a boss bar (`bossBarMode` 1 or 2 in `display`).
+- To keep a surprise, set `secret: true` in the quest, or `secretBoss: true` in the `display` of the NPC.
+
+Server owners choose how much help players get, with the settings that start with `guide.`. For example,
+`/storynpcs config set guide.arrows false` turns the arrows off at once. All of them are listed in
+[settings](../CONFIGURATION.md#all-settings).
+
+The mod learns where an NPC or a Quest Location block is when its part of the world is loaded for the
+first time. In a world from an older version, that is when somebody goes there again.
+
 ## 5. Marks, services and companions
 
 The starter files in your world's `definitions/` folder show each of these in a
@@ -300,7 +342,7 @@ applied. Legacy `inventory:` string arrays still load — see
 
 ## 8. The authoring hub & AI patch plans
 
-- `/storynpcs hub` (op level 2) opens the unified authoring hub — a
+- `/storynpcs hub` (op level 2 or a [permission](../CONFIGURATION.md#permissions)) opens the unified authoring hub — a
   searchable, paginated panel list that routes to every domain's editor
   surface or its documented YAML/command path. Identity, display, AI, combat
   scalars, equipment, drops, dialogue, quest, and faction are fully

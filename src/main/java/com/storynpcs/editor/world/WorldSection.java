@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /** What the StoryNPCs screen lists, in the order of its side bar. */
 public enum WorldSection {
-    NPCS, PLAYERS, TRAVEL, SPAWNERS, WILD, SCENES, RECIPES, DIALOGUES, QUESTS, FACTIONS;
+    NPCS, PLAYERS, TRAVEL, SPAWNERS, WILD, SCENES, RECIPES, DIALOGUES, QUESTS, FACTIONS, HISTORY;
 
     public FormText label() { return FormText.of("world.section." + key()); }
 

@@ -1,0 +1,141 @@
+# Settings for servers and modpacks
+
+Everything here can be changed without code, by the owner of a server, a modpack maker or the
+player of a single world. NPCs, quests, shops and conversations have their own files and editors:
+see the [quickstart](creator/QUICKSTART.md).
+
+## Where the settings are
+
+| File | What it is for |
+| --- | --- |
+| `config/storynpcs-server.toml` | The rules of the server, or of your single player worlds. |
+| `<world>/serverconfig/storynpcs-server.toml` | A copy of that file for one world. It wins over the one in `config/`. |
+| `config/storynpcs-client.toml` | What one player sees, such as the quest tracker. |
+
+StoryNPCs writes `storynpcs-server.toml` when a world starts for the first time. To ship your own
+rules in a modpack, put the file in `config/`. You can leave lines out: they get their default.
+
+A number that is too low or too high becomes the nearest one that is allowed. Any other value that is
+not allowed goes back to its default. The log says when a file was corrected. The game sends this file
+to every player who joins, so it holds nothing secret.
+
+## Change a setting while the server runs
+
+These commands need operator level 2 or the [permission](#permissions) `storynpcs.admin`. They also work from the console and from command blocks.
+
+| Command | What it does |
+| --- | --- |
+| `/storynpcs config` | Lists the settings in groups. What you changed is yellow, with its default beside it. |
+| `/storynpcs config list <group>` | Lists every setting of one group. |
+| `/storynpcs config get <setting>` | Explains one setting: its value, what it does, what it takes. |
+| `/storynpcs config set <setting> <value>` | Changes it. |
+| `/storynpcs config add <setting> <entry>` | Adds something to a list. `remove` takes it out. |
+| `/storynpcs config reset <setting>` | Back to the default. |
+
+A change applies at once and is saved in the file. You can also edit the file while the server runs:
+the game notices when you save it. In single player there is a screen for it as well:
+**Mods > StoryNPCs > Config > Rules of this world**.
+
+StoryNPCs 1.5 and older saved changes in the world, in `storynpcs/admin/runtime_tunables.json`. They
+still count for that world, over the file, until you set or reset the same setting.
+
+## Permissions
+
+Operators of level 2 may use everything. With a permission mod such as LuckPerms you can also give
+somebody only a part of it, or take a part away from an operator:
+
+| Permission | What it allows |
+| --- | --- |
+| `storynpcs.admin` | Everything below, and alone: settings, `/storynpcs reload`, imports, earlier versions, scripts, screen layouts, the NBT book. |
+| `storynpcs.npcs` | To make, change, place and remove NPCs, with commands, the editor and the NPC tools. This includes their shops, animations, templates and links. |
+| `storynpcs.dialogues` | To write conversations. |
+| `storynpcs.quests` | To write quests. |
+| `storynpcs.factions` | To make and change factions. |
+| `storynpcs.scenes` | To make and play scenes, and to use timers. |
+| `storynpcs.spawns` | Spawners and wild NPCs. |
+| `storynpcs.recipes` | Recipes of the carpentry bench. |
+| `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
+| `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
+| `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
+
+For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
+making them operators.
+
+The server runs the commands inside quests, conversations and scenes with rights of its own. Only
+`storynpcs.admin` can add such commands, so that nobody makes themselves an operator with a quest.
+
+## All settings
+
+| Setting | Default | Takes | What it does |
+| --- | --- | --- | --- |
+| `guide.enabled` | `true` | true or false | Whether players are guided at all. Without it the journal lists only their own quests. |
+| `guide.arrows` | `true` | true or false | Arrows, distances and "Show the way" in the journal. |
+| `guide.suggestRangeBlocks` | `96` | 0 to 1024 | How near a quest must start for a player without a quest to hear of it. 0 is never. |
+| `guide.journalQuests` | `true` | true or false | Whether the journal lists quests that the player can start. |
+| `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
+| `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
+| `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
+| `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
+| `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
+| `party.rangeBlocks` | `64` | 8 to 512 | How near members share kills, visits and talks. |
+| `party.maxMembers` | `8` | 2 to 40 | The largest party made in StoryNPCs. |
+| `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
+| `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
+| `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
+| `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
+| `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
+| `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |
+| `travel.withoutNpc` | `true` | true or false | Whether players can also travel with a command, to places they have unlocked and no NPC sells. |
+| `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
+| `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
+| `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
+| `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
+| `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |
+| `mail.mailboxSize` | `256` | 16 to 256 | How many letters a mailbox holds. When it is full, each new letter removes the oldest one. |
+| `speech.fightLineSeconds` | `10` | 0 to 600 | How long an NPC waits after a battle cry before it says another one. |
+| `starterContent.enabled` | `true` | true or false | Whether a world without any content gets them when it starts. /storynpcs quickstart always adds them. |
+| `report.byPlayers` | `true` | true or false | Whether everybody can use /storynpcs report and feedback, which save a file on the server. Otherwise only operators and those with a StoryNPCs permission can. |
+| `naturalSpawn.enabled` | `true` | true or false | Whether new wild NPCs appear. Those already there stay until they despawn. |
+| `naturalSpawn.checkSeconds` | `10` | 1 to 3600 | How often a wild NPC may appear in each dimension. |
+| `naturalSpawn.maxPerDimension` | `0` | 0 to 10000 | The most wild NPCs in one dimension, for all rules together. 0 is no limit besides those of the rules. |
+| `naturalSpawn.blockedDimensions` | `[]` | ids, or modid:* for all of a mod | Dimensions where no wild NPCs appear, whatever the rules say. |
+| `chunkLoader.enabled` | `true` | true or false | Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold. On again, one in a chunk that is not loaded starts when a player comes near. |
+| `chunkLoader.maxRadiusChunks` | `3` | 0 to 4 | The most chunks in each direction that one NPC keeps loaded. 0 is only the chunk it stands in. |
+| `farmer.maxRadiusBlocks` | `16` | 1 to 32 | The largest field of a farmer, in blocks from its middle. A larger radius in the file of an NPC counts as this. |
+| `history.versions` | `20` | 0 to 500 | How many are kept of each file. 0 keeps none. |
+| `dialogue.token.expiry.ticks` | `600` | 20 to 72000 | How long a player can take to pick an answer, in ticks (20 are a second). |
+| `dialogue.token.max.pending` | `256` | 16 to 65536 | How many answers on offer the server remembers, for all players together. |
+| `script.enabled` | `true` | true or false | Whether scripts run. Without them their NPCs and blocks do everything else as usual. |
+| `script.commandPermission` | `2` | 0 to 4 | Operator level of the commands that scripts and scenes run. 2 is that of a command block. By command, nobody can set it higher than their own level. |
+| `script.stopAfterFailures` | `3` | 1 to 1000 | A script that fails or is too slow this many times in a row is stopped. |
+| `script.tick.aggregate.nanos` | `4000000` | 500000 to 100000000 | Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond). |
+| `script.hook.tick.nanos` | `1000000` | 100000 to 50000000 | Time for one run of a script's tick hook, in nanoseconds. |
+| `script.hook.standard.nanos` | `5000000` | 100000 to 50000000 | Time for one run of any other hook, in nanoseconds. |
+| `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again. |
+| `schematic.build.maxActive` | `4` | 1 to 64 | The most buildings going up at the same time, besides those that NPCs build by hand. |
+| `schematic.build.blocks_per_tick` | `512` | 16 to 65536 | Blocks placed in one tick, for all buildings together that are not built by hand. |
+| `sim.band.active` | `64` | 1 to 4096 | Up to this distance NPCs are "active". |
+| `sim.band.nearby` | `128` | 1 to 4096 | Up to this distance they are "nearby". |
+| `sim.band.distant` | `256` | 1 to 4096 | Up to this distance they are "distant". |
+| `sim.band.dormant` | `512` | 1 to 4096 | Up to this distance they are "dormant", further away "unloaded". More than 512 is the same as 512. |
+| `sim.budget.active.sensing` | `1` | -1 to 72000 | How often NPCs that are "active" look for enemies, in ticks. -1 is never. |
+| `sim.budget.active.pathing` | `1` | -1 to 72000 | How often NPCs that are "active" look for a way, in ticks. -1 is never. |
+| `sim.budget.active.animation` | `1` | -1 to 72000 | How often NPCs that are "active" refresh their boss bar, in ticks. -1 is never. |
+| `sim.budget.active.combat` | `1` | -1 to 72000 | How often NPCs that are "active" decide what to do in a fight, in ticks. -1 is never. |
+| `sim.budget.nearby.sensing` | `2` | -1 to 72000 | How often NPCs that are "nearby" look for enemies, in ticks. -1 is never. |
+| `sim.budget.nearby.pathing` | `4` | -1 to 72000 | How often NPCs that are "nearby" look for a way, in ticks. -1 is never. |
+| `sim.budget.nearby.animation` | `2` | -1 to 72000 | How often NPCs that are "nearby" refresh their boss bar, in ticks. -1 is never. |
+| `sim.budget.nearby.combat` | `2` | -1 to 72000 | How often NPCs that are "nearby" decide what to do in a fight, in ticks. -1 is never. |
+| `sim.budget.distant.sensing` | `10` | -1 to 72000 | How often NPCs that are "distant" look for enemies, in ticks. -1 is never. |
+| `sim.budget.distant.pathing` | `20` | -1 to 72000 | How often NPCs that are "distant" look for a way, in ticks. -1 is never. |
+| `sim.budget.distant.animation` | `-1` | -1 to 72000 | How often NPCs that are "distant" refresh their boss bar, in ticks. -1 is never. |
+| `sim.budget.distant.combat` | `20` | -1 to 72000 | How often NPCs that are "distant" decide what to do in a fight, in ticks. -1 is never. |
+| `sim.budget.dormant.sensing` | `-1` | -1 to 72000 | How often NPCs that are "dormant" look for enemies, in ticks. -1 is never. |
+| `sim.budget.dormant.pathing` | `-1` | -1 to 72000 | How often NPCs that are "dormant" look for a way, in ticks. -1 is never. |
+| `sim.budget.dormant.animation` | `-1` | -1 to 72000 | How often NPCs that are "dormant" refresh their boss bar, in ticks. -1 is never. |
+| `sim.budget.dormant.combat` | `-1` | -1 to 72000 | How often NPCs that are "dormant" decide what to do in a fight, in ticks. -1 is never. |
+| `sim.budget.unloaded.sensing` | `-1` | -1 to 72000 | How often NPCs that are "unloaded" look for enemies, in ticks. -1 is never. |
+| `sim.budget.unloaded.pathing` | `-1` | -1 to 72000 | How often NPCs that are "unloaded" look for a way, in ticks. -1 is never. |
+| `sim.budget.unloaded.animation` | `-1` | -1 to 72000 | How often NPCs that are "unloaded" refresh their boss bar, in ticks. -1 is never. |
+| `sim.budget.unloaded.combat` | `-1` | -1 to 72000 | How often NPCs that are "unloaded" decide what to do in a fight, in ticks. -1 is never. |

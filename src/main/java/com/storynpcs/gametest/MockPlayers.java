@@ -18,12 +18,15 @@ final class MockPlayers {
         return join(helper, true);
     }
 
+    /** With a name of its own: commands find players by name, and another test may have left one behind. */
     static ServerPlayer join(GameTestHelper helper, boolean creative) {
+        return join(helper, creative, "test-" + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    static ServerPlayer join(GameTestHelper helper, boolean creative, String name) {
         var server = helper.getLevel().getServer();
-        // A name of its own: commands find players by name, and another test may have left one behind.
-        UUID id = UUID.randomUUID();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
-                new GameProfile(id, "test-" + id.toString().substring(0, 8))) {
+                new GameProfile(UUID.randomUUID(), name)) {
             @Override
             public boolean isSpectator() {
                 return false;

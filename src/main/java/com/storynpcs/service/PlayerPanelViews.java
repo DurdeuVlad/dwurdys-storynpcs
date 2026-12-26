@@ -1,5 +1,6 @@
 package com.storynpcs.service;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.panel.PlayerPanels;
@@ -40,6 +41,7 @@ public final class PlayerPanelViews {
     public static final String PANEL_MAIL = "mail";
     public static final String PANEL_TRANSPORT = "transport";
 
+    public static final String PANEL_PARTY = "party";
     public static final String PANEL_COMPANIONS = "companions";
     public static final String PANEL_FOLLOWER_HIRE = "follower_hire";
     public static final String PANEL_ACHIEVEMENTS = "achievements";
@@ -47,7 +49,7 @@ public final class PlayerPanelViews {
 
     public static final Set<String> PANEL_IDS =
             Set.of(PANEL_QUEST_LOG, PANEL_FACTIONS, PANEL_MAIL, PANEL_TRANSPORT,
-                    PANEL_COMPANIONS, PANEL_FOLLOWER_HIRE, PANEL_ACHIEVEMENTS, PANEL_CARPENTRY);
+                    PANEL_PARTY, PANEL_COMPANIONS, PANEL_FOLLOWER_HIRE, PANEL_ACHIEVEMENTS, PANEL_CARPENTRY);
 
     /**
      * Quest log (GuiQuestLog parity): every quest the player has state for,
@@ -152,7 +154,8 @@ public final class PlayerPanelViews {
                 .collect(Collectors.toCollection(ArrayList::new));
         java.util.Collections.reverse(rows); // newest first for display
         return new MailView(List.copyOf(rows), postman == null ? 0 : postman.getFeePerMessage(),
-                postman == null ? com.storynpcs.domain.common.ItemKind.EMERALD : postman.getFeeItem());
+                postman == null ? com.storynpcs.domain.common.ItemKind.EMERALD : postman.getFeeItem(),
+                ServerSettings.MAIL_BETWEEN_PLAYERS.get() ? ServerSettings.MAIL_MAX_LETTER_LENGTH.get().intValue() : 0);
     }
 
     /** Transport picker (GuiTransportSelection parity): visible destinations with the unlocked flag resolved server-side. */

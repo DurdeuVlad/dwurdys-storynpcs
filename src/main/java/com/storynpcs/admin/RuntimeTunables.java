@@ -20,8 +20,11 @@ import java.util.Map;
  */
 public final class RuntimeTunables implements RuntimeTunablesView {
 
-    /** Descriptor for one tunable: parse bound + default. */
-    private record Tunable(long min, long max, long defaultValue) {}
+    /**
+     * Descriptor for one tunable: parse bound + default.
+     * @param about what it does, for the settings file; {@code null} keeps it out of there
+     */
+    public record Tunable(long min, long max, long defaultValue, String about) {}
 
     public static final String DIALOGUE_TOKEN_EXPIRY_TICKS = "dialogue.token.expiry.ticks";
     public static final String DIALOGUE_TOKEN_MAX_PENDING = "dialogue.token.max.pending";
@@ -49,20 +52,30 @@ public final class RuntimeTunables implements RuntimeTunablesView {
     static {
         Map<String, Tunable> keys = new LinkedHashMap<>();
         keys.put(DIALOGUE_TOKEN_EXPIRY_TICKS,
-                new Tunable(20L, 72_000L, DialogueChoiceProtocol.DEFAULT_EXPIRY_TICKS));
+                new Tunable(20L, 72_000L, DialogueChoiceProtocol.DEFAULT_EXPIRY_TICKS,
+                        "How long a player can take to pick an answer, in ticks (20 are a second)."));
         keys.put(DIALOGUE_TOKEN_MAX_PENDING,
-                new Tunable(16L, 65_536L, DialogueChoiceProtocol.DEFAULT_MAX_PENDING));
+                new Tunable(16L, 65_536L, DialogueChoiceProtocol.DEFAULT_MAX_PENDING,
+                        "How many answers on offer the server remembers, for all players together."));
         keys.put(SCRIPT_TICK_AGGREGATE_NANOS,
-                new Tunable(500_000L, 100_000_000L, ScriptScheduler.TICK_AGGREGATE_NANOS));
+                new Tunable(500_000L, 100_000_000L, ScriptScheduler.TICK_AGGREGATE_NANOS,
+                        "Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond)."));
         keys.put(SCRIPT_TICK_HOOK_NANOS,
-                new Tunable(100_000L, 50_000_000L, ScriptScheduler.TICK_HOOK_NANOS));
+                new Tunable(100_000L, 50_000_000L, ScriptScheduler.TICK_HOOK_NANOS,
+                        "Time for one run of a script's tick hook, in nanoseconds."));
         keys.put(SCRIPT_STANDARD_HOOK_NANOS,
-                new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS));
-        keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L));
-        keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L));
-        keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L));
-        keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L));
-        keys.put(SIM_BAND_DORMANT, new Tunable(1L, 4_096L, 512L));
+                new Tunable(100_000L, 50_000_000L, ScriptScheduler.STANDARD_HOOK_NANOS,
+                        "Time for one run of any other hook, in nanoseconds."));
+        keys.put(SCHEMATIC_BUILD_BLOCKS_PER_TICK, new Tunable(16L, 65_536L, 512L,
+                "Blocks placed in one tick, for all buildings together that are not built by hand."));
+        keys.put(SIM_BAND_ACTIVE, new Tunable(1L, 4_096L, 64L,
+                "Up to this distance NPCs are \"active\"."));
+        keys.put(SIM_BAND_NEARBY, new Tunable(1L, 4_096L, 128L,
+                "Up to this distance they are \"nearby\"."));
+        keys.put(SIM_BAND_DISTANT, new Tunable(1L, 4_096L, 256L,
+                "Up to this distance they are \"distant\"."));
+        keys.put(SIM_BAND_DORMANT, new Tunable(1L, 4_096L, 512L,
+                "Up to this distance they are \"dormant\", further away \"unloaded\". More than 512 is the same as 512."));
         var defaults = com.storynpcs.sim.TierBudgets.defaults();
         for (String tier : SIM_TIERS) {
             var budget = defaults.forTier(
@@ -75,10 +88,24 @@ public final class RuntimeTunables implements RuntimeTunablesView {
                     case "combat" -> budget.combatEvalTicks();
                     default -> budget.persistenceTicks();
                 };
-                keys.put(simBudgetKey(tier, cap), new Tunable(-1L, 72_000L, period));
+                String does = switch (cap) {
+                    case "sensing" -> "look for enemies";
+                    case "pathing" -> "look for a way";
+                    case "animation" -> "refresh their boss bar";
+                    case "combat" -> "decide what to do in a fight";
+                    default -> null; // persistence: nothing reads it yet
+                };
+                keys.put(simBudgetKey(tier, cap), new Tunable(-1L, 72_000L, period,
+                        does == null ? null : "How often NPCs that are \"" + tier + "\" " + does
+                                + ", in ticks. -1 is never."));
             }
         }
-        KEYS = Map.copyOf(keys);
+        KEYS = java.util.Collections.unmodifiableMap(keys);
+    }
+
+    /** Every tunable, in the order of the settings file. */
+    public static Map<String, Tunable> keys() {
+        return KEYS;
     }
 
     private final Map<String, String> live = new LinkedHashMap<>();
@@ -226,6 +253,13 @@ public final class RuntimeTunables implements RuntimeTunablesView {
         live.putAll(candidate);
         revision = persistedRevision;
         return result;
+    }
+
+    /** Takes over values set elsewhere, as a new revision if they change anything. */
+    public synchronized ValidationResult adopt(Map<String, String> values) {
+        var candidate = new LinkedHashMap<>(live);
+        candidate.putAll(values);
+        return candidate.equals(live) ? ValidationResult.valid() : restore(candidate, revision + 1);
     }
 
     /**

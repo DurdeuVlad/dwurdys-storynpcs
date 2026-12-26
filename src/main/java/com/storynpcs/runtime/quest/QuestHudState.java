@@ -1,8 +1,10 @@
 package com.storynpcs.runtime.quest;
 
+import com.storynpcs.domain.quest.GuideSpot;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /** What the on-screen quest tracker shows. The server decides, the client draws. */
 public final class QuestHudState {
@@ -34,6 +36,29 @@ public final class QuestHudState {
         }
     }
 
+    /**
+     * An arrow under one line of the tracker.
+     *
+     * @param entry which quest of the tracker, from 0
+     * @param line  which of its lines, from 0
+     */
+    public record Arrow(int entry, int line, GuideSpot spot) {}
+
+    /** @param suggestion the only entry is no quest of the player, but one that starts nearby */
+    public record Guide(List<Arrow> arrows, boolean suggestion) {
+        public static final Guide NONE = new Guide(List.of(), false);
+
+        public Guide {
+            arrows = List.copyOf(arrows);
+        }
+
+        public Optional<GuideSpot> at(int entry, int line) {
+            return arrows.stream().filter(a -> a.entry() == entry && a.line() == line)
+                    .map(Arrow::spot).findFirst();
+        }
+    }
+
+    private volatile Guide guide = Guide.NONE;
     private volatile List<Entry> entries = List.of();
     private volatile Marks marks = Marks.NONE;
 
@@ -45,6 +70,14 @@ public final class QuestHudState {
         return marks;
     }
 
+    public Guide guide() {
+        return guide;
+    }
+
+    public void setGuide(Guide next) {
+        guide = next;
+    }
+
     public void set(List<Entry> next, Marks nextMarks) {
         entries = List.copyOf(next);
         marks = nextMarks;
@@ -52,5 +85,6 @@ public final class QuestHudState {
 
     public void clear() {
         set(List.of(), Marks.NONE);
+        setGuide(Guide.NONE);
     }
 }

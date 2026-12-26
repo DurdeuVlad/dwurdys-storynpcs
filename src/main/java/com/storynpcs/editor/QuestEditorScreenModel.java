@@ -234,6 +234,7 @@ public final class QuestEditorScreenModel {
     }
     public void setDescription(String v) { if (editing != null) { editing.setDescription(v); touch(); } }
     public void setCompletionText(String v) { if (editing != null) { editing.setCompletionText(v); touch(); } }
+    public void toggleSecret() { if (editing != null) { editing.setSecret(!editing.isSecret()); touch(); } }
     public void setCategory(String v) { if (editing != null) { editing.setCategory(v); touch(); } }
     public void setRepeatType(Quest.RepeatType v) { if (editing != null) { editing.setRepeatType(v); touch(); } }
 
@@ -269,8 +270,16 @@ public final class QuestEditorScreenModel {
         applyRowEdit(typeRaw, target, count, null, null);
     }
 
-    /** {@code description} and {@code consume} apply to objectives; null keeps the current value. */
     public void applyRowEdit(String typeRaw, String target, int count, String description, Boolean consume) {
+        applyRowEdit(typeRaw, target, count, description, consume, null);
+    }
+
+    /**
+     * {@code description}, {@code consume} and {@code guide} apply to objectives; null keeps the
+     * current value.
+     */
+    public void applyRowEdit(String typeRaw, String target, int count, String description, Boolean consume,
+                             String guide) {
         if (editing == null || rowKind == RowKind.NONE) return;
         String t = target != null ? target.trim() : "";
         if (t.isEmpty()) {
@@ -297,6 +306,7 @@ public final class QuestEditorScreenModel {
                 editing.getObjectives().add(o);
             }
             if (description != null) o.setDescription(description.trim());
+            if (guide != null) o.setGuide(guide);
             if (consume != null) o.setConsume(consume && type == QuestObjective.Type.COLLECT_ITEM);
         } else {
             QuestReward.Type type;

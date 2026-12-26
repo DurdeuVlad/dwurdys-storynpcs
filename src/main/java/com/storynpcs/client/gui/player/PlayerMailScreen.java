@@ -44,7 +44,6 @@ import java.util.UUID;
 public class PlayerMailScreen extends UiScreen {
 
     private static final int LINE_H = 10;
-    private static final int MAX_LETTER = 2048;
     private static final int ECHO_MS = 3_000;
 
     private MailView view;
@@ -201,8 +200,10 @@ public class PlayerMailScreen extends UiScreen {
                 b -> { if (selectedRow() != null) markRead(); else echo(tr("gui.storynpcs.player_mail.select_a_message_first")); });
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.delete"),
                 b -> { if (selectedRow() != null) deleteSelected(); else echo(tr("gui.storynpcs.player_mail.select_a_message_first")); });
-        addFooterAction(Component.translatable("gui.storynpcs.player_mail.compose"),
-                b -> { composing = true; rebuildWidgets(); });
+        if (view.longestLetter() > 0) {
+            addFooterAction(Component.translatable("gui.storynpcs.player_mail.compose"),
+                    b -> { composing = true; rebuildWidgets(); });
+        }
         addFooterAction(Component.translatable("gui.storynpcs.player_mail.close"), b -> onClose());
     }
 
@@ -226,7 +227,7 @@ public class PlayerMailScreen extends UiScreen {
                 contentBottom() - bodyTop - LINE_H, // the box writes its letter count below itself
                 Component.translatable("gui.storynpcs.player_mail.message_body"),
                 Component.translatable("gui.storynpcs.player_mail.message"));
-        bodyBox.setCharacterLimit(MAX_LETTER);
+        bodyBox.setCharacterLimit(view.longestLetter());
         bodyBox.setValue(body);
         bodyBox.setValueListener(text -> body = text);
         addRenderableWidget(recipientBox);

@@ -69,6 +69,11 @@ public class Quest {
     @JsonProperty
     private List<QuestReward> rewards = new ArrayList<>();
 
+    /** True keeps the quest out of the journal and off the tracker until the player has started it. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+    private boolean secret = false;
+
     public Quest() {}
 
     public Quest(NamespacedId id, String title) {
@@ -89,6 +94,9 @@ public class Quest {
     public void setCompletionText(String completionText) {
         this.completionText = completionText == null ? "" : completionText;
     }
+
+    public boolean isSecret() { return secret; }
+    public void setSecret(boolean secret) { this.secret = secret; }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
