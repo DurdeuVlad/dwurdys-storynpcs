@@ -18,8 +18,8 @@ Skills, species and specializations from data packs work too.
 
 ## In the editors
 
-- **Conditions** (NPC: who sees it and who may talk to it; conversations and answers): add a condition and choose **Lifepath: skill level**, **species** or **specialization**. The row below lists the names.
-- **Answers**: add an action and choose **Lifepath: skill XP** or **skill levels**. A player can pick such an answer again in the next conversation, also with **Only once**, so keep the amount small. For XP that a player gets one time, use a quest.
+- **Conditions** (NPC: who sees it and who may talk to it; conversations and answers): add a condition and choose **Lifepath: level**, **species** or **specialization**. The row below lists the names.
+- **Answers**: add an action and choose **Lifepath: XP** or **Lifepath: levels**. A player can pick such an answer again in the next conversation, also with **Only once**, so keep the amount small. For XP that a player gets one time, use a quest or a [trainer](#trainers).
 - **Quests**: the same kinds are in the type list of a step and of a reward.
 
 ## With commands
@@ -53,6 +53,38 @@ options:
     actions:
       - { type: "CUSTOM", customType: "lifepath:skill_xp", target: "lifepath:mining", value: "50" }
 ```
+
+## Trainers
+
+A trainer sells lessons. Players see each lesson with its price, or with the reason why they can't have it yet. A right click opens the lessons when the NPC has no conversation. With a conversation, add an answer that opens the service **Lessons** (in files `{ type: "OPEN_ROLE", target: "trainer" }`).
+
+In the NPC editor, open **Role & job**, switch on **Lessons** and press **Add a lesson**. With commands:
+
+```
+/storynpcs npc lesson add storynpcs:brakka mod lifepath:skill_xp lifepath:mining 100 minecraft:emerald 4
+/storynpcs npc lesson list storynpcs:brakka
+/storynpcs npc lesson remove storynpcs:brakka <lesson>
+/storynpcs npc lesson reset storynpcs:brakka <player>
+```
+
+In a file, see [miner_trainer.yaml](examples/miner_trainer.yaml). A lesson has:
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `id` | needed | Your name for the lesson. How often a player had it is remembered under this id, so do not change it. |
+| `customType`, `target`, `amount` | needed | What the player gets: `lifepath:skill_xp` or `lifepath:skill_levels`, the skill, and how much. |
+| `title` | empty | Shown in front of what the player gets. |
+| `price`, `priceItem` | 1, emerald | The price in any item. 0 is free. |
+| `priceLevels` | 0 | Experience levels of the game that it costs on top. |
+| `conditions` | none | Who can have it, with the same conditions as everywhere. |
+| `lockedText` | empty | What players read who do not meet the conditions. Without it they read the first one that is missing, such as "Reach level 20 in Mining". |
+| `hideLocked` | `false` | Leaves the lesson out for these players. |
+| `timesPerPlayer` | 0 | How often one player can have it. 0 is without a limit. |
+| `waitTicks` | 0 | Time before the same player can have it again. 24000 is one Minecraft day. |
+
+For a teacher who only knows so much, add a condition with `operator: "<"`: a village smith teaches Smithing below level 20, the master in the capital goes on from there.
+
+A player at the highest level of a skill can't pay for a lesson in it. If a lesson fails, the player gets the price back. `/storynpcs config set trainers.enabled false` turns off all trainers.
 
 ## Good to know
 

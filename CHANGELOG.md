@@ -26,6 +26,9 @@ The server and all players need this version.
   The [guide](docs/creator/FARMERS_DELIGHT.md) has examples. Farmer's Delight stays optional: without it nothing changes.
 - Block tags for data packs, so that farmers can look after plants of more mods: `storynpcs:farmer_grows`,
   `storynpcs:farmer_picks` and `storynpcs:worker_storage`.
+- **Trainers.** An NPC can sell lessons, such as Mining XP for 4 emeralds or a level for 3 gold ingots. Each lesson
+  has its own price in any item or in experience levels, conditions, a limit per player and a waiting time. Set them up
+  in the NPC editor, in files or with `/storynpcs npc lesson`. Setting: `trainers.enabled`.
 - `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
   choose from them.
 - A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
@@ -37,6 +40,11 @@ The server and all players need this version.
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
 - A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
   took nothing back before.
+
+### Fixed
+
+- An unopened chest of a ruin no longer rules a place out for a zone.
+- Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
 
 ## [1.6.1] - 2026-12-26
 

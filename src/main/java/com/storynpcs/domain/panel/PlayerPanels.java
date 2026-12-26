@@ -143,4 +143,14 @@ public final class PlayerPanels {
     public record CarpentryView(List<CarpentryRow> recipes) {}
 
     private PlayerPanels() {}
+
+    /**
+     * One lesson of a trainer. {@code gives} and {@code locked} are components as JSON, so that clients
+     * translate them; a blank {@code locked} means that the player can have it.
+     */
+    public record LessonRow(String id, String title, String gives, ItemKind priceItem, int price, int priceLevels,
+                            String locked) {}
+
+    /** @param answer what came of the last click, as a component in JSON; blank when the window opens */
+    public record TrainerView(String trainer, String answer, List<LessonRow> lessons) {}
 }

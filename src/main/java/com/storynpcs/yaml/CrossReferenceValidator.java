@@ -8,6 +8,7 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.role.trainer.Lesson;
 import com.storynpcs.integration.OutsideKind;
 
 import java.util.HashSet;
@@ -59,6 +60,7 @@ public class CrossReferenceValidator {
             result.addWarning("REF_NPC_SHOP_MISSING", String.format(
                     "NPC '%s' shares the shop of '%s', which has none, so nothing is for sale", npc.getId(), shop));
         }
+        checkLessons(npc, registry, result);
         var job = npc.getJob();
         if (job == null) return;
         if (job.getType() == JobType.SPAWNER) {
@@ -314,6 +316,27 @@ public class CrossReferenceValidator {
         }
 
         return result;
+    }
+
+    private static void checkLessons(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        if (npc.getTrainer() == null) return;
+        Set<String> ids = new HashSet<>();
+        for (Lesson lesson : npc.getTrainer().getLessons()) {
+            String where = "NPC '" + npc.getId() + "' lesson '" + lesson.getId() + "'";
+            if (lesson.getId().isBlank() || !ids.add(lesson.getId())) {
+                result.addError("NPC_BAD_LESSON", where + " needs an id of its own");
+            }
+            DialogueGraphValidator.checkKind(result, where, "NPC_BAD_LESSON", lesson.getCustomType(),
+                    OutsideKind.Use.REWARD);
+            if (lesson.getTarget().isBlank()) result.addError("NPC_BAD_LESSON", where + " has no target");
+            for (DialogueCondition condition : lesson.getConditions()) {
+                DialogueGraphValidator.checkCondition(result, where + " condition", condition, "NPC_BAD_LESSON");
+                if (!conditionTargetExists(condition, registry)) {
+                    result.addWarning("REF_NPC_CONDITION_MISSING", where + " asks for unknown '"
+                            + condition.getTarget() + "', so nobody gets it");
+                }
+            }
+        }
     }
 
     /** False when the condition names a quest, faction or dialogue that does not exist. */

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -315,6 +316,12 @@ public abstract class RowBuilder {
             }
         });
         return options.size() == types.options().size() ? types : types.options(options).listed();
+    }
+
+    /** A kind of this use that works on this server. */
+    protected Optional<OutsideKind> anyOutside(OutsideKind.Use use) {
+        return OutsideMod.allKinds().filter(kind -> kind.canBe(use) && input.catalog().outside().containsKey(kind.id()))
+                .findFirst();
     }
 
     /** Chosen from what the mod has; typed when it is not there to ask. */

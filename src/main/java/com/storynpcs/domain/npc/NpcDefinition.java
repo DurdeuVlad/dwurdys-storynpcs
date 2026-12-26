@@ -75,6 +75,11 @@ public class NpcDefinition {
     @JsonProperty
     private com.storynpcs.domain.role.transporter.TransporterRole transporter;
 
+    /** What this NPC teaches; null when it is no trainer. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.role.trainer.TrainerRole trainer;
+
     /**
      * Scripts bound to this NPC (P9-2): entity hooks — init, tick, interact,
      * damaged, killed, target — dispatch only to these script ids. Referenced
@@ -206,6 +211,9 @@ public class NpcDefinition {
 
     public com.storynpcs.domain.role.social.PostmanRole getPostman() { return postman; }
     public void setPostman(com.storynpcs.domain.role.social.PostmanRole postman) { this.postman = postman; }
+
+    public com.storynpcs.domain.role.trainer.TrainerRole getTrainer() { return trainer; }
+    public void setTrainer(com.storynpcs.domain.role.trainer.TrainerRole trainer) { this.trainer = trainer; }
 
     public com.storynpcs.domain.role.transporter.TransporterRole getTransporter() { return transporter; }
     public void setTransporter(com.storynpcs.domain.role.transporter.TransporterRole transporter) { this.transporter = transporter; }
