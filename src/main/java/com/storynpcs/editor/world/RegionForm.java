@@ -21,6 +21,8 @@ import java.util.function.IntFunction;
 /** A named part of the world. */
 public final class RegionForm extends DefinitionForm<Region> {
 
+    /** The choice for a rule that the region says nothing about. */
+    private static final String AS_ELSEWHERE = "DEFAULT";
     /** What a new one reaches to each side of the author, when nothing was marked with the wand. */
     private static final int REACH = 16;
     private static final double EDGE = 29_999_984;
@@ -107,10 +109,10 @@ public final class RegionForm extends DefinitionForm<Region> {
         }
 
         private void rule(RegionRule rule) {
-            hinted(choice("world.region.rule." + rule.key(), List.of("", "ALLOW", "DENY"), "region_rule",
-                    () -> definition.decision(rule).map(Enum::name).orElse(""),
+            hinted(choice("world.region.rule." + rule.key(), List.of(AS_ELSEWHERE, "ALLOW", "DENY"), "region_rule",
+                    () -> definition.decision(rule).map(Enum::name).orElse(AS_ELSEWHERE),
                     value -> definition.setRule(rule,
-                            value.isEmpty() ? null : RegionRule.Decision.valueOf(value))));
+                            value.equals(AS_ELSEWHERE) ? null : RegionRule.Decision.valueOf(value))));
         }
 
         // ---- areas ----

@@ -154,10 +154,10 @@ final class RegionCommands {
 
     private static ObjectNode tree(Region region) { return JSON.valueToTree(region); }
 
-    private static boolean save(CommandContext<CommandSourceStack> ctx, String action, Region region) {
+    private static boolean save(CommandContext<CommandSourceStack> ctx, Region region) {
         var service = mod(ctx).getApplicationService();
         var result = service.saveRegion(
-                StoryNpcsCommands.commandMutationRequest(ctx, service, "region", action, region.getId()), region);
+                StoryNpcsCommands.commandMutationRequest(ctx, service, "region", "replace", region.getId()), region);
         if (!result.applied()) fail(ctx, "not_saved", result.formatReport(5));
         return result.applied();
     }
@@ -167,7 +167,7 @@ final class RegionCommands {
         ObjectNode tree = tree(region);
         try {
             change.accept(tree);
-            return save(ctx, "replace", JSON.treeToValue(tree, Region.class));
+            return save(ctx, JSON.treeToValue(tree, Region.class));
         } catch (JsonProcessingException | IllegalArgumentException e) {
             Throwable reason = e.getCause() instanceof IllegalArgumentException ? e.getCause() : e;
             String text = reason instanceof JsonProcessingException json ? json.getOriginalMessage() : reason.getMessage();
@@ -293,7 +293,7 @@ final class RegionCommands {
                 taken -> mod(ctx).getRegistry().getRegion(taken).isPresent()), name);
         region.setDimension(NamespacedId.of(ctx.getSource().getLevel().dimension().location().toString()));
         region.setAreas(List.of(area(ctx)));
-        return save(ctx, "create", region) ? done(ctx, "created", name, region.getId().toString()) : 0;
+        return save(ctx, region) ? done(ctx, "created", name, region.getId().toString()) : 0;
     }
 
     private static int edit(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -323,7 +323,9 @@ final class RegionCommands {
         if (!region.getDimension().toString().equals(mark.dimension())) {
             return fail(ctx, "other_dimension", region.getName(), region.getDimension().toString());
         }
-        return addArea(ctx, mark.area().orElseThrow());
+        int added = addArea(ctx, mark.area().orElseThrow());
+        if (added > 0) RegionWandItem.done(player);
+        return added;
     }
 
     private static int addArea(CommandContext<CommandSourceStack> ctx, RegionArea area) {

@@ -83,6 +83,12 @@ public class RegionWandItem extends Item implements CreatorToolItem {
         });
     }
 
+    /** What was marked is a region now: its own outline takes over. */
+    public static void done(Player player) {
+        ItemStack wand = held(player);
+        if (!wand.isEmpty()) setMark(wand, null);
+    }
+
     // ---- clicks ----
 
     @Override

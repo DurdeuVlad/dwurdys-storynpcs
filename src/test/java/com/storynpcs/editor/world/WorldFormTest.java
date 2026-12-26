@@ -75,7 +75,7 @@ class WorldFormTest {
         assertEquals(new RegionArea(-6, RegionArea.LOWEST, -20, 50, RegionArea.HIGHEST, 20), saved.getAreas().get(0));
         assertEquals(new LevelRange(40, 40), saved.getLevels().orElseThrow());
         assertEquals(java.util.Optional.of(RegionRule.Decision.DENY), saved.decision(RegionRule.BUILD));
-        set(form, "world.region.rule.build", "");
+        set(form, "world.region.rule.build", "DEFAULT");
         assertFalse(form.toJson().contains("BUILD"));
     }
 

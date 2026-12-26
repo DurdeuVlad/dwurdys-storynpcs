@@ -156,7 +156,7 @@ final class IronsSpellsCasting implements Integration.Spells {
             event.setCanceled(true);
             return;
         }
-        event.setAmount(event.getAmount() * ServerSettings.IRONS_SPELLS_NPC_DAMAGE_PERCENT.get() / 100F);
+        event.setAmount((float) npc.levelDamage(event.getAmount()) * ServerSettings.IRONS_SPELLS_NPC_DAMAGE_PERCENT.get() / 100F);
         // As with blows: a fight goes on while somebody gets hurt.
         if (npc.getThreatManager().getCurrentTarget().filter(victim.getUUID()::equals).isPresent()) {
             npc.getThreatManager().addThreat(victim.getUUID(), 1);

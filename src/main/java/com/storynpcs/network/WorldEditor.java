@@ -61,6 +61,7 @@ public final class WorldEditor {
 
     private final ServerPlayer player;
     private final StoryNpcs mod;
+    private boolean byItself;
     private final WorldEntries entries;
 
     private WorldEditor(ServerPlayer player, StoryNpcs mod) {
@@ -265,7 +266,7 @@ public final class WorldEditor {
 
     private void send(WorldSection section, String id, String name, String json, long revision) {
         PacketDistributor.sendToPlayer(player, new ClientboundWorldEntryPayload(
-                section, id, name, json, revision, EditorOpener.catalogJson(player, mod)));
+                section, id, name, json, revision, EditorOpener.catalogJson(player, mod), byItself));
     }
 
     /** Opens a new entry; only what has an editor of its own is made right away. */
@@ -300,10 +301,17 @@ public final class WorldEditor {
     }
 
     /** A new region starts with what is marked with the wand. */
-    public static void openNewRegion(ServerPlayer player, StoryNpcs mod) { new WorldEditor(player, mod).openNewRegion(); }
+    public static void openNewRegion(ServerPlayer player, StoryNpcs mod) { byItself(player, mod).openNewRegion(); }
 
     public static void openRegion(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
-        new WorldEditor(player, mod).open(WorldSection.REGIONS, id.toString());
+        byItself(player, mod).open(WorldSection.REGIONS, id.toString());
+    }
+
+    /** For commands: the form opens without the StoryNPCs screen behind it. */
+    private static WorldEditor byItself(ServerPlayer player, StoryNpcs mod) {
+        WorldEditor editor = new WorldEditor(player, mod);
+        editor.byItself = true;
+        return editor;
     }
 
     /** Brings the player there; false when it is nowhere. */
@@ -345,6 +353,7 @@ public final class WorldEditor {
         if (!saved.result().applied()) {
             return new Outcome(false, refusal(saved.result()).message(), payload.id(), saved.result().revision());
         }
+        if (payload.section() == WorldSection.REGIONS && payload.id().isEmpty()) RegionWandItem.done(player);
         return new Outcome(true, WorldEntries.text("done.saved"), saved.id().toString(), saved.result().revision());
     }
 
