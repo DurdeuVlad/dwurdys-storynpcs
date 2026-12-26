@@ -62,6 +62,8 @@ final class CnpcExport {
 
     /** Characters found in the world. */
     final List<Document> standing = new ArrayList<>();
+    /** Blocks found in the world, by their place. */
+    final Map<String, CnpcBlock> blocks = new TreeMap<>();
     /** Where a character stands, and the id of its NPC. */
     final Map<String, String> placed = new TreeMap<>();
 
@@ -147,6 +149,7 @@ final class CnpcExport {
             }
             case "banks" -> CnpcNbt.compounds(tag, "Data").forEach(bank -> banks.put(bank.getInt("BankID"), bank));
             case "standing" -> standing.add(document);
+            case "blocks" -> blocks.put(document.path(), CnpcBlock.load(tag));
             case "transport" -> CnpcPlaces.read(document, places);
             case "recipes" -> recipes.add(document);
             case CnpcFolder.GLOBAL_SCRIPTS -> {
@@ -189,6 +192,12 @@ final class CnpcExport {
 
     boolean hasDialog(int id) {
         return dialogs.containsKey(id) || present.test("dialogue", NamespacedId.of(CnpcText.dialogId(id)));
+    }
+
+    /** Whether a block in the world marks this place for quests. */
+    boolean hasPlace(String name) {
+        return blocks.values().stream().anyMatch(block -> block.block().equals("npcwaypoint")
+                && block.data().getString("LocationName").trim().equalsIgnoreCase(name));
     }
 
     boolean hasQuest(int id) {

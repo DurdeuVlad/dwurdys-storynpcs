@@ -1681,7 +1681,7 @@
    "feature": "CustomNPCs world/data import",
    "status": "implemented",
    "issue": "#91 P11-1",
-   "summary": "Everything in world/customnpcs except linked NPCs and schematics: NPCs in the world, clones, dialogs, quests, factions, markets, banks with their contents, transport, recipes, scenes, scripts and player progress, with a report of what was left out",
+   "summary": "Everything in world/customnpcs except linked NPCs: NPCs and placed blocks in the world, clones, schematics, dialogs, quests, factions, markets, banks with their contents, transport, recipes, scenes, scripts and player progress, with a report of what was left out",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/migration/DefinitionImporter.java",

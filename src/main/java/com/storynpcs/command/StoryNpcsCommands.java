@@ -6911,6 +6911,12 @@ public final class StoryNpcsCommands {
         if (result.standing() > 0) {
             source.sendSuccess(() -> Component.translatableEscape(when + "standing", result.standing()), !dryRun);
         }
+        if (result.blocks() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape(when + "blocks", result.blocks()), !dryRun);
+        }
+        if (result.buildings() > 0) {
+            source.sendSuccess(() -> Component.translatableEscape(when + "buildings", result.buildings()), !dryRun);
+        }
         if (result.players() > 0) {
             source.sendSuccess(() -> Component.translatableEscape(when + "players", result.players(), result.stacks()),
                     !dryRun);
@@ -6919,7 +6925,7 @@ public final class StoryNpcsCommands {
             source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.import.world_already_here",
                     result.standingOld(), result.banksOld()).withStyle(net.minecraft.ChatFormatting.GRAY), false);
         }
-        if (!dryRun && result.standing() > 0 && com.storynpcs.migration.cnpc.CnpcImport.modInstalled()) {
+        if (!dryRun && com.storynpcs.migration.cnpc.CnpcImport.modInstalled()) {
             source.sendSuccess(() -> Component.translatable("command.storynpcs.import.still_installed")
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
         }

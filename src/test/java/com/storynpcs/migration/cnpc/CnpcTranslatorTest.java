@@ -716,4 +716,110 @@ class CnpcTranslatorTest {
                 ConflictPolicy.SKIP, files, sink);
         assertThat(again.placed()).isEqualTo(plan.placed());
     }
+
+    // ---- blocks in the world ----
+
+    private void block(int x, String block, String state, String data) {
+        files.computeIfAbsent("blocks", f -> new LinkedHashMap<>()).put("world/overworld " + x + " 64 1",
+                "{dimension:\"minecraft:overworld\",block:\"" + block + "\",state:{" + state + "},data:{x:" + x
+                        + ",y:64,z:1" + (data.isEmpty() ? "" : "," + data) + "}}");
+    }
+
+    private CnpcTranslator.PlacedBlock placed(int x) {
+        return CnpcTranslator.translate(files, new CnpcItemReader() {
+            @Override
+            public java.util.Optional<CnpcItem> read(net.minecraft.nbt.CompoundTag stack) { return java.util.Optional.empty(); }
+
+            @Override
+            public boolean hasBlock(String name) { return !name.contains("diamond"); }
+        }, (family, id) -> false, java.util.Set.of()).blocks().get("world/overworld " + x + " 64 1");
+    }
+
+    private static List<String> lost(CnpcTranslator.PlacedBlock block) {
+        return block.notes().stream().filter(note -> note.action()
+                == com.storynpcs.migration.FieldMappingRegistry.Action.UNSUPPORTED).map(note -> note.note()).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends com.storynpcs.domain.block.BlockSettings> T settings(CnpcTranslator.PlacedBlock block, String kind) {
+        assertThat(block.block()).startsWith("storynpcs:" + kind.toLowerCase(java.util.Locale.ROOT));
+        return (T) com.storynpcs.domain.block.BlockKind.valueOf(kind).read(block.settings());
+    }
+
+    @Test
+    @DisplayName("Placed blocks keep their settings")
+    void blocks() {
+        dialog(4, "Hi", "");
+        block(1, "npcmailbox2", "rotation:\"1\"", "");
+        block(2, "npccarpentybench", "rotation:\"0\"", "");
+        block(3, "npcborder", "rotation:\"0\"", "BorderHeight:6,BorderMessage:\"Stop\",BorderAvailability:{AvailabilityDialog:1,AvailabilityDialogId:4}");
+        block(4, "npcborder", "rotation:\"0\"", "BorderHeight:900,BorderMessage:\"availability.areaNotAvailble\"");
+        block(5, "npcredstoneblock", "", "BlockOnRange:5,BlockOffRange:9,BlockIsDetailed:1b,BlockOnRangeX:1,BlockOnRangeY:2,"
+                + "BlockOnRangeZ:3,BlockOffRangeX:4,BlockOffRangeY:5,BlockOffRangeZ:6,AvailabilityDialog:1,AvailabilityDialogId:4");
+        block(6, "npcwaypoint", "", "LocationName:\"Old Mill\",LocationRange:7");
+        block(7, "npccopyblock", "", "Name:\"My House\",Width:3s,Height:4s,Length:5s");
+        block(8, "npcbuilderblock", "rotation:\"2\"", "SchematicName:\"House_small.schematic\",Rotation:3,YOffset:-1,Enabled:1b,Finished:0b");
+
+        assertThat(placed(1).block()).isEqualTo("storynpcs:mailbox[facing=east]");
+        assertThat(placed(2).block()).isEqualTo("storynpcs:carpentry_bench[facing=north]");
+        com.storynpcs.domain.block.BorderSettings border = settings(placed(3), "BORDER");
+        assertThat(border.getHeight()).isEqualTo(6);
+        assertThat(border.getMessage()).isEqualTo("Stop");
+        assertThat(border.getConditions()).singleElement().extracting(c -> c.getTarget()).isEqualTo("cnpc:dialog_4");
+        com.storynpcs.domain.block.BorderSettings open = settings(placed(4), "BORDER");
+        assertThat(open.getMessage()).isEmpty();
+        assertThat(open.getConditions()).as("everybody may pass").singleElement().extracting(c -> c.getValue()).isEqualTo("0");
+        assertThat(lost(placed(4))).singleElement().asString().contains("900");
+        com.storynpcs.domain.block.RedstoneSettings signal = settings(placed(5), "REDSTONE_BLOCK");
+        assertThat(List.of(signal.getOnX(), signal.getOnY(), signal.getOnZ(), signal.getOffX(), signal.getOffY(),
+                signal.getOffZ(), signal.getConditions().size())).containsExactly(1, 2, 3, 4, 5, 6, 1);
+        com.storynpcs.domain.block.LocationSettings mill = settings(placed(6), "QUEST_LOCATION");
+        assertThat(mill.getName() + mill.getRange()).isEqualTo("Old Mill7");
+        com.storynpcs.domain.block.CopySettings copy = settings(placed(7), "COPY_BLOCK");
+        assertThat(copy.getName() + copy.getWidth() + copy.getHeight() + copy.getLength()).isEqualTo("my_house345");
+        com.storynpcs.domain.block.BuilderSettings site = settings(placed(8), "BUILDER_BLOCK");
+        assertThat(site.getBuilding()).hasToString("storynpcs:house_small");
+        assertThat(site.getStart() + " " + site.getBuilder() + " " + site.getTurns() + " " + site.getOffsetY())
+                .isEqualTo("PLAYER_NEAR NPCS 3 -1");
+    }
+
+    @Test
+    @DisplayName("Scripted blocks and doors bring their scripts, looks and memory")
+    void scriptedBlocks() {
+        String script = "Scripts:[{Script:\"function redstone(e) { e.block.setLight(e.power); } function broken(e) {}\"}],"
+                + "ScriptLanguage:\"ECMAScript\",ScriptEnabled:1b";
+        block(1, "npcscripted", "", script + ",ScriptBlockModelBlock:\"minecraft:oak_planks\",LightValue:7,IsPassible:1b,"
+                + "BlockPowering:3,Text1:{Text:\"Shop\"},ScaleX:1.0f,NeoForgeData:{CustomNPCsData:{opened:3,by:\"Tom\"}}");
+        block(2, "npcscripteddoor", "half:\"lower\",facing:\"west\",hinge:\"right\",open:\"true\",powered:\"false\"",
+                script + ",ScriptDoorBlockModel:\"minecraft:iron_door\"");
+        block(4, "npcscripted", "", "ScriptBlockModel:{id:\"minecraft:diamond\",count:1}");
+
+        com.storynpcs.domain.block.ScriptedSettings block = settings(placed(1), "SCRIPTED_BLOCK");
+        assertThat(block.getLook() + block.getLight() + block.isSolid() + block.getPower())
+                .isEqualTo("minecraft:oak_planks7false3");
+        assertThat(placed(1).memory().getDouble("opened")).isEqualTo(3);
+        assertThat(lost(placed(1))).singleElement().asString().contains("Shop");
+        assertThat(placed(2).block()).isEqualTo("storynpcs:scripted_door[half=lower,facing=west,hinge=right,open=true]");
+        com.storynpcs.domain.block.DoorSettings door = settings(placed(2), "SCRIPTED_DOOR");
+        assertThat(door.getLook()).hasToString("minecraft:iron_door");
+        assertThat(door.getScripts()).isEqualTo(block.getScripts()).hasSize(1);
+        assertThat(lost(placed(4))).singleElement().asString().contains("minecraft:diamond");
+
+        ImportReport report = run();
+        var made = registry.getScript(block.getScripts().getFirst()).orElseThrow();
+        assertThat(made.getHooks()).containsExactly("redstone");
+        assertThat(made.getCapabilities()).contains("block.change").doesNotContain("npc.walk");
+        assertThat(losses(report)).singleElement().asString().contains("broken never runs");
+    }
+
+    @Test
+    @DisplayName("A quest to find a place looks for the block that marks it")
+    void questPlaces() {
+        quest(1, ", \"Type\": 3, \"QuestLocation\": \"Mill\", \"QuestLocation2\": \"Cave\", \"QuestCompletion\": 1");
+        block(6, "npcwaypoint", "", "LocationName:\"Mill\",LocationRange:7");
+        List<String> losses = losses(run());
+        assertThat(quest(1).getObjectives()).extracting(objective -> objective.getTarget())
+                .containsExactly("place:Mill", "place:Cave");
+        assertThat(losses).singleElement().asString().contains("Cave").doesNotContain("Mill");
+    }
 }

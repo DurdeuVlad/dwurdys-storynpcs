@@ -1,7 +1,7 @@
 // Lets scripts that were written for CustomNPCs run in StoryNPCs. Written from the
 // names that such scripts call; everything is done with what every StoryNPCs script
 // can do, see docs/creator/SCRIPTING.md. ScriptHost runs this file once for each
-// script with "dialect: customnpcs", and the script itself once for each NPC.
+// script with "dialect: customnpcs", and the script itself once for each NPC or block.
 //
 // CnpcScripts finds the names in this file to tell an importing player which calls
 // of a script are not here, so write each function as "name: function".
@@ -330,6 +330,31 @@
     }
   });
 
+  // ---- scripted blocks and doors ----
+
+  var Block = kind(null, {
+    getX: function () { return Math.floor(storynpcs.npcX()); },
+    getY: function () { return Math.floor(storynpcs.npcY()); },
+    getZ: function () { return Math.floor(storynpcs.npcZ()); },
+    getPos: function () { return place(this.getX(), this.getY(), this.getZ()); },
+    getWorld: function () { return make(World, {}); },
+    setModel: function (what) { storynpcs.setLook(itemId(what)); },
+    setBlockModel: function (name) { storynpcs.setLook(String(name)); },
+    setRedstonePower: function (power) { storynpcs.setPower(power); },
+    getRedstonePower: function () { return storynpcs.power(); },
+    setLight: function (light) { storynpcs.setLight(light); },
+    getLight: function () { return storynpcs.light(); },
+    setIsPassible: function (passible) { storynpcs.setSolid(!passible); },
+    getIsPassible: function () { return !storynpcs.isSolid(); },
+    setOpen: function (open) { storynpcs.openDoor(!!open); },
+    getOpen: function () { return storynpcs.isDoorOpen(); },
+    remove: function () { run('setblock ~ ~ ~ minecraft:air'); },
+    executeCommand: function (command) { return theirCommand(command); },
+    getTimers: Npc.getTimers,
+    getStoreddata: Npc.getStoreddata,
+    getTempdata: Npc.getTempdata
+  });
+
   // ---- events ----
 
   var Api = kind(null, {
@@ -344,7 +369,8 @@
 
   function event() {
     return make(Event, {
-      npc: make(Npc, {_who: '@s', _uuid: context.npcUuid()}),
+      npc: context.npcUuid() == null ? null : make(Npc, {_who: '@s', _uuid: context.npcUuid()}),
+      block: context.block() == null ? null : make(Block, {}),
       player: player(context.playerUuid(), context.playerName()),
       API: api
     });
@@ -364,12 +390,15 @@
   /** Gives the functions of a script the names and the events that StoryNPCs has. */
   shared.__cnpc = function (script) {
     var theirs = {};
-    ['init', 'tick', 'interact', 'damaged', 'died', 'target', 'targetLost', 'timer', 'dialog', 'dialogOption']
+    ['init', 'tick', 'interact', 'damaged', 'died', 'target', 'targetLost', 'timer', 'dialog', 'dialogOption',
+      'redstone', 'clicked', 'collide', 'doorToggle']
       .forEach(function (name) { theirs[name] = typeof script[name] === 'function' ? script[name] : null; });
 
     function hook(name, call) {
       script[name] = function () {
-        if (context.npcUuid() != null) call(event());
+        // A script may call its own function that has the name of a hook.
+        if (arguments.length > 0 && theirs[name]) return theirs[name].apply(this, arguments);
+        if (context.owner() != null) call(event());
       };
     }
 
@@ -379,6 +408,17 @@
     if (theirs.died) hook('killed', function (e) { e.source = e.player; theirs.died(e); });
     if (theirs.target) hook('target', function (e) { e.entity = e.player; theirs.target(e); });
     if (theirs.targetLost) hook('target_lost', function (e) { e.entity = e.player; theirs.targetLost(e); });
+    if (theirs.clicked) hook('clicked', function (e) { theirs.clicked(e); });
+    if (theirs.collide) hook('touch', function (e) { e.entity = e.player; theirs.collide(e); });
+    if (theirs.doorToggle) hook('door', function (e) { theirs.doorToggle(e); });
+    if (theirs.redstone) {
+      hook('redstone', function (e) {
+        e.prevPower = storynpcs.getTemp('received_power') || 0;
+        e.power = storynpcs.receivedPower();
+        storynpcs.setTemp('received_power', e.power);
+        theirs.redstone(e);
+      });
+    }
     if (theirs.timer) {
       hook('timer', function (e) {
         var name = String(context.timerName());

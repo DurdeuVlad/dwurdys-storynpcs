@@ -243,6 +243,7 @@ public class StoryNpcs {
         schematicBuildService.tick();
         spawnerRuntime.tick(server);
         com.storynpcs.runtime.ImportedNpcs.tick(server);
+        com.storynpcs.runtime.ImportedBlocks.tick(server);
         // P8-5: durable timer drain (overworld clock — timers schedule against it)
         timerRuntime.tick(server.overworld().getGameTime());
         for (var level : server.getAllLevels()) {

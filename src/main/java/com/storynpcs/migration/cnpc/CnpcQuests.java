@@ -1,5 +1,6 @@
 package com.storynpcs.migration.cnpc;
 
+import com.storynpcs.domain.quest.QuestTargets;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.ArrayList;
@@ -118,9 +119,11 @@ final class CnpcQuests {
                 for (String key : List.of("QuestLocation", "QuestLocation2", "QuestLocation3")) {
                     String place = tag.getString(key).trim();
                     if (place.isEmpty()) continue;
-                    out.add(objective("place_" + (out.size() + 1), "VISIT_LOCATION", place, 1, ""));
-                    notes.lost(key, "the place \"" + place + "\": CustomNPCs marks it with a block. Open the quest and "
-                            + "set the coordinates, or players cannot finish it");
+                    out.add(objective("place_" + (out.size() + 1), "VISIT_LOCATION", QuestTargets.PLACE_PREFIX + place, 1, ""));
+                    if (!export.hasPlace(place)) {
+                        notes.lost(key, "where the place \"" + place + "\" is: no block that marks it was found. "
+                                + "Players can finish the quest once a Quest Location block has that name");
+                    }
                 }
             }
             case 5 -> {

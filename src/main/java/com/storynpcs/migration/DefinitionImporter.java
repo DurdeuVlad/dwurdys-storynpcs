@@ -92,8 +92,9 @@ public final class DefinitionImporter {
         }
         Map<Integer, String> sourceDocuments = new LinkedHashMap<>();
         Map<String, NamespacedId> placed = new LinkedHashMap<>();
+        Map<String, CnpcTranslator.PlacedBlock> blocks = new LinkedHashMap<>();
         List<Step> planned = source.kind() == ImportSource.Kind.CUSTOMNPCS_TEXT_EXPORT
-                ? planCustomNpcs(documents, policy, sink, items, sourceDocuments, placed)
+                ? planCustomNpcs(documents, policy, sink, items, sourceDocuments, placed, blocks)
                 : planDefinitions(documents, sourceDocuments);
         // IDs claimed by this plan (APPLY_NEW + renamed): renames within one
         // plan can never collide with each other.
@@ -105,7 +106,7 @@ public final class DefinitionImporter {
         boolean abort = steps.stream().anyMatch(s -> s.resolution() == Step.Resolution.ABORT);
         return new ImportPlan(source, policy, List.copyOf(steps), true,
                 abort ? "conflict under FAIL policy - import aborted before any write" : "",
-                sourceDocuments, placed);
+                sourceDocuments, placed, blocks);
     }
 
     /** Whether the server has exactly this NPC. */
@@ -145,7 +146,8 @@ public final class DefinitionImporter {
      */
     private List<Step> planCustomNpcs(Map<String, Map<String, String>> files, ConflictPolicy policy, ImportSink sink,
                                       CnpcItemReader items, Map<Integer, String> sourceDocuments,
-                                      Map<String, NamespacedId> placed) {
+                                      Map<String, NamespacedId> placed,
+                                      Map<String, CnpcTranslator.PlacedBlock> blocks) {
         Map<String, Step> refused = new LinkedHashMap<>();
         while (true) {
             CnpcTranslator.Result result = CnpcTranslator.translate(files, items, sink::contains, refused.keySet(),
@@ -168,6 +170,7 @@ public final class DefinitionImporter {
             }
             if (refused.size() > before) continue;
             result.placed().forEach((place, id) -> placed.put(place, NamespacedId.of(id)));
+            blocks.putAll(result.blocks());
             result.refused().forEach(file -> steps.add(new Step(steps.size(), file.family(), file.source(), null,
                     Step.Resolution.QUARANTINE, null, List.of(), file.reason())));
             refused.values().forEach(step -> steps.add(new Step(steps.size(), step.family(), step.sourceName(),

@@ -100,7 +100,7 @@ class P92ScriptHostTest {
     // ── scripts written for CustomNPCs ───────────────────────────────────────
 
     private static final List<String> CNPC_GRANTS = List.of("npc.say", "npc.walk", "npc.animate", "npc.command",
-            "npc.attack", "quest.start", "faction.progress.adjust", "dialogue.mark.read");
+            "npc.attack", "quest.start", "faction.progress.adjust", "dialogue.mark.read", "block.change");
 
     private static ScriptDefinition forCustomNpcs(String source, String... hooks) {
         var script = script("cnpc:s", "1", source, List.of(hooks), CNPC_GRANTS);
@@ -179,6 +179,34 @@ class P92ScriptHostTest {
         npcs.calls.clear();
         for (int i = 0; i < 20; i++) run(runtime, npcCtx(ScriptHook.TICK, NPC), log);
         assertThat(npcs.calls).as("twice a second").containsExactly("aa say tick", "aa say tick");
+    }
+
+    @Test
+    void customNpcsScriptOfABlock() {
+        var log = new ArrayList<String>();
+        var runtime = customNpcs(log, """
+                var n = 0;
+                function clicked(e) { say(e, 'clicked ' + ++n + ' ' + e.npc + ' ' + e.block.x + ' ' + e.block.getPos().getY()); }
+                function redstone(e) { say(e, e.prevPower + ' to ' + e.power); e.block.setRedstonePower(e.power); }
+                function collide(e) { say(e, e.entity.name + ' touches'); }
+                function doorToggle(e) { e.block.setOpen(!e.block.open); }
+                function interact(e) {
+                    redstone({block: e.block, prevPower: 7, power: 9});
+                    e.block.setModel('minecraft:stone');
+                    e.block.light = e.block.light + 1;
+                    e.block.isPassible = true;
+                    e.block.timers.start(1, 20, false);
+                }
+                function say(e, text) { e.block.executeCommand('say ' + text); }
+                """, "clicked", "redstone", "touch", "door", "interact");
+        for (String hook : List.of("clicked", "clicked", "redstone", "redstone", "touch", "door", "interact")) {
+            run(runtime, ScriptContext.of(hook, null, null, PLAYER, "Vlad", "w").atBlock("1 2 3"), log);
+        }
+        run(runtime, ScriptContext.of("clicked", null, null, PLAYER, "Vlad", "w").atBlock("9 2 3"), log);
+        assertThat(npcs.calls).as("%s", log).containsExactly("run say clicked 1 null 1 64",
+                "run say clicked 2 null 1 64", "run say 0 to 7", "1 2 3 power 7", "run say 7 to 7", "1 2 3 power 7",
+                "run say Vlad touches", "1 2 3 door false", "run say 7 to 9", "1 2 3 power 9",
+                "1 2 3 look minecraft:stone", "1 2 3 light 1", "1 2 3 solid false", "run say clicked 1 null 1 64");
     }
 
     @Test

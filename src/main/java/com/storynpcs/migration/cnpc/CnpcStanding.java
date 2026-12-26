@@ -2,19 +2,10 @@ package com.storynpcs.migration.cnpc;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 
-import java.io.ByteArrayInputStream;
-import java.io.DataInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,7 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
  * An NPC of CustomNPCs that stands in the world.
@@ -35,11 +25,6 @@ import java.util.function.Consumer;
  */
 public record CnpcStanding(String dimension, CompoundTag entity) {
 
-    private static final byte[] MARK = "customnpcs:".getBytes(StandardCharsets.US_ASCII);
-    private static final int SECTOR = 4096;
-    private static final int CHUNKS = 1024;
-    private static final int EXTERNAL = 128;
-    private static final long MAX_CHUNK_BYTES = 256L * 1024 * 1024;
     /** Mobs of CustomNPCs that are no NPCs: shots, seats and dropped things. */
     private static final String NPC_FIELD = "NpcJob";
 
@@ -109,51 +94,8 @@ public record CnpcStanding(String dimension, CompoundTag entity) {
 
     /** All of them in a world folder, or in a folder with copies of its {@code entities} folders. */
     public static List<CnpcStanding> read(Path world) throws IOException {
-        record Region(String dimension, Path file) {}
-        List<Region> regions = new ArrayList<>();
-        for (Map.Entry<Path, String> folder : entityFolders(world).entrySet()) {
-            try (var files = Files.list(folder.getKey())) {
-                files.filter(file -> file.getFileName().toString().endsWith(".mca")).sorted()
-                        .forEach(file -> regions.add(new Region(folder.getValue(), file)));
-            }
-        }
-        try {
-            return regions.parallelStream().flatMap(region -> {
-                List<CnpcStanding> found = new ArrayList<>();
-                try {
-                    chunks(region.file(), chunk -> collect(region.dimension(),
-                            chunk.getList("Entities", Tag.TAG_COMPOUND), found));
-                } catch (IOException unreadable) {
-                    throw new UncheckedIOException(region.file().getFileName() + ": " + unreadable.getMessage(),
-                            unreadable);
-                }
-                return found.stream();
-            }).toList();
-        } catch (UncheckedIOException unreadable) {
-            throw unreadable.getCause();
-        }
-    }
-
-    private static Map<Path, String> entityFolders(Path world) throws IOException {
-        Map<Path, String> folders = new LinkedHashMap<>();
-        Map.of("entities", "minecraft:overworld", "DIM-1/entities", "minecraft:the_nether",
-                "DIM1/entities", "minecraft:the_end").forEach((path, dimension) -> {
-                    if (Files.isDirectory(world.resolve(path))) folders.put(world.resolve(path), dimension);
-                });
-        Path others = world.resolve("dimensions");
-        if (Files.isDirectory(others)) {
-            try (var walk = Files.walk(others, 8)) {
-                walk.filter(path -> path.getFileName().toString().equals("entities") && Files.isDirectory(path))
-                        .forEach(path -> {
-                            Path dimension = others.relativize(path.getParent());
-                            if (dimension.getNameCount() > 1) {
-                                folders.put(path, dimension.getName(0) + ":" + dimension.subpath(1,
-                                        dimension.getNameCount()).toString().replace('\\', '/'));
-                            }
-                        });
-            }
-        }
-        return folders;
+        return CnpcWorldFiles.read(world, "entities", (dimension, chunk, found) ->
+                collect(dimension, chunk.getList("Entities", Tag.TAG_COMPOUND), found));
     }
 
     private static void collect(String dimension, ListTag entities, List<CnpcStanding> found) {
@@ -165,66 +107,5 @@ public record CnpcStanding(String dimension, CompoundTag entity) {
             }
             collect(dimension, entity.getList("Passengers", Tag.TAG_COMPOUND), found);
         }
-    }
-
-    /**
-     * The chunks of a region file that name CustomNPCs. A chunk that is damaged
-     * is passed over, as Minecraft does.
-     */
-    private static void chunks(Path file, Consumer<CompoundTag> found) throws IOException {
-        byte[] region = Files.readAllBytes(file);
-        if (region.length < 2 * SECTOR) return;
-        ByteBuffer data = ByteBuffer.wrap(region);
-        for (int i = 0; i < CHUNKS; i++) {
-            int location = data.getInt(i * 4);
-            long start = (location >>> 8) * (long) SECTOR;
-            if (location == 0 || start < 2 * SECTOR || start + 5 > region.length) continue;
-            int length = data.getInt((int) start);
-            int version = region[(int) start + 4] & 0xFF;
-            try {
-                InputStream saved;
-                if ((version & EXTERNAL) != 0) {
-                    saved = Files.newInputStream(external(file, i));
-                } else if (length > 1 && start + 4 + length <= region.length) {
-                    saved = new ByteArrayInputStream(region, (int) start + 5, length - 1);
-                } else {
-                    continue;
-                }
-                byte[] chunk;
-                try (saved) {
-                    RegionFileVersion compression = RegionFileVersion.fromId(version & ~EXTERNAL);
-                    if (compression == null) continue;
-                    try (InputStream plain = compression.wrap(saved)) {
-                        chunk = plain.readAllBytes();
-                    }
-                }
-                if (!contains(chunk)) continue;
-                found.accept(NbtIo.read(new DataInputStream(new ByteArrayInputStream(chunk)),
-                        NbtAccounter.create(MAX_CHUNK_BYTES)));
-            } catch (IOException | RuntimeException damaged) {
-                org.slf4j.LoggerFactory.getLogger(CnpcStanding.class)
-                        .warn("Chunk {} of {} cannot be read: {}", i, file, damaged.getMessage());
-            }
-        }
-    }
-
-    /** A very large chunk lies in a file of its own beside the region. */
-    private static Path external(Path region, int chunk) {
-        String[] name = region.getFileName().toString().split("\\.");
-        int x = Integer.parseInt(name[1]) * 32 + chunk % 32;
-        int z = Integer.parseInt(name[2]) * 32 + chunk / 32;
-        return region.resolveSibling("c." + x + "." + z + ".mcc");
-    }
-
-    /** Most chunks have no such NPC, and searching the bytes is far quicker than reading them as NBT. */
-    private static boolean contains(byte[] chunk) {
-        search:
-        for (int i = 0; i <= chunk.length - MARK.length; i++) {
-            for (int k = 0; k < MARK.length; k++) {
-                if (chunk[i + k] != MARK[k]) continue search;
-            }
-            return true;
-        }
-        return false;
     }
 }

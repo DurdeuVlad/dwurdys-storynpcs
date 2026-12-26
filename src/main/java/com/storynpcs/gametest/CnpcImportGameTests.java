@@ -2,6 +2,10 @@ package com.storynpcs.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.block.DoorBlockEntity;
+import com.storynpcs.block.ScriptedBlock;
+import com.storynpcs.block.ScriptedBlockEntity;
+import com.storynpcs.block.StoryBlocks;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.role.trader.TradeListing;
@@ -9,10 +13,12 @@ import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.migration.cnpc.CnpcItemReader;
 import com.storynpcs.migration.cnpc.CnpcTranslator;
+import com.storynpcs.runtime.ImportedBlocks;
 import com.storynpcs.runtime.ImportedNpcs;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
 import com.storynpcs.domain.common.ValidationResult;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +31,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -130,6 +138,46 @@ public final class CnpcImportGameTests {
             helper.assertTrue(places.knows(old), "it is remembered");
             npcs.getFirst().discard();
             mod.getRegistry().removeNpc(id);
+        });
+    }
+
+    @GameTest(template = "gametest/empty_3x3x3", batch = "cnpcimport", timeoutTicks = 200)
+    public static void importedBlocksTakeTheirPlacesOnce(GameTestHelper helper) {
+        var level = helper.getLevel();
+        String here = level.dimension().location().toString();
+        ImportedBlocks places = ImportedBlocks.of(level.getServer());
+        BlockPos shining = new BlockPos(0, 1, 0);
+        BlockPos door = new BlockPos(1, 1, 1);
+        BlockPos taken = new BlockPos(2, 1, 2);
+        CompoundTag memory = new CompoundTag();
+        memory.putDouble("opened", 3);
+        helper.setBlock(taken, Blocks.GOLD_BLOCK);
+        var blocks = List.of(
+                new ImportedBlocks.Waiting(helper.absolutePos(shining), "storynpcs:scripted_block",
+                        "{\"look\":\"minecraft:oak_planks\",\"light\":7,\"solid\":false}", memory),
+                new ImportedBlocks.Waiting(helper.absolutePos(door),
+                        "storynpcs:scripted_door[half=lower,facing=west,hinge=right,open=true]",
+                        "{\"look\":\"minecraft:spruce_door\"}", new CompoundTag()),
+                new ImportedBlocks.Waiting(helper.absolutePos(taken), "storynpcs:mailbox[facing=east]", "",
+                        new CompoundTag()));
+        for (var block : blocks) {
+            helper.assertTrue(places.add(here, block), "the first import of " + block.block());
+            helper.assertFalse(places.add(here, block), "a second import of " + block.block());
+        }
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(StoryBlocks.SCRIPTED_BLOCK.get(), shining);
+            helper.assertBlockProperty(shining, ScriptedBlock.LIGHT, 7);
+            helper.assertBlockProperty(shining, ScriptedBlock.SOLID, false);
+            ScriptedBlockEntity block = helper.getBlockEntity(shining);
+            helper.assertTrue(block.look().is(Blocks.OAK_PLANKS), "it looks like planks");
+            helper.assertValueEqual(block.data().getDouble("opened"), 3.0, "what its scripts remember");
+            for (int y = 0; y < 2; y++) {
+                helper.assertBlockPresent(StoryBlocks.SCRIPTED_DOOR.get(), door.above(y));
+                helper.assertBlockProperty(door.above(y), DoorBlock.OPEN, true);
+            }
+            DoorBlockEntity opened = helper.getBlockEntity(door);
+            helper.assertTrue(opened.look().is(Blocks.SPRUCE_DOOR), "the look of the door");
+            helper.assertBlockPresent(Blocks.GOLD_BLOCK, taken);
         });
     }
 

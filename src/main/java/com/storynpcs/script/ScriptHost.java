@@ -77,7 +77,7 @@ public final class ScriptHost {
 
     private final Map<String, Foreign> foreign = new ConcurrentHashMap<>();
     /** Key of the script and NPC to the variables that this NPC has in it. */
-    private final Map<String, Compiled> npcScopes = java.util.Collections.synchronizedMap(
+    private final Map<String, Compiled> ownScopes = java.util.Collections.synchronizedMap(
             new java.util.LinkedHashMap<>(16, 0.75f, true) {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, Compiled> eldest) {
@@ -154,7 +154,7 @@ public final class ScriptHost {
 
     /** Drop a compiled unit — e.g. when a definition is deleted or replaced. */
     public void evict(String namespacedId) {
-        for (Map<String, ?> cache : List.of(compiled, foreign, npcScopes)) {
+        for (Map<String, ?> cache : List.of(compiled, foreign, ownScopes)) {
             cache.keySet().removeIf(k -> k.startsWith(namespacedId + "|"));
         }
     }
@@ -162,18 +162,18 @@ public final class ScriptHost {
     public void evictAll() {
         compiled.clear();
         foreign.clear();
-        npcScopes.clear();
+        ownScopes.clear();
     }
 
     private Compiled resolve(ScriptDefinition definition, ScriptContext context, Meter meter) {
         String key = definition.getId() + "|" + definition.getVersion()
                 + "|" + definition.getSource().hashCode();
         if (definition.getDialect() == ScriptDefinition.Dialect.CUSTOMNPCS) {
-            String ofNpc = key + "|" + (context == null ? null : context.npcUuid());
-            Compiled scope = npcScopes.get(ofNpc);
+            String ofOwner = key + "|" + (context == null ? null : context.owner());
+            Compiled scope = ownScopes.get(ofOwner);
             if (scope == null) {
-                scope = scopeForNpc(definition, foreign.computeIfAbsent(key, k -> compileForeign(definition)), meter);
-                npcScopes.put(ofNpc, scope);
+                scope = scopeForOwner(definition, foreign.computeIfAbsent(key, k -> compileForeign(definition)), meter);
+                ownScopes.put(ofOwner, scope);
             }
             return scope;
         }
@@ -198,8 +198,8 @@ public final class ScriptHost {
         });
     }
 
-    /** Runs the script for one NPC, so that it has variables of its own. */
-    private Compiled scopeForNpc(ScriptDefinition definition, Foreign script, Meter meter) {
+    /** Runs the script for one NPC or block, so that it has variables of its own. */
+    private Compiled scopeForOwner(ScriptDefinition definition, Foreign script, Meter meter) {
         return metered(meter, cx -> {
             ScriptableObject scope = (ScriptableObject) cx.newObject(script.shared());
             scope.setPrototype(script.shared());

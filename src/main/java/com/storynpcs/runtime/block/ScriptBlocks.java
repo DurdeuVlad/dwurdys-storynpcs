@@ -155,4 +155,19 @@ public final class ScriptBlocks {
         ScriptBlockEntity<?> block = at(context);
         return block == null ? 0 : block.receivedPower();
     }
+
+    public int power(ScriptContext context) {
+        ScriptedBlockEntity block = block(context);
+        return block == null ? 0 : block.getBlockState().getValue(ScriptedBlock.POWER);
+    }
+
+    public int light(ScriptContext context) {
+        ScriptedBlockEntity block = block(context);
+        return block == null ? 0 : block.getBlockState().getValue(ScriptedBlock.LIGHT);
+    }
+
+    public boolean isSolid(ScriptContext context) {
+        ScriptedBlockEntity block = block(context);
+        return block != null && block.getBlockState().getValue(ScriptedBlock.SOLID);
+    }
 }
