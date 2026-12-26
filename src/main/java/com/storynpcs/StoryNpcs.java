@@ -239,6 +239,7 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, partyActions::onPlayerClicked);
         NeoForge.EVENT_BUS.addListener(partyFrames::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
+        questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
     }
 

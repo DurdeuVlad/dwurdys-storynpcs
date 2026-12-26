@@ -304,4 +304,21 @@ class CrossReferenceValidatorTest {
         ValidationResult result = CrossReferenceValidator.validate(registry);
         assertThat(result.getErrors()).noneMatch(e -> e.code().equals("REF_TRANSPORTER_DESTINATION_MISSING"));
     }
+
+    @Test
+    void aGuideThatLeadsNowhereIsNamedButKeepsNothingFromLoading() {
+        Quest quest = new Quest(NamespacedId.of("storynpcs:mine"), "Mine");
+        var objective = new com.storynpcs.domain.quest.QuestObjective("ore",
+                com.storynpcs.domain.quest.QuestObjective.Type.COLLECT_ITEM, "minecraft:raw_iron", 3);
+        quest.setObjectives(List.of(objective));
+        registry.registerQuest(quest);
+        objective.setGuide("somewhere north");
+        ValidationResult result = CrossReferenceValidator.validate(registry);
+        assertThat(result.isValid()).isTrue();
+        assertThat(result.getDiagnostics()).anyMatch(e -> e.code().equals("QUEST_GUIDE_UNKNOWN"));
+
+        objective.setGuide("10,64,-20");
+        assertThat(CrossReferenceValidator.validate(registry).getDiagnostics())
+                .noneMatch(e -> e.code().equals("QUEST_GUIDE_UNKNOWN"));
+    }
 }

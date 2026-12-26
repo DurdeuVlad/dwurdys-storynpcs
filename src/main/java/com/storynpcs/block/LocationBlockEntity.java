@@ -20,5 +20,22 @@ public class LocationBlockEntity extends StoryBlockEntity<LocationSettings> {
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        com.storynpcs.runtime.quest.Whereabouts.remember(this);
+    }
+
+    /** Also reached by /setblock and /data, which change a block that is already in the world. */
+    @Override
+    protected void loadAdditional(net.minecraft.nbt.CompoundTag tag,
+                                  net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        com.storynpcs.runtime.quest.Whereabouts.remember(this);
+    }
+
+    @Override
+    protected void settingsChanged() { com.storynpcs.runtime.quest.Whereabouts.remember(this); }
+
+    @Override
     protected BlockOutline makeOutline() { return BlockOutline.ball(settings().getRange()); }
 }

@@ -148,6 +148,7 @@ final class FormRows extends RowBuilder {
         if (display.getBossBarMode() != 0) {
             choice("look.boss_bar_color", "boss_bar_color", NpcDisplay.BossBarColor.values(),
                     display::getBossBarColor, display::setBossBarColor);
+            hinted(toggle("look.secret_boss", display::isSecretBoss, display::setSecretBoss));
         }
 
         if (!display.isMob()) humanDetails(display);
