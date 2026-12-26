@@ -33,6 +33,7 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
     private DisplayProjection shown;
     private boolean shownAngry;
     private volatile Disguise disguise = Looks.PLAIN;
+    private final Gestures gestures = new Gestures((com.storynpcs.entity.StoryNpcEntity) this);
 
     protected NpcBody(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -133,7 +134,11 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
     @Override public void tick() {
         super.tick();
         updateLook();
+        gestures.tick();
     }
+
+    /** Whether a client should see it on a seat of its own, because it sits on the spot. */
+    public boolean sitsDown() { return gestures.sits() && !isPassenger() && isAlive() && disguise.type() == EntityType.MANNEQUIN; }
 
     private void updateLook() {
         DisplayProjection now = displayProjection();

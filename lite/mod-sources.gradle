@@ -83,6 +83,11 @@ $0'''],
 
 $0'''],
 
+        // Blocks of the mod and its animator need the mod in the player's game.
+        [/\s*\.then\(BlockListCommand\.create\(\)\)/, ''],
+        [/PacketDistributor\.sendToPlayer\(player, new ClientboundAnimationEditorPayload\([^;]*;\s*return 1;/,
+         'ctx.getSource().sendFailure(Component.translatable("command.storynpcs.lite.no_animator"));\n        return 0;'],
+
         // Questions to NeoForge.
         [/player\.isAddedToLevel\(\) && /, ''],
         [/net\.neoforged\.neoforge\.event\.EventHooks\.getExperienceDrop\(\s*this, owner, (getExperienceReward\(level, killer\))\)/, '$1'],

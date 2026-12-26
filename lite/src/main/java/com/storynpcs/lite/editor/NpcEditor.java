@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 final class NpcEditor extends FormWindow {
     /** Movements, painting and body parts that a client without the mod cannot show. */
     private static final Pattern NOT_SHOWN = Pattern.compile("look\\.(header\\.(animations|proportions|parts)"
-            + "|animation\\..*|open_animations|paint|skin_painted|limb\\..*|part\\..*|glow.*|breathing|tint|pose|mob_texture)");
+            + "|animation\\..*|open_animations|paint|skin_painted|limb\\..*|part\\..*|glow.*|breathing|tint|mob_texture)");
     private static final String PAINTED = "painted";
 
     private final NpcEditSession session;

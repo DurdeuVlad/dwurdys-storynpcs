@@ -74,6 +74,11 @@ public final class Viewers {
         }
     }
 
+    static void send(Entity entity, Packet<ClientGamePacketListener> packet) {
+        var tracked = tracked(entity);
+        if (tracked != null) for (ServerPlayerConnection viewer : tracked.seenBy) viewer.send(packet);
+    }
+
     /** Sends everybody who sees it how it looks now. */
     static <E extends Entity & Disguise.Wearer> void refresh(E entity) {
         var tracked = tracked(entity);

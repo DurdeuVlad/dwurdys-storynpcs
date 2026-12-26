@@ -6,15 +6,12 @@ import com.storynpcs.lite.Texts;
 import com.storynpcs.lite.entity.Viewers;
 import com.storynpcs.network.ClientboundNpcSpeechPayload;
 import com.storynpcs.runtime.quest.QuestHudState;
-import io.netty.buffer.Unpooled;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
-import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
@@ -53,6 +50,7 @@ final class Overheads {
         QuestHudState.Marks marks = QuestHudState.Marks.NONE;
         final Map<Integer, Bubble> bubbles = new HashMap<>();
         final Map<Integer, Shown> signs = new HashMap<>();
+        final Seats seats = new Seats();
     }
 
     private final Map<ServerPlayer, Seen> players = new WeakHashMap<>();
@@ -66,7 +64,10 @@ final class Overheads {
     }
 
     /** After a death or in another world the client has forgotten every entity. */
-    void forget(ServerPlayer player) { seen(player).signs.clear(); }
+    void forget(ServerPlayer player) {
+        seen(player).signs.clear();
+        seen(player).seats.clear();
+    }
 
     /** Brings what a player sees up to date. */
     void tick(ServerPlayer player, int tick) {
@@ -74,6 +75,7 @@ final class Overheads {
         Seen seen = seen(player);
         Map<Integer, StoryNpcEntity> near = new HashMap<>();
         for (StoryNpcEntity npc : Viewers.near(player)) near.put(npc.getId(), npc);
+        seen.seats.tick(player, near);
 
         for (Iterator<Map.Entry<Integer, Shown>> all = seen.signs.entrySet().iterator(); all.hasNext(); ) {
             var old = all.next();
@@ -127,13 +129,10 @@ final class Overheads {
         player.connection.send(new ClientboundAddEntityPacket(id, display.getUUID(), npc.getX(),
                 npc.getY() + npc.getBbHeight(), npc.getZ(), 0, 0, EntityType.TEXT_DISPLAY, 0, Vec3.ZERO, 0));
         player.connection.send(new ClientboundSetEntityDataPacket(id, display.getEntityData().getNonDefaultValues()));
-        var riders = new FriendlyByteBuf(Unpooled.buffer());
-        riders.writeVarInt(npc.getId());
         int[] real = npc.getPassengers().stream().mapToInt(net.minecraft.world.entity.Entity::getId).toArray();
         int[] all = java.util.Arrays.copyOf(real, real.length + 1);
         all[real.length] = id;
-        riders.writeVarIntArray(all);
-        player.connection.send(ClientboundSetPassengersPacket.STREAM_CODEC.decode(riders));
+        player.connection.send(Riders.of(npc.getId(), all));
         return id;
     }
 }
