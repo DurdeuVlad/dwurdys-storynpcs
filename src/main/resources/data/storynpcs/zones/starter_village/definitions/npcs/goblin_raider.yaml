@@ -1,0 +1,39 @@
+# Everybody who fought a raider gets drops of their own: that is lootFor FIGHTERS. The tools
+# for Hilda's quest have a name, and the quest counts only tools with that name.
+schemaVersion: 1
+id: "larkhill:goblin_raider"
+display:
+  name: "Goblin Raider"
+  skinPainted: "larkhill:raider"
+  modelSize: 4
+stats:
+  maxHealth: 18
+  # The pickaxe adds 3 to this, as it does for a player.
+  attackDamage: 0
+  melee:
+    attackDelayTicks: 25
+  movementSpeed: 0.28
+  aggroRange: 5
+  respawnTimeSeconds: 60
+  xpReward: 1
+ai:
+  movementType: "WANDERING"
+  walkingRange: 2
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole camp.
+  defendAllies: false
+factionId: "larkhill:goblins"
+inventory:
+  lootFor: "FIGHTERS"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_pickaxe", count: 1 }
+  drops:
+    - item: { itemId: "minecraft:iron_pickaxe", count: 1, components: '{"minecraft:custom_name":"\"Tool from Larkhill\""}' }
+      chancePercent: 100
+    - { item: { itemId: "minecraft:emerald", count: 1 }, chancePercent: 25 }
+voice:
+  lines:
+    attack:
+      - "Grub says no visitors!"
+      - "Into the pot!"

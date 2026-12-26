@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: "larkhill:odo"
+title: "Odo"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Come in, come in! The stew is hot and the beds have only a few owners."
+    options:
+      - text: "Maren says I should eat."
+        targetNodeId: "eat"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q1_warm_welcome", value: "IN_PROGRESS" }
+      - text: "Who fights for hire around here?"
+        targetNodeId: "hire"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q7_not_alone", value: "IN_PROGRESS" }
+      - text: "Show me what you have."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Anything new?"
+        targetNodeId: "news"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  eat:
+    id: "eat"
+    text: "She says that to everybody. Sit, eat, and do take my bread knife when you are done with your errands. It is the longest one I have. Now off to Wat with you, he is at the mill."
+    options:
+      - text: "Where is the mill?"
+        targetNodeId: "mill"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  mill:
+    id: "mill"
+    text: "Out of the door, left past the smithy, and look for the big sails. The arrow knows, too."
+  hire:
+    id: "hire"
+    text: "Bryn, over there by the fire. Two emeralds a day, and worth three. If the chair is empty, somebody was faster than you. Friends work too, and they are cheaper."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  news:
+    id: "news"
+    text: "The bell is gone, the flour is short, and Fenn has written a new song. I do not know which is worst."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Wipe your boots on the way out!"

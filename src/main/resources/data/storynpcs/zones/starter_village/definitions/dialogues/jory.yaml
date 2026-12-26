@@ -1,0 +1,38 @@
+# GIVE_ITEM puts the wheat into the inventory of the player who picks the answer.
+schemaVersion: 1
+id: "larkhill:jory"
+title: "Jory"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Mind the rows, please. They took me all spring."
+    options:
+      - text: "Tilda needs twelve wheat."
+        targetNodeId: "wheat"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q3_bread_for_larkhill", value: "IN_PROGRESS" }
+      - text: "Is that a scarecrow?"
+        targetNodeId: "crow"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  wheat:
+    id: "wheat"
+    text: "For Tilda, always. Here, I have a bundle ready. Hold out your arms."
+    options:
+      - text: "Thank you!"
+        targetNodeId: "given"
+        actions:
+          - { type: "GIVE_ITEM", target: "minecraft:wheat", value: "12" }
+  given:
+    id: "given"
+    text: "Straight to the bakery with it. South of the plaza, follow your nose."
+  crow:
+    id: "crow"
+    text: "That is Harold. He works for less than I do."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Off you go. The wheat will not watch itself."

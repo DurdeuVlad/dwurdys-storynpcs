@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: "larkhill:tobin"
+title: "Tobin"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "You are the one! Forty years I have rung that bell, and I never missed it so much as these weeks."
+    options:
+      - text: "When will it ring again?"
+        targetNodeId: "when"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  when:
+    id: "when"
+    text: "As soon as somebody finds me a longer ladder. Until then I polish it, day and night. Thank you, @player. Truly."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Ding, dong. Ha! Ding, dong."

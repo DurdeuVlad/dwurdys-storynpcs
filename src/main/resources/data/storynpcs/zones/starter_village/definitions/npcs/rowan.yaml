@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: "larkhill:rowan"
+display:
+  name: "Rowan Hale"
+  title: "Captain of the Watch"
+  skinPainted: "larkhill:rowan"
+stats:
+  maxHealth: 80
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 4
+  aggroRange: 8
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "GUARD"
+  # Attacks whoever belongs to a hostile faction: goblins that follow a player to the tower.
+  attackOnSight: true
+dialogueId: "larkhill:rowan"
+factionId: "larkhill:villagers"
+marks:
+  - { type: 1, color: 16776960, text: "!", quest: "larkhill:q4_eyes_on_the_hills" }
+  - { type: 1, color: 16776960, text: "!", quest: "larkhill:q8_the_bell" }
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }
+voice:
+  lines:
+    idle:
+      - "Eyes east, everyone."
+      - "Four on the road since noon. They are counting us."
+    attack:
+      - "For Larkhill!"
+  idleSeconds: 45

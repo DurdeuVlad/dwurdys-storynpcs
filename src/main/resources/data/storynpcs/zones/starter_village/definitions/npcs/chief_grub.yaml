@@ -1,0 +1,46 @@
+# A boss: bossBarMode 2 shows the bar at the top of the screen as soon as the fight starts, 1 always.
+schemaVersion: 1
+id: "larkhill:chief_grub"
+display:
+  name: "Chief Grub"
+  title: "Wears the Bell"
+  skinPainted: "larkhill:chief"
+  modelSize: 7
+  bossBarMode: 2
+  bossBarColor: "RED"
+stats:
+  maxHealth: 90
+  attackDamage: 4
+  movementSpeed: 0.27
+  aggroRange: 8
+  respawnTimeSeconds: 180
+  xpReward: 5
+  melee:
+    attackDelayTicks: 25
+    knockbackStrength: 0.5
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  defendAllies: false
+abilities:
+  # Now and then a blow throws you into the air.
+  - { type: "SMASH", trigger: "ATTACK", cooldownTicks: 160, chance: 0.5, strength: 0.6, bonusDamage: 1 }
+factionId: "larkhill:goblins"
+inventory:
+  lootFor: "FIGHTERS"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bell", count: 1 }
+  drops:
+    - item: { itemId: "minecraft:bell", count: 1, components: '{"minecraft:custom_name":"\"Bell of Larkhill\""}' }
+      chancePercent: 100
+    - { item: { itemId: "minecraft:emerald", count: 4 }, chancePercent: 100 }
+voice:
+  lines:
+    attack:
+      - "You hear bell? Bell says you lose!"
+      - "Grub is loudest!"
+    kill:
+      - "Ding dong."
+    death:
+      - "Grub... only wanted... music..."

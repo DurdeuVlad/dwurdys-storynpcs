@@ -57,6 +57,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
+| `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
 
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
@@ -111,7 +112,7 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `script.tick.aggregate.nanos` | `4000000` | 500000 to 100000000 | Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond). |
 | `script.hook.tick.nanos` | `1000000` | 100000 to 50000000 | Time for one run of a script's tick hook, in nanoseconds. |
 | `script.hook.standard.nanos` | `5000000` | 100000 to 50000000 | Time for one run of any other hook, in nanoseconds. |
-| `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks and NPCs. What is half done waits until you turn it on again. |
+| `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again. |
 | `schematic.build.maxActive` | `4` | 1 to 64 | The most buildings going up at the same time, besides those that NPCs build by hand. |
 | `schematic.build.blocks_per_tick` | `512` | 16 to 65536 | Blocks placed in one tick, for all buildings together that are not built by hand. |
 | `sim.band.active` | `64` | 1 to 4096 | Up to this distance NPCs are "active". |

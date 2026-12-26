@@ -31,6 +31,8 @@ front looks north. The lowest layer lies on the ground, so leave a free, level p
 | `wall`, `wall_corner`, `gate` | 15 x 7, 9; 13 x 13, 12; 29 x 13, 17 | a town wall with a walkway, see below |
 | `ship` | 17 x 40, 34 | merchant ship on trestles, the bow in front |
 
+To place a whole village with its NPCs and quests, or to save your own as one file, see [zones](ZONES.md).
+
 ## A town wall
 
 The parts fit together, and you can walk along the top. Give `wall_corner` a place, then count from it:

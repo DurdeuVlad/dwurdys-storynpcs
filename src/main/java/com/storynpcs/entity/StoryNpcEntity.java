@@ -162,6 +162,9 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Every threat-target transition is observable with its reason. */
     private void publishAggroChange(java.util.UUID target, boolean isAggro, String reason) {
         if (this.level() == null || this.level().isClientSide) return;
+        if (isAggro) {
+            rememberFightPost();
+        }
         if (isAggro && !isHiddenDefeat() && this.level() instanceof net.minecraft.server.level.ServerLevel level) {
             speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.ATTACK,
                     level.getEntity(target) instanceof LivingEntity victim ? victim : null);
@@ -248,6 +251,7 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             observedOwner = owner;
             holdPost = null;
+            forgetFightPost();
             companionPaused = false;
             lastWageOutcome = null;
             companionWageLedger.setLastChargedPeriod(-1);
@@ -514,9 +518,6 @@ public class StoryNpcEntity extends PathfinderMob {
         boolean sensingDue = sim == null || sim.stateOf(this.getUUID()) == null
                 || sim.shouldRun(this.getUUID(),
                         com.storynpcs.sim.SimulationScheduler.Capability.SENSING, now);
-        boolean animationDue = sim == null || sim.stateOf(this.getUUID()) == null
-                || sim.shouldRun(this.getUUID(),
-                        com.storynpcs.sim.SimulationScheduler.Capability.ANIMATION, now);
 
         // Threat calm-down runs on the sensing grid, throttled to ~20 game
         // ticks per pulse by the elapsed-time marker itself. Gating on
@@ -542,9 +543,8 @@ public class StoryNpcEntity extends PathfinderMob {
 
         tickEmployment(now);
         if (this.tickCount % 20 == 0) {
-            if (animationDue) {
-                updateBossBar();
-            }
+            // Also far away, or somebody who walks off keeps the bar for good.
+            updateBossBar();
             tickCompanionWages(now);
             tickCompanionEffects(now);
             com.storynpcs.runtime.transport.TransportStations.foundByPlayersNear(this);
@@ -1206,6 +1206,52 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    private static final String FIGHT_POST_KEY = "storynpcs:fight_post";
+
+    /**
+     * An NPC that stands somewhere notes the spot when a fight begins and goes back to it
+     * afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
+     * NPCs with commands, and those belong where they were put last.
+     */
+    private void rememberFightPost() {
+        if (isHired() || isHiddenDefeat() || getPersistentData().contains(FIGHT_POST_KEY)
+                || getPersistentData().contains(com.storynpcs.runtime.job.NpcWorker.POST_KEY)) {
+            return; // a companion follows, a worker goes back to its work place by itself
+        }
+        boolean stands = getDefinition().map(NpcDefinition::getAi)
+                .filter(ai -> ai.isReturnToStart()
+                        && ai.getMovementType() == com.storynpcs.domain.npc.NpcAi.MovementType.STANDING)
+                .isPresent();
+        if (stands) {
+            CompoundTag post = new CompoundTag();
+            post.putDouble("x", getX());
+            post.putDouble("y", getY());
+            post.putDouble("z", getZ());
+            post.putFloat("yaw", getYRot());
+            getPersistentData().put(FIGHT_POST_KEY, post);
+        }
+    }
+
+    /** Where it stood before the fight, or null when it has nowhere to go back to. */
+    @org.jetbrains.annotations.Nullable
+    public net.minecraft.world.phys.Vec3 fightPost() {
+        if (!getPersistentData().contains(FIGHT_POST_KEY)) return null;
+        CompoundTag post = getPersistentData().getCompound(FIGHT_POST_KEY);
+        return new net.minecraft.world.phys.Vec3(post.getDouble("x"), post.getDouble("y"), post.getDouble("z"));
+    }
+
+    /** It is back at its post, and looks the way it did before the fight. */
+    public void takeFightPost() {
+        if (getPersistentData().contains(FIGHT_POST_KEY)) {
+            face(getPersistentData().getCompound(FIGHT_POST_KEY).getFloat("yaw"));
+            forgetFightPost();
+        }
+    }
+
+    public void forgetFightPost() {
+        getPersistentData().remove(FIGHT_POST_KEY);
+    }
+
     public BlockPos getStartPosition() {
         if (startPosition == null) {
             // Never pin a below-world position — a lazy snapshot taken while
@@ -1221,6 +1267,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     public void setStartPosition(BlockPos startPosition) {
         this.startPosition = startPosition;
+        forgetFightPost();
     }
 
     public StoryNpcState getState() {
@@ -2421,6 +2468,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * re-activate physics/visibility. Emits {@link com.storynpcs.api.event.NpcRespawnedEvent}.
      */
     private void reappearFromHiddenDefeat() {
+        forgetFightPost();
         net.minecraft.core.BlockPos home = getStartPosition();
         // A home below the world floor (lazy snapshot, corrupt NBT) resolves
         // in place — never teleport into the void.
@@ -3056,6 +3104,15 @@ public class StoryNpcEntity extends PathfinderMob {
         super.makeStuckInBlock(state, multiplier);
     }
 
+    /** Unlike {@link #remove}, this is called when only the chunk unloads as well. */
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (bossBar == null) return;
+        bossBar.removeAllPlayers();
+        bossBar = null;
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         // Path goals never outlive the entity: cancel navigation before the
@@ -3083,10 +3140,6 @@ public class StoryNpcEntity extends PathfinderMob {
             if (mod != null) {
                 mod.releaseSquadAssignment(this.getUUID());
             }
-        }
-        if (bossBar != null) {
-            bossBar.removeAllPlayers();
-            bossBar = null;
         }
         net.minecraft.server.MinecraftServer server = this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel
                 ? serverLevel.getServer()

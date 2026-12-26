@@ -593,6 +593,11 @@ public final class QuestWorldTracker {
         return Math.min(count, o.getRequiredCount());
     }
 
+    /** How far a player is with one step, as the tracker on their screen shows it. */
+    public int countFor(ServerPlayer player, Quest quest, QuestProgressState state, QuestObjective objective) {
+        return visibleCount(player, new Active(quest, Map.copyOf(state.getObjectiveCounts())), objective);
+    }
+
     /** Quest log lines with readable wording, serialized for the client. */
     public List<QuestHudState.Line> logLines(ServerPlayer player, Quest quest, QuestProgressState state) {
         if (quest.getObjectives() == null) return List.of();
