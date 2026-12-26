@@ -62,7 +62,7 @@ Edit a file while the server runs, then `/storynpcs reload`. A broken file is re
 
 - `/storynpcs me`: your quests and faction standing
 - `/storynpcs panel quests` (or `factions`, `mail`, `companions`, `transport`): your own screens
-- `/storynpcs team`: share quest progress with friends
+- **O**, or sneak and right-click a player: do quests together in a [party](creator/PARTIES.md)
 - `/storynpcs report <what happened>`: save a problem report
 
 The quest tracker's side, height, size and pop-ups are in **Mods > StoryNPCs > Config**. The same screen can turn off skins linked from the web.

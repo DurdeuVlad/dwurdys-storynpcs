@@ -1,6 +1,7 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.npc.NpcInventory.LootFor;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Collection;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The rules of a server: {@code config/storynpcs-server.toml}, or the copy in
@@ -32,9 +34,33 @@ public final class ServerSettings {
     /** The numbers of {@link RuntimeTunables}, by the same names. */
     private static final Map<String, Setting<Long>> TUNABLES = new LinkedHashMap<>();
 
+    public static final Setting<Boolean> PARTY_ENABLED;
+    public static final Setting<Long> PARTY_RANGE_BLOCKS;
+    public static final Setting<Long> PARTY_MAX_MEMBERS;
+
+    public static final Setting<LootFor> LOOT_DEFAULT_RULE;
+    public static final Setting<Long> LOOT_FIGHTER_SECONDS;
+    public static final Setting<Long> LOOT_WALK_BLOCKS;
+
     public static final Setting<Boolean> NATURAL_SPAWN_ENABLED;
 
     static {
+        section("party", "Players who do quests together.");
+        PARTY_ENABLED = toggle("party.enabled", true,
+                "Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again.");
+        PARTY_RANGE_BLOCKS = whole("party.rangeBlocks", 64, 8, 512,
+                "How near members share kills, visits and talks.");
+        PARTY_MAX_MEMBERS = whole("party.maxMembers", 8, 2, 40, "The largest party made in StoryNPCs.");
+
+        section("loot", "What NPCs drop.");
+        LOOT_DEFAULT_RULE = choice("loot.defaultRule", LootFor.ANYONE,
+                "Who gets the drops of NPCs that do not say so themselves.",
+                LootFor.ANYONE, LootFor.LAST_HIT, LootFor.PARTY, LootFor.FIGHTERS);
+        LOOT_FIGHTER_SECONDS = whole("loot.fighterSeconds", 300, 10, 3600,
+                "How long a hit or a heal makes somebody a fighter.");
+        LOOT_WALK_BLOCKS = whole("loot.walkBlocks", 16, 0, 64,
+                "Players farther from the body than this find their own drops at their feet.");
+
         section("naturalSpawn", "NPCs that appear by themselves near players, as your natural spawn rules say.");
         NATURAL_SPAWN_ENABLED = toggle("naturalSpawn.enabled", true,
                 "Whether new ones appear. NPCs that are already there stay until they despawn.");
@@ -64,28 +90,41 @@ public final class ServerSettings {
     }
 
     private static Setting<Boolean> toggle(String name, boolean normally, String about) {
-        return add(name, about, "true or false", FILE.comment(about, " Default: " + normally)
-                .translation(LANG + name).define(name, normally), text -> switch (text) {
-            case "true" -> Optional.of(true);
-            case "false" -> Optional.of(false);
-            default -> Optional.empty();
-        });
+        return add(name, about, "true or false", List.of("true", "false"),
+                file(name, about, " Default: " + normally).define(name, normally), text -> switch (text) {
+                    case "true" -> Optional.of(true);
+                    case "false" -> Optional.of(false);
+                    default -> Optional.empty();
+                });
     }
 
     private static Setting<Long> whole(String name, long normally, long min, long max, String about) {
-        return add(name, about, min + " to " + max, FILE.comment(about)
-                .translation(LANG + name).defineInRange(name, normally, min, max), text -> {
-            try {
-                return Optional.of(Long.parseLong(text)).filter(value -> value >= min && value <= max);
-            } catch (NumberFormatException noNumber) {
-                return Optional.empty();
-            }
-        });
+        return add(name, about, min + " to " + max, List.of(),
+                file(name, about).defineInRange(name, normally, min, max), text -> {
+                    try {
+                        return Optional.of(Long.parseLong(text)).filter(value -> value >= min && value <= max);
+                    } catch (NumberFormatException noNumber) {
+                        return Optional.empty();
+                    }
+                });
     }
 
-    private static <T> Setting<T> add(String name, String about, String allowed,
+    /** One of some words; {@code normally} is among them. */
+    @SafeVarargs
+    private static <E extends Enum<E>> Setting<E> choice(String name, E normally, String about, E... words) {
+        List<String> names = Stream.of(words).map(Enum::name).toList();
+        return add(name, about, String.join(", ", names), names,
+                file(name, about, " Default: " + normally).defineEnum(name, normally, words),
+                text -> Stream.of(words).filter(word -> word.name().equalsIgnoreCase(text)).findFirst());
+    }
+
+    private static ModConfigSpec.Builder file(String name, String... comment) {
+        return FILE.comment(comment).translation(LANG + name);
+    }
+
+    private static <T> Setting<T> add(String name, String about, String allowed, List<String> choices,
                                       ModConfigSpec.ConfigValue<T> value, Function<String, Optional<T>> parser) {
-        Setting<T> setting = new Setting<>(name, about, allowed, value, parser);
+        Setting<T> setting = new Setting<>(name, about, allowed, choices, value, parser);
         ALL.put(name, setting);
         return setting;
     }

@@ -45,8 +45,7 @@ final class ConfigCommands {
     /** The value it has now, to change it, and the default. */
     private static final SuggestionProvider<CommandSourceStack> VALUES = (context, builder) -> {
         Setting<?> setting = setting(context);
-        return SharedSuggestionProvider.suggest(setting.allowed().equals("true or false")
-                ? List.of("true", "false")
+        return SharedSuggestionProvider.suggest(!setting.choices().isEmpty() ? setting.choices()
                 : List.of(value(context, setting), setting.defaultValue().toString()), builder);
     };
 

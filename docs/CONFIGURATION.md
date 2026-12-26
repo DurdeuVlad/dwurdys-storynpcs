@@ -42,6 +42,12 @@ still count for that world, over the file, until you set or reset the same setti
 
 | Setting | Default | Takes | What it does |
 | --- | --- | --- | --- |
+| `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
+| `party.rangeBlocks` | `64` | 8 to 512 | How near members share kills, visits and talks. |
+| `party.maxMembers` | `8` | 2 to 40 | The largest party made in StoryNPCs. |
+| `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
+| `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
+| `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
 | `naturalSpawn.enabled` | `true` | true or false | Whether new ones appear. NPCs that are already there stay until they despawn. |
 | `dialogue.token.expiry.ticks` | `600` | 20 to 72000 | How long a player can take to pick an answer, in ticks (20 are a second). |
 | `dialogue.token.max.pending` | `256` | 16 to 65536 | How many answers on offer the server remembers, for all players together. |
