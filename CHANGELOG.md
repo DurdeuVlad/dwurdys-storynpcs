@@ -58,6 +58,8 @@ The server and all players need this version.
   - the progress of players: quests, faction points, dialogs they have read, places, letters
   - the items in banks and letters, with their names and enchantments
   - transport locations and recipes
+  - spawners, all effects of healers, the mobs a guard attacks, all items an item giver has, and
+    prices in any item
   - scenes
   - scripts of NPCs, unchanged, with the files they share and what they had saved
 - Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for

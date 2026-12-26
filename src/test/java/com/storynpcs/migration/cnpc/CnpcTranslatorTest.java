@@ -9,6 +9,7 @@ import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.dialogue.DialogueNode;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.faction.FactionStanding;
+import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
@@ -433,6 +434,67 @@ class CnpcTranslatorTest {
         assertThat(npc.getInventory().getDrops().get(0).getChancePercent()).isEqualTo(1);
         assertThat(losses(report)).singleElement().asString()
                 .contains("bursts of 3").contains("0.2%");
+    }
+
+    @Test
+    @DisplayName("Healers, guards, summoners and item givers keep their lists")
+    void jobs() {
+        npc("Rat", "");
+        npc("Nurse", ", \"NpcJob\": 2, \"HealerType\": 0b, \"HealerRange\": 12, \"HealerSpeed\": 40, \"BeaconEffects\": ["
+                + "{\"Slot\": 10, \"Integer\": 1}, {\"Slot\": 12, \"Integer\": 0}, {\"Slot\": 99, \"Integer\": 0}]");
+        npc("Watch", ", \"NpcJob\": 3, \"GuardTargets\": [{\"Line\": \"entity.minecraft.zombie\"}, "
+                + "{\"Line\": \"entity.somemod.cave.ghoul\"}, {\"Line\": \"Zombie\"}]");
+        npc("Piper", ", \"NpcJob\": 6, \"SpawnerType\": 1, \"SpawnerDoesntDie\": 1b, \"DespawnOnTargetLost\": 0b, "
+                + "\"SpawnerData\": [{\"slot\": 0, \"tab\": 1, \"name\": \"Rat\"}, {\"slot\": 1, \"tab\": 1, \"name\": \"Ghost\"}]");
+        npc("Baker", ", \"NpcJob\": 4, \"igCooldownType\": 1, \"igGivingMethod\": 1, \"igCooldown\": 10, "
+                + "\"igAvailability\": {\"AvailabilityMinPlayerLevel\": 5}, \"igJobInventory\": {\"NpcMiscInv\": ["
+                + "{\"Slot\": 0b, \"id\": \"minecraft:bread\", \"count\": 3}, {\"Slot\": 1b, \"id\": \"minecraft:cake\", \"count\": 1}]}");
+        ImportReport report = run();
+
+        JobConfig nurse = npc("nurse").getJob();
+        assertThat(nurse.getHealEffects()).extracting(effect -> effect.effect() + " " + effect.amplifier())
+                .containsExactly("minecraft:regeneration 1", "minecraft:fire_resistance 0");
+        assertThat(nurse.getHealWho()).isEqualTo(JobConfig.HealWho.FRIENDS);
+        assertThat(nurse.getHealAmount()).isZero();
+        assertThat(nurse.getEffectRadiusBlocks()).isEqualTo(12);
+        assertThat(nurse.getTickPeriod()).isEqualTo(40);
+
+        JobConfig watch = npc("watch").getJob();
+        assertThat(watch.guardsAgainst(NamespacedId.of("minecraft:zombie"), true, false)).isTrue();
+        assertThat(watch.guardsAgainst(NamespacedId.of("somemod:cave.ghoul"), true, false)).isTrue();
+        assertThat(watch.guardsAgainst(NamespacedId.of("minecraft:creeper"), true, false)).isFalse();
+
+        JobConfig piper = npc("piper").getJob();
+        assertThat(piper.getSpawns()).extracting(NamespacedId::toString).containsExactly("cnpc:rat");
+        assertThat(piper.getSpawnWhen()).isEqualTo(JobConfig.SpawnWhen.FIGHTING);
+        assertThat(piper.isSpawnsLeave()).isFalse();
+
+        JobConfig baker = npc("baker").getJob();
+        assertThat(baker.getGifts()).extracting(gift -> gift.count() + " " + gift.itemId())
+                .containsExactly("3 minecraft:bread", "1 minecraft:cake");
+        assertThat(baker.getGiftMode()).isEqualTo(JobConfig.GiftMode.ALL);
+        assertThat(baker.getGiftRepeat()).isEqualTo(JobConfig.GiftRepeat.ONCE);
+        assertThat(baker.getGiftConditions()).hasSize(1);
+        assertThat(losses(report)).hasSize(3)
+                .anyMatch(loss -> loss.contains("number 99")).anyMatch(loss -> loss.contains("\"Zombie\""))
+                .anyMatch(loss -> loss.contains("\"Ghost\"")).anyMatch(loss -> loss.contains("replaces those who die"));
+    }
+
+    @Test
+    @DisplayName("Hiring and room in the bank cost the item they did before")
+    void pricesInAnyItem() {
+        files.put("banks", Map.of("bank.dat", "{Data:[{BankID:7,Username:\"Mill vault\",StartSlots:1,MaxSlots:3,"
+                + "BankCurrency:{NpcMiscInv:[{Slot:1b,id:\"minecraft:gold_ingot\",count:5},"
+                + "{Slot:2b,id:\"minecraft:diamond\",count:2}]}}]}"));
+        npc("Teller", ", \"Role\": 3, \"RoleBankID\": 7");
+        npc("Sellsword", ", \"Role\": 2, \"MercenaryDayRates\": [{\"Slot\": 0, \"Integer\": 2}], "
+                + "\"MercenaryInv\": {\"NpcMiscInv\": [{\"Slot\": 0b, \"id\": \"minecraft:gold_ingot\", \"count\": 4}]}");
+        ImportReport report = run();
+        assertThat(npc("teller").getBanker().getTabUpgradeCost()).isEqualTo(5);
+        assertThat(npc("teller").getBanker().getTabUpgradeItem()).hasToString("minecraft:gold_ingot");
+        assertThat(npc("sellsword").getCompanion().getWageAmount()).isEqualTo(4);
+        assertThat(npc("sellsword").getCompanion().getWageItem()).hasToString("minecraft:gold_ingot");
+        assertThat(losses(report)).singleElement().asString().contains("other prices").contains("5 x minecraft:gold_ingot");
     }
 
     @Test
