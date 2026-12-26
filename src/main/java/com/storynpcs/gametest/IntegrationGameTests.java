@@ -40,6 +40,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -217,11 +218,12 @@ public final class IntegrationGameTests {
         Integrations mods = StoryNpcsAccess.mod(helper.getLevel()).getIntegrations();
         mods.replace(OutsideMod.IRONS_SPELLS, null);
         Magic magic = new Magic();
+        WorkGameTests.ground(helper);
         StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", new BlockPos(1, 1, 1), def -> {
             def.getStats().setAttackDamage(0);
             def.setAbilities(List.of(spell("never", 9), spell("slow", 3), spell("quick", 2)));
         });
-        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 5));
+        Mob foe = foe(helper);
         foe.setInvulnerable(true);
         ServerPlayer player = WorkGameTests.onlooker(helper);
         mage.getThreatManager().addThreat(foe.getUUID(), 100_000);
@@ -264,11 +266,12 @@ public final class IntegrationGameTests {
         Integrations mods = StoryNpcsAccess.mod(helper.getLevel()).getIntegrations();
         Magic magic = new Magic();
         mods.replace(OutsideMod.IRONS_SPELLS, null);
+        WorkGameTests.ground(helper);
         StoryNpcEntity boss = WorkGameTests.npc(helper, "boss_mage", new BlockPos(1, 1, 1), def -> {
             def.getStats().setAttackDamage(0);
             def.setBoss(fightWithASpell());
         });
-        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 5));
+        Mob foe = foe(helper);
         foe.setInvulnerable(true);
         ServerPlayer player = WorkGameTests.onlooker(helper);
         boss.getThreatManager().addThreat(foe.getUUID(), 100_000);
@@ -312,6 +315,13 @@ public final class IntegrationGameTests {
         BossFight fight = new BossFight();
         fight.setPhases(List.of(new BossPhase(), second));
         return fight;
+    }
+
+    /** Counted from the corner of the chunk, as the NPCs are: otherwise the way between them is another one in every run. */
+    private static Mob foe(GameTestHelper helper) {
+        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
+        foe.moveTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, new BlockPos(5, 1, 5))));
+        return foe;
     }
 
     private static NpcAbility spell(String name, int level) {
