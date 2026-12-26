@@ -7,7 +7,7 @@ It is a smaller product beside the mod. It runs the mod's own server code, so NP
 conversations follow the same rules, and both read the same files. What needs the mod in the player's
 game is left out, and the lists below say what that is.
 
-**State: 0.4.0, a beta.** For Paper 1.21.11 with Java 21.
+**State: 0.4.0, a beta.** For Paper 1.21.11 with Java 21. Download: [CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/storynpcs-lite).
 
 ## Start
 
