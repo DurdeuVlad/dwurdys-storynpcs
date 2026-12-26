@@ -637,7 +637,7 @@ public class YamlDefinitionLoader {
      * P9-2 script family: authored ECMAScript sources with declared hooks and
      * canonical capability grants. Validation enforces the source bound,
      * known hook names, a supported language tag, and that every grant is a
-     * registered PLAYER_SCOPED or SCRIPT_NPC capability — scripts never reach definition
+     * registered PLAYER_SCOPED or SCRIPT_NPC capability, scripts never reach definition
      * writes.
      */
     public com.storynpcs.domain.script.ScriptDefinition loadScript(

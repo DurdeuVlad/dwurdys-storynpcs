@@ -321,6 +321,7 @@ public final class WorkGameTests {
                 }
             }
         }
+        DoorGameTests.forgetPaths(helper.getLevel(), at(helper, BlockPos.ZERO), at(helper, new BlockPos(15, 8, 15)));
         items(helper).forEach(ItemEntity::discard);
     }
 

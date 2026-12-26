@@ -97,8 +97,14 @@ final class FormRows extends RowBuilder {
                 display.setSkinUrl(value.trim());
                 display.setSkinSource(NpcDisplay.SkinSource.URL);
             })).required();
+            case PAINTED -> hinted(pick("look.skin_painted", Source.SKIN, display::getSkinPainted, value -> {
+                display.setSkinPainted(value);
+                display.setSkinSource(NpcDisplay.SkinSource.PAINTED);
+            })).required();
             default -> pick("look.skin", Source.TEXTURE, display::getSkinTexture, display::setSkinTexture).required();
         }
+        // The other bodies are not made of the parts of a skin.
+        if (display.getVariant().isHumanoid()) hinted(add("look.paint", Kind.ACTION)).action(Action.OPEN_SKIN);
         hinted(whole("look.size", 1, 30, display::getModelSize, display::setModelSize));
         choice("look.pose", "pose", NpcAi.AnimationStance.values(),
                 npc.getAi()::getAnimationStance, npc.getAi()::setAnimationStance);

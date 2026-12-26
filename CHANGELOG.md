@@ -23,6 +23,18 @@ The server and all players need this version.
 - NPCs with the job `BUILDER` and no building of their own work at the Building Sites within 48 blocks.
 - `/storynpcs blocks` lists the placed blocks nearby, also the invisible ones.
 - Scripts have the hooks `redstone`, `clicked`, `touch` and `door`, and can change their block.
+- Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
+  figure, and you paint directly on it:
+  - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
+    the body at once, and "Uneven color" makes cloth and skin look less flat.
+  - Paint the body and the clothes over it separately, hide a body part to reach what is
+    behind it, and switch between wide and thin arms.
+  - Start from what the NPC wears, from any other skin, or drop a skin file from your
+    computer onto the window. Undo takes back every step, also a whole new skin.
+  - Every player sees the new skin as soon as you save. Nobody needs a resource pack.
+- Painted skins are PNG files in `definitions/skins`. Put your own skin files there
+  (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
+  `/storynpcs reload` shows changed files to everybody.
 - Scripts can control their NPC. Each action needs its line under `capabilities` in the script:
   - `npc.say`: talk in a bubble to everybody near or to one player, and open a conversation.
   - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
@@ -44,6 +56,10 @@ The server and all players need this version.
 
 ### Fixed
 
+- `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
+  web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
+- NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
+  thin arms, without empty stripes.
 - NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 
 ## [1.4.2] - 2026-12-26

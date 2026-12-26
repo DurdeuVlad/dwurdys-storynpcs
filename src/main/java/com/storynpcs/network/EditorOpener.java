@@ -73,6 +73,7 @@ public final class EditorOpener {
         entries.put(Source.TRANSPORT,
                 entries(registry.getAllTransportLocations(), limit, t -> t.getId(), t -> t.getName()));
         entries.put(Source.SCRIPT, entries(registry.getAllScripts(), limit, s -> s.getId(), s -> ""));
+        entries.put(Source.SKIN, entries(mod.getSkinSync().store().ids(), limit, id -> id, id -> ""));
         entries.put(Source.SCHEMATIC, entries(SchematicStore.list(player.getServer()), limit,
                 name -> NamespacedId.of(SchematicStore.NAMESPACE, name), name -> ""));
         entries.put(Source.RECIPE_GROUP, registry.getAllRecipes().stream().map(CarpentryRecipe::getGroupId)
