@@ -135,7 +135,7 @@ public class SkinEditorScreen extends UiScreen implements SkinView.Host {
         List<EditorCatalog.Entry> entries = new ArrayList<>(PickLists.entries(FormField.Source.SKIN, catalog));
         entries.addAll(PickLists.entries(FormField.Source.TEXTURE, catalog));
         minecraft.setScreen(new PickerScreen(Component.translatable("gui.storynpcs.skin.start_from"), this, entries,
-                "", false, false, false, null, this::startFrom));
+                "", false, false, false, this::startFrom));
     }
 
     private void startFrom(String id) {
@@ -436,7 +436,7 @@ public class SkinEditorScreen extends UiScreen implements SkinView.Host {
     @Override
     public void onClose() {
         view.release();
-        minecraft.setScreen(new NpcEditorScreen(session));
+        minecraft.setScreen(new NpcEditorScreen(session).openedFrom(openedFrom()));
     }
 
     @Override

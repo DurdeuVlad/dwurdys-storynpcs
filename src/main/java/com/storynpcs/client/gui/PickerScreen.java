@@ -39,7 +39,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     private final boolean canBeEmpty;
     private final boolean acceptsTyped;
     private final boolean plays;
-    private final FormText none;
+    private FormText none;
     private final Consumer<String> onPick;
     private final SelectionModel<String> selection = new SelectionModel<>();
     private final ScrollState scroll = new ScrollState();
@@ -55,22 +55,26 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     /**
      * @param canBeEmpty offers "None"
      * @param acceptsTyped takes an id that is not in the list
-     * @param none what choosing nothing is called; null for "None"
      * @param plays the entries are sounds: a click plays, a second one chooses
      */
     PickerScreen(Component title, Screen parent, List<EditorCatalog.Entry> entries, String current,
                  boolean canBeEmpty, boolean acceptsTyped, boolean plays,
-                 FormText none, Consumer<String> onPick) {
+                 Consumer<String> onPick) {
         super(title);
         this.parent = parent;
         this.all = entries;
         this.canBeEmpty = canBeEmpty;
         this.acceptsTyped = acceptsTyped;
         this.plays = plays;
-        this.none = none;
         this.onPick = onPick;
         this.selection.setItems(entries.stream().map(EditorCatalog.Entry::id).toList());
         this.selection.select(current);
+    }
+
+    /** What choosing nothing is called; null for "None". */
+    PickerScreen noneCalled(FormText none) {
+        this.none = none;
+        return this;
     }
 
     /** Draws an NPC beside the list, made from the entry the mouse is on. */

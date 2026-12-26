@@ -63,6 +63,8 @@ abstract class FormScreen extends UiScreen {
     protected abstract void act(FormField.Action action);
     /** Called after every change. */
     protected void changed() {}
+    /** Where the rows end, for a form that has something below them. */
+    protected int formBottom() { return contentBottom(); }
     /** Part of the row that the label takes. */
     protected float labelShare() { return 0.45f; }
 
@@ -101,7 +103,7 @@ abstract class FormScreen extends UiScreen {
 
     private int scrollTop() { return contentTop() + pinnedHeight(); }
 
-    private int visibleRows() { return Math.max(1, (contentBottom() - scrollTop()) / ROW_H); }
+    private int visibleRows() { return Math.max(1, (formBottom() - scrollTop()) / ROW_H); }
 
     /** Lays out the rows in view. Called whenever a value may have changed which rows there are. */
     protected void rebuildRows() {
@@ -159,7 +161,7 @@ abstract class FormScreen extends UiScreen {
     }
 
     /** Puts the cursor into the text box of a row; also right after the click that added the row. */
-    private void focusText(String id) {
+    protected void focusText(String id) {
         wantsFocus = null;
         forEachRowInView((field, y) -> {
             if (field.id().equals(id)) focusTextBoxAt(y);
@@ -181,6 +183,10 @@ abstract class FormScreen extends UiScreen {
                     () -> press(field)));
             return;
         }
+        if (field.kind() == FormField.Kind.ENTRY) {
+            addEntry(field, y);
+            return;
+        }
         if (field.kind() == FormField.Kind.PARAGRAPH) {
             addParagraph(field, y);
             return;
@@ -195,6 +201,12 @@ abstract class FormScreen extends UiScreen {
         for (int i = sides.size() - 1; i >= 0; i--) {
             FormField.Side side = sides.get(i);
             width = addSide(PickLists.text(side.label()), side.hint(), y, width, () -> run(side.run()));
+        }
+        if (field.hasItemData()) {
+            width = addSide(Component.translatable("gui.storynpcs.npc_form.held"), FormText.of("held.hint"), y, width,
+                    () -> HeldItem.kind().ifPresentOrElse(item -> change(field, item.toString()),
+                            () -> echo(Component.translatable("gui.storynpcs.npc_form.held.empty")
+                                    .withColor(UiTheme.WARNING), 5000)));
         }
         if (field.unit() != null) width -= UNIT_W;
         if (field.more() != null) {
@@ -216,17 +228,13 @@ abstract class FormScreen extends UiScreen {
             case PICK -> {
                 String value = input().value(field);
                 addRowWidget(FlatButton.of(value.isEmpty()
-                                ? emptyLabel(field)
+                                ? (field.whenEmpty() != null ? PickLists.text(field.whenEmpty()).copy()
+                                        : Component.translatable("gui.storynpcs.npc_form.pick")).withColor(UiTheme.TEXT_MUTED)
                                 : Component.literal(PickLists.label(field.source(), value, catalog())),
                         fieldX, y, width, () -> openPicker(field)));
             }
             default -> { }
         }
-    }
-
-    private static Component emptyLabel(FormField field) {
-        return field.whenEmpty() != null ? PickLists.text(field.whenEmpty())
-                : Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED);
     }
 
     /** @return the width that is left for the value */
@@ -244,9 +252,25 @@ abstract class FormScreen extends UiScreen {
         addRenderableWidget(widget);
     }
 
+    /** A long line is cut: its start says when and who, and the tooltip has all of it. */
+    private void addEntry(FormField field, int y) {
+        int width = fieldX + fieldW - formX;
+        if (field.remove() != null) {
+            width -= SMALL_BUTTON_W + UiTheme.PAD_XS;
+            addRowWidget(FlatButton.of(Component.literal("×"), formX + width + UiTheme.PAD_XS, y, SMALL_BUTTON_W,
+                    () -> run(field.remove())));
+        }
+        String line = clipped(PickLists.text(field.label()), width - 2 * UiTheme.PAD_S);
+        addRowWidget(FlatButton.of(Component.literal(line), formX, y, width, () -> press(field))
+                .leftAligned().chosen(Boolean.parseBoolean(input().value(field))));
+    }
+
     private void addTextBox(FormField field, int y, int width) {
         EditBox box = new EditBox(this.font, fieldX, y, width, UiTheme.BUTTON_H, PickLists.text(field.label()));
         box.setMaxLength(field.maxLength());
+        if (field.whenEmpty() != null) {
+            box.setHint(PickLists.text(field.whenEmpty()).copy().withColor(UiTheme.TEXT_MUTED));
+        }
         box.setValue(input().value(field));
         box.moveCursorToStart(false);
         colorOf(field, box);
@@ -327,15 +351,28 @@ abstract class FormScreen extends UiScreen {
         refreshStatus();
     }
 
+    /** The label of the row; further rows of a list have none and go by the first one. */
+    private FormText titleOf(FormField field) {
+        FormText title = field.label();
+        for (FormField row : rows) {
+            if (row.kind() == field.kind() && row.source() == field.source()
+                    && !PickLists.text(row.label()).getString().isBlank()) {
+                title = row.label();
+            }
+            if (row.id().equals(field.id())) break;
+        }
+        return title;
+    }
+
     private void openPicker(FormField field) {
         if (field.source() == FormField.Source.ANIMATION) {
             minecraft.setScreen(AnimationsScreen.choose(this, look(), input().value(field), !field.isRequired(),
                     value -> change(field, value)));
             return;
         }
-        PickerScreen picker = new PickerScreen(PickLists.text(field.label()), this,
+        PickerScreen picker = new PickerScreen(PickLists.text(titleOf(field)), this,
                 PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
-                field.source() == FormField.Source.SOUND, field.whenEmpty(), value -> change(field, value));
+                field.source() == FormField.Source.SOUND, value -> change(field, value)).noneCalled(field.whenEmpty());
         minecraft.setScreen(field.source() == FormField.Source.MOB ? picker.withPreview(this::lookOf) : picker);
     }
 
@@ -351,7 +388,7 @@ abstract class FormScreen extends UiScreen {
             entries.add(new EditorCatalog.Entry(option.value(), PickLists.text(option.label()).getString()));
         }
         minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this, entries, input().value(field),
-                false, false, false, null, value -> change(field, value)));
+                false, false, false, value -> change(field, value)));
     }
 
     private NpcDefinition lookOf(String mob) {
@@ -370,8 +407,12 @@ abstract class FormScreen extends UiScreen {
         if (minecraft.player != null) minecraft.player.connection.sendCommand(command);
     }
 
-    /** Shows the row that keeps the form from being saved, and why. */
+    /** Shows the row that keeps the form from being saved, if it is one, and why. */
     protected void showProblem(FormField field, FormText why, int count) {
+        if (field == null) {
+            echo(PickLists.text(why).copy().withColor(UiTheme.DANGER), 8000);
+            return;
+        }
         if (field.isAdvanced() && !showsAll()) showAll(true);
         rebuildWidgets();
         showRow(field.id());
@@ -469,7 +510,7 @@ abstract class FormScreen extends UiScreen {
             case HEADER -> graphics.drawString(this.font, label, formX, textY, UiTheme.ACCENT);
             case NOTE -> graphics.drawString(this.font,
                     clipped(label, fieldX + fieldW - formX), formX, textY, UiTheme.TEXT_MUTED);
-            case ACTION -> { }
+            case ACTION, ENTRY -> { }
             default -> graphics.drawString(this.font, clipped(label, fieldX - formX - UiTheme.PAD_S), formX, textY,
                     error != null ? UiTheme.DANGER : UiTheme.TEXT_MUTED);
         }

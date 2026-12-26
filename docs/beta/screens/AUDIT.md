@@ -24,7 +24,7 @@ Every claim below names inspected evidence.
 | Hire | PlayerFollowerHireScreen | `/storynpcs panel hire` (empty state) |
 | Achievements | PlayerAchievementsScreen | `/storynpcs panel achievements` (empty state) |
 | Carpentry bench | PlayerCarpentryScreen | `/storynpcs panel carpentry` (empty state) |
-| Authoring hub | AuthoringHubScreen | `/storynpcs hub`; 17 routed panels over 2 pages, search+pagination |
+| Authoring hub | AuthoringHubScreen | `/storynpcs hub`; 17 routed panels over 2 pages, search+pagination (replaced in 1.5.0 by WorldScreen) |
 | NPC editor | NpcEditorScreen | wand `useOn` block → spawn+edit; identity/stats/movement/stance all render |
 | Display editor | NpcDisplayScreen | editor sub-screen; 3-column appearance/model/identity/parts |
 | Rules editor | NpcRulesScreen | full add-rule flow executed end-to-end (trigger→condition→action→save) |

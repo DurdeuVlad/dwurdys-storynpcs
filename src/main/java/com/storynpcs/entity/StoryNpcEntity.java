@@ -265,7 +265,10 @@ public class StoryNpcEntity extends PathfinderMob {
         if (followerRole.getState() == FollowerRole.State.GUARDING && !companionPaused
                 && this.tickCount % 20 == 0
                 && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            com.storynpcs.runtime.job.NpcJobRuntime.runGuard(this, serverLevel, GUARD_ORDER_RADIUS);
+            com.storynpcs.runtime.job.NpcJobRuntime.runGuard(this, serverLevel, GUARD_ORDER_RADIUS,
+                    getDefinition().map(NpcDefinition::getJob)
+                            .filter(job -> job.getType() == com.storynpcs.domain.job.JobType.GUARD)
+                            .orElseGet(com.storynpcs.domain.job.JobConfig::new));
         }
     }
 
@@ -837,7 +840,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 companionPaused = true;
                 if (owner != null) {
                     owner.sendSystemMessage(Component.translatable(
-                            "message.storynpcs.companion.unpaid_paused", getName(), companionProfile.getWageAmount()), true);
+                            "message.storynpcs.companion.unpaid_paused", getName(),
+                            com.storynpcs.item.Payment.amount(this.registryAccess(),
+                                    companionProfile.getWageItem(), companionProfile.getWageAmount())), true);
                 }
             }
             case INSUFFICIENT_DISMISSED -> {
@@ -899,7 +904,7 @@ public class StoryNpcEntity extends PathfinderMob {
             return false;
         }
         nextGestureAt = now + GESTURE_PAUSE;
-        if (towards != null) {
+        if (towards != null && towards != this) {
             this.getLookControl().setLookAt(towards, 60.0F, 40.0F);
             if (this.getNavigation().isDone() && !this.isPassenger()) {
                 float yaw = (float) Math.toDegrees(Math.atan2(
@@ -1663,6 +1668,69 @@ public class StoryNpcEntity extends PathfinderMob {
         });
     }
 
+    /** Changes this NPC alone, see {@link com.storynpcs.domain.npc.NpcPart}. */
+    public void changePart(java.util.function.Consumer<com.storynpcs.domain.npc.NpcPart> change) {
+        var part = state.getPart() == null ? new com.storynpcs.domain.npc.NpcPart() : state.getPart();
+        state.setPart(part);
+        change.accept(part);
+        showPart();
+    }
+
+    /** Gives it a new place; {@link #endPart} brings it back to the old one. */
+    public void movePost(net.minecraft.world.phys.Vec3 place) {
+        BlockPos before = getStartPosition();
+        changePart(part -> {
+            if (part.home() == null && before != null) {
+                boolean there = before.closerToCenterThan(this.position(), 1.5);
+                part.setHome(there ? this.getX() : before.getX() + 0.5, there ? this.getY() : before.getY(),
+                        there ? this.getZ() : before.getZ() + 0.5, this.getYRot());
+            }
+        });
+        setStartPosition(BlockPos.containing(place));
+    }
+
+    public boolean hasPart() {
+        return state.getPart() != null;
+    }
+
+    /** The NPC is again as its definition says, where it was before. */
+    public void endPart() {
+        var part = state.getPart();
+        if (part == null) return;
+        state.setPart(null);
+        errand.forget();
+        stopEmote();
+        double[] home = part.home();
+        if (home != null) {
+            this.getNavigation().stop();
+            this.teleportTo(home[0], home[1], home[2]);
+            face((float) home[3]);
+            setStartPosition(BlockPos.containing(home[0], home[1], home[2]));
+        }
+        showPart();
+    }
+
+    /** Turns the whole body. */
+    public void face(float yaw) {
+        this.setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.setYHeadRot(yaw);
+    }
+
+    private void showPart() {
+        clientViewSource = null;
+        syncClientView();
+        getDefinition().ifPresent(npc -> {
+            if (npc.getAi() != null && !isHiddenDefeat()) applyAnimationStance(npc.getAi().getAnimationStance());
+            applyEquipmentProjection(npc.getInventory() == null
+                    ? new com.storynpcs.domain.npc.NpcInventory() : npc.getInventory());
+            var speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed != null && npc.getStats() != null && npc.getStats().getMovementSpeed() > 0) {
+                speed.setBaseValue(npc.getStats().getMovementSpeed());
+            }
+        });
+    }
+
     /**
      * Projects authored equipment onto the live entity slots: armor and hand
      * items render for clients and feed vanilla combat/attribute behavior.
@@ -1915,6 +1983,7 @@ public class StoryNpcEntity extends PathfinderMob {
             errand.forget();
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
+            com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
             // One that comes back starts afresh: what it was in the middle of is over.
             scriptMemory.clear();
             var mod = StoryNpcsAccess.mod(this);
@@ -2580,8 +2649,6 @@ public class StoryNpcEntity extends PathfinderMob {
                     return InteractionResult.SUCCESS;
                 } else if (!serverPlayer.isShiftKeyDown()) {
                     // No dialogue — surface configured roles instead of "nothing to say"
-                    // P9-2: any interaction with a scripted actor dispatches INTERACT.
-                    dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT);
                     boolean spoke = speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.INTERACT, serverPlayer);
                     if (com.storynpcs.runtime.interaction.NpcRoleOpener.open(serverPlayer, this,
                             com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
@@ -2611,33 +2678,9 @@ public class StoryNpcEntity extends PathfinderMob {
                 + order.name().toLowerCase(java.util.Locale.ROOT), getName());
     }
 
-    /** ITEM_GIVER job: one configured gift per player and cooldown. */
+    /** ITEM_GIVER job: hands the player what is due to them. */
     public void giveJobItemTo(ServerPlayer player, NpcDefinition def) {
-        var job = def.getJob();
-        long now = this.level().getGameTime();
-        Long last = itemGiverCooldowns.get(player.getUUID());
-        if (last != null && now - last < job.getInteractionCooldownTicks()) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.storynpcs.item_giver.cooldown", getName()), true);
-            return;
-        }
-        var itemRl = net.minecraft.resources.ResourceLocation.tryParse(job.getItemId().toString());
-        var item = itemRl != null ? net.minecraft.core.registries.BuiltInRegistries.ITEM
-                .getOptional(itemRl).orElse(null) : null;
-        if (item == null) {
-            StoryNpcs.LOGGER.warn("NPC {} gives unknown item {}", def.getId(), job.getItemId());
-            return;
-        }
-        itemGiverCooldowns.put(player.getUUID(), now);
-        var stack = new net.minecraft.world.item.ItemStack(item, Math.max(1, job.getItemCount()));
-        var label = stack.getHoverName();
-        int count = stack.getCount();
-        com.storynpcs.runtime.NpcGestures.handOver(this, player, stack);
-        if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
-        }
-        player.sendSystemMessage(Component.translatable(
-                "message.storynpcs.item_giver.gives", getName(), count, label), true);
+        com.storynpcs.runtime.job.GiverWork.give(this, player, def, itemGiverCooldowns);
     }
 
     /** Postman role: hands over pending quest mail within the authored range. */
@@ -2931,6 +2974,9 @@ public class StoryNpcEntity extends PathfinderMob {
             }
             // P6-4: jobs stop on actor unload/removal — policy decides pause vs stop.
             if (jobInstance != null) {
+                if (reason.shouldDestroy()) {
+                    com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
+                }
                 var preUnload = jobInstance.getState();
                 jobInstance.onActorUnload();
                 publishJobTransition(jobInstance, preUnload);
@@ -3018,6 +3064,9 @@ public class StoryNpcEntity extends PathfinderMob {
             compound.putBoolean("HiddenDefeatWasInvulnerable", wasInvulnerableBeforeHide);
             compound.putBoolean("HiddenDefeatWasNoPhysics", wasNoPhysicsBeforeHide);
         }
+        if (state.getPart() != null) {
+            compound.putString("StoryNpcPart", state.getPart().toJson());
+        }
         if (deathDropsResolved) {
             compound.putBoolean("StoryNpcDeathResolved", true);
         }
@@ -3048,6 +3097,8 @@ public class StoryNpcEntity extends PathfinderMob {
             // Resolved-corpse flag: a husk reloading mid-corpse-window runs
             // die() for cleanup only — authored drops/events never re-fire.
             this.deathDropsResolved = compound.getBoolean("StoryNpcDeathResolved");
+            this.state.setPart(compound.contains("StoryNpcPart")
+                    ? com.storynpcs.domain.npc.NpcPart.fromJson(compound.getString("StoryNpcPart")) : null);
             if (compound.contains("StoryNpcDefinitionId")) {
                 setDefinitionId(compound.getString("StoryNpcDefinitionId"));
             }

@@ -4,7 +4,6 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -16,7 +15,6 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
-import java.util.Comparator;
 
 /**
  * Stands for all recipes with {@code craftingTable: true} at once. Minecraft reads
@@ -59,17 +57,7 @@ public final class AuthoredCraftingRecipe extends CustomRecipe {
 
     private static CarpentryRecipe find(StoryNpcs mod, CraftingInput input, HolderLookup.Provider registries) {
         if (mod == null || mod.getRegistry() == null || input.isEmpty()) return null;
-        return mod.getRegistry().getAllRecipes().stream()
-                .filter(CarpentryRecipe::isCraftingTable)
-                .sorted(Comparator.comparing(recipe -> recipe.getId().toString()))
-                .filter(recipe -> CarpentryBenchMatcher.matchesTable(recipe, input.width(), input.height(),
-                        input.items(), ItemStack::isEmpty, (slot, stack) -> accepts(recipe, slot, stack, registries))
-                        && !CarpentryBench.output(registries, recipe).isEmpty())
-                .findFirst().orElse(null);
-    }
-
-    private static boolean accepts(CarpentryRecipe recipe, int slot, ItemStack stack, HolderLookup.Provider registries) {
-        Item item = CarpentryBench.resolveItem(recipe.getGrid().get(slot).trim());
-        return item != null && CarpentryBench.accepts(registries, stack, item, recipe.itemDataAt(slot));
+        return CarpentryBench.find(registries, mod.getRegistry().getAllRecipes().stream()
+                .filter(CarpentryRecipe::isCraftingTable).toList(), input);
     }
 }

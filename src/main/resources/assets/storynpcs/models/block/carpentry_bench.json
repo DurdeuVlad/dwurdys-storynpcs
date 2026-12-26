@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "storynpcs:block/carpentry_bench_front",
+    "north": "storynpcs:block/carpentry_bench_front",
+    "south": "storynpcs:block/carpentry_bench_front",
+    "east": "storynpcs:block/carpentry_bench_side",
+    "west": "storynpcs:block/carpentry_bench_side",
+    "up": "storynpcs:block/carpentry_bench_top",
+    "down": "storynpcs:block/carpentry_bench_bottom"
+  }
+}

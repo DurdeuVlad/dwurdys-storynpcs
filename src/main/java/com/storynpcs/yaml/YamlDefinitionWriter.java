@@ -113,7 +113,9 @@ public class YamlDefinitionWriter {
                     definitionId, indexedDefinitionFiles);
             Path tmp = Files.createTempFile(target.getParent(), target.getFileName() + ".", ".tmp");
             try {
-                mapper.writeValue(tmp.toFile(), tree);
+                // The lines of a script stay lines, so that a person can read and change them.
+                (subdir.equals("scripts") ? mapper.writer().with(YAMLGenerator.Feature.LITERAL_BLOCK_STYLE)
+                        : mapper.writer()).writeValue(tmp.toFile(), tree);
                 Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException failure) {
                 deleteTemporaryFile(tmp, failure);

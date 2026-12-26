@@ -444,7 +444,7 @@ public class QuestEditorScreen extends UiScreen {
                 addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.quest_editor.choose"),
                         b -> this.minecraft.setScreen(new PickerScreen(
                                 Component.literal(name(kind, rowType)), this, choices.get(), rowTarget,
-                                false, true, false, null, picked -> rowTarget = picked)))
+                                false, true, false, picked -> rowTarget = picked)))
                         .bounds(x + w - chooseW, rowY - 2, chooseW, UiTheme.BUTTON_H).build());
             }
         }

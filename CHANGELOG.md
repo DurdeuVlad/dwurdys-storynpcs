@@ -10,6 +10,19 @@ The server and all players need this version.
 
 ### Added
 
+- Nine blocks, in the StoryNPCs creative tab. The [guide](docs/creator/BLOCKS.md) shows what each one does:
+  - **Player Detector**: a redstone signal while a player who meets your conditions is near.
+  - **Border**: an invisible wall that only some players get through.
+  - **Quest Location**: gives a place a name, for quests with the target `place:<name>`.
+  - **Mailbox**: players read and write their mail.
+  - **Carpentry Bench**: players craft your 3x3 and 4x4 recipes, with a list of them beside it.
+  - **Building Copier**: saves a part of the world as a building.
+  - **Building Site**: puts up a building, by itself or by NPCs with the job `BUILDER`.
+  - **Scripted Block** and **Story Door**: look like any block or door and run your scripts. The
+    door opens only for players who meet your conditions.
+- NPCs with the job `BUILDER` and no building of their own work at the Building Sites within 48 blocks.
+- `/storynpcs blocks` lists the placed blocks nearby, also the invisible ones.
+- Scripts have the hooks `redstone`, `clicked`, `touch` and `door`, and can change their block.
 - Animations that you make in the game. `/storynpcs animation` shows all of them, playing.
   New opens the animator: drag an arm, a leg or the head with the mouse, add the next pose,
   and press Play. The game fills in the movement from pose to pose. All shows more: how long
@@ -50,6 +63,45 @@ The server and all players need this version.
   parts fit along.
 - The import from CustomNPCs keeps the mob an NPC looks like, its texture, and the sizes of
   head, body, arms and legs.
+- One screen for everything you make. Right-click the air with the NPC Wand, or type
+  `/storynpcs hub`. It lists the NPCs around you and all travel places, spawners, wild NPCs,
+  scenes, recipes, conversations, quests and factions, with a search. A double click opens
+  one, and you never type an id.
+- NPCs nearby: edit one, go there, bring it to you, hold it still, send it back to its start
+  healed, let it follow another NPC, or remove it.
+- Forms for travel places, spawners and wild NPCs. "Here" takes the place where you stand.
+- Recipes: click items from your inventory into the grid, with their names and enchantments.
+  A saved recipe works at once. Give it a group, such as "smith", for a carpentry bench that
+  only shows those.
+- Scenes: write them line by line, such as "3 s Old Barnaby walks to ...", and press Play to
+  watch. Playing a scene from this screen again starts over instead of adding the NPCs twice.
+  Animations that you made yourself work too.
+- Player data: see and correct the quests, standing, travel places and conversations of any
+  player who has been in this world, also while they are away. Nobody gets rewards for that.
+- Spawners, wild NPCs and scenes can use any NPC. Before, they needed a template file.
+- Scenes can have a `name`.
+- **The import from CustomNPCs brings over the whole world.** Until now it needed clones and left a
+  lot behind. `/storynpcs import customnpcs apply` now also brings:
+  - the NPCs that stand in the world, each at its place in every dimension, even when CustomNPCs is
+    already removed
+  - the progress of players: quests, faction points, dialogs they have read, places, letters
+  - the items in banks and letters, with their names and enchantments
+  - transport locations and recipes
+  - spawners, all effects of healers, the mobs a guard attacks, all items an item giver has, and
+    prices in any item
+  - scenes
+  - scripts of NPCs, unchanged, with the files they share and what they had saved
+- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for
+  each NPC. Write `dialect: customnpcs` into the script file. The
+  [scripting guide](docs/creator/SCRIPTING.md) lists what works.
+- Scenes let NPCs act: they speak, walk, turn, change their pose and equipment, follow, fight and run
+  commands, each at its second. See the [guide to scenes](docs/creator/SCENES.md).
+- Recipes can be made on the normal crafting table, use up to 4x4 fields on the carpentry bench, and
+  ask for and give items with names and enchantments.
+- Travel places can be hidden until a player finds the transporter there, and an NPC with the
+  transporter role can be made for a place in the game.
+- Scripts remember things about players and about the world, and can ask for quests, faction points
+  and dialogs a player has read.
 - Scripts can control their NPC. Each action needs its line under `capabilities` in the script:
   - `npc.say`: talk in a bubble to everybody near or to one player, and open a conversation.
   - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
@@ -62,6 +114,20 @@ The server and all players need this version.
   and, in `dialog`, which line was reached and by which answer.
 - A [scripting guide](docs/creator/SCRIPTING.md) with every hook and action, what CustomNPCs calls
   them, and an example: a guide who shows players the way and hands them bread.
+- Prices in any item. Bank tabs, travel, wages and letters can cost gold, copper or a coin of
+  your own with a name on it. In the editor, **Held** takes the item from your hand. NPCs you
+  already have still ask for emeralds.
+- NPCs that give items can give up to 18 different ones: all, one by chance, or only what the
+  player is missing. They give again after a pause, once, or once a day, and only to players
+  who meet your conditions. `/storynpcs npc gift reset <npc_id> [player]` starts over.
+- Healers: choose how much they heal, whom (players, friends, enemies or everyone) and which
+  effects they give. A healer for enemies curses them instead.
+- Guards: choose which mobs they fight and which they leave alone. They spare pets, and
+  monsters that a summoner of their own faction called.
+- Summoners call several NPCs and any mobs, in turn or by chance. They can wait for a fight,
+  send their helpers at the enemy, and have them leave afterwards.
+- Several NPCs can share one shop, with one stock.
+- Clicking a postman opens your mailbox, where you can write letters.
 
 ### Changed
 
@@ -70,9 +136,17 @@ The server and all players need this version.
 - `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
 - The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
   between two rounds.
+- Spawners place their NPCs near their own height, so they work in caves and houses. Before,
+  NPCs always appeared on the surface. Where there is no floor near, they still do.
+- Deleting a spawner or a wild NPC rule in the screen also removes its NPCs, as far as they are
+  in loaded parts of the world.
+- Summoners look for a free place at their own height, up to 4 blocks up or down. Before, a
+  summoner in a cellar put its helpers on the roof.
 
 ### Fixed
 
+- The price per letter of a postman did nothing. Sending a letter at the postman now costs it.
+  The command `/storynpcs panel mail` stays free.
 - `/storynpcs npc set skin` did nothing for an NPC that wore a player's skin or one from the
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
@@ -82,6 +156,16 @@ The server and all players need this version.
 - Sitting NPCs sit on the ground. They floated half a block above it, and also above chairs,
   boats and horses.
 - **Show name > In a fight** never showed the name.
+- Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) could still make one too many
+  after a server restart or a crash: when somebody was near the spawner, but its NPC stood in
+  a part of the world that was not loaded yet, the spawner sent another one after 20 seconds.
+  It now remembers where its NPCs are. This works from the first save with this version on.
+  Extra NPCs that are already in your world stay there; remove them by hand.
+- A condition "has read this conversation" was false for imported dialogs that the player reached from
+  another dialog.
+- Clicking an NPC without a conversation ran its `interact` script twice, the second time without a
+  player. What the script made it say was covered at once by its standard greeting.
+- The bank window shows every tab that a player has unlocked.
 - NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 
 ## [1.4.2] - 2026-12-26

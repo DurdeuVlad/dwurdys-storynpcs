@@ -1,5 +1,6 @@
 package com.storynpcs.editor;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.role.banker.BankerRole;
@@ -56,6 +57,7 @@ public final class TraderBankerAdminScreenModel {
     private String bankName;
     private String maxTabs;
     private String tabUpgradeCost;
+    private String tabUpgradeItem;
 
     private String statusMessage = "";
     private boolean statusError;
@@ -67,12 +69,14 @@ public final class TraderBankerAdminScreenModel {
             bankName = "Standard Vault";
             maxTabs = "4";
             tabUpgradeCost = "1000";
+            tabUpgradeItem = ItemKind.EMERALD.toString();
         } else {
             // bankName deserializes from YAML — an explicit null/empty entry
             // must not reach EditBox.setValue (NPE) via the form seed.
             bankName = banker.getBankName() == null ? "Standard Vault" : banker.getBankName();
             maxTabs = Integer.toString(banker.getMaxTabs());
             tabUpgradeCost = Integer.toString(banker.getTabUpgradeCost());
+            tabUpgradeItem = banker.getTabUpgradeItem().toString();
         }
     }
 
@@ -308,6 +312,8 @@ public final class TraderBankerAdminScreenModel {
     public void setMaxTabsField(String v) { maxTabs = v; }
     public String getTabUpgradeCostField() { return tabUpgradeCost; }
     public void setTabUpgradeCostField(String v) { tabUpgradeCost = v; }
+    public String getTabUpgradeItemField() { return tabUpgradeItem; }
+    public void setTabUpgradeItemField(String v) { tabUpgradeItem = v; }
 
     /**
      * Validates and applies the banker config fields onto this NPC's banker role
@@ -320,11 +326,13 @@ public final class TraderBankerAdminScreenModel {
             setStatus(err, true);
             return err;
         }
+        ItemKind upgradeItem;
         int maxTabsValue;
         int costValue;
         try {
             maxTabsValue = parseInt(maxTabs, "max tabs", MIN_TABS, MAX_TABS);
             costValue = parseInt(tabUpgradeCost, "tab upgrade cost", 0, 1_000_000);
+            upgradeItem = ItemKind.of(tabUpgradeItem);
         } catch (IllegalArgumentException e) {
             setStatus(e.getMessage(), true);
             return e.getMessage();
@@ -338,6 +346,7 @@ public final class TraderBankerAdminScreenModel {
         banker.setBankName(bankName.trim());
         banker.setMaxTabs(maxTabsValue);
         banker.setTabUpgradeCost(costValue);
+        banker.setTabUpgradeItem(upgradeItem);
         return null;
     }
 

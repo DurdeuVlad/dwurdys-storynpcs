@@ -1,4 +1,4 @@
-# Scripting: make an NPC do what you want
+# Scripting: make an NPC or a block do what you want
 
 For server owners and pack makers who want an NPC to react in ways the editors do
 not offer: talk when something happens, walk somewhere, start a fight, run a
@@ -49,6 +49,10 @@ guide who greets you, walks ahead, gives you bread and goes back to her post.
 | `target_lost` | the NPC stops fighting somebody |
 | `arrived` | a walk that this script started has ended |
 | `timer` | a timer that this script started is due |
+| `redstone` | the redstone signal at a scripted block or door has changed |
+| `clicked` | a player in survival mode hits a scripted block or door |
+| `touch` | a player stands on a scripted block, or in one that is not solid. At most twice a second |
+| `door` | a scripted door was opened or closed, by whomever |
 | `tick` | 20 times a second. Prefer a timer |
 | `dialog` | a player opens **any** conversation or picks an answer, also with other NPCs. Check `context.dialogueId()` |
 | `quest` | a player starts or finishes **any** quest. Check `context.questId()` |
@@ -59,6 +63,7 @@ Each of these is a function, so write the brackets. What does not apply is null.
 
 | | |
 |---|---|
+| `block()` | the scripted block or door the hook is about, as `"x y z"`. Otherwise null |
 | `npcId()`, `npcUuid()` | the NPC's file id, and this one NPC in the world |
 | `playerUuid()`, `playerName()` | the player who clicked, hit, talks and so on |
 | `levelKey()` | the world, such as `minecraft:overworld` |
@@ -143,6 +148,39 @@ if (storynpcs.runCommand("clear %player% emerald 0") >= 5) {
 }
 ```
 
+### Change a block: `block.change`
+
+Scripts of a [Scripted Block or a Story Door](BLOCKS.md) act on that block.
+
+| | |
+|---|---|
+| `setLook(block)` | looks like another block, such as `minecraft:oak_log[axis=x]`. A door can look like other doors |
+| `setPower(signal)` | gives a redstone signal from 0 to 15. Not for doors |
+| `setLight(light)` | shines, from 0 to 15. Not for doors |
+| `setSolid(true or false)` | `false`: players walk through it. Not for doors |
+| `openDoor(true or false)`, `isDoorOpen()` | moves the door, whoever may open it by hand |
+| `receivedPower()` | the redstone signal the block gets. Needs no capability |
+
+The hooks `init`, `interact`, `timer` and `tick` work for blocks too. `say` and `sayTo` write
+into the chat of players within 16 blocks, `runCommand` runs from the middle of the block, and
+`setData` saves with the block. A lamp that a click turns on and off:
+
+```yaml
+id: "storynpcs:lamp"
+hooks: [interact]
+capabilities: [block.change]
+source: |
+  function interact() {
+    var on = !storynpcs.getData("on");
+    storynpcs.setData("on", on);
+    storynpcs.setLight(on ? 15 : 0);
+    storynpcs.setLook(on ? "minecraft:sea_lantern" : "minecraft:stone");
+  }
+```
+
+Saving the settings of the block in the game puts its look, light and signal back to what
+the settings say.
+
 ### Remember things: nothing needed
 
 | | |
@@ -153,6 +191,11 @@ if (storynpcs.runCommand("clear %player% emerald 0") >= 5) {
 Use these and not a `var` outside of your functions: such a variable is shared by all
 NPCs with the script and is lost on every reload. For lists use `JSON.stringify` and
 `JSON.parse`. `null` forgets a key. One NPC can have 128 keys of each kind.
+
+| | |
+|---|---|
+| `setPlayerData(player, key, value)`, `getPlayerData(player, key)` | the same about a player, for all scripts and NPCs |
+| `setWorldData(key, value)`, `getWorldData(key)` | the same about the world, up to 1,024 keys |
 
 ### Timers: nothing needed
 
@@ -179,7 +222,12 @@ Each NPC has its own timers, up to eight for each script. They end when the serv
 | `unlockTransport(player, location)` | `transport.unlock` |
 | `sendMail(player, recipient, sender, subject, text)` | `mail.send` |
 
-`storynpcs.log(text)` writes a line to the server log.
+These only tell you something and need nothing: `questStatus(player, quest)` is `NOT_STARTED`,
+`IN_PROGRESS`, `COMPLETED` or `FAILED`; `factionPoints(player, faction)` is a number;
+`hasReadDialogue(player, dialogue)` is true or false.
+
+`storynpcs.log(text)` writes a line to the server log; `storynpcs.hint(text)` writes the same line
+only once.
 
 ## 5. An answer in a conversation that sends the NPC off
 
@@ -208,6 +256,41 @@ The NPC leaves when the player closes the conversation.
 
 ## 7. Coming from CustomNPCs
 
+You do not have to rewrite your scripts. `/storynpcs import customnpcs` brings them over
+unchanged, with the shared files they use, and marks them with `dialect: customnpcs`. You can
+write that line into a script file yourself, too:
+
+```yaml
+id: "mypack:greeter"
+dialect: customnpcs
+hooks: [interact]
+capabilities: [npc.say, npc.command]
+source: |
+  var count = 0;
+  function interact(e) {
+    count++;
+    e.npc.say("Hello " + e.player.getName() + ", visit " + count);
+  }
+```
+
+Such a script gets an event `e` as in CustomNPCs, and each NPC has its own variables.
+
+- **Runs:** `init`, `tick` (twice a second), `interact`, `damaged`, `died`, `target`, `targetLost`,
+  `timer`, `dialog`, `dialogOption`. Many calls are done with commands, so the script needs
+  `npc.command`.
+- **Never runs:** `kill`, `meleeAttack`, `rangedLaunched`, `collide`, `trigger`, `dialogClose`, `role`.
+- **`e.npc`:** name, position, health, tags, effects, `say`, `sayTo`, `executeCommand`, `navigateTo`,
+  `setAttackTarget`, `playAnimation`, `giveItem`, `dropItem`, timers, stored and temporary data.
+- **`e.player`:** name, position, health, tags, effects, `message`, `giveItem`, `removeItem`,
+  `inventoryItemCount`, item in hand, level, game mode, sounds, quests, dialogs, faction points, stored data.
+- **`e.npc.world`:** `broadcast`, `createItem`, time, rain, `setBlock`, sounds, particles, lightning, players, stored data.
+- `e.npc.name` is the same as `e.npc.getName()`, and so on for every `get`, `is` and `set`.
+- **Not here:** `setCanceled` (the script runs after it happened), how much damage a hit did, custom
+  windows, `getMCEntity()` and Java classes. The import names the calls in your script that are missing.
+- All limits of section 6 count. Asking for one coordinate of a player is one action.
+
+If you write new scripts, or want to change an old one to the StoryNPCs way:
+
 | CustomNPCs | StoryNPCs |
 |---|---|
 | `npc.say(text)` | `storynpcs.say(text)` |
@@ -217,7 +300,11 @@ The NPC leaves when the player closes the conversation.
 | `npc.executeCommand(command)` | `storynpcs.runCommand(command)`, its text is `storynpcs.commandOutput()` |
 | `npc.setAttackTarget(entity)`, with `null` | `storynpcs.attack(uuid)`, `storynpcs.stopAttacking()` |
 | `npc.getStoreddata()`, `npc.getTempdata()` | `setData`/`getData`, `setTemp`/`getTemp` |
+| `player.getStoreddata()`, `world.getStoreddata()` | `setPlayerData`/`getPlayerData`, `setWorldData`/`getWorldData` |
 | `npc.getTimers().start(id, ticks, repeat)` | `storynpcs.startTimer(name, ticks)`; start it again in `timer` to repeat |
+| `block.setModel(name)`, `block.setRedstonePower(power)`, `block.setLight(light)` | `storynpcs.setLook(name)`, `setPower(power)`, `setLight(light)` |
+| `block.setIsPassible(passible)`, `block.setOpen(open)` | `storynpcs.setSolid(!passible)`, `storynpcs.openDoor(open)` |
+| `collide`, `doorToggle` | `touch`, `door` |
 | `died`, `targetLost` | `killed`, `target_lost` |
 
 Scripts cannot reach Java or Minecraft classes. What has no function here can often be

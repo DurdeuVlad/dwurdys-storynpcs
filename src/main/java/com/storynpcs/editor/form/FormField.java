@@ -12,19 +12,26 @@ import java.util.function.Supplier;
  */
 public final class FormField {
 
-    public enum Kind { HEADER, NOTE, TEXT, PARAGRAPH, NUMBER, COLOR, TOGGLE, CHOICE, PICK, ACTION }
+    public enum Kind {
+        HEADER, NOTE, TEXT, PARAGRAPH, NUMBER, COLOR, TOGGLE, CHOICE, PICK, ACTION,
+        /** One item of a list as one line; a click opens or closes its rows. Its value is whether it is open. */
+        ENTRY
+    }
 
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
-        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SKIN, SCHEMATIC,
-        ITEM, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE;
+        DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SPAWNABLE, SKIN, SCHEMATIC, RECIPE_GROUP,
+        ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE, DIMENSION, BIOME,
+        /** An NPC, the nearest player, or nobody. */
+        SOMEBODY;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
-        public boolean fromWorld() { return ordinal() <= SCHEMATIC.ordinal(); }
+        public boolean fromWorld() { return ordinal() <= RECIPE_GROUP.ordinal(); }
     }
 
     /** Buttons that leave the form or need the game client. */
-    public enum Action { CREATE_DIALOGUE, EDIT_DIALOGUE, OPEN_ITEMS, OPEN_TRADE, OPEN_RULES, OPEN_SKIN, OPEN_ANIMATIONS, COPY, PASTE }
+    public enum Action { CREATE_DIALOGUE, EDIT_DIALOGUE, OPEN_ITEMS, OPEN_TRADE, OPEN_RULES, OPEN_SKIN, OPEN_ANIMATIONS,
+        COPY, PASTE, SAVE_COPY, START_BUILDING, RESET_BUILDING }
 
     /** A small button beside the value; its text and what it does on a click. */
     public record Side(FormText label, FormText hint, Runnable run) {}
@@ -59,6 +66,7 @@ public final class FormField {
     private Runnable run;
     private Runnable remove;
     private boolean listed;
+    private boolean itemData;
     private final List<Side> sides = new ArrayList<>();
     private Runnable more;
     private Supplier<String> read = () -> "";
@@ -73,7 +81,7 @@ public final class FormField {
     public FormField hint(FormText hint) { this.hint = hint; return this; }
     /** What a number counts, such as "blocks"; one of the unit.* texts. */
     public FormField unit(String name) { this.unit = FormText.of("unit." + name); return this; }
-    /** What an empty PICK row stands for, shown in place of "Choose...". */
+    /** What it means to leave the row empty, shown in it while it is. */
     public FormField whenEmpty(FormText whenEmpty) { this.whenEmpty = whenEmpty; return this; }
     public FormField label(FormText label) { this.label = label; return this; }
     public FormField advanced() { this.advanced = true; return this; }
@@ -89,6 +97,8 @@ public final class FormField {
     public FormField more(Runnable more) { this.more = more; return this; }
     /** Options that are always chosen from a list, since they read better below each other. */
     public FormField listed() { this.listed = true; return this; }
+    /** An item whose name and enchantments count too; the player can take it from their hand. */
+    public FormField itemData() { this.itemData = true; return this; }
     public FormField side(FormText label, FormText hint, Runnable run) {
         sides.add(new Side(label, hint, run));
         return this;
@@ -106,7 +116,7 @@ public final class FormField {
     public FormText hint() { return hint; }
     /** What the number counts, shown behind it; null when it has no unit. */
     public FormText unit() { return unit; }
-    /** What the row shows while nothing is chosen; null for the usual text. */
+    /** Shown in an empty row; null for the usual look. */
     public FormText whenEmpty() { return whenEmpty; }
     /** Shown only in "All" mode. */
     public boolean isAdvanced() { return advanced; }
@@ -123,6 +133,7 @@ public final class FormField {
     /** Adds another row like this one below it, or null when the list cannot grow here. */
     public Runnable more() { return more; }
     public boolean isListed() { return listed; }
+    public boolean hasItemData() { return itemData; }
     public List<Side> sides() { return List.copyOf(sides); }
     public boolean holdsValue() {
         return kind != Kind.HEADER && kind != Kind.NOTE && kind != Kind.ACTION;

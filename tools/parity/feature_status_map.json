@@ -502,7 +502,7 @@
    "feature": "Role: Transporter",
    "status": "partial",
    "issue": "#72 P6-3",
-   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. Places are made in transports/*.yaml only, the fee is emeralds only, and a place is not unlocked by talking to its transporter",
+   "summary": "Travel with unlock conditions, a fee and a safety check of the landing place. A place can be made in the game and stay hidden until a player finds its transporter. The fee is emeralds only",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/transporter/TransporterRole.java",
@@ -587,7 +587,7 @@
    "feature": "Role: Postman/mail",
    "status": "partial",
    "issue": "#71 P6-2, #79 P8-3",
-   "summary": "Players send mail to each other through the NPC or the mail screen. Missing: items in a mail, mail as a quest reward, and the mailbox block",
+   "summary": "Players send mail to each other through the NPC or the mail screen. Missing: items in a mail, and mail as a quest reward",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/role/social/PostmanRole.java",
@@ -1099,56 +1099,71 @@
   {
    "id": "creator-blocks",
    "feature": "Creator blocks (11)",
-   "status": "planned",
+   "status": "implemented",
    "issue": "#79 P8-3, #80 P8-4",
-   "summary": "None â€” zero block registrations",
+   "summary": "Player Detector, Border, Quest Location, Mailbox, Carpentry Bench, Building Copier, Building Site, Scripted Block, Story Door",
    "evidence": {
-    "files": [],
-    "wired": [],
+    "files": [
+     "src/main/java/com/storynpcs/block/StoryBlocks.java",
+     "src/main/java/com/storynpcs/block/StoryBlockEntity.java"
+    ],
+    "wired": [
+     {
+      "file": "src/main/java/com/storynpcs/StoryNpcs.java",
+      "pattern": "StoryBlocks.register"
+     }
+    ],
     "registered": [],
-    "tests": [],
-    "absent": [
-     "DeferredRegister<\\s*Block\\b|\\bBLOCKS\\.register\\(|Registries\\.BLOCK\\.register"
-    ]
+    "tests": [
+     "src/test/java/com/storynpcs/domain/block/BlockSettingsTest.java",
+     "src/test/java/com/storynpcs/editor/block/BlockFormTest.java"
+    ],
+    "absent": []
    }
   },
   {
    "id": "scripted-block-door",
    "feature": "Scripted block/door",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#79 P8-3, #84 P9-2",
-   "summary": "ScriptedHookBinding + WorldToolDefinition referenced by persistence catalog and API; hook dispatch inert",
+   "summary": "Look like any block or door, run up to eight scripts with hooks and actions of their own; the door can be locked with conditions",
    "evidence": {
     "files": [
-     "src/main/java/com/storynpcs/creator/world/ScriptedHookBinding.java",
-     "src/main/java/com/storynpcs/creator/world/WorldToolDefinition.java"
+     "src/main/java/com/storynpcs/block/ScriptedBlock.java",
+     "src/main/java/com/storynpcs/block/StoryDoorBlock.java",
+     "src/main/java/com/storynpcs/runtime/block/ScriptBlocks.java"
     ],
     "wired": [
      {
-      "file": "src/main/java/com/storynpcs/domain/persistence/PersistenceStoreCatalog.java",
-      "pattern": "ScriptedHookBinding"
+      "file": "src/main/java/com/storynpcs/block/ScriptBlockEntity.java",
+      "pattern": "dispatchFor"
      },
      {
-      "file": "src/main/java/com/storynpcs/api/StoryNpcsApi.java",
-      "pattern": "WorldToolDefinition"
+      "file": "src/main/java/com/storynpcs/block/StoryBlocks.java",
+      "pattern": "scripted_door"
      }
     ],
     "registered": [],
-    "tests": [],
+    "tests": [
+     "src/test/java/com/storynpcs/service/P92ScriptHostTest.java"
+    ],
     "absent": []
    }
   },
   {
    "id": "mailbox-carpentry",
    "feature": "Mailbox block / carpentry bench",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#79 P8-3, #80 P8-4",
-   "summary": "CarpentryRecipe + CarpentryBench consumed by network craft handler and persistence map; mailbox block absent",
+   "summary": "Both blocks; the bench has 4x4 places and a list of its recipes, and can be limited to one group",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/recipe/CarpentryRecipe.java",
      "src/main/java/com/storynpcs/creator/recipe/CarpentryBench.java",
-     "src/main/java/com/storynpcs/creator/recipe/CarpentryBenchMatcher.java"
+     "src/main/java/com/storynpcs/creator/recipe/CarpentryBenchMatcher.java",
+     "src/main/java/com/storynpcs/block/MailboxBlock.java",
+     "src/main/java/com/storynpcs/block/CarpentryBenchBlock.java",
+     "src/main/java/com/storynpcs/block/BenchMenu.java"
     ],
     "wired": [
      {
@@ -1164,17 +1179,15 @@
     "tests": [
      "src/test/java/com/storynpcs/creator/recipe/CarpentryBenchTest.java"
     ],
-    "absent": [
-     "MailboxBlock|BlockMailbox|MailboxScreen|MailboxMenu"
-    ]
+    "absent": []
    }
   },
   {
    "id": "scenes",
    "feature": "Scenes",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#81 P8-5",
-   "summary": "A scene calls its cast and shows a text for each stage. The NPCs do not speak, walk or act in it, which is what CustomNPCs scenes are for. YAML only",
+   "summary": "NPCs speak, walk, look, pose, dress, follow, fight and run commands at their second; what CustomNPCs scenes do except throwing things, crying and falling dead",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/scene/SceneDefinition.java",
@@ -1191,7 +1204,9 @@
      }
     ],
     "registered": [],
-    "tests": [],
+    "tests": [
+     "src/test/java/com/storynpcs/creator/scene/SceneStepTest.java"
+    ],
     "absent": []
    }
   },
@@ -1227,7 +1242,7 @@
    "feature": "Recipes/carpentry",
    "status": "partial",
    "issue": "#80 P8-4",
-   "summary": "3x3 carpentry recipes from YAML, crafted on a player screen. CustomNPCs has a 4x4 bench block, but marks its recipe screen as broken",
+   "summary": "3x3 and 4x4 recipes made in the game or in YAML, crafted at the Carpentry Bench, on a player screen or, for 3x3, on a normal crafting table",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/creator/recipe/CarpentryRecipe.java",
@@ -1365,7 +1380,7 @@
    "feature": "Scripting host",
    "status": "partial",
    "issue": "#84 P9-2, #125 engine pin",
-   "summary": "Rhino JavaScript with 11 NPC hooks, time budgets and per-script capabilities; scripts make their NPC talk, walk, attack, animate, run commands and remember data (`docs/creator/SCRIPTING.md`). No scripts on players, items, blocks or game events, and no script editor in the game",
+   "summary": "Rhino JavaScript with 15 hooks for NPCs and placed blocks, time budgets and per-script capabilities; scripts make their NPC talk, walk, attack, animate, run commands and remember data, and change their block. Scripts written for CustomNPCs run unchanged on NPCs (`docs/creator/SCRIPTING.md`). No scripts on players, items or game events, and no script editor in the game",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/script/ScriptHook.java",
@@ -1664,9 +1679,9 @@
   {
    "id": "import",
    "feature": "CustomNPCs world/data import",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#91 P11-1",
-   "summary": "Clones, dialogs, quests, factions, markets and banks from world/customnpcs, with a report of what was left out",
+   "summary": "Everything in world/customnpcs except linked NPCs and schematics: NPCs in the world, clones, dialogs, quests, factions, markets, banks with their contents, transport, recipes, scenes, scripts and player progress, with a report of what was left out",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/migration/DefinitionImporter.java",
@@ -1695,12 +1710,12 @@
    "feature": "Unified authoring hub",
    "status": "partial",
    "issue": "#88 P10-1",
-   "summary": "AuthoringHub model + GuiParityCatalog (149 rows) rendered by AuthoringHubScreen via /storynpcs hub; navigation-only",
+   "summary": "WorldScreen lists every kind of content and opens its editor, via /storynpcs hub or the NPC wand; GuiParityCatalog maps the 149 target screens",
    "evidence": {
     "files": [
-     "src/main/java/com/storynpcs/editor/hub/AuthoringHub.java",
+     "src/main/java/com/storynpcs/editor/world/WorldSection.java",
      "src/main/java/com/storynpcs/editor/hub/GuiParityCatalog.java",
-     "src/main/java/com/storynpcs/client/gui/AuthoringHubScreen.java"
+     "src/main/java/com/storynpcs/client/gui/WorldScreen.java"
     ],
     "wired": [
      {
@@ -1710,7 +1725,7 @@
     ],
     "registered": [],
     "tests": [
-     "src/test/java/com/storynpcs/editor/hub/AuthoringHubTest.java",
+     "src/test/java/com/storynpcs/editor/world/WorldFormTest.java",
      "src/test/java/com/storynpcs/editor/hub/GuiParityCatalogTest.java"
     ],
     "absent": []

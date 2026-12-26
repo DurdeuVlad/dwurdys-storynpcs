@@ -22,6 +22,8 @@ package com.storynpcs.script.api;
  * @param walkName       the name the script gave the walk, for {@code arrived} hooks
  * @param arrived        whether that walk led to its goal
  * @param levelKey       the dimension/level key the event fired in
+ * @param block          the placed block that the hook is about, as its position
+ *                       "x y z" in that level, or null
  * @param args           operator-supplied argument string for {@code script trigger}
  *                       (target's space-split args, carried as one bounded string)
  */
@@ -40,40 +42,51 @@ public record ScriptContext(
         String walkName,
         boolean arrived,
         String levelKey,
+        String block,
         String args) {
 
     /** A hook about an NPC, a player, both or neither. */
     public static ScriptContext of(String hook, String npcId, String npcUuid,
                                    String playerUuid, String playerName, String levelKey) {
         return new ScriptContext(hook, npcId, npcUuid, playerUuid, playerName,
-                null, null, null, -1, null, null, null, false, levelKey, null);
+                null, null, null, -1, null, null, null, false, levelKey, null, null);
     }
 
     public ScriptContext withDialogue(String dialogueId, String node, String from, int option) {
         return new ScriptContext(hook, npcId, npcUuid, playerUuid, playerName,
-                dialogueId, node, from, option, questId, timerName, walkName, arrived, levelKey, args);
+                dialogueId, node, from, option, questId, timerName, walkName, arrived, levelKey, block, args);
     }
 
     public ScriptContext withQuest(String questId) {
         return new ScriptContext(hook, npcId, npcUuid, playerUuid, playerName, dialogueId, dialogueNode,
-                dialogueFrom, dialogueOption, questId, timerName, walkName, arrived, levelKey, args);
+                dialogueFrom, dialogueOption, questId, timerName, walkName, arrived, levelKey, block, args);
     }
 
     public ScriptContext withArgs(String args) {
         return new ScriptContext(hook, npcId, npcUuid, playerUuid, playerName, dialogueId, dialogueNode,
-                dialogueFrom, dialogueOption, questId, timerName, walkName, arrived, levelKey, args);
+                dialogueFrom, dialogueOption, questId, timerName, walkName, arrived, levelKey, block, args);
+    }
+
+    public ScriptContext atBlock(String block) {
+        return new ScriptContext(hook, npcId, npcUuid, playerUuid, playerName, dialogueId, dialogueNode,
+                dialogueFrom, dialogueOption, questId, timerName, walkName, arrived, levelKey, block, args);
+    }
+
+    /** Whose hook it is: one NPC or one placed block in the world; null for neither. */
+    public String owner() {
+        return npcUuid != null ? npcUuid : block == null ? null : levelKey + " " + block;
     }
 
     /** What the {@code timer} hook sees: the NPC and player of the hook that started the timer. */
     public ScriptContext forTimer(String name) {
         return new ScriptContext("timer", npcId, npcUuid, playerUuid, playerName,
-                null, null, null, -1, null, name, null, false, levelKey, null);
+                null, null, null, -1, null, name, null, false, levelKey, block, null);
     }
 
     /** What the {@code arrived} hook sees: the NPC and player of the hook that sent the NPC off. */
     public ScriptContext forArrival(String walk, boolean arrived) {
         return new ScriptContext("arrived", npcId, npcUuid, playerUuid, playerName,
-                null, null, null, -1, null, null, walk, arrived, levelKey, null);
+                null, null, null, -1, null, null, walk, arrived, levelKey, block, null);
     }
 
     public String hookName() { return hook; }

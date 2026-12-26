@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "storynpcs:block/redstone_block"
+    },
+    "powered=true": {
+      "model": "storynpcs:block/redstone_block_on"
+    }
+  }
+}
