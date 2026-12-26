@@ -158,21 +158,15 @@ public final class StoryNpcsCommands {
                                         .executes(StoryNpcsCommands::removeTransport)))
                         .then(Commands.argument("location_id", ResourceLocationArgument.id())
                                 .executes(StoryNpcsCommands::transport)))
-                // P5-5 shared-party teams: self-service create/invite/join/leave;
-                // owner transfer is self-service for the owner, admin otherwise.
+                .then(partyCommands())
+                // The older words for a party, with the state of its quests.
                 .then(Commands.literal("team")
                         .executes(StoryNpcsCommands::teamStatus)
                         .then(Commands.literal("create").executes(StoryNpcsCommands::teamCreate))
-                        .then(Commands.literal("invite")
-                                .then(Commands.argument("player", EntityArgument.player())
-                                        .executes(StoryNpcsCommands::teamInvite)))
-                        .then(Commands.literal("join")
-                                .then(Commands.argument("owner", EntityArgument.player())
-                                        .executes(StoryNpcsCommands::teamJoin)))
-                        .then(Commands.literal("leave").executes(StoryNpcsCommands::teamLeave))
-                        .then(Commands.literal("owner")
-                                .then(Commands.argument("player", EntityArgument.player())
-                                        .executes(StoryNpcsCommands::teamOwner)))
+                        .then(partyInvite())
+                        .then(partyAnswer("join", true))
+                        .then(Commands.literal("leave").executes(party((party, player) -> party.leave(player))))
+                        .then(partyMember("owner", false))
                         .then(Commands.literal("share")
                                 .then(Commands.argument("faction_points", BoolArgumentType.bool())
                                         .executes(StoryNpcsCommands::teamShare))))
@@ -910,6 +904,8 @@ public final class StoryNpcsCommands {
                         .executes(ctx -> openPanel(ctx, com.storynpcs.service.PlayerPanelViews.PANEL_MAIL)))
                 .then(Commands.literal("transport")
                         .executes(ctx -> openPanel(ctx, com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT)))
+                .then(Commands.literal("party")
+                        .executes(ctx -> openPanel(ctx, com.storynpcs.service.PlayerPanelViews.PANEL_PARTY)))
                 .then(Commands.literal("companions")
                         .executes(ctx -> openPanel(ctx, com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS)))
                 .then(Commands.literal("hire")
@@ -3489,54 +3485,72 @@ public final class StoryNpcsCommands {
         }
         var result = mod(ctx).getApplicationService()
                 .teamCreate(teamRequest(ctx, "team.create", player));
-        return teamResult(ctx, result, "Team created - invite members with /storynpcs team invite <player>");
+        return teamResult(ctx, result, "Team created - invite members with /storynpcs party invite <player>");
     }
 
-    private static int teamInvite(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = teamActor(ctx);
-        ServerPlayer invitee = EntityArgument.getPlayer(ctx, "player");
-        if (player == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
-            return 0;
-        }
-        var result = mod(ctx).getApplicationService()
-                .teamInvite(teamRequest(ctx, "team.invite", player), invitee.getUUID());
-        return teamResult(ctx, result, "Invited " + invitee.getScoreboardName() + " to your team");
+    /** What a member of a party wants to do with another player; the answer is told by PartyActions. */
+    private interface PartyVerb {
+        boolean run(com.storynpcs.runtime.party.PartyActions party, ServerPlayer player) throws CommandSyntaxException;
     }
 
-    private static int teamJoin(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = teamActor(ctx);
-        ServerPlayer owner = EntityArgument.getPlayer(ctx, "owner");
-        if (player == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
-            return 0;
-        }
-        var result = mod(ctx).getApplicationService()
-                .teamJoin(teamRequest(ctx, "team.join", player), owner.getUUID());
-        return teamResult(ctx, result, "Joined " + owner.getScoreboardName() + "'s team");
+    private static com.mojang.brigadier.Command<CommandSourceStack> party(PartyVerb verb) {
+        return ctx -> {
+            ServerPlayer player = teamActor(ctx);
+            if (player == null) {
+                ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
+                return 0;
+            }
+            return verb.run(mod(ctx).getPartyActions(), player) ? 1 : 0;
+        };
     }
 
-    private static int teamLeave(CommandContext<CommandSourceStack> ctx) {
-        ServerPlayer player = teamActor(ctx);
-        if (player == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
-            return 0;
-        }
-        var result = mod(ctx).getApplicationService()
-                .teamLeave(teamRequest(ctx, "team.leave", player));
-        return teamResult(ctx, result, "Left the team");
+    /** Invite, join and leave have the same words under {@code party} and the older {@code team}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> partyInvite() {
+        return Commands.literal("invite").then(Commands.argument("player", EntityArgument.player())
+                .executes(ctx -> party((party, player) ->
+                        party.invite(player, EntityArgument.getPlayer(ctx, "player"))).run(ctx)));
     }
 
-    private static int teamOwner(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = teamActor(ctx);
-        ServerPlayer newOwner = EntityArgument.getPlayer(ctx, "player");
-        if (player == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.team_commands_require_a_player"));
-            return 0;
-        }
-        var result = mod(ctx).getApplicationService()
-                .teamTransferOwner(teamRequest(ctx, "team.owner", player), newOwner.getUUID());
-        return teamResult(ctx, result, "Ownership transferred to " + newOwner.getScoreboardName());
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> partyAnswer(
+            String literal, boolean accept) {
+        return Commands.literal(literal).then(Commands.argument("player", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    ServerPlayer player = teamActor(ctx);
+                    return player == null ? builder.buildFuture()
+                            : net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                    mod(ctx).getPartyActions().inviterNames(player), builder);
+                })
+                .executes(ctx -> party((party, player) -> {
+                    UUID from = party.inviterNamed(player, StringArgumentType.getString(ctx, "player"));
+                    return accept ? party.accept(player, from) : party.decline(player, from);
+                }).run(ctx)));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> partyMember(
+            String literal, boolean remove) {
+        return Commands.literal(literal).then(Commands.argument("player", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    ServerPlayer player = teamActor(ctx);
+                    return player == null ? builder.buildFuture()
+                            : net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                    mod(ctx).getPartyActions().namesOfMembers(player).keySet(), builder);
+                })
+                .executes(ctx -> party((party, player) -> {
+                    UUID member = party.memberNamed(player, StringArgumentType.getString(ctx, "player"));
+                    return remove ? party.remove(player, member) : party.makeLeader(player, member);
+                }).run(ctx)));
+    }
+
+    /** The {@code party} subtree: what the party window does, for the keyboard. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> partyCommands() {
+        return Commands.literal("party")
+                .executes(ctx -> openPanel(ctx, com.storynpcs.service.PlayerPanelViews.PANEL_PARTY))
+                .then(partyInvite())
+                .then(partyAnswer("accept", true))
+                .then(partyAnswer("decline", false))
+                .then(partyMember("remove", true))
+                .then(partyMember("leader", false))
+                .then(Commands.literal("leave").executes(party((party, player) -> party.leave(player))));
     }
 
     private static int teamShare(CommandContext<CommandSourceStack> ctx) {
