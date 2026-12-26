@@ -444,6 +444,9 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         CommandSourceStack source = from.apply(answer)
                 .withPermission(COMMAND_PERMISSION)
                 .withCallback((context, success, result) -> {
+                    // Minecraft 1.20.1 reports the end of every command twice.
+                    if (answer.last == context) return;
+                    answer.last = context;
                     answer.answered = true;
                     answer.value += success ? result : 0;
                 });
@@ -469,6 +472,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         private final StringBuilder text = new StringBuilder();
         private int value;
         private boolean answered;
+        private Object last;
 
         @Override
         public void sendSystemMessage(Component message) {

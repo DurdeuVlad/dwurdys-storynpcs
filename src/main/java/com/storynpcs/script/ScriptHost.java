@@ -47,6 +47,22 @@ import com.storynpcs.script.api.ScriptHostApi;
  */
 public final class ScriptHost {
 
+    /*
+     * Rhino finds its regular expressions once, through the class loader of whichever thread
+     * uses it first. On Minecraft 1.20.1 that loader does not see the Rhino inside our jar,
+     * and then every script with a regular expression fails.
+     */
+    static {
+        Thread thread = Thread.currentThread();
+        ClassLoader usual = thread.getContextClassLoader();
+        thread.setContextClassLoader(ContextFactory.class.getClassLoader());
+        try {
+            new ContextFactory().call(Context::initStandardObjects);
+        } finally {
+            thread.setContextClassLoader(usual);
+        }
+    }
+
     /** Observer fires every this-many interpreter instructions. */
     static final int INSTRUCTION_GRANULARITY = 512;
 

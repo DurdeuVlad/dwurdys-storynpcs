@@ -1,5 +1,6 @@
 package com.storynpcs.compat;
 
+import com.google.gson.JsonParseException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -7,6 +8,7 @@ import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -36,6 +38,7 @@ public final class ItemData {
         }
         if (!tag.isEmpty()) {
             stack.getOrCreateTag().merge(tag);
+            sameTexts(stack.getTag());
         }
     }
 
@@ -62,7 +65,28 @@ public final class ItemData {
     private static CompoundTag withoutNoDamage(ItemStack stack) {
         CompoundTag tag = stack.getTag() == null ? new CompoundTag() : stack.getTag().copy();
         if (tag.contains("Damage") && tag.getInt("Damage") == 0) tag.remove("Damage");
+        sameTexts(tag);
         return tag;
+    }
+
+    /** Name and lore as this version writes them: one text can be written in many ways, and only equal ones stack. */
+    private static void sameTexts(CompoundTag tag) {
+        if (!tag.contains("display", Tag.TAG_COMPOUND)) return;
+        CompoundTag display = tag.getCompound("display");
+        if (display.contains("Name", Tag.TAG_STRING)) display.putString("Name", sameText(display.getString("Name")));
+        if (display.contains("Lore", Tag.TAG_LIST)) {
+            ListTag lore = display.getList("Lore", Tag.TAG_STRING);
+            for (int i = 0; i < lore.size(); i++) lore.set(i, StringTag.valueOf(sameText(lore.getString(i))));
+        }
+    }
+
+    private static String sameText(String json) {
+        try {
+            Component text = Component.Serializer.fromJson(json);
+            return text == null ? json : Component.Serializer.toJson(text);
+        } catch (JsonParseException notAText) {
+            return json;
+        }
     }
 
     /** A stack written by {@link ItemStack#save}, or null when its item does not exist. */

@@ -139,9 +139,9 @@
   /** The item as /give wants it. */
   function given(what) {
     var parts = [];
-    if (what._title != null) parts.push('custom_name=' + quoted(what._title));
-    if (what._lore.length > 0) parts.push('lore=[' + what._lore.map(quoted).join(',') + ']');
-    return what._name + (parts.length > 0 ? '[' + parts.join(',') + ']' : '');
+    if (what._title != null) parts.push('Name:' + quoted(what._title));
+    if (what._lore.length > 0) parts.push('Lore:[' + what._lore.map(quoted).join(',') + ']');
+    return what._name + (parts.length > 0 ? '{display:{' + parts.join(',') + '}}' : '');
   }
 
   // ---- the world ----
@@ -246,7 +246,7 @@
     removeAllItems: function (what) { run('clear ' + this._who + ' ' + itemId(what)); },
     getMainhandItem: function () {
       var held = read(this._who, 'SelectedItem.id');
-      return held == null ? item('minecraft:air', 0) : item(held.replace(/"/g, ''), number(this._who, 'SelectedItem.count'));
+      return held == null ? item('minecraft:air', 0) : item(held.replace(/"/g, ''), number(this._who, 'SelectedItem.Count'));
     },
     getExpLevel: function () { return run('experience query ' + this._who + ' levels'); },
     setExpLevel: function (level) { run('experience set ' + this._who + ' ' + level + ' levels'); },
@@ -317,7 +317,7 @@
     },
     giveItem: function (player, what) { player.giveItem(what); },
     dropItem: function (what) {
-      run('summon minecraft:item ~ ~1 ~ {Item:{id:"' + what.getName() + '",count:' + what.getStackSize() + '}}');
+      run('summon minecraft:item ~ ~1 ~ {Item:{id:"' + what.getName() + '",Count:' + what.getStackSize() + 'b}}');
     },
     getTimers: function () { return make(Timers, {}); },
     getStoreddata: function () {

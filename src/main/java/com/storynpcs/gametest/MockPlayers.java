@@ -20,8 +20,10 @@ final class MockPlayers {
 
     static ServerPlayer join(GameTestHelper helper, boolean creative) {
         var server = helper.getLevel().getServer();
+        // A name of its own: commands find players by name, and another test may have left one behind.
+        UUID id = UUID.randomUUID();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
-                new GameProfile(UUID.randomUUID(), "test-mock-player")) {
+                new GameProfile(id, "test-" + id.toString().substring(0, 8))) {
             @Override
             public boolean isSpectator() {
                 return false;

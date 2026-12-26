@@ -556,8 +556,8 @@ public final class StoryNpcsGameTests {
         rider.startRiding(bottom, true);
         seated.startRiding(chair, true);
         helper.runAfterDelay(5, () -> {
-            assertSeat(helper, bottom, rider, bottom.getBbHeight() - 0.625);
-            assertSeat(helper, chair, seated, chair.getBbHeight() - 0.625);
+            assertSeat(helper, bottom, rider, bottom.getBbHeight() - 0.6);
+            assertSeat(helper, chair, seated, chair.getBbHeight() - 0.6);
             helper.succeed();
         });
     }

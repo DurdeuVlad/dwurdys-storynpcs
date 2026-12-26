@@ -46,12 +46,14 @@ public final class DoorGameTests {
 
     @BeforeBatch(batch = "doors_day")
     public static void fineDay(ServerLevel level) {
+        StoryNpcsTestWorld.wake(level);
         level.setDayTime(6000);
         level.setWeatherParameters(6000, 0, false, false);
     }
 
     @BeforeBatch(batch = "doors_night")
     public static void nightfall(ServerLevel level) {
+        StoryNpcsTestWorld.wake(level);
         level.setDayTime(18000);
     }
 
