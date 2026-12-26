@@ -235,7 +235,7 @@ final class DialogueRows extends RowBuilder {
                                     ? "" : value.toLowerCase(Locale.ROOT)));
             case CUSTOM -> OutsideMod.kind(action.getCustomType()).ifPresent(kind -> {
                 outsideTarget(id + ".target", kind, target, setTarget);
-                amount(id + ".value", 1, 1_000_000, "1", action::getValue, action::setValue)
+                if (kind.hasAmount()) amount(id + ".value", 1, 1_000_000, "1", action::getValue, action::setValue)
                         .label(FormText.of(kind.formText() + ".value"));
             });
             case OPEN_DIALOGUE, CLOSE_DIALOGUE -> { }

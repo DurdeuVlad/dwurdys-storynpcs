@@ -116,7 +116,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
         }
         list = new SelectableList<>(contentLeft(), top, listW, contentBottom() - top, named ? ENTRY_H : LINE_H,
                 EditorCatalog.Entry::id, entry -> Component.literal(entry.label()), selection, scroll);
-        if (named) list.setDetailRenderer(entry -> Component.literal(entry.id()));
+        if (named) list.setDetailRenderer(entry -> Component.literal(idOf(entry)));
         list.setOnSelect(entry -> {
             if (plays) play(entry.id());
             else pick(entry.id());
@@ -136,6 +136,12 @@ final class PickerScreen extends UiScreen implements ChildScreen {
                     : Component.translatable("gui.storynpcs.npc_form.option.none"), b -> pick(""));
         }
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.back"), b -> onClose());
+    }
+
+    /** The data of an item is long and in its name already. */
+    private static String idOf(EditorCatalog.Entry entry) {
+        int data = entry.id().indexOf('{');
+        return data < 0 ? entry.id() : entry.id().substring(0, data);
     }
 
     private void show(String id) {

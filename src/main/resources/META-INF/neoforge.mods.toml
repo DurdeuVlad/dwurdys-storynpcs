@@ -29,10 +29,16 @@ config="${mod_id}.mixins.json"
     ordering="NONE"
     side="BOTH"
 
-# No version range: an older Lifepath must not keep a server from starting. StoryNPCs then says in the
+# No version range: an older version of these must not keep a server from starting. StoryNPCs then says in the
 # log which version it needs and works without it.
 [[dependencies."${mod_id}"]]
     modId="lifepath"
+    type="optional"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies."${mod_id}"]]
+    modId="irons_spellbooks"
     type="optional"
     ordering="AFTER"
     side="BOTH"

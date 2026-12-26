@@ -40,6 +40,17 @@ public final class Sides {
         return other instanceof Enemy && !isCalledByOwnSide(npc, other);
     }
 
+    /** Who hired the NPC, and NPCs of its own faction, unless they are fighting each other. */
+    public static boolean isFriend(StoryNpcEntity npc, LivingEntity other) {
+        if (other == npc) return true;
+        if (npc.getThreatManager().getThreatTable().containsKey(other.getUUID())) return false;
+        if (NpcAttackOnSightGoal.isEmployer(npc, other) || isCalledByOwnSide(npc, other)) return true;
+        var mod = StoryNpcsAccess.mod(npc);
+        if (mod == null || mod.getRegistry() == null || !(other instanceof StoryNpcEntity neighbour)) return false;
+        var own = npc.getState().getFactionId(mod.getRegistry());
+        return own.isPresent() && own.equals(neighbour.getState().getFactionId(mod.getRegistry()));
+    }
+
     /** Whether a summoner of the NPC's own faction, or the NPC itself, called this mob. */
     public static boolean isCalledByOwnSide(StoryNpcEntity npc, LivingEntity mob) {
         var data = mob.getPersistentData();

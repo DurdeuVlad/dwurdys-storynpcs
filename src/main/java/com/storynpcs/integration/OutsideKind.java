@@ -13,16 +13,20 @@ import java.util.Set;
  */
 public record OutsideKind(String id, Set<Use> uses, Measure measure) {
 
-    public enum Use { CONDITION, STEP, REWARD }
+    public enum Use {
+        CONDITION, STEP, REWARD,
+        /** Something that NPCs can cast; an ability of the type SPELL names the target. */
+        SPELL
+    }
 
     public enum Measure {
-        /** The player has it or not. */
+        /** The player has it or not; a reward without an amount. */
         YES_NO,
         /** A number to compare; a step asks for at least that much. */
         NUMBER,
         /** Steps only: the mod reports each time it happens, see {@link Integrations#count}. */
         EVENTS,
-        /** Rewards only. */
+        /** Rewards with an amount, and spells of NPCs. */
         NONE
     }
 
@@ -50,6 +54,18 @@ public record OutsideKind(String id, Set<Use> uses, Measure measure) {
     public static OutsideKind reward(String id) {
         return new OutsideKind(id, Set.of(Use.REWARD), Measure.NONE);
     }
+
+    /** A reward that a player gets or not, such as a learned spell. */
+    public static OutsideKind gift(String id) {
+        return new OutsideKind(id, Set.of(Use.REWARD), Measure.YES_NO);
+    }
+
+    public static OutsideKind spell(String id) {
+        return new OutsideKind(id, Set.of(Use.SPELL), Measure.NONE);
+    }
+
+    /** Whether an author says how much or how often. The field is named by {@code .value} below the form text, or "Count" for events. */
+    public boolean hasAmount() { return measure != Measure.YES_NO; }
 
     public boolean canBe(Use use) { return uses.contains(use); }
 

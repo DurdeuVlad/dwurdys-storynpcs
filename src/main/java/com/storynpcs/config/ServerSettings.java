@@ -100,6 +100,10 @@ public final class ServerSettings {
     public static final Setting<Boolean> LIFEPATH_ENABLED;
     public static final Setting<Boolean> LIFEPATH_MULTIPLY_XP;
 
+    public static final Setting<Boolean> IRONS_SPELLS_ENABLED;
+    public static final Setting<Boolean> IRONS_SPELLS_NPCS_CAST;
+    public static final Setting<Long> IRONS_SPELLS_NPC_DAMAGE_PERCENT;
+    public static final IdListSetting IRONS_SPELLS_NOT_FOR_NPCS;
     public static final Setting<Boolean> FARMERS_DELIGHT_ENABLED;
     public static final Setting<Long> FARMERS_DELIGHT_COOK_RADIUS;
 
@@ -194,7 +198,7 @@ public final class ServerSettings {
         NATURAL_SPAWN_MAX_PER_DIMENSION = whole("naturalSpawn.maxPerDimension", 0, 0, 10_000,
                 "The most wild NPCs in one dimension, for all rules together. 0 is no limit besides those of the rules.");
         NATURAL_SPAWN_BLOCKED_DIMENSIONS = ids("naturalSpawn.blockedDimensions",
-                "Dimensions where no wild NPCs appear, whatever the rules say.");
+                "Dimensions where no wild NPCs appear, whatever the rules say.", "minecraft:the_nether", "othermod:*");
 
         section("chunkLoader", "NPCs with the job of keeping chunks loaded.");
         CHUNK_LOADER_ENABLED = toggle("chunkLoader.enabled", true,
@@ -228,6 +232,15 @@ public final class ServerSettings {
         LIFEPATH_MULTIPLY_XP = toggle("lifepath.multiplyXp", false,
                 "Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown.");
 
+        section("irons_spellbooks", "Iron's Spells 'n Spellbooks, when that mod is installed.");
+        IRONS_SPELLS_ENABLED = toggle("irons_spellbooks.enabled", true,
+                "Whether conversations, quests and NPCs work together with Iron's Spells 'n Spellbooks. Without it NPCs cast none of its spells, conditions about spells are not met, and scrolls as a reward are left out. Shops sell scrolls either way.");
+        IRONS_SPELLS_NPCS_CAST = toggle("irons_spellbooks.npcsCast", true,
+                "Whether NPCs cast the spells that their authors gave them. Without it they fight with everything else they have.");
+        IRONS_SPELLS_NPC_DAMAGE_PERCENT = whole("irons_spellbooks.npcDamagePercent", 100, 0, 1000,
+                "Damage of the spells that NPCs cast, in percent of what the spell does by itself.");
+        IRONS_SPELLS_NOT_FOR_NPCS = ids("irons_spellbooks.notForNpcs",
+                "Spells that no NPC casts, whatever its author chose.", "irons_spellbooks:fireball", "othermod:*");
         section("farmersdelight", "Farmer's Delight, when that mod is installed.");
         FARMERS_DELIGHT_ENABLED = toggle("farmersdelight.enabled", true,
                 "Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone.");
@@ -297,10 +310,10 @@ public final class ServerSettings {
 
     /** A list that is empty at first. */
     @SuppressWarnings("unchecked") // the entries are checked to be strings
-    private static IdListSetting ids(String name, String about) {
+    private static IdListSetting ids(String name, String about, String... examples) {
         var value = (ModConfigSpec.ConfigValue<List<String>>) (ModConfigSpec.ConfigValue<?>)
-                file(name, about, " For example: [\"minecraft:the_nether\", \"othermod:*\"]")
-                        .defineListAllowEmpty(name, List.of(), () -> "minecraft:the_nether",
+                file(name, about, " For example: [\"" + String.join("\", \"", examples) + "\"]")
+                        .defineListAllowEmpty(name, List.of(), () -> examples[0],
                                 entry -> entry instanceof String id && IdListSetting.isEntry(id));
         IdListSetting setting = new IdListSetting(name, about, value);
         ALL.put(name, setting);
