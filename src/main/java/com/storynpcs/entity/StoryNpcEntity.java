@@ -158,13 +158,17 @@ public class StoryNpcEntity extends PathfinderMob {
                 this.level().getPlayerByUUID(target) instanceof ServerPlayer player ? player : null);
     }
 
+    /** At the slow walk of a wanderer, water stops an NPC almost entirely: it took minutes to leave a pond. */
+    private static final double SWIM_SPEED = 3.0D;
+
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D)
-                .add(Attributes.STEP_HEIGHT, 1.0625D);
+                .add(Attributes.STEP_HEIGHT, 1.0625D)
+                .add(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED, SWIM_SPEED);
     }
 
     /**
