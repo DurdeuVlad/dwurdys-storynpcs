@@ -369,6 +369,15 @@ public class StoryNpcsNetwork {
         if (mod == null) {
             return;
         }
+        if (ServerboundToolSessionClosePayload.DIALOGUE.equals(payload.kind())) {
+            // Without this the NPC would wait for a player who has already left the talk.
+            var service = mod.getApplicationService();
+            if (service != null && service.getActiveSession(player.getUUID())
+                    .filter(talk -> talk.getSessionId().equals(payload.sessionId())).isPresent()) {
+                service.closeDialogue(player.getUUID());
+            }
+            return;
+        }
         mod.getRuntimeSessions(player.getServer()).closeEntitySession(
                 player.getUUID(), payload.kind(), payload.sessionId());
     }

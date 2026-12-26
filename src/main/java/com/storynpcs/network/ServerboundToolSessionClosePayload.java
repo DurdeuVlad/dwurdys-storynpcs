@@ -13,11 +13,14 @@ import java.util.UUID;
  * (issue #148). Invalidates the server-issued entity session so a closed
  * book stops authorizing further edits; the session id must match the live
  * session for the kind, so stale closes can't clobber a newer session.
+ * The kind {@link #DIALOGUE} says that the player closed a talk with an NPC.
  */
 public record ServerboundToolSessionClosePayload(
         String kind,
         UUID sessionId
 ) implements CustomPacketPayload {
+
+    public static final String DIALOGUE = "dialogue";
 
     public ServerboundToolSessionClosePayload {
         kind = kind != null ? kind : "";
