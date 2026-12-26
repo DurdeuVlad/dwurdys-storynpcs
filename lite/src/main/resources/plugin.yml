@@ -1,0 +1,11 @@
+name: StoryNPCsLite
+version: '${version}'
+main: com.storynpcs.lite.StoryNpcsLitePlugin
+api-version: '1.21.11'
+load: STARTUP
+description: StoryNPCs for Paper. NPCs with conversations, quests, shops and jobs, for players without the mod.
+author: Vlad Durdeu
+permissions:
+  storynpcs.admin:
+    description: Everything the mod lets an operator do.
+    default: op
