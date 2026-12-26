@@ -35,6 +35,7 @@ public record CnpcImportSummary(ImportReport report, List<Loss> playerLosses) {
         KINDS.put("npc", new String[] {"NPC", "NPCs"});
         KINDS.put("dialogue", new String[] {"conversation", "conversations"});
         KINDS.put("quest", new String[] {"quest", "quests"});
+        KINDS.put("scene", new String[] {"scene", "scenes"});
         KINDS.put("transport", new String[] {"place to travel to", "places to travel to"});
         KINDS.put("recipe", new String[] {"recipe", "recipes"});
         KINDS.put("faction", new String[] {"faction", "factions"});

@@ -61,6 +61,9 @@ final class CnpcExport {
     /** Where a character stands, and the id of its NPC. */
     final Map<String, String> placed = new TreeMap<>();
 
+    /** Id of each NPC that gets a definition, to what CustomNPCs saved of it. */
+    final Map<String, CompoundTag> characters = new LinkedHashMap<>();
+
     private final Set<String> npcIds = new LinkedHashSet<>();
     private final BiPredicate<NamespacedId, String> same;
     private final Map<String, String> npcByName = new LinkedHashMap<>();
@@ -95,6 +98,7 @@ final class CnpcExport {
         for (Document clone : clones) {
             String id = CnpcText.id(CnpcText.unique(CnpcText.slug(clone.tag().getString("Name")), npcIds));
             npcs.put(id, clone);
+            characters.put(id, clone.tag());
             npcByName.putIfAbsent(clone.tag().getString("Name").trim(), id);
         }
     }
@@ -113,9 +117,10 @@ final class CnpcExport {
         return !present.test("npc", existing) || same.test(existing, CnpcTranslator.yaml(npc.document()));
     }
 
-    void addNpc(String id, String name) {
+    void addNpc(String id, CompoundTag tag) {
+        characters.put(id, tag);
         npcIds.add(id.substring(id.indexOf(':') + 1));
-        npcByName.putIfAbsent(name.trim(), id);
+        npcByName.putIfAbsent(tag.getString("Name").trim(), id);
     }
 
     private void add(String family, Document document) {

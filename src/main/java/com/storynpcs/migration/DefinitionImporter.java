@@ -15,6 +15,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.template.NpcTemplate;
+import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.DialogueGraph;
@@ -67,13 +68,13 @@ public final class DefinitionImporter {
     }
 
     private static final List<String> FAMILIES = List.of("npc", "dialogue", "quest", "faction", "template",
-            "transport", "recipe");
+            "transport", "recipe", "scene");
 
     private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
     /** Definitions that others refer to come first, because every single save checks its references. */
     private static final List<String> APPLY_ORDER = List.of("faction", "quest", "dialogue", "transport",
-            "npc", "template", "recipe");
+            "npc", "template", "recipe", "scene");
 
     /** Full conflict-aware plan; source documents are snapshotted into the returned plan. */
     public ImportPlan plan(ImportSource source, ConflictPolicy policy,
@@ -487,6 +488,7 @@ public final class DefinitionImporter {
             case "template" -> loader.loadTemplate(content, file, result);
             case "transport" -> loader.loadTransport(content, file, result);
             case "recipe" -> loader.loadRecipe(content, file, result);
+            case "scene" -> loader.loadScene(content, file, result);
             default -> null;
         };
     }
@@ -510,6 +512,7 @@ public final class DefinitionImporter {
             case "template" -> ((NpcTemplate) definition).setId(newId);
             case "transport" -> ((TransportLocation) definition).setId(newId);
             case "recipe" -> ((CarpentryRecipe) definition).setId(newId);
+            case "scene" -> ((SceneDefinition) definition).setId(newId);
             default -> { }
         }
     }

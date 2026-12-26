@@ -291,6 +291,34 @@ class CnpcTranslatorTest {
         assertThat(quest(9).getObjectives()).hasSize(1);
     }
 
+    // ---- scenes ----
+
+    @Test
+    @DisplayName("Scenes with the same name become one, and the losses are named")
+    void scenes() {
+        npc("Mara", scene("Greet", 0, "0 say Hello {player}\n2 move to 10 64 -5\n5 animate wave\n9 animate sit\n"
+                + "10 rotate Old Tom\n11 follow Old Tom\n12 equip main minecraft:apple\n13 command /give @p apple\n"
+                + "14 stats walking_speed 10\n15 faction 1\n16 throw minecraft:egg\nnonsense"));
+        npc("Old Tom", scene("greet", 3, "3 say Well\n4 attack Nobody\n4 command noppes scene start Other One"));
+        ImportReport report = run();
+
+        var scene = registry.getScene(id("scene_greet")).orElseThrow();
+        assertThat(scene.getSteps()).extracting(s -> s.atSeconds() + " " + s.npc() + " " + s.action() + " " + s.value())
+                .containsExactly("0.0 cnpc:mara SAY Hello @player", "2.0 cnpc:mara WALK 10 64 -5",
+                        "5.0 cnpc:mara ANIMATE wave 4", "9.0 cnpc:mara POSE SITTING", "10.0 cnpc:mara LOOK cnpc:old_tom",
+                        "11.0 cnpc:mara FOLLOW cnpc:old_tom", "12.0 cnpc:mara EQUIP minecraft:apple",
+                        "13.0 cnpc:mara COMMAND give @p apple", "14.0 cnpc:mara SPEED 0.5",
+                        "15.0 cnpc:mara FACTION cnpc:faction_1", "3.0 cnpc:old_tom SAY Well",
+                        "4.0 cnpc:old_tom COMMAND storynpcs scene start cnpc:scene_other One");
+        assertThat(losses(report)).anySatisfy(loss -> assertThat(loss).startsWith("Scene \"Greet\"")
+                .contains("16 throw minecraft:egg", "nonsense", "4 attack Nobody", "the key that starts it"));
+    }
+
+    private static String scene(String name, int button, String lines) {
+        return ", \"NpcScenes\": {\"Scenes\": [{\"Name\": \"" + name + "\", \"Lines\": \"" + lines
+                + "\", \"Enabled\": 1b, \"Button\": " + button + ", \"Ticks\": 0}]}";
+    }
+
     // ---- factions ----
 
     @Test

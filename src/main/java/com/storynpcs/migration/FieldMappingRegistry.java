@@ -60,6 +60,8 @@ public final class FieldMappingRegistry {
                     "lockedUntilFound", "fee", "visibleWhenLocked", "dimensionPolicy"),
             "recipe", Set.of("id", "groupId", "name", "grid", "gridItemData", "outputItemId", "outputCount",
                     "outputItemData", "shapeless", "craftingTable"),
+            "scene", Set.of("id", "maxEntities", "maxDurationTicks", "participantTemplateIds", "stages", "steps",
+                    "cancelRecovery"),
             "template", Set.of("id", "schemaVersion", "revision", "description", "tags", "definition")
     );
 

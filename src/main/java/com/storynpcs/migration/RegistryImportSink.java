@@ -2,6 +2,7 @@ package com.storynpcs.migration;
 
 import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.template.NpcTemplate;
+import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.dialogue.DialogueGraphSerde;
@@ -47,6 +48,7 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "faction" -> registry.getFaction(id).isPresent();
             case "transport" -> registry.getTransportLocation(id).isPresent();
             case "recipe" -> registry.getRecipe(id).isPresent();
+            case "scene" -> registry.getScene(id).isPresent();
             default -> false;
         };
     }
@@ -73,6 +75,7 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             // The service registers a copy with every save and never changes one that is registered.
             case "transport" -> registry.getTransportLocation(id).orElse(null);
             case "recipe" -> registry.getRecipe(id).orElse(null);
+            case "scene" -> registry.getScene(id).orElse(null);
             default -> null;
         };
     }
@@ -86,6 +89,7 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "faction" -> service.saveFaction((Faction) definition);
             case "transport" -> service.saveTransportLocation((TransportLocation) definition);
             case "recipe" -> service.saveRecipe((CarpentryRecipe) definition);
+            case "scene" -> service.saveScene((SceneDefinition) definition);
             default -> throw new IllegalStateException("unknown family: " + family);
         };
         if (result != null && result.hasErrors()) {
@@ -104,6 +108,8 @@ public final class RegistryImportSink implements DefinitionImporter.ImportSink {
             case "transport" -> service.deleteTransportLocation(new MutationRequest("transport.delete", "adapter",
                     "transport.delete", id, service.currentRevision("transport", id), UUID.randomUUID())).applied();
             case "recipe" -> service.deleteRecipe(id);
+            case "scene" -> service.deleteScene(new MutationRequest("scene.delete", "adapter",
+                    "scene.delete", id, service.currentRevision("scene", id), UUID.randomUUID())).applied();
             default -> throw new IllegalStateException("unknown family: " + family);
         };
         if (!removed) {

@@ -74,6 +74,7 @@ public final class CnpcTranslator {
         List<Output> outputs = new ArrayList<>(new CnpcDialogs(export).translate());
         outputs.addAll(CnpcQuests.translate(export));
         outputs.addAll(npcs);
+        outputs.addAll(CnpcScenes.translate(export));
         outputs.addAll(CnpcPlaces.translate(export));
         outputs.addAll(CnpcRecipes.translate(export));
         // Last: the others tell which of the standard factions are in use.
