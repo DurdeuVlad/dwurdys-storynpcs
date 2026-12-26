@@ -147,8 +147,11 @@ public class QuestEditorScreen extends UiScreen {
         String msg = model.getStatusMessage();
         if (!msg.isEmpty() && !msg.equals(lastEchoed)) {
             lastEchoed = msg;
-            echo(Component.literal(msg)
-                    .withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT), 4000);
+            var text = Component.literal(msg).withColor(model.isStatusError() ? UiTheme.DANGER : UiTheme.TEXT);
+            // Beside the footer buttons there is only room for a few words.
+            boolean fits = this.font.width(text) <= contentWidth() / 3;
+            if (!fits) showNotice(text);
+            echo(fits ? text : Component.empty(), 4000);
         }
     }
 
