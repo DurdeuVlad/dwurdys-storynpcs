@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -157,7 +158,7 @@ public final class FileRestorer {
                     : (errors.get(0).line() > 0 ? "line " + errors.get(0).line() + ": " : "")
                             + inOneLine(errors.get(0).message()));
         }
-        return new Read(found, definition(registry, found), null);
+        return new Read(found, find(registry, found.type(), found.id()).orElseThrow(), null);
     }
 
     /** Without the drawing of where the mistake is, which the parser puts between its words. */
@@ -167,9 +168,9 @@ public final class FileRestorer {
                 .collect(java.util.stream.Collectors.joining(" "));
     }
 
-    private static Object definition(DefinitionRegistry registry, YamlDefinitionLoader.Single found) {
-        NamespacedId id = found.id();
-        return (switch (found.type()) {
+    /** @param type the folder it belongs to, such as npcs */
+    public static Optional<?> find(DefinitionRegistry registry, String type, NamespacedId id) {
+        return switch (type) {
             case "npcs" -> registry.getNpc(id);
             case "dialogues" -> registry.getDialogue(id);
             case "factions" -> registry.getFaction(id);
@@ -186,8 +187,8 @@ public final class FileRestorer {
             case "presets" -> registry.getModelPreset(id);
             case "scripts" -> registry.getScript(id);
             case "animations" -> registry.getAnimation(id);
-            default -> throw new IllegalArgumentException("Unknown kind of file: " + found.type());
-        }).orElseThrow();
+            default -> throw new IllegalArgumentException("Unknown kind of file: " + type);
+        };
     }
 
     /** The singular that the service uses for a folder of definitions. */

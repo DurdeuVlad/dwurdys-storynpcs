@@ -4,12 +4,25 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.0+mc26.1.2] - Unreleased
+## [1.6.1+mc26.1.2] - 2026-12-26
 
-The server and all players need this version.
+For Minecraft 26.1.2. Everything of 1.6.0 and 1.6.1 for Minecraft 1.21.1. The server and all players need this
+version. Worlds from 1.5.1 open as they are, and so do worlds with StoryNPCs 1.6 that you move from 1.21.1.
+
+On 26.1.2 only:
+
+- Chests, signs and named animals in buildings and zones that were saved on 1.21.1 keep their contents and names.
 
 ### Added
 
+- **A starter village in one command.** `/storynpcs zone find starter_village` finds flat land and offers to
+  build Larkhill there: a village with 14 villagers, a goblin camp with a boss, and 8 quests that take a new
+  player to about level 10, alone or in a party. One click makes it the place where new players start.
+  `/storynpcs zone remove` takes it away again and puts the land back as it was.
+- **Zones: a piece of your world as one file.** `/storynpcs zone save` keeps the buildings with their NPCs,
+  conversations, quests, factions, shops and painted skins. Place the file in any world, turned to any side
+  and as often as you like, or ship it with a modpack or data pack. The [guide](docs/creator/ZONES.md) shows
+  how, and the permission is `storynpcs.zones`.
 - **An arrow and a distance under each quest step.** They lead to the NPC to talk to, the enemy to
   beat or the place to find, also when that is far away or in a part of the world that is not loaded.
   In another dimension the tracker names the dimension.
@@ -81,11 +94,37 @@ The server and all players need this version.
 - `/storynpcs config set` saves in that file. What older versions saved in the world still counts
   for that world until you set or reset it.
 - Joining a party leaves a team that you are alone in.
+- Players without a permission see only their own companions in `/storynpcs follower owner`, and
+  `/storynpcs help` shows them only the commands that they can use.
 
 ### Fixed
 
+- Deleting an NPC while it was in a fight stopped the server: with `/storynpcs npc delete`, or by
+  deleting its file and `/storynpcs reload`. This mistake is older than 1.6.0. The NPC now just goes on until you
+  take it away.
+- `/storynpcs zone find` could still offer land with a village of the game on it, where two biomes meet. Building
+  there was refused, so nothing was lost.
+- An unopened chest of a ruin no longer rules a place out for a zone.
+- Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
+- NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
+  and waited to get closer. They walk their round now, giants too.
+- A patrol point that nobody can reach any more, for example because a house stands there, held up the
+  patrol for good. The NPC now tries for a few seconds and goes on to the next point.
+- An NPC on patrol stood still for good when it was on its way to a point that you then removed.
+- `waitTicks` of a patrol point did nothing that you could see. The NPC now stays at the point that long.
+- NPCs that look for shade stopped in the sun, right beside it.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
   until the server restarted, even after `/storynpcs reload`.
+- Guards, bosses and other NPCs that stand still never went back to their place after a fight, although
+  "Returns home" was on. They walk back now and look the way they did before.
+- The health bar of a boss stayed on the screen for good when the boss was removed or its land was unloaded
+  while it was shown.
+- An NPC that tolerates no hit at all still warned with "That is enough! Defend yourself!" at the first one.
+- `/storynpcs me` showed 0 for items that a player was carrying for a quest.
+- Every player could list all NPCs, conversations, quests and factions of a server with commands. Now this
+  takes the permission for the thing, or `storynpcs.players`.
+- The mailbox said that it was empty while a reward that did not fit into the inventory was waiting. It
+  now hands over what fits.
 - A builder that stands still never built when 4 other buildings were going up as it started. It now
   tries again until there is room.
 

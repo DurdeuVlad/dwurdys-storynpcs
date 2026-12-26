@@ -1,0 +1,74 @@
+# Answers with a QUEST_STATUS condition appear only in that state of the quest.
+# @player becomes the name of the player.
+schemaVersion: 1
+id: "larkhill:maren"
+title: "Elder Maren"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Welcome to Larkhill, @player. I am Maren. I keep the peace here, when there is any."
+    options:
+      - text: "Can I help somehow?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q1_warm_welcome", value: "NOT_STARTED" }
+      - text: "Where was I going again?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q1_warm_welcome", value: "IN_PROGRESS" }
+      - text: "The bell is home, Elder."
+        targetNodeId: "thanks"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q8_the_bell", value: "COMPLETED" }
+      - text: "What happened to your chapel?"
+        targetNodeId: "bell"
+      - text: "Who lives here?"
+        targetNodeId: "people"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "You can start by eating. See Odo at the inn, right behind the well. Then find Wat at the mill. He has been shouting since dawn, and I am too old to run."
+    options:
+      - text: "I will look after it."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q1_warm_welcome" }
+      - text: "Maybe later."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Good. The arrow on your screen shows the way, and the key K opens your journal."
+  remind:
+    id: "remind"
+    text: "Odo first, at the inn. Then Wat, at the mill in the north-east. Follow the arrow, dear."
+  bell:
+    id: "bell"
+    text: "Goblins. They came at night and took the bell out of the tower. Now nobody can call for help, and they know it."
+    options:
+      - text: "Somebody should get it back."
+        targetNodeId: "ready"
+      - text: "I see."
+        targetNodeId: "greeting"
+  ready:
+    id: "ready"
+    text: "Somebody should. Help my people first. When Captain Rowan trusts you, the captain will ask."
+    options:
+      - text: "All right."
+        targetNodeId: "greeting"
+  people:
+    id: "people"
+    text: "Odo at the inn, Tilda at the bakery, Wat at the mill, Jory in the fields. Hilda is our smith, and Sister Anwen heals whoever comes to the chapel. Captain Rowan stands at the watchtower."
+    options:
+      - text: "Thank you."
+        targetNodeId: "greeting"
+  thanks:
+    id: "thanks"
+    text: "I heard you before I saw you. Every child in Larkhill will know your name, @player. Go and see old Tobin at the chapel. The bell-ringer has waited for this."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind the well."

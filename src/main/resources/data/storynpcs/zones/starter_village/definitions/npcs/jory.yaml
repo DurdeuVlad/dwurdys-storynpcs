@@ -1,0 +1,28 @@
+# A farmer who works: he cuts the ripe wheat around him and sows it again.
+schemaVersion: 1
+id: "larkhill:jory"
+display:
+  name: "Jory"
+  title: "Farmer"
+  skinPainted: "larkhill:jory"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:jory"
+factionId: "larkhill:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_hoe", count: 1 }
+job:
+  type: "FARMER"
+  workRadiusBlocks: 8
+  farmHarvest: true
+voice:
+  lines:
+    idle:
+      - "Good year for wheat. Bad year for sleep."
+      - "The crows leave me alone. The goblins do not."
+  idleSeconds: 50

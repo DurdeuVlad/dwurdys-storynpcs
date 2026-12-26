@@ -1,0 +1,19 @@
+# Stands on top of the watchtower.
+schemaVersion: 1
+id: "larkhill:pim"
+display:
+  name: "Pim"
+  title: "Lookout"
+  skinPainted: "larkhill:pim"
+stats:
+  maxHealth: 30
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:pim"
+factionId: "larkhill:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "larkhill:q5_thin_them_out" }
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:spyglass", count: 1 }

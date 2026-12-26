@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: "larkhill:hilda"
+display:
+  name: "Hilda"
+  title: "Smith"
+  skinPainted: "larkhill:hilda"
+stats:
+  maxHealth: 50
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "larkhill:hilda"
+factionId: "larkhill:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "larkhill:q6_stolen_tools" }
+trader:
+  marketName: "Hilda's Smithy"
+  listings:
+    - { listingId: "arrows", offerItemId: "minecraft:arrow", offerCount: 16, priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "chestplate", offerItemId: "minecraft:iron_chestplate", priceItemId: "minecraft:emerald", priceCount: 7 }
+    - { listingId: "leggings", offerItemId: "minecraft:iron_leggings", priceItemId: "minecraft:emerald", priceCount: 6 }
+    - { listingId: "boots", offerItemId: "minecraft:iron_boots", priceItemId: "minecraft:emerald", priceCount: 4 }
+voice:
+  lines:
+    idle:
+      - "A smith with no hammer. Go on, laugh."
+      - "Do not lean on that. Or that."
+  idleSeconds: 45

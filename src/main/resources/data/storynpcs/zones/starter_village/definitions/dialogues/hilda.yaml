@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: "larkhill:hilda"
+title: "Hilda"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "If you want something forged, get in line. If you want to lean on things, get out."
+    options:
+      - text: "Captain Rowan sent me."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q6_stolen_tools", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "larkhill:q5_thin_them_out", value: "COMPLETED" }
+      - text: "About your tools..."
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q6_stolen_tools", value: "IN_PROGRESS" }
+      - text: "Is the hammer all right?"
+        targetNodeId: "thanks"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q6_stolen_tools", value: "COMPLETED" }
+      - text: "What do you sell?"
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Finally. Those thieves cleaned out my smithy: hammer, tongs, chisels, all of it. The raiders in the camp swing my own tools at people. Bring me three, and I forge you something better than that knife."
+    options:
+      - text: "You will have them back."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "larkhill:q6_stolen_tools" }
+      - text: "Not today."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "The raiders carry them. The camp is at the end of the eastern road. Do not run in, pull them out one at a time. And stay away from the big one at the back, he is not for you yet."
+  remind:
+    id: "remind"
+    text: "Three tools, from the raiders in the goblin camp. My name is on the handles."
+  thanks:
+    id: "thanks"
+    text: "Better than all right, and so is that sword. Before you go after Grub, see Sister Anwen in the chapel. She will tell you the same thing I would: do not go alone."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Shut the gate, you let the heat out. What do you mean, there is no gate?"

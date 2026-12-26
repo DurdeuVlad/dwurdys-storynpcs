@@ -369,7 +369,7 @@ public class WitnessProtectionManager {
                 StoryNpcsAccess.mod(attacker).getEventPublisher().publish(new NpcToleranceWarnEvent(npcId, attacker.getUUID(), strikes, tolerance));
             }
         } else {
-            if (!enemy) {
+            if (tolerance > 0) { // "That is enough" needs something that went before
                 attacker.sendSystemMessage(Component.translatable("message.storynpcs.combat.retaliation", npc.getName()), true);
             }
             if (StoryNpcsAccess.mod(attacker) != null && npcId != null) {

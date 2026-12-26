@@ -37,6 +37,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 
 /**
@@ -299,7 +301,7 @@ public final class WorkGameTests {
         }
         farmer(helper, "full", job -> job.setFarmHarvest(true));
         helper.runAfterDelay(300, () -> {
-            helper.assertTrue(crops(helper, 7) == 25, "the crops stay");
+            helper.assertTrue(crops(helper, 7) == 25, "the crops stay:" + field(helper));
             helper.assertTrue(items(helper).isEmpty(), "nothing is dropped");
             leave(player);
             helper.succeed();
@@ -418,13 +420,30 @@ public final class WorkGameTests {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper));
     }
 
+    /**
+     * The light is worked out on a thread of its own. Under a roof that {@link #ground} has just removed it can still
+     * be dark for a tick, and then all crops pop off as soon as one block of the soil dries.
+     */
+    private static void waitForLight(GameTestHelper helper) {
+        var chunks = helper.getLevel().getChunkSource();
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 1, 4), new BlockPos(8, 1, 8))) {
+            while (helper.getLevel().getRawBrightness(at(helper, pos), 0) < 15) {
+                helper.assertTrue(System.nanoTime() < until, "the field gets daylight");
+                chunks.getLightEngine().tryScheduleUpdate();
+                chunks.pollTask();
+                LockSupport.parkNanos(100_000);
+            }
+        }
+    }
+
     /** Five by five blocks of wheat. */
     private static void field(GameTestHelper helper, int age) {
+        waitForLight(helper);
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(4, 0, 4), new BlockPos(8, 0, 8))) {
             var level = helper.getLevel();
             level.setBlockAndUpdate(at(helper, pos),
                     Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7));
-            // Without updates: the light may still be the one from before the ground was cleared.
             level.setBlock(at(helper, pos.above()), ((CropBlock) Blocks.WHEAT).getStateForAge(age), 18);
         }
     }
@@ -618,6 +637,44 @@ public final class WorkGameTests {
     private static String side(GameTestHelper helper, StoryNpcEntity npc) {
         Vec3 pos = npc.position().subtract(Vec3.atLowerCornerOf(at(helper, SITE)));
         return pos.z < 0 ? "north" : pos.z > 5 ? "south" : pos.x < 0 ? "west" : pos.x > 5 ? "east" : "inside";
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_fight_post")
+    public static void aGuardThatStandsGoesBackToItsPostAfterAFight(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        BlockPos post = new BlockPos(3, 1, 3);
+        StoryNpcEntity guard = npc(helper, "post_guard", post, def -> def.getStats().setMaxHealth(500));
+        StoryNpcEntity stray = npc(helper, "post_stray", new BlockPos(3, 1, 12), def -> def.getAi().setReturnToStart(false));
+        guard.face(90);
+        var enemy = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(helper.getLevel(),
+                net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        enemy.setNoAi(true);
+        enemy.snapTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(13, 1, 13))));
+        helper.getLevel().addFreshEntity(enemy);
+        Vec3 home = guard.position();
+        guard.getThreatManager().addThreat(enemy.getUUID(), 100_000);
+        stray.getThreatManager().addThreat(enemy.getUUID(), 100_000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(guard.distanceTo(enemy) < 4 && stray.distanceTo(enemy) < 4,
+                        "both go to the enemy"))
+                .thenExecute(() -> {
+                    enemy.discard();
+                    guard.getThreatManager().clearAll();
+                    stray.getThreatManager().clearAll();
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(guard.fightPost() == null, "it is back, now at " + where(helper, guard));
+                    helper.assertTrue(guard.position().distanceTo(home) < 1, "at its own post");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(guard.getYRot() - 90)) < 1,
+                            "it looks where it looked before, but looks to " + guard.getYRot());
+                    helper.assertTrue(stray.getX() > at(helper, new BlockPos(8, 0, 0)).getX(),
+                            "one that does not return stays where the fight ended");
+                    leave(player);
+                })
+                .thenSucceed();
     }
 
     /** Whether it is back from work: the mark of its post is gone then. */
