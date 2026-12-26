@@ -43,7 +43,7 @@ guide who greets you, walks ahead, gives you bread and goes back to her post.
 |---|---|
 | `init` | the NPC is loaded. It also runs once without an NPC when the script itself is loaded; `context.npcUuid()` is null then |
 | `interact` | a player clicks the NPC |
-| `damaged` | something hurts the NPC |
+| `damaged` | something hurts the NPC. An NPC that cannot be hurt never gets it |
 | `killed` | the NPC dies |
 | `target` | the NPC picks somebody to fight |
 | `target_lost` | the NPC stops fighting somebody |
@@ -85,7 +85,7 @@ Actions return `true` when they worked. `player` is a UUID, usually
 | `openDialogue(player, dialogueId)` | opens a conversation with this NPC |
 
 How far it is heard, and whether the line also goes to the chat, comes from the
-NPC's `voice` settings; 16 blocks if there are none. A bubble holds 256 characters.
+NPC's `voice` settings; 16 blocks if there are none. A line holds up to 1,024 characters.
 
 ### Walk: `npc.walk`
 
@@ -117,8 +117,8 @@ NPC's `voice` settings; 16 blocks if there are none. A bubble holds 256 characte
 
 | | |
 |---|---|
-| `animate(name [, ticks])` | `aim`, `bow`, `crawl`, `dance`, `hug`, `no`, `point`, `wave` or `yes` |
-| `stopAnimation()` | |
+| `animate(name [, ticks])` | plays one that comes with the mod, such as `wave`, `bow`, `clap` or `dance`, or your own by its id. `/storynpcs animation` shows all of them. With `ticks` it goes on for that long. Without, one that repeats or stays goes on until you stop it |
+| `stopAnimation()` | ends it |
 
 ### Commands: `npc.command`
 
@@ -148,7 +148,7 @@ if (storynpcs.runCommand("clear %player% emerald 0") >= 5) {
 | | |
 |---|---|
 | `setData(key, value)`, `getData(key)` | text (up to 1,024 characters), a number or true/false, saved with this NPC |
-| `setTemp(key, value)`, `getTemp(key)` | the same until the NPC is unloaded |
+| `setTemp(key, value)`, `getTemp(key)` | the same, but forgotten when the NPC is defeated or unloaded or the server stops |
 
 Use these and not a `var` outside of your functions: such a variable is shared by all
 NPCs with the script and is lost on every reload. For lists use `JSON.stringify` and
