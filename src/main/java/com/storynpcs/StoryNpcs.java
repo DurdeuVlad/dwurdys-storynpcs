@@ -539,6 +539,12 @@ public class StoryNpcs {
         registry.clear();
     }
 
+    /** Puts back what {@code /storynpcs config} has saved in this world. */
+    public com.storynpcs.domain.common.ValidationResult restoreRuntimeTunables(
+            com.storynpcs.persistence.RuntimeTunablesStore.PersistedTunables saved) {
+        return runtimeTunables.restore(saved.values(), saved.revision());
+    }
+
     /** Read-only view of the shared live tunable store. */
     public com.storynpcs.admin.RuntimeTunablesView getRuntimeTunables() {
         return runtimeTunables.readOnlyView();
