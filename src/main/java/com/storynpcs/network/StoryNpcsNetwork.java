@@ -20,7 +20,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.3.0";
+    public static final String VERSION = "1.4.0";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
@@ -369,6 +369,15 @@ public class StoryNpcsNetwork {
     private static void handleToolSessionClose(ServerPlayer player, ServerboundToolSessionClosePayload payload) {
         var mod = StoryNpcsAccess.mod(player);
         if (mod == null) {
+            return;
+        }
+        if (ServerboundToolSessionClosePayload.DIALOGUE.equals(payload.kind())) {
+            // Without this the NPC would wait for a player who has already left the talk.
+            var service = mod.getApplicationService();
+            if (service != null && service.getActiveSession(player.getUUID())
+                    .filter(talk -> talk.getSessionId().equals(payload.sessionId())).isPresent()) {
+                service.closeDialogue(player.getUUID());
+            }
             return;
         }
         mod.getRuntimeSessions(player.level().getServer()).closeEntitySession(

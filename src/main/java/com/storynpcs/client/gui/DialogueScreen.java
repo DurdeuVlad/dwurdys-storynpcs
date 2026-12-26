@@ -10,6 +10,7 @@ import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.entity.FakeLivingEntity;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ServerboundDialogueChoosePayload;
+import com.storynpcs.network.ServerboundToolSessionClosePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -107,6 +108,14 @@ public class DialogueScreen extends UiScreen {
                 optionTokens
         );
         return new DialogueScreen(model, sessionId, portrait);
+    }
+
+    /** The player ends the talk, with the button or with Escape. */
+    @Override
+    public void onClose() {
+        ClientPacketDistributor.sendToServer(new ServerboundToolSessionClosePayload(
+                ServerboundToolSessionClosePayload.DIALOGUE, sessionId));
+        super.onClose();
     }
 
     /**

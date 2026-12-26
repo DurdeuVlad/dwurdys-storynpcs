@@ -149,6 +149,9 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         walkThroughDoorway();
     }
 
+    /** Ticks between two looks for a shortcut on the way to the same waypoint; an NPC walks less than a block in this time. */
+    private static final int SHORTCUT_PERIOD = 4;
+
     /** How far in front of a doorway NPCs let each other go first. */
     private static final double DOORWAY_QUEUE = 2.5;
 
@@ -349,8 +352,11 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
             stuckDetector.reset();
         }
 
-        // 3. Safe Corner Shortcut Optimization (skip forward only with full swept-box clearance)
-        if (!this.path.isDone()) {
+        // 3. Safe Corner Shortcut Optimization (skip forward only with full swept-box clearance).
+        // The check costs more than the walking itself, so it runs at every new waypoint and
+        // otherwise only every few ticks.
+        if (!this.path.isDone()
+                && (reachedWaypoint || (this.mob.tickCount + this.mob.getId()) % SHORTCUT_PERIOD == 0)) {
             int lookAheadLimit = Math.min(this.path.getNextNodeIndex() + 4, nodeCount);
             for (int targetIdx = lookAheadLimit - 1; targetIdx > this.path.getNextNodeIndex(); targetIdx--) {
                 Vec3 targetNodePos = this.path.getEntityPosAtNode(this.mob, targetIdx);

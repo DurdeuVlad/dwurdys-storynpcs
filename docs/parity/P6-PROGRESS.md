@@ -72,7 +72,9 @@ Status: `IN-PROGRESS` for all five issues (local implementation; issues not yet 
   - `ITEM_GIVER` — interact-driven handout with per-player cooldown (mobInteract).
   - `HEALER` / `BARD` — bounded AoE heal / regeneration pulse in `effectRadius`.
   - `GUARD` — nearest-hostile acquisition feeding the canonical threat table.
-  - `FARMER` — bounded bonemeal application (≤4 crops/cycle) in `workRadius`.
+  - `FARMER` — bounded bonemeal application (≤4 crops/swing) in `workRadius`; the NPC walks
+    to the crops (`NpcWorkGoal`, `FarmerWork`) and with `farmHarvest` cuts, replants and
+    stores them. `walkToWork: false` or no way to walk: the same around the NPC.
   - `CHUNK_LOADER` — force-loads a clamped (≤3) chunk radius; releases only chunks
     no other loaded loader still claims (bounded neighbor scan); releases all on
     actor removal.
@@ -84,8 +86,9 @@ Status: `IN-PROGRESS` for all five issues (local implementation; issues not yet 
     loops that one animation, another scriptId falls through to the scheduler,
     no scriptId cycles the emote vocabulary; stints bounded by
     `MAX_DURATION_TICKS`.
-  - `BUILDER` — keeps one tagged schematic build draining via
-    `SchematicBuildService` (`buildMaintain` re-submits, else single-shot);
+  - `BUILDER` — builds by hand, block by block (`NpcWorkGoal`, `BuilderWork`,
+    `HandBuildOrder`). With `walkToWork: false`, or for volumes above 65,536 blocks, keeps
+    one tagged schematic build draining via `SchematicBuildService` (`buildMaintain` re-submits, else single-shot);
     schematic resolves once per RUNNING stint.
   - `FOLLOWER` — asserts the follower state machine; formation/navigation runs in
     `NpcFollowFormationGoal`.

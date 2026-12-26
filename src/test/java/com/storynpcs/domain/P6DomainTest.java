@@ -175,6 +175,9 @@ class P6DomainTest {
         spawner.validate();
         assertThatThrownBy(() -> spawner.setSpawnCount(100))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new JobConfig(JobType.BUILDER).setBuildBlocksPerSecond(0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new JobConfig(JobType.FARMER).isFarmHarvest()).as("farmers in old worlds do not start to harvest").isFalse();
         assertThatThrownBy(() -> new JobConfig(JobType.FARMER).setWorkRadiusBlocks(0))
                 .isInstanceOf(IllegalArgumentException.class);
 
