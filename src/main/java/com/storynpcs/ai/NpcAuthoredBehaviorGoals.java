@@ -198,7 +198,8 @@ public final class NpcAuthoredBehaviorGoals {
         }
     }
 
-    private static boolean wantsShelter(StoryNpcEntity npc) {
+    /** Whether the NPC belongs indoors now: at night and in the rain, if it does that at all. */
+    public static boolean wantsShelter(StoryNpcEntity npc) {
         NpcAi ai = ai(npc);
         return ai != null && ai.isShelterIndoors() && npc.level().dimensionType().hasSkyLight()
                 && (!npc.level().isBrightOutside() || npc.level().isRaining());

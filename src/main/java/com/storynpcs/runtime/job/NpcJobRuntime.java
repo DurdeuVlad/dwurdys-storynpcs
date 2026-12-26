@@ -13,8 +13,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.BonemealableBlock;
-import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.AABB;
 
 import com.storynpcs.StoryNpcs;
@@ -31,8 +29,6 @@ import com.storynpcs.entity.StoryNpcEntity;
  */
 public final class NpcJobRuntime {
 
-    /** FARMER: max crop-bonemeal applications per cycle. */
-    private static final int FARMER_MAX_APPLY_PER_CYCLE = 4;
     /**
      * GUARD: threat written for a sight-acquired hostile — the same magnitude
      * {@code NpcAttackOnSightGoal} uses so engagement and decay behave
@@ -55,11 +51,22 @@ public final class NpcJobRuntime {
             return;
         }
         var config = job.getConfig();
+        if (NpcWorker.isHandwork(job)) {
+            var worker = npc.getWorker();
+            if (worker == null && job.getBuilderSchematic() != null) {
+                runBuilder(npc, level, job); // too large to be built by hand
+            } else if (worker == null) {
+                npc.retryWork(); // the schematic may turn up later
+            } else if (!worker.canWalk()) {
+                worker.workInPlace(level.getGameTime());
+            }
+            return; // otherwise NpcWorkGoal does it
+        }
         switch (config.getType()) {
             case HEALER -> runHealer(npc, level, config.getEffectRadiusBlocks());
             case BARD -> runBard(npc, level, config.getEffectRadiusBlocks());
             case GUARD -> runGuard(npc, level, config.getEffectRadiusBlocks());
-            case FARMER -> runFarmer(npc, level, config.getWorkRadiusBlocks());
+            case FARMER -> FarmerWork.growAround(level, npc.blockPosition(), config.getWorkRadiusBlocks());
             case CHUNK_LOADER -> runChunkLoader(npc, level, config.getChunkRadius());
             case SPAWNER -> runSpawner(npc, level, config);
             case CONVERSATION ->
@@ -73,7 +80,8 @@ public final class NpcJobRuntime {
     }
 
     /**
-     * BUILDER job: keep one in-flight tagged schematic build anchored at the
+     * BUILDER job of an NPC that stands still ({@code walkToWork: false}; the
+     * others are {@link NpcWorker}s): keep one in-flight tagged schematic build anchored at the
      * NPC — the target's maintain/rebuild semantics. The schematic resolves
      * once per RUNNING stint ({@link JobInstance#getBuilderSchematic}); while a
      * build with this NPC's tag is draining the cycle is a no-op, and when
@@ -204,32 +212,6 @@ public final class NpcJobRuntime {
         }
         if (nearest != null) {
             npc.getThreatManager().addThreat(nearest.getUUID(), GUARD_SIGHT_THREAT);
-        }
-    }
-
-    /** FARMER job: bounded bonemeal application to crops in the work radius. */
-    private static void runFarmer(StoryNpcEntity npc, ServerLevel level, double radius) {
-        int bound = (int) Math.ceil(Math.min(radius, 16.0));
-        var base = npc.blockPosition();
-        int applied = 0;
-        outer:
-        for (int dx = -bound; dx <= bound; dx++) {
-            for (int dz = -bound; dz <= bound; dz++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    var pos = base.offset(dx, dy, dz);
-                    var state = level.getBlockState(pos);
-                    if (!(state.getBlock() instanceof CropBlock crop) || crop.isMaxAge(state)) {
-                        continue;
-                    }
-                    if (state.getBlock() instanceof BonemealableBlock bonemealable
-                            && bonemealable.isValidBonemealTarget(level, pos, state)) {
-                        bonemealable.performBonemeal(level, level.getRandom(), pos, state);
-                        if (++applied >= FARMER_MAX_APPLY_PER_CYCLE) {
-                            break outer;
-                        }
-                    }
-                }
-            }
         }
     }
 

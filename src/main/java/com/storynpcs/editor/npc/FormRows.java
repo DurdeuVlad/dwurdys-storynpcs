@@ -538,15 +538,22 @@ final class FormRows extends RowBuilder {
         FormField row = add("role.job", Kind.CHOICE).options(jobs)
                 .bind(() -> job == null || job.getType() == null ? "" : job.getType().name(), value -> {
                     form.forget("role.job_");
-                    npc.setJob(value.isEmpty() ? null : new JobConfig(JobType.valueOf(value)));
+                    JobConfig chosen = value.isEmpty() ? null : new JobConfig(JobType.valueOf(value));
+                    if (chosen != null && chosen.getType() == JobType.FARMER) {
+                        chosen.setFarmHarvest(true); // off only for farmers from before there was a choice
+                    }
+                    npc.setJob(chosen);
                 });
         if (job == null || job.getType() == null) return;
         row.hint(FormText.of("role.job_hint." + lower(job.getType())));
         switch (job.getType()) {
             case HEALER, BARD, GUARD -> decimal("role.job_radius", 0.5, 64,
                     job::getEffectRadiusBlocks, job::setEffectRadiusBlocks).unit("blocks");
-            case FARMER -> decimal("role.job_radius", 0.5, 64,
-                    job::getWorkRadiusBlocks, job::setWorkRadiusBlocks).unit("blocks");
+            case FARMER -> {
+                decimal("role.job_radius", 0.5, 64,
+                        job::getWorkRadiusBlocks, job::setWorkRadiusBlocks).unit("blocks");
+                hinted(toggle("role.job_harvest", job::isFarmHarvest, job::setFarmHarvest));
+            }
             case CHUNK_LOADER -> hinted(whole("role.job_chunks", 0, 4, job::getChunkRadius, job::setChunkRadius));
             case SPAWNER -> {
                 pick("role.job_spawn", Source.NPC, () -> text(job.getSpawnDefinitionId()),
@@ -565,6 +572,10 @@ final class FormRows extends RowBuilder {
                 pick("role.job_building", Source.SCHEMATIC, () -> text(job.getBuildSchematicId()),
                         value -> job.setBuildSchematicId(id(value))).required();
                 hinted(toggle("role.job_maintain", job::isBuildMaintain, job::setBuildMaintain));
+                if (job.isWalkToWork()) {
+                    hinted(whole("role.job_build_speed", 1, 200,
+                            job::getBuildBlocksPerSecond, job::setBuildBlocksPerSecond));
+                }
             }
             case PUPPET -> puppet(job);
             case CONVERSATION -> pick("role.job_script", Source.SCRIPT, () -> text(job.getScriptId()),
@@ -575,6 +586,9 @@ final class FormRows extends RowBuilder {
             seconds("role.job_every", 1, 72_000, job::getTickPeriod, job::setTickPeriod);
         }
         advanced = true;
+        if (job.getType() == JobType.BUILDER || job.getType() == JobType.FARMER) {
+            hinted(toggle("role.job_walks", job::isWalkToWork, job::setWalkToWork));
+        }
         toggle("role.job_enabled", job::isEnabled, job::setEnabled);
         advanced = false;
     }
