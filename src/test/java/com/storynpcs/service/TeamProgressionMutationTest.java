@@ -353,6 +353,15 @@ class TeamProgressionMutationTest {
         assertThat(shared).isNotNull();
         assertThat(shared.getStatus()).isEqualTo(QuestProgressState.Status.IN_PROGRESS);
         assertThat(shared.getCount("logs")).isEqualTo(1);
+
+        // Another member who is still behind does not turn the shared state back.
+        UUID member = UUID.randomUUID();
+        service.teamInvite(req("team.invite", "player", owner, owner, -1), member);
+        service.teamJoin(req("team.join", "player", member, member, -1), owner);
+        service.mutateQuestProgression(QuestProgressionMutationRequest.start(
+                "system", null, member, questId, 0, UUID.randomUUID()));
+        assertThat(teamStore.get(teamId).orElseThrow().getQuests().get(questId.toString()).getCount("logs"))
+                .isEqualTo(1);
     }
 
     @Test

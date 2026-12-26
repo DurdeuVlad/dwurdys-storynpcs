@@ -32,6 +32,7 @@ public final class PartyLayer implements LayeredDraw.Layer {
     private static final int LEADER_COLOR = 0xFFFFD75E;
     /** Drawn over the face of a member who is dead or too far away to share anything. */
     private static final int FADED = 0xA0101218;
+    private static final int STEP_COLOR = 0xFFC8CCD4;
     private static final int MAX_FRAMES = 8;
 
     @Override
@@ -94,7 +95,7 @@ public final class PartyLayer implements LayeredDraw.Layer {
             String count = step.required() <= 1 ? "" : " " + step.current() + "/" + step.required();
             int countW = font.width(count);
             String text = clip(font, step.text().getString(), WIDTH - 7 - countW);
-            g.drawString(font, text + count, x + 3, y + FRAME_H - 1, UiTheme.TEXT_MUTED);
+            g.drawString(font, text + count, x + 3, y + FRAME_H - 1, STEP_COLOR);
         });
     }
 

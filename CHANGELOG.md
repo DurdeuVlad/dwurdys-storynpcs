@@ -4,6 +4,25 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- Parties. Sneak and right-click a player with an empty hand to invite them, or press O. Kills, visits
+  and talks count for all members within 64 blocks who have the quest. The other members are shown on
+  the screen with their health and their next step. The [guide](docs/creator/PARTIES.md) has the details.
+- Parties of FTB Teams are used when that mod is installed.
+- Every NPC can say who gets its drops: anyone, the last hit, the party, or everyone who fought or
+  healed. Each of these players then gets their own drops, which nobody else can see or take.
+  Your NPCs keep dropping for anyone until you change it.
+- `/storynpcs party` with `invite`, `accept`, `decline`, `remove`, `leader` and `leave`.
+
+### Changed
+
+- Joining a party leaves a team that you are alone in.
+
 ## [1.5.0] - 2026-12-26
 
 The server and all players need this version.

@@ -5448,6 +5448,14 @@ public class StoryNpcsApplicationService {
             if (state == null) {
                 return;
             }
+            // A party makes the same step together: one write for all of them, not one each.
+            var shared = team.getQuests().get(questId.toString());
+            if (shared != null && shared.getStatus() == state.getStatus()
+                    && state.getStatus() == QuestProgressState.Status.IN_PROGRESS
+                    && state.getObjectiveCounts().entrySet().stream()
+                            .allMatch(count -> count.getValue() <= shared.getCount(count.getKey()))) {
+                return;
+            }
             team.putQuestState(questId, state.copy());
             if (state.getStatus() == com.storynpcs.domain.progression.QuestProgressState.Status.COMPLETED) {
                 team.claim(questId, playerUuid);

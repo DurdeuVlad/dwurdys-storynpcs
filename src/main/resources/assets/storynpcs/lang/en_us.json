@@ -2353,7 +2353,7 @@
   "hud.storynpcs.party.dead": "dead",
   "gui.storynpcs.party.title": "Party",
   "gui.storynpcs.party.external": "This party comes from FTB Teams. Change it there.",
-  "gui.storynpcs.party.shares": "Kills, visits and talks count for members within %s blocks.",
+  "gui.storynpcs.party.shares": "Kills count for all within %s blocks.",
   "gui.storynpcs.party.empty": "Nobody is near. Players within %s blocks show up here.",
   "gui.storynpcs.party.leader": "%s (leader)",
   "gui.storynpcs.party.accept": "Accept",
