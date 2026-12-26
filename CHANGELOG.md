@@ -4,7 +4,7 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.5.0] - Unreleased
+## [1.5.0] - 2026-12-26
 
 The server and all players need this version.
 
@@ -138,6 +138,11 @@ The server and all players need this version.
 
 ### Changed
 
+- The 28 buildings of the mod are new, all designed for StoryNPCs, with furnished rooms. The names are the
+  same. Before, they were the ones from CustomNPCs, which may not be used commercially. The whole mod is
+  under the MIT license now. What stands in your world stays: a builder that was halfway through an old
+  building leaves it alone, and starts the new one when you clear the place. The
+  [guide](docs/creator/BUILDINGS.md) shows all names and sizes, and how to finish an old building.
 - Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
   timers, and the script did not know whose timer it was.
 - `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
