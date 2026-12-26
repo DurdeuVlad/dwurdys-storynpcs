@@ -346,6 +346,12 @@ public class StoryNpcs {
         return registry;
     }
 
+    /** The painted skins of the open world and who has them; set when the world opens. */
+    private com.storynpcs.network.SkinSync skinSync;
+
+    public com.storynpcs.network.SkinSync getSkinSync() { return skinSync; }
+    public void setSkinSync(com.storynpcs.network.SkinSync skinSync) { this.skinSync = skinSync; }
+
     public YamlDefinitionLoader getLoader() {
         return loader;
     }
