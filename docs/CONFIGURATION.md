@@ -74,17 +74,32 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `guide.journalQuests` | `true` | true or false | Whether the journal lists quests that the player can start. |
 | `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
+| `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
+| `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
 | `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
 | `party.rangeBlocks` | `64` | 8 to 512 | How near members share kills, visits and talks. |
 | `party.maxMembers` | `8` | 2 to 40 | The largest party made in StoryNPCs. |
 | `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
 | `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
 | `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
+| `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
+| `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
+| `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |
+| `travel.withoutNpc` | `true` | true or false | Whether players can also travel with a command, to places they have unlocked and no NPC sells. |
+| `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
+| `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
+| `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
+| `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
+| `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |
+| `mail.mailboxSize` | `256` | 16 to 256 | How many letters a mailbox holds. When it is full, each new letter removes the oldest one. |
+| `speech.fightLineSeconds` | `10` | 0 to 600 | How long an NPC waits after a battle cry before it says another one. |
+| `starterContent.enabled` | `true` | true or false | Whether a world without any content gets them when it starts. /storynpcs quickstart always adds them. |
+| `report.byPlayers` | `true` | true or false | Whether everybody can use /storynpcs report and feedback, which save a file on the server. Otherwise only operators and those with a StoryNPCs permission can. |
 | `naturalSpawn.enabled` | `true` | true or false | Whether new wild NPCs appear. Those already there stay until they despawn. |
 | `naturalSpawn.checkSeconds` | `10` | 1 to 3600 | How often a wild NPC may appear in each dimension. |
 | `naturalSpawn.maxPerDimension` | `0` | 0 to 10000 | The most wild NPCs in one dimension, for all rules together. 0 is no limit besides those of the rules. |
 | `naturalSpawn.blockedDimensions` | `[]` | ids, or modid:* for all of a mod | Dimensions where no wild NPCs appear, whatever the rules say. |
-| `chunkLoader.enabled` | `true` | true or false | Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold. |
+| `chunkLoader.enabled` | `true` | true or false | Whether NPCs with that job keep chunks loaded. When it is off, they let go of the chunks they hold. On again, one in a chunk that is not loaded starts when a player comes near. |
 | `chunkLoader.maxRadiusChunks` | `3` | 0 to 4 | The most chunks in each direction that one NPC keeps loaded. 0 is only the chunk it stands in. |
 | `farmer.maxRadiusBlocks` | `16` | 1 to 32 | The largest field of a farmer, in blocks from its middle. A larger radius in the file of an NPC counts as this. |
 | `history.versions` | `20` | 0 to 500 | How many are kept of each file. 0 keeps none. |

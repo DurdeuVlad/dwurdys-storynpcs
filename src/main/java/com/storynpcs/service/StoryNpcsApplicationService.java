@@ -1,5 +1,6 @@
 package com.storynpcs.service;
 
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.api.event.*;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -4720,7 +4721,7 @@ public class StoryNpcsApplicationService {
             added |= progression.getUnlockedTransportLocations().addAll(known.getUnlockedTransportLocations());
             var mailbox = progression.getMailbox();
             for (var letter : known.getMailbox()) {
-                if (mailbox.size() >= MAILBOX_MAX_MESSAGES
+                if (mailbox.size() >= ServerSettings.MAIL_MAILBOX_SIZE.get()
                         || mailbox.stream().anyMatch(there -> there.getId().equals(letter.getId()))) continue;
                 mailbox.add(letter.copy());
                 added = true;
@@ -4769,9 +4770,8 @@ public class StoryNpcsApplicationService {
     // ==========================================
 
     private static final int MAIL_SUBJECT_MAX_LENGTH = 128;
-    private static final int MAIL_BODY_MAX_LENGTH = 2048;
+    private static final int MAIL_BODY_MAX_LENGTH = ServerSettings.MAIL_LETTER_LIMIT;
     private static final int MAIL_SENDER_MAX_LENGTH = 128;
-    private static final int MAILBOX_MAX_MESSAGES = 256;
 
     /**
      * Delivers a durable mail message to a player's mailbox, evicting the oldest
@@ -4795,7 +4795,7 @@ public class StoryNpcsApplicationService {
         synchronized (progression) {
             List<com.storynpcs.domain.progression.MailMessage> mailbox = progression.getMailbox();
             mailbox.add(message);
-            while (mailbox.size() > MAILBOX_MAX_MESSAGES) {
+            while (mailbox.size() > ServerSettings.MAIL_MAILBOX_SIZE.get()) {
                 mailbox.remove(0);
             }
             saveProgression(playerUuid, progression);
@@ -4871,9 +4871,13 @@ public class StoryNpcsApplicationService {
                                            String subject, String body) {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(recipientUuid, "recipientUuid");
+        if (!ServerSettings.MAIL_BETWEEN_PLAYERS.get()) {
+            return AuthorizedActionResult.denied(AuthorizationDecision.deny(
+                    "MAIL_BETWEEN_PLAYERS_OFF", "Players can't write to each other on this server."));
+        }
         if ((senderLabel != null && senderLabel.length() > MAIL_SENDER_MAX_LENGTH)
                 || (subject != null && subject.length() > MAIL_SUBJECT_MAX_LENGTH)
-                || (body != null && body.length() > MAIL_BODY_MAX_LENGTH)) {
+                || (body != null && body.length() > ServerSettings.MAIL_MAX_LETTER_LENGTH.get())) {
             return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                     "MAIL_CONTENT_TOO_LONG",
                     "Mail sender, subject, or body exceeds the allowed length."));
@@ -4914,8 +4918,6 @@ public class StoryNpcsApplicationService {
      * it, the self-scoped {@code mail.send} authorization would let a sender
      * flush a victim's durable mailbox by forcing oldest-first evictions.
      */
-    private static final int MAIL_SENDER_QUOTA_PER_RECIPIENT = 8;
-
     private AuthorizedActionResult applySendMail(
             PlayerProgressionActionRequest request, UUID recipientUuid,
             String senderLabel, String subject, String body, String fingerprint) {
@@ -4939,7 +4941,7 @@ public class StoryNpcsApplicationService {
             long fromSender = recipient.getMailbox().stream()
                     .filter(m -> Objects.equals(senderLabel, m.getSender()))
                     .count();
-            if (fromSender >= MAIL_SENDER_QUOTA_PER_RECIPIENT) {
+            if (fromSender >= ServerSettings.MAIL_MAX_FROM_ONE_SENDER.get()) {
                 return AuthorizedActionResult.denied(AuthorizationDecision.deny(
                         "MAIL_SENDER_QUOTA_EXCEEDED",
                         "Recipient mailbox already holds the maximum messages from this sender."));
