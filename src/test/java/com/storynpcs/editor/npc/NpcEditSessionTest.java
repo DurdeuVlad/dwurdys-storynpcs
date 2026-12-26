@@ -99,4 +99,20 @@ class NpcEditSessionTest {
         npc.getDisplay().setTitle("Baker");
         assertEquals(0, session.submit().skin().length);
     }
+
+    @Test
+    void anotherSkinSourceSurvivesSavingWhileThePaintingIsRemembered() throws Exception {
+        for (var source : com.storynpcs.domain.npc.NpcDisplay.SkinSource.values()) {
+            NpcDefinition npc = new NpcDefinition();
+            npc.setId(com.storynpcs.domain.common.NamespacedId.of("storynpcs:guard"));
+            npc.getDisplay().setSkinPlayer("Somebody");
+            npc.getDisplay().setSkinUrl("https://example.com/skin.png");
+            npc.getDisplay().setSkinPainted("storynpcs:guard");
+            npc.getDisplay().setSkinSource(source);
+            NpcDefinition read = com.storynpcs.domain.npc.NpcDefinitionSerde.fromJson(
+                    com.storynpcs.domain.npc.NpcDefinitionSerde.toJson(npc)).orElseThrow();
+            assertEquals(source, read.getDisplay().getSkinSource());
+            assertEquals("storynpcs:guard", read.getDisplay().getSkinPainted());
+        }
+    }
 }
