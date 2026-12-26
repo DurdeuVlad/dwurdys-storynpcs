@@ -91,9 +91,7 @@ public class NpcPatrolGoal extends Goal {
         Waypoint current = path.getWaypoint(currentWaypointIndex);
         if (current == null) return;
 
-        double distSq = npc.distanceToSqr(current.x(), current.y(), current.z());
-
-        if (distSq <= 2.25) { // within 1.5 blocks
+        if (hasReached(current)) {
             if (current.waitTicks() > 0 && waitTicksRemaining == 0) {
                 waitTicksRemaining = current.waitTicks();
             }
@@ -113,6 +111,18 @@ public class NpcPatrolGoal extends Goal {
                 moveToCurrentWaypoint();
             }
         }
+    }
+
+    /**
+     * Within 1.5 blocks, or where a path to the waypoint ended: that may be one block beside it, and
+     * an NPC that only counted the distance would stand there for good.
+     */
+    private boolean hasReached(Waypoint waypoint) {
+        double distSq = npc.distanceToSqr(waypoint.x(), waypoint.y(), waypoint.z());
+        if (distSq <= 2.25) return true;
+        var navigation = npc.getNavigation();
+        return distSq <= 9.0 && navigation.isDone()
+                && navigation.getPath() != null && navigation.getPath().canReach();
     }
 
     private void moveToCurrentWaypoint() {

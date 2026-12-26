@@ -121,5 +121,28 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         NeoForge.EVENT_BUS.post(new ServerStoppingEvent(server));
         NeoForge.EVENT_BUS.post(new ServerStoppedEvent(server));
         NeoForge.EVENT_BUS.clear();
+        for (var level : server.getAllLevels()) level.getDataStorage().saveAndJoin();
+        loadAllClasses();
+    }
+
+    /**
+     * Paper closes the plugin's jar now and saves the worlds afterwards. A class that is needed for
+     * the first time in that save could not be read any more, and the server would stop half saved.
+     */
+    private void loadAllClasses() {
+        try (var jar = new java.util.jar.JarFile(getFile())) {
+            for (var entry : java.util.Collections.list(jar.entries())) {
+                String name = entry.getName();
+                if (!name.endsWith(".class") || name.startsWith("META-INF/") || name.endsWith("-info.class")) continue;
+                try {
+                    Class.forName(name.substring(0, name.length() - ".class".length()).replace('/', '.'),
+                            false, getClassLoader());
+                } catch (ClassNotFoundException | LinkageError unusable) {
+                    // Part of a library, for something this server does not have.
+                }
+            }
+        } catch (java.io.IOException e) {
+            getSLF4JLogger().warn("Could not read the plugin's own file while stopping", e);
+        }
     }
 }
