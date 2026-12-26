@@ -131,8 +131,14 @@ public abstract class UiScreen extends Screen {
      * Transient status echo (issue #199/#201): shows for {@code millis} then
      * reverts to the {@link #setStatus} base status — used for "Select a row
      * first." style feedback. A later {@link #setStatus} call overrides both.
+     * What does not fit beside the buttons is shown in full above them.
      */
     protected void echo(Component status, int millis) {
+        if (this.font.width(status) > statusRoom()) {
+            notice = status;
+            noticeUntilMs = System.currentTimeMillis() + Math.max(NOTICE_MS, millis);
+            return;
+        }
         this.status = status;
         this.statusUntilMs = System.currentTimeMillis() + Math.max(0, millis);
     }
@@ -265,6 +271,15 @@ public abstract class UiScreen extends Screen {
         }
     }
 
+    /** Width left of the first footer button; a long status must never run under the buttons. */
+    private int statusRoom() {
+        int rightBound = contentRight();
+        for (Button b : footerButtons) {
+            rightBound = Math.min(rightBound, b.getX());
+        }
+        return rightBound - UiTheme.PAD_S - contentLeft();
+    }
+
     private void renderChrome(GuiGraphics graphics) {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);
@@ -284,13 +299,7 @@ public abstract class UiScreen extends Screen {
             onStatusExpired();
         }
         if (status != null) {
-            // Clip to the space left of the leftmost footer button — a long
-            // status must never underlap the actions.
-            int rightBound = contentRight();
-            for (Button b : footerButtons) {
-                rightBound = Math.min(rightBound, b.getX());
-            }
-            int avail = rightBound - UiTheme.PAD_S - contentLeft();
+            int avail = statusRoom();
             int ellipsisW = this.font.width("…");
             String text = status.getString();
             if (avail > ellipsisW && this.font.width(text) > avail) {
