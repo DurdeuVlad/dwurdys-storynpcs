@@ -10,9 +10,11 @@ import org.bukkit.craftbukkit.entity.CraftEntity;
 
 /** A place to sit: for clients an item display without an item, which nobody sees. */
 public abstract class SeatBody extends Entity implements Disguise.Wearer {
-    private CraftEntity bukkit;
 
-    protected SeatBody(EntityType<?> type, Level level) { super(type, level); }
+    protected SeatBody(EntityType<?> type, Level level) {
+        super(type, level);
+        getBukkitEntity();
+    }
 
     @Override public EntityType<?> getType() { return EntityType.ITEM_DISPLAY; }
 
@@ -21,11 +23,9 @@ public abstract class SeatBody extends Entity implements Disguise.Wearer {
     @Override public boolean shouldBeSaved() { return false; }
 
     @Override public CraftEntity getBukkitEntity() {
-        if (bukkit == null) bukkit = new CraftEntity(level().getCraftServer(), this) {};
-        return bukkit;
+        CraftEntity side = getBukkitEntityRaw();
+        return side != null ? side : BukkitSide.set(this, new CraftEntity(level().getCraftServer(), this) {});
     }
-
-    @Override public CraftEntity getBukkitEntityRaw() { return bukkit; }
 
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracker) {
         return Viewers.add(this, tracker);

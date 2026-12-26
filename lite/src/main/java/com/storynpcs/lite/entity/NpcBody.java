@@ -29,7 +29,6 @@ import org.bukkit.event.entity.EntityDeathEvent;
 
 /** What stands between the mod's NPC and Paper: its Bukkit side, its save and its look for clients. */
 public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
-    private CraftEntity bukkit;
     private EntityDeathEvent death;
     private DisplayProjection shown;
     private boolean shownAngry;
@@ -37,6 +36,7 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
 
     protected NpcBody(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        getBukkitEntity();
         // Made as a zombie, because Minecraft keeps the attributes of a mob by its type.
         var wanted = com.storynpcs.entity.StoryNpcEntity.createAttributes().build();
         BuiltInRegistries.ATTRIBUTE.listElements().filter(wanted::hasAttribute).forEach(attribute -> {
@@ -56,11 +56,9 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
     @Override protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean byPlayer) {}
 
     @Override public CraftEntity getBukkitEntity() {
-        if (bukkit == null) bukkit = new CraftCreature(level().getCraftServer(), this);
-        return bukkit;
+        CraftEntity side = getBukkitEntityRaw();
+        return side != null ? side : BukkitSide.set(this, new CraftCreature(level().getCraftServer(), this));
     }
-
-    @Override public CraftEntity getBukkitEntityRaw() { return bukkit; }
 
     // ---- what NeoForge asks the mod about ----
 
@@ -104,7 +102,6 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
             SavedTags.write(output, last);
             return;
         }
-        getBukkitEntity();
         Saved.write(this, output, inner -> super.saveWithoutId(inner, all, notSaveable, forced));
     }
 
@@ -118,8 +115,6 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
         NpcBody there = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get()
                 .create(way.newLevel(), net.minecraft.world.entity.EntitySpawnReason.DIMENSION_TRAVEL);
         there.restoreFrom(this);
-        there.bukkit = bukkit;
-        if (bukkit != null) bukkit.setHandle(there);
         removeAfterChangingDimensions();
         there.teleportSetPosition(net.minecraft.world.entity.PositionMoveRotation.of(this),
                 net.minecraft.world.entity.PositionMoveRotation.of(way), way.relatives());

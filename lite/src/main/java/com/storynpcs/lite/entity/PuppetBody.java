@@ -11,9 +11,11 @@ import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 
 /** A figure without a will. Not saved: what is left in a chunk would only be a mannequin. */
 public abstract class PuppetBody extends LivingEntity implements Disguise.Wearer {
-    private CraftEntity bukkit;
 
-    protected PuppetBody(EntityType<? extends LivingEntity> type, Level level) { super(type, level); }
+    protected PuppetBody(EntityType<? extends LivingEntity> type, Level level) {
+        super(type, level);
+        getBukkitEntity();
+    }
 
     @Override public EntityType<?> getType() { return EntityType.MANNEQUIN; }
 
@@ -22,11 +24,9 @@ public abstract class PuppetBody extends LivingEntity implements Disguise.Wearer
     @Override public boolean shouldBeSaved() { return false; }
 
     @Override public CraftEntity getBukkitEntity() {
-        if (bukkit == null) bukkit = new CraftLivingEntity(level().getCraftServer(), this);
-        return bukkit;
+        CraftEntity side = getBukkitEntityRaw();
+        return side != null ? side : BukkitSide.set(this, new CraftLivingEntity(level().getCraftServer(), this));
     }
-
-    @Override public CraftEntity getBukkitEntityRaw() { return bukkit; }
 
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracker) {
         return Viewers.add(this, tracker);

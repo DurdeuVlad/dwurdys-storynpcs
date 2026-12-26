@@ -12,10 +12,12 @@ import org.bukkit.craftbukkit.entity.CraftEntity;
 
 /** What an NPC shoots: an arrow, or the item its author chose, flying like a snowball. */
 public abstract class ArrowBody extends AbstractArrow implements Disguise.Wearer {
-    private CraftEntity bukkit;
     private volatile Disguise disguise = Looks.ARROW;
 
-    protected ArrowBody(EntityType<? extends AbstractArrow> type, Level level) { super(type, level); }
+    protected ArrowBody(EntityType<? extends AbstractArrow> type, Level level) {
+        super(type, level);
+        getBukkitEntity();
+    }
 
     public abstract ItemStack getAuthoredItem();
 
@@ -27,11 +29,9 @@ public abstract class ArrowBody extends AbstractArrow implements Disguise.Wearer
     @Override public boolean shouldBeSaved() { return false; }
 
     @Override public CraftEntity getBukkitEntity() {
-        if (bukkit == null) bukkit = new CraftAbstractArrow(level().getCraftServer(), this) {};
-        return bukkit;
+        CraftEntity side = getBukkitEntityRaw();
+        return side != null ? side : BukkitSide.set(this, new CraftAbstractArrow(level().getCraftServer(), this) {});
     }
-
-    @Override public CraftEntity getBukkitEntityRaw() { return bukkit; }
 
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracker) {
         disguise = Looks.thrown(getAuthoredItem());

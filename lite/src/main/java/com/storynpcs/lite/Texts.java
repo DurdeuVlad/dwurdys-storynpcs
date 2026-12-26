@@ -8,6 +8,9 @@ import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.translation.GlobalTranslator;
 import net.kyori.adventure.translation.Translator;
 import net.kyori.adventure.util.TriState;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -42,7 +45,26 @@ final class Texts implements Translator {
     static Texts register(JavaPlugin plugin) {
         Texts texts = new Texts(plugin);
         GlobalTranslator.translator().addSource(texts);
+        Language.inject(texts.new ForServer(Language.getInstance()));
         return texts;
+    }
+
+    /** What Minecraft itself writes, such as to the console, in English like everything there. */
+    private final class ForServer extends Language {
+        private final Language minecraft;
+
+        ForServer(Language minecraft) { this.minecraft = minecraft; }
+
+        @Override public String getOrDefault(String key, String fallback) {
+            String own = language(FALLBACK).get(key);
+            return own != null ? own : minecraft.getOrDefault(key, fallback);
+        }
+
+        @Override public boolean has(String key) { return language(FALLBACK).containsKey(key) || minecraft.has(key); }
+
+        @Override public boolean isDefaultRightToLeft() { return minecraft.isDefaultRightToLeft(); }
+
+        @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return minecraft.getVisualOrder(text); }
     }
 
     void reload() { languages.clear(); }
