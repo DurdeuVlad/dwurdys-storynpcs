@@ -58,7 +58,7 @@ options:
 
 A trainer sells lessons. Players see each lesson with its price, or with the reason why they can't have it yet. A right click opens the lessons when the NPC has no conversation. With a conversation, add an answer that opens the service **Lessons** (in files `{ type: "OPEN_ROLE", target: "trainer" }`).
 
-In the NPC editor, open **Role**, switch on **Lessons** and press **Add a lesson**. With commands:
+In the NPC editor, open **Role & job**, switch on **Lessons** and press **Add a lesson**. With commands:
 
 ```
 /storynpcs npc lesson add storynpcs:brakka mod lifepath:skill_xp lifepath:mining 100 minecraft:emerald 4
