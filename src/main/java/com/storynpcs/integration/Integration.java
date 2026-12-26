@@ -1,0 +1,34 @@
+package com.storynpcs.integration;
+
+import com.storynpcs.editor.form.EditorCatalog;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+
+/**
+ * The part of StoryNPCs that talks to one other mod. Only a class that implements this may use the
+ * classes of that mod: it is loaded when the mod is installed and never otherwise.
+ * {@link Integrations} calls it on the server thread, and only for kinds of its own mod.
+ *
+ * <p>docs/INTEGRATIONS.md shows how to add one.
+ */
+public interface Integration {
+
+    /**
+     * Where the player stands: the number for {@link OutsideKind.Measure#NUMBER}, 1 or 0 for
+     * {@link OutsideKind.Measure#YES_NO}. An unknown target counts as 0.
+     */
+    int measure(ServerPlayer player, OutsideKind kind, String target);
+
+    /** Everything an author can choose as the target of a kind, with the name that players know. */
+    List<EditorCatalog.Entry> choices(OutsideKind kind);
+
+    /** The name that players know; for an unknown target something readable. */
+    Component name(OutsideKind kind, String target);
+
+    /** Gives a reward. Only for kinds that can be one. */
+    default void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
+        throw new UnsupportedOperationException(kind.id() + " is no reward");
+    }
+}

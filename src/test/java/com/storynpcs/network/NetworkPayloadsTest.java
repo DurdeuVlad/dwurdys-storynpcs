@@ -263,7 +263,7 @@ class NetworkPayloadsTest {
     void testQuestEditorOpenPayloadRevisionMapCodec() {
         String revisions = "{\"storynpcs:bounty_goblins\":3,\"storynpcs:m3test\":7}";
         ClientboundQuestEditorOpenPayload payload = new ClientboundQuestEditorOpenPayload(
-                "storynpcs:m3test", "[]", 7L, revisions);
+                "storynpcs:m3test", "[]", 7L, revisions, "{\"names\":[]}");
 
         ByteBuf buf = Unpooled.buffer();
         ClientboundQuestEditorOpenPayload.STREAM_CODEC.encode(buf, payload);

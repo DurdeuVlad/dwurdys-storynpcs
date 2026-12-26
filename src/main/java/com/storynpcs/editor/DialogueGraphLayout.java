@@ -113,10 +113,7 @@ public class DialogueGraphLayout {
         copy.titleKey = titleKey;
         List<com.storynpcs.domain.dialogue.DialogueCondition> copiedAvailability = new ArrayList<>();
         for (var condition : availability) {
-            copiedAvailability.add(condition == null ? null
-                    : new com.storynpcs.domain.dialogue.DialogueCondition(
-                            condition.getType(), condition.getTarget(),
-                            condition.getOperator(), condition.getValue()));
+            copiedAvailability.add(condition == null ? null : condition.copy());
         }
         copy.availability = copiedAvailability;
         for (VisualNode node : nodes.values()) {
@@ -136,10 +133,7 @@ public class DialogueGraphLayout {
             e.setTextKey(edge.getTextKey());
             List<com.storynpcs.domain.dialogue.DialogueCondition> copiedConditions = new ArrayList<>();
             for (var condition : edge.getConditions()) {
-                copiedConditions.add(condition == null ? null
-                        : new com.storynpcs.domain.dialogue.DialogueCondition(
-                                condition.getType(), condition.getTarget(),
-                                condition.getOperator(), condition.getValue()));
+                copiedConditions.add(condition == null ? null : condition.copy());
             }
             e.setConditions(copiedConditions);
             e.setActions(copyActions(edge.getActions()));
@@ -153,8 +147,7 @@ public class DialogueGraphLayout {
             List<com.storynpcs.domain.dialogue.DialogueAction> actions) {
         List<com.storynpcs.domain.dialogue.DialogueAction> copy = new ArrayList<>();
         for (var action : actions) {
-            copy.add(action == null ? null : new com.storynpcs.domain.dialogue.DialogueAction(
-                    action.getType(), action.getTarget(), action.getValue()));
+            copy.add(action == null ? null : action.copy());
         }
         return copy;
     }

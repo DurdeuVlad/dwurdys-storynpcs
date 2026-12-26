@@ -305,7 +305,8 @@ public final class StoryNpcsClient {
             java.util.List<com.storynpcs.domain.quest.Quest> quests =
                     com.storynpcs.domain.quest.QuestSerde.fromJsonList(payload.questsJson());
             mc.setScreen(new com.storynpcs.client.gui.QuestEditorScreen(quests, payload.questId(),
-                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson())).openedFrom(openWorldScreen()));
+                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson()),
+                    com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson())).openedFrom(openWorldScreen()));
         });
     }
 

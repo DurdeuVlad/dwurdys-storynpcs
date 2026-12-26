@@ -66,7 +66,7 @@ final class QuestJournal {
                         .map(l -> new QuestLine(Component.Serializer.toJson(l.text(), registries),
                                 l.current(), l.required()))
                         .toList(),
-                QuestText.rewards(quest, mod.getRegistry()).stream()
+                QuestText.rewards(quest, mod.getRegistry(), mod.getIntegrations()).stream()
                         .map(r -> Component.Serializer.toJson(r, registries)).toList(), where);
     }
 }

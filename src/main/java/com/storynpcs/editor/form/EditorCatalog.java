@@ -12,11 +12,13 @@ import java.util.Optional;
 
 /**
  * What the world has to offer an editor: the ids an author can pick from,
- * and a few name suggestions. Definitions live on the server, so it sends this
+ * a few name suggestions, and what other mods know: each kind that works on this
+ * server with its targets (see {@link com.storynpcs.integration.OutsideKind}). Definitions live on the server, so it sends this
  * along when the editor opens.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record EditorCatalog(Map<FormField.Source, List<Entry>> entries, List<String> names) {
+public record EditorCatalog(Map<FormField.Source, List<Entry>> entries, List<String> names,
+                            Map<String, List<Entry>> outside) {
 
     /** Per kind. A list this long is searched by typing, not by reading. */
     public static final int MAX_ENTRIES = 1000;
@@ -30,6 +32,19 @@ public record EditorCatalog(Map<FormField.Source, List<Entry>> entries, List<Str
     public EditorCatalog {
         entries = entries == null ? Map.of() : Map.copyOf(entries);
         names = names == null ? List.of() : List.copyOf(names);
+        outside = outside == null ? Map.of() : Map.copyOf(outside);
+    }
+
+    public EditorCatalog(Map<FormField.Source, List<Entry>> entries, List<String> names) {
+        this(entries, names, Map.of());
+    }
+
+    /** What a kind of another mod can be about; empty also when that mod is not there. */
+    public List<Entry> outside(String kindId) { return outside.getOrDefault(kindId, List.of()); }
+
+    /** The name of a target of another mod. */
+    public Optional<String> outsideName(String kindId, String target) {
+        return outside(kindId).stream().filter(e -> e.id().equals(target)).map(Entry::label).findFirst();
     }
 
     public List<Entry> of(FormField.Source source) {
@@ -52,7 +67,7 @@ public record EditorCatalog(Map<FormField.Source, List<Entry>> entries, List<Str
         changed.add(entry);
         Map<FormField.Source, List<Entry>> all = new HashMap<>(entries);
         all.put(source, List.copyOf(changed));
-        return new EditorCatalog(all, names);
+        return new EditorCatalog(all, names, outside);
     }
 
     public String toJson() {

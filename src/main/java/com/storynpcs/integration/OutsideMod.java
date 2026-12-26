@@ -1,0 +1,68 @@
+package com.storynpcs.integration;
+
+import com.storynpcs.config.ServerSettings;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
+/** The mods that StoryNPCs works together with. A new one is one more constant here. */
+public enum OutsideMod {
+
+    /** What the game itself knows. */
+    STORYNPCS("storynpcs", "StoryNPCs", "", InstalledMods.KINDS, () -> true, hook -> new InstalledMods()),
+    LIFEPATH("lifepath", "Lifepath", "1.5.0", LifepathKinds.ALL,
+            () -> ServerSettings.LIFEPATH_ENABLED.get(), hook -> new LifepathIntegration());
+
+    private final String modId;
+    private final String title;
+    private final String needs;
+    private final List<OutsideKind> kinds;
+    private final BooleanSupplier switchedOn;
+    private final Function<Integrations, Integration> start;
+
+    /**
+     * @param needs the oldest version that works, for the message about an older one
+     * @param start runs only when the mod is installed; before that nothing may touch its classes
+     */
+    OutsideMod(String modId, String title, String needs, List<OutsideKind> kinds, BooleanSupplier switchedOn,
+               Function<Integrations, Integration> start) {
+        this.modId = modId;
+        this.title = title;
+        this.needs = needs;
+        this.kinds = kinds;
+        this.switchedOn = switchedOn;
+        this.start = start;
+    }
+
+    public String modId() { return modId; }
+    public String title() { return title; }
+    public String needs() { return needs; }
+    public List<OutsideKind> kinds() { return kinds; }
+
+    /** The setting of the server; only while a world is open. */
+    boolean switchedOn() { return switchedOn.getAsBoolean(); }
+
+    Integration start(Integrations hook) { return start.apply(hook); }
+
+    /** Everything that StoryNPCs knows of, whether its mod is installed or not. */
+    public static Stream<OutsideKind> allKinds() {
+        return Arrays.stream(values()).flatMap(mod -> mod.kinds.stream());
+    }
+
+    public static Optional<OutsideKind> kind(String id) {
+        String wanted = id == null ? "" : id.trim();
+        return allKinds().filter(kind -> kind.id().equals(wanted)).findFirst();
+    }
+
+    public static Optional<OutsideKind> kind(String id, OutsideKind.Use use) {
+        return kind(id).filter(kind -> kind.canBe(use));
+    }
+
+    static OutsideMod of(OutsideKind kind) {
+        return Arrays.stream(values()).filter(mod -> mod.kinds.contains(kind)).findFirst().orElseThrow();
+    }
+}

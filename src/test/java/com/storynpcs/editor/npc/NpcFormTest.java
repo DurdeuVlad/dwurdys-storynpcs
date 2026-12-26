@@ -355,18 +355,22 @@ class NpcFormTest {
     @Test
     @DisplayName("Every condition the form starts with is one the server accepts, once its target is chosen")
     void freshConditionsAreValid() {
-        for (var type : DialogueCondition.Type.values()) {
+        var types = java.util.stream.Stream.concat(
+                java.util.Arrays.stream(DialogueCondition.Type.values())
+                        .filter(type -> type != DialogueCondition.Type.CUSTOM).map(Enum::name),
+                java.util.stream.Stream.of("storynpcs:mod")).toList();
+        for (String type : types) {
             var one = new NpcDefinition(NamespacedId.of("storynpcs", "x"), "X");
             var rows = new NpcForm(one, EditorCatalog.EMPTY);
             row(rows, "seen.if.add").run().run();
-            rows.set(row(rows, "seen.if.0.type"), type.name());
+            rows.set(row(rows, "seen.if.0.type"), type);
             var target = row(rows, "seen.if.0.target");
             if (target != null && rows.value(target).isBlank()) rows.set(target, "storynpcs:thing");
             var result = new com.storynpcs.domain.common.ValidationResult();
-            com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result, type.name(),
+            com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result, type,
                     one.getAvailability().getConditions().get(0), "CODE");
             assertTrue(result.isValid(), type + ": " + result.formatReport(3));
-            assertThat(rows.problems()).as(type.name()).isEmpty();
+            assertThat(rows.problems()).as(type).isEmpty();
         }
     }
 

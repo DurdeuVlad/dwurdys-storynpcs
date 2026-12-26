@@ -90,6 +90,10 @@ dependencies {
     jarJar(implementation('org.mozilla:rhino:1.9.1'))
     jarJar(implementation('org.mozilla:rhino-engine:1.9.1'))
 
+    // The public APIs of mods that StoryNPCs works together with. Only com.storynpcs.integration uses
+    // them, and none of them is needed to play. How each jar is made: docs/INTEGRATIONS.md
+    compileOnly files('libs/lifepath-1.5.0-api.jar')
+
     // Testing
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
     testImplementation 'org.assertj:assertj-core:3.26.3'

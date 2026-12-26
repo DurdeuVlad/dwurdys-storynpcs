@@ -14,6 +14,8 @@ import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -177,15 +179,23 @@ final class DialogueRows extends RowBuilder {
         return new DialogueAction(type, "", switch (type) {
             case GIVE_ITEM -> "1";
             case ADJUST_FACTION -> "10";
+            case CUSTOM -> "1";
             default -> "";
         });
     }
 
     private void action(String id, List<DialogueAction> actions, DialogueAction action, boolean onLine) {
         List<DialogueAction.Type> types = Arrays.stream(DialogueAction.Type.values())
+                .filter(type -> type != DialogueAction.Type.CUSTOM)
                 .filter(type -> type.worksOnLine() || !onLine && type == DialogueAction.Type.OPEN_ROLE).toList();
-        choice(id + ".type", "dialog_action", types.toArray(DialogueAction.Type[]::new), action::getType, type -> {
+        withOutside(choice(id + ".type", "dialog_action", types.toArray(DialogueAction.Type[]::new),
+                action::getType, type -> { }), OutsideKind.Use.REWARD, action.getCustomType()).bind(
+                () -> action.getType() == DialogueAction.Type.CUSTOM ? action.getCustomType()
+                        : action.getType().name(), value -> {
+            OutsideKind outside = OutsideMod.kind(value).orElse(null);
+            DialogueAction.Type type = outside != null ? DialogueAction.Type.CUSTOM : DialogueAction.Type.valueOf(value);
             DialogueAction changed = fresh(type);
+            if (outside != null) changed.setCustomType(outside.id());
             // Another step of the same quest is the likely reason to change this.
             if (questStep(type) && questStep(action.getType())) changed.setTarget(action.getTarget());
             actions.set(actions.indexOf(action), changed);
@@ -223,6 +233,11 @@ final class DialogueRows extends RowBuilder {
                     .bind(() -> NpcRoleKind.parse(target.get()).orElse(NpcRoleKind.AUTO).name(),
                             value -> setTarget.accept(value.equals(NpcRoleKind.AUTO.name())
                                     ? "" : value.toLowerCase(Locale.ROOT)));
+            case CUSTOM -> OutsideMod.kind(action.getCustomType()).ifPresent(kind -> {
+                outsideTarget(id + ".target", kind, target, setTarget);
+                amount(id + ".value", 1, 1_000_000, "1", action::getValue, action::setValue)
+                        .label(FormText.of(kind.formText() + ".value"));
+            });
             case OPEN_DIALOGUE, CLOSE_DIALOGUE -> { }
         }
     }

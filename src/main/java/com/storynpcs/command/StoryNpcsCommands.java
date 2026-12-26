@@ -22,6 +22,7 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.service.DialogueView;
@@ -281,6 +282,7 @@ public final class StoryNpcsCommands {
                                 .then(Commands.argument("rule_id", ResourceLocationArgument.id())
                                         .executes(StoryNpcsCommands::deleteNaturalSpawn))))
                 .then(ConfigCommands.create())
+                .then(IntegrationCommands.create())
                 // P9-4 remote admin ops (target SPacketRemote*) — entity-uuid
                 // targets, loaded+same-level guard, audited.
                 .then(Commands.literal("remote")
@@ -1064,6 +1066,8 @@ public final class StoryNpcsCommands {
         var objectiveAdd = Commands.literal("add")
                 .then(Commands.argument("quest_id", ResourceLocationArgument.id())
                         .suggests(QUEST_IDS)
+                        .then(IntegrationCommands.kindOf(OutsideKind.Use.STEP, "requiredCount", (ctx, kind, target, count) ->
+                                addQuestObjective(ctx, QuestObjective.Type.CUSTOM, kind.id(), target, count)))
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         List.of("KILL_ENTITY", "COLLECT_ITEM", "VISIT_LOCATION", "TALK_TO_NPC", "CUSTOM"), b))
@@ -1081,6 +1085,8 @@ public final class StoryNpcsCommands {
         var rewardAdd = Commands.literal("add")
                 .then(Commands.argument("quest_id", ResourceLocationArgument.id())
                         .suggests(QUEST_IDS)
+                        .then(IntegrationCommands.kindOf(OutsideKind.Use.REWARD, "amount", (ctx, kind, target, amount) ->
+                                addQuestReward(ctx, QuestReward.Type.CUSTOM, kind.id(), target, amount)))
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         List.of("EXPERIENCE", "ITEM", "FACTION_POINTS", "COMMAND"), b))
@@ -3293,6 +3299,11 @@ public final class StoryNpcsCommands {
         return quests.size();
     }
 
+    /** The kind of another mod says more than the type CUSTOM. */
+    private static String kindOr(String customType, Enum<?> type) {
+        return customType == null || customType.isBlank() ? type.name() : customType;
+    }
+
     private static int infoQuest(CommandContext<CommandSourceStack> ctx) {
         NamespacedId id = getNamespacedId(ctx, "quest_id");
         DefinitionRegistry reg = mod(ctx).getRegistry();
@@ -3310,13 +3321,13 @@ public final class StoryNpcsCommands {
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.objectives", q.getObjectives().size()), false);
         for (var obj : q.getObjectives()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.target_required",
-                    obj.getType(), obj.getId(), obj.getTarget(), obj.getRequiredCount()), false);
+                    kindOr(obj.getCustomType(), obj.getType()), obj.getId(), obj.getTarget(), obj.getRequiredCount()), false);
         }
         if (q.getRewards() != null && !q.getRewards().isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.rewards", q.getRewards().size()), false);
             for (var rew : q.getRewards()) {
                 ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.amount",
-                    rew.getType(), rew.getTarget(), rew.getAmount()), false);
+                    kindOr(rew.getCustomType(), rew.getType()), rew.getTarget(), rew.getAmount()), false);
             }
         }
         if (Right.QUESTS.has(ctx.getSource())) {
@@ -3734,11 +3745,7 @@ public final class StoryNpcsCommands {
      * explicit id argument).
      */
     private static int addQuestObjective(CommandContext<CommandSourceStack> ctx) {
-        NamespacedId id = getNamespacedId(ctx, "quest_id");
         String typeRaw = StringArgumentType.getString(ctx, "type");
-        String target = StringArgumentType.getString(ctx, "target").trim();
-        int count = IntegerArgumentType.getInteger(ctx, "requiredCount");
-        StoryNpcs mod = mod(ctx);
         QuestObjective.Type type;
         try {
             type = QuestObjective.Type.valueOf(typeRaw.toUpperCase(Locale.ROOT));
@@ -3746,6 +3753,14 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_objective_type_expected_kill_entity", typeRaw));
             return 0;
         }
+        return addQuestObjective(ctx, type, "", StringArgumentType.getString(ctx, "target").trim(),
+                IntegerArgumentType.getInteger(ctx, "requiredCount"));
+    }
+
+    private static int addQuestObjective(CommandContext<CommandSourceStack> ctx, QuestObjective.Type type,
+                                         String customType, String target, int count) {
+        NamespacedId id = getNamespacedId(ctx, "quest_id");
+        StoryNpcs mod = mod(ctx);
         if (target.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.objective_target_must_not_be_blank"));
             return 0;
@@ -3756,13 +3771,15 @@ public final class StoryNpcsCommands {
             return 0;
         }
         String objId = nextObjectiveId(questOpt.get());
-        var result = mutateQuest(ctx, mod.getApplicationService(), id,
-                quest -> quest.getObjectives().add(new QuestObjective(objId, type, target, count)));
+        QuestObjective added = new QuestObjective(objId, type, target, count);
+        added.setCustomType(customType);
+        var result = mutateQuest(ctx, mod.getApplicationService(), id, quest -> quest.getObjectives().add(added));
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_objective_x_to_quest_persisted", objId, type, target, count, id), true);
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_objective_x_to_quest_persisted", objId,
+                customType.isEmpty() ? type : customType, target, count, id), true);
         return 1;
     }
 
@@ -3829,11 +3846,7 @@ public final class StoryNpcsCommands {
      * removal is by 1-based list index as shown by `quest info`.
      */
     private static int addQuestReward(CommandContext<CommandSourceStack> ctx) {
-        NamespacedId id = getNamespacedId(ctx, "quest_id");
         String typeRaw = StringArgumentType.getString(ctx, "type");
-        String target = StringArgumentType.getString(ctx, "target").trim();
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
-        StoryNpcs mod = mod(ctx);
         QuestReward.Type type;
         try {
             type = QuestReward.Type.valueOf(typeRaw.toUpperCase(Locale.ROOT));
@@ -3841,6 +3854,14 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.invalid_reward_type_expected_experience_item", typeRaw));
             return 0;
         }
+        return addQuestReward(ctx, type, "", StringArgumentType.getString(ctx, "target").trim(),
+                IntegerArgumentType.getInteger(ctx, "amount"));
+    }
+
+    private static int addQuestReward(CommandContext<CommandSourceStack> ctx, QuestReward.Type type,
+                                      String customType, String target, int amount) {
+        NamespacedId id = getNamespacedId(ctx, "quest_id");
+        StoryNpcs mod = mod(ctx);
         if (target.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.reward_target_must_not_be_blank"));
             return 0;
@@ -3854,14 +3875,15 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.quest_not_found_2", id));
             return 0;
         }
-        var result = mutateQuest(ctx, mod.getApplicationService(), id,
-                quest -> quest.getRewards().add(new QuestReward(type, target, amount)));
+        QuestReward added = new QuestReward(type, target, amount);
+        added.setCustomType(customType);
+        var result = mutateQuest(ctx, mod.getApplicationService(), id, quest -> quest.getRewards().add(added));
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_reward_x_to_quest_persisted",
-                    questOpt.get().getRewards().size() + 1, type, target, amount, id), true);
+                    questOpt.get().getRewards().size() + 1, customType.isEmpty() ? type : customType, target, amount, id), true);
         return 1;
     }
 

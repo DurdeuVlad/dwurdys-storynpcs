@@ -85,6 +85,7 @@ public class WorldLifecycleHandler {
     /** The world is not loaded yet: the last moment to save what Minecraft would delete with a removed mod. */
     public void onServerAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
         ofCustomNpcs = new CnpcRescue.Kept(0, 0);
+        mod.getIntegrations().start();
         Path world = event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize();
         try {
             ofCustomNpcs = new CnpcRescue(world)
@@ -425,6 +426,7 @@ public class WorldLifecycleHandler {
         );
         // VULN-57: give the service a loader reference so deleteNpc can delete YAML files on disk
         appService.setLoader(mod.getLoader());
+        appService.setIntegrations(mod.getIntegrations());
         appService.setTradeStateRepository(mod.getTradeStateRepository());
         appService.setQuestMailStore(mod.getQuestMailStore());
         appService.setTeamProgressionStore(mod.getTeamProgressionStore());

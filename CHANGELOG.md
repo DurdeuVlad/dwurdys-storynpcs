@@ -4,6 +4,26 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **Lifepath.** With [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer on the
+  server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
+  answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
+  The [guide](docs/creator/LIFEPATH.md) has examples. Lifepath stays optional: without it nothing changes.
+- `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
+  choose from them.
+- A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
+- Settings `lifepath.enabled` and `lifepath.multiplyXp`.
+- One place for the next mods: [how to add one](docs/INTEGRATIONS.md).
+
+### Changed
+
+- In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+
 ## [1.6.1] - 2026-12-26
 
 ### Fixed

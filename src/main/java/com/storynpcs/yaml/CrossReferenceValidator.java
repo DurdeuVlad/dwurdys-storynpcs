@@ -8,6 +8,7 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.integration.OutsideKind;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -235,6 +236,12 @@ public class CrossReferenceValidator {
                                                 + " name of a quest location block to track it",
                                         quest.getId(), obj.getId(), obj.getTarget()));
                     }
+                    if (obj.getType() == com.storynpcs.domain.quest.QuestObjective.Type.CUSTOM
+                            && !obj.getCustomType().isBlank()) {
+                        DialogueGraphValidator.checkKind(result,
+                                "Quest '" + quest.getId() + "' objective '" + obj.getId() + "'",
+                                "QUEST_OBJ_KIND_UNKNOWN", obj.getCustomType(), OutsideKind.Use.STEP);
+                    }
                     if (!com.storynpcs.domain.quest.QuestTargets.isGuide(obj.getGuide())) {
                         result.addWarning("QUEST_GUIDE_UNKNOWN",
                                 String.format("Quest '%s' objective '%s' guide '%s' is no place an arrow can lead to."
@@ -251,6 +258,13 @@ public class CrossReferenceValidator {
                     if (reward.getTarget() == null || reward.getTarget().isBlank()) {
                         result.addError("QUEST_REWARD_TARGET_MISSING",
                                 String.format("Quest '%s' reward is missing target", quest.getId()));
+                    } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.CUSTOM) {
+                        DialogueGraphValidator.checkKind(result, "Quest '" + quest.getId() + "' reward",
+                                "QUEST_REWARD_KIND_UNKNOWN", reward.getCustomType(), OutsideKind.Use.REWARD);
+                        if (reward.getAmount() <= 0) {
+                            result.addError("QUEST_REWARD_AMOUNT_INVALID", String.format(
+                                    "Quest '%s' reward '%s' needs an amount above 0", quest.getId(), reward.getCustomType()));
+                        }
                     } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.FACTION_POINTS) {
                         try {
                             NamespacedId factionId = NamespacedId.of(reward.getTarget());

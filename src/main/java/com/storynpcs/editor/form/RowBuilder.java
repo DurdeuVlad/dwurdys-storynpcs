@@ -10,6 +10,9 @@ import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -177,7 +180,14 @@ public abstract class RowBuilder {
             case TIME_OF_DAY -> new DialogueCondition(type, "DAY", "==", "");
             case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
             case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
+            case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
+    }
+
+    private static DialogueCondition fresh(OutsideKind kind) {
+        return kind.measure() == OutsideKind.Measure.NUMBER
+                ? DialogueCondition.outside(kind.id(), "", ">=", "10")
+                : DialogueCondition.outside(kind.id(), "", "==", "");
     }
 
     /**
@@ -203,9 +213,15 @@ public abstract class RowBuilder {
     private void condition(String id, List<DialogueCondition> conditions, int at,
                            Consumer<List<DialogueCondition>> setConditions) {
         DialogueCondition condition = conditions.get(at);
-        choice(id + ".type", "condition", DialogueCondition.Type.values(), condition::getType, type -> {
+        DialogueCondition.Type[] own = Arrays.stream(DialogueCondition.Type.values())
+                .filter(type -> type != DialogueCondition.Type.CUSTOM).toArray(DialogueCondition.Type[]::new);
+        withOutside(choice(id + ".type", "condition", own, condition::getType, type -> { }),
+                OutsideKind.Use.CONDITION, condition.getCustomType()).bind(
+                () -> condition.getType() == DialogueCondition.Type.CUSTOM ? condition.getCustomType()
+                        : condition.getType().name(), value -> {
             List<DialogueCondition> changed = new ArrayList<>(conditions);
-            changed.set(at, fresh(type));
+            changed.set(at, OutsideMod.kind(value).map(RowBuilder::fresh)
+                    .orElseGet(() -> fresh(DialogueCondition.Type.valueOf(value))));
             setConditions.accept(changed);
         }).label(FormText.of("seen.condition", at + 1)).remove(() -> {
             List<DialogueCondition> fewer = new ArrayList<>(conditions);
@@ -249,6 +265,17 @@ public abstract class RowBuilder {
             case TIME_OF_DAY -> choice(id + ".target", List.of("DAY", "NIGHT"), "time",
                     () -> condition.getTarget().trim().toUpperCase(Locale.ROOT), setTarget)
                     .label(FormText.of("seen.time"));
+            case CUSTOM -> {
+                OutsideKind kind = OutsideMod.kind(condition.getCustomType()).orElse(null);
+                if (kind == null) return;
+                outsideTarget(id + ".target", kind, target, setTarget);
+                if (kind.measure() == OutsideKind.Measure.NUMBER) {
+                    operator(id, condition, ">=", "<=", ">", "<", "==");
+                    amount(id, condition, 0, 1_000_000).label(FormText.of(kind.formText() + ".value"));
+                } else {
+                    operator(id, condition, "==", "!=");
+                }
+            }
             case PLAYER_LEVEL -> {
                 operator(id, condition, ">=", "<=", ">", "<", "==");
                 amount(id, condition, 0, 1_000_000).label(FormText.of("seen.level"));
@@ -260,6 +287,35 @@ public abstract class RowBuilder {
                 amount(id, condition, Integer.MIN_VALUE, Integer.MAX_VALUE).label(FormText.of("seen.score"));
             }
         }
+    }
+
+    // ---- other mods ----
+
+    /**
+     * Adds what other mods bring to the types of a list. A kind that does not work on this server is
+     * offered only where it is {@code chosen} already, with a word about it.
+     */
+    protected FormField withOutside(FormField types, OutsideKind.Use use, String chosen) {
+        List<Option> options = new ArrayList<>(types.options());
+        OutsideMod.allKinds().filter(kind -> kind.canBe(use)).forEach(kind -> {
+            if (input.catalog().outside().containsKey(kind.id())) {
+                options.add(new Option(kind.id(), FormText.of(kind.formText())));
+            } else if (kind.id().equals(chosen)) {
+                options.add(new Option(kind.id(), FormText.of("outside.missing", FormText.of(kind.formText()))));
+            }
+        });
+        return options.size() == types.options().size() ? types : types.options(options).listed();
+    }
+
+    /** Chosen from what the mod has; typed when it is not there to ask. */
+    protected FormField outsideTarget(String id, OutsideKind kind, Supplier<String> read, Consumer<String> write) {
+        FormText label = FormText.of(kind.formText() + ".target");
+        List<EditorCatalog.Entry> known = input.catalog().outside(kind.id());
+        if (known.isEmpty()) {
+            return text(id, 128, read, value -> write.accept(value.trim())).required().label(label);
+        }
+        return add(id, Kind.CHOICE).listed().required().label(label).options(known.stream()
+                .map(entry -> new Option(entry.id(), FormText.literal(entry.label()))).toList()).bind(read, write);
     }
 
     private void operator(String id, DialogueCondition condition, String... operators) {
