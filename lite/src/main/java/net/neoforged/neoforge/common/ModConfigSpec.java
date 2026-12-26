@@ -140,6 +140,10 @@ public final class ModConfigSpec {
             return add(name, normally, comment, found -> found instanceof Boolean known ? known : null);
         }
 
+        public ConfigValue<String> defineText(String name) {
+            return add(name, "", comment, found -> found instanceof String text ? text : null);
+        }
+
         public ConfigValue<Long> defineInRange(String name, long normally, long min, long max) {
             List<String> about = new ArrayList<>(comment);
             about.add("Default: " + normally + ". From " + min + " to " + max + ".");

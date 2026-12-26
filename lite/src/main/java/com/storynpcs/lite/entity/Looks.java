@@ -5,7 +5,8 @@ import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.DisplayProjectionResolver;
 import com.storynpcs.domain.npc.NpcVariant;
 import com.storynpcs.entity.MobBody;
-import com.storynpcs.lite.Paper;
+import com.storynpcs.lite.skin.SkinPack;
+import com.storynpcs.lite.skin.Skins;
 import net.minecraft.core.ClientAsset.ResourceTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataSerializer;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.component.ResolvableProfile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Turns the look an author gave an NPC into what Minecraft itself can draw. */
 final class Looks {
@@ -77,7 +79,8 @@ final class Looks {
             return new ResolvableProfile.Dynamic(Either.left(look.skinPlayer()),
                     new PlayerSkin.Patch(Optional.empty(), cape, Optional.empty(), Optional.empty()));
         }
-        Optional<ResourceTexture> body = Paper.hasSkins() ? texture(look.skinTexture()) : Optional.empty();
+        Optional<ResourceTexture> body = look.skinPainted() != null ? Optional.of(new ResourceTexture(SkinPack.painted(look.skinPainted())))
+                : look.isRemoteSkin() ? Optional.of(new ResourceTexture(SkinPack.fromWeb(look.skinUrl()))) : texture(look.skinTexture());
         return new ResolvableProfile.Static(Either.right(ResolvableProfile.Partial.EMPTY),
                 new PlayerSkin.Patch(body, cape, Optional.empty(), model));
     }
@@ -88,6 +91,20 @@ final class Looks {
         Identifier id = Identifier.tryParse(file.toString());
         return Optional.ofNullable(id).map(found -> new ResourceTexture(found.withPath(path ->
                 path.replaceFirst("^textures/", "").replaceFirst("\\.png$", ""))));
+    }
+
+    /** Leaves out pictures the client does not have: it would show purple squares in their place. */
+    static DataValue<?> forClient(DataValue<?> value, UUID player) {
+        if (value.id() != PROFILE || !(value.value() instanceof ResolvableProfile profile)) return value;
+        PlayerSkin.Patch skin = profile.skinPatch();
+        var shown = new PlayerSkin.Patch(skin.body().filter(picture -> Skins.has(player, picture.id())),
+                skin.cape().filter(picture -> Skins.has(player, picture.id())), skin.elytra(), skin.model());
+        if (shown.equals(skin)) return value;
+        return value(PROFILE, EntityDataSerializers.RESOLVABLE_PROFILE, switch (profile) {
+            case ResolvableProfile.Static known -> new ResolvableProfile.Static(known.unpack(), shown);
+            case ResolvableProfile.Dynamic named -> new ResolvableProfile.Dynamic(Either.left(named.name().orElseThrow()), shown);
+            default -> profile;
+        });
     }
 
     static Disguise thrown(ItemStack item) {

@@ -4,7 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.storynpcs.command.OpLevel;
+import com.storynpcs.lite.skin.Skins;
 import com.storynpcs.lite.window.Screens;
+import com.storynpcs.permission.Right;
 import com.storynpcs.lite.window.Window;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -24,8 +26,13 @@ final class LiteCommands {
 
     private LiteCommands() {}
 
-    static void register(CommandDispatcher<CommandSourceStack> commands, Screens screens) {
-        commands.register(Commands.literal("storynpcs").then(tools()).then(Commands.literal("tracker")
+    static void register(CommandDispatcher<CommandSourceStack> commands, Screens screens, Skins skins) {
+        commands.register(Commands.literal("storynpcs").then(tools()).then(Commands.literal("skins")
+                .requires(Right.NPCS::has).executes(call -> {
+                    int players = skins.offerAll();
+                    call.getSource().sendSuccess(() -> Component.translatable(TEXT + "skins", players), false);
+                    return players;
+                })).then(Commands.literal("tracker")
                 .requires(CommandSourceStack::isPlayer).executes(call -> {
                     boolean shown = screens.toggleTracker(call.getSource().getPlayerOrException());
                     call.getSource().sendSuccess(() -> Component.translatable(TEXT + (shown ? "tracker_on" : "tracker_off")), false);

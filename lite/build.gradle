@@ -42,7 +42,7 @@ processResources {
     inputs.properties(props)
     filesMatching('plugin.yml') { expand(props) }
     from('../src/main/resources') {
-        include 'data/storynpcs/**', 'assets/storynpcs/lang/**'
+        include 'data/storynpcs/**', 'assets/storynpcs/lang/**', 'assets/storynpcs/textures/entity/**'
     }
 }
 

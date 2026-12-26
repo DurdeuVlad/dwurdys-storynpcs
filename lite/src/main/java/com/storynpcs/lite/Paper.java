@@ -80,9 +80,6 @@ public final class Paper {
         return Screens.shows((CustomPacketPayload.Type<?>) type);
     }
 
-    /** Whether players get a resource pack with the skins in it. */
-    public static boolean hasSkins() { return true; }
-
     /** Any player as somebody to write to; on Minecraft 26.1 they all are. */
     public record Chat(Player player) {
         public void sendSystemMessage(Component text) { player.displayClientMessage(text, false); }

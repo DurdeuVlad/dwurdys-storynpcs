@@ -6,6 +6,7 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.command.StoryNpcsCommands;
 import com.storynpcs.lite.entity.Loading;
 import com.storynpcs.lite.entity.NpcBody;
+import com.storynpcs.lite.skin.Skins;
 import com.storynpcs.lite.window.Screens;
 import io.papermc.paper.command.brigadier.PaperCommands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -42,6 +43,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
 
     private StoryNpcs mod;
     private Screens screens;
+    private Skins skins;
 
     @Override public void onEnable() {
         String running = SharedConstants.getCurrentVersion().name();
@@ -74,12 +76,18 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Bridge(screens), this);
         getServer().getPluginManager().registerEvents(new Tools(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
+        skins = new Skins(this, getFile().toPath());
+        try {
+            skins.open();
+        } catch (IOException e) {
+            getLogger().warning("NPCs go without their skins: " + e);
+        }
         NeoForge.EVENT_BUS.post(new PermissionGatherEvent.Nodes());
         Paper.describeToClients(StoryNpcsCommands.TargetArgument.class, IdentifierArgument.id());
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             NeoForge.EVENT_BUS.post(new RegisterCommandsEvent(commands(),
                     CommandBuildContext.simple(server.registryAccess(), FeatureFlags.DEFAULT_FLAGS)));
-            LiteCommands.register(commands(), screens);
+            LiteCommands.register(commands(), screens, skins);
         });
         NeoForge.EVENT_BUS.post(new ServerAboutToStartEvent(server));
     }
@@ -124,6 +132,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         NeoForge.EVENT_BUS.clear();
         for (var level : server.getAllLevels()) level.getDataStorage().saveAndJoin();
         ModData.close();
+        skins.close();
         loadAllClasses();
     }
 

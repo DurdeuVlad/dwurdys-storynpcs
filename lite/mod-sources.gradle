@@ -71,6 +71,18 @@ def rules = [
         // The settings are in config.yml, as plugins have it.
         [/"storynpcs-server\.toml(: )?"/, '"config.yml$1"'],
 
+        [/(?m)^        section\("party", /, '''        section("skins", "The skins of NPCs. Players get them as a small resource pack.");
+        toggle("skins.sendPack", true, "Whether players are offered the skins. Without them NPCs look like ordinary players, except those with a player's name as skin.");
+        toggle("skins.required", false, "Whether a player who refuses the skins has to leave.");
+        text("skins.packUrl", "Where players download them. Empty is this server itself, on its normal port. Behind a proxy such as Velocity, put skins.zip from this folder on a web server after each change and write its address here.");
+
+$0'''],
+        [/(?m)^    private static Setting<Long> whole\(/, '''    private static Setting<String> text(String name, String about) {
+        return add(name, about, "any text", List.of(), file(name, about, " Default: empty").defineText(name), Optional::of);
+    }
+
+$0'''],
+
         // Questions to NeoForge.
         [/player\.isAddedToLevel\(\) && /, ''],
         [/net\.neoforged\.neoforge\.event\.EventHooks\.getExperienceDrop\(\s*this, owner, (getExperienceReward\(level, killer\))\)/, '$1'],

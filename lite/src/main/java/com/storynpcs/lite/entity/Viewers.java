@@ -12,6 +12,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
+import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Lets every client see the mod's entities in their {@link Disguise}. */
@@ -85,6 +87,13 @@ public final class Viewers {
         }
     }
 
+    /** Sends one player how all NPCs in sight look, because that client can show something else now. */
+    public static void refreshFor(ServerPlayer player) {
+        for (StoryNpcEntity npc : near(player)) {
+            player.connection.send(new ClientboundSetEntityDataPacket(npc.getId(), npc.disguise().data()));
+        }
+    }
+
     /** Asks again who may see an entity: Paper itself only asks when somebody comes near. */
     public static void recheck(Entity entity) {
         var tracked = tracked(entity);
@@ -99,7 +108,7 @@ public final class Viewers {
         channel.eventLoop().execute(() -> {
             if (channel.isActive() && channel.pipeline().get(HANDLER) == null
                     && channel.pipeline().get("packet_handler") != null) {
-                channel.pipeline().addBefore("packet_handler", HANDLER, new Rewriter());
+                channel.pipeline().addBefore("packet_handler", HANDLER, new Rewriter(player.getUUID()));
             }
         });
     }
@@ -112,17 +121,21 @@ public final class Viewers {
     }
 
     private static final class Rewriter extends ChannelOutboundHandlerAdapter {
+        private final UUID player;
+
+        Rewriter(UUID player) { this.player = player; }
+
         @Override public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) throws Exception {
             Object sent = message;
             if (message instanceof BundlePacket<?> bundle) {
                 List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
                 boolean changed = false;
-                for (var packet : bundle.subPackets()) changed |= rewrite(packet, packets);
+                for (var packet : bundle.subPackets()) changed |= rewrite(packet, packets, player);
                 if (changed) sent = new ClientboundBundlePacket(packets);
             } else if (message instanceof ClientboundAddEntityPacket || message instanceof ClientboundSetEntityDataPacket
                     || message instanceof ClientboundUpdateAttributesPacket) {
                 List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
-                if (rewrite((Packet<?>) message, packets)) {
+                if (rewrite((Packet<?>) message, packets, player)) {
                     sent = packets.size() == 1 ? packets.get(0) : new ClientboundBundlePacket(packets);
                 }
             }
@@ -132,7 +145,7 @@ public final class Viewers {
 
     /** Adds what goes out in place of a packet; true when that is something else. */
     @SuppressWarnings("unchecked")
-    private static boolean rewrite(Packet<?> packet, List<Packet<? super ClientGamePacketListener>> out) {
+    private static boolean rewrite(Packet<?> packet, List<Packet<? super ClientGamePacketListener>> out, UUID player) {
         Disguise worn = switch (packet) {
             case ClientboundAddEntityPacket add -> worn(add.getId());
             case ClientboundSetEntityDataPacket data -> worn(data.id());
@@ -146,11 +159,11 @@ public final class Viewers {
         switch (packet) {
             case ClientboundAddEntityPacket add -> {
                 out.add(add);
-                if (!worn.data().isEmpty()) out.add(new ClientboundSetEntityDataPacket(add.getId(), worn.data()));
+                if (!worn.data().isEmpty()) out.add(new ClientboundSetEntityDataPacket(add.getId(), forClient(worn.data(), player)));
                 if (worn.scale() > 0) out.add(scale(add.getId(), worn));
             }
             case ClientboundSetEntityDataPacket data -> out.add(
-                    new ClientboundSetEntityDataPacket(data.id(), with(worn, data.packedItems())));
+                    new ClientboundSetEntityDataPacket(data.id(), forClient(with(worn, data.packedItems()), player)));
             case ClientboundUpdateAttributesPacket attributes -> {
                 out.add(attributes);
                 if (worn.scale() > 0) out.add(scale(attributes.getEntityId(), worn));
@@ -160,14 +173,20 @@ public final class Viewers {
         return true;
     }
 
+    private static List<DataValue<?>> forClient(List<DataValue<?>> data, UUID player) {
+        List<DataValue<?>> shown = new ArrayList<>(data.size());
+        for (var value : data) shown.add(Looks.forClient(value, player));
+        return shown;
+    }
+
     private static Disguise worn(int id) {
         Disguise.Wearer wearer = SEEN.get(id);
         return wearer == null ? null : wearer.disguise();
     }
 
-    private static List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> with(
-            Disguise worn, List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> data) {
-        List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> result = new ArrayList<>(worn.data());
+    private static List<DataValue<?>> with(
+            Disguise worn, List<DataValue<?>> data) {
+        List<DataValue<?>> result = new ArrayList<>(worn.data());
         for (var value : data) if (worn.keeps(value.id())) result.add(value);
         return result;
     }
