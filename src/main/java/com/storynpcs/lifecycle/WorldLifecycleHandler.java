@@ -298,26 +298,13 @@ public class WorldLifecycleHandler {
             mod.setSpawnerRuntimeStore(null);
         }
 
-        // P9-4: durable runtime tunables — committed config survives restarts.
-        // Restore is validated (corrupt records keep defaults); the service
-        // persists every committed ConfigTransaction through this store.
-        StoryNpcsApplicationService.RuntimeTunablesPersister tunablesPersister = null;
+        // P9-4: the numbers of storynpcs-server.toml, and what older versions saved in the world.
+        com.storynpcs.config.TunableSettings tunableSettings = null;
         Path adminDir = storyNpcsDir.resolve("admin");
         try {
-            var tunablesStore = new com.storynpcs.persistence.RuntimeTunablesStore(
-                    adminDir, new com.fasterxml.jackson.databind.ObjectMapper());
             java.nio.file.Files.createDirectories(adminDir);
-            var persisted = tunablesStore.load();
-            if (persisted.isPresent() && mod.getRuntimeTunables() instanceof
-                    com.storynpcs.admin.RuntimeTunables tunables) {
-                var restore = tunables.restore(
-                        persisted.get().values(), persisted.get().revision());
-                if (restore.hasErrors()) {
-                    LOGGER.warn("Persisted runtime tunables rejected - keeping defaults: {}",
-                            restore.formatReport(3));
-                }
-            }
-            tunablesPersister = tunablesStore::save;
+            tunableSettings = mod.openSettings(new com.storynpcs.persistence.RuntimeTunablesStore(
+                    adminDir, new com.fasterxml.jackson.databind.ObjectMapper()));
         } catch (Exception tunablesFailure) {
             LOGGER.error("Runtime tunables store could not be opened at {}: {}",
                     adminDir, tunablesFailure.getMessage());
@@ -439,8 +426,8 @@ public class WorldLifecycleHandler {
         appService.setTradeStateRepository(mod.getTradeStateRepository());
         appService.setQuestMailStore(mod.getQuestMailStore());
         appService.setTeamProgressionStore(mod.getTeamProgressionStore());
-        if (tunablesPersister != null) {
-            appService.setRuntimeTunablesPersister(tunablesPersister);
+        if (tunableSettings != null) {
+            appService.setRuntimeTunablesPersister(tunableSettings);
         }
         mod.setApplicationService(appService);
         var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir);

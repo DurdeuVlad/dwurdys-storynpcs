@@ -83,6 +83,8 @@ public class StoryNpcs {
     private final com.storynpcs.network.AnimationSync animationSync = new com.storynpcs.network.AnimationSync(this);
     /** Bounded live runtime configuration (P9-4) — shared with the app service. */
     private final com.storynpcs.admin.RuntimeTunables runtimeTunables;
+    /** Keeps them and storynpcs-server.toml the same while a world is open. */
+    private volatile com.storynpcs.config.TunableSettings tunableSettings;
     /** Bounded script dispatch host (P9-2) — per-instance, never static. */
     private final com.storynpcs.script.ScriptScheduler scriptScheduler;
     /** Sandboxed script runtime (P9-2) — built lazily once the service exists. */
@@ -190,6 +192,9 @@ public class StoryNpcs {
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
+                com.storynpcs.config.ServerSettings.SPEC);
+        modEventBus.addListener(this::onConfigChanged);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             com.storynpcs.client.StoryNpcsClient.init(modEventBus, modContainer);
         }
@@ -532,11 +537,30 @@ public class StoryNpcs {
         spawnerRuntime.clear();
         questWorldTracker.clear();
         squadCoordinators.clear();
+        tunableSettings = null;
         runtimeTunables.resetToDefaults();
         simulationScheduler.evaluate(java.util.List.of());
         pathScheduler.clear();
         lastLoadDiagnostics = null;
         registry.clear();
+    }
+
+    /** Called once per world, before anything asks for a tunable. */
+    public com.storynpcs.config.TunableSettings openSettings(
+            com.storynpcs.persistence.RuntimeTunablesStore older) throws java.io.IOException {
+        var settings = new com.storynpcs.config.TunableSettings(runtimeTunables, older);
+        settings.open();
+        return tunableSettings = settings;
+    }
+
+    /** After a command or an editor on the disk changed the file; the latter tells it on another thread. */
+    private void onConfigChanged(net.neoforged.fml.event.config.ModConfigEvent.Reloading event) {
+        var settings = tunableSettings;
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (settings != null && server != null
+                && event.getConfig().getSpec() == com.storynpcs.config.ServerSettings.SPEC) {
+            server.execute(settings::apply);
+        }
     }
 
     /** Read-only view of the shared live tunable store. */

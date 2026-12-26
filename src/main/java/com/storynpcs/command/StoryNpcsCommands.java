@@ -283,19 +283,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.literal("delete")
                                 .then(Commands.argument("rule_id", ResourceLocationArgument.id())
                                         .executes(StoryNpcsCommands::deleteNaturalSpawn))))
-                // P9-3 config parity: runtime tunables through canonical ConfigTransaction
-                .then(Commands.literal("config")
-                        .requires(source -> source.hasPermission(2))
-                        .then(Commands.literal("get")
-                                .executes(StoryNpcsCommands::configList)
-                                .then(Commands.argument("key", StringArgumentType.word())
-                                        .suggests(TUNABLE_KEYS)
-                                        .executes(StoryNpcsCommands::configGet)))
-                        .then(Commands.literal("set")
-                                .then(Commands.argument("key", StringArgumentType.word())
-                                        .suggests(TUNABLE_KEYS)
-                                        .then(Commands.argument("value", StringArgumentType.word())
-                                                .executes(StoryNpcsCommands::configSet)))))
+                .then(ConfigCommands.create())
                 // P9-4 remote admin ops (target SPacketRemote*) — entity-uuid
                 // targets, loaded+same-level guard, audited.
                 .then(Commands.literal("remote")
@@ -2222,66 +2210,7 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
-    // ── P9-3 config/dialogue/faction/follower handlers ───────────────────────
-
-    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> TUNABLE_KEYS =
-            (ctx, builder) -> {
-                var mod = modOrNull(ctx);
-                var keys = mod != null ? mod.getRuntimeTunables().snapshot().keySet() : java.util.Set.<String>of();
-                return net.minecraft.commands.SharedSuggestionProvider.suggest(keys, builder);
-            };
-
-    private static int configList(CommandContext<CommandSourceStack> ctx) {
-        var mod = modOrNull(ctx);
-        if (mod == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
-            return 0;
-        }
-        var snapshot = mod.getRuntimeTunables().snapshot();
-        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.runtime_tunables_rev", mod.getRuntimeTunables().revision()), false);
-        snapshot.forEach((k, v) -> ctx.getSource().sendSuccess(
-                () -> Component.literal("  " + k + " = " + v), false));
-        return snapshot.size();
-    }
-
-    private static int configGet(CommandContext<CommandSourceStack> ctx) {
-        var mod = modOrNull(ctx);
-        if (mod == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.mod_not_initialized"));
-            return 0;
-        }
-        String key = StringArgumentType.getString(ctx, "key");
-        var snapshot = mod.getRuntimeTunables().snapshot();
-        if (!snapshot.containsKey(key)) {
-            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.unknown_tunable", key));
-            return 0;
-        }
-        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.text_4", key, snapshot.get(key)), false);
-        return 1;
-    }
-
-    private static int configSet(CommandContext<CommandSourceStack> ctx) {
-        var mod = modOrNull(ctx);
-        var service = mod != null ? mod.getApplicationService() : null;
-        if (service == null) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
-            return 0;
-        }
-        String key = StringArgumentType.getString(ctx, "key");
-        String value = StringArgumentType.getString(ctx, "value");
-        var result = service.mutateRuntimeTunables(
-                new com.storynpcs.service.MutationRequest("config.mutate", "command",
-                        "config.mutate", com.storynpcs.domain.common.NamespacedId.of("storynpcs:config"),
-                        mod.getRuntimeTunables().revision(), java.util.UUID.randomUUID(),
-                        ctx.getSource().hasPermission(2) ? 2 : 0),
-                java.util.Map.of(key, value));
-        if (!result.applied()) {
-            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.config_set_rejected", result.formatReport(5)));
-            return 0;
-        }
-        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.text_4", key, value), true);
-        return 1;
-    }
+    // ── P9-3 dialogue/faction/follower handlers ───────────────────────
 
     /** {@code dialogue markread|unmarkread <dialogue_id> <player>} — visit-marker parity. */
     private static int dialogueMarkRead(CommandContext<CommandSourceStack> ctx, boolean mark) {

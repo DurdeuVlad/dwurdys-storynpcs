@@ -67,6 +67,10 @@ Edit a file while the server runs, then `/storynpcs reload`. A broken file is re
 
 The quest tracker's side, height, size and pop-ups are in **Mods > StoryNPCs > Config**. The same screen can turn off skins linked from the web.
 
+## Settings for a server or a modpack
+
+The rules of the server are in `config/storynpcs-server.toml`. `/storynpcs config` lists them, and changes them while the server runs. See [settings](CONFIGURATION.md).
+
 ## If something goes wrong
 
 - A definition will not load: `/storynpcs reload` prints the exact problem.

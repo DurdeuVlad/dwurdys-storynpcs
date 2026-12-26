@@ -4,6 +4,26 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - Unreleased
+
+### Added
+
+- `config/storynpcs-server.toml`, the rules of a server, with an explanation of each setting. A
+  modpack can ship it. All settings are listed in [the guide](docs/CONFIGURATION.md).
+- `/storynpcs config` lists the settings in groups and marks what you changed. `config get` explains
+  a setting, `config reset` brings back its default. Changes apply at once, also when you edit
+  the file while the server runs.
+- `naturalSpawn.enabled` switches wild NPCs off.
+
+### Changed
+
+- `/storynpcs config set` saves in that file. What older versions saved in the world still counts
+  for that world until you set or reset it.
+
+### Fixed
+
+- Values set with `/storynpcs config set` were forgotten when the server restarted.
+
 ## [1.5.0] - 2026-12-26
 
 The server and all players need this version.
