@@ -47,6 +47,7 @@ public final class ScriptGameTests {
                 function interact() {
                   if (storynpcs.say('Follow me, @player')) note('heard');
                   note(storynpcs.sayTo(context.playerUuid(), 'psst') ? 'told' : 'deaf');
+                  note(storynpcs.animate('wave') && !storynpcs.animate('no_such') ? 'waves' : 'stiff');
                   note(storynpcs.walkTo(%d + 0.5, %d, %d + 0.5, 'gate') ? 'off' : 'refused');
                 }
                 function arrived() {
@@ -57,7 +58,7 @@ public final class ScriptGameTests {
         npc.mobInteract(player, InteractionHand.MAIN_HAND);
         String name = player.getScoreboardName();
         helper.startSequence()
-                .thenWaitUntil(() -> assertTags(helper, npc, "heard", "told", "off"))
+                .thenWaitUntil(() -> assertTags(helper, npc, "heard", "told", "waves", "off"))
                 .thenWaitUntil(() -> {
                     assertTags(helper, npc, "gate_true_" + name);
                     helper.assertTrue(npc.position().distanceTo(Vec3.atBottomCenterOf(goal)) < 1,
@@ -220,6 +221,8 @@ public final class ScriptGameTests {
                             .getCompound(com.storynpcs.runtime.ScriptNpcs.DATA_KEY).getDouble("clicks") == 2,
                             "what it remembers is saved");
                     helper.assertTrue("click 2".equals(npc.getScriptMemory().get("last")), "it knows the last click");
+                    npc.kill();
+                    helper.assertTrue(npc.getScriptMemory().isEmpty(), "a defeat ends what it was doing");
                     cow.discard();
                     leave(player);
                 })
@@ -354,6 +357,7 @@ public final class ScriptGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(15, 0, 15))) {
             level.setBlockAndUpdate(at(helper, pos), Blocks.STONE.defaultBlockState());
         }
+        DoorGameTests.forgetPaths(level, at(helper, BlockPos.ZERO), at(helper, new BlockPos(15, 8, 15)));
     }
 
     /** An NPC that stands at {@link #START} with a script of its own. */

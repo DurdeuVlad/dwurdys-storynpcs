@@ -48,7 +48,7 @@ public final class ScriptHostApi {
     }
 
     /**
-     * Does things in the world with the NPC that a hook is about — implemented
+     * Does things in the world with the NPC that a hook is about, implemented
      * by {@link com.storynpcs.runtime.ScriptNpcs}. Each call looks the NPC up
      * again: it may be gone by now, and then the call does nothing.
      */
@@ -63,7 +63,7 @@ public final class ScriptHostApi {
         boolean walkHome(String scriptId, ScriptContext context, String name, double speed);
         boolean stopWalking(ScriptContext context);
         boolean isWalking(ScriptContext context);
-        /** @param ticks how long, or 0 for as long as the animation takes */
+        /** @param ticks how long, or 0 to play it as it was made */
         boolean animate(ScriptContext context, String animation, int ticks);
         boolean stopAnimation(ScriptContext context);
         /** @return x, y and z, or {@code null} without an NPC */
@@ -293,7 +293,7 @@ public final class ScriptHostApi {
     /** What {@link #setData} remembered, or null. */
     public Object getData(String key) { return hasNpc() ? npcs.recall(context, key(key), true) : null; }
 
-    /** Like {@link #setData}, but only until the NPC is unloaded or the server stops. */
+    /** Like {@link #setData}, but only until the NPC is defeated or unloaded, or the server stops. */
     public boolean setTemp(String key, Object value) { return remember(key, value, false); }
 
     public Object getTemp(String key) { return hasNpc() ? npcs.recall(context, key(key), false) : null; }
@@ -353,7 +353,7 @@ public final class ScriptHostApi {
 
     // ── The NPC: animations (needs npc.animate) ──────────────────────────────
 
-    /** Plays an animation by name, for example {@code wave}. */
+    /** Plays an animation, for example {@code wave} or the id of your own. One that repeats goes on until it is stopped. */
     public boolean animate(String animation) { return animate(animation, 0); }
 
     public boolean animate(String animation, int ticks) {

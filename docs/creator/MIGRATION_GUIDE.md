@@ -70,7 +70,7 @@ use `/storynpcs import customnpcs replace apply`.
 |---|---|---|
 | StoryNPCs YAML definitions (schemaVersion 1) | yes | primary authoring format |
 | AI patch plans (`storynpcs/patches/*.yaml`) | yes | `/storynpcs author validate|apply <name>` — canonical apply with rollback; see `examples/guard_patchplan.yaml` |
-| `scripts:` hook lists on NPC definitions | yes | bounded Rhino scripts (P9-2); capability allowlist enforced |
+| `scripts:` hook lists on NPC definitions | yes | JavaScript, see [SCRIPTING.md](SCRIPTING.md), which also names the CustomNPCs calls and what replaces them |
 | Legacy string-array `inventory:` | yes | migrates onto visible drop slots at 100% chance |
 | `repeatType: ONCE` | yes | loads as `NORMAL` |
 | CustomNPCs world folder: `clones/`, `dialogs/`, `quests/`, `markets/`, `playerdata/`, `scripts/`, `factions.dat`, `bank.dat`, `transport.dat`, `recipes.dat` | yes | see above; read by `com.storynpcs.migration.cnpc` |

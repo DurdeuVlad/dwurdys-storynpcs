@@ -31,7 +31,8 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
 - **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. The Authoring Hub lists 17 panels with the command for each, and nine creator tools have their own creative tab.
 - **Import from CustomNPCs** (1.21.1 and 1.20.1). `/storynpcs import customnpcs` brings over the NPCs standing in your world and your clones, with their looks, stats, items, roles, shops and scripts, and your dialogs, quests, factions, travel places, recipes and scenes. Players keep their progress and what is in their banks. It first shows what will come over and lists what will not. Your CustomNPCs files are never changed.
-- **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, a typed Java API and bounded scripts.
+- **Scripts.** Write JavaScript that makes an NPC talk, walk somewhere, attack, wave, run commands and remember things. Every script says what it is allowed to do, and one that takes too long is stopped before it slows the server down.
+- **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, and a typed Java API.
 
 ## Getting started
 

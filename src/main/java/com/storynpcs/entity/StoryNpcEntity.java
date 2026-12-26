@@ -322,7 +322,7 @@ public class StoryNpcEntity extends PathfinderMob {
     private com.storynpcs.ai.NpcAttendGoal attendGoal;
     private com.storynpcs.ai.NpcErrandGoal errand;
 
-    /** What scripts remember about this NPC until it is unloaded, see ScriptHostApi.setTemp. */
+    /** What scripts remember about this NPC until it is defeated or unloaded, see ScriptHostApi.setTemp. */
     private final java.util.Map<String, Object> scriptMemory = new java.util.HashMap<>();
 
     public java.util.Map<String, Object> getScriptMemory() {
@@ -1274,29 +1274,30 @@ public class StoryNpcEntity extends PathfinderMob {
      * definition without bound scripts is a silent no-op — scripting is an
      * optional authored layer, never an entity invariant.
      */
-    private void dispatchScriptHook(com.storynpcs.script.ScriptHook hook,
+    private boolean dispatchScriptHook(com.storynpcs.script.ScriptHook hook,
                                     net.minecraft.server.level.ServerPlayer player) {
         var mod = StoryNpcsAccess.mod(this);
         if (mod == null || mod.getApplicationService() == null) {
-            return;
+            return false;
         }
         var definition = getDefinition().orElse(null);
         if (definition == null || definition.getScripts().isEmpty()) {
-            return;
+            return false;
         }
         try {
-            mod.getScriptRuntime().dispatchFor(hook,
+            return !mod.getScriptRuntime().dispatchFor(hook,
                     com.storynpcs.script.api.ScriptContext.of(hook.jsName(),
                             getDefinitionId(), getUUID().toString(),
                             player == null ? null : player.getUUID().toString(),
                             player == null ? null : player.getScoreboardName(),
                             level().dimension().location().toString()),
-                    definition.getScripts());
+                    definition.getScripts()).isEmpty();
         } catch (RuntimeException dispatchFailure) {
             // The scheduler isolates script failures itself; this guard keeps a
             // lookup/runtime hiccup from breaking the entity tick path.
             StoryNpcs.LOGGER.debug("Script hook {} dispatch failed for {}: {}",
                     hook, getDefinitionId(), dispatchFailure.toString());
+            return false;
         }
     }
 
@@ -1914,6 +1915,8 @@ public class StoryNpcEntity extends PathfinderMob {
             errand.forget();
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
+            // One that comes back starts afresh: what it was in the middle of is over.
+            scriptMemory.clear();
             var mod = StoryNpcsAccess.mod(this);
             if (mod != null && mod.getRegistry() != null) {
                 // Resolve unconditionally — authored defeat semantics are not
@@ -2515,7 +2518,7 @@ public class StoryNpcEntity extends PathfinderMob {
             attendGoal.attendTo(serverPlayer);
             com.storynpcs.runtime.transport.TransportStations.foundBy(serverPlayer, this);
             // P9-2: interact hook — budgeted, before the dialogue/follower flow.
-            dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
+            boolean scripted = dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
 
             // Shift-right-click to cycle follower states if player is owner
             if (followerRole != null && followerRole.isOwnedBy(serverPlayer.getUUID()) && serverPlayer.isShiftKeyDown()) {
@@ -2566,7 +2569,8 @@ public class StoryNpcEntity extends PathfinderMob {
                             com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
                         return InteractionResult.SUCCESS;
                     }
-                    if (spoke) {
+                    // A script that answers clicks has done so, or decided to stay silent.
+                    if (spoke || scripted) {
                         return InteractionResult.SUCCESS;
                     }
                     if (serverPlayer.hasPermissions(2)) {

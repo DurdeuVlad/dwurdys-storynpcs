@@ -10,8 +10,8 @@ source: |
       storynpcs.sayTo(player, "One moment, I am on my way.");
       return;
     }
-    if (storynpcs.getData("busy")) return;
-    storynpcs.setData("busy", true);
+    if (storynpcs.getTemp("busy")) return;
+    storynpcs.setTemp("busy", true);
 
     var visits = (storynpcs.getData("visits") || 0) + 1;
     storynpcs.setData("visits", visits);
@@ -21,7 +21,7 @@ source: |
 
   function arrived() {
     if (context.walkName() == "home") {
-      storynpcs.setData("busy", false);
+      storynpcs.setTemp("busy", false);
       return;
     }
     if (!context.arrived()) {

@@ -55,9 +55,24 @@ The server and all players need this version.
   transporter role can be made for a place in the game.
 - Scripts remember things about players and about the world, and can ask for quests, faction points
   and dialogs a player has read.
+- Scripts can control their NPC. Each action needs its line under `capabilities` in the script:
+  - `npc.say`: talk in a bubble to everybody near or to one player, and open a conversation.
+  - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
+    whether the NPC got there. A fight or a talk on the way only interrupts the walk.
+  - `npc.attack`: attack somebody, or stop fighting.
+  - `npc.animate`: play an animation such as `wave`, or one that you made.
+  - `npc.command`: run a command with the rights of a command block, and read its result and answer.
+- `setData` and `getData` let a script remember something about each NPC across restarts.
+- New hook `target_lost`, when the NPC stops fighting. `context` now also knows the player's name
+  and, in `dialog`, which line was reached and by which answer.
+- A [scripting guide](docs/creator/SCRIPTING.md) with every hook and action, what CustomNPCs calls
+  them, and an example: a guide who shows players the way and hands them bread.
 
 ### Changed
 
+- Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
+  timers, and the script did not know whose timer it was.
+- `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
 - The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
   between two rounds.
 
@@ -72,6 +87,7 @@ The server and all players need this version.
 - Clicking an NPC without a conversation ran its `interact` script twice, the second time without a
   player. What the script made it say was covered at once by its standard greeting.
 - The bank window shows every tab that a player has unlocked.
+- NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 
 ## [1.4.2] - 2026-12-26
 
