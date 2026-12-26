@@ -4,6 +4,17 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.1+mc1.20.1] - 2026-12-26
+
+A server with 1.5.1 and players with 1.5.0 can play together, and the other way round. Only the
+server needs this fix.
+
+### Fixed
+
+- What you set with `/storynpcs config set` was forgotten at every restart. The saved values are
+  read again now, also those that you set before this version. `/storynpcs config get` shows
+  what is set.
+
 ## [1.5.0+mc1.20.1] - 2026-12-26
 
 The server and all players need this version.
