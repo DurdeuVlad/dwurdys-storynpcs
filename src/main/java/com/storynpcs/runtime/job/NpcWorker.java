@@ -31,7 +31,7 @@ import java.util.List;
  */
 public final class NpcWorker {
 
-    private static final String POST_KEY = "storynpcs:work_post";
+    public static final String POST_KEY = "storynpcs:work_post";
     /** Larger buildings (about 40 blocks on each side) would take hours by hand and go up around the NPC instead. */
     public static final int MAX_VOLUME = 65_536;
     private static final double WALK_SPEED = 1.0;

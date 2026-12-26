@@ -641,6 +641,43 @@ public final class WorkGameTests {
         return pos.z < 0 ? "north" : pos.z > 5 ? "south" : pos.x < 0 ? "west" : pos.x > 5 ? "east" : "inside";
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_fight_post")
+    public static void aGuardThatStandsGoesBackToItsPostAfterAFight(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        BlockPos post = new BlockPos(3, 1, 3);
+        StoryNpcEntity guard = npc(helper, "post_guard", post, def -> def.getStats().setMaxHealth(500));
+        StoryNpcEntity stray = npc(helper, "post_stray", new BlockPos(3, 1, 12), def -> def.getAi().setReturnToStart(false));
+        guard.face(90);
+        var enemy = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(helper.getLevel());
+        enemy.setNoAi(true);
+        enemy.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(13, 1, 13))));
+        helper.getLevel().addFreshEntity(enemy);
+        Vec3 home = guard.position();
+        guard.getThreatManager().addThreat(enemy.getUUID(), 100_000);
+        stray.getThreatManager().addThreat(enemy.getUUID(), 100_000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(guard.distanceTo(enemy) < 4 && stray.distanceTo(enemy) < 4,
+                        "both go to the enemy"))
+                .thenExecute(() -> {
+                    enemy.discard();
+                    guard.getThreatManager().clearAll();
+                    stray.getThreatManager().clearAll();
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(guard.fightPost() == null, "it is back, now at " + where(helper, guard));
+                    helper.assertTrue(guard.position().distanceTo(home) < 1, "at its own post");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(guard.getYRot() - 90)) < 1,
+                            "it looks where it looked before, but looks to " + guard.getYRot());
+                    helper.assertTrue(stray.getX() > at(helper, new BlockPos(8, 0, 0)).getX(),
+                            "one that does not return stays where the fight ended");
+                    leave(player);
+                })
+                .thenSucceed();
+    }
+
     /** Whether it is back from work: the mark of its post is gone then. */
     private static void assertRests(GameTestHelper helper, StoryNpcEntity npc) {
         helper.assertFalse(npc.getPersistentData().contains("storynpcs:work_post"),
