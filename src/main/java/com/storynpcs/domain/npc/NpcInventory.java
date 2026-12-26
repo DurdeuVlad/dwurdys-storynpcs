@@ -95,6 +95,15 @@ public class NpcInventory {
         @JsonProperty
         private int chancePercent = 100;
 
+        /** An NPC below this level does not drop it; 0 is any level. */
+        @JsonProperty
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        private int minLevel;
+        /** An NPC above this level does not drop it; 0 is any level. */
+        @JsonProperty
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        private int maxLevel;
+
         public DropEntry() {}
 
         public DropEntry(NpcItemStack item, int chancePercent) {
@@ -111,6 +120,25 @@ public class NpcInventory {
                 throw new IllegalArgumentException("chancePercent must be between 0 and 100");
             }
             this.chancePercent = chancePercent;
+        }
+
+        public int getMinLevel() { return minLevel; }
+        public void setMinLevel(int minLevel) { this.minLevel = level(minLevel); }
+
+        public int getMaxLevel() { return maxLevel; }
+        public void setMaxLevel(int maxLevel) { this.maxLevel = level(maxLevel); }
+
+        private static int level(int level) {
+            if (level < 0 || level > com.storynpcs.domain.level.LevelRange.HIGHEST) {
+                throw new IllegalArgumentException("the level of a drop must be between 0 and "
+                        + com.storynpcs.domain.level.LevelRange.HIGHEST);
+            }
+            return level;
+        }
+
+        /** @param level of the NPC, or 0 when it has none: then the levels of its drops do not matter */
+        public boolean dropsAtLevel(int level) {
+            return level < 1 || level >= minLevel && (maxLevel == 0 || level <= maxLevel);
         }
     }
 

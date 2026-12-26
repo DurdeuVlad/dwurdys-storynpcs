@@ -24,6 +24,9 @@ public final class StoryNpcsClientConfig {
 
     public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
 
+    public static final ModConfigSpec.BooleanValue PLAY_MUSIC;
+    public static final ModConfigSpec.BooleanValue SHOW_REGION_NAMES;
+
     /** Set by the "Show" button of the NPC editor. */
     public static final ModConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
 
@@ -61,6 +64,10 @@ public final class StoryNpcsClientConfig {
         DOWNLOAD_SKINS = b.comment("Download NPC skins that a server or map links from the web.",
                         "Turn off to show the default skin instead and contact no other sites.")
                 .translation("storynpcs.configuration.downloadSkins").define("downloadSkins", true);
+        PLAY_MUSIC = b.comment("Play the music of regions and fights in place of that of the game.")
+                .translation("storynpcs.configuration.playMusic").define("playMusic", true);
+        SHOW_REGION_NAMES = b.comment("Show the name of a region when you enter it.")
+                .translation("storynpcs.configuration.showRegionNames").define("showRegionNames", true);
         EDITOR_SHOWS_ALL = b.comment("Show every option in the NPC editor instead of the common ones.")
                 .translation("storynpcs.configuration.editorShowsAll").define("editorShowsAll", false);
         b.pop();

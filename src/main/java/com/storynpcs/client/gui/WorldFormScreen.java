@@ -28,6 +28,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
 
     protected final WorldEditSession session;
     private final String name;
+    /** Null for a form that a command opened. */
     private final WorldScreen parent;
     private long armedUntilMs;
     private boolean playWhenSaved;
@@ -97,6 +98,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (!session.isNew() || !session.form().title().isEmpty()) return;
         if (session.section() == WorldSection.TRAVEL) focusText("world.travel.name");
         if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
+        if (session.section() == WorldSection.REGIONS) focusText("world.region.name");
     }
 
     // ---- input ----
@@ -140,7 +142,8 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
     public void onResult(ClientboundWorldResultPayload result) {
         if (result.action() == Action.DELETE) {
             if (result.success()) {
-                parent.sayOnReturn(result.message().copy().withColor(UiTheme.SUCCESS));
+                if (parent != null) parent.sayOnReturn(result.message().copy().withColor(UiTheme.SUCCESS));
+                else if (minecraft.player != null) minecraft.player.displayClientMessage(result.message(), true);
                 closed();
             } else {
                 showSaveResult(false, result.message().getString());

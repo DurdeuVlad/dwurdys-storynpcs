@@ -36,6 +36,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -213,11 +214,16 @@ public final class IntegrationGameTests {
         Integrations mods = StoryNpcsAccess.mod(helper.getLevel()).getIntegrations();
         mods.replace(OutsideMod.IRONS_SPELLS, null);
         Magic magic = new Magic();
-        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", new BlockPos(1, 1, 1), def -> {
+        WorkGameTests.ground(helper);
+        // Both stand in the chunk of the test, since others may not tick, and on the side of it that is away from the
+        // template: the game puts barriers around that, which nobody sees through.
+        int row = (helper.absolutePos(BlockPos.ZERO).getZ() & 15) < 8 ? 13 : 2;
+        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", new BlockPos(2, 1, row), def -> {
             def.getStats().setAttackDamage(0);
             def.setAbilities(List.of(spell("never", 9), spell("slow", 3), spell("quick", 2)));
         });
-        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 5));
+        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
+        foe.moveTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, new BlockPos(8, 1, row))));
         foe.setInvulnerable(true);
         ServerPlayer player = WorkGameTests.onlooker(helper);
         mage.getThreatManager().addThreat(foe.getUUID(), 100_000);

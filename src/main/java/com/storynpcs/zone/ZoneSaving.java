@@ -61,7 +61,7 @@ final class ZoneSaving implements ZoneJob {
 
     /** Every kind of definition, by its folder. */
     private static final List<String> TYPES = List.of("npcs", "dialogues", "quests", "factions", "transports",
-            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "guilayouts",
+            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "guilayouts",
             "presets", "scripts", "animations");
     /** Kinds that no NPC names, but that make NPCs do something. */
     private static final List<String> ABOUT_NPCS = List.of("scenes", "transforms");
@@ -243,6 +243,14 @@ final class ZoneSaving implements ZoneJob {
             if (place.getDimensionId() != null && here.equals(place.getDimensionId().toString())
                     && isInside(BlockPos.containing(place.getX(), place.getY(), place.getZ()))) {
                 next.add(place.getId().toString());
+            }
+        }
+        for (var region : mod.getRegistry().getAllRegions()) {
+            if (!region.isWholeDimension() && here.equals(region.getDimension().toString())
+                    && region.getAreas().stream().allMatch(area ->
+                            isInside(new BlockPos(area.x1(), area.isWholeHeight() ? corner.getY() : area.y1(), area.z1()))
+                                    && isInside(new BlockPos(area.x2(), area.isWholeHeight() ? end.getY() : area.y2(), area.z2())))) {
+                next.add(region.getId().toString());
             }
         }
         do {

@@ -320,6 +320,18 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         return Optional.of(Component.literal(name).withStyle(s -> rgb == 0xFFFFFF ? s : s.withColor(rgb)));
     }
 
+    /** The level in front of the name, in the color that tells this player how hard the NPC is. */
+    private static Component withLevel(Component name, StoryNpcEntity entity) {
+        int level = entity.getNpcLevel();
+        if (level < 1) return name;
+        var mod = com.storynpcs.StoryNpcsAccess.mod(entity);
+        int own = mod == null ? 0 : mod.getLevelHud().level();
+        int color = own < 1 ? 0xFFFFFF : com.storynpcs.domain.level.LevelGap.of(level, own).color();
+        return Component.empty()
+                .append(com.storynpcs.entity.LevelText.of(level, entity.getNpcRank()).withColor(color))
+                .append(" ").append(name);
+    }
+
     /** The title, shown on its own smaller line below the name. */
     public static Optional<Component> formatTitle(Optional<NpcDefinition> defOpt) {
         return defOpt.map(NpcDefinition::getDisplay).map(NpcDisplay::getTitle)
@@ -377,7 +389,8 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             }
             return;
         }
-        Component name = formatNameTag(definition, entity.isAggressive()).orElse(null);
+        Component name = formatNameTag(definition, entity.isAggressive())
+                .map(plain -> withLevel(plain, entity)).orElse(null);
         Component title = name == null ? null : formatTitle(definition).orElse(null);
         Component mark = formatMark(definition, playerMarks(entity)).orElse(null);
         var anchor = entity.getAttachments().getNullable(net.minecraft.world.entity.EntityAttachment.NAME_TAG,

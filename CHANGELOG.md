@@ -4,13 +4,25 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.2] - 2026-12-26
+## [1.7.0] - Unreleased
 
 The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
 optional, alone or together.
 
 ### Added
 
+- **Levels.** An NPC can have a level and a rank: normal, elite or boss. Its health, damage and experience grow with
+  the level, drops can depend on it, and players see it beside the name in a color that says how strong the NPC is for
+  them. The level can be the NPC's own, that of its region, that of the players nearby, or that of the summoner who
+  called it. What the level of a player is, is a setting: all experience ever earned, the experience level, the highest
+  Lifepath skill or a scoreboard. The [guide](docs/creator/LEVELS.md) has the numbers. NPCs without a level stay as they are.
+- **Regions.** Named parts of the world: players see the name when they come in, find each region once, and hear its
+  music. A region can have levels for its NPCs, a level or conditions to enter, and rules for building, chests, doors,
+  fights between players, explosions, mobs and monsters. The new Region Wand marks them in the world, and the
+  [guide](docs/creator/REGIONS.md) explains the rest. Quests, conversations and wild NPCs can ask for a region.
+- Party frames show the level of each member.
+- Commands `/storynpcs region` and `/storynpcs level`, the permission `storynpcs.regions`, and the sections `levels` and
+  `regions` in the [settings](docs/CONFIGURATION.md).
 - **Lifepath.** With [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer on the
   server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
   answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
@@ -57,6 +69,8 @@ optional, alone or together.
 
 ### Fixed
 
+- NPCs with more than 1024 health in their file have it now. The game cut everything above.
+- A travel place that is paid with an item kept that item only until it was saved in the editor.
 - `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.

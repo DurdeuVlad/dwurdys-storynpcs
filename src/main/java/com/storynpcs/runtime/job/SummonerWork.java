@@ -4,6 +4,7 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobInstance;
+import com.storynpcs.domain.level.LevelSource;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.runtime.NpcGestures;
@@ -70,7 +71,9 @@ public final class SummonerWork {
             if (place == null) continue;
             mob.moveTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, npc.getRandom().nextFloat() * 360.0F, 0.0F);
             mob.getPersistentData().putUUID(NpcJobRuntime.JOB_SPAWNER_KEY, npc.getUUID());
-            if (mob instanceof StoryNpcEntity) {
+            if (mob instanceof StoryNpcEntity helper) {
+                if (helper.getDefinition().map(one -> one.getLevel()).filter(own ->
+                        own.getFrom() == LevelSource.CALLER).isPresent()) helper.takeLevelOf(npc);
                 // Not saved with the chunk: the job refills them, so an unloaded
                 // copy can never come back on top of its replacement.
                 mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);

@@ -55,6 +55,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.spawns` | Spawners and wild NPCs. |
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
+| `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
@@ -83,6 +84,33 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
 | `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
 | `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
+| `levels.enabled` | `true` | true or false | Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there. |
+| `levels.maxLevel` | `100` | 1 to 1000 | The highest level of NPCs and players. |
+| `levels.showOnNpcs` | `true` | true or false | Whether players see the level of an NPC next to its name. |
+| `levels.announce` | `true` | true or false | Whether players are told when they reach a new level. Only in worlds where an NPC or a region has a level. |
+| `levels.playerLevelFrom` | `EARNED_XP` | EARNED_XP, XP_LEVEL, LIFEPATH, SCOREBOARD | What the level of a player is. EARNED_XP: all experience ever earned, so that enchanting and dying cost no level. XP_LEVEL: the green number above the hotbar. LIFEPATH: the highest skill level in Lifepath. SCOREBOARD: the score in an objective, which commands and other mods can set. |
+| `levels.xpNeededPercent` | `100` | 1 to 10000 | How much experience a level takes with EARNED_XP, in percent of what the game itself asks for. |
+| `levels.scoreboardObjective` | `level` | a word | The name of the objective for SCOREBOARD. |
+| `levels.lifepathSkills` | `[]` | ids, or modid:* for all of a mod | The skills that count for LIFEPATH. An empty list is all of them. |
+| `levels.partyLevel` | `AVERAGE` | AVERAGE, HIGHEST | The level that a party has for NPCs who follow the level of players: that of its members nearby on AVERAGE, or that of the HIGHEST. |
+| `levels.healthPerLevelPercent` | `10` | 0 to 1000 | How much health an NPC gains with each level, in percent of its health at level 1. |
+| `levels.damagePerLevelPercent` | `5` | 0 to 1000 | How much damage an NPC gains with each level, in percent of its damage at level 1. |
+| `levels.xpPerLevelPercent` | `10` | 0 to 1000 | How much more experience an NPC gives with each level, in percent of its experience at level 1. |
+| `levels.eliteHealthPercent` | `200` | 1 to 10000 | The health of an elite, in percent of a normal NPC. |
+| `levels.eliteDamagePercent` | `130` | 1 to 10000 | The damage of an elite, in percent of a normal NPC. |
+| `levels.eliteXpPercent` | `200` | 0 to 10000 | The experience that an elite gives, in percent of a normal NPC. |
+| `levels.bossHealthPercent` | `400` | 1 to 10000 | The health of a boss, in percent of a normal NPC. |
+| `levels.bossDamagePercent` | `150` | 1 to 10000 | The damage of a boss, in percent of a normal NPC. |
+| `levels.bossXpPercent` | `500` | 0 to 10000 | The experience that a boss gives, in percent of a normal NPC. |
+| `levels.fullXpLevelsBelow` | `0` | 0 to 1000 | An NPC that is more levels than this below a player gives them 20 percent less experience for each further level. 0 is always all of it. |
+| `regions.enabled` | `true` | true or false | Whether regions do anything. Off, the world is as if there were none; their files stay. |
+| `regions.showNames` | `true` | true or false | Whether players see the name of a region when they enter it. |
+| `regions.announceAgainSeconds` | `60` | 0 to 86400 | How long a player who comes back does not see the name, text and sound of the same region again. |
+| `regions.music` | `true` | true or false | Whether players hear the music of a region. |
+| `regions.discovery` | `true` | true or false | Whether players find regions, with the experience for it, the first time they are there. |
+| `regions.enterLimits` | `true` | true or false | Whether regions can turn away players who have too low a level or do not meet the conditions. |
+| `regions.rules` | `true` | true or false | Whether regions can forbid building, opening containers, fights between players and more. |
+| `regions.staffBypass` | `true` | true or false | Whether players with the permission storynpcs.regions may enter every region and do everything there. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

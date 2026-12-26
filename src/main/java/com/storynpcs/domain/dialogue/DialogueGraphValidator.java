@@ -202,7 +202,14 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
-            case PLAYER_LEVEL, SCOREBOARD -> {
+            case REGION, REGION_FOUND -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(), "region");
+                if (!Set.of("==", "!=", "").contains(condition.getOperator() == null ? "" : condition.getOperator().trim())) {
+                    result.addError(code, where + " has unsupported operator '" + condition.getOperator()
+                            + "', use == or !=");
+                }
+            }
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD -> {
                 if (!Set.of(">=", "<=", ">", "<", "==").contains(condition.getOperator())) {
                     result.addError(code, where + " has unsupported operator '"
                             + condition.getOperator() + "'");
