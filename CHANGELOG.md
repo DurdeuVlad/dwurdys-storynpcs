@@ -6,7 +6,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.5.0+mc26.1.2] - 2026-12-26
 
-The server and all players need this version.
+For Minecraft 26.1.2. Everything 1.5.0 has on Minecraft 1.21.1. The server and all players need
+this version. Worlds from 1.4.2 open as they are, and so do worlds with StoryNPCs 1.5.0 that you
+move from 1.21.1.
+
+On 26.1.2 only:
+
+- Pigs, cows and chickens have breeds too (temperate, warm, cold).
+- Minecraft renamed the pictures of many mobs since 1.21.1. An NPC that names an old one, such as
+  `textures/entity/fox/snow_fox.png`, finds the new one by itself.
+- CustomNPCs does not exist for 26.1.2. Move the world, start it with StoryNPCs in the mods folder,
+  and run the import there. StoryNPCs has to be installed from the first start on, or Minecraft
+  throws away the old NPCs. The [guide](docs/creator/MIGRATION_GUIDE.md) has the steps.
 
 ### Added
 
