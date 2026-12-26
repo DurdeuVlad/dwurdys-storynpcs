@@ -93,6 +93,8 @@ final class BuilderWork implements NpcWork {
     private final Map<Integer, Integer> tries = new HashMap<>();
     private long retryAt;
     private double owed;
+    /** Blocks placed with one swing. */
+    private final List<BlockPos> changed = new ArrayList<>();
 
     BuilderWork(StoryNpcEntity npc, ServerLevel level, Schematic schematic, BuildSite site,
                 com.storynpcs.domain.job.JobConfig job, SchematicBuildService reports) {
@@ -330,6 +332,12 @@ final class BuilderWork implements NpcWork {
     }
 
     private void placeBlocks(long now, Predicate<BlockPos> reachable) {
+        changed.clear();
+        placeUntilTired(now, reachable);
+        BlockWork.checkPaths(level, changed);
+    }
+
+    private void placeUntilTired(long now, Predicate<BlockPos> reachable) {
         while (owed >= 1) {
             BlockPos pos = next(now);
             if (pos == null || !reachable.test(pos)) {
@@ -354,7 +362,8 @@ final class BuilderWork implements NpcWork {
         if (!old.isAir() && !old.canBeReplaced()) {
             level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(old));
         }
-        level.setBlock(pos, state, Block.UPDATE_ALL);
+        BlockWork.set(level, pos, state);
+        changed.add(pos);
         var record = contents.get(pos);
         if (record != null) {
             placer.applyBlockEntity(record);

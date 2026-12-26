@@ -36,6 +36,13 @@ public final class NpcWorker {
     private static final double WALK_SPEED = 1.0;
     /** Ways tried to one place before the NPC works from where it stands. */
     private static final int MAX_WAYS = 3;
+    /** Ticks between two looks at the block that the NPC walks to or works at. */
+    private static final int LOOK_PERIOD = 5;
+    /** Players see a mob of normal size up to 64 blocks away, and larger ones from farther. */
+    private static final double SEEN_FROM = 64;
+    /** The NPC is on its feet before somebody who comes closer sees it. */
+    private static final double SEEN_MARGIN = 16;
+    private static final int SEEN_PERIOD = 20;
 
     private final StoryNpcEntity npc;
     private final JobInstance job;
@@ -52,6 +59,11 @@ public final class NpcWorker {
     private Way way;
     private long nextSwingAt;
     private long restFrom;
+
+    private BlockPos target;
+    private long lookAgainAt;
+    private boolean seen;
+    private long seenUntil;
 
     private NpcWorker(StoryNpcEntity npc, JobInstance job, ServerLevel level, @Nullable NpcWork work) {
         this.npc = npc;
@@ -112,7 +124,29 @@ public final class NpcWorker {
     /** Whether the NPC may go to its work, or has to do it from where it is. */
     public boolean canWalk() {
         return !npc.isNoAi() && !npc.isHired() && !npc.isPassenger()
-                && npc.simulationCapabilityPeriod(SimulationScheduler.Capability.PATHING) >= 0;
+                && npc.simulationCapabilityPeriod(SimulationScheduler.Capability.PATHING) >= 0
+                && isSeen();
+    }
+
+    /** Walking is only worth its cost while somebody can see it. Looked up once a second. */
+    private boolean isSeen() {
+        long now = npc.level().getGameTime();
+        if (now >= seenUntil) {
+            seenUntil = now + SEEN_PERIOD;
+            double from = SEEN_FROM * Math.max(1, npc.getBoundingBox().getSize()) + SEEN_MARGIN;
+            seen = npc.level().players().stream().anyMatch(player -> player.distanceToSqr(npc) <= from * from);
+        }
+        return seen;
+    }
+
+    /** What the NPC works at. A look at the world for every one of hundreds of workers in every tick adds up. */
+    @Nullable
+    private BlockPos target(long now) {
+        if (now >= lookAgainAt) {
+            target = work.next(now);
+            lookAgainAt = now + (target == null ? 1 : LOOK_PERIOD);
+        }
+        return target;
     }
 
     /** Fighting comes first, and so does going inside at night for those who do that. */
@@ -131,7 +165,7 @@ public final class NpcWorker {
     /** Whether there is work to walk to, or the way back from it is still ahead. */
     public boolean wantsToMove(long now) {
         return job.getState() == JobInstance.State.RUNNING && canWalk() && !isBusy()
-                && (work.next(now) != null || post != null);
+                && (target(now) != null || post != null);
     }
 
     /** The NPC leaves what it was doing and goes to work. */
@@ -172,7 +206,7 @@ public final class NpcWorker {
     }
 
     public void tick(long now) {
-        BlockPos target = work.next(now);
+        BlockPos target = target(now);
         if (target == null) {
             goBack(now);
             return;
@@ -199,6 +233,7 @@ public final class NpcWorker {
         if (now >= nextSwingAt) {
             npc.swing(InteractionHand.MAIN_HAND);
             nextSwingAt = now + work.work(target, now);
+            lookAgainAt = now;
         }
     }
 
@@ -223,8 +258,8 @@ public final class NpcWorker {
             way = new Way(Vec3.atBottomCenterOf(stands.get(ways)), now);
         }
         if (way.follow(now)) {
-            // Out of reach or not, this is as near as it gets.
-            settled = way.arrived;
+            // The last step may end behind somebody, or in a gap of the wall: then try the next place.
+            settled = way.arrived && (way.exact || work.isInReach(target));
             ways++;
             way = null;
         }
@@ -272,6 +307,7 @@ public final class NpcWorker {
         private boolean asked;
         private int lastStep;
         private boolean arrived;
+        private boolean exact = true;
 
         private Way(Vec3 to, long now) {
             this.to = to;
@@ -301,6 +337,7 @@ public final class NpcWorker {
                     return false;
                 }
                 arrived = true; // somebody stands there
+                exact = false;
             } else {
                 arrived = false;
             }

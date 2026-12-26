@@ -22,6 +22,8 @@ NPC editor has new settings.
   to a chest or barrel beside the field. When those are full the crops stay on the field;
   without any chest the harvest is dropped. It is off for the farmers in your world, and on
   for farmers that you make in the editor or import from CustomNPCs from now on.
+- Where no player is near enough to see it (80 blocks, more for giants), builders and farmers
+  work without walking. That keeps large towns fast.
 - `walkToWork: false` brings back the old way: the NPC stands still and the work happens
   around it. Buildings with a volume of more than 65,536 blocks still go up that way.
 
@@ -35,6 +37,7 @@ NPC editor has new settings.
 - A builder that moved, or was pushed, started a second house where it stood. The place of
   the building is remembered now. Bring the NPC more than 64 blocks away to give it a new one.
 - Only four builders could work at the same time.
+- NPCs that walk cost the server less: they look for shortcuts on their path four times less often.
 
 ## [1.3.4] - 2026-12-26
 
