@@ -2,7 +2,7 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.6.1 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** All three have everything on this page. The server and all players need the same version.
+**1.7.0 is out for Minecraft 1.21.1.** Minecraft 1.20.1 and 26.1.2 have 1.6.1, with everything on this page except what is marked (1.7.0). The server and all players need the same version.
 
 ## A whole village in one command
 
@@ -43,6 +43,19 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 | **Bankers** | A private vault for each player at the banker NPC, with extra tabs they buy for a price you set, in any item. |
 | **Mail** | Quests and NPCs can send players letters, and players can write their own. |
 
+## Works with your other mods (1.7.0)
+
+Your NPCs and quests know these mods when they are installed. All of them are **optional**: use one, all three or none. You set everything up in the same in-game editors.
+
+| With | You get |
+|---|---|
+| [**Lifepath**](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer | NPCs, answers and quests that ask for a skill level, a species or a specialization, such as a gate that only dwarves pass. Quests that give skill XP and levels. |
+| [**Iron's Spells 'n Spellbooks**](https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks) 3.11.0 or newer | Mages that cast its spells in a fight, keep their distance and heal themselves. Scrolls in shops, and quests about casting and learning spells. Spells of its add-ons are in the lists too. |
+| [**Farmer's Delight**](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) 1.2.4 or newer | Cooks who stand at the pot and refill the shop of the inn, quests that ask for a meal, and farmers who grow tomatoes on ropes and rice in water. |
+
+- **Trainers:** an NPC can sell lessons, such as Mining XP for 4 emeralds or a spell for 20 echo shards, with its own price, conditions, limit and waiting time for each. Lessons need Lifepath or Iron's Spells.
+- **Take a mod out again** and the world still opens. Its conditions and rewards rest, everything else goes on, and your NPCs and quests keep what you wrote for the day it comes back.
+
 ## Give NPCs a job
 
 Bards buff nearby players, healers heal allies, travel desks sell trips to the places you choose, and 11 job types (guard, farmer, builder, follower, spawner, item giver and more) are set in the NPC editor or its YAML. Builders put up whole buildings block by block: one of the 28 that come with the mod, or your own. The 28 buildings are furnished. Guards know which mobs to spare, healers can curse your enemies, summoners call helpers into a fight. **Behaviour rules** react to triggers such as being damaged, being talked to, low health or a timer, with a condition and an action, no code needed.
@@ -62,7 +75,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 ## Getting started
 
-1. Install StoryNPCs on the server **and** on every client (NeoForge on Minecraft 26.1.2 or 1.21.1, or Forge on Minecraft 1.20.1). It needs nothing else.
+1. Install StoryNPCs on the server **and** on every client (NeoForge on Minecraft 26.1.2 or 1.21.1, or Forge on Minecraft 1.20.1). It needs no other mod.
 2. As an operator, run `/storynpcs quickstart`. It builds a small scene to play (a bounty, a shop, a delivery, a companion for hire) and gives you the authoring tools. `/storynpcs quickstart remove` cleans it up. `/storynpcs zone find starter_village` builds a whole village.
 3. `/storynpcs npc create <id> [name]` writes a new NPC file and spawns it. `/storynpcs hub` shows everything you have made.
 4. Players use `/storynpcs me` to see their quests and faction standing, and `/storynpcs report <what happened>` to save a problem report for the server owner.

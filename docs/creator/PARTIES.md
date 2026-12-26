@@ -4,8 +4,8 @@ Players do quests together, and you decide per NPC who gets the drops.
 
 ## For players
 
-- **Invite**: sneak and right-click a player with an empty hand, then press **Invite**. The key **O** and `/storynpcs party` open the same window.
-- **Answer**: click **[Accept]** in the chat, or press **O** within five minutes.
+- **Invite**: sneak and right-click a player with an empty hand, then press **Invite**. The key **I** and `/storynpcs party` open the same window.
+- **Answer**: click **[Accept]** in the chat, or press **I** within five minutes. In 1.6.0 and 1.6.1 the key was **O**, and it stays **O** for players who had one of these versions, until they change it in **Options > Controls**.
 - **On your screen**, each other member has a small frame with their health and their next step of the quest you share. It is gray when they are away or dead. Side, height and size are in **Mods > StoryNPCs > Config**.
 
 What counts for all members within 64 blocks who have the quest:
@@ -16,6 +16,7 @@ What counts for all members within 64 blocks who have the quest:
 | Talk to an NPC | yes, for members who are done with the steps before it |
 | Visit a place | yes |
 | Collect or hand over items | no, everyone brings their own |
+| Steps of other mods, such as cast a spell, cook a meal or reach a level | no, everyone does their own |
 
 Everyone keeps their own quests, counts and rewards. Members who do not have the quest get nothing for it, so accept it first. Whoever leads the party invites, removes and picks the next leader. While the leader is offline, any member can take over by doing one of these.
 

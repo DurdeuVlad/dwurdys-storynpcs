@@ -77,11 +77,12 @@ public final class DialogueGraphValidator {
             }
             for (DialogueEdge edge : node.getOptions()) {
                 String target = edge.getTargetNodeId();
-                if (target == null || target.isBlank() || !graph.getNodes().containsKey(target)) {
-                    result.addError("DIALOGUE_DANGLING_EDGE",
-                            "node '" + node.getId() + "' has option targeting missing node '" + target + "'");
-                }
                 String where = "node '" + node.getId() + "' option '" + edge.getText() + "'";
+                if (target == null || target.isBlank()) {
+                    result.addError("DIALOGUE_DANGLING_EDGE", where + " has no targetNodeId");
+                } else if (!graph.getNodes().containsKey(target)) {
+                    result.addError("DIALOGUE_DANGLING_EDGE", where + " leads to the missing node '" + target + "'");
+                }
                 if (edge.getConditions() != null) {
                     for (DialogueCondition condition : edge.getConditions()) {
                         checkCondition(result, where + " condition", condition,

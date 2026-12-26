@@ -94,3 +94,4 @@ A player at the highest level of a skill can't pay for a lesson in it. If a less
 - The highest level of Lifepath holds: XP above it is lost.
 - Lifepath can be switched off for StoryNPCs with `/storynpcs config set lifepath.enabled false`.
 - Without Lifepath, or with a version before 1.5.0, its conditions are not met, also those with `!=`. Its rewards are left out and all others are given. The log names each kind once. Your files stay as they are and work again when Lifepath is back.
+- What players have reached in Lifepath is kept by Lifepath. Players who join while it is not installed start again there afterwards, as with every mod that you take out. So make a copy of the world first.

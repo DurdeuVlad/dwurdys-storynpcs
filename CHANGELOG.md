@@ -6,7 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.7.0] - Unreleased
 
-The server and all players need this version.
+The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
+optional, alone or together.
 
 ### Added
 
@@ -22,18 +23,6 @@ The server and all players need this version.
 - Party frames show the level of each member.
 - Commands `/storynpcs region` and `/storynpcs level`, the permission `storynpcs.regions`, and the sections `levels` and
   `regions` in the [settings](docs/CONFIGURATION.md).
-
-### Fixed
-
-- NPCs with more than 1024 health in their file have it now. The game cut everything above.
-- A travel place that is paid with an item kept that item only until it was saved in the editor.
-
-## [1.6.2] - Unreleased
-
-The server and all players need this version.
-
-### Added
-
 - **Lifepath.** With [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer on the
   server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
   answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
@@ -73,15 +62,21 @@ The server and all players need this version.
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
 - The way to fight that was called "Keeping away" is now "Fleeing if hurt", because that is what it does.
+- The key for the party window is now **I**. It was **O**, which Lifepath uses for its character screen. Players who had
+  1.6.0 or 1.6.1 keep **O** until they change it under Options > Controls.
 - A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
   took nothing back before.
 
 ### Fixed
 
+- NPCs with more than 1024 health in their file have it now. The game cut everything above.
+- A travel place that is paid with an item kept that item only until it was saved in the editor.
 - `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
 - An NPC that circled its enemy slid on for up to 15 blocks when the fight was over. It now stands still.
+- The check of a conversation file says which answer has no `targetNodeId`, or leads to a missing node. It only
+  spoke of a formatting problem.
 - "You bought" names the potion, the enchanted book or the scroll, not only the kind of item.
 
 ## [1.6.1] - 2026-12-26
