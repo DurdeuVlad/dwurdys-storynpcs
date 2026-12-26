@@ -630,6 +630,23 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Somebody deletes the file of an NPC, or takes its zone away, while it fights: the server used to stop. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "side_by_side")
+    public static void aFighterWithoutADefinitionDoesNotStopTheServer(GameTestHelper helper) {
+        StoryNpcEntity boss = raider(helper, "deleted_boss");
+        StoryNpcEntity guard = guard(helper, "deleted_guard");
+        boss.getThreatManager().addThreat(guard.getUUID(), 100_000);
+        guard.getThreatManager().addThreat(boss.getUUID(), 100_000);
+        helper.runAfterDelay(5, () -> {
+            var registry = StoryNpcsAccess.mod(boss).getRegistry();
+            for (StoryNpcEntity npc : List.of(boss, guard)) {
+                registry.removeNpc(NamespacedId.of(npc.getDefinitionId()));
+                helper.assertTrue(npc.getDefinition().isEmpty(), "the definition should be gone");
+            }
+        });
+        helper.runAfterDelay(60, helper::succeed);
+    }
+
     /** Slimes, phantoms and hoglins are hostile without being a Monster, and guards used to look past them. */
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "guard_slime")
     public static void guardJobFightsASlime(GameTestHelper helper) {
