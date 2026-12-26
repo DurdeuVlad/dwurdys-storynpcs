@@ -1,0 +1,8 @@
+{
+  "gui.storynpcs.lite.left": "%s left",
+  "gui.storynpcs.lite.click_to_buy": "Click to buy",
+  "gui.storynpcs.lite.click_to_store": "Click an item in your inventory to store it",
+  "gui.storynpcs.lite.standing.hostile": "hostile",
+  "gui.storynpcs.lite.standing.neutral": "neutral",
+  "gui.storynpcs.lite.standing.friendly": "friendly"
+}

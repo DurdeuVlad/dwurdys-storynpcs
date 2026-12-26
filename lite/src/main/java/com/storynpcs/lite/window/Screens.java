@@ -1,0 +1,75 @@
+package com.storynpcs.lite.window;
+
+import com.storynpcs.lite.Texts;
+import com.storynpcs.network.*;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.Set;
+import java.util.logging.Level;
+
+/** Shows with what Minecraft has what the mod would open in its own screens. */
+public final class Screens {
+    /** Pictures and movements that a client without the mod cannot show. */
+    private static final Set<CustomPacketPayload.Type<?>> NOT_SHOWN =
+            Set.of(ClientboundAnimationsPayload.TYPE, ClientboundSkinPayload.TYPE);
+
+    private final JavaPlugin plugin;
+    private final Answers answers;
+    private final Tracker tracker = new Tracker();
+    private final Overheads overheads = new Overheads();
+
+    public Screens(JavaPlugin plugin, PayloadRegistrar mod) {
+        this.plugin = plugin;
+        answers = new Answers(mod);
+        plugin.getServer().getPluginManager().registerEvents(new Chest.Clicks(), plugin);
+    }
+
+    public static boolean shows(CustomPacketPayload.Type<?> type) { return !NOT_SHOWN.contains(type); }
+
+    public void tick(ServerPlayer player, int tick) { overheads.tick(player, tick); }
+
+    public void entitiesForgotten(ServerPlayer player) { overheads.forget(player); }
+
+    public boolean toggleTracker(ServerPlayer player) { return tracker.toggle(player); }
+
+    public void show(ServerPlayer player, CustomPacketPayload payload) {
+        try {
+            open(player, payload);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "The window " + payload.type().id() + " cannot be shown", e);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                    "gui.storynpcs.story_npcs_client.panel_data_could_not_be_read"), false);
+        }
+    }
+
+    private void open(ServerPlayer player, CustomPacketPayload payload) {
+        switch (payload) {
+            case ClientboundDialogueOpenPayload talk -> Talk.show(player, answers, talk);
+            case ClientboundDialogueClosePayload end -> Window.close(player);
+            case ClientboundTradeOpenPayload shop -> Shop.show(player, answers, shop);
+            case ClientboundBankOpenPayload bank -> Bank.show(player, answers, bank);
+            case ClientboundPlayerPanelPayload panel -> Panels.show(player, answers, panel);
+            case ClientboundCustomGuiOpenPayload gui -> OwnGui.show(player, answers, gui);
+            case ClientboundQuestToastPayload news -> announce(player, news);
+            case ClientboundQuestTrackerPayload quests -> {
+                tracker.show(player, quests.entries());
+                overheads.marks(player, quests.marks());
+            }
+            case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
+            default -> plugin.getLogger().info("TODO " + payload.type().id());
+        }
+    }
+
+    private static void announce(ServerPlayer player, ClientboundQuestToastPayload news) {
+        Component head = Texts.render(player, net.minecraft.network.chat.Component.translatable(
+                "quest.storynpcs.toast." + (news.completed() ? "completed" : "started")));
+        var bukkit = player.getBukkitEntity();
+        bukkit.showTitle(Title.title(head, Texts.render(player, news.title())));
+        bukkit.playSound(bukkit, news.completed() ? "minecraft:ui.toast.challenge_complete" : "minecraft:ui.toast.in", 1, 1);
+    }
+}

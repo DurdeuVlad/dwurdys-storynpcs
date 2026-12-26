@@ -1,0 +1,106 @@
+package com.storynpcs.lite.window;
+
+import com.storynpcs.lite.Texts;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import org.bukkit.Bukkit;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** A chest window whose items are pictures and buttons: nothing can be put in or taken out by hand. */
+abstract class Chest implements InventoryHolder {
+    static final int WIDTH = 9;
+
+    final ServerPlayer player;
+    private final Inventory shown;
+    private final Map<Integer, Runnable> actions = new HashMap<>();
+
+    Chest(ServerPlayer player, Component title, int rows) {
+        this.player = player;
+        shown = Bukkit.createInventory(this, rows * WIDTH, Texts.render(player, title));
+    }
+
+    @Override public Inventory getInventory() { return shown; }
+
+    /** Puts in everything there is to see, with {@link #put}. */
+    abstract void fill();
+
+    /** A click on an item of the player, by its place in the inventory. */
+    void ownItem(int slot) {}
+
+    void redraw() {
+        shown.clear();
+        actions.clear();
+        fill();
+    }
+
+    void open() {
+        redraw();
+        player.getBukkitEntity().openInventory(shown);
+    }
+
+    /** The chest this player looks at right now, when it is of that kind. */
+    static <C extends Chest> C open(ServerPlayer player, Class<C> kind) {
+        InventoryHolder holder = player.getBukkitEntity().getOpenInventory().getTopInventory().getHolder(false);
+        return kind.isInstance(holder) ? kind.cast(holder) : null;
+    }
+
+    void put(int slot, ItemStack item, Runnable action) {
+        shown.setItem(slot, CraftItemStack.asBukkitCopy(item));
+        if (action != null) actions.put(slot, action);
+    }
+
+    /** An item with lines of the mod under it. A null name keeps that of the item. */
+    ItemStack picture(ItemStack item, Component name, List<Component> lines) {
+        var picture = CraftItemStack.asBukkitCopy(item);
+        picture.editMeta(meta -> {
+            if (name != null) meta.itemName(Texts.render(player, name));
+            List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+            if (meta.lore() != null) lore.addAll(meta.lore());
+            for (Component line : lines) {
+                lore.add(Texts.render(player, line).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+            }
+            meta.lore(lore);
+        });
+        return CraftItemStack.asNMSCopy(picture);
+    }
+
+    /** Keeps the items where they are. */
+    static final class Clicks implements Listener {
+        @EventHandler(ignoreCancelled = true) public void on(InventoryDragEvent event) {
+            if (event.getView().getTopInventory().getHolder(false) instanceof Chest) event.setCancelled(true);
+        }
+
+        @EventHandler public void on(InventoryClickEvent event) {
+            if (!(event.getView().getTopInventory().getHolder(false) instanceof Chest chest)) return;
+            event.setCancelled(true);
+            if (!event.isLeftClick() && !event.isRightClick()) return;
+            if (event.getClickedInventory() == event.getView().getTopInventory()) {
+                Runnable action = chest.actions.get(event.getSlot());
+                if (action != null) later(chest, action);
+            } else if (event.getClickedInventory() != null) {
+                int slot = event.getSlot();
+                later(chest, () -> chest.ownItem(slot));
+            }
+        }
+
+        /** Bukkit forbids changing inventories while it is telling about a click in one. */
+        private static void later(Chest chest, Runnable action) {
+            Bukkit.getScheduler().runTask(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(Chest.class), () -> {
+                if (!chest.player.hasDisconnected() && open(chest.player, Chest.class) == chest) action.run();
+            });
+        }
+    }
+}

@@ -5,6 +5,7 @@ import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import com.storynpcs.lite.entity.NpcBody;
 import com.storynpcs.lite.entity.Viewers;
+import com.storynpcs.lite.window.Screens;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.NeoForge;
@@ -24,6 +25,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.ServerLoadEvent;
@@ -34,10 +36,10 @@ import org.bukkit.event.world.WorldSaveEvent;
 final class Bridge implements Listener {
     private static final int LOOK_AGAIN_TICKS = 20;
 
-    private final StoryNpcsLitePlugin plugin;
+    private final Screens screens;
     private boolean started;
 
-    Bridge(StoryNpcsLitePlugin plugin) { this.plugin = plugin; }
+    Bridge(Screens screens) { this.screens = screens; }
 
     private static MinecraftServer server() { return MinecraftServer.getServer(); }
 
@@ -52,6 +54,7 @@ final class Bridge implements Listener {
     @EventHandler public void on(ServerTickEndEvent event) {
         if (!started) return;
         NeoForge.EVENT_BUS.post(new ServerTickEvent.Post(server()));
+        for (var player : server().getPlayerList().getPlayers()) screens.tick(player, event.getTickNumber());
         if (event.getTickNumber() % LOOK_AGAIN_TICKS != 0) return;
         for (var level : server().getAllLevels()) {
             if (level.players().isEmpty()) continue;
@@ -81,7 +84,12 @@ final class Bridge implements Listener {
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(((CraftPlayer) event.getPlayer()).getHandle()));
     }
 
+    @EventHandler public void on(PlayerChangedWorldEvent event) {
+        screens.entitiesForgotten(((CraftPlayer) event.getPlayer()).getHandle());
+    }
+
     @EventHandler public void on(PlayerPostRespawnEvent event) {
+        screens.entitiesForgotten(((CraftPlayer) event.getPlayer()).getHandle());
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(((CraftPlayer) event.getPlayer()).getHandle()));
     }
 

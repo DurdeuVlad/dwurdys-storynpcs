@@ -6,7 +6,7 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.command.StoryNpcsCommands;
 import com.storynpcs.lite.entity.Loading;
 import com.storynpcs.lite.entity.NpcBody;
-import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.lite.window.Screens;
 import io.papermc.paper.command.brigadier.PaperCommands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.minecraft.SharedConstants;
@@ -33,6 +33,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
     private static final String BUILT_FOR = "1.21.11";
 
     private StoryNpcs mod;
+    private Screens screens;
 
     @Override public void onEnable() {
         String running = SharedConstants.getCurrentVersion().name();
@@ -56,9 +57,10 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         mod = new StoryNpcs(setup, new ModContainer(getPluginMeta().getVersion()));
         StoryNpcsAccess.set(mod);
         var messages = setup.post(new RegisterPayloadHandlersEvent());
-        PacketDistributor.setScreen(new Screens(this, mod, messages.registrar(StoryNpcs.MOD_ID))::show);
+        screens = new Screens(this, messages.registrar(StoryNpcs.MOD_ID));
+        PacketDistributor.setScreen(screens::show);
 
-        getServer().getPluginManager().registerEvents(new Bridge(this), this);
+        getServer().getPluginManager().registerEvents(new Bridge(screens), this);
         getServer().getPluginManager().registerEvents(new Tools(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
         Paper.describeToClients(StoryNpcsCommands.TargetArgument.class, IdentifierArgument.id());

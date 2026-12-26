@@ -1,6 +1,7 @@
 package com.storynpcs.lite;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.papermc.paper.adventure.PaperAdventure;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -10,6 +11,7 @@ import net.kyori.adventure.translation.Translator;
 import net.kyori.adventure.util.TriState;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.FormattedCharSequence;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -29,7 +31,7 @@ import java.util.regex.Pattern;
  * Fills in the mod's texts on the server, because the client does not have them. An owner can
  * change every one of them, and add languages, in files like {@code lang/en_us.json}.
  */
-final class Texts implements Translator {
+public final class Texts implements Translator {
     private static final String FALLBACK = "en_us";
     private static final Pattern PLACE = Pattern.compile("%(?:(\\d+)\\$)?([%sd])");
 
@@ -65,6 +67,16 @@ final class Texts implements Translator {
         @Override public boolean isDefaultRightToLeft() { return minecraft.isDefaultRightToLeft(); }
 
         @Override public FormattedCharSequence getVisualOrder(FormattedText text) { return minecraft.getVisualOrder(text); }
+    }
+
+    /** A text of the mod as this player reads it. */
+    public static Component render(ServerPlayer player, net.minecraft.network.chat.Component text) {
+        return GlobalTranslator.render(PaperAdventure.asAdventure(text), player.getBukkitEntity().locale());
+    }
+
+    /** The same, for Minecraft's own packets. */
+    public static net.minecraft.network.chat.Component vanilla(ServerPlayer player, net.minecraft.network.chat.Component text) {
+        return PaperAdventure.asVanilla(render(player, text));
     }
 
     void reload() { languages.clear(); }
@@ -114,8 +126,10 @@ final class Texts implements Translator {
         Map<String, String> texts = new HashMap<>();
         if (!name.matches("[a-z0-9_]+")) return texts;
         ObjectMapper json = new ObjectMapper();
-        try (InputStream own = plugin.getResource("assets/storynpcs/lang/" + name + ".json")) {
+        try (InputStream own = plugin.getResource("assets/storynpcs/lang/" + name + ".json");
+             InputStream lite = plugin.getResource("lang/" + name + ".json")) {
             if (own != null) texts.putAll(json.readValue(own, Map.class));
+            if (lite != null) texts.putAll(json.readValue(lite, Map.class));
         } catch (IOException e) {
             plugin.getLogger().severe("The texts for " + name + " in the plugin cannot be read: " + e.getMessage());
         }

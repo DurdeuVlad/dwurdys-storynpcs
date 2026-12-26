@@ -1,5 +1,6 @@
 package com.storynpcs.lite.entity;
 
+import com.storynpcs.entity.StoryNpcEntity;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
@@ -39,6 +40,20 @@ public final class Viewers {
                 tracker.getLastSentXRot(), tracker.getLastSentYRot(), entity.disguise().type(), 0,
                 tracker.getLastSentMovement(), tracker.getLastSentYHeadRot());
     }
+
+    /** The NPCs a player has in sight. */
+    public static List<StoryNpcEntity> near(ServerPlayer player) {
+        List<StoryNpcEntity> near = new ArrayList<>();
+        for (Disguise.Wearer wearer : SEEN.values()) {
+            if (!(wearer instanceof StoryNpcEntity npc) || npc.level() != player.level()) continue;
+            var tracked = tracked(npc);
+            if (tracked != null && tracked.seenBy.contains(player.connection)) near.add(npc);
+        }
+        return near;
+    }
+
+    /** Another number each time its body is sent anew, because what rode on the old one is off then. */
+    public static long body(StoryNpcEntity npc) { return npc.disguise().type().hashCode(); }
 
     static void forget(Entity entity) { SEEN.remove(entity.getId(), entity); }
 

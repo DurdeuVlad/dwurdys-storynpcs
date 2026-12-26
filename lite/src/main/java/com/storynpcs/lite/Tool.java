@@ -22,7 +22,7 @@ import java.util.function.Function;
 public final class Tool {
     private static final String MARK = "storynpcs_tool";
     private static final Map<String, Tool> ALL = new LinkedHashMap<>();
-    private static final Map<String, Item> SHOWN = Map.of("npc_wand", Items.BLAZE_ROD, "npc_cloner", Items.BREEZE_ROD,
+    private static final Map<String, Item> SHOWN = Map.of("npc_wand", Items.STICK, "npc_cloner", Items.PRISMARINE_SHARD,
             "npc_path", Items.LEAD, "npc_mounter", Items.SADDLE, "npc_dialogue_wand", Items.FEATHER,
             "nbt_book", Items.BOOK, "npc_teleporter", Items.ENDER_PEARL, "npc_remover", Items.SHEARS,
             "npc_soulstone", Items.AMETHYST_SHARD);
