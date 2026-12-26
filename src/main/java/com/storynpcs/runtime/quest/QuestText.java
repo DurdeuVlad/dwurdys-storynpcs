@@ -51,17 +51,20 @@ public final class QuestText {
         if (quest.getRewards() == null) return out;
         for (QuestReward reward : quest.getRewards()) {
             if (reward == null || reward.getType() == null) continue;
-            switch (reward.getType()) {
-                case EXPERIENCE -> out.add(Component.translatable(KEY + "reward.experience", reward.getAmount()));
-                case ITEM -> out.add(Component.translatable(KEY + "reward.item",
-                        reward.getAmount(), item(reward.getTarget())));
-                case FACTION_POINTS -> out.add(Component.translatable(KEY + "reward.faction",
-                        faction(reward.getTarget(), registry),
-                        (reward.getAmount() > 0 ? "+" : "") + reward.getAmount()));
-                case COMMAND -> { }
-            }
+            if (reward.getType() != QuestReward.Type.COMMAND) out.add(reward(reward, registry));
         }
         return out;
+    }
+
+    public static Component reward(QuestReward reward, DefinitionRegistry registry) {
+        return switch (reward.getType()) {
+            case EXPERIENCE -> Component.translatable(KEY + "reward.experience", reward.getAmount());
+            case ITEM -> Component.translatable(KEY + "reward.item", reward.getAmount(), item(reward.getTarget()));
+            case FACTION_POINTS -> Component.translatable(KEY + "reward.faction",
+                    faction(reward.getTarget(), registry),
+                    (reward.getAmount() > 0 ? "+" : "") + reward.getAmount());
+            case COMMAND -> Component.literal("/" + reward.getTarget());
+        };
     }
 
     private static Component killTarget(String target, DefinitionRegistry registry) {
@@ -75,7 +78,7 @@ public final class QuestText {
         return type != null ? type.getDescription() : npc(target, registry);
     }
 
-    static Component item(String target) {
+    public static Component item(String target) {
         if (target == null) return Component.empty();
         if (target.startsWith("#")) return Component.literal(pretty(target.substring(1)));
         var id = Identifier.tryParse(target.trim());
