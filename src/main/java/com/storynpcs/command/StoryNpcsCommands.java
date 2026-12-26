@@ -5924,13 +5924,17 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.stage_t",
                     stage.name(), stage.durationTicks(), stage.cueText() == null ? "" : "- " + stage.cueText()), false);
         }
-        return scene.getStages().size();
+        for (var step : scene.getSteps()) {
+            ctx.getSource().sendSuccess(() -> Component.literal(" " + step.atSeconds() + " s  " + step.npc() + "  "
+                    + step.action() + (step.slot() == null ? "" : " " + step.slot()) + "  " + step.text()), false);
+        }
+        return scene.getStages().size() + scene.getSteps().size();
     }
 
     private static int startScene(CommandContext<CommandSourceStack> ctx) {
         var mod = modOrNull(ctx);
-        if (mod == null || !(ctx.getSource().getEntity() instanceof ServerPlayer)) {
-            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.only_players_can_start_scenes"));
+        if (mod == null) {
+            ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
@@ -5940,8 +5944,12 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var result = mod.getSceneRuntime().start(scene, ctx.getSource().getLevel(),
-                ctx.getSource().getEntity().blockPosition(),
+                net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()),
                 ctx.getSource().getLevel().getGameTime());
+        if (result.outcome() == com.storynpcs.runtime.orchestration.SceneRuntime.StartOutcome.NOBODY_THERE) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_nobody_there", id));
+            return 0;
+        }
         if (!result.started()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_did_not_start",
                     id, result.outcome(), (result.missingTemplate() != null
@@ -5959,7 +5967,11 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var id = NamespacedId.of(ResourceLocationArgument.getId(ctx, "scene_id").toString());
-        if (!mod.getSceneRuntime().cancel(id, "cancelled by " + ctx.getSource().getTextName())) {
+        boolean running = mod.getSceneRuntime().cancel(id, "cancelled by " + ctx.getSource().getTextName());
+        // What a finished scene left behind is undone too.
+        int reset = mod.getRegistry().getScene(id)
+                .map(scene -> mod.getSceneRuntime().reset(scene, ctx.getSource().getServer())).orElse(0);
+        if (!running && reset == 0) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_is_not_running", id));
             return 0;
         }

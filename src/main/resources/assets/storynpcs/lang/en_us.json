@@ -1534,5 +1534,6 @@
   "command.storynpcs.import.done.players": "§a%s players have their progress back, and %s stacks of items from their banks and letters. The items are in the bank.",
   "command.storynpcs.import.world_already_here": "Already brought over before: %s NPCs in the world, the banks of %s players.",
   "command.storynpcs.import.still_installed": "CustomNPCs is still installed, so its own NPCs stand there too, and its banks still hand out the same items. Both are gone when you remove the mod.",
-  "command.storynpcs.import.found": "§e[StoryNPCs] CustomNPCs left %s NPCs in this world. They are saved. To see what can be brought over: %s"
+  "command.storynpcs.import.found": "§e[StoryNPCs] CustomNPCs left %s NPCs in this world. They are saved. To see what can be brought over: %s",
+  "command.storynpcs.scene_nobody_there": "[StoryNPCs] Nobody who plays in \"%s\" is near enough to be loaded."
 }
