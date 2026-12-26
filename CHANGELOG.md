@@ -52,7 +52,7 @@ The server and all players need this version.
   editor opens a list with search, and the mob that you point at turns beside it. The NPC gets
   the size, texture, sounds and movement of that mob: a spider crawls, a dragon beats its
   wings, an iron golem swings its arms in a fight.
-  - Choose the breed of a cat, wolf, horse, axolotl or frog, the wool of a sheep, the
+  - Choose the breed of a cat, horse, axolotl or frog, the wool of a sheep, the
     profession of a villager and more, and whether it is a young one.
   - **All > Other texture** paints the mob with another texture, and **Mob data** takes the
     same data as the `/summon` command, such as `{Color:14}`.

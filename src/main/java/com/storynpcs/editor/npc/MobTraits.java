@@ -23,7 +23,7 @@ final class MobTraits {
 
     private static final List<String> DYES = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime",
             "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
-    private static final Set<String> GROWS_UP = Set.of("axolotl", "armadillo", "bee", "camel", "cat", "chicken",
+    private static final Set<String> GROWS_UP = Set.of("axolotl", "bee", "camel", "cat", "chicken",
             "cow", "donkey", "fox", "goat", "hoglin", "horse", "llama", "trader_llama", "mooshroom", "mule", "ocelot",
             "panda", "pig", "polar_bear", "rabbit", "sheep", "skeleton_horse", "zombie_horse", "sniffer", "strider",
             "turtle", "villager", "wolf");
@@ -36,8 +36,6 @@ final class MobTraits {
         return switch (mobId) {
             case "minecraft:cat" -> List.of(named("breed", "variant", "minecraft:", "black", "tabby", "red", "siamese",
                     "british_shorthair", "calico", "persian", "ragdoll", "white", "jellie", "all_black"));
-            case "minecraft:wolf" -> List.of(named("breed", "variant", "minecraft:", "pale", "spotted", "snowy",
-                    "black", "ashen", "rusty", "woods", "chestnut", "striped"));
             case "minecraft:frog" -> List.of(named("breed", "variant", "minecraft:", "temperate", "warm", "cold"));
             case "minecraft:fox" -> List.of(named("breed", "Type", "", "red", "snow"));
             case "minecraft:mooshroom" -> List.of(named("breed", "Type", "", "red", "brown"));

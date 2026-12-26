@@ -49,8 +49,8 @@ public final class ScriptHost {
 
     /*
      * Rhino finds its regular expressions once, through the class loader of whichever thread
-     * uses it first. On Minecraft 1.20.1 that loader does not see the Rhino inside our jar,
-     * and then every script with a regular expression fails.
+     * uses it first. In a development run of Minecraft 1.20.1 that loader does not see Rhino,
+     * and then every script with a regular expression fails. Installed servers were fine.
      */
     static {
         Thread thread = Thread.currentThread();

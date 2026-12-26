@@ -65,10 +65,10 @@ Some things stay behind, and the import names each of them with the NPC it belon
 - In scenes: throwing things, crying and falling dead.
 
 **Commands.** Dialogs and quests of CustomNPCs can run commands. They are copied as they
-are. Minecraft 1.20.5 changed how a command names item data (`iron_axe{Damage:3}` is
-`iron_axe[damage=3]`) and gave some items new names (`scute` is `turtle_scute`). The import
-names each command that no longer works, also those of a mod that is missing, so that you
-can change it in the editor.
+are. In a world from a newer Minecraft, commands name item data differently
+(`iron_axe[damage=3]` is `iron_axe{Damage:3}` here) and some items have other names
+(`turtle_scute` is `scute`). The import names each command that does not work, also those of
+a mod that is missing, so that you can change it in the editor.
 
 Running the import again leaves everything that is already here alone: no NPC or block stands there twice
 and no bank is filled twice. Where somebody has built since, no block is placed. To overwrite definitions,

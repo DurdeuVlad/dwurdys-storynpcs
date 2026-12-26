@@ -136,7 +136,7 @@ transporter:
   feeItem: "minecraft:copper_ingot"
 banker:
   tabUpgradeCost: 3
-  tabUpgradeItem: 'minecraft:paper{"minecraft:custom_name":"\"Guild token\""}'
+  tabUpgradeItem: 'minecraft:paper{display:{Name:"{\"text\":\"Guild token\"}"}}'
 postman:
   feePerMessage: 2                # per letter that a player sends here
   feeItem: "minecraft:gold_nugget"
