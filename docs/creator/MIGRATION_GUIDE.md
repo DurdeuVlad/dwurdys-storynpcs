@@ -85,7 +85,7 @@ use `/storynpcs import customnpcs replace apply`.
 | `repeatType: ONCE` | yes | loads as `NORMAL` |
 | CustomNPCs world folder: `clones/`, `dialogs/`, `quests/`, `markets/`, `playerdata/`, `scripts/`, `factions.dat`, `bank.dat`, `transport.dat`, `recipes.dat` | yes | see above; read by `com.storynpcs.migration.cnpc` |
 | CustomNPCs NPCs in the `entities` folders of the world, blocks in the `region` folders | yes | see above |
-| CustomNPCs `schematics/` | yes | `.schem` and `.schematic` files are copied, none is overwritten |
+| CustomNPCs `schematics/` | yes | `.schem` and `.schematic` files are copied, none is overwritten. The 28 buildings inside the CustomNPCs mod do not come along: the same names build [ours](BUILDINGS.md), which look different |
 | CustomNPCs linked NPCs | no | left alone |
 
 ## Package import — `/storynpcs import`

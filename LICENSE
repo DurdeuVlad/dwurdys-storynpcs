@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-Exception: third-party assets
-
-The 28 .schematic files in src/main/resources/data/storynpcs/schematics/ are
-ported from CustomNPCs by Noppes and are NOT covered by the MIT license above.
-They stay under CustomNPCs' own license, CC BY-NC (Creative Commons
-Attribution-NonCommercial). See ATTRIBUTION.txt in that directory.

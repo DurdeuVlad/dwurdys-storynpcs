@@ -329,7 +329,7 @@ class SchematicReaderTest {
 
     @Test
     void legacyEntitiesAndTileTicksAreReportedNotPlaced() throws Exception {
-        // All 28 bundled target assets are legacy files and several carry
+        // The legacy files that people bring along often carry
         // Entities (minecarts, ...) — dropping them silently would break the
         // loud-loss contract the Sponge path already honors.
         byte[] bytes = legacySchematic(1, 1, 1, new byte[]{1}, new byte[]{0});
