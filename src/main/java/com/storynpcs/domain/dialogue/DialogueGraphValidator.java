@@ -231,6 +231,8 @@ public final class DialogueGraphValidator {
                             where + " EXECUTE_COMMAND without command target");
                 }
             }
+            case PLAY_ANIMATION -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "animation");
             case OPEN_ROLE -> {
                 if (com.storynpcs.domain.role.NpcRoleKind.parse(target).isEmpty()) {
                     result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " opens unknown service '" + target

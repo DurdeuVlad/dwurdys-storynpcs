@@ -2,7 +2,6 @@ package com.storynpcs.runtime;
 
 import com.storynpcs.ai.NpcErrandGoal;
 import com.storynpcs.domain.common.NamespacedId;
-import com.storynpcs.domain.npc.NpcEmote;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.StoryNpcsNetwork;
 import com.storynpcs.runtime.block.ScriptBlocks;
@@ -349,20 +348,18 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     }
 
     /**
-     * The one place where the name of an animation is looked up.
-     * @param ticks how long, or 0 for as long as the animation takes
+     * Plays an animation of this world or one that comes with the mod.
+     * @param animation its id; {@code wave} is short for {@code storynpcs:wave}
+     * @param ticks     how long, or 0 to play it as it was made
      * @return whether there is an animation with that name
      */
     public static boolean animate(StoryNpcEntity npc, String animation, int ticks) {
-        String name = animation.startsWith("storynpcs:") ? animation.substring("storynpcs:".length()) : animation;
-        NpcEmote emote;
         try {
-            emote = NpcEmote.fromWire(name);
-        } catch (IllegalArgumentException unknown) {
+            return npc.playAnimation(NamespacedId.of(animation.contains(":") ? animation : "storynpcs:" + animation),
+                    ticks);
+        } catch (IllegalArgumentException notAnId) {
             return false;
         }
-        npc.playEmote(emote, ticks > 0 ? ticks : NpcEmote.DEFAULT_DURATION_TICKS);
-        return true;
     }
 
     @Override
@@ -372,6 +369,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
             return false;
         }
         npc.stopEmote();
+        npc.stopAnimation();
         return true;
     }
 

@@ -43,6 +43,19 @@ The server and all players need this version.
 - NPCs with the job `BUILDER` and no building of their own work at the Building Sites within 48 blocks.
 - `/storynpcs blocks` lists the placed blocks nearby, also the invisible ones.
 - Scripts have the hooks `redstone`, `clicked`, `touch` and `door`, and can change their block.
+- Animations that you make in the game. `/storynpcs animation` shows all of them, playing.
+  New opens the animator: drag an arm, a leg or the head with the mouse, add the next pose,
+  and press Play. The game fills in the movement from pose to pose. All shows more: how long
+  a pose is held, and whether the figure speeds up or slows down on the way.
+- 21 animations that come with the mod, among them wave, bow, clap, dance, hammer, sweep,
+  drink, think, cry, sit down, lie down and a somersault. Edit makes your own copy.
+- The NPC editor, under Look, sets what an NPC plays while it stands, walks or talks, and
+  with All also when it strikes or works. The gallery shows them on the NPC itself.
+- An answer in a conversation can make the NPC play an animation (`PLAY_ANIMATION`).
+- `/storynpcs animation play`, `stop`, `list`, `edit` and `delete`, for the console and
+  command blocks too.
+- Animations are files in `definitions/animations/`, and mods can use them through
+  `StoryNpcsApi`.
 - Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
   figure, and you paint directly on it:
   - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
@@ -60,7 +73,7 @@ The server and all players need this version.
   - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
     whether the NPC got there. A fight or a talk on the way only interrupts the walk.
   - `npc.attack`: attack somebody, or stop fighting.
-  - `npc.animate`: play an animation such as `wave`.
+  - `npc.animate`: play an animation such as `wave`, or one that you made.
   - `npc.command`: run a command with the rights of a command block, and read its result and answer.
 - `setData` and `getData` let a script remember something about each NPC across restarts.
 - New hook `target_lost`, when the NPC stops fighting. `context` now also knows the player's name
@@ -73,6 +86,11 @@ The server and all players need this version.
 - Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
   timers, and the script did not know whose timer it was.
 - `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
+
+### Changed
+
+- The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
+  between two rounds.
 
 ### Fixed
 

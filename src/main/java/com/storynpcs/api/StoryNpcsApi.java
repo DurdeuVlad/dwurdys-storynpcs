@@ -234,6 +234,13 @@ public final class StoryNpcsApi {
                 service::saveModelPreset, service::deleteModelPreset);
     }
 
+    /** Animations of this world - canonical save/delete. */
+    public DefinitionDomain<com.storynpcs.domain.animation.NpcAnimation> animations() {
+        return new DefinitionDomain<>(this, "animation",
+                registry::getAllAnimations, com.storynpcs.domain.animation.NpcAnimation::getId, com.storynpcs.domain.animation.NpcAnimation::getSchemaVersion,
+                service::saveAnimation, service::deleteAnimation);
+    }
+
     private static CanonicalMutationResult unsupported(String code, String message) {
         ValidationResult denied = ValidationResult.valid();
         denied.addError(code, message);

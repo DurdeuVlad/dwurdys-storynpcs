@@ -205,6 +205,7 @@ public class NpcRangedAttackGoal extends Goal {
             level.addFreshEntity(projectile);
         }
         npc.swing(InteractionHand.MAIN_HAND);
+        npc.playMoment(com.storynpcs.domain.animation.AnimationMoment.ATTACKING);
     }
 
     private NpcStats.Ranged authoredRanged() {

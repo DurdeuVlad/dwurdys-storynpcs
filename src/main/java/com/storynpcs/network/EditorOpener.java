@@ -4,6 +4,8 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.block.StoryBlockEntity;
 import com.storynpcs.domain.block.BlockKind;
 import com.storynpcs.creator.recipe.CarpentryRecipe;
+import com.storynpcs.domain.animation.NpcAnimation;
+import com.storynpcs.domain.animation.ReadyAnimations;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.dialogue.DialogueGraphSerde;
@@ -73,6 +75,10 @@ public final class EditorOpener {
         entries.put(Source.TRANSPORT,
                 entries(registry.getAllTransportLocations(), limit, t -> t.getId(), t -> t.getName()));
         entries.put(Source.SCRIPT, entries(registry.getAllScripts(), limit, s -> s.getId(), s -> ""));
+        List<NpcAnimation> animations = new ArrayList<>(ReadyAnimations.list());
+        animations.removeIf(ready -> registry.getAnimation(ready.getId()).isPresent());
+        animations.addAll(registry.getAllAnimations());
+        entries.put(Source.ANIMATION, entries(animations, limit, a -> a.getId(), a -> a.label()));
         entries.put(Source.SKIN, entries(mod.getSkinSync().store().ids(), limit, id -> id, id -> ""));
         entries.put(Source.SCHEMATIC, entries(SchematicStore.list(player.getServer()), limit,
                 name -> NamespacedId.of(SchematicStore.NAMESPACE, name), name -> ""));

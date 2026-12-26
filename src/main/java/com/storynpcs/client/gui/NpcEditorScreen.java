@@ -1,5 +1,6 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.gui.animation.AnimationsScreen;
 import com.storynpcs.client.render.PaintedSkins;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
@@ -111,9 +112,12 @@ public class NpcEditorScreen extends FormScreen {
                 if (session.isDirty() && !trySave()) return;
                 command("storynpcs dialogue edit " + session.npc().getDialogueId());
             }
+            case OPEN_ANIMATIONS -> minecraft.setScreen(new AnimationsScreen(this, session.npc()));
             default -> { }
         }
     }
+
+    NpcDefinition npc() { return session.npc(); }
 
     void knowDialogue(String id, String title) { form.knowDialogue(id, title); }
 

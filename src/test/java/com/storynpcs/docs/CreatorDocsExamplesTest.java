@@ -66,6 +66,18 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void theAnimationInTheQuickstartParses() throws Exception {
+        String page = Files.readString(Path.of("docs/creator/QUICKSTART.md"));
+        int start = page.indexOf("```yaml", page.indexOf("## 6. Animations")) + "```yaml".length();
+        var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
+        ValidationResult result = new ValidationResult();
+        var animation = loader.loadAnimation(page.substring(start, page.indexOf("```", start)),
+                "hail_a_cart.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        assertThat(animation.getPoses()).hasSize(2);
+    }
+
+    @Test
     void patchPlanExampleParsesAndDryRunsClean() throws Exception {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper(
                 new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());

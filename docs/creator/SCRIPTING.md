@@ -122,8 +122,8 @@ NPC's `voice` settings; 16 blocks if there are none. A line holds up to 1,024 ch
 
 | | |
 |---|---|
-| `animate(name [, ticks])` | `aim`, `bow`, `crawl`, `dance`, `hug`, `no`, `point`, `wave` or `yes` |
-| `stopAnimation()` | |
+| `animate(name [, ticks])` | plays one that comes with the mod, such as `wave`, `bow`, `clap` or `dance`, or your own by its id. `/storynpcs animation` shows all of them. With `ticks` it goes on for that long. Without, one that repeats or stays goes on until you stop it |
+| `stopAnimation()` | ends it |
 
 ### Commands: `npc.command`
 

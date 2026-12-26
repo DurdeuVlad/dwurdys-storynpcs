@@ -47,6 +47,7 @@ public final class ScriptGameTests {
                 function interact() {
                   if (storynpcs.say('Follow me, @player')) note('heard');
                   note(storynpcs.sayTo(context.playerUuid(), 'psst') ? 'told' : 'deaf');
+                  note(storynpcs.animate('wave') && !storynpcs.animate('no_such') ? 'waves' : 'stiff');
                   note(storynpcs.walkTo(%d + 0.5, %d, %d + 0.5, 'gate') ? 'off' : 'refused');
                 }
                 function arrived() {
@@ -57,7 +58,7 @@ public final class ScriptGameTests {
         npc.mobInteract(player, InteractionHand.MAIN_HAND);
         String name = player.getScoreboardName();
         helper.startSequence()
-                .thenWaitUntil(() -> assertTags(helper, npc, "heard", "told", "off"))
+                .thenWaitUntil(() -> assertTags(helper, npc, "heard", "told", "waves", "off"))
                 .thenWaitUntil(() -> {
                     assertTags(helper, npc, "gate_true_" + name);
                     helper.assertTrue(npc.position().distanceTo(Vec3.atBottomCenterOf(goal)) < 1,

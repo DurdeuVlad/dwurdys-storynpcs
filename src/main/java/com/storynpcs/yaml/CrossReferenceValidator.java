@@ -69,6 +69,15 @@ public class CrossReferenceValidator {
                             String.format("NPC '%s' references unknown dialogue '%s'", npc.getId(), dialogueId));
                 }
             }
+            if (npc.getDisplay() != null) {
+                npc.getDisplay().getAnimations().forEach((moment, animation) -> {
+                    if (registry.findAnimation(animation) == null) {
+                        result.addWarning("REF_NPC_ANIMATION_MISSING",
+                                String.format("NPC '%s' has unknown animation '%s' for %s, so it moves as usual",
+                                        npc.getId(), animation, moment.wire()));
+                    }
+                });
+            }
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
                     result.addWarning("REF_NPC_MARK_QUEST_MISSING",
@@ -346,6 +355,18 @@ public class CrossReferenceValidator {
             if (!known) {
                 result.addWarning("GRAPH_ACTION_DIALOGUE_NOT_FOUND",
                         String.format("Dialogue '%s' has an option for unknown dialogue '%s', so it never shows",
+                                graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.PLAY_ANIMATION) {
+            NamespacedId animation;
+            try {
+                animation = NamespacedId.of(action.getTarget());
+            } catch (RuntimeException malformed) {
+                animation = null;
+            }
+            if (registry.findAnimation(animation) == null) {
+                result.addWarning("GRAPH_ACTION_ANIMATION_NOT_FOUND",
+                        String.format("Dialogue '%s' plays unknown animation '%s', so nothing moves",
                                 graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
