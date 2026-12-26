@@ -137,6 +137,11 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
         gestures.tick();
     }
 
+    @Override public void swing(net.minecraft.world.InteractionHand hand, boolean tellItself) {
+        super.swing(hand, tellItself);
+        if (gestures != null && disguise.type() == EntityType.MANNEQUIN) gestures.strike();
+    }
+
     /** Whether a client should see it on a seat of its own, because it sits on the spot. */
     public boolean sitsDown() { return gestures.sits() && !isPassenger() && isAlive() && disguise.type() == EntityType.MANNEQUIN; }
 

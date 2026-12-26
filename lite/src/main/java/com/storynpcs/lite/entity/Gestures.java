@@ -6,7 +6,6 @@ import com.storynpcs.domain.npc.NpcEmote;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAnimatePacket;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -14,6 +13,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.ItemUseAnimation;
 
 import java.util.List;
 
@@ -23,19 +23,28 @@ import java.util.List;
  */
 final class Gestures {
     /** SIT is up to the windows: somebody who sits needs a seat, which each client gets by itself. */
-    enum Gesture { NONE, SWING, POINT, HUG, NOD, SHAKE_HEAD, BOW, CRAWL, LIE, SIT, DANCE }
+    enum Gesture { NONE, WAVE, CHEER, CLAP, HAMMER, STIR, POINT, AIM, NOD, SHAKE_HEAD, BOW, CRAWL, LIE, SIT, DANCE }
 
     private static final String SIT = "sit_on_ground";
     private static final int POSE = 6;
-    private static final int SWING_TICKS = 7;
     private static final int BEAT_TICKS = 5;
+    private static final int BLOW_TICKS = 6;
+    private static final int AGAIN_TICKS = 40;
 
     private final StoryNpcEntity npc;
+    private final Arm arm;
     private Gesture shown = Gesture.NONE;
     private Pose pose;
     private int age;
+    private int blow;
 
-    Gestures(StoryNpcEntity npc) { this.npc = npc; }
+    Gestures(StoryNpcEntity npc) {
+        this.npc = npc;
+        arm = new Arm(npc);
+    }
+
+    /** A blow or a movement of work. Minecraft swings the arms of players and monsters, but not of a mannequin. */
+    void strike() { blow = BLOW_TICKS; }
 
     void tick() {
         Gesture now = wanted();
@@ -44,12 +53,21 @@ final class Gestures {
             shown = now;
             age = 0;
         }
+        if (blow > 0) {
+            blow--;
+            arm.hold(blow >= BLOW_TICKS / 2 ? ItemUseAnimation.TRIDENT : blow > 0 ? ItemUseAnimation.BLOCK : null);
+        }
         if (now == Gesture.NONE) return;
         float wave = Mth.sin(age * 0.35F);
+        boolean up = age / BEAT_TICKS % 2 == 0;
         switch (now) {
-            case SWING -> swing(SWING_TICKS, false);
-            case POINT -> swing(2 * SWING_TICKS, false);
-            case HUG -> swing(2 * SWING_TICKS, true);
+            case WAVE -> arm.hold(up ? ItemUseAnimation.TRIDENT : ItemUseAnimation.SPYGLASS);
+            case CHEER -> arm.hold(up ? ItemUseAnimation.TRIDENT : null);
+            case CLAP -> arm.hold(up ? ItemUseAnimation.BOW : null);
+            case HAMMER -> arm.hold(up ? ItemUseAnimation.TRIDENT : ItemUseAnimation.BLOCK);
+            case STIR -> arm.hold(up ? ItemUseAnimation.BRUSH : ItemUseAnimation.BLOCK);
+            case POINT -> arm.hold(ItemUseAnimation.TOOT_HORN);
+            case AIM -> arm.hold(ItemUseAnimation.BOW);
             case NOD -> look(0, wave * 25);
             case SHAKE_HEAD -> look(wave * 32, npc.getXRot());
             case BOW -> {
@@ -59,14 +77,17 @@ final class Gestures {
             case CRAWL -> pose(Pose.SWIMMING);
             case LIE -> pose(Pose.SLEEPING);
             case DANCE -> {
-                boolean down = age / BEAT_TICKS % 2 == 0;
-                pose(down ? Pose.CROUCHING : Pose.STANDING);
-                look(down ? 25 : -25, 0);
-                swing(2 * BEAT_TICKS, true);
+                pose(up ? Pose.CROUCHING : Pose.STANDING);
+                look(up ? 25 : -25, 0);
+                arm.hold(up ? ItemUseAnimation.TRIDENT : null);
             }
             case NONE, SIT -> { }
         }
-        age++;
+        // For whoever came near since.
+        if (++age % AGAIN_TICKS == 0) {
+            arm.again();
+            if (pose != null) send(posed());
+        }
     }
 
     private Gesture wanted() {
@@ -79,24 +100,28 @@ final class Gestures {
 
     static Gesture like(NpcEmote emote) {
         return switch (emote) {
-            case WAVE -> Gesture.SWING;
+            case WAVE -> Gesture.WAVE;
             case POINT -> Gesture.POINT;
-            case HUG -> Gesture.HUG;
+            case HUG, AIM -> Gesture.AIM;
             case YES -> Gesture.NOD;
             case NO -> Gesture.SHAKE_HEAD;
             case BOW -> Gesture.BOW;
             case CRAWL -> Gesture.CRAWL;
             case DANCE -> Gesture.DANCE;
-            case NONE, AIM -> Gesture.NONE;
+            case NONE -> Gesture.NONE;
         };
     }
 
     /** What comes nearest to one of the mod's ready animations. */
     static Gesture like(String animation) {
         return switch (animation) {
-            case "wave", "cheer", "clap", "hammer", "sweep", "stir" -> Gesture.SWING;
+            case "wave" -> Gesture.WAVE;
+            case "cheer" -> Gesture.CHEER;
+            case "clap" -> Gesture.CLAP;
+            case "hammer" -> Gesture.HAMMER;
+            case "sweep", "stir" -> Gesture.STIR;
             case "point", "drink" -> Gesture.POINT;
-            case "hug" -> Gesture.HUG;
+            case "hug", "aim" -> Gesture.AIM;
             case "yes" -> Gesture.NOD;
             case "no", "look_around" -> Gesture.SHAKE_HEAD;
             case "bow" -> Gesture.BOW;
@@ -115,12 +140,17 @@ final class Gestures {
         pose = null;
         send(new ClientboundRotateHeadPacket(npc, Mth.packDegrees(npc.getYHeadRot())));
         turn(npc.getXRot());
+        arm.hold(null);
     }
 
     private void pose(Pose wanted) {
         if (wanted == pose) return;
         pose = wanted;
-        send(new ClientboundSetEntityDataPacket(npc.getId(), List.of(new DataValue<>(POSE, EntityDataSerializers.POSE, wanted))));
+        send(posed());
+    }
+
+    private Packet<ClientGamePacketListener> posed() {
+        return new ClientboundSetEntityDataPacket(npc.getId(), List.of(new DataValue<>(POSE, EntityDataSerializers.POSE, pose)));
     }
 
     /** @param side degrees away from where it looks, to the right */
@@ -131,11 +161,6 @@ final class Gestures {
 
     private void turn(float down) {
         send(new ClientboundMoveEntityPacket.Rot(npc.getId(), Mth.packDegrees(npc.getYRot()), Mth.packDegrees(down), npc.onGround()));
-    }
-
-    private void swing(int every, boolean both) {
-        if (age % every == 0) send(new ClientboundAnimatePacket(npc, ClientboundAnimatePacket.SWING_MAIN_HAND));
-        if (both && age % every == every / 2) send(new ClientboundAnimatePacket(npc, ClientboundAnimatePacket.SWING_OFF_HAND));
     }
 
     private void send(Packet<ClientGamePacketListener> packet) { Viewers.send(npc, packet); }
