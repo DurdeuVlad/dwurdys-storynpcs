@@ -16,7 +16,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.MinecraftServer;
@@ -252,16 +251,8 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
             return true;
         }
         CompoundTag data = npc.getPersistentData().getCompound(DATA_KEY);
-        if (value == null) {
-            data.remove(key);
-        } else if (!data.contains(key) && data.size() >= ScriptHostApi.MAX_DATA_KEYS) {
+        if (!ScriptMemory.write(data, key, value, ScriptHostApi.MAX_DATA_KEYS)) {
             return false;
-        } else if (value instanceof Double number) {
-            data.putDouble(key, number);
-        } else if (value instanceof Boolean yes) {
-            data.putBoolean(key, yes);
-        } else {
-            data.putString(key, value.toString());
         }
         npc.getPersistentData().put(DATA_KEY, data);
         return true;
@@ -277,13 +268,36 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
         if (!saved) {
             return npc.getScriptMemory().get(key);
         }
-        CompoundTag data = npc.getPersistentData().getCompound(DATA_KEY);
-        return switch (data.getTagType(key)) {
-            case Tag.TAG_STRING -> data.getString(key);
-            case Tag.TAG_BYTE -> data.getBoolean(key);
-            case Tag.TAG_DOUBLE -> data.getDouble(key);
-            default -> null;
-        };
+        return ScriptMemory.read(npc.getPersistentData().getCompound(DATA_KEY), key);
+    }
+
+    @Override
+    public boolean rememberAbout(@Nullable UUID player, String key, @Nullable Object value) {
+        MinecraftServer running = server.get();
+        return running != null && ScriptMemory.of(running).remember(player, key, value);
+    }
+
+    @Override
+    @Nullable
+    public Object recallAbout(@Nullable UUID player, String key) {
+        MinecraftServer running = server.get();
+        return running == null ? null : ScriptMemory.of(running).recall(player, key);
+    }
+
+    @Override
+    public boolean setHealth(ScriptContext context, float health) {
+        StoryNpcEntity npc = npc(context);
+        if (npc == null || !npc.isAlive()) return false;
+        if (health > 0) npc.setHealth(health);
+        else npc.kill();
+        return true;
+    }
+
+    @Override
+    @Nullable
+    public String name(ScriptContext context) {
+        StoryNpcEntity npc = npc(context);
+        return npc == null ? null : npc.getName().getString();
     }
 
     // ---- animations ----

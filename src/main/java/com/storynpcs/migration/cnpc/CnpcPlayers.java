@@ -73,6 +73,9 @@ public final class CnpcPlayers {
     /** Only what the old mod knew; to be added to what the player did since. */
     public PlayerProgression progress() { return progress; }
 
+    /** What scripts have saved about the player. */
+    public CompoundTag memory() { return CnpcNbt.scriptData(tag.getCompound("ScriptStoreddata")); }
+
     public List<String> lost() {
         List<String> all = new ArrayList<>(lostItems);
         all.addAll(lost);
@@ -89,7 +92,7 @@ public final class CnpcPlayers {
     public boolean hasProgress() {
         return !progress.getQuests().isEmpty() || !progress.getFactionPoints().isEmpty()
                 || !progress.getVisitedDialogueNodes().isEmpty() || !progress.getMailbox().isEmpty()
-                || !progress.getUnlockedTransportLocations().isEmpty();
+                || !progress.getUnlockedTransportLocations().isEmpty() || !memory().isEmpty();
     }
 
     // ---- what the player did ----

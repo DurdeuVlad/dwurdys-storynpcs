@@ -76,6 +76,12 @@ public final class ScriptHostApi {
         /** @param value text, a {@code Double}, a {@code Boolean}, or {@code null} to forget it */
         boolean remember(ScriptContext context, String key, Object value, boolean saved);
         Object recall(ScriptContext context, String key, boolean saved);
+        /** @param player whom it is about, or {@code null} for the world */
+        boolean rememberAbout(UUID player, String key, Object value);
+        Object recallAbout(UUID player, String key);
+        boolean setHealth(ScriptContext context, float health);
+        /** The name over its head, or {@code null} without an NPC. */
+        String name(ScriptContext context);
     }
 
     /**
@@ -85,8 +91,10 @@ public final class ScriptHostApi {
      */
     public record CommandResult(int value, String output, boolean broken) {}
 
-    /** Different things scripts can remember about one NPC, saved and unsaved each. */
+    /** Different things scripts can remember about one NPC, saved and unsaved each, and about one player. */
     public static final int MAX_DATA_KEYS = 128;
+    /** Different things they can remember about the world. */
+    public static final int MAX_WORLD_DATA_KEYS = 1_024;
     /** Longest text that they can remember. */
     public static final int MAX_DATA_TEXT = 1_024;
     /** Longest command a script can run, as long as one in a command block. */
@@ -146,6 +154,12 @@ public final class ScriptHostApi {
         if (line.length() > 512) line = line.substring(0, 512);
         meter.allocate(line.length() * 2L);
         logger.log(scriptId, line);
+    }
+
+    /** Like {@link #log}, but the same line only once until the scripts are loaded again. */
+    public void hint(String message) {
+        meter.canonicalOp();
+        if (!isBlank(message)) logger.hint(scriptId, shorten(message));
     }
 
     // ── Timers ───────────────────────────────────────────────────────────────
@@ -240,6 +254,8 @@ public final class ScriptHostApi {
         return position == null ? 0 : position[axis];
     }
 
+    public String npcName() { return hasNpc() ? npcs.name(context) : null; }
+
     /** Blocks between the NPC and the player, or -1 if they are not in the same world. */
     public double distanceTo(String playerUuid) {
         return hasNpc() ? npcs.distanceTo(context, uuid(playerUuid)) : -1;
@@ -282,9 +298,33 @@ public final class ScriptHostApi {
 
     public Object getTemp(String key) { return hasNpc() ? npcs.recall(context, key(key), false) : null; }
 
+    // ── Memory about players and the world (needs nothing) ───────────────────
+
+    /** Remembers something about this player for all scripts; it is saved with the world. */
+    public boolean setPlayerData(String playerUuid, String key, Object value) {
+        meter.canonicalOp();
+        return npcs.rememberAbout(uuid(playerUuid), key(key), plain(key, value));
+    }
+
+    public Object getPlayerData(String playerUuid, String key) {
+        return npcs.recallAbout(uuid(playerUuid), key(key));
+    }
+
+    /** Remembers something about the world for all scripts; it is saved with the world. */
+    public boolean setWorldData(String key, Object value) {
+        meter.canonicalOp();
+        return npcs.rememberAbout(null, key(key), plain(key, value));
+    }
+
+    public Object getWorldData(String key) { return npcs.recallAbout(null, key(key)); }
+
     private boolean remember(String key, Object value, boolean saved) {
         meter.canonicalOp();
-        if (!hasNpc()) return false;
+        return hasNpc() && npcs.remember(context, key(key), plain(key, value), saved);
+    }
+
+    /** The value as it can be saved. */
+    private Object plain(String key, Object value) {
         if ("undefined".equals(value)) {
             value = null; // how the script engine hands over a value that is not set
         }
@@ -301,7 +341,7 @@ public final class ScriptHostApi {
             }
             meter.allocate(text.length() * 2L);
         }
-        return npcs.remember(context, key(key), plain, saved);
+        return plain;
     }
 
     private static String key(String key) {
@@ -345,6 +385,11 @@ public final class ScriptHostApi {
                     + "': " + shorten(result.output()));
         }
         return result.value();
+    }
+
+    /** Sets how much health the NPC has left, up to its most; 0 kills it. */
+    public boolean setNpcHealth(double health) {
+        return mayWithNpc("npc.command") && Double.isFinite(health) && npcs.setHealth(context, (float) health);
     }
 
     /** What the last {@code runCommand} of this hook answered. */
@@ -405,6 +450,11 @@ public final class ScriptHostApi {
         return applied(service.mutateFactionProgressionScripted(request, grants));
     }
 
+    /** How the faction likes this player, 0 if there is no such faction. */
+    public int factionPoints(String playerUuid, String factionId) {
+        return service.factionPointsOf(uuid(playerUuid), id(factionId));
+    }
+
     // ── Quest progression (canonical scripted boundary) ──────────────────────
 
     public boolean questStart(String playerUuid, String questId) {
@@ -445,6 +495,11 @@ public final class ScriptHostApi {
         return result != null && result.outcome() == com.storynpcs.service.QuestCompletionResult.Outcome.COMPLETED;
     }
 
+    /** NOT_STARTED, IN_PROGRESS, COMPLETED or FAILED. */
+    public String questStatus(String playerUuid, String questId) {
+        return service.questStatusOf(uuid(playerUuid), id(questId)).name();
+    }
+
     // ── Dialogue read markers ────────────────────────────────────────────────
 
     public boolean markDialogueRead(String playerUuid, String dialogueId) {
@@ -459,6 +514,10 @@ public final class ScriptHostApi {
         var request = progressionRequest("dialogue.mark.clear", uuid(playerUuid));
         var result = service.clearDialogueReadMarkersScripted(request, id(dialogueId), grants);
         return result != null && result.applied();
+    }
+
+    public boolean hasReadDialogue(String playerUuid, String dialogueId) {
+        return service.hasReadDialogue(uuid(playerUuid), id(dialogueId));
     }
 
     // ── Transport + mail ─────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import com.storynpcs.migration.ImportReport;
 import com.storynpcs.migration.ImportSource;
 import com.storynpcs.migration.RegistryImportSink;
 import com.storynpcs.runtime.ImportedNpcs;
+import com.storynpcs.runtime.ScriptMemory;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.ModList;
@@ -88,6 +89,8 @@ public final class CnpcImport {
         if (!dryRun) {
             service.notifyDialogueDefinitionsReloaded();
             service.notifyRecipesLoaded("import");
+            mod.getScriptRuntime().reload(mod.getRegistry().getAllScripts());
+            ScriptMemory.of(server).add(null, CnpcFolder.worldData(folder));
         }
         if (!report.failureReason().isBlank()) return new Result(new CnpcImportSummary(report), 0, 0, 0, 0, 0);
 
@@ -98,7 +101,7 @@ public final class CnpcImport {
             for (CnpcStanding npc : character.getValue()) {
                 if (dryRun ? !places.knows(npc.uuid()) : mod.getRegistry().getNpc(id).isPresent()
                         && places.add(npc.dimension(), new ImportedNpcs.Waiting(npc.uuid(), id, npc.x(), npc.y(),
-                                npc.z(), npc.yaw()))) {
+                                npc.z(), npc.yaw(), npc.memory()))) {
                     standing++;
                 }
             }
@@ -134,7 +137,10 @@ public final class CnpcImport {
             List<String> lost = new ArrayList<>(dryRun ? player.lostItems() : player.lost());
             boolean news = dryRun && player.hasProgress();
             try {
-                if (!dryRun) news = mod.getApplicationService().importProgression(player.progress());
+                if (!dryRun) {
+                    news = mod.getApplicationService().importProgression(player.progress());
+                    news |= ScriptMemory.of(server).add(player.uuid(), player.memory());
+                }
                 if (player.itemCount() > 0 && mod.getBankRepository() != null) {
                     if (mod.getApplicationService().hasImportedVault(mod.getBankRepository(), player.uuid(), FOLDER)) {
                         before++;

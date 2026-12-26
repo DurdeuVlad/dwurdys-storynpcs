@@ -70,6 +70,12 @@ public record CnpcStanding(String dimension, CompoundTag entity) {
                 : entity.getList("Rotation", Tag.TAG_FLOAT).getFloat(0);
     }
 
+    /** What its scripts have saved about it. */
+    public CompoundTag memory() {
+        String key = entity.contains("NeoForgeData") ? "NeoForgeData" : "ForgeData";
+        return CnpcNbt.scriptData(entity.getCompound(key).getCompound("CNPCStoredData"));
+    }
+
     /** "world/overworld 12 64 -30": what stands for the file name in the report. */
     String place() {
         return "world/" + dimension.replaceFirst("^minecraft:", "") + " " + (int) Math.floor(x()) + " "

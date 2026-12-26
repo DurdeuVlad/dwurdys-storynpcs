@@ -3,6 +3,7 @@ package com.storynpcs.migration.cnpc;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Texts, commands and ids of CustomNPCs in the form StoryNPCs uses. */
@@ -12,6 +13,7 @@ final class CnpcText {
 
     private static final Pattern COLOR = Pattern.compile("&([0-9a-fk-orA-FK-OR])");
     private static final Pattern PLAYER = Pattern.compile("\\{player}|@p(?![A-Za-z0-9_\\[])");
+    private static final Pattern SCENE = Pattern.compile("(^|\\brun\\s+)/?noppes\\s+scene\\s+(start|reset|stop)\\s+(\\S+)");
     /** A command that depends on where it runs or whom it finds nearby. */
     private static final Pattern PLACED = Pattern.compile("[~^]|@[pesan]\\b\\[?");
 
@@ -41,12 +43,19 @@ final class CnpcText {
      * where the NPC stands; the player is right in front of the NPC then.
      */
     static String command(String command) {
-        String text = command == null ? "" : command.trim();
-        while (text.startsWith("/")) text = text.substring(1).trim();
+        String text = ownCommand(command);
         if (text.isEmpty()) return "";
-        text = text.replace("@dp", "%player%").replace("{player}", "%player%");
         String named = text.replaceAll("@p(?![A-Za-z0-9_\\[])", "%player%");
         return PLACED.matcher(named).find() ? "execute at %player% run " + named : named;
+    }
+
+    /** A command that the NPC itself runs from where it stands, as in CustomNPCs. */
+    static String ownCommand(String command) {
+        String text = command == null ? "" : command.trim();
+        while (text.startsWith("/")) text = text.substring(1).trim();
+        text = text.replace("@dp", "%player%").replace("{player}", "%player%");
+        return SCENE.matcher(text).replaceAll(scene -> Matcher.quoteReplacement(scene.group(1) + "storynpcs scene "
+                + (scene.group(2).equals("start") ? "start " : "cancel ") + CnpcScenes.id(scene.group(3))));
     }
 
     static boolean needsCustomNpcs(String command) {

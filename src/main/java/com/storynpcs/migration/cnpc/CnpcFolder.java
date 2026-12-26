@@ -26,6 +26,11 @@ public final class CnpcFolder {
     private static final Map<String, String> BINARY = Map.of("factions.dat", "factions", "bank.dat", "banks",
             "transport.dat", "transport", "recipes.dat", "recipes");
 
+    static final String SHARED_SCRIPTS = "script_files";
+    static final String GLOBAL_SCRIPTS = "global_scripts";
+    /** What scripts have saved about the world. */
+    private static final String WORLD_DATA = "scripts/world_data.json";
+
     private CnpcFolder() {}
 
     /** Folder of CustomNPCs to path to SNBT text; empty when there is none of its files. */
@@ -38,7 +43,14 @@ public final class CnpcFolder {
         for (Path file : found) {
             String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
             String path = root.relativize(file).toString().replace('\\', '/');
-            if (name.endsWith(".json")) {
+            if (path.matches("(?i)(.*/)?scripts/.+")) {
+                String family = name.equals("player_scripts.json") || name.equals("forge_scripts.json")
+                        || name.equals("npcs_scripts.json") ? GLOBAL_SCRIPTS
+                        : name.endsWith(".js") ? SHARED_SCRIPTS : null;
+                if (family != null && Files.size(file) <= MAX_FILE_BYTES) {
+                    files.computeIfAbsent(family, f -> new TreeMap<>()).put(path, text(file));
+                }
+            } else if (name.endsWith(".json")) {
                 String text = Files.size(file) > MAX_FILE_BYTES ? "" : text(file);
                 String family = family(path, text);
                 if (family != null) files.computeIfAbsent(family, f -> new TreeMap<>()).put(path, text);
@@ -61,6 +73,17 @@ public final class CnpcFolder {
             }
         }
         return players;
+    }
+
+    /** What scripts have saved about the world, or something empty. */
+    static CompoundTag worldData(Path root) throws IOException {
+        Path file = root.resolve(WORLD_DATA);
+        if (!Files.isRegularFile(file) || Files.size(file) > MAX_FILE_BYTES) return new CompoundTag();
+        try {
+            return CnpcNbt.scriptData(net.minecraft.nbt.TagParser.parseTag(text(file)));
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException damaged) {
+            return new CompoundTag();
+        }
     }
 
     private static String text(Path file) throws IOException {

@@ -119,7 +119,8 @@ public final class CnpcImportGameTests {
         UUID old = UUID.randomUUID();
         ImportedNpcs places = ImportedNpcs.of(level.getServer());
         String here = level.dimension().location().toString();
-        var guard = new ImportedNpcs.Waiting(old, id, post.x, post.y, post.z, 90);
+        var guard = new ImportedNpcs.Waiting(old, id, post.x, post.y, post.z, 90,
+                new net.minecraft.nbt.CompoundTag());
         helper.assertTrue(places.add(here, guard), "the first import");
         helper.assertFalse(places.add(here, guard), "a second import of the same NPC");
         helper.succeedWhen(() -> {

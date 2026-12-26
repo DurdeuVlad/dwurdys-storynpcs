@@ -226,6 +226,72 @@ public final class ScriptGameTests {
                 .thenSucceed();
     }
 
+    /** The names that CustomNPCs gave things, against the real game: most of them become commands. */
+    @GameTest(template = TEMPLATE, batch = "scripts_customnpcs", timeoutTicks = 200)
+    public static void aScriptForCustomNpcsWorks(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = player(helper, new BlockPos(4, 1, 2));
+        player.getInventory().clearContent();
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 5));
+        ScriptDefinition script = new ScriptDefinition();
+        script.setDialect(ScriptDefinition.Dialect.CUSTOMNPCS);
+        script.setHooks(List.of("interact"));
+        script.setCapabilities(List.of("npc.say", "npc.command"));
+        script.setSource("""
+                var clicks = 0;
+                function interact(e) {
+                  var p = e.player, n = e.npc, out = n.tempdata;
+                  if (++clicks == 1) {
+                    out.put('who', p.world.getPlayer(p.name).UUID == p.UUID);
+                    out.put('near', Math.abs(p.x - n.x) < 9 && p.pos.distanceTo(n.pos) > 0);
+                    out.put('health', p.health + '/' + p.maxHealth);
+                    out.put('apples', p.inventoryItemCount('minecraft:apple'));
+                    out.put('took', p.removeItem('minecraft:apple', 2) + ' ' + p.removeItem('minecraft:apple', 9));
+                    var sword = p.world.createItem('minecraft:iron_sword', 1);
+                    sword.setCustomName('Tom\\'s "best"');
+                    sword.setLore(['one', 'two']);
+                    out.put('gave', p.giveItem(sword));
+                    p.addTag('seen'); out.put('tag', p.hasTag('seen') + ' ' + p.hasTag('see'));
+                    p.setExpLevel(7); out.put('level', p.expLevel);
+                  } else {
+                    p.addPotionEffect(1, 30, 2, true);
+                    n.setMaxHealth(50); n.setHealth(44);
+                    out.put('npc', n.name + ' ' + n.health + '/' + n.maxHealth);
+                    n.world.setBlock(n.pos.up(3), 'minecraft:gold_block');
+                    out.put('held', p.mainhandItem.name + ' ' + p.getMainhandItem().getStackSize());
+                    p.storeddata.put('karma', 5); n.world.storeddata.put('gametest', p.storeddata.get('karma') + 1);
+                  }
+                }
+                """);
+        StoryNpcEntity npc = npc(helper, "oldscript", NamespacedId.of("storynpcs:test/oldscript"), script);
+        npc.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(npc.getScriptMemory().containsKey("level"),
+                        "the first click is through: " + npc.getScriptMemory()))
+                .thenExecute(() -> npc.mobInteract(player, InteractionHand.MAIN_HAND))
+                .thenWaitUntil(() -> helper.assertTrue(npc.getScriptMemory().containsKey("held"),
+                        "the second click is through: " + npc.getScriptMemory()))
+                .thenExecute(() -> {
+                    var memory = new java.util.TreeMap<>(npc.getScriptMemory());
+                    helper.assertValueEqual(memory.toString(), "{apples=5.0, gave=true, health=20/20, "
+                            + "held=minecraft:apple 3, level=7.0, near=true, npc=" + npc.getName().getString()
+                            + " 44/50, tag=true false, took=true false, who=true}", "what the script saw");
+                    var sword = player.getInventory().getItem(1);
+                    helper.assertValueEqual(sword.getHoverName().getString(), "Tom's \"best\"", "name of the gift");
+                    helper.assertValueEqual(sword.get(net.minecraft.core.component.DataComponents.LORE).lines().size(), 2,
+                            "lines of its description");
+                    helper.assertTrue(player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "speed");
+                    helper.assertTrue(helper.getLevel().getBlockState(npc.blockPosition().above(3)).is(Blocks.GOLD_BLOCK),
+                            "the block above it");
+                    var data = com.storynpcs.runtime.ScriptMemory.of(helper.getLevel().getServer());
+                    helper.assertValueEqual(data.recall(player.getUUID(), "karma"), 5.0, "about the player");
+                    helper.assertValueEqual(data.recall(null, "gametest"), 6.0, "about the world");
+                    data.remember(null, "gametest", null);
+                    leave(player);
+                })
+                .thenSucceed();
+    }
+
     // ---- fixtures ----
 
     private static void assertTags(GameTestHelper helper, StoryNpcEntity npc, String... tags) {
@@ -271,11 +337,14 @@ public final class ScriptGameTests {
     private static StoryNpcEntity npc(GameTestHelper helper, String name, String source) {
         NamespacedId id = NamespacedId.of("storynpcs:test/" + name);
         ScriptDefinition script = new ScriptDefinition();
-        script.setId(id);
         script.setSource(NOTE + source);
         script.setHooks(List.of("interact", "arrived", "damaged", "target", "target_lost"));
         script.setCapabilities(List.of("npc.say", "npc.walk", "npc.animate", "npc.command", "npc.attack"));
+        return npc(helper, name, id, script);
+    }
 
+    private static StoryNpcEntity npc(GameTestHelper helper, String name, NamespacedId id, ScriptDefinition script) {
+        script.setId(id);
         StoryNpcEntity npc = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), BlockPos.ZERO);
         var mod = StoryNpcsAccess.mod(npc);
         mod.getRegistry().registerScript(script);
