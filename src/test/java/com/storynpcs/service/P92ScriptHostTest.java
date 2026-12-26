@@ -161,7 +161,7 @@ class P92ScriptHostTest {
                 "run data get entity Vlad Pos[0]", "aa sayTo Mara at 1.5 12.5",
                 "run tellraw Vlad {\"text\":\"He said \\\"hi\\\"\"}",
                 "run clear Vlad minecraft:apple 0", "run clear Vlad minecraft:apple 2",
-                "run give Vlad minecraft:iron_sword[custom_name='{\"text\":\"Tom\\'s\"}'] 1",
+                "run give Vlad minecraft:iron_sword[custom_name={\"text\":\"Tom's\"}] 1",
                 "aa walk 1.0 2.0 3.0 '' 1.5", "aa attack", "aa animate wave 0", "run /say x", "run storynpcs scene start cnpc:scene_big Day",
                 "run data get entity Vlad Pos[0]");
         assertThat(log).anyMatch(l -> l.endsWith("Vlad3truenull")).anyMatch(l -> l.contains("setCanceled"));

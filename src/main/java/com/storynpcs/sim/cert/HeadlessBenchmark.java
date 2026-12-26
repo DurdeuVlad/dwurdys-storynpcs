@@ -209,7 +209,7 @@ public final class HeadlessBenchmark {
                 duplicated);
 
         Environment env = new Environment(
-                System.getProperty("java.version"), "neoforge-1.21.1", "1.21.1",
+                System.getProperty("java.version"), "neoforge-26.1.2", "26.1.2",
                 HARDWARE_PROFILE, 0, 0,
                 "plain-JVM scheduler benchmark; no world/chunk/entity runtime",
                 warmupTicks, spec.ticks(), seed);

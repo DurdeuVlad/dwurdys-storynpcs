@@ -515,7 +515,6 @@
   "command.storynpcs.import.lost_more": " - and %s more, see the full list",
   "command.storynpcs.import.report": "Full list: %s",
   "command.storynpcs.import.report_failed": "[StoryNPCs] The full list could not be written: %s",
-  "command.storynpcs.import.clones_only": "NPCs that stand in the world are only brought over if they were saved as clones in CustomNPCs. If one is missing, open a copy of the world in the old Minecraft version, save it as a clone there and copy the \"customnpcs\" folder over. Your CustomNPCs files are never changed.",
   "command.storynpcs.import.how_to_apply": "To do it: %s",
   "command.storynpcs.import_package_not_found": "[StoryNPCs] Import package not found: %s",
   "command.storynpcs.could_not_read_import_package": "[StoryNPCs] Could not read import package: %s",
