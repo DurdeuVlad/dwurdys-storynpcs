@@ -14,6 +14,9 @@ The server and all players need this version.
   server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
   answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
   The [guide](docs/creator/LIFEPATH.md) has examples. Lifepath stays optional: without it nothing changes.
+- **Trainers.** An NPC can sell lessons, such as Mining XP for 4 emeralds or a level for 3 gold ingots. Each lesson
+  has its own price in any item or in experience levels, conditions, a limit per player and a waiting time. Set them up
+  in the NPC editor, in files or with `/storynpcs npc lesson`. Setting: `trainers.enabled`.
 - `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
   choose from them.
 - A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.

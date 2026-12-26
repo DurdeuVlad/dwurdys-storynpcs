@@ -18,9 +18,9 @@ You write the kinds, one class that talks to the mod, one setting and the texts.
 | --- | --- |
 | Conditions | conversations, answers, NPCs that are hidden or refuse to talk, and the StoryNPCs blocks that look at conditions, such as doors |
 | Quest steps | counted once a second, or when your class reports something; shown in the tracker, the journal and the quest window |
-| Rewards | of quests, and as an action of an answer |
+| Rewards | of quests, as an action of an answer, and as a lesson of a trainer |
 | Editors | the kind is in the lists, and its targets are chosen by name |
-| Commands | `/storynpcs integrations`, `/storynpcs quest objective add <quest> mod ...`, `/storynpcs quest reward add <quest> mod ...` |
+| Commands | `/storynpcs integrations`, `/storynpcs quest objective add <quest> mod ...`, `/storynpcs quest reward add <quest> mod ...`, `/storynpcs npc lesson add <npc> mod ...` |
 | Checks | a missing `customType` is an error, an unknown one a warning |
 
 ## What always holds
@@ -54,6 +54,7 @@ The id starts with the mod id. It is saved in the worlds of players, so never re
 - `choices` lists the targets for the editors and for tab completion.
 - `name` gives the name that players know.
 - `give` hands out a reward. Leave it away when there is none.
+- `canGive` says whether a player can still get something from a reward. Trainers ask before they take the price.
 - Call the API once in the constructor. A version that does not fit then fails there, and the log says which version is needed.
 
 For kinds made with `step(id)`, listen to the event of the mod in the constructor and report it. The class is made only when the mod is there:
@@ -78,7 +79,7 @@ CookingIntegration(Integrations hook) {
 
 | Key | Needed for | Example |
 | --- | --- | --- |
-| `gui.storynpcs.npc_form.outside.<kind>` | all | `Lifepath: skill level` |
+| `gui.storynpcs.npc_form.outside.<kind>` | all | `Lifepath: level` |
 | `....target` | all | `Skill` |
 | `....value` | numbers and rewards | `Level` |
 | `quest.storynpcs.outside.<kind>.step` | steps; `%1$s` is the target, `%2$s` the count | `Reach level %2$s in %1$s` |

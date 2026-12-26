@@ -444,6 +444,13 @@ public final class StoryNpcsClient {
                                         new com.storynpcs.client.gui.player.PlayerFollowerHireScreen(
                                                 v, payload.sessionId()))
                                 .orElse(null);
+                case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER ->
+                        com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                        com.storynpcs.domain.panel.PlayerPanels.TrainerView.class)
+                                .<net.minecraft.client.gui.screens.Screen>map(v ->
+                                        new com.storynpcs.client.gui.player.PlayerTrainerScreen(
+                                                v, payload.sessionId(), mc.screen))
+                                .orElse(null);
                 case com.storynpcs.service.PlayerPanelViews.PANEL_ACHIEVEMENTS ->
                         com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
                                         com.storynpcs.domain.panel.PlayerPanels.AchievementView.class)

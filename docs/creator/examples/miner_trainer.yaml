@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: "storynpcs:brakka"
+display: { name: "Brakka", title: "Master Miner" }
+trainer:
+  lessons:
+    - id: "pick"
+      title: "How to hold a pick"
+      customType: "lifepath:skill_xp"
+      target: "lifepath:mining"
+      amount: 100
+      price: 4
+    - id: "deep"
+      title: "Deep mining"
+      customType: "lifepath:skill_levels"
+      target: "lifepath:mining"
+      amount: 1
+      priceItem: "minecraft:gold_ingot"
+      price: 3
+      priceLevels: 2
+      timesPerPlayer: 5
+      waitTicks: 24000
+      conditions:
+        - { type: "CUSTOM", customType: "lifepath:skill_level", target: "lifepath:mining", operator: ">=", value: "20" }

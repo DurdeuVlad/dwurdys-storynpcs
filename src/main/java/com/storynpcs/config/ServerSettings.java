@@ -62,6 +62,8 @@ public final class ServerSettings {
 
     public static final Setting<Boolean> COMPANIONS_HIRING;
 
+    public static final Setting<Boolean> TRAINERS_ENABLED;
+
     public static final Setting<Boolean> MAIL_BETWEEN_PLAYERS;
     public static final Setting<Long> MAIL_MAX_LETTER_LENGTH;
     public static final Setting<Long> MAIL_MAX_FROM_ONE_SENDER;
@@ -154,6 +156,10 @@ public final class ServerSettings {
         section("companions", "NPCs that players hire.");
         COMPANIONS_HIRING = toggle("companions.hiring", true,
                 "Whether players can hire companions. Those already hired stay with their player.");
+
+        section("trainers", "NPCs that give lessons.");
+        TRAINERS_ENABLED = toggle("trainers.enabled", true,
+                "Whether players can take lessons from trainers.");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,

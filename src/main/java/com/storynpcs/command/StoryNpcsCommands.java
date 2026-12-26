@@ -431,6 +431,7 @@ public final class StoryNpcsCommands {
                         .requires(Right.NPCS::has)
                         .executes(StoryNpcsCommands::sendNpcHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
+                        .then(LessonCommands.create(NPC_IDS))
                         .then(Commands.literal("gift")
                                 .requires(Right.NPCS::has)
                                 .then(Commands.literal("reset")
@@ -2321,7 +2322,7 @@ public final class StoryNpcsCommands {
         return 1;
     }
 
-    private static ServerPlayer resolvePlayer(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+    static ServerPlayer resolvePlayer(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         if (target != null) return target;
         if (ctx.getSource().getEntity() instanceof ServerPlayer sp) return sp;
         ctx.getSource().sendFailure(Component.translatable("command.storynpcs.player_must_be_specified_when_executed"));
@@ -4754,7 +4755,7 @@ public final class StoryNpcsCommands {
                 Right.hasAny(source) ? 2 : 0);
     }
 
-    private static com.storynpcs.service.CanonicalMutationResult mutateNpc(
+    static com.storynpcs.service.CanonicalMutationResult mutateNpc(
             CommandContext<CommandSourceStack> ctx,
             StoryNpcsApplicationService service,
             NamespacedId id,
@@ -4779,7 +4780,7 @@ public final class StoryNpcsCommands {
     }
 
     /** Shared lookup: resolves the npc_id argument to a loaded definition, messaging failures. */
-    private static NpcDefinition requireNpc(CommandContext<CommandSourceStack> ctx, String argName) {
+    static NpcDefinition requireNpc(CommandContext<CommandSourceStack> ctx, String argName) {
         NamespacedId id = getNamespacedId(ctx, argName);
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(id);

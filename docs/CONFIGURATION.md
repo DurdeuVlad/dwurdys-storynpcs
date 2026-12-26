@@ -89,6 +89,7 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `travel.withoutNpc` | `true` | true or false | Whether players can also travel with a command, to places they have unlocked and no NPC sells. |
 | `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
 | `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
+| `trainers.enabled` | `true` | true or false | Whether players can take lessons from trainers. |
 | `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
 | `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
 | `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |

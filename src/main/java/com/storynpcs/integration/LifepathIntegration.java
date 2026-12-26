@@ -50,6 +50,12 @@ final class LifepathIntegration implements Integration {
     }
 
     @Override
+    public boolean canGive(ServerPlayer player, OutsideKind kind, String target, int amount) {
+        ResourceLocation id = ResourceLocation.parse(target);
+        return LifepathApi.level(player, id) < LifepathApi.maxLevel(id);
+    }
+
+    @Override
     public void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
         ResourceLocation id = ResourceLocation.parse(target);
         if (kind == LifepathKinds.SKILL_LEVELS) {

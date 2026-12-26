@@ -19,6 +19,8 @@ import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.editor.form.FormTexts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -81,6 +83,10 @@ class NpcFormTest {
         }
         form.set(row(form, "fight.melee_effect"), "minecraft:poison");
         form.set(row(form, "fight.ranged_effect"), "minecraft:poison");
+        var lesson = new Lesson("pick", "lifepath:skill_xp", "lifepath:mining", 100);
+        lesson.setConditions(List.of(DialogueCondition.outside("lifepath:skill_level", "lifepath:mining", ">=", "20")));
+        npc.setTrainer(new TrainerRole());
+        npc.getTrainer().setLessons(List.of(lesson));
         npc.setAvailability(new NpcAvailability());
         npc.getAvailability().setOtherwise(NpcAvailability.Otherwise.REFUSE);
         return npc;
@@ -372,6 +378,42 @@ class NpcFormTest {
             assertTrue(result.isValid(), type + ": " + result.formatReport(3));
             assertThat(rows.problems()).as(type).isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("A trainer gets its lessons from the mods that work here")
+    void lessons() {
+        assertTrue(set("role.train", "true"));
+        assertNotNull(row("role.lesson_nothing"), "without a mod there is nothing to teach");
+        assertNull(row("role.lesson_add"));
+
+        var skills = List.of(new EditorCatalog.Entry("lifepath:mining", "Mining"));
+        var form = new NpcForm(npc, new EditorCatalog(Map.of(), List.of(), Map.of("lifepath:skill_xp", skills,
+                "lifepath:skill_levels", skills, "lifepath:skill_level", skills)));
+        row(form, "role.lesson_add").run().run();
+        assertEquals("role.lesson.0.target", form.problems().get(0).field().id());
+        assertTrue(form.set(row(form, "role.lesson.0.target"), "lifepath:mining"));
+        assertTrue(form.problems().isEmpty());
+        form.set(row(form, "role.lesson.0.type"), "lifepath:skill_levels");
+        form.set(row(form, "role.lesson.0.amount"), "2");
+        form.set(row(form, "role.lesson.0.item"), "minecraft:diamond");
+        form.set(row(form, "role.lesson.0.price"), "5");
+        form.set(row(form, "role.lesson.0.wait"), "60");
+        assertNull(row(form, "role.lesson.0.hide"), "nothing to hide while everybody can have it");
+        row(form, "role.lesson.0.if.add").run().run();
+        form.set(row(form, "role.lesson.0.if.0.type"), "lifepath:skill_level");
+        assertTrue(form.set(row(form, "role.lesson.0.if.0.target"), "lifepath:mining"));
+        form.set(row(form, "role.lesson.0.hide"), "true");
+
+        Lesson lesson = npc.getTrainer().getLessons().get(0);
+        assertEquals("lifepath:skill_levels lifepath:mining 2 for 5 x minecraft:diamond", lesson.getCustomType() + " "
+                + lesson.getTarget() + " " + lesson.getAmount() + " for " + lesson.getPrice() + " x " + lesson.getPriceItem());
+        assertEquals(1200, lesson.getWaitTicks());
+        assertTrue(lesson.isHideLocked());
+        row(form, "role.lesson_add").run().run();
+        assertThat(npc.getTrainer().getLessons()).extracting(Lesson::getId).doesNotHaveDuplicates().hasSize(2);
+        row(form, "role.lesson.0.type").remove().run();
+        assertThat(npc.getTrainer().getLessons()).hasSize(1).doesNotContain(lesson);
     }
 
     @Test

@@ -27,6 +27,14 @@ public interface Integration {
     /** The name that players know; for an unknown target something readable. */
     Component name(OutsideKind kind, String target);
 
+    /**
+     * Whether a player can still get something from a reward, so that a trainer takes no payment for
+     * nothing. False, for example, at the highest level of a skill.
+     */
+    default boolean canGive(ServerPlayer player, OutsideKind kind, String target, int amount) {
+        return true;
+    }
+
     /** Gives a reward. Only for kinds that can be one. */
     default void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
         throw new UnsupportedOperationException(kind.id() + " is no reward");
