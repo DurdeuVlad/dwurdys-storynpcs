@@ -104,6 +104,7 @@ On 26.1.2 only:
   take it away.
 - `/storynpcs zone find` could still offer land with a village of the game on it, where two biomes meet. Building
   there was refused, so nothing was lost.
+- `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.
 - Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
 - NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
