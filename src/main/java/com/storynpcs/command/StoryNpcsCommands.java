@@ -281,6 +281,8 @@ public final class StoryNpcsCommands {
                         .then(Commands.literal("delete")
                                 .then(Commands.argument("rule_id", ResourceLocationArgument.id())
                                         .executes(StoryNpcsCommands::deleteNaturalSpawn))))
+                .then(RegionCommands.create())
+                .then(LevelCommands.create(NPC_IDS))
                 .then(ConfigCommands.create())
                 .then(IntegrationCommands.create())
                 // P9-4 remote admin ops (target SPacketRemote*) — entity-uuid
@@ -5453,6 +5455,7 @@ public final class StoryNpcsCommands {
             counts.put("quests", reg.getAllQuests().size());
             counts.put("factions", reg.getAllFactions().size());
             counts.put("transport_locations", reg.getAllTransportLocations().size());
+            counts.put("regions", reg.getAllRegions().size());
             counts.put("templates", reg.getAllTemplates().size());
             counts.put("spawner_rules", reg.getAllSpawnerRules().size());
             counts.put("world_tools", reg.getAllWorldTools().size());
@@ -6755,6 +6758,7 @@ public final class StoryNpcsCommands {
                     case "templates", "template" -> "template";
                     case "transports", "transport" -> "transport";
                     case "recipes", "recipe" -> "recipe";
+                    case "regions", "region" -> "region";
                     case "scenes", "scene" -> "scene";
                     case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it

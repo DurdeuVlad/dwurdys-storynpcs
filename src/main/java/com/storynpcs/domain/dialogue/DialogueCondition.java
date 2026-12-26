@@ -13,6 +13,9 @@ public class DialogueCondition {
         DIALOGUE_SEEN,    // target: dialogueId, value: true (default) or false
         TIME_OF_DAY,      // target: DAY or NIGHT
         PLAYER_LEVEL,     // target: LEVEL, operator: >=, <=, >, <, ==, value: experience level
+        LEVEL,            // operator: >=, <=, >, <, ==, value: the level that NPCs are compared with, see levels.playerLevelFrom
+        REGION,           // target: region id, operator: == (the player is there) or !=
+        REGION_FOUND,     // target: region id, operator: == or !=
         SCOREBOARD,       // target: objective name, operator: >=, <=, >, <, ==, value: score
         CUSTOM            // customType: what another mod knows, the rest depends on it
     }

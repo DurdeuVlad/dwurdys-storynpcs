@@ -55,6 +55,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.spawns` | Spawners and wild NPCs. |
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
+| `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
@@ -110,6 +111,14 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `levels.bossDamagePercent` | `150` | 1 to 10000 | The damage of a boss, in percent of a normal NPC. |
 | `levels.bossXpPercent` | `500` | 0 to 10000 | The experience that a boss gives, in percent of a normal NPC. |
 | `levels.fullXpLevelsBelow` | `0` | 0 to 1000 | An NPC that is more levels than this below a player gives them 20 percent less experience for each further level. 0 is always all of it. |
+| `regions.enabled` | `true` | true or false | Whether regions do anything. Off, the world is as if there were none; their files stay. |
+| `regions.showNames` | `true` | true or false | Whether players see the name of a region when they enter it. |
+| `regions.announceAgainSeconds` | `60` | 0 to 86400 | How long a player who comes back does not see the name, text and sound of the same region again. |
+| `regions.music` | `true` | true or false | Whether players hear the music of a region. |
+| `regions.discovery` | `true` | true or false | Whether players find regions, with the experience for it, the first time they are there. |
+| `regions.enterLimits` | `true` | true or false | Whether regions can turn away players who have too low a level or do not meet the conditions. |
+| `regions.rules` | `true` | true or false | Whether regions can forbid building, opening containers, fights between players and more. |
+| `regions.staffBypass` | `true` | true or false | Whether players with the permission storynpcs.regions may enter every region and do everything there. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

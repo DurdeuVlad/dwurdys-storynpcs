@@ -11,7 +11,9 @@ import com.storynpcs.editor.world.EntryIds;
 import com.storynpcs.editor.world.PlayerForm;
 import com.storynpcs.editor.world.Spot;
 import com.storynpcs.editor.world.WorldSection;
+import com.storynpcs.domain.region.Region;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.item.RegionWandItem;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
 import com.storynpcs.permission.ContentCommands;
@@ -291,9 +293,34 @@ public final class WorldEditor {
                 EditorOpener.openFactions(player, mod, id);
             }
             case PLAYERS, HISTORY -> throw new IllegalArgumentException("cannot be made: " + section);
+            case REGIONS -> openNewRegion();
             default -> send(section, "", "", "", 0);
         }
         return null;
+    }
+
+    /** A new region starts with what is marked with the wand. */
+    public static void openNewRegion(ServerPlayer player, StoryNpcs mod) { new WorldEditor(player, mod).openNewRegion(); }
+
+    public static void openRegion(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        new WorldEditor(player, mod).open(WorldSection.REGIONS, id.toString());
+    }
+
+    /** Brings the player there; false when it is nowhere. */
+    public static boolean goToRegion(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        return new WorldEditor(player, mod).goThere(WorldSection.REGIONS, id.toString()).success();
+    }
+
+    private void openNewRegion() {
+        var mark = RegionWandItem.mark(RegionWandItem.held(player)).orElse(null);
+        if (mark == null || mark.second() == null) {
+            send(WorldSection.REGIONS, "", "", "", 0);
+            return;
+        }
+        Region region = new Region();
+        region.setDimension(NamespacedId.of(mark.dimension()));
+        region.setAreas(List.of(mark.area().orElseThrow()));
+        send(WorldSection.REGIONS, "", "", DefinitionForm.write(region), 0);
     }
 
     private MutationRequest creation(String kind, NamespacedId id, UUID requestId) {
@@ -445,6 +472,7 @@ public final class WorldEditor {
         if (spot == null) return Outcome.refused("detail.nowhere");
         for (ServerLevel level : player.getServer().getAllLevels()) {
             if (level.dimension().location().toString().equals(spot.dimension())) {
+                if (entry instanceof Region region) spot = WorldEntries.standingSpot(level, region);
                 player.teleportTo(level, spot.x(), spot.y(), spot.z(), spot.yaw(), player.getXRot());
                 return Outcome.done(WorldEntries.text("done.arrived", family.label().apply(entry)));
             }

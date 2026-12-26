@@ -162,7 +162,9 @@ public final class PlayerLevels {
     /** Whether levels mean anything in this world; without that nobody hears of them. */
     public boolean inUse() {
         return ServerSettings.LEVELS_ENABLED.get()
-                && mod.getRegistry().getAllNpcs().stream().anyMatch(npc -> npc.getLevel() != null);
+                && (mod.getRegistry().getAllNpcs().stream().anyMatch(npc -> npc.getLevel() != null)
+                || ServerSettings.REGIONS_ENABLED.get() && mod.getRegistry().getAllRegions().stream()
+                        .anyMatch(region -> region.getEnterLevel() > 0 || region.getLevels().isPresent()));
     }
 
     public void onServerTick(MinecraftServer server) {

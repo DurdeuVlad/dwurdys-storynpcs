@@ -95,6 +95,10 @@ public class PlayerProgression {
     private UUID teamId;
 
 
+    /** Regions this player has been to. */
+    @JsonProperty
+    private Set<NamespacedId> foundRegions = new HashSet<>();
+
     /** All experience this player ever earned, or {@link #EARNED_UNKNOWN} before it was first counted. */
     @JsonProperty
     private long earnedExperience = EARNED_UNKNOWN;
@@ -141,6 +145,11 @@ public class PlayerProgression {
         Map<NamespacedId, Map<String, LessonRecord>> copy = new HashMap<>();
         lessons.forEach((npc, had) -> copy.put(npc, new HashMap<>(had)));
         return copy;
+    }
+
+    public Set<NamespacedId> getFoundRegions() { return foundRegions; }
+    public void setFoundRegions(Set<NamespacedId> found) {
+        this.foundRegions = found == null ? new HashSet<>() : new HashSet<>(found);
     }
 
     public long getEarnedExperience() { return earnedExperience; }
@@ -321,6 +330,7 @@ public class PlayerProgression {
         copy.lessons = copyOf(lessons);
         copy.teamId = teamId;
         copy.earnedExperience = earnedExperience;
+        copy.foundRegions = new HashSet<>(foundRegions);
         return copy;
     }
 
@@ -347,6 +357,7 @@ public class PlayerProgression {
         lessons = copyOf(snapshot.lessons);
         teamId = snapshot.teamId;
         earnedExperience = snapshot.earnedExperience;
+        foundRegions = new HashSet<>(snapshot.foundRegions);
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

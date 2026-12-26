@@ -13,6 +13,7 @@ import com.storynpcs.integration.OutsideKind.Use;
 import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.item.Payment;
 import com.storynpcs.runtime.NpcGestures;
+import com.storynpcs.runtime.ConditionHints;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.quest.QuestText;
 import net.minecraft.ChatFormatting;
@@ -109,28 +110,7 @@ public final class Lessons {
         if (!lesson.getLockedText().isBlank()) return Component.literal(lesson.getLockedText());
         return lesson.getConditions().stream()
                 .filter(one -> !mod.getApplicationService().meetsConditions(player.getUUID(), List.of(one)))
-                .findFirst().flatMap(this::needs).orElseGet(() -> PlayerText.of(KEY + "locked"));
-    }
-
-    /** What to do about a condition; empty when that is not easily said. */
-    private Optional<Component> needs(DialogueCondition condition) {
-        String operator = condition.getOperator() == null ? "" : condition.getOperator().trim();
-        String target = condition.getTarget().trim();
-        return Optional.ofNullable(switch (condition.getType()) {
-            case CUSTOM -> operator.equals(">=") || operator.equals("==") || operator.isEmpty()
-                    ? OutsideMod.kind(condition.getCustomType(), Use.STEP)
-                            .map(kind -> Component.translatable(kind.stepText(), mod.getIntegrations().name(kind, target)
-                                    .orElseGet(() -> Component.literal(target)), condition.getValue()))
-                            .orElse(null)
-                    : null;
-            case PLAYER_LEVEL -> operator.equals(">=") ? PlayerText.of(KEY + "needs_level", condition.getValue()) : null;
-            case QUEST_STATUS -> "COMPLETED".equalsIgnoreCase(condition.getValue()) && !operator.equals("!=")
-                    ? com.storynpcs.domain.common.NamespacedId.parse(target).flatMap(mod.getRegistry()::getQuest)
-                            .map(quest -> PlayerText.of(KEY + "needs_quest", QuestText.title(quest))).orElse(null)
-                    : null;
-            case HAS_ITEM -> PlayerText.of(KEY + "needs_item", condition.getValue(), QuestText.item(target));
-            default -> null;
-        });
+                .findFirst().flatMap(one -> ConditionHints.of(mod, one)).orElseGet(() -> PlayerText.of(KEY + "locked"));
     }
 
     // ---- teaching ----

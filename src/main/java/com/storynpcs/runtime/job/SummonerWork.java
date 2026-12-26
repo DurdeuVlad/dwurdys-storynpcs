@@ -2,8 +2,10 @@ package com.storynpcs.runtime.job;
 
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobInstance;
+import com.storynpcs.domain.level.LevelSource;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.runtime.NpcGestures;
@@ -65,19 +67,21 @@ public final class SummonerWork {
         for (int i = 0; i < wanted && !kinds.isEmpty(); i++) {
             int turn = config.getSpawnOrder() == JobConfig.SpawnOrder.RANDOM
                     ? npc.getRandom().nextInt(kinds.size()) : job.nextTurn(kinds.size());
-            if (call(npc, level, kinds.get(turn), config.getWorkRadiusBlocks(), target) != null) job.setCalled(true);
+            if (call(npc, level, kinds.get(turn), config.getWorkRadiusBlocks(), target, false) != null) job.setCalled(true);
         }
     }
 
     /** One of a kind comes to the NPC's side, or null when there is no room for it. */
     private static @Nullable Mob call(StoryNpcEntity npc, ServerLevel level, Caller kind, double radius,
-                                      @Nullable LivingEntity target) {
+                                      @Nullable LivingEntity target, boolean withItsLevel) {
         Mob mob = kind.create();
         BlockPos place = mob == null ? null : findPlace(npc, level, mob, radius);
         if (place == null) return null;
         mob.moveTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, npc.getRandom().nextFloat() * 360.0F, 0.0F);
         mob.getPersistentData().putUUID(NpcJobRuntime.JOB_SPAWNER_KEY, npc.getUUID());
-        if (mob instanceof StoryNpcEntity) {
+        if (mob instanceof StoryNpcEntity helper) {
+            var levels = helper.getDefinition().map(NpcDefinition::getLevel).orElse(null);
+            if (levels == null ? withItsLevel : levels.getFrom() == LevelSource.CALLER) helper.takeLevelOf(npc);
             // Not saved with the chunk: the job refills them, so an unloaded
             // copy can never come back on top of its replacement.
             mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
@@ -92,7 +96,7 @@ public final class SummonerWork {
     }
 
     /**
-     * Calls helpers without a job, for a boss.
+     * Calls helpers without a job, for a boss. NPCs without a level of their own get that of the boss.
      *
      * @param id an NPC of this server, or a kind of mob
      */
@@ -103,10 +107,8 @@ public final class SummonerWork {
         if (kinds.isEmpty()) addMob(kinds, level, id);
         List<Mob> came = new ArrayList<>();
         for (int i = 0; i < count && !kinds.isEmpty(); i++) {
-            Mob mob = call(npc, level, kinds.get(0), radius, target);
-            if (mob == null) continue;
-            if (mob instanceof StoryNpcEntity helper) helper.takeLevelOf(npc);
-            came.add(mob);
+            Mob mob = call(npc, level, kinds.get(0), radius, target, true);
+            if (mob != null) came.add(mob);
         }
         return came;
     }

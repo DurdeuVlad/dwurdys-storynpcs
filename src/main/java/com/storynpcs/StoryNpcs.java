@@ -87,6 +87,10 @@ public class StoryNpcs {
     private final com.storynpcs.runtime.level.PlayerLevels playerLevels =
             new com.storynpcs.runtime.level.PlayerLevels(this);
     private final com.storynpcs.runtime.region.Regions regions = new com.storynpcs.runtime.region.Regions(this);
+    private final com.storynpcs.runtime.region.RegionVisits regionVisits =
+            new com.storynpcs.runtime.region.RegionVisits(this, regions);
+    private final com.storynpcs.runtime.region.RegionShapes regionShapes =
+            new com.storynpcs.runtime.region.RegionShapes(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -264,6 +268,10 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(partyFrames::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, playerLevels::onExperience);
         NeoForge.EVENT_BUS.addListener(playerLevels::onPlayerLogout);
+        new com.storynpcs.runtime.region.RegionGuard(regions).register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(regionVisits::onRespawn);
+        NeoForge.EVENT_BUS.addListener(regionVisits::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(regionShapes::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
@@ -302,6 +310,8 @@ public class StoryNpcs {
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
         playerLevels.onServerTick(server);
+        regionVisits.onServerTick(server);
+        regionShapes.onServerTick(server);
         partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
@@ -616,6 +626,8 @@ public class StoryNpcs {
         partyActions.clear();
         partyFrames.clear();
         playerLevels.clear();
+        regionVisits.clear();
+        regionShapes.clear();
         squadCoordinators.clear();
         tunableSettings = null;
         runtimeTunables.resetToDefaults();

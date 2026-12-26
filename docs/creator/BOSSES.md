@@ -66,7 +66,7 @@ Only players who fight count: who hit the boss, were hit by it or healed a fight
 
 **Drops.** Bosses use the same rule as every NPC, see [who gets the drops](PARTIES.md#for-owners-who-gets-the-drops). With `lootFor: "FIGHTERS"`, everybody who fought gets drops of their own and the kill counts for their quests.
 
-**Levels.** The level of a boss counts for these attacks too, and helpers who are NPCs come with the level of the boss.
+**Levels.** The level of a boss counts for these attacks too, and helpers who are NPCs without a level of their own come with the level of the boss.
 
 ## Commands
 

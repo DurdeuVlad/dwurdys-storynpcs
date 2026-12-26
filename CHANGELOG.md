@@ -10,7 +10,18 @@ The server and all players need this version.
 
 ### Added
 
-- **Levels.** An NPC can have a level and a rank: normal, elite or boss.
+- **Levels.** An NPC can have a level and a rank: normal, elite or boss. Its health, damage and experience grow with
+  the level, drops can depend on it, and players see it beside the name in a color that says how strong the NPC is for
+  them. The level can be the NPC's own, that of its region, that of the players nearby, or that of the summoner who
+  called it. What the level of a player is, is a setting: all experience ever earned, the experience level, the highest
+  Lifepath skill or a scoreboard. The [guide](docs/creator/LEVELS.md) has the numbers. NPCs without a level stay as they are.
+- **Regions.** Named parts of the world: players see the name when they come in, find each region once, and hear its
+  music. A region can have levels for its NPCs, a level or conditions to enter, and rules for building, chests, doors,
+  fights between players, explosions, mobs and monsters. The new Region Wand marks them in the world, and the
+  [guide](docs/creator/REGIONS.md) explains the rest. Quests, conversations and wild NPCs can ask for a region.
+- Party frames show the level of each member.
+- Commands `/storynpcs region` and `/storynpcs level`, the permission `storynpcs.regions`, and the sections `levels` and
+  `regions` in the [settings](docs/CONFIGURATION.md).
 - **Boss fights.** An NPC can fight as a real boss, set up on the new Boss page of the NPC editor, in its file or with
   `/storynpcs boss`. The [guide](docs/creator/BOSSES.md) builds one step by step.
   - **Attacks that players see coming.** A mark on the ground shows where the blow lands, the boss gets ready, and who
@@ -27,6 +38,7 @@ The server and all players need this version.
 ### Fixed
 
 - NPCs with more than 1024 health in their file have it now. The game cut everything above.
+- A travel place that is paid with an item kept that item only until it was saved in the editor.
 
 ## [1.6.2] - Unreleased
 

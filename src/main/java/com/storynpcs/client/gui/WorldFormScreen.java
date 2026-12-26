@@ -97,6 +97,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (!session.isNew() || !session.form().title().isEmpty()) return;
         if (session.section() == WorldSection.TRAVEL) focusText("world.travel.name");
         if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
+        if (session.section() == WorldSection.REGIONS) focusText("world.region.name");
     }
 
     // ---- input ----

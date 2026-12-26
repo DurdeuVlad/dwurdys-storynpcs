@@ -46,6 +46,13 @@ public final class StoryNpcsClient {
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
                                 com.storynpcs.StoryNpcs.MOD_ID, "party"),
                         new com.storynpcs.client.hud.PartyLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "region_name"),
+                        new com.storynpcs.client.hud.RegionNameLayer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.storynpcs.client.region.RegionOutlines::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
         NpcMusic.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
@@ -61,6 +68,8 @@ public final class StoryNpcsClient {
                         mod.getLevelHud().set(0);
                         mod.getAnimationLibrary().clear();
                     }
+                    com.storynpcs.client.hud.RegionNameLayer.clear();
+                    com.storynpcs.client.region.RegionOutlines.clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();

@@ -31,6 +31,8 @@ public enum Right {
     SPAWNS("spawns"),
     RECIPES("recipes"),
     TRAVEL("travel"),
+    /** To make regions, and to do what they forbid to others. */
+    REGIONS("regions"),
     /** To see and change the progress, mail and vaults of other players. */
     PLAYERS("players"),
     BUILD("build"),
@@ -87,6 +89,7 @@ public enum Right {
             case SPAWNERS, WILD -> SPAWNS;
             case RECIPES -> RECIPES;
             case TRAVEL -> TRAVEL;
+            case REGIONS -> REGIONS;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;
         };

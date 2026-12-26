@@ -302,6 +302,15 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundPlayerLevelPayload.TYPE, ClientboundPlayerLevelPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateLevel(payload)));
+        registrar.playToClient(ClientboundRegionNamePayload.TYPE, ClientboundRegionNamePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.hud.RegionNameLayer.show(payload)));
+        registrar.playToClient(ClientboundRegionMusicPayload.TYPE, ClientboundRegionMusicPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.NpcMusic.play(
+                        com.storynpcs.client.NpcMusic.Slot.REGION, payload.sound())));
+        registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
