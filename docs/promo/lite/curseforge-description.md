@@ -10,6 +10,12 @@ It is the plugin version of the [StoryNPCs mod](https://www.curseforge.com/minec
 - **Services**: Shops with stock, banks, travel, mail, healers and companions for hire.
 - **Factions**: Each player has a standing. Anger the goblins and they attack on sight.
 
+## A village to start with
+
+**Larkhill** is a farming village below a goblin camp, with 14 villagers and 8 quests from level 1 to level 10. `/storynpcs zone find starter_village` looks for flat land and offers a button to build it there. It takes about 15 seconds. `/storynpcs zone remove starter_village` takes it away and brings the old land back.
+
+You can save a village of your own as one file and place it on another server, or in the mod.
+
 ## What you make, without code
 
 - **NPCs**: right-click with the NPC Wand to set the look, talk, fighting, movement, shop, job and items. Any skin, any mob of the game, any size.
@@ -25,7 +31,8 @@ Everything is a YAML file as well, the same as in the mod.
 
 1. Put the jar in `plugins/` and restart the server.
 2. As an operator, on dry open ground, run `/storynpcs quickstart`. You get a small scene to play, and the tools to edit it.
-3. `/storynpcs hub` opens every editor. `/storynpcs config` lists every setting.
+3. For a whole village, run `/storynpcs zone find starter_village`. Larkhill needs 152 by 96 blocks.
+4. `/storynpcs hub` opens every editor. `/storynpcs config` lists every setting.
 
 Permissions such as `storynpcs.quests` let builders work on one thing only, for example with LuckPerms.
 
