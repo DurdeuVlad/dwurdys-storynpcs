@@ -569,7 +569,9 @@ public final class StoryNpcsCommands {
                                 .then(Commands.literal("skin")
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
                                                 .suggests(NPC_IDS)
-                                                .then(Commands.argument("texture", StringArgumentType.string())
+                                                .then(Commands.argument("texture", StringArgumentType.greedyString())
+                                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                                mod(ctx).getSkinSync().store().ids().stream().map(NamespacedId::toString), builder))
                                                         .executes(StoryNpcsCommands::setNpcSkin))))
                                 .then(Commands.literal("health")
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
@@ -1568,6 +1570,7 @@ public final class StoryNpcsCommands {
             return result;
         }
         mod.getRegistry().copyFrom(staging);
+        mod.getSkinSync().refresh(server);
         // Sessions pinned to reloaded dialogue definitions are re-evaluated:
         // vanished/broken/now-unavailable dialogues close; survivors rebind.
         mod.getApplicationService().notifyDialogueDefinitionsReloaded();
@@ -1774,14 +1777,24 @@ public final class StoryNpcsCommands {
 
     private static int setNpcSkin(CommandContext<CommandSourceStack> ctx) {
         NamespacedId npcId = getNamespacedId(ctx, "npc_id");
-        String texture = StringArgumentType.getString(ctx, "texture").trim();
+        // Quotes were needed around an id in older versions.
+        String texture = StringArgumentType.getString(ctx, "texture").replace("\"", "").trim();
         StoryNpcs mod = mod(ctx);
         var npcOpt = mod.getRegistry().getNpc(npcId);
         if (npcOpt.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.npc_not_found_2", npcId));
             return 0;
         }
-        var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> def.getDisplay().setSkinTexture(texture));
+        var result = mutateNpc(ctx, mod.getApplicationService(), npcId, def -> {
+            // One that was painted in this world goes by its short id, such as storynpcs:guard.
+            var painted = NamespacedId.parse(texture).filter(mod.getSkinSync().store().ids()::contains);
+            if (painted.isPresent()) {
+                def.getDisplay().setSkinPainted(painted.get().toString());
+            } else {
+                def.getDisplay().setSkinTexture(texture);
+                def.getDisplay().setSkinSource(com.storynpcs.domain.npc.NpcDisplay.SkinSource.TEXTURE);
+            }
+        });
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
