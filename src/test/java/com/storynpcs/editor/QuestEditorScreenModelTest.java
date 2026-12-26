@@ -59,12 +59,11 @@ class QuestEditorScreenModelTest {
     }
 
     @Test
-    void beginNewScaffoldsPlaceholderObjectiveAndRejectsDuplicates() {
+    void beginNewStartsWithoutObjectivesAndRejectsDuplicates() {
         assertThat(model.beginNew(NamespacedId.of("storynpcs:brand_new"), "Brand New")).isTrue();
         assertThat(model.isEditingNew()).isTrue();
         assertThat(model.isDirty()).isTrue();
-        assertThat(model.getEditing().getObjectives()).hasSize(1);
-        assertThat(model.getEditing().getObjectives().get(0).getId()).isEqualTo("objective_1");
+        assertThat(model.getEditing().getObjectives()).isEmpty();
 
         // Duplicate id rejected while listing
         model.backToList();
@@ -116,12 +115,25 @@ class QuestEditorScreenModelTest {
     }
 
     @Test
+    void aNewQuestTakesItsIdFromTheTitle() {
+        assertThat(model.newQuestId("", "Wolf Trouble!")).isEqualTo(NamespacedId.of("storynpcs:wolf_trouble"));
+        assertThat(model.newQuestId(" Wolf Trouble ", "")).isEqualTo(NamespacedId.of("storynpcs:wolf_trouble"));
+        assertThat(model.newQuestId("", "Căluțul  lui Ion")).isEqualTo(NamespacedId.of("storynpcs:calutul_lui_ion"));
+        assertThat(model.newQuestId("mypack:wolves", "Any")).isEqualTo(NamespacedId.of("mypack:wolves"));
+        assertThat(model.newQuestId("", "M3test")).isEqualTo(NamespacedId.of("storynpcs:m3test_2"));
+        assertThat(model.newQuestId(" ", null)).isNull();
+        assertThat(model.beginNew(null, "")).isFalse();
+    }
+
+    @Test
     void validateForSaveEnforcesValidatorRequirements() {
         model.beginNew(NamespacedId.of("storynpcs:ok_quest"), "Fine");
-        assertThat(model.validateForSave()).isNull();
-
-        model.getEditing().getObjectives().clear();
         assertThat(model.validateForSave()).contains("objective");
+
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
+        model.applyRowEdit("KILL_ENTITY", "minecraft:wolf", 3);
+        assertThat(model.getEditing().getObjectives().get(0).getId()).isEqualTo("objective_1");
+        assertThat(model.validateForSave()).isNull();
 
         model.beginNew(NamespacedId.of("storynpcs:ok2"), "  ");
         model.getEditing().setTitle(" ");
