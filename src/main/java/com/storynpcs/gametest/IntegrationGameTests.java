@@ -124,7 +124,8 @@ public final class IntegrationGameTests {
         ServerSettings.LIFEPATH_ENABLED.set(false);
         try {
             helper.assertFalse(meets(mod, player, elf) || meets(mod, player, noDwarf), "switched off, nothing is met");
-            helper.assertTrue(mods.catalog(10).keySet().equals(java.util.Set.of("storynpcs:mod")),
+            helper.assertTrue(mods.catalog(10).containsKey("storynpcs:mod")
+                            && mods.catalog(10).keySet().stream().noneMatch(kind -> kind.startsWith("lifepath:")),
                     "editors offer only what works, got " + mods.catalog(10).keySet());
         } finally {
             ServerSettings.LIFEPATH_ENABLED.set(true);

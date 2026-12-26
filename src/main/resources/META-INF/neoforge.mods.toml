@@ -36,3 +36,10 @@ config="${mod_id}.mixins.json"
     type="optional"
     ordering="AFTER"
     side="BOTH"
+
+# Also without a version range, for the same reason.
+[[dependencies."${mod_id}"]]
+    modId="farmersdelight"
+    type="optional"
+    ordering="AFTER"
+    side="BOTH"

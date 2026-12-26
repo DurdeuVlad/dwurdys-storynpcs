@@ -143,12 +143,22 @@ public abstract class RowBuilder {
      */
     protected FormField idList(String id, Source source, int max, Collection<NamespacedId> ids,
                         Consumer<Set<NamespacedId>> write) {
+        return idList(id, max, ids, write, (row, read, set) -> pick(row, source, read, set));
+    }
+
+    /** Makes the row of one entry. */
+    protected interface EntryRow {
+        FormField make(String id, Supplier<String> read, Consumer<String> write);
+    }
+
+    protected FormField idList(String id, int max, Collection<NamespacedId> ids,
+                        Consumer<Set<NamespacedId>> write, EntryRow entry) {
         List<NamespacedId> all = new ArrayList<>(ids);
         int first = rows.size();
         for (int i = 0; i <= all.size() && i < max; i++) {
             int at = i;
             boolean isNew = i == all.size();
-            FormField row = pick(id + "." + i, source, () -> isNew ? "" : text(all.get(at)), value -> {
+            FormField row = entry.make(id + "." + i, () -> isNew ? "" : text(all.get(at)), value -> {
                 NamespacedId chosen = id(value);
                 List<NamespacedId> changed = new ArrayList<>(all);
                 if (!isNew) changed.remove(at);

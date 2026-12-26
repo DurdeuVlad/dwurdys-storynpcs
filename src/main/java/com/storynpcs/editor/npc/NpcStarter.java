@@ -16,7 +16,9 @@ import com.storynpcs.domain.role.trader.TraderRole;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.integration.FarmersDelightKinds;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -29,6 +31,8 @@ public enum NpcStarter {
     BLANK(FormSection.LOOK),
     VILLAGER(FormSection.TALK),
     SHOPKEEPER(FormSection.ROLE),
+    /** Offered only where there are pots to cook in, see {@link #offered}. */
+    INNKEEPER(FormSection.ROLE),
     QUEST_GIVER(FormSection.TALK),
     GUARD(FormSection.FIGHT),
     ENEMY(FormSection.FIGHT),
@@ -40,6 +44,12 @@ public enum NpcStarter {
     private final FormSection opensAt;
 
     NpcStarter(FormSection opensAt) { this.opensAt = opensAt; }
+
+    /** What an author can start from on this server. */
+    public static List<NpcStarter> offered(EditorCatalog catalog) {
+        boolean cooks = !catalog.outside(FarmersDelightKinds.COOK.id()).isEmpty();
+        return Arrays.stream(values()).filter(starter -> starter != INNKEEPER || cooks).toList();
+    }
 
     /** Where the editor opens afterwards: the section an author will most likely change first. */
     public FormSection opensAt() { return opensAt; }
@@ -82,6 +92,20 @@ public enum NpcStarter {
                 shop.addListing(new TradeListing("minecraft:bread", 6, "minecraft:emerald", 1));
                 shop.addListing(new TradeListing("minecraft:emerald", 1, "minecraft:wheat", 20));
                 npc.setTrader(shop);
+            }
+            case INNKEEPER -> {
+                skin(npc, "merchant");
+                ai.setTacticalStance(TacticalStance.PASSIVE);
+                TraderRole inn = new TraderRole();
+                for (String meal : List.of("vegetable_soup", "beef_stew", "hot_cocoa")) {
+                    TradeListing offer = new TradeListing("farmersdelight:" + meal, 1, "minecraft:emerald", 1);
+                    offer.setMaxUses(8);
+                    inn.addListing(offer);
+                }
+                npc.setTrader(inn);
+                JobConfig cook = new JobConfig(JobType.COOK);
+                cook.setCookForShop(true);
+                npc.setJob(cook);
             }
             case QUEST_GIVER -> {
                 ai.setTacticalStance(TacticalStance.PASSIVE);

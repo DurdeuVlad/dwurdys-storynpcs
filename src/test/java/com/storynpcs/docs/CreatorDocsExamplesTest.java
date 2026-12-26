@@ -64,6 +64,22 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void farmersDelightExamplesAreValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        var loader = new YamlDefinitionLoader(registry);
+        ValidationResult result = new ValidationResult();
+        var quest = loader.loadQuest(read("farmers_delight_quest.yaml"), "farmers_delight_quest.yaml", result);
+        var npc = loader.loadNpc(read("farmers_delight_innkeeper.yaml"), "farmers_delight_innkeeper.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerQuest(quest);
+        registry.registerNpc(npc);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(quest.getObjectives().get(0).getCustomType()).isEqualTo("farmersdelight:cook");
+        assertThat(npc.getJob().isCookForShop()).isTrue();
+        assertThat(npc.getTrader().getListings()).allMatch(offer -> offer.getMaxUses() == 8);
+    }
+
+    @Test
     void multiRoleNpcExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();

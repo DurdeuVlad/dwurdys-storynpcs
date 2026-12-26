@@ -15,7 +15,9 @@ public enum OutsideMod {
     /** What the game itself knows. */
     STORYNPCS("storynpcs", "StoryNPCs", "", InstalledMods.KINDS, () -> true, hook -> new InstalledMods()),
     LIFEPATH("lifepath", "Lifepath", "1.5.0", LifepathKinds.ALL,
-            () -> ServerSettings.LIFEPATH_ENABLED.get(), hook -> new LifepathIntegration());
+            () -> ServerSettings.LIFEPATH_ENABLED.get(), hook -> new LifepathIntegration()),
+    FARMERS_DELIGHT("farmersdelight", "Farmer's Delight", "1.2.4", FarmersDelightKinds.ALL,
+            () -> ServerSettings.FARMERS_DELIGHT_ENABLED.get(), hook -> new FarmersDelightIntegration(hook));
 
     private final String modId;
     private final String title;

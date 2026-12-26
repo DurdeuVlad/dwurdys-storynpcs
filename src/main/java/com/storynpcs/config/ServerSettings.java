@@ -100,6 +100,9 @@ public final class ServerSettings {
     public static final Setting<Boolean> LIFEPATH_ENABLED;
     public static final Setting<Boolean> LIFEPATH_MULTIPLY_XP;
 
+    public static final Setting<Boolean> FARMERS_DELIGHT_ENABLED;
+    public static final Setting<Long> FARMERS_DELIGHT_COOK_RADIUS;
+
     public static final Setting<Boolean> BUILD_ENABLED;
     public static final Setting<Long> BUILD_MAX_ACTIVE;
 
@@ -224,6 +227,12 @@ public final class ServerSettings {
                 "Whether conversations, quests and NPCs work together with Lifepath. Without it their conditions about skills, species and specializations are not met, and skill XP is left out.");
         LIFEPATH_MULTIPLY_XP = toggle("lifepath.multiplyXp", false,
                 "Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown.");
+
+        section("farmersdelight", "Farmer's Delight, when that mod is installed.");
+        FARMERS_DELIGHT_ENABLED = toggle("farmersdelight.enabled", true,
+                "Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone.");
+        FARMERS_DELIGHT_COOK_RADIUS = whole("farmersdelight.cookRadiusBlocks", 16, 1, 32,
+                "How far a cook looks for its cooking pot and its chests, in blocks. A larger radius in the file of an NPC counts as this.");
 
         section("schematic", "Buildings.");
         BUILD_ENABLED = toggle("schematic.build.enabled", true,

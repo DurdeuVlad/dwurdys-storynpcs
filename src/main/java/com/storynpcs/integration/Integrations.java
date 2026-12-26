@@ -61,11 +61,14 @@ public final class Integrations implements OutsideNames {
         reported.clear();
     }
 
-    /** Puts another answer in the place of a mod, which then counts as installed. For tests. */
-    public void replace(OutsideMod mod, Integration standIn) {
+    /**
+     * Puts another answer in the place of a mod, which then counts as installed. For tests.
+     *
+     * @return what answered before, or {@code null}
+     */
+    public Integration replace(OutsideMod mod, Integration standIn) {
         tried.add(mod);
-        if (standIn == null) running.remove(mod);
-        else running.put(mod, standIn);
+        return standIn == null ? running.remove(mod) : running.put(mod, standIn);
     }
 
     private static boolean isInstalled(OutsideMod mod) {
@@ -77,7 +80,7 @@ public final class Integrations implements OutsideNames {
         return isInstalled(mod) ? State.DOES_NOT_FIT : State.NOT_INSTALLED;
     }
 
-    public boolean works(OutsideKind kind) { return state(OutsideMod.of(kind)) == State.WORKS; }
+    public boolean works(OutsideKind kind) { return works(OutsideMod.of(kind)); }
 
     // ---- questions ----
 
@@ -167,6 +170,16 @@ public final class Integrations implements OutsideNames {
         return all;
     }
 
+    // ---- work of NPCs ----
+
+    public boolean works(OutsideMod mod) { return state(mod) == State.WORKS; }
+
+    /** Asks the mod whose pots NPCs cook in; empty when there is none, or when it failed. */
+    public <T> Optional<T> inKitchen(Function<Kitchen, T> question) {
+        return works(OutsideMod.FARMERS_DELIGHT) ? ask(OutsideMod.FARMERS_DELIGHT, "the kitchen",
+                mod -> mod.kitchen().map(question).orElse(null)) : Optional.empty();
+    }
+
     // ---- when something is missing ----
 
     private Optional<OutsideKind> usable(String kindId, Use use, String what) {
@@ -186,14 +199,17 @@ public final class Integrations implements OutsideNames {
 
     /** A mod that fails costs its answer, never the conversation or the server tick. */
     private <T> Optional<T> ask(OutsideKind kind, Function<Integration, T> question) {
-        OutsideMod mod = OutsideMod.of(kind);
+        return ask(OutsideMod.of(kind), kind.id(), question);
+    }
+
+    private <T> Optional<T> ask(OutsideMod mod, String about, Function<Integration, T> question) {
         try {
             return Optional.ofNullable(question.apply(running.get(mod)));
         } catch (LinkageError changed) {
             running.remove(mod);
             LOGGER.warn("{} works differently than StoryNPCs expects and is ignored from now on", mod.title(), changed);
         } catch (RuntimeException failed) {
-            if (reported.add("failed " + kind.id())) LOGGER.warn("{} could not answer for {}", mod.title(), kind.id(), failed);
+            if (reported.add("failed " + about)) LOGGER.warn("{} could not answer for {}", mod.title(), about, failed);
         }
         return Optional.empty();
     }

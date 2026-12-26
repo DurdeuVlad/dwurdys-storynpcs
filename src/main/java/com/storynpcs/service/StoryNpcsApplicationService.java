@@ -6700,6 +6700,52 @@ public class StoryNpcsApplicationService {
         return Optional.empty();
     }
 
+    /** The plain items this NPC sells, each with whether some of its stock is sold. */
+    public Map<String, Boolean> shopItems(NpcDefinition npc) {
+        Map<String, Boolean> items = new LinkedHashMap<>();
+        shopOf(npc).ifPresent(shop -> madeByHand(shop).forEach(offer ->
+                items.merge(offer.getOfferItemId(), usesOf(shop, offer) > 0, Boolean::logicalOr)));
+        return items;
+    }
+
+    /**
+     * Fills up what the shop of this NPC has sold of an item.
+     *
+     * @param count how many of it the NPC has made
+     * @return how many of them went to the shop
+     */
+    public int fillShop(NpcDefinition npc, String itemId, int count) {
+        Shop shop = shopOf(npc).orElse(null);
+        if (shop == null || tradeStateRepository == null) return 0;
+        int left = count;
+        for (var offer : madeByHand(shop)) {
+            int each = Math.max(1, offer.getOfferCount());
+            if (!offer.getOfferItemId().equals(itemId) || offer.getMaxUses() <= 0 || left < each) continue;
+            try {
+                left -= each * tradeStateRepository.giveBack(shop.ownerId().toString(), offer.ensureStableId(),
+                        left / each);
+            } catch (IOException | RuntimeException unavailable) {
+                com.storynpcs.StoryNpcs.LOGGER.warn("The shop of {} could not be filled up", shop.ownerId(), unavailable);
+            }
+        }
+        return count - left;
+    }
+
+    /** Offers of an item as it is made, without a name or other data of its own. */
+    private static List<com.storynpcs.domain.role.trader.TradeListing> madeByHand(Shop shop) {
+        return shop.trader().getListings().stream()
+                .filter(offer -> offer.getOfferItemId() != null && offer.getOfferItemData().isBlank()).toList();
+    }
+
+    private int usesOf(Shop shop, com.storynpcs.domain.role.trader.TradeListing offer) {
+        if (tradeStateRepository == null || offer.getMaxUses() <= 0) return 0;
+        try {
+            return tradeStateRepository.getUses(shop.ownerId().toString(), offer.ensureStableId());
+        } catch (IOException | RuntimeException unavailable) {
+            return 0;
+        }
+    }
+
     /** Why a player gets no gift from an item giver now. */
     public enum GiftRefusal { CONDITIONS, ALREADY_TAKEN }
 

@@ -104,6 +104,9 @@ class NpcFormTest {
         job.setSpawns(List.of(NamespacedId.of("storynpcs:a"), NamespacedId.of("storynpcs:b")));
         job.setSpawnMobs(List.of(NamespacedId.of("minecraft:zombie")));
         job.setSpawnWhen(JobConfig.SpawnWhen.FIGHTING);
+        job.setCookMeals(List.of(NamespacedId.of("farmersdelight:beef_stew")));
+        job.setCookSupplies(JobConfig.CookSupplies.CHEST);
+        job.setCookForShop(true);
         return job;
     }
 
@@ -551,6 +554,26 @@ class NpcFormTest {
         assertEquals(starter == NpcStarter.BLANK ? "Mira" : "Elara", npc.getDisplay().getName());
         if (npc.getJob() != null) npc.getJob().validate();
         if (npc.getTrader() != null) npc.getTrader().getListings().forEach(l -> l.validate());
+    }
+
+    @Test
+    @DisplayName("Cooks and innkeepers are offered where there are pots, and an NPC that cooks stays one without them")
+    void cooks() {
+        assertThat(NpcStarter.offered(EditorCatalog.EMPTY)).doesNotContain(NpcStarter.INNKEEPER);
+        assertThat(row("role.job").options()).noneMatch(option -> option.value().equals("COOK"));
+        var catalog = new EditorCatalog(Map.of(), List.of(), Map.of("farmersdelight:cook", List.of(
+                new EditorCatalog.Entry("*", "any meal"),
+                new EditorCatalog.Entry("farmersdelight:beef_stew", "Beef Stew"))));
+        assertThat(NpcStarter.offered(catalog)).contains(NpcStarter.INNKEEPER);
+        var withPots = new NpcForm(npc, catalog);
+        withPots.set(row(withPots, "role.job"), "COOK");
+        assertThat(row(withPots, "role.job_meal.0").options()).extracting(FormField.Option::value)
+                .containsExactly("", "farmersdelight:beef_stew");
+        withPots.set(row(withPots, "role.job_meal.0"), "farmersdelight:beef_stew");
+        assertEquals(List.of(NamespacedId.of("farmersdelight:beef_stew")), npc.getJob().getCookMeals());
+        var without = new NpcForm(npc, EditorCatalog.EMPTY);
+        assertThat(row(without, "role.job").options()).anyMatch(option -> option.value().equals("COOK"));
+        assertEquals("farmersdelight:beef_stew", without.value(row(without, "role.job_meal.0")));
     }
 
     @Test

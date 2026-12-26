@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The part of StoryNPCs that talks to one other mod. Only a class that implements this may use the
@@ -39,4 +40,7 @@ public interface Integration {
     default void give(ServerPlayer player, OutsideKind kind, String target, int amount) {
         throw new UnsupportedOperationException(kind.id() + " is no reward");
     }
+
+    /** Pots in which NPCs can cook, for a mod that has them. */
+    default Optional<Kitchen> kitchen() { return Optional.empty(); }
 }
