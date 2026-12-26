@@ -1,0 +1,7 @@
+# Show quests in progress on the right side of the screen. Turn it off if another plugin
+# uses the sidebar.
+sidebar: true
+
+# Use the skinTexture of each character. Players need a resource pack that holds those
+# textures, otherwise they see purple and black. Off: a default player skin.
+resource-pack-skins: false

@@ -1,0 +1,57 @@
+// StoryNPCs Lite: the quest and dialogue part of StoryNPCs as a Paper plugin.
+// A build of its own, so the mod's build never needs Paper and this one never needs NeoForge:
+//   ./gradlew -p lite build
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '8.3.5'
+}
+
+group = 'com.storynpcs'
+version = '0.1.0'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.17.2'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The mod's own classes for definitions, dialogues, quests and player progress. javac takes only
+// those Lite uses, straight from the mod's sources. One that needs Minecraft or NeoForge breaks
+// this build, which is what keeps the shared part shareable.
+def modSources = file('../src/main/java')
+tasks.named('compileJava') {
+    options.encoding = 'UTF-8'
+    options.sourcepath = files(modSources)
+    options.compilerArgs += '-implicit:class'
+    inputs.dir(modSources).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+processResources {
+    def props = [version: project.version]
+    inputs.properties(props)
+    filesMatching('plugin.yml') { expand(props) }
+    // The same starter pack as the mod.
+    from('../src/main/resources/data/storynpcs/definitions') { into 'definitions' }
+}
+
+test { useJUnitPlatform() }
+
+shadowJar {
+    archiveBaseName = 'storynpcs-lite'
+    archiveClassifier = ''
+    relocate 'com.fasterxml.jackson', 'com.storynpcs.lite.libs.jackson'
+    relocate 'org.yaml.snakeyaml', 'com.storynpcs.lite.libs.snakeyaml'
+    mergeServiceFiles()
+}
+tasks.named('jar') { archiveClassifier = 'thin' }
+tasks.named('assemble') { dependsOn shadowJar }

@@ -1,0 +1,14 @@
+name: StoryNPCsLite
+version: '${version}'
+main: com.storynpcs.lite.StoryNpcsLitePlugin
+api-version: '1.21.11'
+description: Quests and conversations from StoryNPCs for Paper servers. A smaller version of the mod, not all of it.
+author: Vlad Durdeu
+commands:
+  storynpcs:
+    description: Place StoryNPCs Lite characters and reload their files.
+    usage: "/storynpcs <list|spawn <id>|remove|reload>"
+    permission: storynpcs.admin
+permissions:
+  storynpcs.admin:
+    default: op
