@@ -95,6 +95,12 @@ public class PlayerProgression {
     private UUID teamId;
 
 
+    /** All experience this player ever earned, or {@link #EARNED_UNKNOWN} before it was first counted. */
+    @JsonProperty
+    private long earnedExperience = EARNED_UNKNOWN;
+
+    public static final long EARNED_UNKNOWN = -1;
+
     public PlayerProgression() {}
 
     public PlayerProgression(UUID playerUuid) {
@@ -136,6 +142,9 @@ public class PlayerProgression {
         lessons.forEach((npc, had) -> copy.put(npc, new HashMap<>(had)));
         return copy;
     }
+
+    public long getEarnedExperience() { return earnedExperience; }
+    public void setEarnedExperience(long earned) { this.earnedExperience = Math.max(EARNED_UNKNOWN, earned); }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -311,6 +320,7 @@ public class PlayerProgression {
         copy.giftDays = new HashMap<>(giftDays);
         copy.lessons = copyOf(lessons);
         copy.teamId = teamId;
+        copy.earnedExperience = earnedExperience;
         return copy;
     }
 
@@ -336,6 +346,7 @@ public class PlayerProgression {
         giftDays = new HashMap<>(snapshot.giftDays);
         lessons = copyOf(snapshot.lessons);
         teamId = snapshot.teamId;
+        earnedExperience = snapshot.earnedExperience;
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

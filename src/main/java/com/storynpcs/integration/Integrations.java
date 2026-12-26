@@ -96,6 +96,18 @@ public final class Integrations implements OutsideNames {
         return now > 0 != "!=".equals(condition.getOperator());
     }
 
+    /** Whether skill levels of players can be asked. */
+    public boolean hasSkills() { return works(LifepathKinds.SKILL_LEVEL); }
+
+    /** The highest skill level of a player; 0 when nothing can be asked. */
+    public int highestSkill(ServerPlayer player, Predicate<String> which) {
+        OutsideKind kind = LifepathKinds.SKILL_LEVEL;
+        if (!works(kind)) return 0;
+        return choices(kind).stream().map(EditorCatalog.Entry::id).filter(which)
+                .map(target -> measure(player, kind, target))
+                .filter(java.util.Objects::nonNull).max(Integer::compare).orElse(0);
+    }
+
     /** How much of a step the player has reached; 0 for steps that are counted by events. */
     public int reached(ServerPlayer player, String kindId, String target, int required) {
         OutsideKind kind = usable(kindId, Use.STEP, "quest step").orElse(null);

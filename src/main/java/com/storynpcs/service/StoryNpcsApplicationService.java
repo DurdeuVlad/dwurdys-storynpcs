@@ -3081,6 +3081,7 @@ public class StoryNpcsApplicationService {
         copy.setUnlockConditions(source.getUnlockConditions());
         copy.setLockedUntilFound(source.isLockedUntilFound());
         copy.setFee(source.getFee());
+        copy.setFeeItem(source.getFeeItem());
         copy.setVisibleWhenLocked(source.isVisibleWhenLocked());
         copy.setDimensionPolicy(source.getDimensionPolicy());
         return copy;

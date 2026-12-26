@@ -4,6 +4,18 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **Levels.** An NPC can have a level and a rank: normal, elite or boss.
+
+### Fixed
+
+- NPCs with more than 1024 health in their file have it now. The game cut everything above.
+
 ## [1.6.2] - Unreleased
 
 The server and all players need this version.

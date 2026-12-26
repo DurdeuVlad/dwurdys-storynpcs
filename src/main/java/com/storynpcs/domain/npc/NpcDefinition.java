@@ -80,6 +80,11 @@ public class NpcDefinition {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private com.storynpcs.domain.role.trainer.TrainerRole trainer;
 
+    /** Its level and rank; null when it has none. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.level.NpcLevel level;
+
     /**
      * Scripts bound to this NPC (P9-2): entity hooks — init, tick, interact,
      * damaged, killed, target — dispatch only to these script ids. Referenced
@@ -214,6 +219,9 @@ public class NpcDefinition {
 
     public com.storynpcs.domain.role.trainer.TrainerRole getTrainer() { return trainer; }
     public void setTrainer(com.storynpcs.domain.role.trainer.TrainerRole trainer) { this.trainer = trainer; }
+
+    public com.storynpcs.domain.level.NpcLevel getLevel() { return level; }
+    public void setLevel(com.storynpcs.domain.level.NpcLevel level) { this.level = level; }
 
     public com.storynpcs.domain.role.transporter.TransporterRole getTransporter() { return transporter; }
     public void setTransporter(com.storynpcs.domain.role.transporter.TransporterRole transporter) { this.transporter = transporter; }
