@@ -43,7 +43,10 @@ def rules = [
         [/BlockTags\.SUBSTRATE_OVERWORLD/, 'BlockTags.DIRT'],
         [/getSoundType\(level, pos, npc\)/, 'getSoundType()'],
         [/(\w+(?:\.chunkPosition\(\))?)\.pack\(\)/, '$1.toLong()'],
-        [/\b(center|pos)\.([xz])\(\)/, '$1.$2'],
+        [/\b(center|pos|chunk)\.([xz])\(\)/, '$1.$2'],
+        [/ChunkPos\.containing\(/, 'new ChunkPos('],
+        [/\.getWorldGenSettings\(\)\.options\(\)/, '.getWorldData().worldGenOptions()'],
+        [/(\.set\(GameRules\.\w+, \w+, level)\.getServer\(\)\)/, '$1)'],
         [/ChunkPos\.pack\(/, 'ChunkPos.asLong('],
 
         [/BlockEntityType\.BlockEntitySupplier/, 'com.storynpcs.lite.Paper.BlockEntityMaker'],
@@ -87,6 +90,16 @@ $0'''],
         [/\s*\.then\(BlockListCommand\.create\(\)\)/, ''],
         [/PacketDistributor\.sendToPlayer\(player, new ClientboundAnimationEditorPayload\([^;]*;\s*return 1;/,
          'ctx.getSource().sendFailure(Component.translatable("command.storynpcs.lite.no_animator"));\n        return 0;'],
+
+        // A quest's place is a block in the mod, and only a note here.
+        [/mod\.getStoryBlocks\(\)\.isAtLocation\(/, 'com.storynpcs.lite.Places.isAt('],
+        [/level\.isLoaded\(place\.pos\(\)\) && !\(level\.getBlockEntity\(place\.pos\(\)\) instanceof LocationBlockEntity\)/, 'false'],
+        [/if \(changes\.get\(pos\) != null\) changes\.putContents\(pos, one\.data\(\)\);/, 'com.storynpcs.lite.Places.remember(level, pos, one);\n            $0'],
+        [/unknownBlocks\.add\(names\.get\(i\)/, 'if (!com.storynpcs.lite.Places.isPlace(names.get(i))) $0'],
+        [/placed\.delete\(zone\);/, '$0\n                com.storynpcs.lite.Places.forget(level, zone.frame().corner(), zone.frame().end());'],
+        [/return new Schematic\(name, width, height, length, palette, blocks, contents, List\.of\(\)\);(?=\s*\}\s*\/\*\* NPCs that live here)/, 'com.storynpcs.lite.Places.addTo(level, corner, width, height, length, palette, blocks, contents);\n        $0'],
+
+        [/PlacedZones\.replace\(placed\.beforeOf\(name\), before\);/, '$0\n        com.storynpcs.lite.skin.Skins.zoneComes();'],
 
         // Questions to NeoForge.
         [/player\.isAddedToLevel\(\) && /, ''],
