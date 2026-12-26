@@ -176,7 +176,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
             graphics.drawString(font, name, x + 21, y + 5, canMake(row.recipe) ? UiTheme.TEXT : UiTheme.TEXT_DISABLED);
         }
         if (shown.isEmpty()) {
-            graphics.drawString(font, Component.translatable("gui.storynpcs.npc_form.picker.nothing"), x + 2,
+            graphics.drawString(font, Component.translatable("gui.storynpcs.bench.nothing"), x + 2,
                     rowsY() + 4, UiTheme.TEXT_MUTED);
         }
         if (scroll.scrollable()) {

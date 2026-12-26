@@ -34,7 +34,6 @@ final class BlockRows extends RowBuilder {
     }
 
     List<FormField> build() {
-        if (form.status() != null) add("block.status", Kind.NOTE).label(form.status());
         switch (form.settings()) {
             case RedstoneSettings settings -> redstone(settings);
             case BorderSettings settings -> border(settings);
@@ -50,7 +49,6 @@ final class BlockRows extends RowBuilder {
     }
 
     private void redstone(RedstoneSettings settings) {
-        note("block.redstone.about");
         if (settings.isBox()) {
             blocks("block.redstone.on_x", 0, settings::getOnX, settings::setOnX);
             blocks("block.redstone.on_y", 0, settings::getOnY, settings::setOnY);
@@ -73,7 +71,6 @@ final class BlockRows extends RowBuilder {
     }
 
     private void border(BorderSettings settings) {
-        note("block.border.about");
         note("block.border.creative");
         whole("block.border.width", 1, BorderSettings.MAX_WIDTH, settings::getWidth, settings::setWidth)
                 .unit("blocks");
@@ -86,7 +83,6 @@ final class BlockRows extends RowBuilder {
     }
 
     private void location(LocationSettings settings) {
-        note("block.location.about");
         hinted(text("block.location.name", BlockSettings.MAX_NAME, settings::getName, settings::setName).required());
         hinted(whole("block.location.range", 1, LocationSettings.MAX_RANGE, settings::getRange, settings::setRange)
                 .unit("blocks"));
@@ -94,7 +90,6 @@ final class BlockRows extends RowBuilder {
     }
 
     private void bench(BenchSettings settings) {
-        note("block.bench.about");
         hinted(text("block.bench.title", BlockSettings.MAX_NAME, settings::getTitle, settings::setTitle));
         hinted(pick("block.bench.group", Source.RECIPE_GROUP, () -> text(settings.getGroup()),
                 value -> settings.setGroup(id(value))));
@@ -102,7 +97,6 @@ final class BlockRows extends RowBuilder {
     }
 
     private void copy(CopySettings settings) {
-        note("block.copy.about");
         hinted(text("block.copy.name", BlockSettings.MAX_NAME, settings::getName, settings::setName));
         whole("block.copy.width", 1, CopySettings.MAX_SIZE, settings::getWidth, settings::setWidth).unit("blocks");
         whole("block.copy.height", 1, CopySettings.MAX_SIZE, settings::getHeight, settings::setHeight).unit("blocks");
@@ -128,7 +122,9 @@ final class BlockRows extends RowBuilder {
                 () -> String.valueOf(settings.getTurns()), value -> settings.setTurns(Integer.parseInt(value)));
         choice("block.builder.by", "block_builder", BuilderSettings.Builder.values(), settings::getBuilder,
                 settings::setBuilder);
-        if (settings.getBuilder() == BuilderSettings.Builder.NPCS) note("block.builder.npcs");
+        if (settings.getBuilder() == BuilderSettings.Builder.NPCS) {
+            hinted(add("block.builder.npcs", Kind.NOTE).label(FormText.of("block.builder.npcs")));
+        }
         choice("block.builder.start", "block_start", BuilderSettings.Start.values(), settings::getStart,
                 settings::setStart);
         if (settings.getStart() == BuilderSettings.Start.PLAYER_NEAR) {
@@ -145,7 +141,6 @@ final class BlockRows extends RowBuilder {
     }
 
     private void scripted(ScriptedSettings settings) {
-        note("block.scripted.about");
         scripts(settings.getScripts(), settings::setScripts);
         header("block.scripted.body");
         hinted(pick("block.scripted.look", Source.BLOCK, settings::getLook, settings::setLook).required());

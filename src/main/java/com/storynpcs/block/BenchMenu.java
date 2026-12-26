@@ -92,7 +92,8 @@ public class BenchMenu extends AbstractContainerMenu {
         BlockPos pos = bench.getBlockPos();
         player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new BenchMenu(id, inventory,
                 ContainerLevelAccess.create(player.level(), pos), recipes), bench.title())).ifPresent(id -> {
-                    if (bench.settings().isShowRecipes()) {
+                    if (bench.settings().isShowRecipes()
+                            && player.connection.hasChannel(ClientboundBenchRecipesPayload.TYPE)) {
                         PacketDistributor.sendToPlayer(player, ClientboundBenchRecipesPayload.of(id,
                                 recipes.stream().limit(MAX_LISTED).toList(), player.registryAccess()));
                     }

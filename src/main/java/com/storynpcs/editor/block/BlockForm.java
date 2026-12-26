@@ -41,6 +41,9 @@ public final class BlockForm extends FormInput {
     public BlockSettings settings() { return settings; }
     public EditorCatalog catalog() { return catalog; }
 
+    /** What this kind of block is for. */
+    public FormText about() { return FormText.of("block." + kind.path() + ".about"); }
+
     /** What the block is doing now, or null when there is nothing to tell. */
     public FormText status() { return status.isEmpty() ? null : FormText.of("block.status." + status); }
 

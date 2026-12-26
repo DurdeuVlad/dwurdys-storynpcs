@@ -10,19 +10,29 @@ import com.storynpcs.network.ServerboundBlockEditPayload;
 import com.storynpcs.service.BlockEditResult;
 import com.storynpcs.service.BlockEditService.Action;
 import net.minecraft.core.BlockPos;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** The settings of a placed block. The rows come from {@link BlockForm}. */
 public class BlockEditorScreen extends FormScreen {
 
     private static final int REPLACE_MS = 10_000;
+    private static final int HEAD_LINE_H = 10;
 
     private final BlockPos pos;
     private final BlockForm form;
     private long replaceArmedUntilMs;
+    /** What the server had against the last request; null for nothing. */
+    private Component refusal;
+    /** What the block is for, how it does, and what went wrong: above the rows, as long as it takes. */
+    private final List<HeadLine> head = new ArrayList<>();
+
+    private record HeadLine(FormattedCharSequence text, int color) {}
 
     public BlockEditorScreen(BlockPos pos, BlockForm form) {
         super(Component.translatable("block.storynpcs." + form.kind().path()));
@@ -39,7 +49,7 @@ public class BlockEditorScreen extends FormScreen {
     @Override
     protected void initContent() {
         placeForm(contentLeft() + UiTheme.PAD_S, contentWidth() - UiTheme.PAD_S);
-        rebuildRows();
+        layOutHead();
         if (form.fields(true).size() > form.fields(false).size()) {
             boolean all = showsAll();
             addFooterAction(Component.translatable(all ? "gui.storynpcs.npc_form.show_simple"
@@ -51,6 +61,33 @@ public class BlockEditorScreen extends FormScreen {
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.close"), b -> onClose());
         refreshStatus();
+    }
+
+    private void layOutHead() {
+        head.clear();
+        addToHead(PickLists.text(form.about()), UiTheme.TEXT_MUTED);
+        if (form.status() != null) addToHead(PickLists.text(form.status()), UiTheme.TEXT);
+        if (refusal != null) addToHead(refusal, UiTheme.DANGER);
+        rebuildRows();
+    }
+
+    private void addToHead(Component text, int color) {
+        for (FormattedCharSequence line : font.split(text, contentWidth() - UiTheme.PAD_M)) {
+            head.add(new HeadLine(line, color));
+        }
+    }
+
+    @Override
+    protected int contentTop() { return super.contentTop() + head.size() * HEAD_LINE_H + UiTheme.PAD_XS; }
+
+    @Override
+    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int y = super.contentTop();
+        for (HeadLine line : head) {
+            graphics.drawString(font, line.text(), contentLeft() + UiTheme.PAD_S, y, line.color());
+            y += HEAD_LINE_H;
+        }
+        super.renderContent(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -85,10 +122,11 @@ public class BlockEditorScreen extends FormScreen {
         if (!form.onResult(result.requestId(), result.success(), result.status())) return;
         boolean exists = result.text().equals(BlockEditResult.EXISTS);
         replaceArmedUntilMs = exists ? System.currentTimeMillis() + REPLACE_MS : 0;
-        rebuildRows();
+        Component answer = Component.translatable("gui.storynpcs.npc_form.block.result." + result.text(),
+                result.detail());
+        refusal = result.success() ? null : answer;
+        layOutHead();
         refreshStatus();
-        echo(Component.translatable("gui.storynpcs.npc_form.block.result." + result.text(), result.detail())
-                .withColor(result.success() ? UiTheme.SUCCESS : exists ? UiTheme.WARNING : UiTheme.DANGER),
-                result.success() ? 4_000 : REPLACE_MS);
+        if (result.success()) echo(answer.copy().withColor(UiTheme.SUCCESS), 4_000);
     }
 }

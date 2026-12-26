@@ -6,7 +6,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 /** Looks like any block and does what scripts say. Only the NPC wand opens its settings, since a click is a hook. */
 public class ScriptedBlock extends AuthorBlock {
@@ -39,6 +42,16 @@ public class ScriptedBlock extends AuthorBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(LIGHT, POWER, SOLID);
+    }
+
+    /** Brings the settings of an item with data into the world, such as one from the pick block key. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
+                            ItemStack stack) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ScriptedBlockEntity block
+                && !block.isUnread()) {
+            block.apply(block.settings());
+        }
     }
 
     /** Drawn by its block entity. */
