@@ -660,6 +660,18 @@ public final class StoryNpcsCommands {
                                                                         "golem", "flying", "dragon", "slime",
                                                                         "crystal", "pony"), b))
                                                         .executes(StoryNpcsCommands::setNpcVariant))))
+                                .then(Commands.literal("mob")
+                                        .then(Commands.argument("npc_id", ResourceLocationArgument.id())
+                                                .suggests(NPC_IDS)
+                                                .then(Commands.literal("human")
+                                                        .executes(ctx -> setNpcMob(ctx, "")))
+                                                .then(Commands.argument("mob", ResourceLocationArgument.id())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+                                                                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                                                                        .stream().filter(com.storynpcs.entity.MobBody::canBe)
+                                                                        .map(net.minecraft.world.entity.EntityType::getKey), b))
+                                                        .executes(ctx -> setNpcMob(ctx, ResourceLocationArgument
+                                                                .getId(ctx, "mob").toString())))))
                                 .then(Commands.literal("part")
                                         .then(Commands.argument("npc_id", ResourceLocationArgument.id())
                                                 .suggests(NPC_IDS)
@@ -2649,7 +2661,10 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var result = mutateNpc(ctx, mod.getApplicationService(), npcId,
-                def -> def.getDisplay().setVariant(variant));
+                def -> {
+                    def.getDisplay().becomeMob("");
+                    def.getDisplay().setVariant(variant);
+                });
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
@@ -2657,6 +2672,25 @@ public final class StoryNpcsCommands {
         refreshLoadedEntities(ctx.getSource(), npcId);
         com.storynpcs.domain.npc.NpcVariant chosen = variant;
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_variant_of_to_persisted_to", npcId, chosen.wire()), true);
+        return 1;
+    }
+
+    /** Gives an NPC the body of a mob, or with "" a human one. */
+    private static int setNpcMob(CommandContext<CommandSourceStack> ctx, String mob) {
+        NamespacedId npcId = getNamespacedId(ctx, "npc_id");
+        if (!mob.isEmpty() && com.storynpcs.entity.MobBody.type(mob).isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.no_such_mob", mob));
+            return 0;
+        }
+        var result = mutateNpc(ctx, mod(ctx).getApplicationService(), npcId, def -> def.getDisplay().becomeMob(mob));
+        if (result.hasErrors()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
+            return 0;
+        }
+        refreshLoadedEntities(ctx.getSource(), npcId);
+        Component look = mob.isEmpty() ? Component.translatable("command.storynpcs.human")
+                : com.storynpcs.entity.MobBody.type(mob).orElseThrow().getDescription();
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.npc_looks_like", npcId, look), true);
         return 1;
     }
 

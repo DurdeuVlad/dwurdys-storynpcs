@@ -7,6 +7,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.entity.MobBody;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.Payment;
 import com.storynpcs.network.WorldNames;
@@ -71,6 +72,12 @@ final class PickLists {
                     .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
                             && (!id.getNamespace().equals("minecraft") || id.getPath().startsWith(TEXTURES + "/player/")))
                     .keySet().stream();
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.stream().filter(MobBody::canBe)
+                    .map(BuiltInRegistries.ENTITY_TYPE::getKey);
+            // The files of every mob: which of them fits a mob is up to the author.
+            case MOB_TEXTURE -> Minecraft.getInstance().getResourceManager()
+                    .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
+                            && !id.getPath().startsWith(TEXTURES + "/player/")).keySet().stream();
             case DIMENSION -> Minecraft.getInstance().getConnection().levels().stream().map(ResourceKey::location);
             case BIOME -> Minecraft.getInstance().getConnection().registryAccess()
                     .registryOrThrow(Registries.BIOME).keySet().stream();
@@ -118,6 +125,8 @@ final class PickLists {
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
             case TEXTURE -> skin(key);
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(key).map(e -> e.getDescription().getString()).orElse(id);
+            case MOB_TEXTURE -> key.getPath().replace(TEXTURES + "/", "").replace(".png", "");
             case DIMENSION -> WorldNames.dimension(id).getString();
             case BIOME -> WorldNames.biome(id).getString();
             case SOMEBODY -> id.contains(":") ? label(Source.SPAWNABLE, id, catalog) : id;

@@ -1317,7 +1317,69 @@ public class StoryNpcEntity extends PathfinderMob {
     public com.storynpcs.domain.npc.DisplayProjection displayProjection() {
         Optional<NpcDefinition> def = getRenderDefinition();
         if (def.isEmpty() || def.get().getDisplay() == null) return null;
-        return displayProjectionCache.projectionFor(getUUID(), def.get().getDisplay());
+        var look = displayProjectionCache.projectionFor(getUUID(), def.get().getDisplay());
+        if (!look.isMob()) return look;
+        if (look != mobLook) {
+            mobLook = look;
+            MobBody body = MobBody.create(look, this.level()).orElse(null);
+            mobBody = this.level().isClientSide ? body : null;
+            mobSeenAt = Integer.MIN_VALUE;
+            if (body == null) {
+                // Its mod is missing: the NPC shows as a human until it is back.
+                sizedMobLook = look;
+            } else {
+                var size = body.size();
+                sizedMobLook = look.withBody(size.width(), size.height(), size.eyeHeight());
+            }
+        }
+        return sizedMobLook;
+    }
+
+    /** The look that {@link #mobBody} was made for, and the same one with the size of that mob. */
+    private com.storynpcs.domain.npc.DisplayProjection mobLook, sizedMobLook;
+    private MobBody mobBody;
+    private int mobSeenAt = Integer.MIN_VALUE;
+
+    /** Client: the mob this NPC looks like, ready to be drawn; null for a human body. */
+    @org.jetbrains.annotations.Nullable
+    public MobBody mobBody() {
+        var look = displayProjection();
+        if (look == null || !look.isMob() || mobBody == null) return null;
+        boolean unseen = mobSeenAt == Integer.MIN_VALUE;
+        mobSeenAt = this.tickCount;
+        if (unseen) mobBody.tick(this);
+        else mobBody.follow(this);
+        return mobBody;
+    }
+
+    /** Client: draws a human instead, after the mob could not be drawn. */
+    public void giveUpMobBody() { mobBody = null; }
+
+    /** Client: moves the mob this NPC looks like, as long as somebody sees it. */
+    public void tickMobBody() {
+        if (mobBody != null && mobSeenAt != Integer.MIN_VALUE && this.tickCount - mobSeenAt <= 20) {
+            mobBody.tick(this);
+        }
+    }
+
+    /** On a chair, boat or horse the body goes down to where its legs bend; a mob sits as it always does. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getVehicleAttachmentPoint(net.minecraft.world.entity.Entity vehicle) {
+        var look = displayProjection();
+        if (look == null) return super.getVehicleAttachmentPoint(vehicle);
+        double scale = look.scaleY() * look.modelSize() / 5.0;
+        net.minecraft.world.phys.Vec3 seat = look != mobLook && look.isMob()
+                ? MobBody.type(look.mobId()).map(type -> type.getDimensions().attachments()
+                        .get(net.minecraft.world.entity.EntityAttachment.VEHICLE, 0, this.getYRot())).orElse(net.minecraft.world.phys.Vec3.ZERO)
+                : new net.minecraft.world.phys.Vec3(0, look.sitDown(), 0);
+        return seat.scale(scale);
+    }
+
+    /** A dragon's wings reach far out of the box that players can hit. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        var box = super.getBoundingBoxForCulling();
+        return mobBody == null ? box : box.inflate(box.getXsize(), box.getYsize() / 2, box.getZsize());
     }
 
     /** The hitbox of the authored size; null while the NPC has the size of its entity type. */
@@ -1334,7 +1396,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 && Math.abs(hitbox.height() - body.height()) < 1.0E-4F) {
             hitbox = null;
         }
-        if (hitbox != null && hitbox.height() > body.height() && displayProjection().variant().isHumanoid()) {
+        if (hitbox != null && hitbox.height() > body.height() && !displayProjection().isMob()) {
             // The head of a player-shaped model ends 0.2 blocks above the box. That grows with the
             // size, and a giant's forehead and name plate would be left out.
             float above = HEAD_ABOVE_BOX * (hitbox.height() / body.height() - 1.0F);
@@ -1393,6 +1455,7 @@ public class StoryNpcEntity extends PathfinderMob {
             super.tick();
             return null;
         });
+        if (this.level().isClientSide) tickMobBody();
     }
 
     @Override
@@ -2386,7 +2449,23 @@ public class StoryNpcEntity extends PathfinderMob {
     private Optional<net.minecraft.sounds.SoundEvent> authoredSound(com.storynpcs.domain.npc.NpcVoice.Cue cue) {
         return getDefinition().map(NpcDefinition::getVoice).flatMap(voice -> voice.soundFor(cue))
                 .map(net.minecraft.resources.ResourceLocation::tryParse)
-                .map(net.minecraft.sounds.SoundEvent::createVariableRangeEvent);
+                .map(net.minecraft.sounds.SoundEvent::createVariableRangeEvent)
+                .or(() -> mobSound(cue));
+    }
+
+    /** An NPC that looks like a cow is also hurt like one, unless its author chose a sound. */
+    private Optional<net.minecraft.sounds.SoundEvent> mobSound(com.storynpcs.domain.npc.NpcVoice.Cue cue) {
+        String name = switch (cue) {
+            case HURT -> "hurt";
+            case DEATH -> "death";
+            case STEP -> "step";
+            default -> null;
+        };
+        if (name == null) return Optional.empty();
+        return getDefinition().map(NpcDefinition::getDisplay)
+                .map(display -> net.minecraft.resources.ResourceLocation.tryParse(display.mobId()))
+                .map(mob -> mob.withPath("entity." + mob.getPath() + "." + name))
+                .flatMap(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT::getOptional);
     }
 
     @Override

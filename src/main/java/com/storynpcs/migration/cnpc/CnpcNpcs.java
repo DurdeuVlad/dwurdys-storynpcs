@@ -1,5 +1,6 @@
 package com.storynpcs.migration.cnpc;
 
+import com.storynpcs.domain.npc.NpcLimbScale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
@@ -214,33 +215,65 @@ final class CnpcNpcs {
                 case "", "customnpcs:customnpc" -> "humanoid";
                 case "customnpcs:customnpcalex" -> "alex";
                 case "customnpcs:customnpcclassic" -> "classic_64x32";
-                case "customnpcs:npcslime", "minecraft:slime" -> "slime";
-                case "customnpcs:npcgolem", "minecraft:iron_golem" -> "golem";
-                case "customnpcs:npcdragon", "minecraft:ender_dragon" -> "dragon";
+                case "customnpcs:npcslime" -> "slime";
+                case "customnpcs:npcgolem" -> "golem";
+                case "customnpcs:npcdragon" -> "dragon";
                 case "customnpcs:npccrystal" -> "crystal";
                 case "customnpcs:npcpony" -> "pony";
                 default -> null;
             };
-            if (variant == null) {
+            if (variant == null && !entity.isEmpty() && CnpcText.isId(entity) && !entity.startsWith("customnpcs:")) {
+                mob(display, model, entity);
+            } else if (variant == null) {
                 notes.lost("NpcModelData", "its body: it looked like " + kind + " and now looks like a human");
             } else if (!variant.equals("humanoid")) {
                 display.put("variant", variant);
                 notes.kept("NpcModelData", "the body");
             }
-            for (String part : List.of("HeadConfig", "BodyConfig", "ArmsConfig", "Arms2Config", "LegsConfig",
-                    "Legs2Config")) {
-                CompoundTag limb = model.getCompound(part);
-                boolean changed = limb.getAllKeys().stream().anyMatch(key ->
-                        key.startsWith("Scale") && Math.abs(limb.getFloat(key) - 1) > 0.01f
-                                || key.startsWith("Trans") && Math.abs(limb.getFloat(key)) > 0.01f);
-                if (changed) {
-                    notes.lost("NpcModelData", "the changed proportions of its head, body, arms or legs");
-                    break;
-                }
-            }
+            proportions(display, model);
             if (!CnpcNbt.compounds(model, "NewParts").isEmpty() || !CnpcNbt.compounds(model, "Parts").isEmpty()) {
                 notes.lost("NpcModelData", "extra body parts such as horns, ears, tail or hair");
             }
+        }
+
+        private void mob(Map<String, Object> display, CompoundTag model, String entity) {
+            display.put("modelId", entity);
+            notes.kept("NpcModelData", "the body of " + entity);
+            String data = model.getCompound("ExtraData").toString();
+            if (!model.getCompound("ExtraData").isEmpty() && data.length() <= 2048) display.put("mobData", data);
+            String texture = tag.getString("Texture").trim();
+            if (CnpcText.isId(texture) && !texture.startsWith("customnpcs:")) display.put("mobTexture", texture);
+        }
+
+        /** Where the parts sit is worked out again from their sizes, as the editor of CustomNPCs does too. */
+        private void proportions(Map<String, Object> display, CompoundTag model) {
+            Map<String, Object> sizes = new LinkedHashMap<>();
+            Map.of("head", "HeadConfig", "body", "BodyConfig", "arms", "ArmsConfig", "legs", "LegsConfig")
+                    .forEach((limb, key) -> {
+                        List<Float> sides = sides(model, key);
+                        if (!isNormal(sides)) sizes.put(limb, sides);
+                    });
+            if (!sizes.isEmpty()) {
+                display.put("bodyScale", sizes);
+                notes.kept("NpcModelData", "the proportions of its head, body, arms and legs");
+            }
+            if (differs(model, "ArmsConfig", "Arms2Config") || differs(model, "LegsConfig", "Legs2Config")) {
+                notes.lost("NpcModelData", "different sizes for the left and the right arm or leg");
+            }
+        }
+
+        private static boolean differs(CompoundTag model, String left, String right) {
+            return model.contains(right) && !sides(model, left).equals(sides(model, right));
+        }
+
+        private static boolean isNormal(List<Float> sides) {
+            return sides.stream().allMatch(side -> Math.abs(side - 1) <= 0.01f);
+        }
+
+        private static List<Float> sides(CompoundTag model, String key) {
+            CompoundTag limb = model.getCompound(key);
+            return java.util.stream.Stream.of("ScaleX", "ScaleY", "ScaleZ").map(side -> limb.contains(side)
+                    ? Math.clamp(limb.getFloat(side), NpcLimbScale.MIN, NpcLimbScale.MAX) : 1.0f).toList();
         }
 
         // ---- stats ----

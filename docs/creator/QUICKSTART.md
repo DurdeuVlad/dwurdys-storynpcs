@@ -221,6 +221,27 @@ job:
 resource pack), `skinPlayer` (a Minecraft player's name) or `skinUrl` (an image
 on the web). Players can turn off web skins in their own config.
 
+**Mobs** in `display`: `modelId` makes the NPC look like any living mob, also one of a mod.
+`mobData` is what `/summon` takes for that mob, `mobTexture` paints it with another texture.
+Without `modelId` the NPC is a human, and `bodyScale` gives head, body, arms and legs a
+`[width, length, depth]` of their own, from 0.1 to 4.
+
+```yaml
+display:                       # a red sheep
+  name: "Dolly"
+  modelId: "minecraft:sheep"
+  mobData: "{Color:14}"
+```
+
+```yaml
+display:                       # a dwarf
+  name: "Borin"
+  bodyScale:
+    head: [1.3, 1.2, 1.3]
+    body: [1.3, 0.8, 1.3]
+    legs: [1.1, 0.5, 1.1]
+```
+
 ## 6. Animations
 
 Make them in the game: `/storynpcs animation` opens the gallery, and **New** opens the
@@ -267,7 +288,7 @@ A file with the same id replaces one of them.
 - `/storynpcs animation play <npc_id> <animation>` and `/storynpcs animation stop <npc_id>`
   work from the console and from command blocks. What a command started ends when the
   server restarts or the NPC is unloaded. For something lasting, use `standing`.
-- Animations need the human body. Other body shapes ignore them.
+- Animations need the human body. Mobs move in their own way and ignore them.
 
 ## 7. Load & verify
 

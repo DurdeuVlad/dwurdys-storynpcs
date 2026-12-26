@@ -48,6 +48,21 @@ The server and all players need this version.
 - Painted skins are PNG files in `definitions/skins`. Put your own skin files there
   (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
   `/storynpcs reload` shows changed files to everybody.
+- An NPC can look like any mob of the game or of your mods. **Look > Looks like** in the NPC
+  editor opens a list with search, and the mob that you point at turns beside it. The NPC gets
+  the size, texture, sounds and movement of that mob: a spider crawls, a dragon beats its
+  wings, an iron golem swings its arms in a fight.
+  - Choose the breed of a cat, wolf, horse, axolotl or frog, the wool of a sheep, the
+    profession of a villager and more, and whether it is a young one.
+  - **All > Other texture** paints the mob with another texture, and **Mob data** takes the
+    same data as the `/summon` command, such as `{Color:14}`.
+  - `/storynpcs npc set mob <npc> <mob>` does the same from chat, `human` turns it back.
+  - When the mod of a mob is missing, the NPC shows as a human until the mod is back.
+- Humans can have proportions: width, length and depth of head, body, arms and legs, under
+  **All > Proportions**. Make a dwarf, an elf or a brute. Armor, held items and extra body
+  parts fit along.
+- The import from CustomNPCs keeps the mob an NPC looks like, its texture, and the sizes of
+  head, body, arms and legs.
 - One screen for everything you make. Right-click the air with the NPC Wand, or type
   `/storynpcs hub`. It lists the NPCs around you and all travel places, spawners, wild NPCs,
   scenes, recipes, conversations, quests and factions, with a search. A double click opens
@@ -136,6 +151,11 @@ The server and all players need this version.
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
+- Golem, dragon, slime, crystal and pony bodies were drawn with a human skin and looked
+  scrambled. They are the real mobs now, and they move.
+- Sitting NPCs sit on the ground. They floated half a block above it, and also above chairs,
+  boats and horses.
+- **Show name > In a fight** never showed the name.
 - Spawners that keep their NPCs (`cleanupOnChunkUnload: false`) could still make one too many
   after a server restart or a crash: when somebody was near the spawner, but its NPC stood in
   a part of the world that was not loaded yet, the spawner sent another one after 20 seconds.

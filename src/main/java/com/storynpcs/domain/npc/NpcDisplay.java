@@ -67,9 +67,21 @@ public class NpcDisplay {
     @JsonProperty
     private NpcVariant variant = NpcVariant.HUMANOID;
 
-    /** Optional vanilla/entity model identity; blank means the default humanoid model. */
+    /** Entity type whose body the NPC has, such as {@code minecraft:fox}; blank means a human body. */
     @JsonProperty
     private String modelId = "";
+
+    /** Entity data of that mob as text, for example its color: {@code {Color:14b}}. */
+    @JsonProperty
+    private String mobData = "";
+
+    /** Texture file for that mob; blank means the mob's own. */
+    @JsonProperty
+    private String mobTexture = "";
+
+    /** Sizes of the parts of a human body; a part that is not listed has its normal size. */
+    @JsonProperty
+    private java.util.Map<NpcBodyLimb, NpcLimbScale> bodyScale = new java.util.EnumMap<>(NpcBodyLimb.class);
 
     /** MPM-style cosmetic part attachments keyed by body part. */
     @JsonProperty
@@ -239,6 +251,47 @@ public class NpcDisplay {
 
     public String getModelId() { return modelId; }
     public void setModelId(String modelId) { this.modelId = boundedText(modelId, "modelId", 256); }
+
+    /**
+     * The entity type this NPC looks like, with its namespace, or "" for a human. The mob variants
+     * of earlier versions (golem, dragon, slime, crystal, pony) count as the mob they are drawn after.
+     */
+    public String mobId() {
+        if (modelId.isEmpty()) return variant.mobId();
+        return modelId.contains(":") ? modelId : "minecraft:" + modelId;
+    }
+
+    /** Whether the NPC has the body of a mob, which its human skin and body settings do not apply to. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isMob() { return !mobId().isEmpty(); }
+
+    /** Gives the NPC the body of a mob, or with "" a human one. Data and texture belong to the mob before. */
+    public void becomeMob(String entityType) {
+        String before = mobId();
+        setModelId(entityType);
+        if (!variant.isHumanoid()) variant = NpcVariant.HUMANOID;
+        if (!before.equals(mobId())) mobData = mobTexture = "";
+    }
+
+    public String getMobData() { return mobData; }
+    public void setMobData(String mobData) { this.mobData = boundedText(mobData, "mobData", 2048); }
+
+    public String getMobTexture() { return mobTexture; }
+    public void setMobTexture(String mobTexture) { this.mobTexture = boundedText(mobTexture, "mobTexture", 512); }
+
+    public java.util.Map<NpcBodyLimb, NpcLimbScale> getBodyScale() {
+        return java.util.Collections.unmodifiableMap(bodyScale);
+    }
+
+    public void setBodyScale(java.util.Map<NpcBodyLimb, NpcLimbScale> bodyScale) {
+        java.util.EnumMap<NpcBodyLimb, NpcLimbScale> copy = new java.util.EnumMap<>(NpcBodyLimb.class);
+        if (bodyScale != null) {
+            bodyScale.forEach((limb, scale) -> {
+                if (limb != null && scale != null && !scale.equals(NpcLimbScale.NORMAL)) copy.put(limb, scale);
+            });
+        }
+        this.bodyScale = copy;
+    }
 
     public int getModelSize() { return modelSize; }
     public void setModelSize(int modelSize) { this.modelSize = boundedInt(modelSize, 1, 30, "modelSize"); }

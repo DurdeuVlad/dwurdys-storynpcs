@@ -165,4 +165,39 @@ class NpcVariantPartsEmoteTest {
         assertThrows(IllegalArgumentException.class, () -> NpcEmote.fromWire("salute"));
         assertEquals(10, NpcEmote.EMOTE_COUNT);
     }
+
+    @Test
+    @DisplayName("mob, its data and the proportions survive JSON and reach the projection")
+    void mobAndProportions() {
+        NpcDefinition def = new NpcDefinition(NamespacedId.of("storynpcs", "sheep"), "Sheep");
+        def.getDisplay().becomeMob("sheep");
+        def.getDisplay().setMobData("{Color:14b}");
+        def.getDisplay().setBodyScale(java.util.Map.of(NpcBodyLimb.LEGS, new NpcLimbScale(1, 0.5f, 1)));
+        String json = NpcDefinitionSerde.toJson(def);
+        assertTrue(json.contains("\"bodyScale\":{\"legs\":[1.0,0.5,1.0]}"), json);
+        assertTrue(!json.contains("\"mob\":"), json);
+        NpcDisplay display = NpcDefinitionSerde.fromJson(json).orElseThrow().getDisplay();
+        var sheep = DisplayProjectionResolver.resolve(display);
+        assertEquals("minecraft:sheep", sheep.mobId());
+        assertEquals("{Color:14b}", sheep.mobData());
+        assertTrue(sheep.bodyScale().isEmpty(), "proportions are for human bodies");
+        assertEquals(1.3f * 2, sheep.withBody(0.9f, 2.6f, 2).hitbox().height(), 1e-6);
+
+        display.becomeMob("");
+        var human = DisplayProjectionResolver.resolve(display);
+        assertEquals("", display.getMobData());
+        assertEquals(1.8f * (6 + 12 + 8) / 32, human.hitbox().height(), 1e-6);
+        assertThrows(IllegalArgumentException.class, () -> new NpcLimbScale(1, 5, 1));
+    }
+
+    @Test
+    @DisplayName("a golem of an earlier version keeps a texture made for it, but not a human skin")
+    void golemTexture() {
+        NpcDisplay display = new NpcDisplay();
+        display.setVariant(NpcVariant.GOLEM);
+        assertEquals(null, DisplayProjectionResolver.resolve(display).mobTexture());
+        display.setSkinTexture("mypack:textures/entity/lava_golem.png");
+        assertEquals("mypack:textures/entity/lava_golem.png",
+                DisplayProjectionResolver.resolve(display).mobTexture().toString());
+    }
 }

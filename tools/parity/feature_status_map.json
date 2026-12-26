@@ -62,9 +62,9 @@
   {
    "id": "entity-variants",
    "feature": "Entity model variants (9)",
-   "status": "partial",
+   "status": "implemented",
    "issue": "#58 P3-1",
-   "summary": "9 fixed bodies. Golem, dragon, slime, crystal and pony come out scrambled in the editor, because they keep the human skin and none is shipped for them. CustomNPCs lets an NPC look like any living mob, other mods' included, picks the right texture, and resizes head, body, arms and legs one by one",
+   "summary": "An NPC looks like any living mob, other mods' included, with its size, texture, sounds, movement, breeds and colors, picked from a list with search and a preview; head, body, arms and legs of a human have sizes of their own; /storynpcs npc set variant and set mob",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/npc/NpcVariant.java",

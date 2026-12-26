@@ -21,7 +21,7 @@ public final class FormField {
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
         DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SPAWNABLE, SKIN, SCHEMATIC, RECIPE_GROUP,
-        ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, DIMENSION, BIOME,
+        ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE, DIMENSION, BIOME,
         /** An NPC, the nearest player, or nobody. */
         SOMEBODY;
 

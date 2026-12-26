@@ -21,7 +21,7 @@ public final class DisplayProjectionResolver {
     private static final float BASE_WIDTH = 0.6f;
     private static final float BASE_HEIGHT = 1.8f;
     private static final float EYE_RATIO = 0.9f;
-    private static final float BASE_MODEL_SIZE = 5.0f;
+    static final float BASE_MODEL_SIZE = 5.0f;
 
     private static final Pattern MINECRAFT_USERNAME = Pattern.compile("^[A-Za-z0-9_]{3,16}$");
 
@@ -98,15 +98,17 @@ public final class DisplayProjectionResolver {
         // humanoid variant doesn't lose authored data, but a diagnostic is
         // emitted so the incompatibility is observable rather than silent.
         java.util.Map<NpcBodyPart, NpcCosmeticPart> parts = display.getParts();
-        if (!parts.isEmpty() && !variant.isHumanoid()) {
+        if (!parts.isEmpty() && display.isMob()) {
             diagnostics.addError("PARTS_VARIANT_INCOMPATIBLE",
-                    parts.size() + " cosmetic part(s) configured on variant '" + variant.wire()
-                            + "' - parts only render on humanoid-family variants");
+                    parts.size() + " cosmetic part(s) configured on the body of '" + display.mobId()
+                            + "' - parts only render on human bodies");
         }
 
         float sizeScale = display.getModelSize() / BASE_MODEL_SIZE;
-        float width = variant.baseWidth() * display.getScaleX() * sizeScale;
-        float height = variant.baseHeight() * display.getScaleY() * sizeScale;
+        var bodyScale = display.isMob() ? java.util.Map.<NpcBodyLimb, NpcLimbScale>of() : display.getBodyScale();
+        float width = variant.baseWidth() * display.getScaleX() * sizeScale
+                * bodyScale.getOrDefault(NpcBodyLimb.BODY, NpcLimbScale.NORMAL).width();
+        float height = variant.baseHeight() * display.getScaleY() * sizeScale * heightShare(bodyScale);
         boolean solid = display.getHitboxState() != 1;
         DisplayProjection.ProjectedHitbox hitbox = new DisplayProjection.ProjectedHitbox(
                 width, height, height * variant.eyeRatio(), solid);
@@ -124,7 +126,33 @@ public final class DisplayProjectionResolver {
                 display.isOverlayGlowing(), display.isShowLayers(), display.hasLivingAnimation(),
                 display.getVisibility(), display.getBossBarMode(), display.getBossBarColor(),
                 variant, parts,
+                display.mobId(), display.getMobData(), mobTexture(display, diagnostics), bodyScale,
                 hitbox), diagnostics);
+    }
+
+    /** Height of a body with these proportions compared to a normal one: legs and body are 12 pixels, a head 8. */
+    static float heightShare(java.util.Map<NpcBodyLimb, NpcLimbScale> bodyScale) {
+        if (bodyScale.isEmpty()) return 1.0f;
+        return (12 * bodyScale.getOrDefault(NpcBodyLimb.LEGS, NpcLimbScale.NORMAL).height()
+                + 12 * bodyScale.getOrDefault(NpcBodyLimb.BODY, NpcLimbScale.NORMAL).height()
+                + 8 * bodyScale.getOrDefault(NpcBodyLimb.HEAD, NpcLimbScale.NORMAL).height()) / 32;
+    }
+
+    /**
+     * The texture an author made for the mob, or null for the mob's own. Before NPCs could look like
+     * any mob, the golem and the other mob variants used the skin field for it, where a human skin
+     * may stand as well.
+     */
+    private static NamespacedId mobTexture(NpcDisplay display, ValidationResult diagnostics) {
+        if (!display.isMob()) return null;
+        String texture = display.getMobTexture();
+        String skin = display.getSkinTexture();
+        if (texture.isEmpty() && display.getModelId().isEmpty()
+                && display.getSkinSource() == NpcDisplay.SkinSource.TEXTURE
+                && !skin.startsWith("storynpcs:textures/entity/") && !skin.contains("/player/")) {
+            texture = skin;
+        }
+        return optionalTextureId(texture, "MOB_TEXTURE_INVALID", diagnostics);
     }
 
     /** Stable content fingerprint used by {@link DisplayProjectionCache} invalidation. */
@@ -152,7 +180,8 @@ public final class DisplayProjectionResolver {
                 String.valueOf(display.getTint()), String.valueOf(display.hasLivingAnimation()),
                 String.valueOf(display.getHitboxState()), String.valueOf(display.getBossBarMode()),
                 String.valueOf(display.getBossBarColor()),
-                String.valueOf(display.getVariant()), partsFp.toString());
+                String.valueOf(display.getVariant()), partsFp.toString(),
+                display.getMobData(), display.getMobTexture(), display.getBodyScale().toString());
     }
 
     private static NamespacedId resolveTextureId(String raw, NamespacedId fallback,
@@ -205,7 +234,7 @@ public final class DisplayProjectionResolver {
                 null, null, "StoryNPC", "", DisplayProjection.NameVisibility.ALWAYS,
                 0xFFFFFF, 1.0f, 1.0f, 1.0f, 5, "humanoid", "",
                 true, true, true, 0, 0, NpcDisplay.BossBarColor.PINK,
-                NpcVariant.HUMANOID, java.util.Map.of(),
+                NpcVariant.HUMANOID, java.util.Map.of(), "", "", null, java.util.Map.of(),
                 new DisplayProjection.ProjectedHitbox(
                         BASE_WIDTH, BASE_HEIGHT, BASE_HEIGHT * EYE_RATIO, true));
     }

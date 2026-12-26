@@ -6,6 +6,7 @@ import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.widgets.ScrollState;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
@@ -369,9 +370,10 @@ abstract class FormScreen extends UiScreen {
                     value -> change(field, value)));
             return;
         }
-        minecraft.setScreen(new PickerScreen(PickLists.text(titleOf(field)), this,
+        PickerScreen picker = new PickerScreen(PickLists.text(titleOf(field)), this,
                 PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
-                field.source() == FormField.Source.SOUND, value -> change(field, value)));
+                field.source() == FormField.Source.SOUND, value -> change(field, value)).noneCalled(field.whenEmpty());
+        minecraft.setScreen(field.source() == FormField.Source.MOB ? picker.withPreview(this::lookOf) : picker);
     }
 
     /** The NPC whose editor this is or was opened from, to show animations on; else null. */
@@ -387,6 +389,13 @@ abstract class FormScreen extends UiScreen {
         }
         minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this, entries, input().value(field),
                 false, false, false, value -> change(field, value)));
+    }
+
+    private NpcDefinition lookOf(String mob) {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:preview"), mob.isEmpty() ? ""
+                : PickLists.label(FormField.Source.MOB, mob, catalog()));
+        npc.getDisplay().becomeMob(mob);
+        return npc;
     }
 
     private void press(FormField field) {
