@@ -69,6 +69,12 @@ public class NpcDisplay {
     @JsonProperty
     private java.util.Map<NpcBodyPart, NpcCosmeticPart> parts = new java.util.EnumMap<>(NpcBodyPart.class);
 
+    /** What the NPC plays by itself, and when; an animation of this world or one that comes with the mod. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private java.util.Map<com.storynpcs.domain.animation.AnimationMoment, com.storynpcs.domain.common.NamespacedId>
+            animations = new java.util.EnumMap<>(com.storynpcs.domain.animation.AnimationMoment.class);
+
     /** Target-compatible base model size, bounded to 1..30. */
     @JsonProperty
     private int modelSize = 5;
@@ -193,6 +199,25 @@ public class NpcDisplay {
 
     public void clearPart(NpcBodyPart part) {
         if (part != null) parts.remove(part);
+    }
+
+    public java.util.Map<com.storynpcs.domain.animation.AnimationMoment, com.storynpcs.domain.common.NamespacedId>
+            getAnimations() {
+        return java.util.Collections.unmodifiableMap(animations);
+    }
+
+    public void setAnimations(java.util.Map<com.storynpcs.domain.animation.AnimationMoment,
+            com.storynpcs.domain.common.NamespacedId> animations) {
+        this.animations.clear();
+        if (animations != null) animations.forEach(this::setAnimation);
+    }
+
+    /** {@code null} takes the animation away. */
+    public void setAnimation(com.storynpcs.domain.animation.AnimationMoment moment,
+                             com.storynpcs.domain.common.NamespacedId animation) {
+        if (moment == null) return;
+        if (animation == null) animations.remove(moment);
+        else animations.put(moment, animation);
     }
 
     public String getModelId() { return modelId; }

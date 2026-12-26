@@ -1030,7 +1030,7 @@ public class StoryNpcsApplicationService {
         if (line != null) {
             for (DialogueAction action : line.getActions()) {
                 if (action != null && action.getType() != null && action.getType().worksOnLine()) {
-                    executeAction(session.getPlayerUuid(), action);
+                    executeAction(session, action);
                 }
             }
         }
@@ -1151,7 +1151,7 @@ public class StoryNpcsApplicationService {
         }
         if (chosen.getActions() != null) {
             for (DialogueAction action : chosen.getActions()) {
-                executeAction(playerUuid, action);
+                executeAction(session, action);
             }
         }
         Optional<NamespacedId> opened = openedDialogue(chosen);
@@ -2477,6 +2477,19 @@ public class StoryNpcsApplicationService {
                 registry::getScript, registry::removeScript, List.of());
     }
 
+    public ValidationResult saveAnimation(com.storynpcs.domain.animation.NpcAnimation animation) {
+        return saveDefinitionFamily(animation, "animation", "animations", animation.copy());
+    }
+
+    public CanonicalMutationResult saveAnimation(MutationRequest request, com.storynpcs.domain.animation.NpcAnimation animation) {
+        return mutateDefinitionFamily(request, animation, "animation", "animations", animation.copy());
+    }
+
+    public CanonicalMutationResult deleteAnimation(MutationRequest request) {
+        return deleteDefinitionFamily(request, "animation", "animations",
+                registry::getAnimation, registry::removeAnimation, List.of());
+    }
+
     /**
      * Shared P8-5 canonical replace: validation → durable YAML write → registry
      * swap → revision bump. Malformed definitions reject before any write, so
@@ -2595,6 +2608,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getId();
+        if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) return a.getId();
         throw new IllegalArgumentException("unsupported definition payload: " + payload.getClass());
     }
 
@@ -2605,6 +2619,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) return a.getSchemaVersion();
         throw new IllegalArgumentException("unsupported definition payload: " + payload.getClass());
     }
 
@@ -2616,6 +2631,7 @@ public class StoryNpcsApplicationService {
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
             case "script" -> com.storynpcs.domain.script.ScriptDefinition.SCHEMA_VERSION;
+            case "animation" -> com.storynpcs.domain.animation.NpcAnimation.SCHEMA_VERSION;
             default -> throw new IllegalArgumentException("unsupported kind: " + kind);
         };
     }
@@ -2640,6 +2656,8 @@ public class StoryNpcsApplicationService {
             result.merge(p.validate());
         } else if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) {
             result.merge(scriptValidation(s));
+        } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
+            result.merge(a.validate());
         }
         return result;
     }
@@ -2693,6 +2711,7 @@ public class StoryNpcsApplicationService {
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
             case "script" -> registry.registerScript((com.storynpcs.domain.script.ScriptDefinition) payload);
+            case "animation" -> registry.registerAnimation((com.storynpcs.domain.animation.NpcAnimation) payload);
             default -> throw new IllegalArgumentException("unsupported kind: " + kind);
         }
     }
@@ -2737,6 +2756,8 @@ public class StoryNpcsApplicationService {
             // Hash the source — the fingerprint covers content without
             // embedding unbounded script text in the canonical record.
             fields.add("src:" + Integer.toHexString(s.getSource() == null ? 0 : s.getSource().hashCode()));
+        } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
+            fields.add(com.storynpcs.domain.animation.NpcAnimationSerde.toJson(a));
         }
         return fields;
     }
@@ -3530,7 +3551,7 @@ public class StoryNpcsApplicationService {
                 case ADJUST_FACTION -> factionHint(action);
                 case GIVE_ITEM -> "Item: " + itemName(action.getTarget());
                 // what a command does is for the author to say in the answer itself
-                case EXECUTE_COMMAND -> null;
+                case EXECUTE_COMMAND, PLAY_ANIMATION -> null;
                 case OPEN_ROLE -> switch (com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
                     case TRADER -> "Trade";
@@ -3811,8 +3832,9 @@ public class StoryNpcsApplicationService {
         }
     }
 
-    private void executeAction(UUID playerUuid, DialogueAction action) {
+    private void executeAction(DialogueSession session, DialogueAction action) {
         if (action == null || action.getType() == null) return;
+        UUID playerUuid = session.getPlayerUuid();
         try {
             switch (action.getType()) {
                 case START_QUEST -> {
@@ -3891,6 +3913,15 @@ public class StoryNpcsApplicationService {
                         player.drop(stack, false);
                     }
                 }
+                case PLAY_ANIMATION -> {
+                    if (minecraftServer == null || session.getNpcEntityUuid() == null) break;
+                    for (var level : minecraftServer.getAllLevels()) {
+                        if (level.getEntity(session.getNpcEntityUuid())
+                                instanceof com.storynpcs.entity.StoryNpcEntity npc) {
+                            npc.playAnimation(NamespacedId.of(action.getTarget()));
+                        }
+                    }
+                }
                 case EXECUTE_COMMAND -> {
                     // VULN-47: execute server command; sanitize %player% to prevent injection
                     if (minecraftServer == null) {
@@ -3914,9 +3945,9 @@ public class StoryNpcsApplicationService {
                     );
                 }
                 case OPEN_ROLE -> {
-                    DialogueSession session = activeSessions.get(playerUuid);
-                    if (session != null) {
-                        roleOpenRequests.put(playerUuid, new RoleOpenRequest(session.getNpcEntityUuid(),
+                    DialogueSession open = activeSessions.get(playerUuid);
+                    if (open != null) {
+                        roleOpenRequests.put(playerUuid, new RoleOpenRequest(open.getNpcEntityUuid(),
                                 com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)));
                     }

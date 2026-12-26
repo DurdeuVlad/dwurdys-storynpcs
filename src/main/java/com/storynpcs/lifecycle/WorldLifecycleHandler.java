@@ -676,6 +676,7 @@ public class WorldLifecycleHandler {
                 mod.getOverlaySessions(server).openSession(
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
             notifyOperatorOfLoadErrors(event.getEntity());
             announcePendingSeedToOperator(event.getEntity());
         }

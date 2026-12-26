@@ -1,6 +1,9 @@
 package com.storynpcs.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.storynpcs.domain.animation.AnimatedPart;
+import com.storynpcs.domain.animation.AnimationFrame;
+import com.storynpcs.domain.animation.FigurePose;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
@@ -128,8 +131,13 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
      * {@code PlayerRenderer.setModelProperties} does for each player.
      */
     static final class StoryNpcPlayerModel extends PlayerModel<StoryNpcEntity> {
+        private final ModelPart[] animated;
+        private final FigurePose figure = new FigurePose();
+
         StoryNpcPlayerModel(net.minecraft.client.model.geom.ModelPart root, boolean slim) {
             super(root, slim);
+            // In the order of AnimatedPart.
+            this.animated = new ModelPart[] {head, body, rightArm, leftArm, rightLeg, leftLeg};
         }
 
         @Override
@@ -137,8 +145,38 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
                               float ageInTicks, float netHeadYaw, float headPitch) {
             NpcEmote emote = entity.activeEmote();
             setPosture(entity.animationStance(), emote, entity.isCrouching());
+            straighten();
             super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             applyEmote(emote, entity.emoteProgress(), ageInTicks);
+            if (entity.figure().isHeld()) straighten(); // an author needs a figure that keeps still
+            applyAnimation(entity.figure().at(limbSwingAmount, ageInTicks));
+        }
+
+        /** Vanilla sets most angles and places of the parts, but not those that only an animation moves. */
+        private void straighten() {
+            for (ModelPart part : animated) part.resetPose();
+        }
+
+        private void applyAnimation(AnimationFrame frame) {
+            for (int i = 0; i < animated.length; i++) {
+                AnimatedPart part = AnimatedPart.values()[i];
+                figure.position(part).set(animated[i].x, animated[i].y, animated[i].z);
+                figure.angles(part).set(animated[i].xRot, animated[i].yRot, animated[i].zRot);
+            }
+            figure.apply(frame);
+            for (int i = 0; i < animated.length; i++) {
+                AnimatedPart part = AnimatedPart.values()[i];
+                var at = figure.position(part);
+                var angles = figure.angles(part);
+                animated[i].setPos(at.x, at.y, at.z);
+                animated[i].setRotation(angles.x, angles.y, angles.z);
+            }
+            this.hat.copyFrom(this.head);
+            this.jacket.copyFrom(this.body);
+            this.rightSleeve.copyFrom(this.rightArm);
+            this.leftSleeve.copyFrom(this.leftArm);
+            this.rightPants.copyFrom(this.rightLeg);
+            this.leftPants.copyFrom(this.leftLeg);
         }
 
         /** Sets every posture field vanilla leaves alone, so none carries over from the NPC drawn before. */
