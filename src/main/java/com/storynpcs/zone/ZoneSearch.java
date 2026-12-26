@@ -79,8 +79,9 @@ final class ZoneSearch {
             high = Math.max(high, top);
             if (high - low > 2 * USABLE_SPREAD) return null;
         }
-        if (isAtVillage(level, corner.getX() - blend, corner.getZ() - blend, end.getX() + blend, end.getZ() + blend,
-                heights[0])) return null;
+        if (isAtVillage(level, corner.getX() - blend, corner.getZ() - blend, end.getX() + blend, end.getZ() + blend)) {
+            return null;
+        }
         Arrays.sort(heights);
         int few = heights.length / 20;
         ZoneFrame there = frame.withFloor(heights[heights.length / 2] - zone.manifest().ground());
@@ -90,21 +91,36 @@ final class ZoneSearch {
     }
 
     /** Villages of the game like flat, dry land as well, and nobody wants one cut in half. */
-    private static boolean isAtVillage(ServerLevel level, int fromX, int fromZ, int toX, int toZ, int ground) {
+    private static boolean isAtVillage(ServerLevel level, int fromX, int fromZ, int toX, int toZ) {
         var villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getTag(StructureTags.VILLAGE);
         if (villages.isEmpty() || !level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
-        var chunks = level.getChunkSource();
-        var state = chunks.getGeneratorState();
-        var biomes = chunks.getGenerator().getBiomeSource();
+        var state = level.getChunkSource().getGeneratorState();
         for (Holder<Structure> village : villages.get()) {
             for (var placement : state.getPlacementsForStructure(village)) {
                 for (int x = fromX - VILLAGE_REACH >> 4; x <= toX + VILLAGE_REACH >> 4; x++) {
                     for (int z = fromZ - VILLAGE_REACH >> 4; z <= toZ + VILLAGE_REACH >> 4; z++) {
-                        if (placement.isStructureChunk(state, x, z) && village.value().biomes().contains(
-                                biomes.getNoiseBiome((x << 2) + 2, ground >> 2, (z << 2) + 2, state.randomState().sampler()))) {
-                            return true;
-                        }
+                        if (placement.isStructureChunk(state, x, z) && mayGrow(level, village.value(), x, z)) return true;
                     }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The game picks the spot whose biome counts by the first house. So near the edge of a biome one spot says
+     * little: any fitting biome in or right beside the chunk, at the height of the ground, is enough to stay away.
+     */
+    private static boolean mayGrow(ServerLevel level, Structure village, int chunkX, int chunkZ) {
+        var chunks = level.getChunkSource();
+        var generator = chunks.getGenerator();
+        int ground = generator.getBaseHeight((chunkX << 4) + 8, (chunkZ << 4) + 8, Heightmap.Types.WORLD_SURFACE_WG,
+                level, chunks.randomState()) >> 2;
+        for (int x = (chunkX << 2) - 1; x <= (chunkX << 2) + 4; x++) {
+            for (int z = (chunkZ << 2) - 1; z <= (chunkZ << 2) + 4; z++) {
+                for (int y = ground - 1; y <= ground + 1; y++) {
+                    if (village.biomes().contains(
+                            generator.getBiomeSource().getNoiseBiome(x, y, z, chunks.randomState().sampler()))) return true;
                 }
             }
         }

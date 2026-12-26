@@ -4,7 +4,7 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.6.1] - Unreleased
+## [1.6.2] - Unreleased
 
 The server and all players need this version.
 
@@ -23,6 +23,16 @@ The server and all players need this version.
 ### Changed
 
 - In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+
+## [1.6.1] - 2026-12-26
+
+### Fixed
+
+- Deleting an NPC while it was in a fight stopped the server: with `/storynpcs npc delete`, or by
+  deleting its file and `/storynpcs reload`. This mistake is older than 1.6.0. The NPC now just goes on until you
+  take it away.
+- `/storynpcs zone find` could still offer land with a village of the game on it, where two biomes meet. Building
+  there was refused, so nothing was lost.
 
 ## [1.6.0] - 2026-12-26
 

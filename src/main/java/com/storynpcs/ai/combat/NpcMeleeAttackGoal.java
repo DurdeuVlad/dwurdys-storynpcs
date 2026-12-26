@@ -186,7 +186,7 @@ public class NpcMeleeAttackGoal extends Goal {
                     if (pathingPeriod > 0) {
                         // B7 "sprint to target": authored sprint applies while
                         // closing distance.
-                        this.npc.setSprinting(ai.isSprintToTarget());
+                        this.npc.setSprinting(ai != null && ai.isSprintToTarget());
                         this.npc.getNavigation().moveTo(target, this.speedModifier);
                         tryLeap(target, distSq, reachSq, now, ai);
                     }
