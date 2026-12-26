@@ -886,7 +886,7 @@ public final class StoryNpcsGameplayGameTests {
     }
 
     private static boolean told(ServerPlayer player, String key) {
-        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.connection.channel();
         channel.runPendingTasks();
         return channel.outboundMessages().stream()
                 .filter(ClientboundSystemChatPacket.class::isInstance)

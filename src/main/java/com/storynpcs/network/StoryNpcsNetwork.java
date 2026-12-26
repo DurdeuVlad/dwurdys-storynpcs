@@ -1666,7 +1666,7 @@ public class StoryNpcsNetwork {
                 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id).orElse(null);
         if (item == null) return null;
         int held = player.getInventory().items.stream()
-                .filter(s -> com.storynpcs.item.SavedItemData.matches(player.registryAccess(), s, item, data))
+                .filter(s -> com.storynpcs.compat.ItemData.matches(s, item, data))
                 .mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
         return held >= needed ? null
                 : PlayerText.of("message.storynpcs.trade.needs", needed, QuestText.item(itemId), held);
