@@ -581,6 +581,8 @@ Status: `DONE` — closed via PR #181 (`df472d1`, issue #86). `AdminParityCatalo
 
 ### P10-1 — Build the unified CustomNPCs-style authoring hub
 
+Update 1.5.0: `AuthoringHub` and `AuthoringHubScreen` were replaced by `client/gui/WorldScreen` and `network/WorldEditor`, which edit the content themselves. What follows describes the first version.
+
 Status: `DONE-LOCAL` — `AuthoringHub` (17-panel model: deterministic search/pagination, revisioned screen state, `FieldError` schema-path+repair diagnostics, per-panel previews, route table, wrap-around keyboard cycling) + `AuthoringHubScreen` (thin adapter: search box, paged list, detail pane with preview/routes/diagnostics, keyboard nav, command dispatch via `sendCommand`) + `/storynpcs hub` (perm 2) → `ClientboundHubOpenPayload` (stateless — the hub mutates nothing; routed editors keep their own server-authoritative save paths). `GuiParityCatalog` maps all 149 manifest GUI rows (verified against `target-surface-manifest.json` in tests; SCREEN destinations verified to exist on disk; COMMAND routes verified against registered literals). Honest residuals: the YAML-free spine is identity/display/AI/combat-scalars/dialogue/quest/faction — equipment/inventory/job/script/template routes name their YAML families rather than fabricate editors; undo/redo lives in the routed editors, not the navigation shell; min-resolution verified at layout math (9 rows @ 427x240 logical), no live render evidence. Verified: `AuthoringHubTest` + `GuiParityCatalogTest` (15 fixtures).
 
 - **Intent:** Make StoryNPCs faster and easier for creators already familiar with CustomNPCs while fixing its linear, fragmented tooling holes.

@@ -5,7 +5,7 @@ Evidence: `P10DomainTest` and `CreatorDocsExamplesTest` exist. The full-suite re
 
 ## P10-1 — Unified authoring hub (#88)
 
-Replaced after 1.4.1: `client/gui/WorldScreen` lists the content of the world and opens an
+Replaced in 1.5.0: `client/gui/WorldScreen` lists the content of the world and opens an
 editor for each entry (`editor/world`, `network/WorldEditor`). The headless `AuthoringHub`
 model and `AuthoringHubScreen` below are gone. The rest of this section is history.
 
