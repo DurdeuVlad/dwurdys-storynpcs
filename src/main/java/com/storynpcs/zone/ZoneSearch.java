@@ -22,7 +22,10 @@ final class ZoneSearch {
     private static final int RINGS = 42; // about 2000 blocks
     private static final int SAMPLES = 7;
     private static final int GOOD_SPREAD = 4;
-    private static final int USABLE_SPREAD = 10;
+    /** The land itself is often a few blocks rougher than the look from afar, and 12 is too hilly to build on. */
+    private static final int USABLE_SPREAD = 8;
+    /** Better than nothing, after looking everywhere. */
+    private static final int LAST_SPREAD = 10;
     /** So far from their middle do villages of the game reach. */
     private static final int VILLAGE_REACH = 80;
 
@@ -50,7 +53,7 @@ final class ZoneSearch {
             // Rather a slope nearby than a plain a long walk away.
             if (best != null && best.spread() <= USABLE_SPREAD && ring >= RINGS / 3) return Optional.of(best);
         }
-        return Optional.ofNullable(best).filter(spot -> spot.spread() <= USABLE_SPREAD);
+        return Optional.ofNullable(best).filter(spot -> spot.spread() <= LAST_SPREAD);
     }
 
     private static Spot look(ServerLevel level, ZoneFile zone, BlockPos corner, int width, int length, int blend,
@@ -77,7 +80,7 @@ final class ZoneSearch {
             heights[i] = top;
             low = Math.min(low, top);
             high = Math.max(high, top);
-            if (high - low > 2 * USABLE_SPREAD) return null;
+            if (high - low > 2 * LAST_SPREAD) return null;
         }
         if (isAtVillage(level, corner.getX() - blend, corner.getZ() - blend, end.getX() + blend, end.getZ() + blend)) {
             return null;
