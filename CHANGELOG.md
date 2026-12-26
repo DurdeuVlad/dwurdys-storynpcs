@@ -10,6 +10,19 @@ The server and all players need this version.
 
 ### Added
 
+- Animations that you make in the game. `/storynpcs animation` shows all of them, playing.
+  New opens the animator: drag an arm, a leg or the head with the mouse, add the next pose,
+  and press Play. The game fills in the movement from pose to pose. All shows more: how long
+  a pose is held, and whether the figure speeds up or slows down on the way.
+- 21 animations that come with the mod, among them wave, bow, clap, dance, hammer, sweep,
+  drink, think, cry, sit down, lie down and a somersault. Edit makes your own copy.
+- The NPC editor, under Look, sets what an NPC plays while it stands, walks or talks, and
+  with All also when it strikes or works. The gallery shows them on the NPC itself.
+- An answer in a conversation can make the NPC play an animation (`PLAY_ANIMATION`).
+- `/storynpcs animation play`, `stop`, `list`, `edit` and `delete`, for the console and
+  command blocks too.
+- Animations are files in `definitions/animations/`, and mods can use them through
+  `StoryNpcsApi`.
 - Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
   figure, and you paint directly on it:
   - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
@@ -42,6 +55,11 @@ The server and all players need this version.
   transporter role can be made for a place in the game.
 - Scripts remember things about players and about the world, and can ask for quests, faction points
   and dialogs a player has read.
+
+### Changed
+
+- The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
+  between two rounds.
 
 ### Fixed
 

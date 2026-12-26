@@ -199,6 +199,7 @@ public class NpcMeleeAttackGoal extends Goal {
                 && combatPeriod > 0) {
             attackCooldown = Math.max(authoredAttackDelayTicks(), combatPeriod);
             this.npc.swing(InteractionHand.MAIN_HAND);
+            this.npc.playMoment(com.storynpcs.domain.animation.AnimationMoment.ATTACKING);
             boolean hit = this.npc.doHurtTarget(target);
             applyAuthoredOnHitEffect(target);
             if (hit) {

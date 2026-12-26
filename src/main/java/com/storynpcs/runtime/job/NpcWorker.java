@@ -232,6 +232,7 @@ public final class NpcWorker {
         turnTo(middle);
         if (now >= nextSwingAt) {
             npc.swing(InteractionHand.MAIN_HAND);
+            npc.playMoment(com.storynpcs.domain.animation.AnimationMoment.WORKING);
             nextSwingAt = now + work.work(target, now);
             lookAgainAt = now;
         }

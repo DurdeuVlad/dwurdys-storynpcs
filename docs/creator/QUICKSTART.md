@@ -15,6 +15,7 @@ Authoring is YAML-first. Each definition is one YAML document with a
 | `dialogues/` | `DialogueGraph` — nodes + option edges |
 | `quests/` | `Quest` — objectives, rewards, repeat policy |
 | `factions/` | `Faction` — standings and relationships |
+| `animations/` | `NpcAnimation`: poses an NPC moves through |
 
 ## 2. A multi-role NPC
 
@@ -125,7 +126,55 @@ on hiring and then every `wageIntervalTicks` (24000 is one day).
 resource pack), `skinPlayer` (a Minecraft player's name) or `skinUrl` (an image
 on the web). Players can turn off web skins in their own config.
 
-## 6. Load & verify
+## 6. Animations
+
+Make them in the game: `/storynpcs animation` opens the gallery, and **New** opens the
+animator. An animation is a row of poses, and the game fills in the movement between
+them. One made there is saved as a file like this one, `animations/hail_a_cart.yaml`:
+
+```yaml
+schemaVersion: 1
+id: "storynpcs:hail_a_cart"
+name: "Hail a cart"
+playback: "repeat"      # repeat, once, or stay in the last pose
+poses:
+  - ticks: 10           # time to get into this pose, 20 are one second
+    hold: 5             # and to stay in it
+    pace: "smooth"      # smooth, steady, speed_up, slow_down or jump
+    parts:              # head, body, right_arm, left_arm, right_leg, left_leg, whole
+      right_arm: [-170, 0, -12]   # degrees: forward and back, around, to the side
+  - ticks: 10
+    parts:
+      right_arm: [-150, 0, 20]
+    move: [0, 1, 0]     # pixels the figure moves: to its left, up, forward
+```
+
+- For an arm or a leg a negative first number lifts it forward. For the head and the body
+  a positive one leans forward.
+- A part that no pose names moves as usual, so an NPC can wave while its legs walk.
+
+An NPC plays animations by itself when its `display` names them:
+
+```yaml
+display:
+  animations:
+    standing: "storynpcs:hail_a_cart"
+    talking: "storynpcs:think"    # also walking, attacking and working
+```
+
+These come with the mod: `wave`, `bow`, `yes`, `no`, `point`, `cheer`, `clap`, `hug`,
+`dance`, `hammer`, `sweep`, `stir`, `drink`, `look_around`, `think`, `cry`, `aim`,
+`sit_on_ground`, `lie_down`, `crawl` and `somersault`, all with `storynpcs:` in front.
+A file with the same id replaces one of them.
+
+- In a conversation, an answer can have the action `PLAY_ANIMATION` with the id as `target`.
+- The job `PUPPET` plays the animation in `scriptId` again and again.
+- `/storynpcs animation play <npc_id> <animation>` and `/storynpcs animation stop <npc_id>`
+  work from the console and from command blocks. What a command started ends when the
+  server restarts or the NPC is unloaded. For something lasting, use `standing`.
+- Animations need the human body. Other body shapes ignore them.
+
+## 7. Load & verify
 
 Reload picks up changed files; invalid files are rejected with
 file/line/field diagnostics (e.g. `YAML_MAPPING_ERROR`,
@@ -133,7 +182,7 @@ file/line/field diagnostics (e.g. `YAML_MAPPING_ERROR`,
 applied. Legacy `inventory:` string arrays still load — see
 `MIGRATION_GUIDE.md` for accepted inputs and known gaps.
 
-## 7. The authoring hub & AI patch plans
+## 8. The authoring hub & AI patch plans
 
 - `/storynpcs hub` (op level 2) opens the unified authoring hub — a
   searchable, paginated panel list that routes to every domain's editor

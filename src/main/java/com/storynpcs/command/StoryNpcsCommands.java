@@ -368,6 +368,7 @@ public final class StoryNpcsCommands {
                 // P9-2/#84: script host administration — list/info/reload/trigger
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
+                .then(AnimationCommands.build())
                 .then(Commands.literal("script")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScripts))
@@ -4683,7 +4684,7 @@ public final class StoryNpcsCommands {
         return sb.buildFuture();
     }
 
-    private static com.storynpcs.service.MutationRequest commandMutationRequest(
+    static com.storynpcs.service.MutationRequest commandMutationRequest(
             CommandContext<CommandSourceStack> ctx,
             StoryNpcsApplicationService service,
             String family,
@@ -5398,6 +5399,7 @@ public final class StoryNpcsCommands {
             counts.put("natural_spawns", reg.getAllNaturalSpawns().size());
             counts.put("gui_layouts", reg.getAllGuiLayouts().size());
             counts.put("scripts", reg.getAllScripts().size());
+            counts.put("animations", reg.getAllAnimations().size());
             counts.put("model_presets", reg.getAllModelPresets().size());
         }
 

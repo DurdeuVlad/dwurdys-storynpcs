@@ -725,6 +725,27 @@ public class YamlDefinitionLoader {
         return preset;
     }
 
+    /** An animation for human-shaped NPCs: {@code animations/*.yaml}. */
+    public com.storynpcs.domain.animation.NpcAnimation loadAnimation(
+            String yamlContent, String sourceName, ValidationResult result) {
+        var animation = loadBoundedDefinition(yamlContent, sourceName, result,
+                com.storynpcs.domain.animation.NpcAnimation.class, "animation",
+                com.storynpcs.domain.animation.NpcAnimation.SCHEMA_VERSION,
+                com.storynpcs.domain.animation.NpcAnimation::getId,
+                com.storynpcs.domain.animation.NpcAnimation::getSchemaVersion,
+                registry::getAnimation, registry::registerAnimation);
+        if (animation == null) return null;
+        ValidationResult own = animation.validate();
+        for (var error : own.getErrors()) {
+            result.addError(sourceName, 1, 1, error.code(), error.message());
+        }
+        if (own.hasErrors()) {
+            registry.removeAnimation(animation.getId());
+            return null;
+        }
+        return animation;
+    }
+
     /** Shared bounded-definition load: parse, id/schema checks, duplicate rejection, register. */
     private <T> T loadBoundedDefinition(String yamlContent, String sourceName,
             ValidationResult result, Class<T> type, String family, int expectedSchema,
@@ -993,6 +1014,7 @@ public class YamlDefinitionLoader {
             case "guilayout", "guilayouts", "guis" -> "guilayouts";
             case "preset", "presets" -> "presets";
             case "script", "scripts" -> "scripts";
+            case "animation", "animations" -> "animations";
             default -> null;
         };
     }
@@ -1056,7 +1078,7 @@ public class YamlDefinitionLoader {
                         result.addError(file.toString(), 1, 1, "SCHEMA_FAMILY_UNSUPPORTED",
                                 "Definition family '" + dirName + "' is recognized but not yet loadable;"
                                         + " remove the file or move it to a supported family directory"
-                                        + " (npcs/, dialogues/, factions/, quests/, transports/, templates/, spawners/, worldtools/, recipes/, scenes/, transforms/, naturalspawns/, guilayouts/, presets/, scripts/)");
+                                        + " (npcs/, dialogues/, factions/, quests/, transports/, templates/, spawners/, worldtools/, recipes/, scenes/, transforms/, naturalspawns/, guilayouts/, presets/, scripts/, animations/)");
                         return;
                     }
                 }
@@ -1079,6 +1101,7 @@ public class YamlDefinitionLoader {
                 case "guilayouts" -> loadGuiLayout(content, file.toString(), result);
                 case "presets" -> loadModelPreset(content, file.toString(), result);
                 case "scripts" -> loadScript(content, file.toString(), result);
+                case "animations" -> loadAnimation(content, file.toString(), result);
                 default -> throw new IllegalStateException("Unsupported definition type: " + type);
             }
             indexDefinitionFile(type, file, content, result);
@@ -1094,7 +1117,7 @@ public class YamlDefinitionLoader {
         var names = new java.util.LinkedHashMap<String, String>();
         for (String family : java.util.List.of("npc", "dialogue", "faction", "quest", "transport", "template",
                 "spawner", "worldtool", "recipe", "scene", "transform", "naturalspawn", "guilayout", "preset",
-                "script")) {
+                "script", "animation")) {
             names.put(family, family + "s");
         }
         return java.util.Collections.unmodifiableMap(names);

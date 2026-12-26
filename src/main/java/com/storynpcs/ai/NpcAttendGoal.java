@@ -74,6 +74,7 @@ public class NpcAttendGoal extends Goal {
     @Override
     public void start() {
         npc.getNavigation().stop();
+        npc.setTalking(true);
     }
 
     @Override
@@ -83,6 +84,7 @@ public class NpcAttendGoal extends Goal {
 
     @Override
     public void stop() {
+        npc.setTalking(false);
         player = null;
     }
 }
