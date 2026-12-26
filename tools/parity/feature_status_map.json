@@ -64,7 +64,7 @@
    "feature": "Entity model variants (9)",
    "status": "implemented",
    "issue": "#58 P3-1",
-   "summary": "NpcVariant (9 target variants) + variant-scaled hitbox + renderer dispatch to baked vanilla geometry + /storynpcs npc set variant; generic-variant animation is static (documented)",
+   "summary": "NpcVariant (9 target variants) + any living mob drawn by its own renderer (MobBody, MobBodyRenderer) with its size, sounds and movement + sizes for head, body, arms and legs (NpcLimbScale) + /storynpcs npc set variant and set mob",
    "evidence": {
     "files": [
      "src/main/java/com/storynpcs/domain/npc/NpcVariant.java",

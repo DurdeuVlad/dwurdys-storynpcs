@@ -253,7 +253,7 @@ public class DialogueScreen extends UiScreen {
             float ownHeight = portrait.getBbHeight() / portrait.getScale();
             float height = look != null ? look.hitbox().height() : ownHeight;
             float width = look != null
-                    ? PortraitFit.drawnWidth(look.hitbox().width(), look.variant().isHumanoid())
+                    ? PortraitFit.drawnWidth(look.hitbox().width(), !look.isMob())
                     : PortraitFit.drawnWidth(portrait.getBbWidth() / portrait.getScale(), false);
             drawingPortrait = true;
             try {

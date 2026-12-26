@@ -3,6 +3,7 @@ package com.storynpcs.client.gui;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.entity.MobBody;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -40,6 +41,12 @@ final class PickLists {
                     .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
                             && (!id.getNamespace().equals("minecraft") || id.getPath().startsWith(TEXTURES + "/player/")))
                     .keySet().stream();
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.stream().filter(MobBody::canBe)
+                    .map(BuiltInRegistries.ENTITY_TYPE::getKey);
+            // The files of every mob: which of them fits a mob is up to the author.
+            case MOB_TEXTURE -> Minecraft.getInstance().getResourceManager()
+                    .listResources(TEXTURES, id -> id.getPath().endsWith(".png")
+                            && !id.getPath().startsWith(TEXTURES + "/player/")).keySet().stream();
             default -> null;
         };
         if (ids == null) return catalog.of(source);
@@ -60,6 +67,8 @@ final class PickLists {
                     .map(e -> e.getDisplayName().getString()).orElse(id);
             case SOUND, PARTICLE -> key.getNamespace().equals("minecraft") ? key.getPath() : id;
             case TEXTURE -> skin(key);
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(key).map(e -> e.getDescription().getString()).orElse(id);
+            case MOB_TEXTURE -> key.getPath().replace(TEXTURES + "/", "").replace(".png", "");
             default -> catalog.labelOf(source, id).orElse(key.getPath());
         };
     }

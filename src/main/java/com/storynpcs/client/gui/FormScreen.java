@@ -5,6 +5,8 @@ import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.widgets.ScrollState;
+import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormInput;
@@ -213,12 +215,17 @@ abstract class FormScreen extends UiScreen {
             case PICK -> {
                 String value = input().value(field);
                 addRowWidget(FlatButton.of(value.isEmpty()
-                                ? Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED)
+                                ? emptyLabel(field)
                                 : Component.literal(PickLists.label(field.source(), value, catalog())),
                         fieldX, y, width, () -> openPicker(field)));
             }
             default -> { }
         }
+    }
+
+    private static Component emptyLabel(FormField field) {
+        return field.whenEmpty() != null ? PickLists.text(field.whenEmpty())
+                : Component.translatable("gui.storynpcs.npc_form.pick").withColor(UiTheme.TEXT_MUTED);
     }
 
     /** @return the width that is left for the value */
@@ -320,9 +327,10 @@ abstract class FormScreen extends UiScreen {
     }
 
     private void openPicker(FormField field) {
-        minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this,
+        PickerScreen picker = new PickerScreen(PickLists.text(field.label()), this,
                 PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
-                field.source() == FormField.Source.SOUND, value -> change(field, value)));
+                field.source() == FormField.Source.SOUND, field.whenEmpty(), value -> change(field, value));
+        minecraft.setScreen(field.source() == FormField.Source.MOB ? picker.withPreview(this::lookOf) : picker);
     }
 
     private void openOptions(FormField field) {
@@ -331,7 +339,14 @@ abstract class FormScreen extends UiScreen {
             entries.add(new EditorCatalog.Entry(option.value(), PickLists.text(option.label()).getString()));
         }
         minecraft.setScreen(new PickerScreen(PickLists.text(field.label()), this, entries, input().value(field),
-                false, false, false, value -> change(field, value)));
+                false, false, false, null, value -> change(field, value)));
+    }
+
+    private NpcDefinition lookOf(String mob) {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:preview"), mob.isEmpty() ? ""
+                : PickLists.label(FormField.Source.MOB, mob, catalog()));
+        npc.getDisplay().becomeMob(mob);
+        return npc;
     }
 
     private void press(FormField field) {

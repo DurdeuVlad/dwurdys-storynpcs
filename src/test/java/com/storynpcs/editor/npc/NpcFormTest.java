@@ -116,6 +116,12 @@ class NpcFormTest {
             npc.getDisplay().setSkinSource(source);
             npcs.add(npc);
         }
+        for (String mob : List.of("cat", "wolf", "frog", "fox", "mooshroom", "panda", "parrot", "axolotl", "llama",
+                "rabbit", "horse", "sheep", "shulker", "villager", "creeper", "armor_stand", "blaze")) {
+            var npc = everything();
+            npc.getDisplay().becomeMob("minecraft:" + mob);
+            npcs.add(npc);
+        }
         for (var defeat : com.storynpcs.domain.npc.NpcStats.Defeat.Mode.values()) {
             var npc = everything();
             npc.getStats().getDefeat().setMode(defeat);
@@ -407,5 +413,53 @@ class NpcFormTest {
         assertEquals(catalog, EditorCatalog.fromJson(catalog.toJson()));
         assertEquals(EditorCatalog.EMPTY, EditorCatalog.fromJson("{broken"));
         assertEquals(EditorCatalog.EMPTY, EditorCatalog.fromJson(""));
+    }
+
+    @Test
+    @DisplayName("A mob brings its own rows, keeps the human look for later, and starts anew when it changes")
+    void mobs() {
+        set("look.skin", "storynpcs:textures/entity/captain.png");
+        assertNull(row("look.mob_trait.breed"));
+        set("look.mob", "minecraft:cat");
+        assertNull(row("look.skin"), "a cat has no human skin");
+        assertNull(row("look.limb.head.width"));
+        assertTrue(set("look.mob_trait.breed", "siamese"));
+        assertTrue(set("look.mob_young", "true"));
+        assertEquals("{Age:-24000,variant:\"minecraft:siamese\"}", npc.getDisplay().getMobData());
+        assertEquals("siamese", form.value(row("look.mob_trait.breed")));
+        assertFalse(set("look.mob_data", "{oops"));
+        assertEquals("gui.storynpcs.npc_form.error.mob_data", form.error(row("look.mob_data")).key());
+
+        set("look.mob", "minecraft:horse");
+        assertEquals("", npc.getDisplay().getMobData());
+        set("look.mob_trait.markings", "white_dots");
+        set("look.mob_trait.color", "black");
+        assertEquals("{Variant:" + (3 << 8 | 4) + "}", npc.getDisplay().getMobData());
+        assertEquals("white_dots", form.value(row("look.mob_trait.markings")));
+
+        set("look.mob", "");
+        assertFalse(npc.getDisplay().isMob());
+        assertEquals("storynpcs:textures/entity/captain.png", form.value(row("look.skin")));
+    }
+
+    @Test
+    @DisplayName("The mob bodies of earlier versions show as the mob and can become human again")
+    void earlierMobBodies() {
+        npc.getDisplay().setVariant(com.storynpcs.domain.npc.NpcVariant.GOLEM);
+        assertEquals("minecraft:iron_golem", form.value(row("look.mob")));
+        set("look.mob", "");
+        assertEquals(com.storynpcs.domain.npc.NpcVariant.HUMANOID, npc.getDisplay().getVariant());
+    }
+
+    @Test
+    @DisplayName("Each part of the body has a width, height and depth of its own")
+    void proportions() {
+        assertTrue(set("look.limb.legs.height", "0.5"));
+        assertTrue(set("look.limb.legs.width", "1.25"));
+        assertFalse(set("look.limb.head.depth", "9"));
+        assertEquals("{LEGS=NpcLimbScale[width=1.25, height=0.5, depth=1.0]}", npc.getDisplay().getBodyScale().toString());
+        set("look.limb.legs.height", "1");
+        set("look.limb.legs.width", "1");
+        assertTrue(npc.getDisplay().getBodyScale().isEmpty());
     }
 }

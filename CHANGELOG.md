@@ -4,6 +4,36 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- An NPC can look like any mob of the game or of your mods. **Look > Looks like** in the NPC
+  editor opens a list with search, and the mob that you point at turns beside it. The NPC gets
+  the size, texture, sounds and movement of that mob: a spider crawls, a dragon beats its
+  wings, an iron golem swings its arms in a fight.
+  - Choose the breed of a cat, wolf, horse, axolotl or frog, the wool of a sheep, the
+    profession of a villager and more, and whether it is a young one.
+  - **All > Other texture** paints the mob with another texture, and **Mob data** takes the
+    same data as the `/summon` command, such as `{Color:14}`.
+  - `/storynpcs npc set mob <npc> <mob>` does the same from chat, `human` turns it back.
+  - When the mod of a mob is missing, the NPC shows as a human until the mod is back.
+- Humans can have proportions: width, length and depth of head, body, arms and legs, under
+  **All > Proportions**. Make a dwarf, an elf or a brute. Armor, held items and extra body
+  parts fit along.
+- The import from CustomNPCs keeps the mob an NPC looks like, its texture, and the sizes of
+  head, body, arms and legs.
+
+### Fixed
+
+- Golem, dragon, slime, crystal and pony bodies were drawn with a human skin and looked
+  scrambled. They are the real mobs now, and they move.
+- Sitting NPCs sit on the ground. They floated half a block above it, and also above chairs,
+  boats and horses.
+- **Show name > In a fight** never showed the name.
+
 ## [1.4.1] - 2026-12-26
 
 Only the server needs this update, and single player worlds: it works with players on 1.4.0.

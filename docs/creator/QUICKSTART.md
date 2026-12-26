@@ -125,6 +125,27 @@ on hiring and then every `wageIntervalTicks` (24000 is one day).
 resource pack), `skinPlayer` (a Minecraft player's name) or `skinUrl` (an image
 on the web). Players can turn off web skins in their own config.
 
+**Mobs** in `display`: `modelId` makes the NPC look like any living mob, also one of a mod.
+`mobData` is what `/summon` takes for that mob, `mobTexture` paints it with another texture.
+Without `modelId` the NPC is a human, and `bodyScale` gives head, body, arms and legs a
+`[width, length, depth]` of their own, from 0.1 to 4.
+
+```yaml
+display:                       # a red sheep
+  name: "Dolly"
+  modelId: "minecraft:sheep"
+  mobData: "{Color:14}"
+```
+
+```yaml
+display:                       # a dwarf
+  name: "Borin"
+  bodyScale:
+    head: [1.3, 1.2, 1.3]
+    body: [1.3, 0.8, 1.3]
+    legs: [1.1, 0.5, 1.1]
+```
+
 ## 6. Load & verify
 
 Reload picks up changed files; invalid files are rejected with

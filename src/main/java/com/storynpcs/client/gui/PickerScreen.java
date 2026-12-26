@@ -5,7 +5,9 @@ import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.editor.form.EditorCatalog;
+import com.storynpcs.editor.form.FormText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Chooses one entry of a list by searching for it. Text that matches no entry
@@ -36,6 +39,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     private final boolean canBeEmpty;
     private final boolean acceptsTyped;
     private final boolean plays;
+    private final FormText none;
     private final Consumer<String> onPick;
     private final SelectionModel<String> selection = new SelectionModel<>();
     private final ScrollState scroll = new ScrollState();
@@ -43,23 +47,36 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     private SelectableList<EditorCatalog.Entry, String> list;
     private boolean nothingFound;
     private SoundInstance playing;
+    /** Shows what the entry under the mouse looks like; null for lists without pictures. */
+    private Function<String, NpcDefinition> look;
+    private NpcPreview preview;
+    private String shown;
 
     /**
      * @param canBeEmpty offers "None"
      * @param acceptsTyped takes an id that is not in the list
+     * @param none what choosing nothing is called; null for "None"
      * @param plays the entries are sounds: a click plays, a second one chooses
      */
     PickerScreen(Component title, Screen parent, List<EditorCatalog.Entry> entries, String current,
-                 boolean canBeEmpty, boolean acceptsTyped, boolean plays, Consumer<String> onPick) {
+                 boolean canBeEmpty, boolean acceptsTyped, boolean plays,
+                 FormText none, Consumer<String> onPick) {
         super(title);
         this.parent = parent;
         this.all = entries;
         this.canBeEmpty = canBeEmpty;
         this.acceptsTyped = acceptsTyped;
         this.plays = plays;
+        this.none = none;
         this.onPick = onPick;
         this.selection.setItems(entries.stream().map(EditorCatalog.Entry::id).toList());
         this.selection.select(current);
+    }
+
+    /** Draws an NPC beside the list, made from the entry the mouse is on. */
+    PickerScreen withPreview(Function<String, NpcDefinition> look) {
+        this.look = look;
+        return this;
     }
 
     @Override
@@ -75,6 +92,8 @@ final class PickerScreen extends UiScreen implements ChildScreen {
         box.setResponder(text -> {
             search = text;
             filter();
+            // The first match is what Enter takes.
+            if (preview != null && !search.isBlank() && list.firstRow() != null) show(list.firstRow().id());
         });
         addRenderableWidget(box);
         setInitialFocus(box);
@@ -82,7 +101,16 @@ final class PickerScreen extends UiScreen implements ChildScreen {
         int top = contentTop() + UiTheme.BUTTON_H + UiTheme.PAD_S;
         // Sounds have no name beside their id, and options have no id worth showing: one line is enough.
         boolean named = acceptsTyped && all.stream().anyMatch(entry -> entry.id().contains(":") && !entry.id().endsWith(entry.label()));
-        list = new SelectableList<>(contentLeft(), top, contentWidth(), contentBottom() - top, named ? ENTRY_H : LINE_H,
+        int listW = contentWidth();
+        if (look != null) {
+            listW -= NpcPreview.WIDTH + UiTheme.PAD_M;
+            preview = new NpcPreview();
+            preview.setRectangle(NpcPreview.WIDTH, Math.min(190, contentBottom() - top),
+                    contentRight() - NpcPreview.WIDTH, top);
+            addRenderableWidget(preview);
+            show(shown != null ? shown : selection.selected());
+        }
+        list = new SelectableList<>(contentLeft(), top, listW, contentBottom() - top, named ? ENTRY_H : LINE_H,
                 EditorCatalog.Entry::id, entry -> Component.literal(entry.label()), selection, scroll);
         if (named) list.setDetailRenderer(entry -> Component.literal(entry.id()));
         list.setOnSelect(entry -> {
@@ -100,9 +128,20 @@ final class PickerScreen extends UiScreen implements ChildScreen {
             setStatus(Component.translatable("gui.storynpcs.npc_form.picker.click_plays"));
         }
         if (canBeEmpty) {
-            addFooterAction(Component.translatable("gui.storynpcs.npc_form.option.none"), b -> pick(""));
+            addFooterAction(none != null ? PickLists.text(none)
+                    : Component.translatable("gui.storynpcs.npc_form.option.none"), b -> pick(""));
         }
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.back"), b -> onClose());
+    }
+
+    private void show(String id) {
+        shown = id;
+        preview.show(look.apply(id == null ? "" : id));
+    }
+
+    @Override
+    public void tick() {
+        if (preview != null) preview.tick();
     }
 
     private void filter() {
@@ -156,6 +195,8 @@ final class PickerScreen extends UiScreen implements ChildScreen {
 
     @Override
     protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        EditorCatalog.Entry pointed = preview == null ? null : list.rowAt(mouseX, mouseY);
+        if (pointed != null && !pointed.id().equals(shown)) show(pointed.id());
         if (nothingFound) {
             int y = contentTop() + UiTheme.BUTTON_H + UiTheme.PAD_XL;
             Component message = Component.translatable(all.isEmpty()

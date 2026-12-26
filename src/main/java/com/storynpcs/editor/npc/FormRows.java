@@ -11,11 +11,13 @@ import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcAvailability;
+import com.storynpcs.domain.npc.NpcBodyLimb;
 import com.storynpcs.domain.npc.NpcBodyPart;
 import com.storynpcs.domain.npc.NpcCosmeticPart;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDisplay;
 import com.storynpcs.domain.npc.NpcEmote;
+import com.storynpcs.domain.npc.NpcLimbScale;
 import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcStats;
 import com.storynpcs.domain.npc.NpcVariant;
@@ -35,8 +37,10 @@ import com.storynpcs.editor.form.RowBuilder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -50,6 +54,10 @@ import java.util.function.Supplier;
  * {@link #hinted} is used.
  */
 final class FormRows extends RowBuilder {
+
+    /** The other variants are mobs, which have a list of their own. */
+    private static final NpcVariant[] HUMAN_BODIES = Arrays.stream(NpcVariant.values())
+            .filter(NpcVariant::isHumanoid).toArray(NpcVariant[]::new);
 
     private final NpcForm form;
     private final NpcDefinition npc;
@@ -85,20 +93,12 @@ final class FormRows extends RowBuilder {
                     names.get((names.indexOf(display.getName()) + 1) % names.size())));
         }
         hinted(text("look.title", 64, display::getTitle, value -> display.setTitle(value.trim())));
-        choice("look.body", "body", NpcVariant.values(), display::getVariant, display::setVariant);
-        choice("look.skin_from", "skin_from", NpcDisplay.SkinSource.values(),
-                display::getSkinSource, display::setSkinSource);
-        switch (display.getSkinSource()) {
-            case PLAYER -> text("look.skin_player", 64, display::getSkinPlayer, value -> {
-                display.setSkinPlayer(value.trim());
-                display.setSkinSource(NpcDisplay.SkinSource.PLAYER);
-            }).required();
-            case URL -> hinted(text("look.skin_url", 512, display::getSkinUrl, value -> {
-                display.setSkinUrl(value.trim());
-                display.setSkinSource(NpcDisplay.SkinSource.URL);
-            })).required();
-            default -> pick("look.skin", Source.TEXTURE, display::getSkinTexture, display::setSkinTexture).required();
-        }
+        hinted(pick("look.mob", Source.MOB, display::mobId, value -> {
+            display.becomeMob(value.trim());
+            form.forget("look.mob_");
+        })).whenEmpty(FormText.of("look.mob_none"));
+        if (display.isMob()) mob(display);
+        else human(display);
         hinted(whole("look.size", 1, 30, display::getModelSize, display::setModelSize));
         choice("look.pose", "pose", NpcAi.AnimationStance.values(),
                 npc.getAi()::getAnimationStance, npc.getAi()::setAnimationStance);
@@ -132,13 +132,6 @@ final class FormRows extends RowBuilder {
         decimal("look.width", 0.1, 8, display::getScaleX, value -> display.setScaleX((float) value));
         decimal("look.height", 0.1, 8, display::getScaleY, value -> display.setScaleY((float) value));
         decimal("look.depth", 0.1, 8, display::getScaleZ, value -> display.setScaleZ((float) value));
-        pick("look.cloak", Source.TEXTURE, display::getCloakTexture, display::setCloakTexture);
-        hinted(pick("look.glow", Source.TEXTURE, display::getGlowTexture, display::setGlowTexture));
-        if (!display.getGlowTexture().isBlank()) {
-            toggle("look.glow_in_dark", display::isOverlayGlowing, display::setOverlayGlowing);
-        }
-        hinted(toggle("look.skin_layers", display::isShowLayers, display::setShowLayers));
-        toggle("look.breathing", display::hasLivingAnimation, display::setLivingAnimation);
         toggle("look.invisible", () -> display.getVisibility() == 1, value -> display.setVisibility(value ? 1 : 0));
         toggle("look.statue", () -> display.getHitboxState() == 1, value -> display.setHitboxState(value ? 1 : 0));
         choice("look.boss_bar", List.of("0", "2", "1"), "boss_bar",
@@ -149,8 +142,84 @@ final class FormRows extends RowBuilder {
                     display::getBossBarColor, display::setBossBarColor);
         }
 
+        if (!display.isMob()) humanDetails(display);
+    }
+
+    private void human(NpcDisplay display) {
+        choice("look.body", "body", HUMAN_BODIES, display::getVariant, display::setVariant);
+        choice("look.skin_from", "skin_from", NpcDisplay.SkinSource.values(),
+                display::getSkinSource, display::setSkinSource);
+        switch (display.getSkinSource()) {
+            case PLAYER -> text("look.skin_player", 64, display::getSkinPlayer, value -> {
+                display.setSkinPlayer(value.trim());
+                display.setSkinSource(NpcDisplay.SkinSource.PLAYER);
+            }).required();
+            case URL -> hinted(text("look.skin_url", 512, display::getSkinUrl, value -> {
+                display.setSkinUrl(value.trim());
+                display.setSkinSource(NpcDisplay.SkinSource.URL);
+            })).required();
+            default -> pick("look.skin", Source.TEXTURE, display::getSkinTexture, display::setSkinTexture).required();
+        }
+    }
+
+    /** What makes a mob look different from others of its kind; its skin is its own. */
+    private void mob(NpcDisplay display) {
+        String mob = display.mobId();
+        for (MobTraits.Trait trait : MobTraits.of(mob)) {
+            choice("look.mob_trait." + trait.name(), trait.values(), "mob",
+                    () -> MobTraits.read(trait, display.getMobData()), value -> {
+                        display.setMobData(MobTraits.write(trait, display.getMobData(), value));
+                        form.forget("look.mob_data");
+                    });
+        }
+        if (MobTraits.canBeYoung(mob)) {
+            toggle("look.mob_young", () -> MobTraits.isYoung(display.getMobData()), value -> {
+                display.setMobData(MobTraits.young(mob, display.getMobData(), value));
+                form.forget("look.mob_data");
+            });
+        }
+        advanced = true;
+        hinted(pick("look.mob_texture", Source.MOB_TEXTURE, display::getMobTexture, display::setMobTexture))
+                .whenEmpty(FormText.of("look.mob_texture_own"));
+        hinted(text("look.mob_data", 2048, display::getMobData, value -> {
+            if (!MobTraits.isData(value)) throw new FormField.FormException(FormText.of("error.mob_data"));
+            display.setMobData(value);
+        }));
+        advanced = false;
+    }
+
+    private void humanDetails(NpcDisplay display) {
+        header("look.header.skin");
+        pick("look.cloak", Source.TEXTURE, display::getCloakTexture, display::setCloakTexture);
+        hinted(pick("look.glow", Source.TEXTURE, display::getGlowTexture, display::setGlowTexture));
+        if (!display.getGlowTexture().isBlank()) {
+            toggle("look.glow_in_dark", display::isOverlayGlowing, display::setOverlayGlowing);
+        }
+        hinted(toggle("look.skin_layers", display::isShowLayers, display::setShowLayers));
+        toggle("look.breathing", display::hasLivingAnimation, display::setLivingAnimation);
+
+        hinted(header("look.header.proportions"));
+        for (NpcBodyLimb limb : NpcBodyLimb.values()) limb(display, limb);
+
         header("look.header.parts");
         for (NpcBodyPart part : NpcBodyPart.values()) bodyPart(display, part);
+    }
+
+    private void limb(NpcDisplay display, NpcBodyLimb limb) {
+        String id = "look.limb." + limb.wire();
+        Supplier<NpcLimbScale> now = () -> display.getBodyScale().getOrDefault(limb, NpcLimbScale.NORMAL);
+        Consumer<NpcLimbScale> set = scale -> {
+            Map<NpcBodyLimb, NpcLimbScale> all = new EnumMap<>(NpcBodyLimb.class);
+            all.putAll(display.getBodyScale());
+            all.put(limb, scale);
+            display.setBodyScale(all);
+        };
+        decimal(id + ".width", NpcLimbScale.MIN, NpcLimbScale.MAX, () -> now.get().width(),
+                value -> set.accept(new NpcLimbScale((float) value, now.get().height(), now.get().depth())));
+        decimal(id + ".height", NpcLimbScale.MIN, NpcLimbScale.MAX, () -> now.get().height(),
+                value -> set.accept(new NpcLimbScale(now.get().width(), (float) value, now.get().depth())));
+        decimal(id + ".depth", NpcLimbScale.MIN, NpcLimbScale.MAX, () -> now.get().depth(),
+                value -> set.accept(new NpcLimbScale(now.get().width(), now.get().height(), (float) value)));
     }
 
     private void bodyPart(NpcDisplay display, NpcBodyPart part) {

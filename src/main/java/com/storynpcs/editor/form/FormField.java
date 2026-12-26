@@ -17,7 +17,7 @@ public final class FormField {
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
         DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, SCHEMATIC,
-        ITEM, SOUND, EFFECT, PARTICLE, TEXTURE;
+        ITEM, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
         public boolean fromWorld() { return ordinal() <= SCHEMATIC.ordinal(); }
@@ -49,6 +49,7 @@ public final class FormField {
     private FormText label;
     private FormText hint;
     private FormText unit;
+    private FormText whenEmpty;
     private boolean advanced;
     private boolean required;
     private int maxLength = 256;
@@ -72,6 +73,8 @@ public final class FormField {
     public FormField hint(FormText hint) { this.hint = hint; return this; }
     /** What a number counts, such as "blocks"; one of the unit.* texts. */
     public FormField unit(String name) { this.unit = FormText.of("unit." + name); return this; }
+    /** What an empty PICK row stands for, shown in place of "Choose...". */
+    public FormField whenEmpty(FormText whenEmpty) { this.whenEmpty = whenEmpty; return this; }
     public FormField label(FormText label) { this.label = label; return this; }
     public FormField advanced() { this.advanced = true; return this; }
     public FormField advanced(boolean advanced) { this.advanced = advanced; return this; }
@@ -103,6 +106,8 @@ public final class FormField {
     public FormText hint() { return hint; }
     /** What the number counts, shown behind it; null when it has no unit. */
     public FormText unit() { return unit; }
+    /** What the row shows while nothing is chosen; null for the usual text. */
+    public FormText whenEmpty() { return whenEmpty; }
     /** Shown only in "All" mode. */
     public boolean isAdvanced() { return advanced; }
     /** Must have a value before the form can be saved. */

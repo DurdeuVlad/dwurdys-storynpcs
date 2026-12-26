@@ -362,6 +362,26 @@ class CnpcTranslatorTest {
     }
 
     @Test
+    @DisplayName("The body of a mob with its texture, and the proportions of a human body")
+    void bodies() {
+        npc("Rex", ", \"Texture\": \"minecraft:textures/entity/fox/snow_fox.png\", "
+                + "\"NpcModelData\": {\"EntityName\": \"minecraft:fox\"}");
+        npc("Dwarf", ", \"NpcModelData\": {"
+                + "\"HeadConfig\": {\"ScaleX\": 1.5f, \"ScaleY\": 1.5f, \"ScaleZ\": 1.5f}, "
+                + "\"LegsConfig\": {\"ScaleX\": 1.0f, \"ScaleY\": 0.5f, \"ScaleZ\": 1.0f, \"TransY\": 0.4f}, "
+                + "\"Legs2Config\": {\"ScaleX\": 1.0f, \"ScaleY\": 0.5f, \"ScaleZ\": 1.0f, \"TransY\": 0.4f}}");
+        ImportReport report = run();
+        NpcDisplay fox = npc("rex").getDisplay();
+        assertThat(fox.mobId()).isEqualTo("minecraft:fox");
+        assertThat(fox.getMobTexture()).isEqualTo("minecraft:textures/entity/fox/snow_fox.png");
+        assertThat(npc("dwarf").getDisplay().isMob()).isFalse();
+        assertThat(npc("dwarf").getDisplay().getBodyScale()).containsOnly(
+                Map.entry(com.storynpcs.domain.npc.NpcBodyLimb.HEAD, new com.storynpcs.domain.npc.NpcLimbScale(1.5f, 1.5f, 1.5f)),
+                Map.entry(com.storynpcs.domain.npc.NpcBodyLimb.LEGS, new com.storynpcs.domain.npc.NpcLimbScale(1, 0.5f, 1)));
+        assertThat(losses(report)).isEmpty();
+    }
+
+    @Test
     @DisplayName("A shop has its second price, merges a price split over both slots, and names offers it cannot keep")
     void shop() {
         files.put("markets", Map.of("markets/Smith.json", "{\"TraderSold\": {\"NpcMiscInv\": ["
