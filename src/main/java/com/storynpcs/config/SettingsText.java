@@ -3,6 +3,7 @@ package com.storynpcs.config;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.core.io.ParsingException;
+import com.electronwill.nightconfig.core.io.ParsingMode;
 import com.electronwill.nightconfig.core.utils.CommentedConfigWrapper;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import com.storynpcs.StoryNpcs;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 
 /**
  * The settings of one TOML file, for {@link SafeModConfig}. The settings in memory are complete at every
@@ -44,7 +46,7 @@ final class SettingsText extends CommentedConfigWrapper<CommentedConfig> impleme
     private boolean changed;
 
     private SettingsText(Path path, ForgeConfigSpec spec) {
-        super(TomlFormat.newConfig());
+        super(empty());
         this.path = path;
         this.spec = spec;
     }
@@ -65,11 +67,14 @@ final class SettingsText extends CommentedConfigWrapper<CommentedConfig> impleme
                 StoryNpcs.LOGGER.error("{} cannot be read and is ignored: {}", fromPack, broken.getMessage());
             }
         }
-        file.take(found != null ? found : TomlFormat.newConfig());
+        file.take(found != null ? found : empty());
         file.save();
         file.changed = false;
         return file;
     }
+
+    /** Keeps the order of the file. */
+    private static CommentedConfig empty() { return CommentedConfig.of(LinkedHashMap::new, TomlFormat.instance()); }
 
     /** Null when there is no such file. */
     private static @Nullable CommentedConfig read(Path path) {
@@ -77,7 +82,10 @@ final class SettingsText extends CommentedConfigWrapper<CommentedConfig> impleme
             if (!Files.exists(path)) return null;
             String text = Files.readString(path);
             // Some editors of Windows put this mark in front.
-            return TomlFormat.instance().createParser().parse(text.startsWith("\uFEFF") ? text.substring(1) : text);
+            CommentedConfig found = empty();
+            TomlFormat.instance().createParser().parse(text.startsWith("\uFEFF") ? text.substring(1) : text, found,
+                    ParsingMode.REPLACE);
+            return found;
         } catch (IOException | RuntimeException unreadable) {
             // Also a file that is not saved as UTF-8.
             throw new ParsingException(unreadable.toString(), unreadable);

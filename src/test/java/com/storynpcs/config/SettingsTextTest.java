@@ -91,6 +91,8 @@ class SettingsTextTest {
         open();
         assertSettings(70, true, "Mira");
         assertThat(Files.readString(path)).doesNotContain("gone");
+        assertThat(Files.readString(path).lines().filter(line -> line.contains(" = ") || line.startsWith("["))
+                .map(String::strip)).containsExactly("blocks = 70", "[shops]", "name = \"Mira\"", "enabled = true");
     }
 
     @Test
