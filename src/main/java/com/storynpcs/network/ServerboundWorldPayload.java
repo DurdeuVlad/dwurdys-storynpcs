@@ -14,13 +14,15 @@ import java.util.UUID;
  * Something an operator does on the StoryNPCs screen.
  *
  * @param id       the entry it is about; empty for a list or a new entry
- * @param text     the edited entry when saving, the name of a new entry, or whom an NPC follows
+ * @param text     the edited entry when saving, the number of an earlier version, the name of a new entry, or whom an NPC follows
  * @param revision what the server had when the entry was opened
  */
 public record ServerboundWorldPayload(UUID requestId, Action action, WorldSection section, String id, String text,
                                       long revision) implements CustomPacketPayload {
 
-    public enum Action { LIST, OPEN, CREATE, SAVE, DELETE, GO_THERE, BRING, FREEZE, RESET, FOLLOW, PLAY, STOP }
+    public enum Action { LIST, OPEN, CREATE, SAVE, DELETE, GO_THERE, BRING, FREEZE, RESET, FOLLOW, PLAY, STOP,
+        /** The earlier versions of an entry; what one of them would change; putting it back in use. */
+        VERSIONS, COMPARE, RESTORE }
 
     public ServerboundWorldPayload {
         id = id == null ? "" : id;

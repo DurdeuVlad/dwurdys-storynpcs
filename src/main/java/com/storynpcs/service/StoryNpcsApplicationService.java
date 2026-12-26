@@ -152,6 +152,43 @@ public class StoryNpcsApplicationService {
         this.loader = loader;
     }
 
+    /** The earlier versions of this world's files; null in tests that have no world. */
+    public com.storynpcs.history.FileHistory fileHistory() {
+        return loader == null ? null : loader.getDefinitionWriteCoordinator().history();
+    }
+
+    /** Compares and restores earlier versions; empty while no history is kept. */
+    private Optional<FileRestorer> fileRestorer() {
+        return Optional.ofNullable(fileHistory()).map(history -> new FileRestorer(this, loader, history));
+    }
+
+    public FileRestorer.Comparison compareFile(String file, int number) throws IOException {
+        return fileRestorer().orElseThrow(() -> new IOException("No earlier versions are kept here"))
+                .compare(file, number);
+    }
+
+    /** Puts an earlier version of a file back in use, see {@link FileRestorer}. */
+    public FileRestorer.Restored restoreFile(String file, int number, String actorType, int permissionLevel) {
+        return fileRestorer().map(restorer -> restorer.restore(file, number, actorType, permissionLevel))
+                .orElseGet(() -> FileRestorer.Restored.refused("RESTORE_FAILED", "No earlier versions are kept here"));
+    }
+
+    /** Who stands behind the actor of a request, as the history writes it down. */
+    String nameOfActor(String actorType) {
+        if (actorType.equals("system")) return com.storynpcs.history.FileHistory.THE_MOD;
+        if (actorType.equals("console")) return "Server";
+        if (!actorType.startsWith("player:") || minecraftServer == null) return "";
+        try {
+            UUID player = UUID.fromString(actorType.substring("player:".length()));
+            var online = minecraftServer.getPlayerList().getPlayer(player);
+            if (online != null) return online.getScoreboardName();
+            var names = minecraftServer.getProfileCache();
+            return names == null ? "" : names.get(player).map(com.mojang.authlib.GameProfile::getName).orElse("");
+        } catch (IllegalArgumentException notAnId) {
+            return "";
+        }
+    }
+
     public void setTradeStateRepository(com.storynpcs.persistence.TradeStateRepository tradeStateRepository) {
         this.tradeStateRepository = tradeStateRepository;
     }
@@ -637,7 +674,8 @@ public class StoryNpcsApplicationService {
             }
             ValidationResult diagnostics;
             inProgressMutationRequests.put(request.requestId(), request);
-            try {
+            var history = fileHistory();
+            try (var who = history == null ? null : history.by(nameOfActor(request.actorType()))) {
                 diagnostics = operation.get();
             } catch (RuntimeException exception) {
                 diagnostics = ValidationResult.valid();

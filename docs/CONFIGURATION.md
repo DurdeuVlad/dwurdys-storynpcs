@@ -49,6 +49,7 @@ still count for that world, over the file, until you set or reset the same setti
 | `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
 | `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
 | `naturalSpawn.enabled` | `true` | true or false | Whether new ones appear. NPCs that are already there stay until they despawn. |
+| `history.versions` | `20` | 0 to 500 | How many are kept of each file. 0 keeps none. |
 | `dialogue.token.expiry.ticks` | `600` | 20 to 72000 | How long a player can take to pick an answer, in ticks (20 are a second). |
 | `dialogue.token.max.pending` | `256` | 16 to 65536 | How many answers on offer the server remembers, for all players together. |
 | `script.tick.aggregate.nanos` | `4000000` | 500000 to 100000000 | Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond). |

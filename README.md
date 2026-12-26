@@ -37,6 +37,7 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 ## For server owners and pack makers
 
 - Everything is a file in `world/storynpcs/definitions/`. Edit it while the server runs, then `/storynpcs reload`. Files are checked first, and a broken file is reported by name instead of being loaded.
+- **Undo for everything you make**: the last 20 versions of every file are kept, with who changed it and what is different. Bring back an earlier version, or something that was deleted, with one click or from the server console.
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
 - **Settings without code**: the rules of a server are in `config/storynpcs-server.toml`, which a modpack can ship. `/storynpcs config` lists them, explains them and changes them while the server runs. See [settings](docs/CONFIGURATION.md).

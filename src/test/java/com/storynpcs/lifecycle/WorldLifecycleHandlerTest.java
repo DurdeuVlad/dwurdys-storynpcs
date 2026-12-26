@@ -56,6 +56,35 @@ class WorldLifecycleHandlerTest {
     }
 
     @Test
+    @DisplayName("What /storynpcs config has set is still set after a restart; old values stay in their world")
+    void settingsSurviveARestart(@TempDir Path worldDir, @TempDir Path otherWorld, @TempDir Path config)
+            throws IOException {
+        String blocks = com.storynpcs.admin.RuntimeTunables.SCHEMATIC_BUILD_BLOCKS_PER_TICK;
+        String expiry = com.storynpcs.admin.RuntimeTunables.DIALOGUE_TOKEN_EXPIRY_TICKS;
+        Path admin = Files.createDirectories(worldDir.resolve("storynpcs").resolve("admin"));
+        new com.storynpcs.persistence.RuntimeTunablesStore(admin, new com.fasterxml.jackson.databind.ObjectMapper())
+                .save(1, java.util.Map.of(expiry, "900", blocks, "512"));
+        try (var file = new com.storynpcs.config.SettingsFile(config)) {
+            handler.initializeWorld(worldDir);
+            assertEquals(900, mod.getRuntimeTunables().longValue(expiry));
+            assertTrue(mod.getApplicationService().mutateRuntimeTunables(new com.storynpcs.service.MutationRequest(
+                    "config.set", "console", "config.mutate", NamespacedId.of("storynpcs:runtime_tunables"),
+                    mod.getRuntimeTunables().revision(), UUID.randomUUID(), 2),
+                    java.util.Map.of(blocks, "50")).applied());
+            assertEquals(50, file.read().getLong(blocks));
+
+            mod.resetWorldScope();
+            handler.initializeWorld(otherWorld);
+            assertEquals(600, mod.getRuntimeTunables().longValue(expiry));
+
+            mod.resetWorldScope();
+            handler.initializeWorld(worldDir);
+            assertEquals(900, mod.getRuntimeTunables().longValue(expiry));
+            assertEquals(50, mod.getRuntimeTunables().longValue(blocks));
+        }
+    }
+
+    @Test
     @DisplayName("Player login and logout handles progression caching and persistence")
     void testPlayerLoginLogoutLifecycle(@TempDir Path worldDir) {
         handler.initializeWorld(worldDir);

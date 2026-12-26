@@ -2,6 +2,7 @@ package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
+import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Collection;
@@ -44,6 +45,8 @@ public final class ServerSettings {
 
     public static final Setting<Boolean> NATURAL_SPAWN_ENABLED;
 
+    public static final Setting<Long> HISTORY_VERSIONS;
+
     static {
         section("party", "Players who do quests together.");
         PARTY_ENABLED = toggle("party.enabled", true,
@@ -64,6 +67,10 @@ public final class ServerSettings {
         section("naturalSpawn", "NPCs that appear by themselves near players, as your natural spawn rules say.");
         NATURAL_SPAWN_ENABLED = toggle("naturalSpawn.enabled", true,
                 "Whether new ones appear. NPCs that are already there stay until they despawn.");
+
+        section("history", "Earlier versions of content files, painted skins and buildings.");
+        HISTORY_VERSIONS = whole("history.versions", FileHistory.KEEP, 0, 500,
+                "How many are kept of each file. 0 keeps none.");
 
         section("dialogue", "Conversations.");
         section("script", "Scripts of NPCs and blocks.");
