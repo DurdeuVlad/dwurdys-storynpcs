@@ -11,9 +11,13 @@ public enum ScriptHook {
     DAMAGED(BudgetClass.STANDARD),
     KILLED(BudgetClass.STANDARD),
     TARGET(BudgetClass.STANDARD),
+    /** The NPC has stopped fighting somebody. */
+    TARGET_LOST(BudgetClass.STANDARD),
     DIALOG(BudgetClass.STANDARD),
     QUEST(BudgetClass.STANDARD),
-    TIMER(BudgetClass.STANDARD);
+    TIMER(BudgetClass.STANDARD),
+    /** A walk that the script started has ended, at its goal or not. */
+    ARRIVED(BudgetClass.STANDARD);
 
     public enum BudgetClass { TICK, STANDARD }
 

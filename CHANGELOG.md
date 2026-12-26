@@ -10,6 +10,19 @@ The server and all players need this version.
 
 ### Added
 
+- Animations that you make in the game. `/storynpcs animation` shows all of them, playing.
+  New opens the animator: drag an arm, a leg or the head with the mouse, add the next pose,
+  and press Play. The game fills in the movement from pose to pose. All shows more: how long
+  a pose is held, and whether the figure speeds up or slows down on the way.
+- 21 animations that come with the mod, among them wave, bow, clap, dance, hammer, sweep,
+  drink, think, cry, sit down, lie down and a somersault. Edit makes your own copy.
+- The NPC editor, under Look, sets what an NPC plays while it stands, walks or talks, and
+  with All also when it strikes or works. The gallery shows them on the NPC itself.
+- An answer in a conversation can make the NPC play an animation (`PLAY_ANIMATION`).
+- `/storynpcs animation play`, `stop`, `list`, `edit` and `delete`, for the console and
+  command blocks too.
+- Animations are files in `definitions/animations/`, and mods can use them through
+  `StoryNpcsApi`.
 - Paint the skin of an NPC in the game. **Look > Paint the skin** in the NPC editor opens the
   figure, and you paint directly on it:
   - Brush in four sizes, fill, shade, eraser and a color picker. Mirror paints both sides of
@@ -22,6 +35,18 @@ The server and all players need this version.
 - Painted skins are PNG files in `definitions/skins`. Put your own skin files there
   (64x64, 64x32 or 128x128 pixels) and choose them under **Skin from > Painted**.
   `/storynpcs reload` shows changed files to everybody.
+- Scripts can control their NPC. Each action needs its line under `capabilities` in the script:
+  - `npc.say`: talk in a bubble to everybody near or to one player, and open a conversation.
+  - `npc.walk`: walk to a spot, to a player or home. The hook `arrived` runs at the end and tells
+    whether the NPC got there. A fight or a talk on the way only interrupts the walk.
+  - `npc.attack`: attack somebody, or stop fighting.
+  - `npc.animate`: play an animation such as `wave`, or one that you made.
+  - `npc.command`: run a command with the rights of a command block, and read its result and answer.
+- `setData` and `getData` let a script remember something about each NPC across restarts.
+- New hook `target_lost`, when the NPC stops fighting. `context` now also knows the player's name
+  and, in `dialog`, which line was reached and by which answer.
+- A [scripting guide](docs/creator/SCRIPTING.md) with every hook and action, what CustomNPCs calls
+  them, and an example: a guide who shows players the way and hands them bread.
 - Prices in any item. Bank tabs, travel, wages and letters can cost gold, copper or a coin of
   your own with a name on it. In the editor, **Held** takes the item from your hand. NPCs you
   already have still ask for emeralds.
@@ -39,6 +64,11 @@ The server and all players need this version.
 
 ### Changed
 
+- Script timers belong to one NPC. Before, two NPCs with the same script overwrote each other's
+  timers, and the script did not know whose timer it was.
+- `/execute as <npc> run storynpcs script trigger ...` runs the script for that NPC.
+- The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
+  between two rounds.
 - Summoners look for a free place at their own height, up to 4 blocks up or down. Before, a
   summoner in a cellar put its helpers on the roof.
 
@@ -50,6 +80,7 @@ The server and all players need this version.
   web. It also takes ids without quotes now, suggests the painted skins, and accepts them.
 - NPCs with the body "Human" that wear one of the game's skins for thin arms are drawn with
   thin arms, without empty stripes.
+- NPCs whose script answers clicks no longer show "Has nothing to say" on top of it.
 
 ## [1.4.2] - 2026-12-26
 

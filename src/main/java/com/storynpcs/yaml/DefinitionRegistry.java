@@ -37,6 +37,11 @@ public class DefinitionRegistry {
             new ConcurrentHashMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.script.ScriptDefinition> scripts =
             new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.animation.NpcAnimation> animations =
+            new ConcurrentHashMap<>();
+    /** Goes up with every change of an animation, so that players are sent the new ones. */
+    private final java.util.concurrent.atomic.AtomicLong animationChanges =
+            new java.util.concurrent.atomic.AtomicLong();
     private final Map<NamespacedId, com.storynpcs.creator.gui.CustomGuiLayout> guiLayouts =
             new ConcurrentHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.gui.ModelPreset> modelPresets =
@@ -685,6 +690,54 @@ public class DefinitionRegistry {
         }
     }
 
+    public void registerAnimation(com.storynpcs.domain.animation.NpcAnimation animation) {
+        if (animation != null && animation.getId() != null) {
+            rwLock.writeLock().lock();
+            try {
+                if (animations.put(animation.getId(), animation) != animation) {
+                    animationChanges.incrementAndGet();
+                    revision.incrementAndGet();
+                }
+            } finally {
+                rwLock.writeLock().unlock();
+            }
+        }
+    }
+
+    /** An animation made for this world; {@link com.storynpcs.domain.animation.ReadyAnimations} has the others. */
+    public Optional<com.storynpcs.domain.animation.NpcAnimation> getAnimation(NamespacedId id) {
+        return Optional.ofNullable(animations.get(id));
+    }
+
+    /** The animation of this world, else the one that comes with the mod, else null. */
+    public com.storynpcs.domain.animation.NpcAnimation findAnimation(NamespacedId id) {
+        if (id == null) return null;
+        var own = animations.get(id);
+        return own != null ? own : com.storynpcs.domain.animation.ReadyAnimations.get(id);
+    }
+
+    public long getAnimationChanges() { return animationChanges.get(); }
+
+    public java.util.List<com.storynpcs.domain.animation.NpcAnimation> getAllAnimations() {
+        return animations.values().stream()
+                .sorted(java.util.Comparator.comparing(a -> a.getId().toString()))
+                .toList();
+    }
+
+    public boolean removeAnimation(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (animations.remove(id) != null) {
+                animationChanges.incrementAndGet();
+                revision.incrementAndGet();
+                return true;
+            }
+            return false;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
     public void registerModelPreset(com.storynpcs.creator.gui.ModelPreset preset) {
         if (preset != null && preset.getId() != null) {
             rwLock.writeLock().lock();
@@ -792,6 +845,9 @@ public class DefinitionRegistry {
             guiLayouts.putAll(other.guiLayouts);
             scripts.clear();
             scripts.putAll(other.scripts);
+            animations.clear();
+            animationChanges.incrementAndGet();
+            animations.putAll(other.animations);
             modelPresets.clear();
             modelPresets.putAll(other.modelPresets);
             for (var template : other.templates.all()) {
@@ -823,6 +879,8 @@ public class DefinitionRegistry {
             naturalSpawns.clear();
             guiLayouts.clear();
             scripts.clear();
+            animations.clear();
+            animationChanges.incrementAndGet();
             modelPresets.clear();
             revision.incrementAndGet();
         } finally {

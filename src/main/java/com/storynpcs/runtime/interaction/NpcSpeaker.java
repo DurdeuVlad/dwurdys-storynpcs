@@ -66,6 +66,32 @@ public final class NpcSpeaker {
         return true;
     }
 
+    /** Says a line of a script to everybody near. @return how many players see it */
+    public int announce(String line) {
+        NpcVoice voice = voiceOrDefault();
+        int heard = 0;
+        for (ServerPlayer player : ((ServerLevel) npc.level()).players()) {
+            if (hears(player, voice.getRange())) {
+                sendTo(player, line, voice.isShowInChat());
+                heard++;
+            }
+        }
+        return heard;
+    }
+
+    /** Like {@link #announce}, for one player. @return whether that player is near enough */
+    public boolean tellNearby(ServerPlayer player, String line) {
+        NpcVoice voice = voiceOrDefault();
+        if (!hears(player, voice.getRange())) return false;
+        sendTo(player, line, voice.isShowInChat());
+        return true;
+    }
+
+    private NpcVoice voiceOrDefault() {
+        NpcVoice voice = voice();
+        return voice == null ? new NpcVoice() : voice;
+    }
+
     /** Shows one line to one player only. */
     public void tell(ServerPlayer player, String line) {
         sendTo(player, line, false);

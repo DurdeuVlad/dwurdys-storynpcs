@@ -684,6 +684,7 @@ public class WorldLifecycleHandler {
                 mod.getOverlaySessions(server).openSession(
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {

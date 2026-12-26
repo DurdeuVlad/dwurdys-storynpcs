@@ -72,7 +72,23 @@ public class StoryNpcEntity extends PathfinderMob {
     private static final EntityDataAccessor<String> CLIENT_VIEW =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.STRING);
 
+    /** The animation the NPC was told to play, or "". What it plays by itself follows from its display. */
+    private static final EntityDataAccessor<String> ANIMATION =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.STRING);
+    /** Game time when {@link #ANIMATION} started. */
+    private static final EntityDataAccessor<Long> ANIMATION_START =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.LONG);
+    /** Ordinal of the {@link com.storynpcs.domain.animation.Playback} of {@link #ANIMATION}. */
+    private static final EntityDataAccessor<Integer> ANIMATION_PLAYBACK =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> TALKING =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.BOOLEAN);
+
     private final StoryNpcState state = new StoryNpcState();
+    /** Server: game time when the animation that was started is over; 0 when there is none. */
+    private long animationUntil;
+    /** Client: what the animations make of this NPC's figure. */
+    private final com.storynpcs.entity.NpcFigure figure = new com.storynpcs.entity.NpcFigure(this);
     /** Server: the definition object last projected into CLIENT_VIEW (identity changes on save/reload). */
     private NpcDefinition clientViewSource;
     /** Client: parse cache for CLIENT_VIEW. */
@@ -153,11 +169,9 @@ public class StoryNpcEntity extends PathfinderMob {
         if (npcId == null) return;
         mod.getEventPublisher().publish(
                 new com.storynpcs.api.event.NpcAggroChangeEvent(npcId, target, isAggro, reason));
-        // P9-2: target hook on aggro acquisition; de-aggro stays event-only
-        // (disclosed in ScriptHookMatrix).
-        if (isAggro) {
-            dispatchScriptHook(com.storynpcs.script.ScriptHook.TARGET, null);
-        }
+        dispatchScriptHook(isAggro ? com.storynpcs.script.ScriptHook.TARGET
+                        : com.storynpcs.script.ScriptHook.TARGET_LOST,
+                this.level().getPlayerByUUID(target) instanceof ServerPlayer player ? player : null);
     }
 
     /** At the slow walk of a wanderer, water stops an NPC almost entirely: it took minutes to leave a pond. */
@@ -309,6 +323,28 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     private com.storynpcs.ai.NpcAttendGoal attendGoal;
+    private com.storynpcs.ai.NpcErrandGoal errand;
+
+    /** What scripts remember about this NPC until it is defeated or unloaded, see ScriptHostApi.setTemp. */
+    private final java.util.Map<String, Object> scriptMemory = new java.util.HashMap<>();
+
+    public java.util.Map<String, Object> getScriptMemory() {
+        return scriptMemory;
+    }
+
+    /** Where a script has sent this NPC. */
+    public com.storynpcs.ai.NpcErrandGoal getErrand() {
+        return errand;
+    }
+
+    public com.storynpcs.runtime.interaction.NpcSpeaker getSpeaker() {
+        return speaker;
+    }
+
+    /** Stops for a player who is talking to it now. */
+    public void attendTo(ServerPlayer player) {
+        attendGoal.attendTo(player);
+    }
 
     @Override
     protected void registerGoals() {
@@ -321,6 +357,8 @@ public class StoryNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, new com.storynpcs.ai.combat.NpcMeleeAttackGoal(this, 1.25D));
         this.attendGoal = new com.storynpcs.ai.NpcAttendGoal(this);
         this.goalSelector.addGoal(2, this.attendGoal);
+        this.errand = new com.storynpcs.ai.NpcErrandGoal(this);
+        this.goalSelector.addGoal(3, this.errand);
         this.goalSelector.addGoal(3, new NpcFollowFormationGoal(this, 1.0D, 1.35D, 1.75F, 24.0F));
         // Never at the same time as following: hired NPCs do their job without walking.
         this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWorkGoal(this));
@@ -462,6 +500,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     emoteState.totalTicks() - emoteState.remainingTicks());
         }
         long now = this.level().getGameTime();
+        if (animationUntil != 0 && now >= animationUntil) stopAnimation();
 
         // P4-1: simulation-tier capability gates. Unevaluated actors (null
         // state — tier scan runs every 20 ticks) keep full fidelity; evaluated
@@ -878,6 +917,7 @@ public class StoryNpcEntity extends PathfinderMob {
             }
         }
         this.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        playMoment(com.storynpcs.domain.animation.AnimationMoment.WORKING);
         return true;
     }
 
@@ -954,7 +994,96 @@ public class StoryNpcEntity extends PathfinderMob {
         builder.define(EMOTE, com.storynpcs.domain.npc.NpcEmote.NONE.ordinal());
         builder.define(EMOTE_ELAPSED, 0);
         builder.define(EMOTE_TICKS_TOTAL, 0);
+        builder.define(ANIMATION, "");
+        builder.define(ANIMATION_START, 0L);
+        builder.define(ANIMATION_PLAYBACK, 0);
+        builder.define(TALKING, false);
     }
+
+    /**
+     * Plays an animation of this world or one that comes with the mod, from its start. One that
+     * repeats or stays goes on until {@link #stopAnimation} or the next animation.
+     * @return false when there is no such animation
+     */
+    public boolean playAnimation(com.storynpcs.domain.common.NamespacedId id) {
+        return playAnimation(id, 0);
+    }
+
+    /**
+     * Keeps an animation going for so many ticks; one that is made to end is repeated. When the NPC
+     * is already playing it, it goes on without starting anew. With 0 ticks it plays as it was made.
+     * @return false when there is no such animation
+     */
+    public boolean playAnimation(com.storynpcs.domain.common.NamespacedId id, int ticks) {
+        var animation = findAnimation(id);
+        if (animation == null) return false;
+        long now = this.level().getGameTime();
+        var playback = animation.getPlayback();
+        boolean ends = playback == com.storynpcs.domain.animation.Playback.ONCE;
+        if (ticks <= 0) {
+            play(id, playback, ends ? now + withWayBack(animation) : Long.MAX_VALUE);
+        } else if (animationUntil != 0 && id.equals(playedAnimation())) {
+            animationUntil = now + ticks;
+        } else {
+            play(id, ends ? com.storynpcs.domain.animation.Playback.REPEAT : playback, now + ticks);
+        }
+        return true;
+    }
+
+    public void stopAnimation() {
+        if (this.level().isClientSide) return;
+        animationUntil = 0;
+        this.entityData.set(ANIMATION, "");
+    }
+
+    /** The animation the NPC was told to play, or null. */
+    public com.storynpcs.domain.common.NamespacedId playedAnimation() {
+        String id = this.entityData.get(ANIMATION);
+        return id.isEmpty() ? null : com.storynpcs.domain.common.NamespacedId.of(id);
+    }
+
+    /** One round of the animation the author chose for a blow or for work; never in place of a running one. */
+    public void playMoment(com.storynpcs.domain.animation.AnimationMoment moment) {
+        if (animationUntil != 0) return;
+        var id = getDefinition().map(NpcDefinition::getDisplay)
+                .map(display -> display.getAnimations().get(moment)).orElse(null);
+        var animation = findAnimation(id);
+        if (animation == null) return;
+        play(id, com.storynpcs.domain.animation.Playback.ONCE,
+                this.level().getGameTime() + withWayBack(animation));
+    }
+
+    private com.storynpcs.domain.animation.NpcAnimation findAnimation(com.storynpcs.domain.common.NamespacedId id) {
+        var mod = StoryNpcsAccess.mod(this);
+        return id == null || this.level().isClientSide || mod == null ? null : mod.getRegistry().findAnimation(id);
+    }
+
+    private static int withWayBack(com.storynpcs.domain.animation.NpcAnimation animation) {
+        return animation.length() + com.storynpcs.domain.animation.AnimationSampler.CHANGE_TICKS;
+    }
+
+    private void play(com.storynpcs.domain.common.NamespacedId id,
+                      com.storynpcs.domain.animation.Playback playback, long until) {
+        animationUntil = until;
+        this.entityData.set(ANIMATION, id.toString());
+        this.entityData.set(ANIMATION_START, this.level().getGameTime());
+        this.entityData.set(ANIMATION_PLAYBACK, playback.ordinal());
+    }
+
+    long animationStart() { return this.entityData.get(ANIMATION_START); }
+
+    com.storynpcs.domain.animation.Playback animationPlayback() {
+        var all = com.storynpcs.domain.animation.Playback.values();
+        return all[Math.floorMod(this.entityData.get(ANIMATION_PLAYBACK), all.length)];
+    }
+
+    /** Whether a player is talking to the NPC or has its shop open. */
+    public boolean isTalking() { return this.entityData.get(TALKING); }
+
+    public void setTalking(boolean talking) { this.entityData.set(TALKING, talking); }
+
+    /** Client: how the NPC's figure is held. */
+    public com.storynpcs.entity.NpcFigure figure() { return figure; }
 
     /**
      * Starts an emote for {@code durationTicks} (clamped per
@@ -1149,28 +1278,30 @@ public class StoryNpcEntity extends PathfinderMob {
      * definition without bound scripts is a silent no-op — scripting is an
      * optional authored layer, never an entity invariant.
      */
-    private void dispatchScriptHook(com.storynpcs.script.ScriptHook hook,
+    private boolean dispatchScriptHook(com.storynpcs.script.ScriptHook hook,
                                     net.minecraft.server.level.ServerPlayer player) {
         var mod = StoryNpcsAccess.mod(this);
         if (mod == null || mod.getApplicationService() == null) {
-            return;
+            return false;
         }
         var definition = getDefinition().orElse(null);
         if (definition == null || definition.getScripts().isEmpty()) {
-            return;
+            return false;
         }
         try {
-            mod.getScriptRuntime().dispatchFor(hook,
-                    com.storynpcs.script.ScriptRuntime.entityContext(hook,
-                            getDefinitionId(),
+            return !mod.getScriptRuntime().dispatchFor(hook,
+                    com.storynpcs.script.api.ScriptContext.of(hook.jsName(),
+                            getDefinitionId(), getUUID().toString(),
                             player == null ? null : player.getUUID().toString(),
+                            player == null ? null : player.getScoreboardName(),
                             level().dimension().location().toString()),
-                    definition.getScripts());
+                    definition.getScripts()).isEmpty();
         } catch (RuntimeException dispatchFailure) {
             // The scheduler isolates script failures itself; this guard keeps a
             // lookup/runtime hiccup from breaking the entity tick path.
             StoryNpcs.LOGGER.debug("Script hook {} dispatch failed for {}: {}",
                     hook, getDefinitionId(), dispatchFailure.toString());
+            return false;
         }
     }
 
@@ -1722,9 +1853,12 @@ public class StoryNpcEntity extends PathfinderMob {
             // scripted reaction observes the kill regardless of outcome mode.
             speaker.say(com.storynpcs.domain.npc.NpcVoice.Moment.DEATH,
                     source.getEntity() instanceof LivingEntity killer ? killer : null);
+            errand.forget();
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
             com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
+            // One that comes back starts afresh: what it was in the middle of is over.
+            scriptMemory.clear();
             var mod = StoryNpcsAccess.mod(this);
             if (mod != null && mod.getRegistry() != null) {
                 // Resolve unconditionally — authored defeat semantics are not
@@ -2325,7 +2459,7 @@ public class StoryNpcEntity extends PathfinderMob {
             var mod = StoryNpcsAccess.mod(this);
             attendGoal.attendTo(serverPlayer);
             // P9-2: interact hook — budgeted, before the dialogue/follower flow.
-            dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
+            boolean scripted = dispatchScriptHook(com.storynpcs.script.ScriptHook.INTERACT, serverPlayer);
 
             // Shift-right-click to cycle follower states if player is owner
             if (followerRole != null && followerRole.isOwnedBy(serverPlayer.getUUID()) && serverPlayer.isShiftKeyDown()) {
@@ -2378,7 +2512,8 @@ public class StoryNpcEntity extends PathfinderMob {
                             com.storynpcs.domain.role.NpcRoleKind.AUTO)) {
                         return InteractionResult.SUCCESS;
                     }
-                    if (spoke) {
+                    // A script that answers clicks has done so, or decided to stay silent.
+                    if (spoke || scripted) {
                         return InteractionResult.SUCCESS;
                     }
                     if (serverPlayer.hasPermissions(2)) {

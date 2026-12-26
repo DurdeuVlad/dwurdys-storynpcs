@@ -357,6 +357,7 @@ public final class StoryNpcsCommands {
                 // P9-2/#84: script host administration — list/info/reload/trigger
                 // (target `/noppes script reload|trigger` equivalents), plus
                 // quarantine recovery for ops.
+                .then(AnimationCommands.build())
                 .then(Commands.literal("script")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listScripts))
@@ -4644,10 +4645,15 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var source = ctx.getSource();
-        var playerUuid = source.getEntity() instanceof ServerPlayer player
-                ? player.getUUID().toString() : null;
+        var player = source.getEntity() instanceof ServerPlayer p ? p : null;
+        // "/execute as <npc> run storynpcs script trigger ..." lets the script act through that NPC.
+        var npc = source.getEntity() instanceof StoryNpcEntity n ? n : null;
         var outcome = mod.getScriptRuntime().dispatchScript(id.toString(), hook,
-                com.storynpcs.script.ScriptRuntime.triggerContext(hook, id.toString(), playerUuid, args));
+                com.storynpcs.script.ScriptRuntime.triggerContext(hook,
+                        npc == null ? null : npc.getDefinitionId(), npc == null ? null : npc.getUUID().toString(),
+                        player == null ? null : player.getUUID().toString(),
+                        player == null ? null : player.getScoreboardName(),
+                        source.getLevel().dimension().location().toString(), args));
         if (outcome instanceof com.storynpcs.script.ScriptScheduler.DispatchOutcome.Completed) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.triggered_on", hook.jsName(), id), true);
             return 1;
@@ -4700,7 +4706,7 @@ public final class StoryNpcsCommands {
         return sb.buildFuture();
     }
 
-    private static com.storynpcs.service.MutationRequest commandMutationRequest(
+    static com.storynpcs.service.MutationRequest commandMutationRequest(
             CommandContext<CommandSourceStack> ctx,
             StoryNpcsApplicationService service,
             String family,
@@ -5415,6 +5421,7 @@ public final class StoryNpcsCommands {
             counts.put("natural_spawns", reg.getAllNaturalSpawns().size());
             counts.put("gui_layouts", reg.getAllGuiLayouts().size());
             counts.put("scripts", reg.getAllScripts().size());
+            counts.put("animations", reg.getAllAnimations().size());
             counts.put("model_presets", reg.getAllModelPresets().size());
         }
 

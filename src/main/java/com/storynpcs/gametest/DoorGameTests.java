@@ -137,6 +137,14 @@ public final class DoorGameTests {
 
     // ---- fixtures ----
 
+    /**
+     * The game keeps in mind which blocks can be walked through. What an earlier test
+     * had built in the same place can stay in there, and NPCs then avoid a wall that is gone.
+     */
+    static void forgetPaths(ServerLevel level, BlockPos from, BlockPos to) {
+        BlockPos.betweenClosed(from, to).forEach(level.getPathTypeCache()::invalidate);
+    }
+
     /** World position of a place in or around the house. */
     private static BlockPos at(GameTestHelper helper, BlockPos pos) {
         BlockPos test = helper.absolutePos(BlockPos.ZERO);
@@ -166,6 +174,7 @@ public final class DoorGameTests {
         level.setBlock(at(helper, DOOR), door, 18);
         level.setBlock(at(helper, DOOR.above()),
                 door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
+        forgetPaths(level, at(helper, new BlockPos(-1, 0, -2)), at(helper, new BlockPos(7, 5, 10)));
     }
 
     private static boolean isOpen(GameTestHelper helper) {

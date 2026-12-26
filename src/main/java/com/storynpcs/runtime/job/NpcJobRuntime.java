@@ -138,38 +138,28 @@ public final class NpcJobRuntime {
     }
 
     /**
-     * PUPPET job: drive the synced emote lifecycle as the target's mannequin
-     * animation loop. A {@code scriptId} that names an emote loops that single
-     * animation; any other scriptId falls through to the scheduled script
-     * path; an absent scriptId cycles the emote vocabulary deterministically.
-     * Durations span two tick periods so the emote is still active when the
-     * next cycle resolves the next index — every stint stays under
-     * {@link com.storynpcs.domain.npc.NpcEmote#MAX_DURATION_TICKS}.
+     * PUPPET job: keeps an animation going. {@code scriptId} names it; without one, those with the
+     * name of an emote take turns. A name that is no animation is a script, which runs instead.
+     * Each turn lasts two periods, so that the figure never comes to rest in between.
      */
     private static void runPuppet(StoryNpcEntity npc, com.storynpcs.domain.job.JobConfig config) {
-        int duration = (int) Math.min(2L * config.getTickPeriod(),
+        int ticks = (int) Math.min(2L * config.getTickPeriod(),
                 com.storynpcs.domain.npc.NpcEmote.MAX_DURATION_TICKS);
         var scriptId = config.getScriptId();
         if (scriptId != null) {
-            com.storynpcs.domain.npc.NpcEmote emote = null;
-            try {
-                emote = com.storynpcs.domain.npc.NpcEmote.fromWire(scriptId.getPath());
-            } catch (IllegalArgumentException notAnEmote) {
-                // A scriptId that is not an emote name is a scheduler script.
+            if (!npc.playAnimation(scriptId, ticks)) {
+                npc.dispatchScriptHook(com.storynpcs.script.ScriptHook.TICK);
             }
-            if (emote != null && emote != com.storynpcs.domain.npc.NpcEmote.NONE) {
-                if (npc.activeEmote() != emote) {
-                    npc.playEmote(emote, duration);
-                }
-                return;
-            }
-            npc.dispatchScriptHook(com.storynpcs.script.ScriptHook.TICK);
             return;
         }
-        var values = com.storynpcs.domain.npc.NpcEmote.values();
-        // ordinal 0 is NONE — cycle 1..N-1 so the loop never rests in NONE.
-        int next = npc.activeEmote().ordinal() % (values.length - 1) + 1;
-        npc.playEmote(values[next], duration);
+        var emotes = com.storynpcs.domain.npc.NpcEmote.values();
+        var played = npc.playedAnimation();
+        int next = 1; // 0 is NONE
+        for (int i = 1; i < emotes.length; i++) {
+            if (played != null && played.getPath().equals(emotes[i].wire())) next = i % (emotes.length - 1) + 1;
+        }
+        npc.playAnimation(com.storynpcs.domain.common.NamespacedId.of(
+                com.storynpcs.StoryNpcs.MOD_ID, emotes[next].wire()), ticks);
     }
 
     /** BARD job: brief regeneration pulse for players inside the effect radius. */

@@ -74,6 +74,10 @@ public class StoryNpcs {
     /** Client side: what the on-screen quest tracker shows. */
     private final com.storynpcs.runtime.quest.QuestHudState questHud =
             new com.storynpcs.runtime.quest.QuestHudState();
+    /** Client: the animations of the server this client is on. */
+    private final com.storynpcs.domain.animation.AnimationLibrary animationLibrary =
+            new com.storynpcs.domain.animation.AnimationLibrary();
+    private final com.storynpcs.network.AnimationSync animationSync = new com.storynpcs.network.AnimationSync(this);
     /** Bounded live runtime configuration (P9-4) — shared with the app service. */
     private final com.storynpcs.admin.RuntimeTunables runtimeTunables;
     /** Bounded script dispatch host (P9-2) — per-instance, never static. */
@@ -241,6 +245,7 @@ public class StoryNpcs {
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
+        animationSync.tick(server);
         var appService = getApplicationService();
         if (appService != null) {
             // P6-3: cross-dimension arrival verifications expire per authored
@@ -342,6 +347,14 @@ public class StoryNpcs {
         return questHud;
     }
 
+    public com.storynpcs.domain.animation.AnimationLibrary getAnimationLibrary() {
+        return animationLibrary;
+    }
+
+    public com.storynpcs.network.AnimationSync getAnimationSync() {
+        return animationSync;
+    }
+
     public DefinitionRegistry getRegistry() {
         return registry;
     }
@@ -423,7 +436,11 @@ public class StoryNpcs {
                 runtime = scriptRuntime;
                 if (runtime == null) {
                     runtime = new com.storynpcs.script.ScriptRuntime(
-                            applicationService, scriptScheduler, LOGGER::info);
+                            applicationService, scriptScheduler,
+                            new com.storynpcs.runtime.ScriptNpcs(
+                                    net.neoforged.neoforge.server.ServerLifecycleHooks::getCurrentServer,
+                                    applicationService, scriptScheduler, this::getScriptRuntime),
+                            LOGGER::info);
                     scriptRuntime = runtime;
                     if (!scriptEventBridgeRegistered) {
                         scriptEventBridgeRegistered = true;
@@ -437,28 +454,22 @@ public class StoryNpcs {
                             }
                             if (event instanceof com.storynpcs.api.event.DialogueOpenEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.DIALOG, null,
-                                                e.playerUuid().toString(),
-                                                e.dialogueId().toString(), null, null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.DIALOG, e.playerUuid())
+                                                .withDialogue(e.dialogueId().toString(),
+                                                        e.entryNodeId(), null, -1));
                             } else if (event instanceof com.storynpcs.api.event.DialogueOptionSelectEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.DIALOG,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.DIALOG, null,
-                                                e.playerUuid().toString(),
-                                                e.dialogueId().toString(), null, null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.DIALOG, e.playerUuid())
+                                                .withDialogue(e.dialogueId().toString(),
+                                                        e.toNodeId(), e.fromNodeId(), e.optionIndex()));
                             } else if (event instanceof com.storynpcs.api.event.QuestStartEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.QUEST, null,
-                                                e.playerUuid().toString(), null,
-                                                e.questId().toString(), null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
+                                                .withQuest(e.questId().toString()));
                             } else if (event instanceof com.storynpcs.api.event.QuestCompleteEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
-                                        com.storynpcs.script.ScriptRuntime.subjectContext(
-                                                com.storynpcs.script.ScriptHook.QUEST, null,
-                                                e.playerUuid().toString(), null,
-                                                e.questId().toString(), null));
+                                        subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
+                                                .withQuest(e.questId().toString()));
                             }
                         });
                     }
@@ -466,6 +477,21 @@ public class StoryNpcs {
             }
         }
         return runtime;
+    }
+
+    /** A hook about a player, and about the NPC that the player is talking to, if any. */
+    private com.storynpcs.script.api.ScriptContext subjectContext(
+            com.storynpcs.script.ScriptHook hook, java.util.UUID playerUuid) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var player = server == null ? null : server.getPlayerList().getPlayer(playerUuid);
+        var service = applicationService;
+        var npc = service == null ? null : service.getActiveSession(playerUuid)
+                .map(talk -> talk.getNpcEntityUuid())
+                .map(id -> com.storynpcs.runtime.ScriptNpcs.find(server, id.toString())).orElse(null);
+        return com.storynpcs.script.api.ScriptContext.of(hook.jsName(),
+                npc == null ? null : npc.getDefinitionId(), npc == null ? null : npc.getUUID().toString(),
+                playerUuid.toString(), player == null ? null : player.getScoreboardName(),
+                player == null ? null : player.level().dimension().location().toString());
     }
 
     /**
