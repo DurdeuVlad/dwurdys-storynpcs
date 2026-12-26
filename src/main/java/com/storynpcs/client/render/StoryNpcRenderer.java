@@ -1,6 +1,7 @@
 package com.storynpcs.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.storynpcs.client.boss.BossShield;
 import com.storynpcs.domain.animation.AnimatedPart;
 import com.storynpcs.domain.animation.AnimationFrame;
 import com.storynpcs.domain.animation.FigurePose;
@@ -104,6 +105,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         this.shadowRadius = mob != null ? entity.displayProjection().hitbox().width() * 0.6F : 0.5F;
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
         if (mob != null) MobBodyRenderer.render(mob, entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+        if (entity.showsShield()) BossShield.render(entity, partialTicks, poseStack, buffer);
     }
 
     @Override

@@ -48,6 +48,11 @@ public class NpcDefinition {
 
     private List<com.storynpcs.domain.ability.NpcAbility> abilities = new ArrayList<>();
 
+    /** Phases, attacks with a warning and what else makes a boss; null for an NPC that is none. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.boss.BossFight boss;
+
     @JsonProperty
     private com.storynpcs.domain.role.trader.TraderRole trader;
 
@@ -195,6 +200,9 @@ public class NpcDefinition {
     public void setAbilities(List<com.storynpcs.domain.ability.NpcAbility> abilities) {
         this.abilities = abilities != null ? abilities : new ArrayList<>();
     }
+
+    public com.storynpcs.domain.boss.BossFight getBoss() { return boss; }
+    public void setBoss(com.storynpcs.domain.boss.BossFight boss) { this.boss = boss; }
 
     public com.storynpcs.domain.role.trader.TraderRole getTrader() { return trader; }
     public void setTrader(com.storynpcs.domain.role.trader.TraderRole trader) { this.trader = trader; }

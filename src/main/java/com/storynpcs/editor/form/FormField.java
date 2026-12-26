@@ -24,7 +24,9 @@ public final class FormField {
         REGION,
         ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE, DIMENSION, BIOME,
         /** An NPC, the nearest player, or nobody. */
-        SOMEBODY;
+        SOMEBODY,
+        /** An NPC of this world or a kind of mob. */
+        HELPER;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
         public boolean fromWorld() { return ordinal() <= REGION.ordinal(); }

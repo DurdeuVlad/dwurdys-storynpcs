@@ -35,6 +35,10 @@ An NPC can have up to 16 spells from the editor, and mix them with a sword, a bo
 
 16 spells are not in the list, because they do nothing for an NPC, such as Recall, Portal, Evasion and Summon Ender Chest.
 
+## Bosses that cast
+
+In a [boss fight](BOSSES.md#attacks) a spell can be one of the attacks, also in one phase only: choose the type **Spell** on the **Boss** page.
+
 ## Sell scrolls
 
 In the shop editor, click the item that an offer gives and search for `scroll`. Every spell is there at every level, like in the creative inventory. The same list works for prices, gifts and wages.

@@ -131,6 +131,7 @@ public class NpcMeleeAttackGoal extends Goal {
     public void tick() {
         if (target == null) return;
 
+        if (npc.bossBattle().holdsStill()) return;
         this.npc.getLookControl().setLookAt(target, 30.0F, 30.0F);
         // A step to the side of the last tick fades out only slowly: without this it slides on for many blocks.
         this.npc.setXxa(0.0F);

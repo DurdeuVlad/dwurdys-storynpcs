@@ -323,7 +323,8 @@ display:
 
 These come with the mod: `wave`, `bow`, `yes`, `no`, `point`, `cheer`, `clap`, `hug`,
 `dance`, `hammer`, `sweep`, `stir`, `drink`, `look_around`, `think`, `cry`, `aim`,
-`sit_on_ground`, `lie_down`, `crawl` and `somersault`, all with `storynpcs:` in front.
+`sit_on_ground`, `lie_down`, `crawl`, `somersault`, and for bosses `slam_ready`, `slam`, `roar_ready`, `roar`,
+`charge_ready`, `charge`, `call_down` and `guard_up`, all with `storynpcs:` in front.
 A file with the same id replaces one of them.
 
 - In a conversation, an answer can have the action `PLAY_ANIMATION` with the id as `target`.

@@ -100,6 +100,7 @@ public class StoryNpcEntity extends PathfinderMob {
             new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble, () -> spellcasting().isFree());
     private final com.storynpcs.ai.combat.NpcSpellcasting spellcasting =
             new com.storynpcs.ai.combat.NpcSpellcasting(this);
+    private final com.storynpcs.runtime.boss.BossBattle bossBattle = new com.storynpcs.runtime.boss.BossBattle(this);
     private final com.storynpcs.runtime.interaction.NpcSpeaker speaker =
             new com.storynpcs.runtime.interaction.NpcSpeaker(this);
     /** Per player, whether the availability conditions held at the last check; filled on demand. */
@@ -138,6 +139,8 @@ public class StoryNpcEntity extends PathfinderMob {
     public static final String TRANSIENT_KEY = "StoryNpcTransient";
     /** Persistent-data flag for ambient NPCs that despawn far from players, like vanilla mobs. */
     public static final String NATURAL_KEY = "StoryNpcNatural";
+    private static final EntityDataAccessor<Boolean> SHIELDED =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHOWN_LEVEL =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHOWN_RANK =
@@ -543,6 +546,11 @@ public class StoryNpcEntity extends PathfinderMob {
             this.threatManager.tick(5, elapsed);
         }
 
+        bossBattle.tick();
+        if (bossBar != null && bossBattle.isRunning() && this.tickCount % 4 == 0) {
+            bossBar.setProgress(this.getHealth() / this.getMaxHealth());
+        }
+
         // #147: authored combat abilities — UPDATE trigger. The controller
         // enforces its own per-entity minimum update period plus per-ability
         // cooldowns, so the per-tick cost is a map lookup when nothing is due.
@@ -581,7 +589,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     private void tickAbilities(long now) {
         var abilities = getDefinition().map(NpcDefinition::getAbilities).orElse(java.util.List.of());
-        if (abilities.isEmpty()) {
+        if (abilities.isEmpty() || bossBattle.holdsStill()) {
             return;
         }
         // Same tier budget as melee/ranged combat — a DORMANT NPC must not
@@ -1038,6 +1046,7 @@ public class StoryNpcEntity extends PathfinderMob {
         builder.define(ANIMATION_START, 0L);
         builder.define(ANIMATION_PLAYBACK, 0);
         builder.define(TALKING, false);
+        builder.define(SHIELDED, false);
         builder.define(SHOWN_LEVEL, 0);
         builder.define(SHOWN_RANK, com.storynpcs.domain.level.NpcRank.NORMAL.ordinal());
     }
@@ -1177,6 +1186,10 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Whether a player is talking to the NPC or has its shop open. */
     public boolean isTalking() { return this.entityData.get(TALKING); }
+
+    /** Whether players see a shield around it, as in a boss fight. */
+    public boolean showsShield() { return this.entityData.get(SHIELDED); }
+    public void setShowsShield(boolean shielded) { this.entityData.set(SHIELDED, shielded); }
 
     public void setTalking(boolean talking) { this.entityData.set(TALKING, talking); }
 
@@ -1862,6 +1875,24 @@ public class StoryNpcEntity extends PathfinderMob {
         this.setYHeadRot(yaw);
     }
 
+    /** The fight of this NPC as a boss; it asks for nothing while the NPC is none. */
+    public com.storynpcs.runtime.boss.BossBattle bossBattle() { return bossBattle; }
+
+    /** After a phase of a boss fight changed how the NPC looks. */
+    public void refreshLook() {
+        showPart();
+        var mod = StoryNpcsAccess.mod(this);
+        if (mod != null && !isHiddenDefeat()) {
+            state.getDisplayName(mod.getRegistry()).ifPresent(name -> this.setCustomName(Component.literal(name)));
+        }
+        if (bossBar != null) {
+            // Its color and name are chosen when it appears.
+            bossBar.removeAllPlayers();
+            bossBar = null;
+            updateBossBar();
+        }
+    }
+
     private void showPart() {
         clientViewSource = null;
         syncClientView();
@@ -2141,6 +2172,7 @@ public class StoryNpcEntity extends PathfinderMob {
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
             com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
+            bossBattle.won();
             // One that comes back starts afresh: what it was in the middle of is over.
             scriptMemory.clear();
             var mod = StoryNpcsAccess.mod(this);
@@ -2198,6 +2230,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * re-application.
      */
     private void transformInto(NamespacedId definitionId) {
+        bossBattle.forget();
         this.deathDropsResolved = false;
         this.threatManager.clearAll();
         this.setTarget(null);
@@ -2511,6 +2544,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * removal (authored respawn time <= 0).
      */
     private void enterHiddenDefeat(int ticks) {
+        bossBattle.forget();
         this.hiddenDefeatTicksLeft = ticks;
         this.setHealth(Math.min(1.0f, this.getMaxHealth()));
         this.threatManager.clearAll();
@@ -2549,6 +2583,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     private void fleeDefeat(com.storynpcs.domain.npc.DefeatResolution.Decision decision,
                             net.minecraft.world.damagesource.DamageSource source) {
+        bossBattle.forget();
         this.setHealth(Math.max(1.0f, this.getMaxHealth() * decision.healthAfterFraction()));
         this.threatManager.clearAll();
         this.setTarget(null);
@@ -3215,7 +3250,10 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        if (!this.level().isClientSide) spellcasting.stop();
+        if (!this.level().isClientSide) {
+            bossBattle.stop();
+            spellcasting.stop();
+        }
         if (bossBar == null) return;
         bossBar.removeAllPlayers();
         bossBar = null;

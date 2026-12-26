@@ -6,6 +6,10 @@ import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
+import com.storynpcs.domain.boss.BossAttack;
+import com.storynpcs.domain.boss.BossAttackType;
+import com.storynpcs.domain.boss.BossFight;
+import com.storynpcs.domain.boss.BossPhase;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.npc.NpcDefinition;
@@ -215,15 +219,11 @@ public final class IntegrationGameTests {
         mods.replace(OutsideMod.IRONS_SPELLS, null);
         Magic magic = new Magic();
         WorkGameTests.ground(helper);
-        // Both stand in the chunk of the test, since others may not tick, and on the side of it that is away from the
-        // template: the game puts barriers around that, which nobody sees through.
-        int row = (helper.absolutePos(BlockPos.ZERO).getZ() & 15) < 8 ? 13 : 2;
-        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", new BlockPos(2, 1, row), def -> {
+        StoryNpcEntity mage = WorkGameTests.npc(helper, "mage", casterPlace(helper), def -> {
             def.getStats().setAttackDamage(0);
             def.setAbilities(List.of(spell("never", 9), spell("slow", 3), spell("quick", 2)));
         });
-        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
-        foe.moveTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, new BlockPos(8, 1, row))));
+        Mob foe = foe(helper);
         foe.setInvulnerable(true);
         ServerPlayer player = WorkGameTests.onlooker(helper);
         mage.getThreatManager().addThreat(foe.getUUID(), 100_000);
@@ -256,6 +256,79 @@ public final class IntegrationGameTests {
                     WorkGameTests.leave(player);
                 })
                 .thenSucceed();
+    }
+
+    @AfterBatch(batch = "boss_spells")
+    public static void theMagicOfTheBossIsGoneAgain(ServerLevel level) { theMagicIsGoneAgain(level); }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "boss_spells")
+    public static void aBossCastsOnlyInThePhaseWithTheSpell(GameTestHelper helper) {
+        Integrations mods = StoryNpcsAccess.mod(helper.getLevel()).getIntegrations();
+        Magic magic = new Magic();
+        mods.replace(OutsideMod.IRONS_SPELLS, null);
+        WorkGameTests.ground(helper);
+        StoryNpcEntity boss = WorkGameTests.npc(helper, "boss_mage", casterPlace(helper), def -> {
+            def.getStats().setAttackDamage(0);
+            def.setBoss(fightWithASpell());
+        });
+        Mob foe = foe(helper);
+        foe.setInvulnerable(true);
+        ServerPlayer player = WorkGameTests.onlooker(helper);
+        boss.getThreatManager().addThreat(foe.getUUID(), 100_000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(boss.bossBattle().isRunning(), "the fight begins"))
+                .thenExecute(() -> helper.assertTrue(boss.bossBattle().goTo(2), "the second phase"))
+                .thenExecuteAfter(40, () -> {
+                    helper.assertFalse(boss.bossBattle().holdsStill(), "without the mod it does not even try");
+                    boss.bossBattle().goTo(1);
+                    mods.replace(OutsideMod.IRONS_SPELLS, magic);
+                })
+                .thenExecuteAfter(40, () -> {
+                    helper.assertTrue(magic.cast.isEmpty(), "no spell in the first phase, got " + magic.cast);
+                    boss.bossBattle().goTo(2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(magic.left > 4, "it casts in the second phase"))
+                .thenExecute(() -> {
+                    helper.assertTrue(magic.cast.equals(List.of("slow 4")), "at its level, got " + magic.cast);
+                    helper.assertTrue(boss.bossBattle().holdsStill(), "and stands still while it casts");
+                    magic.broken = 0;
+                    boss.bossBattle().goTo(1);
+                    helper.assertTrue(magic.broken == 1 && !boss.spellcasting().isCasting(), "a new phase breaks it off");
+                    boss.discard();
+                    foe.discard();
+                    WorkGameTests.leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Nothing in the first phase; in the second a slow spell with half a second to get ready. */
+    private static BossFight fightWithASpell() {
+        BossAttack spell = new BossAttack(BossAttackType.SPELL);
+        spell.setSpell("irons_spellbooks:slow");
+        spell.setSpellLevel(4);
+        spell.setWarningTicks(10);
+        BossPhase second = new BossPhase();
+        second.setBelowHealthPercent(50);
+        second.setShieldSeconds(0);
+        second.setPauseTicks(5);
+        second.setAttacks(List.of(spell));
+        BossFight fight = new BossFight();
+        fight.setPhases(List.of(new BossPhase(), second));
+        return fight;
+    }
+
+    /**
+     * Caster and target both stand in the chunk of the test, since others may not tick, and on the side of it that is
+     * away from the template: the game puts barriers around that, which nobody sees through.
+     */
+    private static BlockPos casterPlace(GameTestHelper helper) {
+        return new BlockPos(2, 1, (helper.absolutePos(BlockPos.ZERO).getZ() & 15) < 8 ? 13 : 2);
+    }
+
+    private static Mob foe(GameTestHelper helper) {
+        Mob foe = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
+        foe.moveTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, casterPlace(helper).east(6))));
+        return foe;
     }
 
     private static NpcAbility spell(String name, int level) {

@@ -59,6 +59,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
+| `storynpcs.bosses` | To run boss fights by hand with `/storynpcs boss`: start one, choose the phase or the attack, make the boss start over. To change a fight they also need `storynpcs.npcs`. |
 
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
@@ -84,6 +85,13 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
 | `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
 | `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
+| `bosses.enabled` | `true` | true or false | Whether there are boss fights. Without them a boss fights like any other NPC, and running fights end. |
+| `bosses.growWithPlayers` | `true` | true or false | Whether bosses get stronger with each player who joins the fight, as their files say. |
+| `bosses.healthPercent` | `100` | 10 to 1000 | Health of every boss in a fight, in percent of what its file says. Counts from the next fight on. |
+| `bosses.damagePercent` | `100` | 0 to 1000 | Damage that every boss does in a fight, in percent. |
+| `bosses.warningPercent` | `100` | 50 to 500 | How long bosses warn before an attack lands, in percent of what their files say. More is easier. |
+| `bosses.startOver` | `true` | true or false | Whether a boss heals and starts over when no fighter is left, as its file says. |
+| `bosses.hurtOnlyFromArena` | `true` | true or false | Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them. |
 | `levels.enabled` | `true` | true or false | Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there. |
 | `levels.maxLevel` | `100` | 1 to 1000 | The highest level of NPCs and players. |
 | `levels.showOnNpcs` | `true` | true or false | Whether players see the level of an NPC next to its name. |

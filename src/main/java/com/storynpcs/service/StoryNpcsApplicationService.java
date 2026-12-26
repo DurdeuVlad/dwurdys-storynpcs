@@ -456,6 +456,14 @@ public class StoryNpcsApplicationService {
                 return result;
             }
         }
+        if (definition.getBoss() != null) {
+            try {
+                definition.getBoss().validate();
+            } catch (RuntimeException bossFailure) {
+                result.addError("BOSS_INVALID", "Invalid boss fight: " + bossFailure.getMessage());
+                return result;
+            }
+        }
 
         DefinitionRegistry snapshot = new DefinitionRegistry();
         snapshot.copyFrom(registry);
