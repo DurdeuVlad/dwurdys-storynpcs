@@ -7,30 +7,46 @@ import com.storynpcs.lite.entity.NpcBody;
 import com.storynpcs.lite.entity.Viewers;
 import com.storynpcs.lite.window.Screens;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.damage.CraftDamageSource;
 import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.craftbukkit.potion.CraftPotionUtil;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldSaveEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.potion.PotionEffect;
+
+import java.util.ArrayList;
+import java.util.Collection;
 
 /** Tells the mod what happens, in the events it knows from NeoForge. */
 final class Bridge implements Listener {
@@ -107,6 +123,42 @@ final class Bridge implements Listener {
         float before = (float) event.getDamage();
         float after = NeoForge.EVENT_BUS.post(new LivingDamageEvent.Pre(hurt, source, before)).getNewDamage();
         if (after != before) event.setDamage(after);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void after(EntityDamageEvent event) {
+        if (!(((CraftEntity) event.getEntity()).getHandle() instanceof LivingEntity hurt)) return;
+        NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(hurt,
+                ((CraftDamageSource) event.getDamageSource()).getHandle(), (float) event.getFinalDamage()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(PotionSplashEvent event) {
+        var potion = ((CraftEntity) event.getEntity()).getHandle();
+        NeoForge.EVENT_BUS.post(new ProjectileImpactEvent((Projectile) potion));
+        for (var reached : event.getAffectedEntities()) {
+            tellEffects(reached, event.getPotion().getEffects(), potion);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(AreaEffectCloudApplyEvent event) {
+        var cloud = event.getEntity();
+        var effects = new ArrayList<>(cloud.getCustomEffects());
+        if (cloud.getBasePotionType() != null) effects.addAll(cloud.getBasePotionType().getPotionEffects());
+        for (var reached : event.getAffectedEntities()) tellEffects(reached, effects, ((CraftEntity) cloud).getHandle());
+    }
+
+    private static void tellEffects(org.bukkit.entity.LivingEntity reached, Collection<PotionEffect> effects, Entity source) {
+        var entity = ((CraftLivingEntity) reached).getHandle();
+        for (var effect : effects) {
+            NeoForge.EVENT_BUS.post(new MobEffectEvent.Added(entity, CraftPotionUtil.fromBukkit(effect), source));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true) public void on(PlayerInteractEntityEvent event) {
+        var click = NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(
+                ((CraftPlayer) event.getPlayer()).getHandle(),
+                event.getHand() == EquipmentSlot.HAND ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND,
+                ((CraftEntity) event.getRightClicked()).getHandle()));
+        if (click.isCanceled()) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(EntityDeathEvent event) {

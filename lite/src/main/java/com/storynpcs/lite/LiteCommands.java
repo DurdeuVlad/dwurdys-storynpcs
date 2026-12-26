@@ -31,6 +31,10 @@ final class LiteCommands {
                     call.getSource().sendSuccess(() -> Component.translatable(TEXT + (shown ? "tracker_on" : "tracker_off")), false);
                     return 1;
                 })));
+        commands.register(Commands.literal("journal").requires(CommandSourceStack::isPlayer).executes(call -> {
+            call.getSource().getPlayerOrException().getBukkitEntity().performCommand("storynpcs panel quests");
+            return 1;
+        }));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> tools() {

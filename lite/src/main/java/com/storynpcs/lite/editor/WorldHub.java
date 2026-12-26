@@ -22,6 +22,7 @@ final class WorldHub {
 
     private final Desk desk;
     private final Runnable back;
+    private final List<WorldSection> sections;
     private WorldSection section;
     private List<Row> rows = List.of();
     private String search = "";
@@ -30,8 +31,10 @@ final class WorldHub {
     private boolean deleting;
     private Component status;
 
-    WorldHub(Desk desk) {
+    /** @param sections what the player may use */
+    WorldHub(Desk desk, List<WorldSection> sections) {
         this.desk = desk;
+        this.sections = sections;
         back = desk.wayBack();
     }
 
@@ -46,7 +49,7 @@ final class WorldHub {
         open = null;
         Window window = new Window(desk.player, Component.translatable(TEXT + "title")).columns(2);
         sayStatus(window);
-        for (WorldSection one : WorldSection.values()) {
+        for (WorldSection one : sections) {
             window.button(Lists.text(one.label()), Component.translatable(TEXT + "about." + one.key()), answer -> {
                 section = one;
                 search = "";
@@ -84,7 +87,7 @@ final class WorldHub {
         window.say(Component.translatable(TEXT + "about." + section.key()).withStyle(ChatFormatting.GRAY));
         if (rows.isEmpty()) window.say(Component.translatable(TEXT + "none." + section.key()));
         else if (found.isEmpty()) window.say(Component.translatable(TEXT + "not_found"));
-        if (section != WorldSection.PLAYERS) {
+        if (section != WorldSection.PLAYERS && section != WorldSection.HISTORY) {
             window.button(Component.translatable(TEXT + "new." + section.key()).withStyle(ChatFormatting.GREEN), this::create);
         }
         if (!search.isEmpty() || rows.size() > PER_PAGE / 2) {
@@ -129,10 +132,12 @@ final class WorldHub {
 
     // ---- one entry ----
 
-    /** What can be done with an entry; for those that can only be opened, it is opened at once. */
+    /** What can be done with an entry; one that can only be opened is opened at once. */
     private void one(Row row) {
-        if (section == WorldSection.PLAYERS || section == WorldSection.DIALOGUES || section == WorldSection.QUESTS
-                || section == WorldSection.FACTIONS) {
+        // Deleted in their own editors, which know what still uses them.
+        boolean hasEditor = section == WorldSection.DIALOGUES || section == WorldSection.QUESTS || section == WorldSection.FACTIONS;
+        boolean hasVersions = sections.contains(WorldSection.HISTORY);
+        if (section == WorldSection.PLAYERS || section == WorldSection.HISTORY || hasEditor && !hasVersions) {
             edit(row);
             return;
         }
@@ -152,6 +157,13 @@ final class WorldHub {
             case TRAVEL, SPAWNERS -> does(window, "go_there", Action.GO_THERE, row);
             case SCENES -> does(window, row.active() ? "stop" : "play", row.active() ? Action.STOP : Action.PLAY, row);
             default -> {}
+        }
+        if (hasVersions) {
+            window.button(Component.translatable(TEXT + "versions"), () -> desk.from(this::again, () -> ask(Action.VERSIONS, row.id(), "")));
+        }
+        if (hasEditor) {
+            window.exit(Component.translatable("gui.storynpcs.npc_form.back"), this::list).open();
+            return;
         }
         String remove = section == WorldSection.NPCS ? "remove" : "delete";
         window.button(Component.translatable(TEXT + (deleting ? remove + "_again" : remove)).withStyle(ChatFormatting.RED), () -> {

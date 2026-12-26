@@ -59,4 +59,12 @@ public final class StoryNpcsClient {
     public static void openWorldEntry(Object... payload) {}
 
     public static void showWorldList(Object... payload) {}
+
+    public static void showHistory(Object... payload) {}
+
+    public static void showComparison(Object... payload) {}
+
+    public static void updateQuestGuide(Object... payload) {}
+
+    public static void updateParty(Object... payload) {}
 }

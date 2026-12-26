@@ -18,7 +18,10 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -26,11 +29,16 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.IOException;
 
 /** Runs the server side of StoryNPCs on Paper and shows its windows with what Minecraft itself has. */
 public final class StoryNpcsLitePlugin extends JavaPlugin {
     private static final String BUILT_FOR = "1.21.11";
+    private static final int LOOK_AT_SETTINGS_TICKS = 40;
 
     private StoryNpcs mod;
     private Screens screens;
@@ -54,7 +62,9 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         Texts.register(this);
 
         IEventBus setup = new IEventBus();
-        mod = new StoryNpcs(setup, new ModContainer(getPluginMeta().getVersion()));
+        var container = new ModContainer(getPluginMeta().getVersion());
+        mod = new StoryNpcs(setup, container);
+        openSettings(setup, container.settings());
         StoryNpcsAccess.set(mod);
         var messages = setup.post(new RegisterPayloadHandlersEvent());
         screens = new Screens(this, messages.registrar(StoryNpcs.MOD_ID));
@@ -63,6 +73,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Bridge(screens), this);
         getServer().getPluginManager().registerEvents(new Tools(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
+        NeoForge.EVENT_BUS.post(new PermissionGatherEvent.Nodes());
         Paper.describeToClients(StoryNpcsCommands.TargetArgument.class, IdentifierArgument.id());
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             NeoForge.EVENT_BUS.post(new RegisterCommandsEvent(commands(),
@@ -70,6 +81,27 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
             LiteCommands.register(commands(), screens);
         });
         NeoForge.EVENT_BUS.post(new ServerAboutToStartEvent(server));
+    }
+
+    private void openSettings(IEventBus setup, ModConfigSpec settings) {
+        var file = getDataFolder().toPath().resolve("config.yml");
+        try {
+            settings.open(file, getLogger()::warning);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("config.yml cannot be read, so every setting has its default until you repair it and restart: "
+                    + e.getMessage());
+            return;
+        }
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            try {
+                if (!settings.readAgainIfChanged(getLogger()::warning)) return;
+                setup.post(new ModConfigEvent.Reloading(new ModConfig(settings)));
+                getLogger().info("config.yml was changed and counts now.");
+            } catch (IOException | InvalidConfigurationException e) {
+                getLogger().warning("config.yml was changed but cannot be read, so the settings stay as they were: "
+                        + e.getMessage());
+            }
+        }, LOOK_AT_SETTINGS_TICKS, LOOK_AT_SETTINGS_TICKS);
     }
 
     /** Paper's own type of a command source is the one of Minecraft, under a narrower name. */

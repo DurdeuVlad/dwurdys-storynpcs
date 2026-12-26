@@ -19,6 +19,7 @@ final class Desk {
     WorldEntryEditor entry;
     WorldHub hub;
     NbtBook book;
+    HistoryWindow history;
     /** Whether forms show every setting or only the usual ones. */
     boolean showsAll;
     private Runnable back;

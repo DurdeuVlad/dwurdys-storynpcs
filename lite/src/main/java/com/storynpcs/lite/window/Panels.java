@@ -1,12 +1,14 @@
 package com.storynpcs.lite.window;
 
 import com.storynpcs.domain.panel.PlayerPanels.*;
+import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.domain.role.RoleSerde;
 import com.storynpcs.network.ClientboundPlayerPanelPayload;
 import com.storynpcs.network.ComponentJson;
 import com.storynpcs.network.ServerboundMailActionPayload;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import com.storynpcs.network.ServerboundTransportSelectPayload;
+import com.storynpcs.runtime.quest.QuestGuide;
 import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -18,10 +20,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** What a player opens for themselves or at an NPC: quests, standing, letters, travel, companions, recipes. */
+/** What a player opens for themselves or at an NPC: the journal, the party, standing, letters, travel, companions, recipes. */
 final class Panels {
     private static final String GUI = "gui.storynpcs.";
-    private static final int LONGEST_LETTER = 2048;
 
     private final ServerPlayer player;
     private final Answers answers;
@@ -39,7 +40,8 @@ final class Panels {
         Panels panels = new Panels(player, answers, payload);
         String view = payload.viewJson();
         switch (payload.panel()) {
-            case PlayerPanelViews.PANEL_QUEST_LOG -> panels.quests(read(view, QuestLogView.class));
+            case PlayerPanelViews.PANEL_QUEST_LOG -> panels.journal(read(view, QuestLogView.class));
+            case PlayerPanelViews.PANEL_PARTY -> panels.party(read(view, PartyView.class));
             case PlayerPanelViews.PANEL_FACTIONS -> panels.factions(read(view, FactionPanelView.class));
             case PlayerPanelViews.PANEL_MAIL -> panels.mail(read(view, MailView.class));
             case PlayerPanelViews.PANEL_TRANSPORT -> panels.travel(read(view, TransportView.class));
@@ -61,32 +63,123 @@ final class Panels {
         answers.send(player, new ServerboundPanelActionPayload(session, panel, action, target));
     }
 
-    // ---- quests ----
+    // ---- the journal ----
 
-    private void quests(QuestLogView view) {
-        List<QuestRow> rows = view.quests() == null ? List.of() : view.quests().stream()
-                .sorted(Comparator.comparing(row -> !"IN_PROGRESS".equals(row.status()))).toList();
+    private void journal(QuestLogView view) {
+        List<QuestRow> own = view.quests() == null ? List.of() : view.quests();
+        List<QuestRow> running = own.stream().filter(Panels::isRunning).toList();
+        // A quest that can be started again is listed once, where it can be started.
+        List<QuestRow> done = own.stream().filter(row -> !isRunning(row)
+                && view.offers().stream().noneMatch(offer -> offer.questId().equals(row.questId()))).toList();
         Window window = window("quest_log.title");
-        window.say(text(rows.isEmpty() ? "quest_log.empty" : "quest_log.select").withStyle(ChatFormatting.GRAY));
-        for (QuestRow row : rows) window.button(questLabel(row), () -> quest(view, row));
+        window.say(text(running.isEmpty() && view.offers().isEmpty() ? "quest_log.empty.quests" : "quest_log.select")
+                .withStyle(ChatFormatting.GRAY));
+        for (QuestRow row : running) {
+            window.button(marked(view, QuestGuide.QUEST + row.questId(), Component.literal(row.title()).withStyle(ChatFormatting.YELLOW),
+                    row.pendingCompletion() ? "note.pending" : null), () -> quest(view, row));
+        }
+        for (OfferRow row : view.offers()) {
+            window.button(marked(view, QuestGuide.QUEST + row.questId(), Component.literal(row.title()), "lite.new"),
+                    () -> offer(view, row));
+        }
+        if (!view.bosses().isEmpty()) {
+            window.button(text("quest_log.page.bosses", view.bosses().size()).withStyle(ChatFormatting.GOLD), () -> bosses(view));
+        }
+        if (!view.places().isEmpty()) {
+            window.button(text("quest_log.page.places", view.places().size()).withStyle(ChatFormatting.GOLD), () -> places(view));
+        }
+        if (!done.isEmpty()) {
+            window.button(text("quest_log.group.done").append(" (" + done.size() + ")").withStyle(ChatFormatting.GREEN),
+                    () -> finished(view, done));
+        }
         window.open();
     }
 
-    private static Component questLabel(QuestRow row) {
-        String status = row.pendingCompletion() ? "pending" : row.status().toLowerCase(Locale.ROOT);
-        return Component.literal(row.title()).withStyle(switch (row.status()) {
-            case "COMPLETED" -> ChatFormatting.GREEN;
-            case "FAILED" -> ChatFormatting.RED;
-            default -> ChatFormatting.YELLOW;
-        }).append("  ").append(text("quest_log.status." + status).withStyle(ChatFormatting.GRAY));
+    private static boolean isRunning(QuestRow quest) { return "IN_PROGRESS".equals(quest.status()); }
+
+    /** @param note what to add in gray, or null */
+    private static Component marked(QuestLogView view, String key, MutableComponent name, String note) {
+        MutableComponent label = key.equals(view.following()) ? Component.literal("\u25b6 ").withStyle(ChatFormatting.AQUA).append(name) : name;
+        if (note == null) return label;
+        return label.append("  ").append(text(note.startsWith("lite.") ? note : "quest_log." + note).withStyle(ChatFormatting.GRAY));
+    }
+
+    private void finished(QuestLogView view, List<QuestRow> done) {
+        Window window = new Window(player, text("quest_log.group.done"));
+        for (QuestRow row : done) {
+            boolean failed = "FAILED".equals(row.status());
+            window.button(marked(view, "", Component.literal(row.title()).withStyle(failed ? ChatFormatting.RED : ChatFormatting.GREEN),
+                    failed ? "note.failed" : null), () -> quest(view, row));
+        }
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
     }
 
     private void quest(QuestLogView view, QuestRow row) {
         Window window = new Window(player, Component.literal(row.title()));
-        if (!row.details().description().isBlank()) {
-            window.say(Component.literal(row.details().description()).withStyle(ChatFormatting.GRAY));
+        sayWay(window, null, row.details().where());
+        sayDetails(window, row.details());
+        if (isRunning(row)) lead(window, view, QuestGuide.QUEST + row.questId(), "on_top");
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    private void offer(QuestLogView view, OfferRow row) {
+        Window window = new Window(player, Component.literal(row.title()));
+        sayWay(window, row.giver(), row.details().where());
+        sayDetails(window, row.details());
+        if (row.details().where() != null) lead(window, view, QuestGuide.QUEST + row.questId(), "show_way");
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    private void bosses(QuestLogView view) {
+        Window window = new Window(player, text("quest_log.page.bosses", view.bosses().size()));
+        for (BossRow row : view.bosses()) {
+            String key = QuestGuide.NPC + row.npcId();
+            window.button(marked(view, key, Component.literal(row.name()), row.present() ? null : "note.beaten"), () -> {
+                Window one = new Window(player, Component.literal(row.name()));
+                if (row.title() != null && !row.title().isBlank()) one.say(Component.literal(row.title()));
+                sayWay(one, null, row.where());
+                if (row.where() != null) lead(one, view, key, "show_way");
+                one.exit(text("player_mail.back"), () -> bosses(view)).open();
+            });
         }
-        for (QuestLine line : row.details().lines()) {
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    private void places(QuestLogView view) {
+        Window window = new Window(player, text("quest_log.page.places", view.places().size()));
+        for (PlaceRow row : view.places()) {
+            String key = QuestGuide.PLACE + row.locationId();
+            window.button(marked(view, key, Component.literal(row.name()), row.open() ? null : "note.not_found"), () -> {
+                Window one = new Window(player, Component.literal(row.name()))
+                        .say(text("quest_log.place." + (row.open() ? "open" : "closed")));
+                sayWay(one, null, row.where());
+                if (row.where() != null) lead(one, view, key, "show_way");
+                one.exit(text("player_mail.back"), () -> places(view)).open();
+            });
+        }
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    /** The button that puts it at the top of the quests at the side, with an arrow, or takes it away there. */
+    private void lead(Window window, QuestLogView view, String key, String label) {
+        boolean led = key.equals(view.following());
+        window.button(text("quest_log." + (led ? "stop" : label)).withStyle(ChatFormatting.AQUA), () -> {
+            if (!led) Window.close(player); // to see the way
+            act(ServerboundPanelActionPayload.ACTION_LEAD, led ? "" : key);
+        });
+    }
+
+    private void sayWay(Window window, String giver, GuideSpot where) {
+        if (where == null) return;
+        Component way = Way.text(player, where);
+        window.say((giver == null ? way.copy() : text("quest_log.from", giver, way)).withStyle(ChatFormatting.AQUA));
+    }
+
+    private void sayDetails(Window window, QuestDetails details) {
+        if (details.description() != null && !details.description().isBlank()) {
+            window.say(Component.literal(details.description()).withStyle(ChatFormatting.GRAY));
+        }
+        for (QuestLine line : details.lines()) {
             boolean done = line.current() >= line.required();
             Component step = saved(line.text());
             if (line.required() > 1) {
@@ -95,11 +188,62 @@ final class Panels {
             window.say(Component.literal(done ? "\u2714 " : "\u2022 ").append(step)
                     .withStyle(done ? ChatFormatting.GREEN : ChatFormatting.WHITE));
         }
-        if (!row.details().rewards().isEmpty()) {
+        if (!details.rewards().isEmpty()) {
             window.say(text("quest_log.rewards").withStyle(ChatFormatting.GRAY));
-            for (String reward : row.details().rewards()) window.say(saved(reward));
+            for (String reward : details.rewards()) window.say(saved(reward));
         }
-        window.exit(text("player_mail.back"), () -> quests(view)).open();
+    }
+
+    // ---- the party ----
+
+    private void party(PartyView view) {
+        Window window = window("party.title");
+        boolean inParty = view.rows().stream().anyMatch(row -> row.kind() == PartyRowKind.SELF);
+        if (view.external()) window.say(text("party.external"));
+        else if (inParty) window.say(text("party.shares", view.range()));
+        if (view.rows().isEmpty()) window.say(text("party.empty", view.range()));
+        for (PartyRow row : view.rows()) window.button(partyLabel(row), () -> partyMember(view, row));
+        window.open();
+        view.rows().stream().filter(row -> row.uuid().equals(view.focusUuid()) && hasActions(view, row)
+                && row.kind() == PartyRowKind.NEARBY).findFirst().ifPresent(row -> partyMember(view, row));
+    }
+
+    private static Component partyLabel(PartyRow row) {
+        String kind = row.kind() == PartyRowKind.MEMBER && !row.online() ? "offline" : row.kind().name().toLowerCase(Locale.ROOT);
+        return (row.leader() ? text("party.leader", row.name()).withStyle(ChatFormatting.GOLD)
+                : Component.literal(row.name()).withStyle(row.online() ? ChatFormatting.WHITE : ChatFormatting.GRAY))
+                .append("  ").append(text("party.row." + kind).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static boolean hasActions(PartyView view, PartyRow row) {
+        return switch (row.kind()) {
+            case INVITES_YOU -> true;
+            case NEARBY, INVITED -> view.leads() && !view.external();
+            case MEMBER -> view.leads();
+            case SELF -> !view.external();
+        };
+    }
+
+    private void partyMember(PartyView view, PartyRow row) {
+        if (!hasActions(view, row)) return;
+        Window window = new Window(player, Component.literal(row.name())).say(partyLabel(row));
+        switch (row.kind()) {
+            case INVITES_YOU -> {
+                party(window, "accept", ServerboundPanelActionPayload.ACTION_ACCEPT, row);
+                party(window, "decline", ServerboundPanelActionPayload.ACTION_DECLINE, row);
+            }
+            case NEARBY, INVITED -> party(window, "invite", ServerboundPanelActionPayload.ACTION_INVITE, row);
+            case MEMBER -> {
+                party(window, "make_leader", ServerboundPanelActionPayload.ACTION_MAKE_LEADER, row);
+                party(window, "remove", ServerboundPanelActionPayload.ACTION_REMOVE, row);
+            }
+            case SELF -> party(window, "leave", ServerboundPanelActionPayload.ACTION_LEAVE, row);
+        }
+        window.exit(text("player_mail.back"), () -> party(view)).open();
+    }
+
+    private void party(Window window, String label, String action, PartyRow row) {
+        window.button(text("party." + label), () -> act(action, row.uuid()));
     }
 
     private Component saved(String json) {
@@ -147,15 +291,19 @@ final class Panels {
             window.button(Component.literal(row.sender() + ": " + row.subject())
                     .withStyle(row.read() ? ChatFormatting.GRAY : ChatFormatting.WHITE), () -> letter(view, row));
         }
-        window.button(text("player_mail.compose").withStyle(ChatFormatting.GREEN), () -> write(view, "", ""));
+        if (view.longestLetter() > 0) {
+            window.button(text("player_mail.compose").withStyle(ChatFormatting.GREEN), () -> write(view, "", ""));
+        }
         window.open();
     }
 
     private void letter(MailView view, MailRow row) {
-        new Window(player, text("player_mail.from_subject", row.sender(), row.subject()))
-                .say(Component.literal(row.body()))
-                .button(text("player_mail.compose"), () -> write(view, row.sender(), row.subject()))
-                .button(text("player_mail.delete").withStyle(ChatFormatting.RED),
+        Window window = new Window(player, text("player_mail.from_subject", row.sender(), row.subject()))
+                .say(Component.literal(row.body()));
+        if (view.longestLetter() > 0) {
+            window.button(text("player_mail.compose"), () -> write(view, row.sender(), row.subject()));
+        }
+        window.button(text("player_mail.delete").withStyle(ChatFormatting.RED),
                         () -> post(ServerboundMailActionPayload.ACTION_DELETE, row.id(), "", ""))
                 // Marking it read sends the list anew, which is what comes after a letter.
                 .exit(text("player_mail.back"), () -> {
@@ -169,7 +317,7 @@ final class Panels {
         if (view.fee() > 0) window.say(text("player_mail.price", Items.price(player, view.feeItem(), view.fee())));
         window.line("to", text("player_mail.to"), to, 64)
                 .line("subject", text("player_mail.subject"), subject, 128)
-                .lines("body", text("player_mail.message"), "", LONGEST_LETTER)
+                .lines("body", text("player_mail.message"), "", view.longestLetter())
                 .button(text("player_mail.send"), null, answer -> {
                     if (answer.getText("to").isBlank()) return; // the letter stays as it is written
                     post(ServerboundMailActionPayload.ACTION_SEND, answer.getText("to").trim(),

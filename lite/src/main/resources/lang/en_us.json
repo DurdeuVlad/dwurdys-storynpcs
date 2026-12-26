@@ -81,5 +81,7 @@
   "command.storynpcs.lite.tracker_on": "Your quests are shown at the side again.",
   "command.storynpcs.lite.tracker_off": "Your quests are hidden from the side. The same command brings them back.",
   "command.storynpcs.lite.no_tool": "There is no tool %s. Use one of: %s",
-  "command.storynpcs.lite.tool_given": "Gave %s to %s player(s)."
+  "command.storynpcs.lite.tool_given": "Gave %s to %s player(s).",
+  "gui.storynpcs.lite.new": "new",
+  "command.storynpcs.config.changed": "[StoryNPCs] %s is now %s (was %s). It applies at once and is saved in config.yml."
 }

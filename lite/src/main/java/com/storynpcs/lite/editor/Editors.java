@@ -41,7 +41,8 @@ public final class Editors {
             }
             case ClientboundHubOpenPayload hub -> {
                 desk.entry = null;
-                desk.hub = new WorldHub(desk);
+                desk.history = null;
+                desk.hub = new WorldHub(desk, hub.sections());
                 desk.hub.sections();
             }
             case ClientboundWorldListPayload list -> {
@@ -49,8 +50,13 @@ public final class Editors {
             }
             case ClientboundWorldEntryPayload entry -> WorldEntryEditor.open(desk, entry);
             case ClientboundWorldResultPayload result -> {
-                if (desk.entry != null) desk.entry.onResult(result);
+                if (desk.history != null) desk.history.onResult(result);
+                else if (desk.entry != null) desk.entry.onResult(result);
                 else if (desk.hub != null) desk.hub.onResult(result);
+            }
+            case ClientboundHistoryPayload history -> HistoryWindow.open(desk, history);
+            case ClientboundComparisonPayload comparison -> {
+                if (desk.history != null) desk.history.show(comparison);
             }
             case ClientboundNbtBookOpenPayload book -> {
                 if (desk.book == null) desk.book = new NbtBook(desk);

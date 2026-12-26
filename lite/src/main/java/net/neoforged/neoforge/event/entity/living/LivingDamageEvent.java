@@ -24,4 +24,22 @@ public abstract class LivingDamageEvent extends Event {
 
         public void setNewDamage(float damage) { this.damage = damage; }
     }
+    /** After it was hurt. */
+    public static class Post extends LivingDamageEvent {
+        private final LivingEntity entity;
+        private final DamageSource source;
+        private final float damage;
+
+        public Post(LivingEntity entity, DamageSource source, float damage) {
+            this.entity = entity;
+            this.source = source;
+            this.damage = damage;
+        }
+
+        public LivingEntity getEntity() { return entity; }
+
+        public DamageSource getSource() { return source; }
+
+        public float getInflictedDamage() { return damage; }
+    }
 }

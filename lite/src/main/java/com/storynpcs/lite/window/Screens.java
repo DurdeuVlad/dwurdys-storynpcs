@@ -34,7 +34,10 @@ public final class Screens {
 
     public static boolean shows(CustomPacketPayload.Type<?> type) { return !NOT_SHOWN.contains(type); }
 
-    public void tick(ServerPlayer player, int tick) { overheads.tick(player, tick); }
+    public void tick(ServerPlayer player, int tick) {
+        overheads.tick(player, tick);
+        tracker.tick(player, tick);
+    }
 
     public void entitiesForgotten(ServerPlayer player) { overheads.forget(player); }
 
@@ -62,9 +65,11 @@ public final class Screens {
             case ClientboundCustomGuiOpenPayload gui -> OwnGui.show(player, answers, gui);
             case ClientboundQuestToastPayload news -> announce(player, news);
             case ClientboundQuestTrackerPayload quests -> {
-                tracker.show(player, quests.entries());
+                tracker.quests(player, quests.entries());
                 overheads.marks(player, quests.marks());
             }
+            case ClientboundQuestGuidePayload way -> tracker.guide(player, way.guide());
+            case ClientboundPartyPayload party -> tracker.party(player, party.members());
             case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
             default -> {
                 if (!editors.show(player, payload)) plugin.getLogger().fine("Not shown: " + payload.type().id());
