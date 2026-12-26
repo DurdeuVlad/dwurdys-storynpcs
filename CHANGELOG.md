@@ -29,6 +29,15 @@ The server and all players need this version.
 - The job `PUPPET` plays any animation, not only the ten built-in ones, without a pause
   between two rounds.
 
+## [Unreleased]
+
+### Fixed
+
+- NPCs with the job `GUARD` now also fight slimes, magma cubes, phantoms, ghasts, shulkers and
+  hoglins. They ignored them before. A guard without a ranged attack leaves alone what flies
+  more than 4 blocks above it.
+- A wandering NPC that falls into water gets out within seconds. It could take minutes.
+
 ## [1.4.1] - 2026-12-26
 
 Only the server needs this update, and single player worlds: it works with players on 1.4.0.

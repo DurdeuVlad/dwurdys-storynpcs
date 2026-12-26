@@ -10,7 +10,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
@@ -36,6 +36,8 @@ public final class NpcJobRuntime {
      * identically regardless of which system acquired the target.
      */
     private static final int GUARD_SIGHT_THREAT = 200;
+    /** GUARD: without a ranged attack, a phantom or ghast further up than this is left alone. */
+    private static final double GUARD_MELEE_HEIGHT = 4.0;
     private static final int SPAWNER_MAX_OFFSET_TRIES = 8;
     /** Persistent-data key naming the SPAWNER-job NPC that created an entity. */
     public static final String JOB_SPAWNER_KEY = "JobSpawner";
@@ -185,6 +187,8 @@ public final class NpcJobRuntime {
     /**
      * GUARD job: acquire the nearest hostile mob in range when the NPC is not
      * already fighting — engagement itself runs through the normal melee goal.
+     * Goes by {@link Enemy}: slimes, magma cubes, phantoms, ghasts and hoglins
+     * are no {@code Monster}s.
      * Acquisition feeds the canonical threat table ({@link
      * com.storynpcs.ai.combat.ThreatManager#addThreat}); writing only the
      * vanilla {@code Mob.target} field would be a dead write — no goal consumes
@@ -195,11 +199,13 @@ public final class NpcJobRuntime {
             return;
         }
         double r2 = radius * radius;
-        Monster nearest = null;
+        boolean shoots = npc.getDefinition().map(def -> def.getStats().getRanged().isEnabled()).orElse(false);
+        Mob nearest = null;
         double nearestDist = Double.MAX_VALUE;
-        for (var monster : level.getEntitiesOfClass(Monster.class,
+        for (var monster : level.getEntitiesOfClass(Mob.class,
                 npc.getBoundingBox().inflate(radius),
-                m -> m.isAlive() && m.distanceToSqr(npc) <= r2)) {
+                m -> m instanceof Enemy && m.isAlive() && m.distanceToSqr(npc) <= r2
+                        && (shoots || Math.abs(m.getY() - npc.getY()) <= GUARD_MELEE_HEIGHT))) {
             double d = monster.distanceToSqr(npc);
             if (d < nearestDist) {
                 nearest = monster;
