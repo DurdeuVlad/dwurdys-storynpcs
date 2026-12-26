@@ -4,6 +4,18 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.0+mc1.20.1] - Unreleased
+
+### Fixed
+
+- NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
+  and waited to get closer. They walk their round now, giants too.
+- A patrol point that nobody can reach any more, for example because a house stands there, held up the
+  patrol for good. The NPC now tries for a few seconds and goes on to the next point.
+- An NPC on patrol stood still for good when it was on its way to a point that you then removed.
+- `waitTicks` of a patrol point did nothing that you could see. The NPC now stays at the point that long.
+- NPCs that look for shade stopped in the sun, right beside it.
+
 ## [1.5.1+mc1.20.1] - 2026-12-26
 
 A server with 1.5.1 and players with 1.5.0 can play together, and the other way round. Only the
