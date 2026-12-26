@@ -84,6 +84,13 @@ The server and all players need this version.
 
 ### Fixed
 
+- NPCs on patrol stopped at a point for good, often at the first one, because they stood just beside it
+  and waited to get closer. They walk their round now, giants too.
+- A patrol point that nobody can reach any more, for example because a house stands there, held up the
+  patrol for good. The NPC now tries for a few seconds and goes on to the next point.
+- An NPC on patrol stood still for good when it was on its way to a point that you then removed.
+- `waitTicks` of a patrol point did nothing that you could see. The NPC now stays at the point that long.
+- NPCs that look for shade stopped in the sun, right beside it.
 - What you set with `/storynpcs config set` was forgotten at every restart. The saved values
   are read again now, also those from before this version.
 - After you moved or renamed the file of an NPC or quest, changing it in the game was refused
