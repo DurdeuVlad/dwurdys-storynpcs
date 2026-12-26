@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.NpcAi.AnimationStance;
+import com.storynpcs.item.SavedItemData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -76,7 +77,7 @@ public final class MobBody {
     }
 
     /** The mob of this look, or empty when there is none, it cannot be made or its mod is missing. */
-    static Optional<MobBody> create(DisplayProjection look, Level level) {
+    public static Optional<MobBody> create(DisplayProjection look, Level level) {
         try {
             EntityType<?> type = type(look.mobId()).orElse(null);
             Entity figure = type == null ? null : type.create(level, EntitySpawnReason.LOAD);
@@ -93,7 +94,8 @@ public final class MobBody {
 
     private static void applyData(Entity figure, String text) {
         try {
-            CompoundTag data = TagParser.parseCompoundFully(text);
+            CompoundTag data = SavedItemData.mobData(EntityType.getKey(figure.getType()).toString(),
+                    TagParser.parseCompoundFully(text));
             NOT_ABOUT_LOOKS.forEach(data::remove);
             TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, figure.registryAccess());
             figure.saveWithoutId(saved);

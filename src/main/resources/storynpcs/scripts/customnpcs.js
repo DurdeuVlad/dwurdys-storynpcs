@@ -14,6 +14,8 @@
     'saturation', 'glowing', 'levitation', 'luck', 'unluck', 'slow_falling', 'conduit_power', 'dolphins_grace',
     'bad_omen', 'hero_of_the_village'];
   var ANIMATIONS = {3: 'hug', 5: 'dance', 6: 'aim', 7: 'crawl', 8: 'point', 10: 'wave', 11: 'bow', 12: 'no', 13: 'yes'};
+  /** The time of day, also from a world that has no day of its own. */
+  var CLOCK = 'time of minecraft:overworld ';
   var GAME_MODES = ['survival', 'creative', 'adventure', 'spectator'];
 
   function run(command) { return storynpcs.runCommand(command); }
@@ -41,7 +43,6 @@
   }
 
   function json(text) { return JSON.stringify({text: String(text)}); }
-  function quoted(text) { return "'" + json(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"; }
 
   /** The id that the import gives to dialog 12, quest 3 and so on; other ids stay as they are. */
   function id(kind, value) {
@@ -139,8 +140,8 @@
   /** The item as /give wants it. */
   function given(what) {
     var parts = [];
-    if (what._title != null) parts.push('custom_name=' + quoted(what._title));
-    if (what._lore.length > 0) parts.push('lore=[' + what._lore.map(quoted).join(',') + ']');
+    if (what._title != null) parts.push('custom_name=' + json(what._title));
+    if (what._lore.length > 0) parts.push('lore=[' + what._lore.map(json).join(',') + ']');
     return what._name + (parts.length > 0 ? '[' + parts.join(',') + ']' : '');
   }
 
@@ -150,10 +151,10 @@
     getName: function () { return context.levelKey(); },
     broadcast: function (text) { run('tellraw @a ' + json(text)); },
     createItem: function (name, a, b) { return item(name, b !== undefined ? b : a !== undefined ? a : 1); },
-    getTime: function () { return run('time query daytime'); },
+    getTime: function () { return run(CLOCK + 'query minecraft:day'); },
     getTotalTime: function () { return run('time query gametime'); },
-    setTime: function (time) { run('time set ' + Math.floor(time)); },
-    isDay: function () { return run('time query daytime') < 12542; },
+    setTime: function (time) { run(CLOCK + 'set ' + Math.floor(time)); },
+    isDay: function () { return run(CLOCK + 'query minecraft:day') < 12542; },
     setRaining: function (rain) { run('weather ' + (rain ? 'rain' : 'clear')); },
     setBlock: function () {
       var to = at(arguments);
@@ -200,7 +201,7 @@
     getRotation: function () { return number(this._who, 'Rotation[0]'); },
     setRotation: function (yaw) { run('execute as ' + this._who + ' at @s run tp @s ~ ~ ~ ' + yaw + ' 0'); },
     getHealth: function () { return number(this._who, 'Health'); },
-    getMaxHealth: function () { return run('attribute ' + this._who + ' minecraft:generic.max_health get'); },
+    getMaxHealth: function () { return run('attribute ' + this._who + ' minecraft:max_health get'); },
     isAlive: function () { return this.getHealth() > 0; },
     kill: function () { run('kill ' + this._who); },
     damage: function (amount) { run('damage ' + this._who + ' ' + amount); },
@@ -301,7 +302,7 @@
     say: function (text) { storynpcs.say(String(text)); },
     sayTo: function (player, text) { storynpcs.sayTo(player.getUUID(), String(text)); },
     setHealth: function (health) { storynpcs.setNpcHealth(health); },
-    setMaxHealth: function (health) { run('attribute @s minecraft:generic.max_health base set ' + health); },
+    setMaxHealth: function (health) { run('attribute @s minecraft:max_health base set ' + health); },
     executeCommand: function (command) { return theirCommand(command); },
     navigateTo: function (x, y, z, speed) { storynpcs.walkTo(x, y, z, speed === undefined ? 1 : speed); },
     clearNavigation: function () { storynpcs.stopWalking(); },

@@ -248,6 +248,9 @@ public final class ScriptGameTests {
                     out.put('gave', p.giveItem(sword));
                     p.addTag('seen'); out.put('tag', p.hasTag('seen') + ' ' + p.hasTag('see'));
                     p.setExpLevel(7); out.put('level', p.expLevel);
+                    var time = p.world.time; p.world.setTime(15000);
+                    out.put('night', !p.world.isDay() && p.world.time >= 15000 && p.world.time < 15005);
+                    p.world.setTime(time);
                   } else {
                     p.addPotionEffect(1, 30, 2, true);
                     n.setMaxHealth(50); n.setHealth(44);
@@ -261,7 +264,7 @@ public final class ScriptGameTests {
         StoryNpcEntity npc = npc(helper, "oldscript", NamespacedId.of("storynpcs:test/oldscript"), script);
         npc.mobInteract(player, InteractionHand.MAIN_HAND);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(npc.getScriptMemory().containsKey("level"),
+                .thenWaitUntil(() -> helper.assertTrue(npc.getScriptMemory().containsKey("night"),
                         "the first click is through: " + npc.getScriptMemory()))
                 .thenExecute(() -> npc.mobInteract(player, InteractionHand.MAIN_HAND))
                 .thenWaitUntil(() -> helper.assertTrue(npc.getScriptMemory().containsKey("held"),
@@ -269,7 +272,7 @@ public final class ScriptGameTests {
                 .thenExecute(() -> {
                     var memory = new java.util.TreeMap<>(npc.getScriptMemory());
                     helper.assertValueEqual(memory.toString(), "{apples=5.0, gave=true, health=20/20, "
-                            + "held=minecraft:apple 3, level=7.0, near=true, npc=" + npc.getName().getString()
+                            + "held=minecraft:apple 3, level=7.0, near=true, night=true, npc=" + npc.getName().getString()
                             + " 44/50, tag=true false, took=true false, who=true}", "what the script saw");
                     var sword = player.getInventory().getItem(1);
                     helper.assertValueEqual(sword.getHoverName().getString(), "Tom's \"best\"", "name of the gift");

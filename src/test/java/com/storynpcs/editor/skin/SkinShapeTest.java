@@ -36,13 +36,16 @@ class SkinShapeTest {
     void everySideShowsTheSamePixelsAsInTheGame(boolean slim) throws ReflectiveOperationException {
         ModelPart root = LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, slim), 64, 64).bakeRoot();
         for (SkinFace face : SkinShape.of(slim).faces()) {
-            ModelPart part = root.getChild(NAMES.get(face.part())[face.clothes() ? 1 : 0]);
+            String[] names = NAMES.get(face.part());
+            ModelPart part = root.getChild(names[0]);
+            // The clothes hang from the limb, at the same place.
+            ModelPart painted = face.clothes() ? part.getChild(names[1]) : part;
             int corners = 0;
-            for (Object polygon : (Object[]) get(part.getRandomCube(
+            for (Object polygon : (Object[]) get(painted.getRandomCube(
                     net.minecraft.util.RandomSource.create()), "polygons")) {
-                if (!get(polygon, "normal").equals(SIDES.get(face.side()).step())) continue;
+                if (!get(polygon, "normal").equals(SIDES.get(face.side()).getUnitVec3f())) continue;
                 for (Object vertex : (Object[]) get(polygon, "vertices")) {
-                    Vector3f pos = (Vector3f) get(vertex, "pos");
+                    Vector3f pos = new Vector3f((float) get(vertex, "x"), (float) get(vertex, "y"), (float) get(vertex, "z"));
                     float across = ((float) get(vertex, "u") * 64 - face.u()) / face.columns();
                     float down = ((float) get(vertex, "v") * 64 - face.v()) / face.rows();
                     assertThat(across).as("%s u", face).isIn(0f, 1f);

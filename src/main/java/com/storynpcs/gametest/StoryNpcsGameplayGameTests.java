@@ -159,6 +159,51 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** Authors wrote these on Minecraft 1.21.1, or write them now; both have to give the same look. */
+    @GameTest(template = TEMPLATE, batch = "size")
+    public static void mobDataOfOlderMinecraftStillCounts(GameTestHelper helper) {
+        String saddle = "{id:\"minecraft:saddle\",count:1}";
+        String helmet = "{id:\"minecraft:diamond_helmet\",count:1}";
+        assertMobData(helper, "horse", "{Variant:259,Tame:1b,SaddleItem:" + saddle + "}",
+                "{Variant:259,equipment:{saddle:" + saddle + "}}");
+        assertMobData(helper, "horse", "{equipment:{saddle:" + saddle + "}}", "{equipment:{saddle:" + saddle + "}}");
+        assertMobData(helper, "zombie", "{ArmorItems:[{},{},{}," + helmet + "],IsBaby:1b}",
+                "{IsBaby:1b,equipment:{head:" + helmet + "}}");
+        assertMobData(helper, "zombie", "{equipment:{head:" + helmet + "}}", "{equipment:{head:" + helmet + "}}");
+        assertMobData(helper, "sheep", "{CustomName:'\"jeb_\"'}", "{CustomName:\"jeb_\"}");
+        assertMobData(helper, "sheep", "{CustomName:\"jeb_\"}", "{CustomName:\"jeb_\"}");
+        String villager = "{VillagerData:{profession:\"minecraft:cleric\",type:\"minecraft:desert\",level:1}}";
+        for (String[] same : new String[][] {{"villager", villager}, {"zombie_villager", villager},
+                {"cat", "{variant:\"minecraft:siamese\"}"}, {"wolf", "{variant:\"minecraft:ashen\"}"},
+                {"frog", "{variant:\"minecraft:cold\"}"}, {"pig", "{variant:\"minecraft:cold\"}"},
+                {"cow", "{variant:\"minecraft:warm\"}"}, {"chicken", "{variant:\"minecraft:warm\"}"},
+                {"fox", "{Type:\"snow\"}"}, {"mooshroom", "{Type:\"brown\"}"},
+                {"panda", "{MainGene:\"lazy\",HiddenGene:\"lazy\"}"}, {"parrot", "{Variant:3}"},
+                {"axolotl", "{Variant:4}"}, {"llama", "{Variant:2}"}, {"rabbit", "{RabbitType:4}"},
+                {"sheep", "{Color:14b,Sheared:1b}"}, {"shulker", "{Color:5b}"}, {"creeper", "{powered:1b}"},
+                {"armor_stand", "{ShowArms:1b,NoBasePlate:1b}"}, {"cow", "{Age:-24000}"}}) {
+            assertMobData(helper, same[0], same[1], same[1]);
+        }
+        helper.succeed();
+    }
+
+    private static void assertMobData(GameTestHelper helper, String mob, String written, String kept) {
+        var display = new com.storynpcs.domain.npc.NpcDisplay();
+        display.becomeMob("minecraft:" + mob);
+        display.setMobData(written);
+        var look = com.storynpcs.domain.npc.DisplayProjectionResolver.resolve(display);
+        var figure = com.storynpcs.entity.MobBody.create(look, helper.getLevel()).orElseThrow().figure();
+        var saved = TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, figure.registryAccess());
+        figure.saveWithoutId(saved);
+        var has = saved.buildResult();
+        try {
+            helper.assertTrue(net.minecraft.nbt.NbtUtils.compareNbt(net.minecraft.nbt.TagParser.parseCompoundFully(kept), has, false),
+                    mob + " " + written + " became " + has);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException typo) {
+            throw new IllegalArgumentException(kept, typo);
+        }
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "size")
     public static void giantStillWalksUnderALowCeiling(GameTestHelper helper) {
         for (int x = 0; x < 3; x++) {

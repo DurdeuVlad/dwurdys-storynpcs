@@ -150,7 +150,7 @@ class NpcFormTest {
             npc.getDisplay().setSkinSource(source);
             npcs.add(npc);
         }
-        for (String mob : List.of("cat", "wolf", "frog", "fox", "mooshroom", "panda", "parrot", "axolotl", "llama",
+        for (String mob : List.of("cat", "chicken", "cow", "pig", "wolf", "frog", "fox", "mooshroom", "panda", "parrot", "axolotl", "llama",
                 "rabbit", "horse", "sheep", "shulker", "villager", "creeper", "armor_stand", "blaze")) {
             var npc = everything();
             npc.getDisplay().becomeMob("minecraft:" + mob);
