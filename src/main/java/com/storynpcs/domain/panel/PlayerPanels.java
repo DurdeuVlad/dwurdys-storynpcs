@@ -1,6 +1,7 @@
 package com.storynpcs.domain.panel;
 
 import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.domain.quest.GuideSpot;
 
 import java.util.List;
 
@@ -27,16 +28,47 @@ public final class PlayerPanels {
     /** One objective; {@code text} is a serialized chat component. */
     public record QuestLine(String text, int current, int required) {}
 
-    /** What the quest log shows for a selected quest; rewards are serialized components. */
-    public record QuestDetails(String description, List<QuestLine> lines, List<String> rewards) {
-        public static final QuestDetails EMPTY = new QuestDetails("", List.of(), List.of());
+    /**
+     * What the journal shows for a selected quest; rewards are serialized components.
+     *
+     * @param where the place of the next step, or null when nobody can tell
+     */
+    public record QuestDetails(String description, List<QuestLine> lines, List<String> rewards, GuideSpot where) {
+        public static final QuestDetails EMPTY = new QuestDetails("", List.of(), List.of(), null);
     }
+
+    /** A quest the player can start now. {@code giver} is the name of the NPC to talk to. */
+    public record OfferRow(String questId, String title, String giver, QuestDetails details) {}
+
+    /** @param present false while it is beaten and has not come back yet */
+    public record BossRow(String npcId, String name, String title, boolean present, GuideSpot where) {}
+
+    /** @param open whether the player can already travel there */
+    public record PlaceRow(String locationId, String name, boolean open, GuideSpot where) {}
 
     /** Pending-completion intent row (P5-5 recovered outcome surfacing). */
     public record PendingQuestRow(String questId, long stateRevision) {}
 
-    public record QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending,
-                               long revision) {}
+    /**
+     * The journal: the player's own quests, and what else they can do now.
+     *
+     * @param following what the player is being led to, as in {@code QuestGuide}; empty for nothing
+     */
+    public record QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision,
+                               List<OfferRow> offers, List<BossRow> bosses, List<PlaceRow> places,
+                               String following) {
+
+        public QuestLogView {
+            offers = offers == null ? List.of() : offers;
+            bosses = bosses == null ? List.of() : bosses;
+            places = places == null ? List.of() : places;
+            following = following == null ? "" : following;
+        }
+
+        public QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision) {
+            this(quests, pending, revision, null, null, null, null);
+        }
+    }
 
     /** Faction standing row: authored thresholds classify the player's points. */
     public record FactionRow(String factionId, String name, int points,
@@ -67,6 +99,19 @@ public final class PlayerPanels {
 
     /** {@code focusUuid}: the companion the panel was opened at, may be empty. */
     public record CompanionView(List<CompanionRow> companions, String focusUuid) {}
+
+    /** What a player in the party window is to the one who looks at it. */
+    public enum PartyRowKind { INVITES_YOU, SELF, MEMBER, NEARBY, INVITED }
+
+    public record PartyRow(PartyRowKind kind, String uuid, String name, boolean leader, boolean online) {}
+
+    /**
+     * @param leads     whether the viewer may invite, remove and choose the leader
+     * @param external  the party is made in FTB Teams and can only be changed there
+     * @param range     how near, in blocks, members have to be to share a quest
+     * @param focusUuid the player the window was opened at, may be empty
+     */
+    public record PartyView(List<PartyRow> rows, boolean leads, boolean external, int range, String focusUuid) {}
 
     /** Follower hire candidate (GuiNpcFollowerHire parity). */
     public record HireRow(String entityUuid, String name,

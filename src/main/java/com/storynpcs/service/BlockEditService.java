@@ -1,8 +1,5 @@
 package com.storynpcs.service;
 
-import com.storynpcs.command.OpLevel;
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.block.BuilderBlockEntity;
 import com.storynpcs.block.CopyBlockEntity;
 import com.storynpcs.block.StoryBlockEntity;
@@ -11,6 +8,9 @@ import com.storynpcs.domain.block.BlockSettings;
 import com.storynpcs.item.CreatorToolAudit;
 import com.storynpcs.item.NpcWandItem;
 import com.storynpcs.network.EditorOpener;
+import com.storynpcs.permission.Right;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +28,6 @@ public final class BlockEditService {
     /** What an author can do from the editor. Everything saves the settings first. */
     public enum Action { SAVE, COPY, REPLACE_COPY, BUILD, RESET }
 
-    private static final int PERMISSION = 2;
     /** An author may walk on while the editor is open, but not edit blocks across the map. */
     private static final double MAX_DISTANCE = 64;
 
@@ -42,7 +41,7 @@ public final class BlockEditService {
     }
 
     public static void open(ServerPlayer player, BlockPos pos) {
-        if (!OpLevel.has(player, PERMISSION)) {
+        if (!Right.BUILD.has(player)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_edit"));
             return;
         }
@@ -66,7 +65,7 @@ public final class BlockEditService {
     /** @param whenDone gets the result, for a copy only after the file was written */
     public static void edit(ServerPlayer player, BlockPos pos, BlockKind kind, Action action, String json,
                             Consumer<BlockEditResult> whenDone) {
-        if (!OpLevel.has(player, PERMISSION)) {
+        if (!Right.BUILD.has(player)) {
             whenDone.accept(BlockEditResult.failed("no_permission"));
             return;
         }
@@ -87,7 +86,8 @@ public final class BlockEditService {
                 action.name().toLowerCase(Locale.ROOT), player.level().dimension().identifier() + " " + pos.toShortString(),
                 "applied");
         if (block instanceof CopyBlockEntity copy && (action == Action.COPY || action == Action.REPLACE_COPY)) {
-            BuildingCopier.copy(player.level(), copy, action == Action.REPLACE_COPY, whenDone);
+            BuildingCopier.copy(player.level(), copy, action == Action.REPLACE_COPY,
+                    player.getScoreboardName(), whenDone);
             return;
         }
         if (block instanceof BuilderBlockEntity builder && action == Action.BUILD) {

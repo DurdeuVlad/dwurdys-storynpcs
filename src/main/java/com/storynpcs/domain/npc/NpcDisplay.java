@@ -130,6 +130,11 @@ public class NpcDisplay {
     @JsonProperty
     private BossBarColor bossBarColor = BossBarColor.PINK;
 
+    /** True keeps an NPC with a boss bar out of the list of bosses in the journal. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+    private boolean secretBoss = false;
+
     public NpcDisplay() {}
 
     public String getName() { return name; }
@@ -334,6 +339,9 @@ public class NpcDisplay {
     public void setBossBarMode(int bossBarMode) {
         this.bossBarMode = boundedInt(bossBarMode, 0, 2, "bossBarMode");
     }
+
+    public boolean isSecretBoss() { return secretBoss; }
+    public void setSecretBoss(boolean secretBoss) { this.secretBoss = secretBoss; }
 
     public BossBarColor getBossBarColor() { return bossBarColor; }
     public void setBossBarColor(BossBarColor bossBarColor) {

@@ -7,6 +7,7 @@ import com.storynpcs.client.gui.DialogueEditorScreen;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
 import com.storynpcs.client.gui.WorldFormScreen;
+import com.storynpcs.client.gui.HistoryScreen;
 import com.storynpcs.client.gui.WorldScreen;
 import com.storynpcs.client.render.StoryNpcRenderer;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
@@ -44,6 +45,11 @@ public final class StoryNpcsClient {
                         net.minecraft.resources.Identifier.fromNamespaceAndPath(
                                 com.storynpcs.StoryNpcs.MOD_ID, "quest_tracker"),
                         new com.storynpcs.client.hud.QuestTrackerLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "party"),
+                        new com.storynpcs.client.hud.PartyLayer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onSubmitGeometry);
@@ -52,6 +58,7 @@ public final class StoryNpcsClient {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) {
                         mod.getQuestHud().clear();
+                        mod.getPartyHud().set(java.util.List.of());
                         mod.getAnimationLibrary().clear();
                     }
                     com.storynpcs.client.render.NpcSkins.clear();
@@ -75,6 +82,23 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
         if (mod != null) mod.getQuestHud().set(payload.entries(), payload.marks());
+    }
+
+    public static void updateQuestGuide(com.storynpcs.network.ClientboundQuestGuidePayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getQuestHud().setGuide(payload.guide());
+    }
+
+    public static void updateParty(com.storynpcs.network.ClientboundPartyPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod == null) return;
+        var before = mod.getPartyHud().members();
+        mod.getPartyHud().set(payload.members());
+        if (mc.screen instanceof com.storynpcs.client.gui.player.PlayerPartyScreen open) {
+            open.onPartyChanged(before, payload.members());
+        }
     }
 
     /** The animations of the world; null while this client is in none. */
@@ -366,6 +390,13 @@ public final class StoryNpcsClient {
                         .ifPresent(v -> open.updateView(v, payload.requestId()));
                 return;
             }
+            if (com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG.equals(payload.panel())
+                    && mc.screen instanceof com.storynpcs.client.gui.player.PlayerQuestLogScreen open) {
+                com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                com.storynpcs.domain.panel.PlayerPanels.QuestLogView.class)
+                        .ifPresent(v -> open.updateView(v, payload.sessionId()));
+                return;
+            }
             net.minecraft.client.gui.screens.Screen screen = switch (payload.panel()) {
                 case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG ->
                         com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
@@ -400,6 +431,13 @@ public final class StoryNpcsClient {
                                         com.storynpcs.domain.panel.PlayerPanels.CompanionView.class)
                                 .<net.minecraft.client.gui.screens.Screen>map(v ->
                                         new com.storynpcs.client.gui.player.PlayerCompanionScreen(
+                                                v, payload.sessionId()))
+                                .orElse(null);
+                case com.storynpcs.service.PlayerPanelViews.PANEL_PARTY ->
+                        com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                        com.storynpcs.domain.panel.PlayerPanels.PartyView.class)
+                                .<net.minecraft.client.gui.screens.Screen>map(v ->
+                                        new com.storynpcs.client.gui.player.PlayerPartyScreen(
                                                 v, payload.sessionId()))
                                 .orElse(null);
                 case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE ->
@@ -481,9 +519,9 @@ public final class StoryNpcsClient {
     }
 
     /** Opens the screen that lists everything StoryNPCs has in this world. */
-    public static void openHub() {
+    public static void openHub(java.util.List<com.storynpcs.editor.world.WorldSection> sections) {
         Minecraft mc = Minecraft.getInstance();
-        mc.execute(() -> mc.setScreen(new WorldScreen()));
+        mc.execute(() -> mc.setScreen(new WorldScreen(sections)));
     }
 
     public static void showWorldList(com.storynpcs.network.ClientboundWorldListPayload payload) {
@@ -507,8 +545,27 @@ public final class StoryNpcsClient {
         mc.execute(() -> {
             WorldFormScreen form = ChildScreen.find(WorldFormScreen.class, mc.screen);
             WorldScreen world = ChildScreen.find(WorldScreen.class, mc.screen);
-            if (form != null) form.onResult(payload);
+            if (mc.screen instanceof HistoryScreen history) history.onResult(payload);
+            else if (form != null) form.onResult(payload);
             else if (world != null) world.onResult(payload);
+        });
+    }
+
+    public static void showHistory(com.storynpcs.network.ClientboundHistoryPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            if (mc.screen instanceof HistoryScreen history) {
+                if (history.file().equals(payload.file())) history.update(payload);
+            } else if (mc.screen instanceof WorldScreen world) {
+                mc.setScreen(new HistoryScreen(payload, world));
+            }
+        });
+    }
+
+    public static void showComparison(com.storynpcs.network.ClientboundComparisonPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            if (mc.screen instanceof HistoryScreen history) history.show(payload);
         });
     }
 

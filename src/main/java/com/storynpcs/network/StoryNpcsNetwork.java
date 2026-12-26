@@ -1,19 +1,20 @@
 package com.storynpcs.network;
 
-import com.storynpcs.command.OpLevel;
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.DiagnosticHints;
+import com.storynpcs.permission.ContentCommands;
+import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.service.DialogueView;
 import com.storynpcs.service.MutationRequest;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.List;
@@ -23,7 +24,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.5.0";
+    public static final String VERSION = "1.6.0";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
@@ -291,6 +292,12 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundQuestTrackerPayload.TYPE, ClientboundQuestTrackerPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateQuestTracker(payload)));
+        registrar.playToClient(ClientboundQuestGuidePayload.TYPE, ClientboundQuestGuidePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateQuestGuide(payload)));
+        registrar.playToClient(ClientboundPartyPayload.TYPE, ClientboundPartyPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateParty(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
@@ -298,12 +305,12 @@ public class StoryNpcsNetwork {
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));
 
-        // Authoring hub (P10-1): navigation shell — no state payload needed.
+        // The StoryNPCs screen, with the lists that the player may use.
         registrar.playToClient(
                 ClientboundHubOpenPayload.TYPE,
                 ClientboundHubOpenPayload.STREAM_CODEC,
                 (payload, context) -> {
-                    context.enqueueWork(() -> com.storynpcs.client.StoryNpcsClient.openHub());
+                    context.enqueueWork(() -> com.storynpcs.client.StoryNpcsClient.openHub(payload.sections()));
                 }
         );
 
@@ -399,7 +406,7 @@ public class StoryNpcsNetwork {
                 player.getUUID(), System.currentTimeMillis(), 250L)) {
             return;
         }
-        if (target instanceof net.minecraft.world.entity.player.Player && !OpLevel.has(player, 2)) {
+        if (target instanceof net.minecraft.world.entity.player.Player && !Right.ADMIN.has(player)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.reading_a_players_nbt_requires_operator"));
             return;
         }
@@ -408,7 +415,7 @@ public class StoryNpcsNetwork {
         target.saveWithoutId(output);
         CompoundTag tag = output.buildResult();
         var entries = com.storynpcs.domain.support.NbtBookService.buildView(tag);
-        boolean canEdit = OpLevel.has(player, 2);
+        boolean canEdit = Right.ADMIN.has(player);
         var sessionId = mod.getRuntimeSessions(player.level().getServer()).openEntitySession(
                 player.getUUID(), com.storynpcs.item.NbtBookItem.SESSION_KIND, target.getId());
         PacketDistributor.sendToPlayer(player, new ClientboundNbtBookOpenPayload(
@@ -448,7 +455,7 @@ public class StoryNpcsNetwork {
         if (mod == null) {
             return;
         }
-        if (!OpLevel.has(player, 2)) {
+        if (!Right.ADMIN.has(player)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.nbt_book_edits_require_operator_level"));
             return;
         }
@@ -505,8 +512,49 @@ public class StoryNpcsNetwork {
         sendPlayerPanel(player, panel, null, npc);
     }
 
+    /** Opens the party window with this player selected; null for nobody in particular. */
+    public static void sendPartyPanel(ServerPlayer player, @org.jetbrains.annotations.Nullable java.util.UUID focus) {
+        var mod = StoryNpcsAccess.mod(player);
+        if (mod == null || mod.getApplicationService() == null || mod.getPartyActions().refusedAsOff(player)) return;
+        var sessionId = mod.getRuntimeSessions(player.level().getServer()).openPanelSession(
+                player.getUUID(), com.storynpcs.service.PlayerPanelViews.PANEL_PARTY, null);
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(
+                com.storynpcs.service.PlayerPanelViews.PANEL_PARTY,
+                com.storynpcs.domain.role.RoleSerde.toJson(mod.getPartyWindow().viewFor(player, focus)), sessionId));
+    }
+
+    private static void handlePartyAction(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                          ServerboundPanelActionPayload payload) {
+        java.util.UUID target;
+        try {
+            target = java.util.UUID.fromString(payload.target());
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        var party = mod.getPartyActions();
+        switch (payload.action()) {
+            case ServerboundPanelActionPayload.ACTION_INVITE -> {
+                var other = player.level().getServer().getPlayerList().getPlayer(target);
+                if (other != null) party.invite(player, other);
+            }
+            case ServerboundPanelActionPayload.ACTION_ACCEPT -> party.accept(player, target);
+            case ServerboundPanelActionPayload.ACTION_DECLINE -> party.decline(player, target);
+            case ServerboundPanelActionPayload.ACTION_REMOVE -> party.remove(player, target);
+            case ServerboundPanelActionPayload.ACTION_MAKE_LEADER -> party.makeLeader(player, target);
+            case ServerboundPanelActionPayload.ACTION_LEAVE -> party.leave(player);
+            default -> {
+                return;
+            }
+        }
+        sendPartyPanel(player, target);
+    }
+
     private static void sendPlayerPanel(ServerPlayer player, String panel, java.util.UUID requestId,
                                         com.storynpcs.entity.StoryNpcEntity npc) {
+        if (com.storynpcs.service.PlayerPanelViews.PANEL_PARTY.equals(panel)) {
+            sendPartyPanel(player, null);
+            return;
+        }
         String focus = npc == null ? "" : npc.getUUID().toString();
         var mod = StoryNpcsAccess.mod(player);
         var service = mod != null ? mod.getApplicationService() : null;
@@ -523,10 +571,7 @@ public class StoryNpcsNetwork {
         }
         String viewJson = switch (panel) {
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG ->
-                    com.storynpcs.domain.role.RoleSerde.toJson(
-                            com.storynpcs.service.PlayerPanelViews.questLog(
-                                    mod.getRegistry(), progression,
-                                    (quest, state) -> questDetails(mod, player, quest, state)));
+                    com.storynpcs.domain.role.RoleSerde.toJson(QuestJournal.of(mod, player, progression));
             case com.storynpcs.service.PlayerPanelViews.PANEL_FACTIONS ->
                     com.storynpcs.domain.role.RoleSerde.toJson(
                             com.storynpcs.service.PlayerPanelViews.factionPanel(
@@ -542,7 +587,7 @@ public class StoryNpcsNetwork {
                 // destinations nobody sells (operators see everything).
                 var visible = service.listTransports(player.getUUID()).stream()
                         .filter(l -> via != null ? via.offers(l.getId()) && !l.getId().equals(via.getStationId())
-                                : OpLevel.has(player, 2) || !service.isSoldByTransporter(l.getId()))
+                                : Right.TRAVEL.has(player) || !service.isSoldByTransporter(l.getId()))
                         .toList();
                 var unlocked = new java.util.HashSet<com.storynpcs.domain.common.NamespacedId>();
                 for (var l : service.listAvailableTransportLocations(player.getUUID())) {
@@ -579,22 +624,6 @@ public class StoryNpcsNetwork {
                 npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
-    }
-
-    /** Readable objective and reward lines; sent as components so clients translate them. */
-    private static com.storynpcs.domain.panel.PlayerPanels.QuestDetails questDetails(
-            com.storynpcs.StoryNpcs mod, ServerPlayer player,
-            com.storynpcs.domain.quest.Quest quest,
-            com.storynpcs.domain.progression.QuestProgressState state) {
-        var registries = player.registryAccess();
-        return new com.storynpcs.domain.panel.PlayerPanels.QuestDetails(
-                quest.getDescription() == null ? "" : quest.getDescription(),
-                mod.getQuestWorldTracker().logLines(player, quest, state).stream()
-                        .map(l -> new com.storynpcs.domain.panel.PlayerPanels.QuestLine(
-                                ComponentJson.toJson(l.text(), registries), l.current(), l.required()))
-                        .toList(),
-                com.storynpcs.runtime.quest.QuestText.rewards(quest, mod.getRegistry()).stream()
-                        .map(r -> ComponentJson.toJson(r, registries)).toList());
     }
 
     private static com.storynpcs.domain.role.social.PostmanRole postmanOf(
@@ -641,7 +670,7 @@ public class StoryNpcsNetwork {
                     default -> "mail.unknown";
                 },
                 "player", player.getUUID(), player.getUUID(), payload.requestId(),
-                OpLevel.has(player, 2) ? 2 : 0);
+                Right.PLAYERS.has(player) ? 2 : 0);
         // The postman whose mailbox this is; none when it was opened with the command.
         var officeId = sessions.panelNpc(player.getUUID());
         var office = officeId != null && player.level().getEntity(officeId)
@@ -820,13 +849,33 @@ public class StoryNpcsNetwork {
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_COMPANIONS ->
                     handleCompanionOrder(player, service, payload);
+            case com.storynpcs.service.PlayerPanelViews.PANEL_PARTY -> handlePartyAction(player, mod, payload);
             case com.storynpcs.service.PlayerPanelViews.PANEL_CARPENTRY -> {
                 if (!ServerboundPanelActionPayload.ACTION_CRAFT.equals(payload.action())) {
                     return;
                 }
                 handleCarpentryCraft(player, mod, payload);
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG -> {
+                if (!ServerboundPanelActionPayload.ACTION_LEAD.equals(payload.action())) {
+                    return;
+                }
+                handleLead(player, mod, payload);
+            }
             default -> { /* unknown panel verb — fail closed */ }
+        }
+    }
+
+    /** The player picked something in the journal to be led to; a blank target stops that. */
+    private static void handleLead(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                   ServerboundPanelActionPayload payload) {
+        var tracker = mod.getQuestWorldTracker();
+        if (!tracker.guide().follow(player, payload.target())) {
+            player.sendSystemMessage(Component.translatable("quest.storynpcs.guide.gone"), true);
+        }
+        tracker.refresh(player);
+        if (payload.target().isBlank()) {
+            sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG);
         }
     }
 
@@ -1036,7 +1085,7 @@ public class StoryNpcsNetwork {
         }
         var request = new com.storynpcs.service.PlayerProgressionActionRequest(
                 "transport.request", "player", player.getUUID(), player.getUUID(),
-                payload.requestId(), OpLevel.has(player, 2) ? 2 : 0);
+                payload.requestId(), Right.TRAVEL.has(player) ? 2 : 0);
         // The trip is bought from the NPC the panel was opened at, so that NPC
         // must still be there and still sell it.
         var npcUuid = sessions.panelNpc(player.getUUID());
@@ -1077,9 +1126,13 @@ public class StoryNpcsNetwork {
         return via == null ? own : via.effectiveFeeItem(own);
     }
 
+    private static final String NEEDS_ADMIN = "Commands in quests and conversations need operator level 2 or the permission "
+            + Right.ADMIN.nodeName() + ".";
+
     private static void handleFactionSave(ServerPlayer player, ServerboundFactionSavePayload payload) {
-        if (!OpLevel.has(player, 2)) {
-            sendFactionSaveResult(player, false, "Insufficient permissions - faction editing requires operator level 2.",
+        if (!Right.FACTIONS.has(player)) {
+            sendFactionSaveResult(player, false, "Insufficient permissions - faction editing requires operator level 2 or the permission "
+                    + Right.FACTIONS.nodeName() + ".",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1113,8 +1166,9 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleFactionDelete(ServerPlayer player, ServerboundFactionDeletePayload payload) {
-        if (!OpLevel.has(player, 2)) {
-            sendFactionSaveResult(player, false, "Insufficient permissions - faction deletion requires operator level 2.",
+        if (!Right.FACTIONS.has(player)) {
+            sendFactionSaveResult(player, false, "Insufficient permissions - faction deletion requires operator level 2 or the permission "
+                    + Right.FACTIONS.nodeName() + ".",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1158,8 +1212,9 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleQuestSave(ServerPlayer player, ServerboundQuestSavePayload payload) {
-        if (!OpLevel.has(player, 2)) {
-            sendQuestSaveResult(player, false, "Insufficient permissions - quest editing requires operator level 2.",
+        if (!Right.QUESTS.has(player)) {
+            sendQuestSaveResult(player, false, "Insufficient permissions - quest editing requires operator level 2 or the permission "
+                    + Right.QUESTS.nodeName() + ".",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1173,6 +1228,11 @@ public class StoryNpcsNetwork {
         if (questOpt.isEmpty() || questOpt.get().getId() == null) {
             sendQuestSaveResult(player, false, "Malformed quest data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
+            return;
+        }
+        if (!Right.ADMIN.has(player) && ContentCommands.addsAny(
+                StoryNpcsAccess.mod(player).getRegistry().getQuest(questOpt.get().getId()).orElse(null), questOpt.get())) {
+            sendQuestSaveResult(player, false, NEEDS_ADMIN, payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
         var mutation = service.replaceQuest(new MutationRequest(
@@ -1193,8 +1253,9 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleQuestDelete(ServerPlayer player, ServerboundQuestDeletePayload payload) {
-        if (!OpLevel.has(player, 2)) {
-            sendQuestSaveResult(player, false, "Insufficient permissions - quest deletion requires operator level 2.",
+        if (!Right.QUESTS.has(player)) {
+            sendQuestSaveResult(player, false, "Insufficient permissions - quest deletion requires operator level 2 or the permission "
+                    + Right.QUESTS.nodeName() + ".",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1239,8 +1300,9 @@ public class StoryNpcsNetwork {
 
     private static void handleDialogueSave(ServerPlayer player, ServerboundDialogueSavePayload payload) {
         // Editor saves are an admin operation — same gate as /storynpcs dialogue edit.
-        if (!OpLevel.has(player, 2)) {
-            sendSaveResult(player, false, "Insufficient permissions - dialogue editing requires operator level 2.",
+        if (!Right.DIALOGUES.has(player)) {
+            sendSaveResult(player, false, "Insufficient permissions - dialogue editing requires operator level 2 or the permission "
+                    + Right.DIALOGUES.nodeName() + ".",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1262,6 +1324,11 @@ public class StoryNpcsNetwork {
         if (graphOpt.isEmpty()) {
             sendSaveResult(player, false, "Malformed graph data - save rejected.",
                     payload.requestId(), "INVALID_PAYLOAD", payload.expectedRevision());
+            return;
+        }
+        if (!Right.ADMIN.has(player) && ContentCommands.addsAny(
+                StoryNpcsAccess.mod(player).getRegistry().getDialogue(id).orElse(null), graphOpt.get())) {
+            sendSaveResult(player, false, NEEDS_ADMIN, payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
         var mutation = service.replaceDialogue(new MutationRequest(
@@ -1296,8 +1363,9 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleAnimationSave(ServerPlayer player, ServerboundAnimationSavePayload payload) {
-        if (!OpLevel.has(player, 2)) {
-            sendAnimationResult(player, payload, false, "Only operators (level 2) can change animations.",
+        if (!Right.NPCS.has(player)) {
+            sendAnimationResult(player, payload, false, "Only operators (level 2) and players with the permission " + Right.NPCS.nodeName()
+                    + " can change animations.",
                     payload.expectedRevision());
             return;
         }
@@ -1337,8 +1405,9 @@ public class StoryNpcsNetwork {
     }
 
     private static void handleNpcSave(ServerPlayer player, ServerboundNpcSavePayload payload) {
-        if (!OpLevel.has(player, 2)) {
-            sendNpcSaveResult(player, false, "Insufficient permissions - NPC editing requires operator level 2.",
+        if (!Right.NPCS.has(player)) {
+            sendNpcSaveResult(player, false, "Insufficient permissions - NPC editing requires operator level 2 or the permission "
+                    + Right.NPCS.nodeName() + ".",
                     payload.requestId(), "PERMISSION_DENIED", payload.expectedRevision());
             return;
         }
@@ -1683,7 +1752,7 @@ public class StoryNpcsNetwork {
         var vault = mod.getBankRepository().getOrCreate(vaultOwner);
         if (!vaultOwner.equals(player.getUUID())
                 && !vault.canAccess(player.getUUID())
-                && !OpLevel.has(player, 2)) {
+                && !Right.PLAYERS.has(player)) {
             player.sendSystemMessage(Component.translatable("message.storynpcs.you_are_not_a_member_of"), true);
             return;
         }

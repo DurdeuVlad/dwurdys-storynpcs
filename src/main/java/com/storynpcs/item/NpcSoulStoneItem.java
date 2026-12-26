@@ -1,21 +1,21 @@
 package com.storynpcs.item;
 
-import com.storynpcs.command.OpLevel;
 import com.storynpcs.domain.common.NamespacedId;
-import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.permission.Right;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -53,7 +53,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player,
                                                   LivingEntity target, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (!(target instanceof StoryNpcEntity npc) || !npc.isAlive()) {
@@ -88,7 +88,7 @@ public class NpcSoulStoneItem extends Item implements CreatorToolItem {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {

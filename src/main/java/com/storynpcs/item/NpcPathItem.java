@@ -1,25 +1,24 @@
 package com.storynpcs.item;
 
-import com.storynpcs.command.OpLevel;
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.ai.Waypoint;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcAi;
-import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.permission.Right;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 
@@ -51,7 +50,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
                 return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayer serverPlayer && OpLevel.has(serverPlayer, 2)) {
+            if (player instanceof ServerPlayer serverPlayer && Right.NPCS.has(serverPlayer)) {
                 var defOpt = npc.getDefinition();
                 if (defOpt.isPresent()) {
                     NamespacedId id = defOpt.get().getId();
@@ -79,7 +78,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use"));
             }
@@ -150,7 +149,7 @@ public class NpcPathItem extends Item implements CreatorToolItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && serverPlayer.isShiftKeyDown()) {
-            if (!OpLevel.has(serverPlayer, 2)) {
+            if (!Right.NPCS.has(serverPlayer)) {
                 serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_clear"));
                 return InteractionResult.FAIL;
             }

@@ -1,24 +1,24 @@
 package com.storynpcs.item;
 
-import com.storynpcs.command.OpLevel;
-import com.storynpcs.StoryNpcs;
-import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ClientboundHubOpenPayload;
 import com.storynpcs.network.EditorOpener;
+import com.storynpcs.permission.Right;
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -56,7 +56,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
             return InteractionResult.SUCCESS;
         }
 
-        if (!(player instanceof ServerPlayer serverPlayer) || !OpLevel.has(serverPlayer, 2)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !Right.NPCS.has(serverPlayer)) {
             if (player != null) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use_the"));
             }
@@ -80,11 +80,11 @@ public class NpcWandItem extends Item implements CreatorToolItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack wand = player.getItemInHand(hand);
         if (player instanceof ServerPlayer serverPlayer) {
-            if (!OpLevel.has(serverPlayer, 2)) {
+            if (!Right.NPCS.has(serverPlayer)) {
                 player.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_use_the"));
                 return InteractionResult.FAIL;
             }
-            PacketDistributor.sendToPlayer(serverPlayer, ClientboundHubOpenPayload.INSTANCE);
+            PacketDistributor.sendToPlayer(serverPlayer, ClientboundHubOpenPayload.of(serverPlayer));
         }
         return InteractionResult.SUCCESS;
     }
@@ -99,7 +99,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
             if (player instanceof ServerPlayer serverPlayer) {
                 StoryNpcs mod = StoryNpcsAccess.mod(player);
                 if (mod == null) return InteractionResult.FAIL;
-                if (!OpLevel.has(serverPlayer, 2)) {
+                if (!Right.NPCS.has(serverPlayer)) {
                     serverPlayer.sendSystemMessage(Component.translatable("message.storynpcs.you_must_have_operator_level_2_to_edit"));
                     return InteractionResult.FAIL;
                 }
@@ -119,7 +119,7 @@ public class NpcWandItem extends Item implements CreatorToolItem {
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
-        if (entity instanceof StoryNpcEntity npc && OpLevel.has(player, 2) && !player.level().isClientSide()) {
+        if (entity instanceof StoryNpcEntity npc && Right.NPCS.has(player) && !player.level().isClientSide()) {
             npc.discard();
             player.sendSystemMessage(Component.translatableEscape("message.storynpcs.despawned_npc", npc.getName().getString()));
             return true;

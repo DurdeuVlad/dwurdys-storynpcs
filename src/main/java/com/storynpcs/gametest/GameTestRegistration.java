@@ -30,7 +30,8 @@ public final class GameTestRegistration {
             StoryNpcsGameTests.class, StoryNpcsGameplayGameTests.class, StoryNpcsLiveBenchmark.class,
             SpawnerOwnershipGameTests.class, CnpcImportGameTests.class, DoorGameTests.class, WorkGameTests.class,
             AnimationGameTests.class, BlockGameTests.class, JobGameTests.class, SceneGameTests.class,
-            ScriptGameTests.class, WorldEditorGameTests.class);
+            ScriptGameTests.class, WorldEditorGameTests.class, PartyGameTests.class,
+            QuestGuideGameTests.class);
 
     private GameTestRegistration() {}
 

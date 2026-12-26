@@ -3,13 +3,13 @@ package com.storynpcs.entity;
 import com.storynpcs.ai.NpcFollowFormationGoal;
 import com.storynpcs.ai.NpcPatrolGoal;
 import com.storynpcs.ai.NpcReturnToStartGoal;
-import com.storynpcs.command.OpLevel;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.TacticalStance;
 import com.storynpcs.domain.role.follower.FollowerRole;
 import com.storynpcs.domain.role.follower.FormationType;
 import com.storynpcs.network.StoryNpcsNetwork;
+import com.storynpcs.permission.Right;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import net.minecraft.core.BlockPos;
@@ -114,6 +114,9 @@ public class StoryNpcEntity extends PathfinderMob {
      * authored drops and events must never fire twice (duplication exploit).
      */
     private boolean deathDropsResolved = false;
+    private final com.storynpcs.ai.combat.FightLog fightLog = new com.storynpcs.ai.combat.FightLog();
+    /** Who gets the drops of the death that is happening now; empty: whoever comes first. */
+    private java.util.List<ServerPlayer> lootOwners = java.util.List.of();
     /** Set by /kill: an operator removing an NPC must not see it come back. */
     private boolean removalRequested = false;
     private static final String OUTLINE_FIXED = "StoryNpcOutlineFixed";
@@ -2017,6 +2020,7 @@ public class StoryNpcEntity extends PathfinderMob {
                         publishDefeatedEvent(mod, stats);
                         // No LivingDeathEvent fires for these outcomes.
                         mod.getQuestWorldTracker().onDefeated(this, source);
+                        fightLog.clear();
                         return;
                     }
                     publishDefeatedEvent(mod, stats);
@@ -2130,14 +2134,54 @@ public class StoryNpcEntity extends PathfinderMob {
             return;
         }
         this.deathDropsResolved = true;
-        super.dropAllDeathLoot(level, source);
         var mod = StoryNpcsAccess.mod(this);
+        this.lootOwners = mod == null ? java.util.List.of() : mod.getKillCredit().lootOwners(this, source);
+        try {
+            super.dropAllDeathLoot(level, source);
+            dropAuthoredLoot(level, source, mod);
+        } finally {
+            this.lootOwners = java.util.List.of();
+            this.fightLog.clear();
+        }
+    }
+
+    public com.storynpcs.ai.combat.FightLog getFightLog() {
+        return fightLog;
+    }
+
+    /** With loot of their own, all of them also get the full experience. */
+    @Override
+    protected void dropExperience(net.minecraft.server.level.ServerLevel level,
+                                  @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity killer) {
+        if (lootOwners.isEmpty()) {
+            super.dropExperience(level, killer);
+            return;
+        }
+        if (wasExperienceConsumed() || !shouldDropExperience()
+                || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_DROPS)) {
+            return;
+        }
+        for (ServerPlayer owner : lootOwners) {
+            int reward = net.neoforged.neoforge.event.EventHooks.getExperienceDrop(
+                    this, owner, getExperienceReward(level, killer));
+            net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), reward);
+        }
+    }
+
+    private void dropAuthoredLoot(net.minecraft.server.level.ServerLevel level, DamageSource source,
+                                  StoryNpcs mod) {
         var inventory = mod != null
                 ? state.resolveDefinition(mod.getRegistry())
                         .map(NpcDefinition::getInventory).orElse(null)
                 : null;
         if (inventory == null
                 || inventory.getLootMode() == com.storynpcs.domain.npc.NpcInventory.LootMode.NOTHING) {
+            return;
+        }
+        if (!lootOwners.isEmpty()) {
+            for (ServerPlayer owner : lootOwners) {
+                dropOwnLoot(level, mod, inventory, owner);
+            }
             return;
         }
         // Seeded off the world RNG — the roller itself stays headless and
@@ -2219,6 +2263,44 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    /** One roll that only this player can pick up. */
+    private void dropOwnLoot(net.minecraft.server.level.ServerLevel level, StoryNpcs mod,
+                             com.storynpcs.domain.npc.NpcInventory inventory, ServerPlayer owner) {
+        var roll = com.storynpcs.domain.npc.NpcDropRoll.roll(inventory,
+                new java.util.Random(this.getRandom().nextLong()));
+        boolean pickUp = owner.isAlive() && inventory.getLootMode()
+                == com.storynpcs.domain.npc.NpcInventory.LootMode.AUTO_PICKUP;
+        double walk = com.storynpcs.config.ServerSettings.LOOT_WALK_BLOCKS.get();
+        boolean atFeet = pickUp || owner.isAlive()
+                && owner.distanceToSqr(this) > walk * walk;
+        var dropped = new java.util.ArrayList<com.storynpcs.domain.npc.NpcItemStack>();
+        for (var rolled : roll.drops()) {
+            var stack = resolveDropStack(rolled.item());
+            if (stack == null || stack.isEmpty()) continue;
+            dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(rolled.item().itemId(),
+                    Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT),
+                    rolled.item().components()));
+            if (atFeet) {
+                var item = new OwnedLoot(level, owner.getX(), owner.getY() + 0.3, owner.getZ(), stack, owner.getUUID());
+                item.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                item.setPickUpDelay(pickUp ? 0 : 10);
+                level.addFreshEntity(item);
+                if (pickUp) item.playerTouch(owner); // what does not fit stays there
+            } else {
+                scatter(new OwnedLoot(level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(),
+                        stack, owner.getUUID()));
+            }
+        }
+        if (roll.experience() > 0) {
+            net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), roll.experience());
+        }
+        if (mod.getEventPublisher() != null && (!dropped.isEmpty() || roll.experience() > 0)) {
+            mod.getEventPublisher().publish(new com.storynpcs.api.event.NpcLootDroppedEvent(
+                    state.resolveDefinition(mod.getRegistry()).map(NpcDefinition::getId).orElse(null),
+                    this.getUUID(), owner.getUUID(), java.util.List.copyOf(dropped), roll.experience()));
+        }
+    }
+
     /** Resolves an authored drop to a live {@code ItemStack}, or null when the item is unknown. */
     private net.minecraft.world.item.ItemStack resolveDropStack(
             com.storynpcs.domain.npc.NpcItemStack authored) {
@@ -2227,8 +2309,11 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** World-drop spawn — VERIFIED_TARGET_SOURCE geometry: eye-level, 40-tick delay, random scatter. */
     private void spawnWorldDrop(net.minecraft.world.item.ItemStack stack) {
-        var entity = new net.minecraft.world.entity.item.ItemEntity(
-                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack);
+        scatter(new net.minecraft.world.entity.item.ItemEntity(
+                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack));
+    }
+
+    private void scatter(net.minecraft.world.entity.item.ItemEntity entity) {
         entity.setPickUpDelay(40);
         float spread = this.getRandom().nextFloat() * 0.5F;
         float angle = this.getRandom().nextFloat() * (float) Math.PI * 2.0F;
@@ -2416,7 +2501,7 @@ public class StoryNpcEntity extends PathfinderMob {
         return !isAvailableTo(player) && !ownedBy(player)
                 && getDefinition().map(d -> d.getAvailability().getOtherwise()
                         == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
-                && !(OpLevel.has(player, 2)
+                && !(Right.NPCS.has(player)
                         && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
                         || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
     }
@@ -2667,7 +2752,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     if (spoke || scripted) {
                         return InteractionResult.SUCCESS;
                     }
-                    if (OpLevel.has(serverPlayer, 2)) {
+                    if (Right.NPCS.has(serverPlayer)) {
                         serverPlayer.sendSystemMessage(Component.translatableEscape("message.storynpcs.npc_has_no_dialogue_configured_or",
                     this.getName().getString(), getDefinitionId()));
                     } else {

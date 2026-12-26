@@ -4,7 +4,9 @@ Status: `CURRENT`: states only what is verified by the test suite.
 
 ## Moving from CustomNPCs
 
-You need operator rights (level 2) and StoryNPCs 1.5.0 or newer.
+You need operator rights (level 2) or the permission `storynpcs.admin`, and StoryNPCs 1.5.0 or newer. Older versions bring
+over less: only NPCs saved as clones, and no scripts, scenes, travel places, recipes, player
+progress or bank contents.
 
 CustomNPCs does not exist for Minecraft 26.1.2. Its files stay in the world when you move
 the world from Minecraft 1.21.1 or 1.20.1, and that is what the import reads.

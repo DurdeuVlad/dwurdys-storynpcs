@@ -1,17 +1,17 @@
 package com.storynpcs.lifecycle;
 
-import com.storynpcs.command.OpLevel;
-import com.storynpcs.migration.cnpc.CnpcRescue;
-import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.ValidationResult;
+import com.storynpcs.migration.cnpc.CnpcRescue;
+import com.storynpcs.permission.Right;
 import com.storynpcs.persistence.ProgressionRepository;
 import com.storynpcs.runtime.actor.ActorLifecycleService;
 import com.storynpcs.runtime.actor.ActorProjectionRegistry;
 import com.storynpcs.runtime.actor.ActorStateRepository;
 import com.storynpcs.service.StoryNpcsApplicationService;
+import com.storynpcs.StoryNpcs;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -100,7 +100,7 @@ public class WorldLifecycleHandler {
     }
 
     private void tellOperatorAboutCustomNpcs(Player player) {
-        if (ofCustomNpcs.isEmpty() || !(player instanceof ServerPlayer operator) || !OpLevel.has(operator, 2)) return;
+        if (ofCustomNpcs.isEmpty() || !(player instanceof ServerPlayer operator) || !Right.ADMIN.has(operator)) return;
         // Blocks stay behind when the import ran while CustomNPCs was still installed.
         boolean npcsDone = ofCustomNpcs.npcs() == 0
                 || !com.storynpcs.runtime.ImportedNpcs.of(operator.level().getServer()).isEmpty();
@@ -298,24 +298,13 @@ public class WorldLifecycleHandler {
             mod.setSpawnerRuntimeStore(null);
         }
 
-        // P9-4: durable runtime tunables — committed config survives restarts.
-        // Restore is validated (corrupt records keep defaults); the service
-        // persists every committed ConfigTransaction through this store.
-        StoryNpcsApplicationService.RuntimeTunablesPersister tunablesPersister = null;
+        // P9-4: the numbers of storynpcs-server.toml, and what older versions saved in the world.
+        com.storynpcs.config.TunableSettings tunableSettings = null;
         Path adminDir = storyNpcsDir.resolve("admin");
         try {
-            var tunablesStore = new com.storynpcs.persistence.RuntimeTunablesStore(
-                    adminDir, new com.fasterxml.jackson.databind.ObjectMapper());
             java.nio.file.Files.createDirectories(adminDir);
-            var persisted = tunablesStore.load();
-            if (persisted.isPresent()) {
-                var restore = mod.restoreRuntimeTunables(persisted.get());
-                if (restore.hasErrors()) {
-                    LOGGER.warn("Persisted runtime tunables rejected - keeping defaults: {}",
-                            restore.formatReport(3));
-                }
-            }
-            tunablesPersister = tunablesStore::save;
+            tunableSettings = mod.openSettings(new com.storynpcs.persistence.RuntimeTunablesStore(
+                    adminDir, new com.fasterxml.jackson.databind.ObjectMapper()));
         } catch (Exception tunablesFailure) {
             LOGGER.error("Runtime tunables store could not be opened at {}: {}",
                     adminDir, tunablesFailure.getMessage());
@@ -437,11 +426,19 @@ public class WorldLifecycleHandler {
         appService.setTradeStateRepository(mod.getTradeStateRepository());
         appService.setQuestMailStore(mod.getQuestMailStore());
         appService.setTeamProgressionStore(mod.getTeamProgressionStore());
-        if (tunablesPersister != null) {
-            appService.setRuntimeTunablesPersister(tunablesPersister);
+        if (tunableSettings != null) {
+            appService.setRuntimeTunablesPersister(tunableSettings);
         }
         mod.setApplicationService(appService);
-        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir);
+        // Each world has its own files, and the loader outlives a world in singleplayer.
+        var history = new com.storynpcs.history.FileHistory(storyNpcsDir.resolve("history"), definitionsDir)
+                .keeping(() -> com.storynpcs.config.ServerSettings.HISTORY_VERSIONS.get().intValue());
+        if (server != null) {
+            history.with(com.storynpcs.service.FileRestorer.BUILDINGS,
+                    com.storynpcs.domain.schematic.SchematicStore.creatorDir());
+        }
+        mod.getLoader().getDefinitionWriteCoordinator().setHistory(history);
+        var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir, history);
         appService.setSkinStore(skinStore);
         mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
 
@@ -453,6 +450,7 @@ public class WorldLifecycleHandler {
             // Stored so operators logging in can be told about load errors in-game
             // instead of having to hunt through the console log.
             mod.setLastLoadDiagnostics(result);
+            history.found(filesOfWorld(mod));
             if (result.isValid()) {
                 LOGGER.info("StoryNPCs definitions loaded: {}", result.formatReport());
                 appService.notifyRecipesLoaded("load");
@@ -470,6 +468,13 @@ public class WorldLifecycleHandler {
         } catch (Exception e) {
             LOGGER.error("Error loading definitions from {}: {}", definitionsDir, e.getMessage(), e);
         }
+    }
+
+    /** Every file that the history of the world watches for changes made by hand. */
+    public static List<Path> filesOfWorld(StoryNpcs mod) {
+        List<Path> files = new java.util.ArrayList<>(mod.getLoader().filesSeen());
+        if (mod.getSkinSync() != null) files.addAll(mod.getSkinSync().store().files());
+        return files;
     }
 
     /**
@@ -551,7 +556,7 @@ public class WorldLifecycleHandler {
         }
         int notified = 0;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (OpLevel.has(player, 2)) {
+            if (Right.ADMIN.has(player)) {
                 sendStarterAnnouncement(player, STARTER_NPC_ID);
                 notified++;
             }
@@ -743,7 +748,7 @@ public class WorldLifecycleHandler {
      * non-operators and subsequent joins never see it.
      */
     private void announcePendingSeedToOperator(Player player) {
-        if (!(player instanceof ServerPlayer sp) || !OpLevel.has(sp, 2)) {
+        if (!(player instanceof ServerPlayer sp) || !Right.ADMIN.has(sp)) {
             return;
         }
         consumePendingSeedAnnouncement().ifPresent(npcId -> sendStarterAnnouncement(sp, npcId));
@@ -827,7 +832,7 @@ public class WorldLifecycleHandler {
         if (result == null || !result.hasErrors()) {
             return;
         }
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !OpLevel.has(sp, 2)) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Right.ADMIN.has(sp)) {
             return;
         }
         int errorCount = result.getErrors().size();
@@ -838,6 +843,9 @@ public class WorldLifecycleHandler {
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "§7      hint: " + com.storynpcs.domain.common.DiagnosticHints.hintFor(d)));
                 });
+        if (mod.getApplicationService() != null && mod.getApplicationService().fileHistory() != null) {
+            sp.sendSystemMessage(com.storynpcs.network.WorldHistory.hint());
+        }
         int extra = errorCount - MAX_DIAGNOSTIC_LINES;
         if (extra > 0) {
             sp.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape("message.storynpcs.and_more_see_the_server_log", extra));
