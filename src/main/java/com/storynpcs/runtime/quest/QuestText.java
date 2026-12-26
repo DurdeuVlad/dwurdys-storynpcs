@@ -134,6 +134,8 @@ public final class QuestText {
                     .orElseGet(() -> Component.literal(pretty(target)));
             case COORDINATES -> Component.literal(
                     (long) place.x() + ", " + (long) place.y() + ", " + (long) place.z());
+            case REGION -> Component.literal(id(place.id()).flatMap(registry::getRegion)
+                    .map(region -> region.getName()).orElseGet(() -> pretty(place.id())));
             case QUEST_LOCATION -> Component.literal(place.id());
             case BIOME, DIMENSION, STRUCTURE -> {
                 String kind = place.kind().name().toLowerCase(Locale.ROOT);

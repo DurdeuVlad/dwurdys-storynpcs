@@ -76,6 +76,15 @@ public final class ServerSettings {
     public static final Setting<Long> LEVELS_BOSS_XP;
     public static final Setting<Long> LEVELS_FULL_XP_LEVELS_BELOW;
 
+    public static final Setting<Boolean> REGIONS_ENABLED;
+    public static final Setting<Boolean> REGIONS_SHOW_NAMES;
+    public static final Setting<Long> REGIONS_ANNOUNCE_AGAIN_SECONDS;
+    public static final Setting<Boolean> REGIONS_MUSIC;
+    public static final Setting<Boolean> REGIONS_DISCOVERY;
+    public static final Setting<Boolean> REGIONS_ENTER_LIMITS;
+    public static final Setting<Boolean> REGIONS_RULES;
+    public static final Setting<Boolean> REGIONS_STAFF_BYPASS;
+
     public static final Setting<Boolean> SHOPS_ENABLED;
 
     public static final Setting<Boolean> BANKS_ENABLED;
@@ -206,6 +215,23 @@ public final class ServerSettings {
                 "The experience that a boss gives, in percent of a normal NPC.");
         LEVELS_FULL_XP_LEVELS_BELOW = whole("levels.fullXpLevelsBelow", 0, 0, LevelRange.HIGHEST,
                 "An NPC that is more levels than this below a player gives them 20 percent less experience for each further level. 0 is always all of it.");
+
+        section("regions", "Named parts of the world. Without region files nothing here does anything.");
+        REGIONS_ENABLED = toggle("regions.enabled", true,
+                "Whether regions do anything. Off, the world is as if there were none; their files stay.");
+        REGIONS_SHOW_NAMES = toggle("regions.showNames", true,
+                "Whether players see the name of a region when they enter it.");
+        REGIONS_ANNOUNCE_AGAIN_SECONDS = whole("regions.announceAgainSeconds", 60, 0, 86_400,
+                "How long a player who comes back does not see the name, text and sound of the same region again.");
+        REGIONS_MUSIC = toggle("regions.music", true, "Whether players hear the music of a region.");
+        REGIONS_DISCOVERY = toggle("regions.discovery", true,
+                "Whether players find regions, with the experience for it, the first time they are there.");
+        REGIONS_ENTER_LIMITS = toggle("regions.enterLimits", true,
+                "Whether regions can turn away players who have too low a level or do not meet the conditions.");
+        REGIONS_RULES = toggle("regions.rules", true,
+                "Whether regions can forbid building, opening containers, fights between players and more.");
+        REGIONS_STAFF_BYPASS = toggle("regions.staffBypass", true,
+                "Whether players with the permission storynpcs.regions may enter every region and do everything there.");
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,

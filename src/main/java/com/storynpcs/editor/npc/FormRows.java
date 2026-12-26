@@ -377,6 +377,7 @@ final class FormRows extends RowBuilder {
         }
         decimal("fight.health", 0.5, 100_000, stats::getMaxHealth, stats::setMaxHealth);
         decimal("fight.damage", 0, 10_000, stats::getAttackDamage, stats::setAttackDamage);
+        include(new LevelRows(form).level());
         whole("fight.notice", 0, 128, stats::getAggroRange, stats::setAggroRange).unit("blocks");
         choice("fight.defeat", "defeat", NpcStats.Defeat.Mode.values(),
                 stats.getDefeat()::getMode, stats.getDefeat()::setMode);
@@ -964,6 +965,7 @@ final class FormRows extends RowBuilder {
                 inventory::getLootFor, inventory::setLootFor));
         whole("items.min_xp", 0, 100_000, inventory::getMinExp, inventory::setMinExp);
         whole("items.max_xp", 0, 100_000, inventory::getMaxExp, inventory::setMaxExp);
+        include(new LevelRows(form).drops());
     }
 
     private void availability() {

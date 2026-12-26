@@ -172,6 +172,26 @@ def npc_soulstone():
     s.c(8, 9, ('cyan', 1))
     return s.render()
 
+@spr
+def region_wand():
+    s = S()
+    stick(s, 6)
+    s.diag(6, 9, 7, 'gold', w=3)
+    # The corners of a marked area.
+    s.rows(6, 0, [
+        'CC.....CC',
+        'C.......C',
+        '..PPPPP..',
+        '..PPPPP..',
+        '..PPPPP..',
+        '..PPPPP..',
+        '..PPPPP..',
+        'C.......C',
+        'CC.....CC',
+    ], {'C': 'cyan', 'P': 'purple'})
+    s.c(9, 3, ('purple', 4)); s.c(10, 3, ('purple', 4)); s.c(9, 4, ('purple', 4))
+    return s.render()
+
 if __name__ == '__main__':
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
     out = os.path.join(root, 'src/main/resources/assets/storynpcs/textures/item')

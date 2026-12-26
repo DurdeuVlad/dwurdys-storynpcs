@@ -306,6 +306,7 @@ public final class QuestWorldTracker {
             case COORDINATES -> (place.dimension() == null || place.dimension().equals(dimension))
                     && player.distanceToSqr(place.x(), place.y(), place.z()) <= place.radius() * place.radius();
             case QUEST_LOCATION -> mod.getStoryBlocks().isAtLocation(player, place.id());
+            case REGION -> mod.getRegions().isIn(player, place.id());
             case DIMENSION -> place.id().equals(dimension);
             case BIOME -> matches(level.getBiome(pos), place.id(), Registries.BIOME);
             case STRUCTURE -> level.structureManager().getStructureWithPieceAt(pos,

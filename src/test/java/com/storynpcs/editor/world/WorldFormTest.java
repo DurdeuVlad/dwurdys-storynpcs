@@ -8,10 +8,14 @@ import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.progression.PlayerDataRecord;
 import com.storynpcs.domain.progression.PlayerDataRecord.Change;
 import com.storynpcs.domain.progression.PlayerDataRecord.Kind;
 import com.storynpcs.domain.progression.QuestProgressState.Status;
+import com.storynpcs.domain.region.Region;
+import com.storynpcs.domain.region.RegionArea;
+import com.storynpcs.domain.region.RegionRule;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
@@ -51,6 +55,51 @@ class WorldFormTest {
 
     private static void set(WorldForm form, String id, String value) {
         assertTrue(form.set(row(form, id), value), () -> id + ": " + form.error(row(form, id)));
+    }
+
+    // ---- regions ----
+
+    @Test
+    @DisplayName("A new region is around the author, from bottom to top, and only lacks a name")
+    void newRegion() {
+        RegionForm form = new RegionForm("", CATALOG, () -> here);
+        assertEquals(List.of("world.region.name"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, "world.region.name", "Ash Fields");
+        assertEquals("-6 -20", form.value(row(form, "world.region.area.0.from")));
+        set(form, "world.region.area.0.to", "50 20");
+        set(form, "world.region.min_level", "40");
+        set(form, "world.region.rule.build", "DENY");
+
+        Region saved = DefinitionForm.read(Region.class, form.toJson()).orElseThrow();
+        assertEquals("minecraft:the_nether", saved.getDimension().toString());
+        assertEquals(new RegionArea(-6, RegionArea.LOWEST, -20, 50, RegionArea.HIGHEST, 20), saved.getAreas().get(0));
+        assertEquals(new LevelRange(40, 40), saved.getLevels().orElseThrow());
+        assertEquals(java.util.Optional.of(RegionRule.Decision.DENY), saved.decision(RegionRule.BUILD));
+        set(form, "world.region.rule.build", "");
+        assertFalse(form.toJson().contains("BUILD"));
+    }
+
+    @Test
+    @DisplayName("An area of its own height has three numbers for each corner")
+    void regionHeight() {
+        RegionForm form = new RegionForm("", CATALOG, () -> here);
+        set(form, "world.region.area.0.whole_height", "false");
+        assertEquals("-6 63 -20", form.value(row(form, "world.region.area.0.from")));
+        assertFalse(form.set(row(form, "world.region.area.0.from"), "1 2"));
+        set(form, "world.region.area.0.from", "1 2 3");
+        row(form, "world.region.area.0.to").sides().get(0).run().run();
+        assertEquals(new RegionArea(1, 2, 3, 10, 64, -4), form.definition().getAreas().get(0));
+    }
+
+    @Test
+    @DisplayName("A region needs an area or the whole dimension")
+    void regionWithoutArea() {
+        RegionForm form = new RegionForm("", CATALOG, () -> here);
+        set(form, "world.region.name", "Nowhere");
+        row(form, "world.region.area.0.from").remove().run();
+        assertEquals(1, form.problems().size());
+        set(form, "world.region.whole_dimension", "true");
+        assertTrue(form.problems().isEmpty());
     }
 
     // ---- travel places ----
@@ -377,7 +426,11 @@ class WorldFormTest {
         texts.exists(FormText.of("world.scene.error.look"));
         texts.exists(FormText.of("world.scene.nobody"));
         texts.exists(FormText.of("world.scene.stages"));
-        List<WorldForm> forms = new ArrayList<>(List.of(new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
+        texts.exists(FormText.of("world.region.error.no_area"));
+        texts.exists(FormText.of("world.region.error.corner_flat"));
+        RegionForm closed = new RegionForm("", CATALOG, () -> here);
+        set(closed, "world.region.enter_level", "5");
+        List<WorldForm> forms = new ArrayList<>(List.of(closed, new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
                 new WildForm("", CATALOG, () -> here), new RecipeForm("", CATALOG), large,
                 new PlayerForm(PlayerForm.write(record()), CATALOG)));
         forms.addAll(scenes);

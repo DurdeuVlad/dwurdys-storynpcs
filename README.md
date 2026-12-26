@@ -36,6 +36,7 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
 - **Jobs and behaviour rules** for guards, bards, healers, farmers, builders, spawners and more, with no code.
 - **Parties**: do quests together, see your friends' health and progress on the screen, and get your own drops from a boss. Parties of FTB Teams work too. See [parties and shared loot](docs/creator/PARTIES.md).
+- **Levels and regions**: NPCs with a level and a rank, in colors that show how strong they are for you, and named parts of the world with their own levels, music and rules. See [levels](docs/creator/LEVELS.md) and [regions](docs/creator/REGIONS.md).
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy or companion.
 - **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
 - **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.

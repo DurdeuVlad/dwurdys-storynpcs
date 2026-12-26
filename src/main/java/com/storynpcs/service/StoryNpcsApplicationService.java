@@ -2699,6 +2699,19 @@ public class StoryNpcsApplicationService {
                 registry::getNaturalSpawn, registry::removeNaturalSpawn, List.of());
     }
 
+    public ValidationResult saveRegion(com.storynpcs.domain.region.Region region) {
+        return saveDefinitionFamily(region, "region", "regions", regionCopy(region));
+    }
+
+    public CanonicalMutationResult saveRegion(MutationRequest request, com.storynpcs.domain.region.Region region) {
+        return mutateDefinitionFamily(request, region, "region", "regions", regionCopy(region));
+    }
+
+    public CanonicalMutationResult deleteRegion(MutationRequest request) {
+        return deleteDefinitionFamily(request, "region", "regions",
+                registry::getRegion, registry::removeRegion, List.of());
+    }
+
     // ── P8-6 definition families ────────────────────────────────────────────
 
     public ValidationResult saveGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
@@ -2871,6 +2884,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.scene.SceneDefinition s) return s.getId();
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getId();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
+        if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getId();
@@ -2883,6 +2897,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.scene.SceneDefinition s) return s.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getSchemaVersion();
@@ -2896,6 +2911,7 @@ public class StoryNpcsApplicationService {
             case "scene" -> com.storynpcs.creator.scene.SceneDefinition.SCHEMA_VERSION;
             case "transform" -> com.storynpcs.creator.transform.TransformRule.SCHEMA_VERSION;
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
+            case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
             case "script" -> com.storynpcs.domain.script.ScriptDefinition.SCHEMA_VERSION;
@@ -2927,6 +2943,8 @@ public class StoryNpcsApplicationService {
             result.merge(scriptValidation(s));
         } else if (payload instanceof com.storynpcs.domain.transport.TransportLocation t) {
             t.validateDestinationContract().forEach(error -> result.addError("TRANSPORT_LOCATION_INVALID", error));
+        } else if (payload instanceof com.storynpcs.domain.region.Region r) {
+            result.merge(r.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
             result.merge(a.validate());
         }
@@ -2979,6 +2997,7 @@ public class StoryNpcsApplicationService {
             case "scene" -> registry.registerScene((com.storynpcs.creator.scene.SceneDefinition) payload);
             case "transform" -> registry.registerTransform((com.storynpcs.creator.transform.TransformRule) payload);
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
+            case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
             case "script" -> registry.registerScript((com.storynpcs.domain.script.ScriptDefinition) payload);
@@ -3015,6 +3034,9 @@ public class StoryNpcsApplicationService {
             fields.add(Integer.toString(n.getMaxPerDimension()));
             fields.add(Double.toString(n.getMinPlayerDistanceBlocks()));
             fields.add(Boolean.toString(n.isEnabled()));
+            if (n.getRegionId() != null) fields.add(n.getRegionId().toString());
+        } else if (payload instanceof com.storynpcs.domain.region.Region r) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
             fields.addAll(canonicalGuiElementFields(g.getRoot(), "root"));
         } else if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) {
@@ -3099,6 +3121,34 @@ public class StoryNpcsApplicationService {
         return copy;
     }
 
+    private static com.storynpcs.domain.region.Region regionCopy(com.storynpcs.domain.region.Region source) {
+        var copy = new com.storynpcs.domain.region.Region();
+        copy.setId(source.getId());
+        copy.setSchemaVersion(source.getSchemaVersion());
+        copy.setName(source.getName());
+        copy.setSubtitle(source.getSubtitle());
+        copy.setColor(source.getColor());
+        copy.setEnabled(source.isEnabled());
+        copy.setDimension(source.getDimension());
+        copy.setAreas(source.getAreas());
+        copy.setWholeDimension(source.isWholeDimension());
+        copy.setPriority(source.getPriority());
+        copy.setMinLevel(source.getMinLevel());
+        copy.setMaxLevel(source.getMaxLevel());
+        copy.setShowName(source.isShowName());
+        copy.setEnterMessage(source.getEnterMessage());
+        copy.setLeaveMessage(source.getLeaveMessage());
+        copy.setEnterSound(source.getEnterSound());
+        copy.setMusic(source.getMusic());
+        copy.setDiscoverable(source.isDiscoverable());
+        copy.setFoundXp(source.getFoundXp());
+        copy.setEnterLevel(source.getEnterLevel());
+        copy.setEnterConditions(source.getEnterConditions().stream().map(DialogueCondition::copy).toList());
+        copy.setClosedMessage(source.getClosedMessage());
+        copy.setRules(source.getRules());
+        return copy;
+    }
+
     private static com.storynpcs.creator.spawn.NaturalSpawnRule naturalSpawnCopy(
             com.storynpcs.creator.spawn.NaturalSpawnRule source) {
         var copy = new com.storynpcs.creator.spawn.NaturalSpawnRule();
@@ -3107,6 +3157,7 @@ public class StoryNpcsApplicationService {
         copy.setTemplateId(source.getTemplateId());
         copy.setDimensionId(source.getDimensionId());
         copy.setBiomeId(source.getBiomeId());
+        copy.setRegionId(source.getRegionId());
         copy.setWeight(source.getWeight());
         copy.setMaxPerDimension(source.getMaxPerDimension());
         copy.setMinPlayerDistanceBlocks(source.getMinPlayerDistanceBlocks());
@@ -4062,6 +4113,22 @@ public class StoryNpcsApplicationService {
                     var player = onlinePlayer(progression);
                     return player != null && DialogueCondition.compare(player.experienceLevel, cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
+                }
+                case LEVEL -> {
+                    var player = onlinePlayer(progression);
+                    var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
+                    return mod != null && DialogueCondition.compare(mod.getPlayerLevels().of(player),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
+                case REGION -> {
+                    var player = onlinePlayer(progression);
+                    var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
+                    return mod != null && mod.getRegions().isIn(player, cond.getTarget().trim())
+                            != "!=".equals(cond.getOperator());
+                }
+                case REGION_FOUND -> {
+                    boolean found = progression.getFoundRegions().contains(NamespacedId.of(cond.getTarget()));
+                    return found != "!=".equals(cond.getOperator());
                 }
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
@@ -6805,6 +6872,31 @@ public class StoryNpcsApplicationService {
         synchronized (progression) {
             progression.getLessons().computeIfAbsent(npcId, id -> new HashMap<>()).put(lessonId, record);
             saveProgression(playerUuid, progression);
+        }
+    }
+
+    /** Remembers that a player was in a region; false when that was known. */
+    public boolean findRegion(UUID playerUuid, NamespacedId regionId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (!progression.getFoundRegions().add(regionId)) return false;
+            saveProgression(playerUuid, progression);
+        }
+        eventPublisher.publish(new com.storynpcs.api.event.RegionEvent(playerUuid, regionId,
+                com.storynpcs.api.event.RegionEvent.Kind.FOUND));
+        return true;
+    }
+
+    /** Lets the player find a region again, or all of them; returns how many they had found. */
+    public int forgetRegions(UUID playerUuid, NamespacedId regionIdOrNull) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            int before = progression.getFoundRegions().size();
+            if (regionIdOrNull == null) progression.getFoundRegions().clear();
+            else progression.getFoundRegions().remove(regionIdOrNull);
+            int forgotten = before - progression.getFoundRegions().size();
+            if (forgotten > 0) saveProgression(playerUuid, progression);
+            return forgotten;
         }
     }
 

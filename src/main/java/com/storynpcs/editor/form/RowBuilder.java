@@ -45,6 +45,11 @@ public abstract class RowBuilder {
 
     protected List<FormField> rows() { return List.copyOf(rows); }
 
+    /** Takes over rows that were made elsewhere; while {@link #advanced} is set, they only show in "All" mode too. */
+    protected void include(List<FormField> made) {
+        made.forEach(row -> rows.add(advanced ? row.advanced(true) : row));
+    }
+
     // ---- row kinds ----
 
     protected FormField add(String id, Kind kind) {
@@ -190,6 +195,8 @@ public abstract class RowBuilder {
             case DIALOGUE_SEEN -> new DialogueCondition(type, "", "==", "true");
             case TIME_OF_DAY -> new DialogueCondition(type, "DAY", "==", "");
             case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
+            case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
+            case REGION, REGION_FOUND -> new DialogueCondition(type, "", "==", "");
             case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
@@ -286,6 +293,14 @@ public abstract class RowBuilder {
                 } else {
                     operator(id, condition, "==", "!=");
                 }
+            }
+            case REGION, REGION_FOUND -> {
+                pick(id + ".target", Source.REGION, target, setTarget).required().label(FormText.of("seen.region"));
+                operator(id, condition, "==", "!=");
+            }
+            case LEVEL -> {
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, 1, com.storynpcs.domain.level.LevelRange.HIGHEST).label(FormText.of("seen.level"));
             }
             case PLAYER_LEVEL -> {
                 operator(id, condition, ">=", "<=", ">", "<", "==");
