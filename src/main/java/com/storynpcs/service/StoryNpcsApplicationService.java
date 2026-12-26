@@ -2898,6 +2898,7 @@ public class StoryNpcsApplicationService {
         copy.setId(source.getId());
         copy.setSchemaVersion(source.getSchemaVersion());
         copy.setLanguage(source.getLanguage());
+        copy.setDialect(source.getDialect());
         copy.setSource(source.getSource());
         copy.setHooks(new java.util.ArrayList<>(source.getHooks()));
         copy.setCapabilities(new java.util.ArrayList<>(source.getCapabilities()));
@@ -8817,6 +8818,35 @@ public class StoryNpcsApplicationService {
         } catch (Exception e) {
             return blankProgression(playerUuid);
         }
+    }
+
+    // ---- what scripts may ask ----
+
+    public QuestProgressState.Status questStatusOf(UUID playerUuid, NamespacedId questId) {
+        PlayerProgression progression = loadProgression(playerUuid);
+        synchronized (progression) {
+            return progression.peekQuestState(questId).getStatus();
+        }
+    }
+
+    public int factionPointsOf(UUID playerUuid, NamespacedId factionId) {
+        PlayerProgression progression = loadProgression(playerUuid);
+        synchronized (progression) {
+            return progression.getFactionScore(factionId,
+                    registry.getFaction(factionId).map(Faction::getDefaultPoints).orElse(0));
+        }
+    }
+
+    public boolean hasReadDialogue(UUID playerUuid, NamespacedId dialogueId) {
+        PlayerProgression progression = loadProgression(playerUuid);
+        synchronized (progression) {
+            return progression.hasSeenDialogue(dialogueId);
+        }
+    }
+
+    /** Whether this script is one of the NPC's own. */
+    public boolean npcRunsScript(NamespacedId npcId, NamespacedId scriptId) {
+        return registry.getNpc(npcId).filter(npc -> npc.getScripts().contains(scriptId)).isPresent();
     }
 
     private static PlayerProgression blankProgression(UUID playerUuid) {

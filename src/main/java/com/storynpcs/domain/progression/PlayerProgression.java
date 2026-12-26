@@ -356,16 +356,26 @@ public class PlayerProgression {
      */
     /** Whether this player has opened the dialogue before. */
     public boolean hasSeenDialogue(NamespacedId dialogueId) {
-        String prefix = dialogueId + "#";
-        return visitedDialogueNodes.stream().anyMatch(key -> key.startsWith(prefix));
+        return visitedDialogueNodes.stream().anyMatch(visits(dialogueId));
     }
 
     /** Remove every visit marker scoped to one dialogue (target: dialog unmark-read). */
     public int clearDialogueVisits(NamespacedId dialogueId) {
-        String prefix = dialogueId + "#";
         int before = visitedDialogueNodes.size();
-        visitedDialogueNodes.removeIf(key -> key.startsWith(prefix));
+        visitedDialogueNodes.removeIf(visits(dialogueId));
         return before - visitedDialogueNodes.size();
+    }
+
+    /**
+     * An imported talk has one node for each dialog of CustomNPCs, named after it:
+     * {@code cnpc:dialog_1#dialog_2} is dialog 2, reached from dialog 1.
+     */
+    private static java.util.function.Predicate<String> visits(NamespacedId dialogueId) {
+        String prefix = dialogueId + "#";
+        String node = "#" + dialogueId.getPath();
+        return dialogueId.getNamespace().equals("cnpc")
+                ? key -> key.startsWith(prefix) || key.startsWith("cnpc:") && key.endsWith(node)
+                : key -> key.startsWith(prefix);
     }
 
     public void recordDialogueNodeVisit(NamespacedId dialogueId, String nodeId) {
