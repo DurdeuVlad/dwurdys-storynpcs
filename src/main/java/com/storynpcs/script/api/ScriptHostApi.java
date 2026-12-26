@@ -96,6 +96,10 @@ public final class ScriptHostApi {
         default boolean isDoorOpen(ScriptContext context) { return false; }
         /** @return the redstone signal that the block gets, from 0 to 15 */
         default int receivedPower(ScriptContext context) { return 0; }
+        /** @return the redstone signal that the block gives */
+        default int power(ScriptContext context) { return 0; }
+        default int light(ScriptContext context) { return 0; }
+        default boolean isSolid(ScriptContext context) { return false; }
     }
 
     /**
@@ -405,6 +409,13 @@ public final class ScriptHostApi {
 
     /** The redstone signal that the block gets, 0 to 15. */
     public int receivedPower() { return context.block() == null ? 0 : npcs.receivedPower(context); }
+
+    /** The redstone signal that the block gives, 0 to 15. */
+    public int power() { return context.block() == null ? 0 : npcs.power(context); }
+
+    public int light() { return context.block() == null ? 0 : npcs.light(context); }
+
+    public boolean isSolid() { return context.block() != null && npcs.isSolid(context); }
 
     private static int level(int value) { return Math.clamp(value, 0, 15); }
 

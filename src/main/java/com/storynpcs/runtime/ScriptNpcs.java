@@ -411,6 +411,15 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     @Override
     public int receivedPower(ScriptContext context) { return blocks.receivedPower(context); }
 
+    @Override
+    public int power(ScriptContext context) { return blocks.power(context); }
+
+    @Override
+    public int light(ScriptContext context) { return blocks.light(context); }
+
+    @Override
+    public boolean isSolid(ScriptContext context) { return blocks.isSolid(context); }
+
     // ---- running a command ----
 
     /**

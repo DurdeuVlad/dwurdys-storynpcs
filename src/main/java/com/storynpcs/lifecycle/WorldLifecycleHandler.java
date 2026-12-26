@@ -1,5 +1,6 @@
 package com.storynpcs.lifecycle;
 
+import com.storynpcs.migration.cnpc.CnpcRescue;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.persistence.ProgressionRepository;
@@ -76,34 +77,39 @@ public class WorldLifecycleHandler {
         return currentServer;
     }
 
-    /** NPCs that CustomNPCs left in this world and that nobody imported yet. */
-    private int npcsOfCustomNpcs;
+    /** What CustomNPCs left in this world. */
+    private CnpcRescue.Kept ofCustomNpcs = new CnpcRescue.Kept(0, 0);
 
     /** The world is not loaded yet: the last moment to save what Minecraft would delete with a removed mod. */
     public void onServerAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
-        npcsOfCustomNpcs = 0;
+        ofCustomNpcs = new CnpcRescue.Kept(0, 0);
         Path world = event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize();
         try {
-            npcsOfCustomNpcs = new com.storynpcs.migration.cnpc.CnpcRescue(world)
+            ofCustomNpcs = new CnpcRescue(world)
                     .beforeWorldLoads(com.storynpcs.migration.cnpc.CnpcImport.modInstalled());
-            if (npcsOfCustomNpcs > 0) {
-                LOGGER.info("Kept {} NPCs that CustomNPCs left in this world. "
-                        + "'/storynpcs import customnpcs' shows what can be brought over.", npcsOfCustomNpcs);
+            if (!ofCustomNpcs.isEmpty()) {
+                LOGGER.info("Kept {} NPCs and {} blocks that CustomNPCs left in this world. "
+                        + "'/storynpcs import customnpcs' shows what can be brought over.",
+                        ofCustomNpcs.npcs(), ofCustomNpcs.blocks());
             }
         } catch (java.io.IOException | RuntimeException e) {
-            LOGGER.error("The NPCs that CustomNPCs left in this world could not be kept. Stop the server and make a "
-                    + "copy of the world's 'entities' folder before anybody plays: {}", e.toString());
+            LOGGER.error("What CustomNPCs left in this world could not be kept. Stop the server and make a "
+                    + "copy of the world folder before anybody plays: {}", e.toString());
         }
     }
 
     private void tellOperatorAboutCustomNpcs(Player player) {
-        if (npcsOfCustomNpcs == 0 || !(player instanceof ServerPlayer operator) || !operator.hasPermissions(2)
-                || !com.storynpcs.runtime.ImportedNpcs.of(operator.server).isEmpty()) {
-            return;
-        }
+        if (ofCustomNpcs.isEmpty() || !(player instanceof ServerPlayer operator) || !operator.hasPermissions(2)) return;
+        // Blocks stay behind when the import ran while CustomNPCs was still installed.
+        boolean npcsDone = ofCustomNpcs.npcs() == 0
+                || !com.storynpcs.runtime.ImportedNpcs.of(operator.server).isEmpty();
+        boolean blocksDone = ofCustomNpcs.blocks() == 0
+                || !com.storynpcs.runtime.ImportedBlocks.of(operator.server).isEmpty();
+        if (npcsDone && blocksDone) return;
         String command = "/storynpcs import customnpcs";
         operator.sendSystemMessage(net.minecraft.network.chat.Component.translatableEscape(
-                "command.storynpcs.import.found", npcsOfCustomNpcs,
+                npcsDone ? "command.storynpcs.import.found_blocks" : "command.storynpcs.import.found",
+                npcsDone ? ofCustomNpcs.blocks() : ofCustomNpcs.npcs(),
                 net.minecraft.network.chat.Component.literal(command).withStyle(style -> style
                         .withColor(net.minecraft.ChatFormatting.GREEN)
                         .withClickEvent(new net.minecraft.network.chat.ClickEvent(

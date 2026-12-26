@@ -9,9 +9,11 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -38,6 +40,11 @@ public interface CnpcItemReader {
         return true;
     }
 
+    /** Whether the running game has a block with this name. */
+    default boolean hasBlock(String name) {
+        return true;
+    }
+
     /** Component texts such as names keep characters like {@code <} and {@code '} readable. */
     Gson JSON = new GsonBuilder().disableHtmlEscaping().create();
 
@@ -58,6 +65,12 @@ public interface CnpcItemReader {
                 return SavedItemData.readStack(server.registryAccess(), one).filter(item -> !item.isEmpty())
                         .map(item -> item.getComponentsPatch().isEmpty() ? ""
                                 : item.save(server.registryAccess()).toString());
+            }
+
+            @Override
+            public boolean hasBlock(String name) {
+                ResourceLocation id = ResourceLocation.tryParse(name);
+                return id != null && BuiltInRegistries.BLOCK.containsKey(id);
             }
 
             @Override

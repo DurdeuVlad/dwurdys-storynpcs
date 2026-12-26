@@ -160,6 +160,7 @@ Scripts of a [Scripted Block or a Story Door](BLOCKS.md) act on that block.
 | `setSolid(true or false)` | `false`: players walk through it. Not for doors |
 | `openDoor(true or false)`, `isDoorOpen()` | moves the door, whoever may open it by hand |
 | `receivedPower()` | the redstone signal the block gets. Needs no capability |
+| `power()`, `light()`, `isSolid()` | what the three actions above have set. Need no capability. Not for doors |
 
 The hooks `init`, `interact`, `timer` and `tick` work for blocks too. `say` and `sayTo` write
 into the chat of players within 16 blocks, `runCommand` runs from the middle of the block, and
@@ -281,6 +282,11 @@ Such a script gets an event `e` as in CustomNPCs, and each NPC has its own varia
 - **Never runs:** `kill`, `meleeAttack`, `rangedLaunched`, `collide`, `trigger`, `dialogClose`, `role`.
 - **`e.npc`:** name, position, health, tags, effects, `say`, `sayTo`, `executeCommand`, `navigateTo`,
   `setAttackTarget`, `playAnimation`, `giveItem`, `dropItem`, timers, stored and temporary data.
+- **`e.block`**, in scripts of blocks and doors: position, world, `setModel`, `setRedstonePower`, `setLight`,
+  `setIsPassible`, `setOpen`, `remove`, `executeCommand`, timers, stored and temporary data. Their
+  functions are `init`, `tick`, `interact`, `timer`, `redstone` with `e.power` and `e.prevPower`, `clicked`,
+  `collide` (for players) and `doorToggle`. `fallenUpon`, `neighborChanged`, `broken`, `harvested`,
+  `exploded` and `rainFilled` never run. The script file needs the capability `block.change`.
 - **`e.player`:** name, position, health, tags, effects, `message`, `giveItem`, `removeItem`,
   `inventoryItemCount`, item in hand, level, game mode, sounds, quests, dialogs, faction points, stored data.
 - **`e.npc.world`:** `broadcast`, `createItem`, time, rain, `setBlock`, sounds, particles, lightning, players, stored data.

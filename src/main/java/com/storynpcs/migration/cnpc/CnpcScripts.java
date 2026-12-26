@@ -26,12 +26,18 @@ final class CnpcScripts {
     private static final List<String> CAPABILITIES = List.of("npc.say", "npc.walk", "npc.animate", "npc.attack",
             "npc.command", "quest.start", "quest.complete", "quest.reset", "faction.progress.adjust",
             "dialogue.mark.read", "dialogue.mark.clear");
+    private static final List<String> BLOCK_CAPABILITIES = java.util.stream.Stream.concat(CAPABILITIES.stream()
+            .filter(name -> !List.of("npc.walk", "npc.animate", "npc.attack").contains(name)),
+            java.util.stream.Stream.of("block.change")).toList();
     private static final int MAX_SCRIPTS = 8;
 
     /** Function of a script to the hook that runs it. */
     private static final Map<String, String> HOOKS = new LinkedHashMap<>();
     /** Functions that CustomNPCs runs and StoryNPCs has no moment for. */
     private static final Map<String, String> NO_HOOK = new LinkedHashMap<>();
+    /** The same for the scripts of blocks and doors. */
+    private static final Map<String, String> BLOCK_HOOKS = new LinkedHashMap<>();
+    private static final Map<String, String> NO_BLOCK_HOOK = new LinkedHashMap<>();
 
     static {
         for (String same : List.of("init", "tick", "interact", "damaged", "target", "timer", "dialog")) HOOKS.put(same, same);
@@ -45,6 +51,16 @@ final class CnpcScripts {
         NO_HOOK.put("trigger", "when a command calls it");
         NO_HOOK.put("dialogClose", "when a talk ends");
         NO_HOOK.put("role", "when its role is used");
+        for (String same : List.of("init", "tick", "interact", "timer", "redstone", "clicked")) BLOCK_HOOKS.put(same, same);
+        BLOCK_HOOKS.put("collide", "touch");
+        BLOCK_HOOKS.put("doorToggle", "door");
+        NO_BLOCK_HOOK.put("fallenUpon", "when somebody falls on it");
+        NO_BLOCK_HOOK.put("neighborChanged", "when a block beside it changes");
+        NO_BLOCK_HOOK.put("broken", "when somebody breaks it");
+        NO_BLOCK_HOOK.put("harvested", "when somebody takes it down");
+        NO_BLOCK_HOOK.put("exploded", "when it blows up");
+        NO_BLOCK_HOOK.put("rainFilled", "when rain falls on it");
+        NO_BLOCK_HOOK.put("trigger", "when a command calls it");
     }
 
     private static final Pattern FUNCTION = Pattern.compile("\\bfunction\\s+([A-Za-z_$][\\w$]*)|\\b([A-Za-z_$][\\w$]*)\\s*[:=]\\s*function\\b");
@@ -78,11 +94,20 @@ final class CnpcScripts {
 
     /** The scripts of one NPC, as ids; what is lost of a script is told with the script. */
     List<String> of(CompoundTag npc, CnpcNotes notes) {
+        return of(npc, npc.getString("Name"), false, notes);
+    }
+
+    /** The scripts of a placed block or door. */
+    List<String> ofBlock(CompoundTag block, CnpcNotes notes) {
+        return of(block, "block", true, notes);
+    }
+
+    private List<String> of(CompoundTag npc, String owner, boolean block, CnpcNotes notes) {
         List<String> ids = new ArrayList<>();
         String language = npc.getString("ScriptLanguage").trim();
         for (CompoundTag script : CnpcNbt.compounds(npc, "Scripts")) {
             StringBuilder source = new StringBuilder();
-            String name = npc.getString("Name");
+            String name = owner;
             boolean own = !script.getString("Script").isBlank();
             List<String> missing = new ArrayList<>();
             for (CompoundTag shared : CnpcNbt.compounds(script, "ScriptList")) {
@@ -110,7 +135,7 @@ final class CnpcScripts {
                 continue;
             }
             CnpcTranslator.Output output = script(name, text, !npc.contains("ScriptEnabled")
-                    || npc.getBoolean("ScriptEnabled"));
+                    || npc.getBoolean("ScriptEnabled"), block);
             if (output == null) continue;
             String id = (String) output.document().get("id");
             if (ids.contains(id)) continue;
@@ -125,11 +150,11 @@ final class CnpcScripts {
     }
 
     /** Null for a script that an earlier try could not use. */
-    private CnpcTranslator.Output script(String name, String source, boolean enabled) {
-        String key = enabled + source;
+    private CnpcTranslator.Output script(String name, String source, boolean enabled, boolean block) {
+        String key = enabled + (block ? "block" : "") + source;
         // From what it says, so that a later import knows it again and never takes another script for it.
         String id = CnpcText.id("script_" + CnpcText.slug(name) + "_" + String.format("%06x", key.hashCode() & 0xFFFFFF));
-        String title = "Script of " + (name.isBlank() ? "an NPC" : CnpcText.said(name).trim());
+        String title = "Script of " + (name.isBlank() ? "an NPC" : block && name.equals("block") ? "a block" : CnpcText.said(name).trim());
         String place = "script/" + id;
         if (export.isLeftOut(place)) return null;
         return bySource.computeIfAbsent(key, k -> {
@@ -137,7 +162,7 @@ final class CnpcScripts {
             notes.kept("Script", "a script");
             Set<String> hooks = new LinkedHashSet<>();
             Set<String> functions = functions(source);
-            HOOKS.forEach((function, hook) -> {
+            (block ? BLOCK_HOOKS : HOOKS).forEach((function, hook) -> {
                 if (functions.contains(function)) hooks.add(hook);
             });
             String problem = ScriptHost.problemWith(source);
@@ -147,12 +172,12 @@ final class CnpcScripts {
             doc.put("dialect", ScriptDefinition.Dialect.CUSTOMNPCS.name().toLowerCase(Locale.ROOT));
             doc.put("enabled", enabled && problem == null);
             doc.put("hooks", List.copyOf(hooks));
-            doc.put("capabilities", CAPABILITIES);
+            doc.put("capabilities", block ? BLOCK_CAPABILITIES : CAPABILITIES);
             doc.put("source", source);
             if (problem != null) {
                 notes.lost("Script", "it is switched off, because this game cannot read it: " + problem);
             } else {
-                losses(source, functions, notes);
+                losses(source, functions, block ? NO_BLOCK_HOOK : NO_HOOK, notes);
             }
             return new CnpcTranslator.Output("script", place, title, doc, notes.list());
         });
@@ -170,9 +195,10 @@ final class CnpcScripts {
     }
 
     /** What the script does that has no effect here, as far as reading it can tell. */
-    private static void losses(String source, Set<String> functions, CnpcNotes notes) {
+    private static void losses(String source, Set<String> functions, Map<String, String> noHook,
+                               CnpcNotes notes) {
         String plain = plain(source);
-        NO_HOOK.forEach((function, when) -> {
+        noHook.forEach((function, when) -> {
             if (functions.contains(function)) notes.lost(function, "its function " + function + " never runs (" + when + ")");
         });
         Set<String> strange = new TreeSet<>();

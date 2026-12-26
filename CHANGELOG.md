@@ -91,8 +91,12 @@ The server and all players need this version.
     prices in any item
   - scenes
   - scripts of NPCs, unchanged, with the files they share and what they had saved
-- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.player` and their own variables for
-  each NPC. Write `dialect: customnpcs` into the script file. The
+  - placed blocks: mailboxes, carpentry benches, borders, redstone blocks, location blocks, copiers,
+    builder blocks, scripted blocks and scripted doors become the new blocks above, with their
+    settings, conditions and scripts. Remove CustomNPCs first, then run the import
+  - quests to find a place, and the buildings in `customnpcs/schematics`
+- Scripts written for CustomNPCs run as they are, with `e.npc`, `e.block`, `e.player` and their own
+  variables for each NPC or block. Write `dialect: customnpcs` into the script file. The
   [scripting guide](docs/creator/SCRIPTING.md) lists what works.
 - Scenes let NPCs act: they speak, walk, turn, change their pose and equipment, follow, fight and run
   commands, each at its second. See the [guide to scenes](docs/creator/SCENES.md).

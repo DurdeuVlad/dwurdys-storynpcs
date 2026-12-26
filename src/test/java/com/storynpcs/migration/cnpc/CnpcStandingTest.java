@@ -103,18 +103,67 @@ class CnpcStandingTest {
     void rescue() throws Exception {
         CnpcRescue rescue = new CnpcRescue(world);
         region("entities", false, chunk(npc("Guard", 1, 1, 1, "")));
-        assertThat(rescue.beforeWorldLoads(false)).as("no CustomNPCs world").isZero();
+        region("region", false, terrain(2, 517, -60, -510, "npcwaypoint", "LocationName:\"Mill\""));
+        assertThat(rescue.beforeWorldLoads(false)).as("no CustomNPCs world").isEqualTo(kept(0, 0));
         Files.createDirectories(world.resolve("customnpcs"));
 
-        assertThat(rescue.beforeWorldLoads(true)).as("mod still there").isZero();
-        assertThat(rescue.beforeWorldLoads(false)).isEqualTo(1);
+        assertThat(rescue.beforeWorldLoads(true)).as("mod still there").isEqualTo(kept(0, 0));
+        assertThat(rescue.beforeWorldLoads(false)).isEqualTo(kept(1, 1));
         region("entities", false, chunk()); // what the game leaves of it
-        assertThat(rescue.beforeWorldLoads(false)).isEqualTo(1);
-        assertThat(rescue.all(false)).hasSize(1);
+        region("region", false, new CompoundTag());
+        assertThat(rescue.beforeWorldLoads(false)).isEqualTo(kept(1, 1));
+        assertThat(rescue.all(false).npcs()).hasSize(1);
+        assertThat(rescue.all(false).blocks()).extracting(CnpcBlock::block).containsExactly("npcwaypoint");
 
         rescue.beforeWorldLoads(true);
         region("entities", false, chunk(npc("Cook", 2, 1, 1, "")));
-        assertThat(rescue.all(true)).hasSize(2);
-        assertThat(rescue.beforeWorldLoads(false)).isEqualTo(2);
+        assertThat(rescue.all(true).npcs()).hasSize(2);
+        assertThat(rescue.all(true).blocks()).as("still in their places").isEmpty();
+        assertThat(rescue.beforeWorldLoads(false)).isEqualTo(kept(2, 1));
+    }
+
+    private static CnpcRescue.Kept kept(int npcs, int blocks) { return new CnpcRescue.Kept(npcs, blocks); }
+
+    /** A chunk with one block of the mod in a section that has this many kinds of blocks. */
+    private static CompoundTag terrain(int kinds, int x, int y, int z, String block, String data) throws Exception {
+        ListTag palette = new ListTag();
+        for (int i = 0; i < kinds - 1; i++) palette.add(TagParser.parseTag("{Name:\"test:block_" + i + "\"}"));
+        palette.add(TagParser.parseTag("{Name:\"customnpcs:" + block + "\",Properties:{rotation:\"3\"}}"));
+        int bits = Math.max(4, 32 - Integer.numberOfLeadingZeros(kinds - 1));
+        int perLong = 64 / bits;
+        long[] packed = new long[(4096 + perLong - 1) / perLong];
+        int index = ((y & 15) * 16 + (z & 15)) * 16 + (x & 15);
+        packed[index / perLong] |= (long) (kinds - 1) << index % perLong * bits;
+        CompoundTag states = new CompoundTag();
+        states.put("palette", palette);
+        states.putLongArray("data", packed);
+        CompoundTag section = new CompoundTag();
+        section.putByte("Y", (byte) (y >> 4));
+        section.put("block_states", states);
+        ListTag sections = new ListTag();
+        sections.add(TagParser.parseTag("{Y:-1b,block_states:{palette:[{Name:\"minecraft:air\"}]}}"));
+        sections.add(section);
+        CompoundTag chunk = new CompoundTag();
+        chunk.put("sections", sections);
+        ListTag saved = new ListTag();
+        saved.add(TagParser.parseTag("{id:\"minecraft:chest\",x:" + x + ",y:" + (y + 1) + ",z:" + z + "}"));
+        saved.add(TagParser.parseTag("{id:\"customnpcs:tile\",x:" + x + ",y:" + y + ",z:" + z + "," + data + "}"));
+        chunk.put("block_entities", saved);
+        return chunk;
+    }
+
+    @Test
+    @DisplayName("Placed blocks are found with their direction, however many kinds of blocks are around them")
+    void blocks() throws Exception {
+        region("region", false, terrain(2, 512, -60, -512, "npcmailbox", "a:1"),
+                terrain(17, 543, 70, -497, "npcborder", "BorderHeight:4"));
+        region("DIM1/region", false, terrain(300, 515, 200, -501, "npcscripted", "a:1"));
+
+        List<CnpcBlock> found = CnpcBlock.read(world);
+        assertThat(found).extracting(CnpcBlock::place).containsExactlyInAnyOrder("world/overworld 512 -60 -512",
+                "world/overworld 543 70 -497", "world/the_end 515 200 -501");
+        assertThat(found).extracting(CnpcBlock::block).containsExactlyInAnyOrder("npcmailbox", "npcborder", "npcscripted");
+        assertThat(found).allMatch(block -> block.state().getString("rotation").equals("3"));
+        assertThat(CnpcBlock.load(TagParser.parseTag(found.getFirst().save().toString()))).isEqualTo(found.getFirst());
     }
 }
