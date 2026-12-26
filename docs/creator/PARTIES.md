@@ -27,7 +27,7 @@ When FTB Teams is installed, its parties are used by themselves. Players in one 
 
 ## For owners: who gets the drops
 
-In the NPC editor, open **Clothes, weapons and loot** and set **Drops go to**. In a file it is `lootFor`:
+In the NPC editor, open **Items** and set **Drops go to**. In a file it is `lootFor`:
 
 ```yaml
 inventory:
