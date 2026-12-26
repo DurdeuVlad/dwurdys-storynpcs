@@ -1,0 +1,40 @@
+schemaVersion: 1
+id: "larkhill:fenn"
+title: "Fenn"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Ah, an audience! Song, story, or silence? Silence costs extra."
+    options:
+      - text: "A song about the bell."
+        targetNodeId: "song"
+      - text: "A story about this place."
+        targetNodeId: "story"
+      - text: "Is there a song about me?"
+        targetNodeId: "me"
+        conditions:
+          - { type: "QUEST_STATUS", target: "larkhill:q8_the_bell", value: "COMPLETED" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  song:
+    id: "song"
+    text: "Ding went the bell, and dong went the tower, and off went the goblins at the darkest hour. It needs work."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  story:
+    id: "story"
+    text: "Larkhill was a hill with larks. Then came a mill, then an inn, then taxes. The larks left before the taxes."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  me:
+    id: "me"
+    text: "Forty verses! Here is the end: and home came @player with the bell, and all was well, and all was well."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Tell your friends! Tell them it was good!"

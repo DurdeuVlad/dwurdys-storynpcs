@@ -495,6 +495,12 @@ public class StoryNpcsNetwork {
      * is rejected before a session token is minted.
      */
     public static void sendPlayerPanel(ServerPlayer player, String panel) {
+        var mod = StoryNpcsAccess.mod(player);
+        if (com.storynpcs.service.PlayerPanelViews.PANEL_MAIL.equals(panel)
+                && mod != null && mod.getApplicationService() != null) {
+            // The window lists letters only: it would say "empty" while a parcel waits.
+            com.storynpcs.runtime.quest.KeptItems.handOver(player, mod.getApplicationService());
+        }
         sendPlayerPanel(player, panel, null);
     }
 

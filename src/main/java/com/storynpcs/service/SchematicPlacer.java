@@ -68,24 +68,26 @@ public final class SchematicPlacer {
 
     /** The block that belongs there, or empty if this game does not know it. */
     public Optional<BlockState> state(BuildPlan.Placement cell) {
-        return stateCache.computeIfAbsent(cell.palette(), this::resolve);
+        return stateCache.computeIfAbsent(cell.palette(),
+                name -> block(level, name).map(found -> found.rotate(rotation)));
     }
 
-    private Optional<BlockState> resolve(String name) {
-        BlockState state = parseOrNull(name);
+    /** The block of this name with its properties, or empty if this game does not know it. */
+    public static Optional<BlockState> block(ServerLevel level, String name) {
+        BlockState state = parseOrNull(level, name);
         if (state == null) {
             // Files from an older Minecraft may use a name that changed since.
             int properties = name.indexOf('[');
             String block = properties < 0 ? name : name.substring(0, properties);
             String renamed = com.storynpcs.item.SavedItemData.blockName(block);
             if (!renamed.equals(block)) {
-                state = parseOrNull(renamed + name.substring(block.length()));
+                state = parseOrNull(level, renamed + name.substring(block.length()));
             }
         }
-        return Optional.ofNullable(state).map(found -> found.rotate(rotation));
+        return Optional.ofNullable(state);
     }
 
-    private BlockState parseOrNull(String name) {
+    private static BlockState parseOrNull(ServerLevel level, String name) {
         try {
             return net.minecraft.commands.arguments.blocks.BlockStateParser
                     .parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK), name, false).blockState();

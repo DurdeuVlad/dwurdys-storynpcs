@@ -567,11 +567,14 @@ public class WorldLifecycleHandler {
 
     private void sendStarterAnnouncement(ServerPlayer player, String npcId) {
         player.sendSystemMessage(Component.translatable("message.storynpcs.starter.ready",
-                Component.literal("/storynpcs quickstart").withStyle(style -> style
-                        .withColor(net.minecraft.ChatFormatting.YELLOW).withUnderlined(true)
-                        .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(
-                                "/storynpcs quickstart"))))
+                clickable("/storynpcs quickstart"), clickable("/storynpcs zone find starter_village"))
                 .withStyle(net.minecraft.ChatFormatting.GREEN));
+    }
+
+    private static Component clickable(String command) {
+        return Component.literal(command).withStyle(style -> style
+                .withColor(net.minecraft.ChatFormatting.YELLOW).withUnderlined(true)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(command)));
     }
 
     private Path pendingSeedMarkerPath() {
@@ -731,6 +734,7 @@ public class WorldLifecycleHandler {
                         event.getEntity().getUUID(), event.getEntity().getUUID());
             }
             if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getZones().welcome(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {

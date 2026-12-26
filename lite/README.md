@@ -7,13 +7,14 @@ It is a smaller product beside the mod. It runs the mod's own server code, so NP
 conversations follow the same rules, and both read the same files. What needs the mod in the player's
 game is left out, and the lists below say what that is.
 
-**State: test build 0.3.0, not released.** For Paper 1.21.11 with Java 21.
+**State: 0.4.0, a beta.** For Paper 1.21.11 with Java 21. Download: [CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/storynpcs-lite).
 
 ## Start
 
-1. Put `storynpcs-lite-0.3.0.jar` in `plugins/` and restart the server.
+1. Put `storynpcs-lite-0.4.0.jar` in `plugins/` and restart the server.
 2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
    bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
+   For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`.
 3. `/storynpcs hub` opens every editor. `/storynpcs tool` gives the wands and other tools.
 
 ## What works as in the mod
@@ -30,6 +31,7 @@ game is left out, and the lists below say what that is.
 - **NPCs for some players only**, by quest, level, faction and more.
 - **Scenes** in which several NPCs talk and act on cue, **behaviour rules**, **spawners**, **wild NPCs**.
 - **Scripts** in JavaScript, and windows of your own that scripts open.
+- **Zones**: a [whole village as one file](../docs/creator/ZONES.md), the starter village Larkhill or your own.
 - **Undo**: the last 20 versions of every file, with what changed.
 - **Any mob of the game** as the body of an NPC, and any size.
 
@@ -45,6 +47,7 @@ game is left out, and the lists below say what that is.
 | Conversation map | An outline of the conversation |
 | Skins | A small resource pack that the server offers when players join, see below |
 | 10 emotes and 21 ready animations | Sitting, lying, crawling, sneaking, bowing, nodding, waving, pointing and dancing with what Minecraft can move. `think`, `cry` and `somersault` are not shown |
+| Quest Location block | Coordinates in the quest, or a travel place. Places of a zone from the mod work, and stay in it when you save it again |
 | Carpentry bench | Your recipes work in every crafting table |
 | Tools from the creative tab | `/storynpcs tool` |
 | `storynpcs-server.toml` | `plugins/StoryNPCsLite/config.yml` |
@@ -80,6 +83,7 @@ Players with a game before 1.21.9 are not asked for the skins, because it could 
 
 The server puts them in a small resource pack and hands it out itself, on the port that players join
 by. Nothing has to be hosted or opened. After a change, `/storynpcs skins` sends the new ones.
+The skins of a new zone go to everybody at once.
 
 Behind a proxy such as Velocity this port is not reachable. Put `plugins/StoryNPCsLite/skins.zip` on a
 web server and write its address in `skins.packUrl`.
@@ -118,7 +122,7 @@ A group of real people, Folia, forks of Paper, bosses in the journal, and the im
 
 ```bash
 ./gradlew -p lite build                                            # the plugin, in lite/build/libs
-.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.3.0.jar   # on a real server
+.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.4.0.jar   # on a real server
 ```
 
 The code of the mod in `../src/main/java` is compiled against Paper, which has the same Minecraft

@@ -212,7 +212,7 @@ public final class ServerSettings {
 
         section("schematic", "Buildings.");
         BUILD_ENABLED = toggle("schematic.build.enabled", true,
-                "Whether anything is built, by commands, blocks and NPCs. What is half done waits until you turn it on again.");
+                "Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again.");
         BUILD_MAX_ACTIVE = whole("schematic.build.maxActive", 4, 1, 64,
                 "The most buildings going up at the same time, besides those that NPCs build by hand.");
         tunables("schematic.");

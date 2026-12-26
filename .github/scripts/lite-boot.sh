@@ -46,6 +46,8 @@ for round in 1 2; do
   if [ "$round" = 1 ]; then
     echo 'forceload add 0 0' >&3
     echo 'storynpcs npc spawn storynpcs:guard_captain 0 -60 0' >&3
+    echo 'storynpcs zone place starter_village 300 -60 300 north' >&3
+    wait_for 'Larkhill is ready' 90
   fi
   sleep 5
   echo 'execute if entity @e[type=!player,name="Captain Valerie"] run say captain is here' >&3

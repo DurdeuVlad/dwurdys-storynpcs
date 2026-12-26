@@ -4,13 +4,11 @@ It is the plugin version of the [StoryNPCs mod](https://www.curseforge.com/minec
 
 ## What players get
 
-| | |
-|---|---|
-| **Conversations** | Click an NPC, read, pick an answer, in Minecraft's own windows. Answers can depend on quests, items and reputation. |
-| **Quests** | Kill, gather, deliver, visit and talk. The side of the screen shows progress, with an arrow and the distance to the next step. `/journal` lists every quest, boss and place. |
-| **Parties** | Do quests together and see each other's health. Everybody who fought a boss gets their own loot. |
-| **Services** | Shops with stock, banks, travel, mail, healers and companions for hire. |
-| **Factions** | Each player has a standing. Anger the goblins and they attack on sight. |
+- **Conversations**: Click an NPC, read, pick an answer, in Minecraft's own windows. Answers can depend on quests, items and reputation.
+- **Quests**: Kill, gather, deliver, visit and talk. The side of the screen shows progress, with an arrow and the distance to the next step. `/journal` lists every quest, boss and place.
+- **Parties**: Do quests together and see each other's health. Everybody who fought a boss gets their own loot.
+- **Services**: Shops with stock, banks, travel, mail, healers and companions for hire.
+- **Factions**: Each player has a standing. Anger the goblins and they attack on sight.
 
 ## What you make, without code
 
