@@ -35,6 +35,8 @@ public enum Right {
     REGIONS("regions"),
     /** To make world events, and to begin and end them by hand. */
     EVENTS("events"),
+    /** To make quest boards, to open them for players and to bring new tasks. */
+    BOARDS("boards"),
     /** To make titles, and to give and take them. */
     TITLES("titles"),
     /** To see and change the progress, mail and vaults of other players. */
@@ -95,6 +97,7 @@ public enum Right {
             case RECIPES -> RECIPES;
             case TRAVEL -> TRAVEL;
             case REGIONS -> REGIONS;
+            case BOARDS -> BOARDS;
             case TITLES -> TITLES;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;

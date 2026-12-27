@@ -140,6 +140,27 @@ class ZoneTextsTest {
     }
 
     @Test
+    void boardTasksAndEscortsMoveToo() throws IOException {
+        assertThat(ZoneTexts.move("boards", """
+                name: Notices
+                tasks:
+                  - key: walk
+                    step: { type: ESCORT_NPC, target: "a:mouse", destination: "1.5,1,2.5,6" }
+                  - key: look
+                    step: { type: VISIT_LOCATION, target: "1.5,1,2.5,6" }
+                    otherTargets: [ "biome:minecraft:plains", "1.5,1,2.5,3" ]
+                """, TURNED, HERE)).isEqualTo("""
+                name: Notices
+                tasks:
+                  - key: walk
+                    step: { type: ESCORT_NPC, target: "a:mouse", destination: "minecraft:the_nether@117.5,65,201.5,6" }
+                  - key: look
+                    step: { type: VISIT_LOCATION, target: "minecraft:the_nether@117.5,65,201.5,6" }
+                    otherTargets: [ "biome:minecraft:plains", "minecraft:the_nether@117.5,65,201.5,3" ]
+                """);
+    }
+
+    @Test
     void scenesWalkAndLookInTheNewDirection() throws IOException {
         assertThat(ZoneTexts.move("scenes", """
                 steps:

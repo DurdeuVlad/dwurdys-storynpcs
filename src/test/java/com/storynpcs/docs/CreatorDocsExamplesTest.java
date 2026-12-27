@@ -80,6 +80,18 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void boardExampleIsValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var board = new YamlDefinitionLoader(registry).loadBoard(read("town_board.yaml"), "town_board.yaml", result);
+        registry.registerBoard(board);
+        assertThat(result.getDiagnostics()).isEmpty();
+        assertThat(board.validate().getDiagnostics()).isEmpty();
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(board.getTasks()).allMatch(com.storynpcs.domain.board.BoardTask::isUsable);
+    }
+
+    @Test
     void dailyQuestExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();

@@ -20,18 +20,11 @@ import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
-import com.storynpcs.editor.quest.RewardRows;
-import com.storynpcs.integration.OutsideMod;
 
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -39,7 +32,7 @@ import java.util.function.Supplier;
  * An event, told from the beginning to the end: where, when, what happens, and what comes of it. A stage,
  * a group of enemies, a start or a reward is one line; a click opens it.
  */
-public final class EventForm extends DefinitionForm<WorldEvent> {
+public final class EventForm extends LinesForm<WorldEvent> {
 
     private enum Where { SPOT, REGION, PLAYER }
 
@@ -48,9 +41,6 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
     private final Whereabouts here;
     /** Not to be read from the event while its region is still to be chosen. */
     private Where where;
-    private final Set<Object> open = Collections.newSetFromMap(new IdentityHashMap<>());
-    /** What was chosen for the other kinds of a reward, so that switching to and fro loses nothing. */
-    private final Map<QuestReward, Map<String, String>> rewardTargets = new IdentityHashMap<>();
 
     public EventForm(String json, EditorCatalog catalog, Whereabouts here) {
         super(WorldEvent.class, json, new WorldEvent(), catalog);
@@ -95,41 +85,14 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
         List<List<QuestReward>> rewards = new ArrayList<>(List.of(definition.getRewards(), definition.getBestRewards(),
                 definition.getLostRewards()));
         if (occupation != null) rewards.add(occupation.getRewards());
-        boolean unfinished = rewards.stream().flatMap(List::stream).anyMatch(reward -> !open.contains(reward)
-                && reward.getType() != QuestReward.Type.EXPERIENCE
-                && (reward.getTarget() == null || reward.getTarget().isBlank()));
-        return unfinished ? FormText.of(ID + "error.reward") : null;
-    }
-
-    // ---- lines that open ----
-
-    private void openOrClose(Object thing) {
-        if (!open.remove(thing)) openOnly(thing);
-    }
-
-    /** One stage, one group, one start and one reward at a time: otherwise the page gets endless. */
-    private void openOnly(Object thing) {
-        open.removeIf(other -> other.getClass() == thing.getClass());
-        open.add(thing);
-    }
-
-    private static <T> List<T> without(List<T> list, int at) {
-        List<T> fewer = new ArrayList<>(list);
-        fewer.remove(at);
-        return fewer;
-    }
-
-    private static <T> List<T> with(List<T> list, T added) {
-        List<T> more = new ArrayList<>(list);
-        more.add(added);
-        return more;
+        return rewards.stream().anyMatch(this::isUnfinished) ? FormText.of("world.error.reward") : null;
     }
 
     @Override
     protected List<FormField> rows() { return new EventRows().build(); }
 
-    private final class EventRows extends Rows {
-        EventRows() { super(EventForm.this); }
+    private final class EventRows extends LineRows {
+        EventRows() { }
 
         List<FormField> build() {
             text(ID + "name", WorldEvent.MAX_NAME, definition::getName,
@@ -141,9 +104,9 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
             header(ID + "header.won");
             text(ID + "won.text", WorldEvent.MAX_TEXT, definition.getWon()::getText, definition.getWon()::setText)
                     .label(FormText.of(ID + "says")).hint(FormText.of(ID + "says.hint")).whenEmpty(FormText.of(ID + "usual"));
-            rewards(ID + "rewards", definition.getRewards(), definition::setRewards);
+            rewards(ID + "rewards", definition.getRewards(), WorldEvent.MAX_REWARDS, definition::setRewards);
             advanced = true;
-            rewards(ID + "best", definition.getBestRewards(), definition::setBestRewards);
+            rewards(ID + "best", definition.getBestRewards(), WorldEvent.MAX_REWARDS, definition::setBestRewards);
             if (!definition.getBestRewards().isEmpty()) {
                 hinted(whole(ID + "best_players", 1, 100, definition::getBestPlayers, definition::setBestPlayers));
             }
@@ -154,7 +117,7 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
                     .label(FormText.of(ID + "says")).hint(FormText.of(ID + "says.hint")).whenEmpty(FormText.of(ID + "usual"));
             occupation();
             advanced = true;
-            rewards(ID + "lost_rewards", definition.getLostRewards(), definition::setLostRewards);
+            rewards(ID + "lost_rewards", definition.getLostRewards(), WorldEvent.MAX_REWARDS, definition::setLostRewards);
             moment(ID + "lost", definition.getLost());
             more();
             return rows();
@@ -219,7 +182,7 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
                     definition.setStarts(without(starts, at));
                     forget(ID + "start.");
                 });
-                if (open.contains(start)) start(id, start);
+                if (isOpen(start)) start(id, start);
             }
             if (starts.size() < WorldEvent.MAX_STARTS) {
                 hinted(add(ID + "start.add", Kind.ACTION)).run(() -> {
@@ -348,7 +311,7 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
                     definition.setStages(without(stages, at));
                     forget(ID + "stage.");
                 });
-                if (open.contains(stage)) stage(id, stage);
+                if (isOpen(stage)) stage(id, stage);
             }
             if (stages.size() < WorldEvent.MAX_STAGES) {
                 hinted(add(ID + "stage.add", Kind.ACTION)).run(() -> {
@@ -452,7 +415,7 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
                     set.accept(without(squads, at));
                     forget(id + ".");
                 });
-                if (open.contains(squad)) squad(id + "." + i, squad, onTheWay);
+                if (isOpen(squad)) squad(id + "." + i, squad, onTheWay);
             }
             if (squads.size() < EventStage.MAX_SQUADS) {
                 named(add(id + ".add", Kind.ACTION), ID + "squad.add").run(() -> {
@@ -501,7 +464,7 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
             hinted(whole(id + "minutes", 0, EventStart.MAX_MINUTES, occupation::getMinutes, occupation::setMinutes))
                     .unit("minutes");
             hinted(toggle(id + "closes", occupation::isClosesServices, occupation::setClosesServices));
-            rewards(id + "rewards", occupation.getRewards(), occupation::setRewards);
+            rewards(id + "rewards", occupation.getRewards(), WorldEvent.MAX_REWARDS, occupation::setRewards);
             advanced = true;
             hinted(text(id + "text", WorldEvent.MAX_TEXT, occupation::getText, occupation::setText))
                     .whenEmpty(FormText.of(ID + "usual"));
@@ -542,48 +505,6 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
             }
         }
 
-        private void rewards(String id, List<QuestReward> rewards, Consumer<List<QuestReward>> set) {
-            for (int i = 0; i < rewards.size(); i++) {
-                int at = i;
-                QuestReward reward = rewards.get(i);
-                entry(id + "." + i, reward, rewardLine(reward), () -> {
-                    set.accept(without(rewards, at));
-                    forget(id + ".");
-                });
-                if (open.contains(reward)) reward(id + "." + i, reward);
-            }
-            if (rewards.size() < WorldEvent.MAX_REWARDS) {
-                hinted(add(id + ".add", Kind.ACTION)).run(() -> {
-                    QuestReward added = new QuestReward(QuestReward.Type.ITEM, "minecraft:emerald", 5);
-                    set.accept(with(rewards, added));
-                    openOnly(added);
-                });
-            }
-        }
-
-        private FormText rewardLine(QuestReward reward) {
-            String target = reward.getTarget() == null ? "" : reward.getTarget();
-            if (reward.getType() == QuestReward.Type.CUSTOM) {
-                return FormText.of(ID + "reward.line.other", OutsideMod.kind(reward.getCustomType())
-                        .<Object>map(kind -> FormText.of(kind.formText())).orElse(reward.getCustomType()), readable(target));
-            }
-            return switch (reward.getType()) {
-                case EXPERIENCE -> FormText.of(ID + "reward.line.experience", reward.getAmount());
-                case ITEM -> FormText.of(ID + "reward.line.item", reward.getAmount(), readable(target));
-                case FACTION_POINTS -> FormText.of(ID + "reward.line.faction_points", reward.getAmount(), FormText.literal(
-                        catalog().labelOf(Source.FACTION, target).orElse(readable(target))));
-                case TITLE -> FormText.of(ID + "reward.line.other", FormText.of("option.reward.title"), FormText.literal(
-                        catalog().labelOf(Source.TITLE, target).orElse(readable(target))));
-                default -> FormText.of(ID + "reward.line.other",
-                        FormText.of("option.reward." + lower(reward.getType())), readable(target));
-            };
-        }
-
-        private void reward(String id, QuestReward reward) {
-            include(new RewardRows(EventForm.this, id, reward,
-                    rewardTargets.computeIfAbsent(reward, one -> new HashMap<>())).build());
-        }
-
         // ---- the rest ----
 
         private void more() {
@@ -607,18 +528,6 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
         }
 
         // ---- kinds of rows ----
-
-        private void entry(String id, Object thing, FormText line, Runnable remove) {
-            add(id, Kind.ENTRY).label(line).bind(() -> String.valueOf(open.contains(thing)), value -> { })
-                    .run(() -> openOrClose(thing)).remove(remove);
-        }
-
-        /** For rows that come several times: their id says which one, and the text is the same. */
-        private static FormField titled(FormField row, String text) { return row.label(FormText.of(text)); }
-
-        private static FormField named(FormField row, String text) {
-            return titled(row, text).hint(FormText.of(text + ".hint"));
-        }
 
         /** A place in the dimension of the event, or nothing. */
         private FormField point(String id, Supplier<EventPoint> read, Consumer<EventPoint> write) {
@@ -664,6 +573,4 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
             }
         }
     }
-
-    private static String readable(String id) { return id.substring(id.indexOf(':') + 1).replace('_', ' '); }
 }

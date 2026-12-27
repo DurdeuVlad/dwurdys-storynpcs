@@ -17,7 +17,7 @@ public record RankedPlayer(String name, boolean hidden, int quests, int titles, 
         synchronized (progress) {
             int quests = (int) progress.getQuests().values().stream().filter(state -> state != null
                     && (state.getStatus() == QuestProgressState.Status.COMPLETED
-                    || state.getLastCompletedAtEpochMillis() > 0)).count();
+                    || state.getLastCompletedAtEpochMillis() > 0)).count() + progress.getPastBoardTasks();
             Map<NamespacedId, Integer> defeats = new HashMap<>();
             Map<NamespacedId, Integer> drops = new HashMap<>();
             for (NamespacedId npc : progress.beatenNpcs()) {

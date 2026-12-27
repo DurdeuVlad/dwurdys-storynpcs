@@ -16,7 +16,12 @@ import java.util.function.Supplier;
 public abstract class WorldForm extends FormInput {
 
     /** Where the author stands right now. */
-    public interface Whereabouts { Spot now(); }
+    public interface Whereabouts {
+        Spot now();
+
+        /** The block that the author looks at, as {@code dimension@x,y,z}; empty when there is none. */
+        default String block() { return ""; }
+    }
 
     /** What keeps the form from being saved; without a field it is not about one row. */
     public record Problem(FormField field, FormText text) {}

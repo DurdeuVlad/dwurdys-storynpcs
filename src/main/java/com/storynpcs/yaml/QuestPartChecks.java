@@ -4,6 +4,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.DialogueGraphValidator;
 import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestTargets;
@@ -140,6 +141,14 @@ final class QuestPartChecks {
         if (!known) {
             result.addWarning("QUEST_OBJ_REGION_NOT_FOUND", String.format(
                     "%s names the unknown region '%s', so it counts anywhere", where, step.getRegion()));
+        }
+    }
+
+    static void timeLimit(String owner, int seconds, ValidationResult result) {
+        if (seconds < 0 || seconds > Quest.MAX_TIME_LIMIT_SECONDS) {
+            result.addError("QUEST_TIME_LIMIT_INVALID", String.format(
+                    "%s timeLimitSeconds must be between 0 (no limit) and %d (found %d)", owner,
+                    Quest.MAX_TIME_LIMIT_SECONDS, seconds));
         }
     }
 

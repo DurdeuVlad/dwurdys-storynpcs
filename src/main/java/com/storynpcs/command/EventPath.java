@@ -16,7 +16,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Stream;
+
+import static com.storynpcs.command.PathWords.namespaced;
+import static com.storynpcs.command.PathWords.number;
+import static com.storynpcs.command.PathWords.rest;
+import static com.storynpcs.command.PathWords.reward;
+import static com.storynpcs.command.PathWords.word;
 
 /**
  * Changes one value of a world event by its path, such as {@code stages.2.enemies.1.count}. Entries
@@ -59,8 +64,7 @@ final class EventPath {
         }
         if (type == EventSquad.class) return List.of("minecraft:zombie 5", "minecraft:husk 5", "minecraft:pillager 5");
         if (type == QuestReward.class) {
-            return Stream.concat(Stream.of("experience 100", "item minecraft:emerald 3"),
-                    Arrays.stream(QuestReward.Type.values()).skip(2).map(one -> one.name().toLowerCase(Locale.ROOT))).toList();
+            return PathWords.rewards();
         }
         if (type == CalendarDays.class) return List.of("12-20..01-06", "10-31", "02-14");
         return adding ? List.of() : values.suggestValues(path);
@@ -137,37 +141,5 @@ final class EventPath {
             if (i + 1 < words.length && words[i + 1].matches("[0-9]+")) squad.put("count", number(words[++i]));
         }
         return squads;
-    }
-
-    private static JsonNode reward(String[] words) {
-        QuestReward.Type type = word(QuestReward.Type.class, words[0]);
-        ObjectNode reward = ValuePath.object().put("type", type.name());
-        return switch (type) {
-            case EXPERIENCE -> reward.put("target", "").put("amount", words.length > 1 ? number(words[1]) : 1);
-            case COMMAND -> reward.put("target", rest(words, 1));
-            default -> {
-                if (words.length < 2) throw new IllegalArgumentException("name what it gives, such as 'item minecraft:emerald 3'");
-                yield reward.put("target", namespaced(words[1])).put("amount", words.length > 2 ? number(words[2]) : 1);
-            }
-        };
-    }
-
-    private static String rest(String[] words, int from) {
-        return String.join(" ", Arrays.asList(words).subList(Math.min(from, words.length), words.length));
-    }
-
-    /** Ids without a namespace are Minecraft's, as everywhere else in the game. */
-    private static String namespaced(String id) { return id.contains(":") ? id : "minecraft:" + id; }
-
-    private static int number(String word) {
-        if (!word.matches("-?[0-9]{1,9}")) throw new IllegalArgumentException("'" + word + "' is no number");
-        return Integer.parseInt(word);
-    }
-
-    private static <E extends Enum<E>> E word(Class<E> type, String word) {
-        return Arrays.stream(type.getEnumConstants()).filter(one -> one.name().equalsIgnoreCase(word)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("'" + word + "' is none of "
-                        + String.join(", ", Arrays.stream(type.getEnumConstants())
-                                .map(one -> one.name().toLowerCase(Locale.ROOT)).toList())));
     }
 }

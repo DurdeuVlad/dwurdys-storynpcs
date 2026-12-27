@@ -342,6 +342,17 @@ public class StoryNpcsNetwork {
                     }
                 }));
 
+        registrar.playToClient(ClientboundBoardPayload.TYPE, ClientboundBoardPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showBoard(payload)));
+        registrar.playToServer(ServerboundBoardPayload.TYPE, ServerboundBoardPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    var mod = StoryNpcsAccess.mod(context.player());
+                    if (mod != null && mod.getApplicationService() != null && context.player() instanceof ServerPlayer player) {
+                        mod.getQuestBoards().act(player, payload.action(), payload.board(), payload.task());
+                    }
+                }));
+
         // The StoryNPCs screen, with the lists that the player may use.
         registrar.playToClient(
                 ClientboundHubOpenPayload.TYPE,
@@ -1695,6 +1706,13 @@ public class StoryNpcsNetwork {
 
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
+                var boardRequest = service.consumeBoardOpenRequest(player.getUUID());
+                if (boardRequest.isPresent()) {
+                    service.closeDialogue(player.getUUID());
+                    sendCloseDialogue(player);
+                    StoryNpcsAccess.require(player.serverLevel()).getQuestBoards().open(player, boardRequest.get());
+                    return;
+                }
                 var roleRequest = service.consumeRoleOpenRequest(player.getUUID());
                 if (roleRequest.isPresent()) {
                     // "Show me your wares": the conversation hands over to the

@@ -187,7 +187,8 @@ final class DialogueRows extends RowBuilder {
     private void action(String id, List<DialogueAction> actions, DialogueAction action, boolean onLine) {
         List<DialogueAction.Type> types = Arrays.stream(DialogueAction.Type.values())
                 .filter(type -> type != DialogueAction.Type.CUSTOM)
-                .filter(type -> type.worksOnLine() || !onLine && type == DialogueAction.Type.OPEN_ROLE).toList();
+                .filter(type -> type.worksOnLine() || !onLine
+                        && (type == DialogueAction.Type.OPEN_ROLE || type == DialogueAction.Type.OPEN_BOARD)).toList();
         withOutside(choice(id + ".type", "dialog_action", types.toArray(DialogueAction.Type[]::new),
                 action::getType, type -> { }), OutsideKind.Use.REWARD, action.getCustomType()).bind(
                 () -> action.getType() == DialogueAction.Type.CUSTOM ? action.getCustomType()
@@ -230,6 +231,8 @@ final class DialogueRows extends RowBuilder {
                     .label(FormText.of("seen.animation")).hint(FormText.of("dialog.animation.hint"));
             case GIVE_TITLE -> pick(id + ".target", Source.TITLE, target, setTarget).required()
                     .label(FormText.of("seen.title"));
+            case OPEN_BOARD -> pick(id + ".target", Source.BOARD, target, setTarget).required()
+                    .label(FormText.of("seen.board"));
             case OPEN_ROLE -> add(id + ".target", Kind.CHOICE).label(FormText.of("dialog.service"))
                     .options(Arrays.stream(NpcRoleKind.values()).map(DialogueRows::service).toList())
                     .bind(() -> NpcRoleKind.parse(target.get()).orElse(NpcRoleKind.AUTO).name(),

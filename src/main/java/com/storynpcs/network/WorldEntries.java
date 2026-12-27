@@ -5,6 +5,7 @@ import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
+import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.region.Region;
@@ -119,6 +120,7 @@ final class WorldEntries {
         return switch (section) {
             case TRAVEL -> travel();
             case REGIONS -> regions();
+            case BOARDS -> boards();
             case TITLES -> titles();
             case SPAWNERS -> spawners();
             case WILD -> wild();
@@ -163,6 +165,17 @@ final class WorldEntries {
                         region.getRules().isEmpty() ? null : text("detail.rules", region.getRules().size())),
                 WorldEntries::spotOf, region -> null, region -> false,
                 service::saveRegion, service::deleteRegion, id -> {});
+    }
+
+    private Family<QuestBoard> boards() {
+        var service = mod.getApplicationService();
+        return new Family<>("board", QuestBoard.class, mod.getRegistry().getAllBoards(),
+                QuestBoard::getId, QuestBoard::setId, QuestBoard::getName, board -> Component.literal(board.getName()),
+                board -> joined(board.isEnabled() ? null : text("detail.off"),
+                        text("detail.board_tasks", board.getTasksPerPlayer(), board.getTasks().size()),
+                        board.getConditions().isEmpty() ? null : text("detail.conditions")),
+                board -> null, board -> null, board -> false,
+                service::saveBoard, service::deleteBoard, id -> {});
     }
 
     private Family<com.storynpcs.domain.title.Title> titles() {

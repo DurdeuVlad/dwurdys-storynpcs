@@ -7,12 +7,15 @@ import com.storynpcs.domain.level.PartyLevel;
 import com.storynpcs.domain.level.PlayerLevelSource;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
 import com.storynpcs.domain.npc.MissingDrops;
+import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.time.DateTimeException;
+import java.time.DayOfWeek;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -130,6 +133,14 @@ public final class ServerSettings {
     public static final Setting<Boolean> TITLES_IN_CHAT;
     public static final Setting<TitleNews> TITLES_ANNOUNCE;
 
+    public static final Setting<Boolean> BOARDS_ENABLED;
+    public static final Setting<Boolean> BOARDS_SWAPS;
+    public static final Setting<Boolean> BOARDS_CHESTS;
+    public static final Setting<Boolean> BOARDS_SHARING;
+
+    public static final Setting<String> DAYS_TIME_ZONE;
+    public static final Setting<Long> DAYS_START_HOUR;
+    public static final Setting<DayOfWeek> DAYS_WEEK_START;
     public static final Setting<Boolean> RANKINGS_ENABLED;
     public static final Setting<Long> RANKINGS_REFRESH_SECONDS;
     public static final Setting<Boolean> RANKINGS_HIDE_OPERATORS;
@@ -353,7 +364,7 @@ public final class ServerSettings {
                 "When only so many enemies are left, they can be seen through walls. 0 is never.");
         EVENTS_PAUSE_WHEN_EMPTY = toggle("events.pauseWhenNobodyIsOnline", true,
                 "Whether running events wait while no player is on the server, so that nobody loses a village overnight.");
-        EVENTS_TIME_ZONE = zone("events.timeZone",
+        EVENTS_TIME_ZONE = zone("events.timeZone", SERVER_ZONE,
                 "The clock for the times and days of events, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
         section("titles", "Titles that players earn and wear. Without title files nothing here does anything.");
         TITLES_ENABLED = toggle("titles.enabled", true,
@@ -367,6 +378,23 @@ public final class ServerSettings {
         TITLES_ANNOUNCE = choice("titles.announce", TitleNews.PLAYER,
                 "Who reads in the chat that a player earned a title.", TitleNews.values());
 
+        section("boards", "Quest boards with new tasks for every player each day. Without board files nothing here does anything.");
+        BOARDS_ENABLED = toggle("boards.enabled", true,
+                "Whether players can use quest boards. Off, they can still finish the tasks they have begun.");
+        BOARDS_SWAPS = toggle("boards.swaps", true,
+                "Whether players can swap a task for another one, as the files of the boards say.");
+        BOARDS_CHESTS = toggle("boards.chests", true,
+                "Whether players can open the chest of a board. Those they have earned wait until it is on again.");
+        BOARDS_SHARING = toggle("boards.sharing", true,
+                "Whether a player can share a task from a board with the members of their party who are near.");
+
+        section("days", "When a new day begins for daily and weekly quests and for quest boards.");
+        DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
+                "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
+        DAYS_START_HOUR = whole("days.startHour", 0, 0, 23,
+                "The hour at which a new day begins. With 4, players who are up late still finish the day before.");
+        DAYS_WEEK_START = choice("days.weekStart", DayOfWeek.MONDAY,
+                "The day on which a new week begins.", DayOfWeek.values());
         section("rankings", "Ranking boards. Without such a block nothing here does anything.");
         RANKINGS_ENABLED = toggle("rankings.enabled", true,
                 "Whether ranking boards show anybody. When it is off, everything is still counted.");
@@ -542,9 +570,9 @@ public final class ServerSettings {
                 text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
     }
 
-    private static Setting<String> zone(String name, String about) {
+    private static Setting<String> zone(String name, String normally, String about) {
         return add(name, about, "server, or a time zone such as Europe/Bucharest", List.of(SERVER_ZONE),
-                file(name, about, " Default: " + SERVER_ZONE).define(name, SERVER_ZONE,
+                file(name, about, " Default: " + normally).define(name, normally,
                         value -> value instanceof String text && zone(text).isPresent()),
                 text -> zone(text).map(known -> text));
     }
@@ -560,6 +588,13 @@ public final class ServerSettings {
     /** The clock for the times and days of world events. */
     public static ZoneId eventsZone() {
         return isLoaded() ? zone(EVENTS_TIME_ZONE.get()).orElseGet(ZoneId::systemDefault) : ZoneId.systemDefault();
+    }
+
+    /** When days and weeks begin for quests and boards. */
+    public static RepeatSchedule daySchedule() {
+        if (!isLoaded()) return RepeatSchedule.utcDefault();
+        return new RepeatSchedule(zone(DAYS_TIME_ZONE.get()).orElse(ZoneOffset.UTC),
+                DAYS_START_HOUR.get().intValue(), DAYS_WEEK_START.get());
     }
 
     /** One of some words; {@code normally} is among them. */

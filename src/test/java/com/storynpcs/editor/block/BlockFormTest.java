@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.storynpcs.block.BuilderBlockEntity;
 import com.storynpcs.domain.block.BlockKind;
 import com.storynpcs.domain.block.BlockSettings;
+import com.storynpcs.domain.block.BoardSettings;
 import com.storynpcs.domain.block.BorderSettings;
 import com.storynpcs.domain.block.BuilderSettings;
 import com.storynpcs.domain.block.DoorSettings;
@@ -67,6 +68,7 @@ class BlockFormTest {
             ranking.setBy(by);
             all.add(ranking);
         }
+        all.add(new BoardSettings());
         for (var start : BuilderSettings.Start.values()) {
             var builder = new BuilderSettings();
             builder.setStart(start);
@@ -91,7 +93,8 @@ class BlockFormTest {
             }
         }
         for (String block : List.of("mailbox", "carpentry_bench", "redstone_block", "border", "quest_location",
-                "copy_block", "builder_block", "scripted_block", "scripted_door", "ranking_board", "board_part")) {
+                "copy_block", "builder_block", "scripted_block", "scripted_door", "ranking_board", "board_part",
+                "quest_board")) {
             assertThat(english).containsKey("block.storynpcs." + block);
         }
         List<String> states = new ArrayList<>(List.of("status.unread", "status.builder.for_npcs", "result.saved",
@@ -99,6 +102,7 @@ class BlockFormTest {
                 "result.copy_no_name", "result.copy_exists", "result.copy_too_large", "result.copy_outside",
                 "result.copy_not_loaded", "result.copy_failed"));
         for (String state : List.of("incomplete", "gone", "turned_off", "nobody")) states.add("status.ranking." + state);
+        for (String state : List.of("none", "gone", "closed", "turned_off")) states.add("status.quest_board." + state);
         for (var state : BuilderBlockEntity.State.values()) states.add("status.builder." + lower(state));
         for (var problem : BuilderBlockEntity.Problem.values()) {
             if (problem == BuilderBlockEntity.Problem.NONE) continue;

@@ -22,7 +22,7 @@ public final class FormField {
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
         DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SPAWNABLE, SKIN, SCHEMATIC, RECIPE_GROUP,
-        EVENT, SCENE, REGION, TITLE,
+        EVENT, SCENE, REGION, TITLE, BOARD,
         ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE, DIMENSION, BIOME,
         /** An NPC, the nearest player, or nobody. */
         SOMEBODY,
@@ -36,7 +36,7 @@ public final class FormField {
         ANY_BLOCK;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
-        public boolean fromWorld() { return ordinal() <= TITLE.ordinal(); }
+        public boolean fromWorld() { return ordinal() <= BOARD.ordinal(); }
     }
 
     /** Buttons that leave the form or need the game client. */
