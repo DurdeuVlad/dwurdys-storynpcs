@@ -5475,7 +5475,7 @@ public final class StoryNpcsCommands {
         int completed = 0;
         var tracker = mod.getQuestWorldTracker();
         List<String> questLines = new java.util.ArrayList<>();
-        for (var entry : prog.getQuests().entrySet()) {
+        for (var entry : new java.util.TreeMap<>(prog.getQuests()).entrySet()) {
             QuestProgressState state = entry.getValue();
             if (state.getStatus() == QuestProgressState.Status.COMPLETED) {
                 completed++;

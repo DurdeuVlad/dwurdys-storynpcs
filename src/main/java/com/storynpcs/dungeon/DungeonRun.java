@@ -5,6 +5,7 @@ import com.storynpcs.ai.combat.NpcAttackOnSightGoal;
 import com.storynpcs.api.event.DungeonEvent;
 import com.storynpcs.command.OpLevel;
 import com.storynpcs.config.ServerSettings;
+import com.storynpcs.domain.boss.BossFight;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.dungeon.DungeonDifficulty;
@@ -12,6 +13,7 @@ import com.storynpcs.domain.dungeon.DungeonPerson;
 import com.storynpcs.domain.dungeon.DungeonRoom;
 import com.storynpcs.domain.dungeon.DungeonSerde;
 import com.storynpcs.domain.dungeon.DungeonSpot;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.region.Region;
 import com.storynpcs.domain.region.RegionArea;
 import com.storynpcs.domain.region.RegionRule;
@@ -325,7 +327,9 @@ final class DungeonRun {
         return switch (person.getCounts()) {
             case YES -> true;
             case NO -> false;
-            case IF_HOSTILE -> members.stream().map(level.getServer().getPlayerList()::getPlayer)
+            // The fight of a boss begins when somebody comes near, whatever its faction thinks of players.
+            case IF_HOSTILE -> npc.getDefinition().map(NpcDefinition::getBoss).filter(BossFight::isEnabled).isPresent()
+                    || members.stream().map(level.getServer().getPlayerList()::getPlayer)
                     .anyMatch(player -> player != null && NpcAttackOnSightGoal.isEnemy(npc, player));
         };
     }

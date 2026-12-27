@@ -59,6 +59,16 @@ For Minecraft 26.1.2. Everything of 1.9.0 for Minecraft 1.21.1. The server and a
   bank and shops that take coins, 8 quests, a quest board with daily work, five titles, three ranking boards and 18
   painted skins. See the [guide to zones](docs/creator/ZONES.md#karrowmoor-a-mining-town-for-level-16-and-up).
 
+### Fixed
+
+- **A player could push an NPC away from its place for good**, or knock it back with a hit, for example a trader out of
+  its shop. An NPC that stands somewhere now walks back to exactly where it stood. One that you move with a command stays
+  where you put it.
+- An NPC could get stuck at a sharp bend round a wall that is one block thick.
+- The lists of NPCs, quests and other things came in another order each time.
+- A scene without a name was called "New scene" in the hub. It now shows its id.
+- When a world moves from Minecraft 1.20.1 to a newer one, gear keeps the level that a blacksmith gave it.
+
 ## [1.8.0+mc26.1.2] - Unreleased
 
 For Minecraft 26.1.2. Everything of 1.8.0 for Minecraft 1.21.1. The connections to Lifepath, Iron's Spells 'n Spellbooks

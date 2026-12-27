@@ -2,14 +2,17 @@ package com.storynpcs.gametest;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.boss.BossFight;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.dungeon.DungeonDifficulty;
+import com.storynpcs.domain.dungeon.DungeonPerson;
 import com.storynpcs.domain.dungeon.DungeonRoom;
 import com.storynpcs.domain.dungeon.DungeonSpot;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.region.RegionArea;
 import com.storynpcs.domain.worldevent.EventPoint;
@@ -90,6 +93,10 @@ public class DungeonGameTests {
         StoryNpcs mod = mod(helper);
         helper.assertTrue(mod.getPartyActions().invite(anna, ben) && mod.getPartyActions().accept(ben, anna.getUUID()), "a party");
         Vec3 home = ben.position();
+        QuestObjective finish = new QuestObjective("finish", QuestObjective.Type.FINISH_DUNGEON, dungeon.getId().toString(), 1);
+        finish.setGuide("0,64,0");
+        var guide = mod.getQuestWorldTracker().guide();
+        helper.assertTrue(guide.spotOf(anna, finish).isPresent(), "outside, the quest shows the way to the door");
         dungeons(helper).open(anna, dungeon.getId().toString());
         dungeons(helper).act(anna, Action.START, dungeon.getId().toString(), "normal");
         helper.assertTrue(dungeons(helper).running().isEmpty(), "it waits for Ben");
@@ -99,6 +106,7 @@ public class DungeonGameTests {
             helper.assertTrue(enemies(anna).size() == 3, "for two players two zombies become three, " + enemies(anna).size());
         }).thenExecute(() -> {
             helper.assertTrue(anna.getInventory().countItem(Items.EMERALD) == 0, "Anna has paid");
+            helper.assertTrue(guide.spotOf(anna, finish).isEmpty(), "inside, the quest does not send her out again");
             anna.setInvulnerable(false);
             anna.hurt(anna.damageSources().mobAttack(enemies(anna).getFirst()), 5);
             helper.assertTrue(anna.getHealth() == anna.getMaxHealth(), "nobody is hurt while the place loads");
@@ -247,6 +255,35 @@ public class DungeonGameTests {
         }).thenSucceed();
     }
 
+    /** A boss waits until somebody comes near, so its faction may well be a friendly one. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_boss")
+    public static void aBossOfAnyFactionHasToBeBeaten(GameTestHelper helper) {
+        Dungeon dungeon = new Dungeon(id("throne"), "Throne");
+        Building building = Workshop.startSmall(dungeon);
+        NpcDefinition boss = new NpcDefinition(id("king"), "King"), guide = new NpcDefinition(id("guide"), "Guide");
+        boss.setBoss(new BossFight());
+        var service = mod(helper).getApplicationService();
+        for (NpcDefinition one : List.of(boss, guide)) {
+            service.deleteNpc(one.getId());
+            service.createNpc(one);
+        }
+        dungeon.getRooms().getFirst().setEnemies(List.of());
+        dungeon.setPeople(List.of(new DungeonPerson(boss.getId(), new DungeonSpot(256.5, 65, 260.5, 180)),
+                new DungeonPerson(guide.getId(), new DungeonSpot(254.5, 65, 252.5, 0))));
+        save(helper, dungeon, building);
+        ServerPlayer player = player(helper, "Hero");
+        helper.assertTrue(dungeons(helper).tryOut(player, dungeon, "normal").isEmpty(), "goes in");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(isIn(helper, player, dungeon) && king(player, boss).size() == 1,
+                "the king is there")).thenIdle(80).thenExecute(() -> {
+            helper.assertTrue(!line(helper).contains("Done"), "the room is not done while the king lives: " + line(helper));
+            hit(king(player, boss).getFirst(), player);
+        }).thenWaitUntil(() -> helper.assertTrue(line(helper).contains("Done"), "without him it is, though the guide lives: " + line(helper)))
+                .thenExecute(() -> {
+                    end(helper, dungeon, player);
+                    for (NpcDefinition one : List.of(boss, guide)) service.deleteNpc(one.getId());
+                }).thenSucceed();
+    }
+
     /** A copy of something in the world, and a server that stops while somebody plays. */
     @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_restart")
     public static void aHouseBecomesADungeonAndARestartBringsPlayersHome(GameTestHelper helper) throws IOException {
@@ -368,6 +405,11 @@ public class DungeonGameTests {
 
     private static List<Monster> enemies(ServerPlayer player) {
         return player.level().getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(40), Mob::isAlive);
+    }
+
+    private static List<StoryNpcEntity> king(ServerPlayer player, NpcDefinition boss) {
+        return player.level().getEntitiesOfClass(StoryNpcEntity.class, player.getBoundingBox().inflate(40),
+                npc -> npc.isAlive() && boss.getId().toString().equals(npc.getDefinitionId()));
     }
 
     private static BlockPos inLand(ServerPlayer player, int x, int y, int z) {

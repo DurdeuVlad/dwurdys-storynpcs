@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -187,7 +188,7 @@ public final class QuestText {
         if (target.startsWith("#")) return Component.literal(pretty(target.substring(1)));
         var id = Identifier.tryParse(target.trim());
         var item = id == null ? null : SavedItemData.item(id).orElse(null);
-        return item != null ? Component.translatable(item.getDescriptionId()) : Component.literal(pretty(target));
+        return item != null ? new ItemStack(item).getHoverName() : Component.literal(pretty(target));
     }
 
     private static Component npc(String target, DefinitionRegistry registry) {

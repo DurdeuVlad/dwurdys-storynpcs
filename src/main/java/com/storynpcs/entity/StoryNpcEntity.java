@@ -1333,8 +1333,8 @@ public class StoryNpcEntity extends PathfinderMob {
     private static final String FIGHT_POST_KEY = "storynpcs:fight_post";
 
     /**
-     * An NPC that stands somewhere notes the spot when a fight begins and goes back to it
-     * afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
+     * An NPC that stands somewhere notes the spot when a fight begins, a hit lands or a player pushes it,
+     * and goes back to it afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
      * NPCs with commands, and those belong where they were put last.
      */
     private void rememberFightPost() {
@@ -1356,7 +1356,7 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
-    /** Where it stood before the fight, or null when it has nowhere to go back to. */
+    /** Where it stood before the fight or the push, or null when it has nowhere to go back to. */
     @org.jetbrains.annotations.Nullable
     public net.minecraft.world.phys.Vec3 fightPost() {
         if (!getPersistentData().contains(FIGHT_POST_KEY)) return null;
@@ -1364,9 +1364,16 @@ public class StoryNpcEntity extends PathfinderMob {
         return new net.minecraft.world.phys.Vec3(post.getDoubleOr("x", 0.0), post.getDoubleOr("y", 0.0), post.getDoubleOr("z", 0.0));
     }
 
-    /** It is back at its post, and looks the way it did before the fight. */
+    /** It is back at its post, and looks the way it did before. */
     public void takeFightPost() {
         if (getPersistentData().contains(FIGHT_POST_KEY)) {
+            net.minecraft.world.phys.Vec3 post = fightPost();
+            // The last step too, or many small pushes would move it away little by little.
+            if (position().distanceToSqr(post) < 1) {
+                setPos(post);
+                setDeltaMovement(0, getDeltaMovement().y, 0);
+                getMoveControl().setWantedPosition(post.x, post.y, post.z, 0);
+            }
             face(getPersistentData().getCompoundOrEmpty(FIGHT_POST_KEY).getFloatOr("yaw", 0.0F));
             forgetFightPost();
         }
@@ -1646,8 +1653,18 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
         if (authoredHitbox == null || withWalkingBody(this::getBoundingBox).intersects(other.getBoundingBox())) {
+            if (other instanceof Player && !level().isClientSide()) rememberFightPost();
             super.push(other);
         }
+    }
+
+    /** The command: whoever brings the NPC to another place wants it to stay there. */
+    @Override
+    public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z,
+                              java.util.Set<net.minecraft.world.entity.Relative> relative, float yaw, float pitch,
+                              boolean resetCamera) {
+        forgetFightPost();
+        return super.teleportTo(level, x, y, z, relative, yaw, pitch, resetCamera);
     }
 
     /** Vanilla moves a mob that grows to a free spot; an NPC stays where it was put. */
@@ -3230,6 +3247,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // P9-2: damaged hook — budgeted; runs before threat/ability outcomes so
         // a scripted reaction observes the pre-mitigation hit.
         if (!this.level().isClientSide()) {
+            rememberFightPost(); // the hit may throw it back, also when it does not fight about it
             dispatchScriptHook(com.storynpcs.script.ScriptHook.DAMAGED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
         }

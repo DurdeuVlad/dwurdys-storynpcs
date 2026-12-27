@@ -6,10 +6,13 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.role.smith.BlacksmithRole;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,6 +24,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * @param failures tries that did not work since the last one that did
  */
 public record GearUpgrade(int level, int failures) {
+
+    private static final String OLD_KEY = StoryNpcs.MOD_ID + ":upgrade";
 
     public static final GearUpgrade NONE = new GearUpgrade(0, 0);
 
@@ -45,9 +50,23 @@ public record GearUpgrade(int level, int failures) {
 
     public static void register(IEventBus modEventBus) { COMPONENTS.register(modEventBus); }
 
-    public static GearUpgrade of(ItemStack stack) { return stack.getOrDefault(TYPE.get(), NONE); }
+    public static GearUpgrade of(ItemStack stack) {
+        GearUpgrade level = stack.get(TYPE.get());
+        return level != null ? level : fromOlderMinecraft(stack);
+    }
+
+    /** Minecraft 1.20.1 keeps the level in the NBT of the item, which becomes custom data when its world is opened here. */
+    private static GearUpgrade fromOlderMinecraft(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(OLD_KEY)) return NONE;
+        CompoundTag old = data.copyTag().getCompoundOrEmpty(OLD_KEY);
+        return new GearUpgrade(old.getIntOr("level", 0), old.getIntOr("failures", 0));
+    }
 
     public void putOn(ItemStack stack) {
+        if (stack.has(DataComponents.CUSTOM_DATA)) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(OLD_KEY));
+        }
         if (equals(NONE)) stack.remove(TYPE.get());
         else stack.set(TYPE.get(), this);
     }

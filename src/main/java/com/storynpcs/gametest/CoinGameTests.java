@@ -40,6 +40,19 @@ public class CoinGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TEMPLATE, batch = "coin_saved")
+    public static void theWalletIsSavedInTheFormThatNewerVersionsRead(GameTestHelper helper) {
+        ServerPlayer player = RankingGameTests.player(helper, "CoinSaver");
+        Coins.setWallet(player, 40);
+        var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+        player.saveWithoutId(output);
+        var saved = output.buildResult().getCompoundOrEmpty("neoforge:attachments");
+        equal(helper, saved.getCompoundOrEmpty("storynpcs:wallet").getIntOr("coins", 0), 40, "saved as " + saved);
+        PartyGameTests.leave(player);
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE, batch = "coins")
     public static void whatDoesNotFitComesAsItems(GameTestHelper helper) {
         ServerPlayer player = RankingGameTests.player(helper, "CoinRich");

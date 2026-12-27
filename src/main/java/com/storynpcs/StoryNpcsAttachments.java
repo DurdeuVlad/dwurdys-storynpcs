@@ -36,6 +36,7 @@ public final class StoryNpcsAttachments {
     /**
      * The coins of a player. They are saved with the player, so a crash can't separate them from
      * the inventory that they were spent for. Use {@link com.storynpcs.item.Coins}.
+     * In a compound and not as a bare number, since NeoForge saves nothing else here. Older worlds hold the same.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> WALLET =
             ATTACHMENT_TYPES.register("wallet", () -> AttachmentType.builder(() -> 0)
