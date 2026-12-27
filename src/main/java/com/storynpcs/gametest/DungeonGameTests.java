@@ -63,6 +63,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
 
 /** Whole dungeons with players in them. Each is a batch of its own, because the land for copies is shared.
  *  They have much time: the server of the tests runs its ticks as fast as it can, files and chunks take as long as ever. */
@@ -378,6 +379,7 @@ public class DungeonGameTests {
 
     private static void save(GameTestHelper helper, Dungeon dungeon, Building building) {
         addDimension(helper.getLevel().getServer());
+        helper.onEachTick(() -> LockSupport.parkNanos(2_000_000)); // else 6000 ticks can pass before a copy is loaded
         WorkGameTests.ground(helper);
         helper.assertTrue(dungeon.validate().isValid(), dungeon.validate().formatReport());
         helper.assertTrue(dungeons(helper).workshop().write(dungeon, building, saver(helper)).isEmpty(), "written");
