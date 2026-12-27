@@ -58,7 +58,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
-| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, and to leave players out of ranking boards. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
 | `storynpcs.bosses` | To run boss fights by hand with `/storynpcs boss`: start one, choose the phase or the attack, make the boss start over. To change a fight they also need `storynpcs.npcs`. |
