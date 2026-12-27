@@ -113,6 +113,14 @@ public class PlayerProgression {
     @JsonProperty
     private NamespacedId wornTitle;
 
+    /** How often this player beat each NPC, alone or with others. */
+    @JsonProperty
+    private Map<NamespacedId, Integer> npcDefeats = new HashMap<>();
+
+    /** Boss -> item with its data -> how many of them this player picked up. */
+    @JsonProperty
+    private Map<NamespacedId, Map<String, Integer>> bossDrops = new HashMap<>();
+
     public PlayerProgression() {}
 
     public PlayerProgression(UUID playerUuid) {
@@ -166,6 +174,37 @@ public class PlayerProgression {
     public Set<NamespacedId> getEarnedTitles() { return earnedTitles; }
     public void setEarnedTitles(Set<NamespacedId> earned) {
         this.earnedTitles = earned == null ? new java.util.LinkedHashSet<>() : new java.util.LinkedHashSet<>(earned);
+    }
+
+    public synchronized int getNpcDefeats(NamespacedId npcId) { return npcDefeats.getOrDefault(npcId, 0); }
+
+    public synchronized void setNpcDefeats(NamespacedId npcId, int times) {
+        if (times > 0) npcDefeats.put(npcId, times);
+        else npcDefeats.remove(npcId);
+    }
+
+    /** Every NPC that this player beat or that left them something. */
+    public synchronized Set<NamespacedId> beatenNpcs() {
+        Set<NamespacedId> all = new HashSet<>(npcDefeats.keySet());
+        all.addAll(bossDrops.keySet());
+        return all;
+    }
+
+    public synchronized Map<String, Integer> getBossDrops(NamespacedId npcId) {
+        return Map.copyOf(bossDrops.getOrDefault(npcId, Map.of()));
+    }
+
+    /** @return whether it is the first of its kind */
+    public synchronized boolean addBossDrop(NamespacedId npcId, String item, int amount) {
+        return bossDrops.computeIfAbsent(npcId, id -> new LinkedHashMap<>()).merge(item, amount, Integer::sum) == amount;
+    }
+
+    public synchronized void clearBossDrops(NamespacedId npcId) { bossDrops.remove(npcId); }
+
+    private static Map<NamespacedId, Map<String, Integer>> copyOfDrops(Map<NamespacedId, Map<String, Integer>> drops) {
+        Map<NamespacedId, Map<String, Integer>> copy = new HashMap<>();
+        drops.forEach((id, items) -> copy.put(id, new LinkedHashMap<>(items)));
+        return copy;
     }
 
     public NamespacedId getWornTitle() { return wornTitle; }
@@ -349,6 +388,8 @@ public class PlayerProgression {
         copy.foundRegions = new HashSet<>(foundRegions);
         copy.earnedTitles = new java.util.LinkedHashSet<>(earnedTitles);
         copy.wornTitle = wornTitle;
+        copy.npcDefeats = new HashMap<>(npcDefeats);
+        copy.bossDrops = copyOfDrops(bossDrops);
         return copy;
     }
 
@@ -378,6 +419,8 @@ public class PlayerProgression {
         foundRegions = new HashSet<>(snapshot.foundRegions);
         earnedTitles = new java.util.LinkedHashSet<>(snapshot.earnedTitles);
         wornTitle = snapshot.wornTitle;
+        npcDefeats = new HashMap<>(snapshot.npcDefeats);
+        bossDrops = copyOfDrops(snapshot.bossDrops);
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

@@ -76,6 +76,7 @@ public class StoryNpcs {
             new com.storynpcs.integration.Integrations(this::getQuestWorldTracker);
     /** Who plays together, and who gets what for a kill. */
     private final com.storynpcs.runtime.party.Parties parties = new com.storynpcs.runtime.party.Parties(this);
+    private final com.storynpcs.runtime.boss.BossLog bossLog = new com.storynpcs.runtime.boss.BossLog(this);
     private final com.storynpcs.runtime.party.KillCredit killCredit =
             new com.storynpcs.runtime.party.KillCredit(this);
     private final com.storynpcs.runtime.party.PartyActions partyActions =
@@ -275,6 +276,7 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(regionVisits::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(regionShapes::onPlayerLogout);
         playerTitles.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(bossLog::onPickup);
         eventPublisher.register(playerTitles::onStoryEvent);
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
@@ -427,6 +429,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.level.PlayerLevels getPlayerLevels() { return playerLevels; }
 
     public com.storynpcs.runtime.region.Regions getRegions() { return regions; }
+
+    public com.storynpcs.runtime.boss.BossLog getBossLog() { return bossLog; }
 
     public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
 

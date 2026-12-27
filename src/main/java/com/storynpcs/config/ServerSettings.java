@@ -6,6 +6,7 @@ import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.level.PartyLevel;
 import com.storynpcs.domain.level.PlayerLevelSource;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
+import com.storynpcs.domain.npc.MissingDrops;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -64,6 +65,10 @@ public final class ServerSettings {
     public static final Setting<Long> BOSSES_WARNING_PERCENT;
     public static final Setting<Boolean> BOSSES_RESET;
     public static final Setting<Boolean> BOSSES_ONLY_FROM_ARENA;
+    public static final Setting<Boolean> BOSSES_DROP_LOG;
+    public static final Setting<MissingDrops> BOSSES_DROP_LOG_MISSING;
+    public static final Setting<Boolean> BOSSES_DROP_LOG_CHANCES;
+    public static final Setting<Boolean> BOSSES_DROP_LOG_ANNOUNCE;
 
     public static final Setting<Boolean> LEVELS_ENABLED;
     public static final Setting<Long> LEVELS_MAX_LEVEL;
@@ -208,6 +213,15 @@ public final class ServerSettings {
                 "Whether a boss heals and starts over when no fighter is left, as its file says.");
         BOSSES_ONLY_FROM_ARENA = toggle("bosses.hurtOnlyFromArena", true,
                 "Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them.");
+        BOSSES_DROP_LOG = toggle("bosses.dropLog", true,
+                "Whether the journal shows how often a player beat each boss, what it can drop, and what of that they have. When it is off, everything is still counted.");
+        BOSSES_DROP_LOG_MISSING = choice("bosses.dropLogMissing", MissingDrops.ITEM,
+                "How the log shows a drop that the player has not got yet: the faint ITEM with its name, or UNKNOWN, a question mark.",
+                MissingDrops.values());
+        BOSSES_DROP_LOG_CHANCES = toggle("bosses.dropLogChances", false,
+                "Whether the log tells how likely each drop is.");
+        BOSSES_DROP_LOG_ANNOUNCE = toggle("bosses.dropLogAnnounce", true,
+                "Whether players read in the chat when a drop is new in their log.");
 
         section("levels", "Levels of NPCs and players. NPCs without a level in their file never change.");
         LEVELS_ENABLED = toggle("levels.enabled", true,

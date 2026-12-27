@@ -40,8 +40,40 @@ public final class PlayerPanels {
     /** A quest the player can start now. {@code giver} is the name of the NPC to talk to. */
     public record OfferRow(String questId, String title, String giver, QuestDetails details) {}
 
-    /** @param present false while it is beaten and has not come back yet */
-    public record BossRow(String npcId, String name, String title, boolean present, GuideSpot where) {}
+    /**
+     * @param present false while it is beaten and has not come back yet
+     * @param gone    whether it is nowhere now, and only the log of the player knows it
+     * @param defeats how often the player beat it
+     * @param drops   the items of its log; empty when it drops nothing or the server keeps no log
+     */
+    public record BossRow(String npcId, String name, String title, boolean present, GuideSpot where,
+                          boolean gone, int defeats, List<DropRow> drops) {
+
+        public BossRow {
+            drops = drops == null ? List.of() : drops;
+        }
+
+        public BossRow(String npcId, String name, String title, boolean present, GuideSpot where) {
+            this(npcId, name, title, present, where, false, 0, null);
+        }
+
+        public static BossRow gone(String npcId, String name, String title) {
+            return new BossRow(npcId, name, title, false, null, true, 0, null);
+        }
+
+        public BossRow withLog(int times, List<DropRow> log) {
+            return new BossRow(npcId, name, title, present, where, gone, times, log);
+        }
+    }
+
+    /**
+     * One item in the log of a boss.
+     *
+     * @param item          as in {@link ItemKind#of}; empty when the player is not told what it is
+     * @param found         how many the player picked up, 0 for an empty slot
+     * @param chancePercent 0 when the server does not tell
+     */
+    public record DropRow(String item, int found, int chancePercent) {}
 
     /** @param open whether the player can already travel there */
     public record PlaceRow(String locationId, String name, boolean open, GuideSpot where) {}

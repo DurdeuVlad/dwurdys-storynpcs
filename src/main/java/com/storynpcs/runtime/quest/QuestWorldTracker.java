@@ -99,7 +99,9 @@ public final class QuestWorldTracker {
     /** Also called for NPCs whose defeat hides them or makes them flee instead of dying. */
     public void onDefeated(LivingEntity victim, DamageSource source) {
         for (ServerPlayer player : mod.getKillCredit().creditedFor(victim, source)) {
-            if (player != victim) countKill(player, victim);
+            if (player == victim) continue;
+            mod.getBossLog().onDefeated(player, victim);
+            countKill(player, victim);
         }
     }
 

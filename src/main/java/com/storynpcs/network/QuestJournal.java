@@ -11,6 +11,7 @@ import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.runtime.boss.BossLog;
 import com.storynpcs.runtime.quest.QuestGuide;
 import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.runtime.quest.QuestWorldTracker;
@@ -18,9 +19,11 @@ import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** What the journal of one player shows, written on the server. */
 final class QuestJournal {
@@ -42,10 +45,13 @@ final class QuestJournal {
                         o.giver().getDisplay().getName(),
                         details(mod, player, o.quest(), new QuestProgressState(o.quest().getId()), arrows ? o.spot() : null)))
                 .toList();
-        List<BossRow> bosses = guide.bosses(player).stream().limit(MAX_ROWS)
-                .map(b -> new BossRow(b.npc().getId().toString(), b.npc().getDisplay().getName(),
-                        b.npc().getDisplay().getTitle(), b.present(), arrows ? b.spot() : null))
-                .toList();
+        BossLog log = mod.getBossLog();
+        List<BossRow> bosses = new ArrayList<>(guide.bosses(player).stream().limit(MAX_ROWS)
+                .map(b -> log.withLog(player, b.npc(), new BossRow(b.npc().getId().toString(), b.npc().getDisplay().getName(),
+                        b.npc().getDisplay().getTitle(), b.present(), arrows ? b.spot() : null)))
+                .toList());
+        log.gone(player, bosses.stream().map(BossRow::npcId).collect(Collectors.toSet())).stream()
+                .limit(MAX_ROWS - bosses.size()).forEach(bosses::add);
         Set<String> open = new HashSet<>();
         mod.getApplicationService().listAvailableTransportLocations(player.getUUID())
                 .forEach(place -> open.add(place.getId().toString()));
