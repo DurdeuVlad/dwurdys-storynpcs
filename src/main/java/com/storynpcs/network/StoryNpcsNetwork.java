@@ -1798,6 +1798,11 @@ public class StoryNpcsNetwork {
                     }
                 }
 
+                // Before the choice, or it would seem to have come after an order that the answer gives.
+                sessionOpt.map(com.storynpcs.domain.dialogue.DialogueSession::getNpcEntityUuid).map(player.serverLevel()::getEntity)
+                        .filter(com.storynpcs.entity.StoryNpcEntity.class::isInstance)
+                        .ifPresent(npc -> ((com.storynpcs.entity.StoryNpcEntity) npc).hear(player));
+
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
                 service.consumeCheckRoll(player.getUUID()).ifPresent(roll -> sendCheckRoll(player, roll));

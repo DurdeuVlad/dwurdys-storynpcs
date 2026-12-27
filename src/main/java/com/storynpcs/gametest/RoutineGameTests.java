@@ -92,6 +92,32 @@ public final class RoutineGameTests {
                 .thenSucceed();
     }
 
+    /** An NPC sets out some minutes late. While the clock stands still those minutes never pass. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "routine_still")
+    public static void theDayGoesOnWhileTheClockStandsStill(GameTestHelper helper) {
+        ground(helper);
+        clock(helper, "12:00");
+        var rule = helper.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+        var server = helper.getLevel().getServer();
+        boolean before = rule.get();
+        List<StoryNpcEntity> all = java.util.stream.IntStream.range(0, 6).mapToObj(i -> npc(helper, "still_" + i, HOME.offset(0, 0, i),
+                def -> def.setRoutine(day(work(), new RoutineStep("18:00", Activity.STAND))))).toList();
+        helper.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    rule.set(false, server);
+                    clock(helper, "18:00");
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    long there = all.stream().filter(npc -> npc.getRoutine().step().getActivity() == Activity.STAND).count();
+                    rule.set(before, server);
+                    clock(helper, "12:00");
+                    helper.assertTrue(there == all.size(), "all begin the evening, but only " + there + " do");
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "routine_bed")
     public static void itSleepsInItsBedAndWakesUpWhenHurt(GameTestHelper helper) {
         ground(helper);

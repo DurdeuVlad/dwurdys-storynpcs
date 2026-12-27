@@ -3,6 +3,7 @@ package com.storynpcs.client;
 
 import com.storynpcs.client.gui.ChildScreen;
 import com.storynpcs.client.gui.DialogueEditorScreen;
+import com.storynpcs.client.cutscene.CutsceneView;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
 import com.storynpcs.client.gui.WorldFormScreen;
@@ -300,7 +301,7 @@ public final class StoryNpcsClient {
                     payload.optionChecks(),
                     com.storynpcs.client.check.CheckRollView.take()
             );
-            mc.setScreen(screen);
+            if (!CutsceneView.keepForLater(screen)) mc.setScreen(screen);
         });
     }
 
@@ -706,6 +707,7 @@ public final class StoryNpcsClient {
     public static void closeDialogue() {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
+            CutsceneView.forgetTalk();
             if (mc.screen instanceof DialogueScreen) {
                 mc.setScreen(null);
             }

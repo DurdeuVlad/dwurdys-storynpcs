@@ -95,7 +95,7 @@ Does not work in a look:
 - **Animals, monsters and pets** walk in the world as it is. So do NPCs without the condition above. To players who see another look they may seem to walk through a wall or in the air. Keep wild monsters away with a [region](REGIONS.md).
 - **Breaking and placing blocks** inside the box, for players who see a look. In the world as it stands, everything is as usual.
 
-Players who stand where a wall appears are put on top of it.
+Players who stand where a wall appears are put on top of it. Whoever loses the floor under their feet is put on the ground below, unhurt.
 
 ## The file
 

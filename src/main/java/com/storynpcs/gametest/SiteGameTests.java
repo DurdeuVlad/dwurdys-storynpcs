@@ -184,6 +184,14 @@ public final class SiteGameTests {
             arrow.moveTo(above.x, above.y - 1, above.z);
             var hit = level.clip(new ClipContext(above, below, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, arrow));
             helper.assertTrue(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(at(helper, floor)), "their arrows too");
+            Vec3 beside = Vec3.atCenterOf(at(helper, floor.west(2)));
+            arrow.moveTo(beside.x, beside.y, beside.z);
+            arrow.setDeltaMovement(0.9, 0, 0);
+            for (int tick = 0; tick < 10; tick++) arrow.tick();
+            double stuck = arrow.getY();
+            for (int tick = 0; tick < 10; tick++) arrow.tick();
+            helper.assertTrue(arrow.getX() > beside.x + 1 && arrow.getY() == stuck && arrow.blockPosition().getY() == at(helper, floor).getY(),
+                    "an arrow stays in the wall, but it is at " + arrow.position());
             arrow.discard();
 
             helper.assertFalse(old.gameMode.destroyBlock(at(helper, wall)), "nobody breaks what they do not see");
@@ -233,6 +241,12 @@ public final class SiteGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(Math.abs(player.getY() - at(helper, from).getY() - 2) < 0.1,
                         "on top of the stone, at " + player.getY()))
+                .thenExecute(() -> {
+                    player.setOnGround(true);
+                    sites(helper).tryOut(player, site.getId(), Look.WORLD);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Math.abs(player.getY() - at(helper, from).getY()) < 0.1 && player.fallDistance == 0,
+                        "on the ground without a fall when the stone is gone, at " + player.getY()))
                 .thenExecute(() -> finish(helper, site, player))
                 .thenSucceed();
     }
