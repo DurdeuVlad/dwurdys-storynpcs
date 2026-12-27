@@ -2377,7 +2377,7 @@
   "message.storynpcs.auction.sold_collect": "%1$s bought your %2$s. Collect %3$s at an auctioneer.",
   "message.storynpcs.auction.sold_more": "And %s more things of yours were sold.",
   "message.storynpcs.auction.not_sold": "Nobody bought your %s. Get it back at an auctioneer.",
-  "message.storynpcs.auction.waiting": "%s things wait for you at an auctioneer.",
+  "message.storynpcs.auction.waiting": "Things that wait for you at an auctioneer: %s",
   "message.storynpcs.auction.nothing_waits": "Nothing waits for you.",
   "command.storynpcs.coins.own": "You have %s.",
   "command.storynpcs.coins.own_carried": "You carry %s.",

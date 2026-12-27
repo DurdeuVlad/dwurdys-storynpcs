@@ -18,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -187,7 +188,8 @@ public final class QuestText {
         if (target.startsWith("#")) return Component.literal(pretty(target.substring(1)));
         var id = ResourceLocation.tryParse(target.trim());
         var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-        return item != null ? item.getDescription() : Component.literal(pretty(target));
+        // Not its description: a server can have a word of its own for coins.
+        return item != null ? new ItemStack(item).getHoverName() : Component.literal(pretty(target));
     }
 
     private static Component npc(String target, DefinitionRegistry registry) {

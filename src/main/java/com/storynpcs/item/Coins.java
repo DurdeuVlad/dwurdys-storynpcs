@@ -140,7 +140,9 @@ public final class Coins {
     public static void saveForLaterVersions(Player player, CompoundTag playerData) {
         if (!hasWallet(player)) return;
         CompoundTag attachments = playerData.getCompound("neoforge:attachments");
-        attachments.putInt("storynpcs:wallet", saved(player).getInt(WALLET));
+        CompoundTag wallet = new CompoundTag();
+        wallet.putInt("coins", saved(player).getInt(WALLET));
+        attachments.put("storynpcs:wallet", wallet);
         playerData.put("neoforge:attachments", attachments);
     }
 
