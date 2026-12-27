@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 import static com.storynpcs.zone.Zones.text;
 
@@ -187,18 +188,19 @@ public final class ZoneCommands {
         if (!contents.skins().isEmpty()) counts.put("skins", contents.skins().size());
         say(ctx, text("info.brings", String.join(", ", counts.entrySet().stream()
                 .map(one -> one.getValue() + " " + one.getKey()).toList())));
-        if (canDoAnything(zone)) say(ctx, text("info.commands").withStyle(ChatFormatting.YELLOW));
+        if (canDoAnything(zone, contents)) say(ctx, text("info.commands").withStyle(ChatFormatting.YELLOW));
         say(ctx, button("find", "/storynpcs zone find " + zone.name()).append(" ")
                 .append(button("place", "/storynpcs zone place " + zone.name())));
         return 1;
     }
 
     /** Scripts and commands from a stranger's file have the rights of the server. */
-    private static boolean canDoAnything(ZoneFile zone) {
+    private static boolean canDoAnything(ZoneFile zone, ZoneContents contents) {
         return zone.files().entrySet().stream().anyMatch(file -> file.getKey().startsWith(ZoneFile.DEFINITIONS + "scripts/")
-                || file.getKey().startsWith(ZoneFile.DEFINITIONS)
+                || file.getKey().startsWith(ZoneFile.DEFINITIONS) && !ZoneFile.Parts.isBuilding(file.getKey())
                 && new String(file.getValue(), StandardCharsets.UTF_8).toUpperCase(java.util.Locale.ROOT).contains("COMMAND"))
-                || zone.blocks().palette().stream().anyMatch(block -> block.contains("command_block"));
+                || Stream.concat(Stream.of(zone.blocks()), contents.buildingBlocks()).anyMatch(blocks ->
+                        blocks.palette().stream().anyMatch(block -> block.contains("command_block")));
     }
 
     private static int find(CommandContext<CommandSourceStack> ctx) {

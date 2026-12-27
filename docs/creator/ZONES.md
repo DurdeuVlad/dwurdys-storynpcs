@@ -134,7 +134,7 @@ Unpack the `.zip`, change it with a text editor, and pack it again, or leave it 
 | `zone.yaml` | name, arrival, and which NPC stands where |
 | `blocks.schem` | the blocks, in the format of WorldEdit (Sponge schematic, version 2) |
 | `entities.nbt` | armor stands, pictures and animals; may be missing |
-| `definitions/` | NPCs, conversations, quests, [boards](BOARDS.md), [events](EVENTS.md), [titles](TITLES.md), [regions](REGIONS.md) and more, in the same folders as in a world |
+| `definitions/` | NPCs, conversations, quests, [boards](BOARDS.md), [events](EVENTS.md), [dungeons](DUNGEONS.md) with their buildings, [titles](TITLES.md), [regions](REGIONS.md) and more, in the same folders as in a world |
 | `skins/<namespace>/` | painted skins as PNG files |
 
 ```yaml

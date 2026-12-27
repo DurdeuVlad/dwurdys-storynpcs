@@ -230,6 +230,12 @@ public class CrossReferenceValidator {
         }
 
         for (var board : registry.getAllBoards()) checkBoard(board, registry, result);
+        for (var dungeon : registry.getAllDungeons()) {
+            String owner = "Dungeon '" + dungeon.getId() + "'";
+            QuestPartChecks.rewards(owner, dungeon.getRewards(), registry, result);
+            QuestPartChecks.rewards(owner, dungeon.getRandomRewards(), registry, result);
+            dungeon.getDifficulties().forEach(one -> QuestPartChecks.rewards(owner, one.getRewards(), registry, result));
+        }
         for (WorldEvent event : registry.getAllEvents()) {
             String owner = "Event '" + event.getId() + "'";
             QuestPartChecks.rewards(owner, event.getRewards(), registry, result);
@@ -332,7 +338,11 @@ public class CrossReferenceValidator {
         if (condition == null || condition.getType() == null || condition.getTarget() == null) return true;
         NamespacedId id;
         try {
-            id = NamespacedId.of(condition.getTarget());
+            id = condition.getType() == DialogueCondition.Type.DUNGEON
+                    ? com.storynpcs.domain.dungeon.DungeonAim.parse(condition.getTarget())
+                            .map(com.storynpcs.domain.dungeon.DungeonAim::dungeon).orElse(null)
+                    : NamespacedId.of(condition.getTarget());
+            if (id == null) return true;
         } catch (IllegalArgumentException malformed) {
             return true; // reported by the field check
         }
@@ -342,6 +352,7 @@ public class CrossReferenceValidator {
             case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
             case TITLE -> registry.getTitle(id).isPresent();
             case NPC_DEFEATS, BOSS_DROPS -> registry.getNpc(id).isPresent();
+            case DUNGEON -> registry.getDungeon(id).isPresent();
             default -> true;
         };
     }
@@ -444,6 +455,12 @@ public class CrossReferenceValidator {
             if (NamespacedId.parse(action.getTarget()).flatMap(registry::getBoard).isEmpty()) {
                 result.addWarning("GRAPH_ACTION_BOARD_NOT_FOUND",
                         String.format("Dialogue '%s' opens unknown board '%s'", graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.OPEN_DUNGEON) {
+            if (!action.getTarget().trim().equals("random")
+                    && NamespacedId.parse(action.getTarget()).flatMap(registry::getDungeon).isEmpty()) {
+                result.addWarning("GRAPH_ACTION_DUNGEON_NOT_FOUND",
+                        String.format("Dialogue '%s' opens unknown dungeon '%s'", graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
             try {

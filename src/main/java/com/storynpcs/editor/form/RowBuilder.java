@@ -3,6 +3,7 @@ package com.storynpcs.editor.form;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.dungeon.DungeonAim;
 import com.storynpcs.domain.faction.FactionStanding;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.editor.form.FormField.FormException;
@@ -200,6 +201,7 @@ public abstract class RowBuilder {
             case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
             case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
             case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
+            case DUNGEON -> new DialogueCondition(type, DungeonAim.ANY, ">=", "1");
             case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
             case GEAR_LEVEL -> new DialogueCondition(type, QuestTargets.ANY, ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
@@ -317,6 +319,14 @@ public abstract class RowBuilder {
             case TITLE -> {
                 pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
                 operator(id, condition, "==", "!=");
+            }
+            case DUNGEON -> {
+                pick(id + ".target", Source.DUNGEON, () -> target.get().equals(DungeonAim.ANY) ? "" : target.get(),
+                        value -> setTarget.accept(value.isBlank() ? DungeonAim.ANY : value))
+                        .label(FormText.of("seen.dungeon")).whenEmpty(FormText.of("step.any_dungeon"))
+                        .hint(FormText.of("step.dungeon.hint")).accepts(typed -> DungeonAim.parse(typed).isPresent());
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, 0, 1_000_000).label(FormText.of("seen.dungeon_times"));
             }
             case GEAR_LEVEL -> {
                 pick(id + ".target", Source.ITEM, () -> target.get().equals(QuestTargets.ANY) ? "" : target.get(),

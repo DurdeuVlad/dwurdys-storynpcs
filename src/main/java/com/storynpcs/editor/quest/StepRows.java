@@ -2,6 +2,7 @@ package com.storynpcs.editor.quest;
 
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.DungeonAim;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -168,6 +169,8 @@ public final class StepRows extends RowBuilder {
             case USE_BLOCK -> any(row, Source.ANY_BLOCK).label(FormText.of(name)).whenEmpty(FormText.of("step.any_block"))
                     .accepts(QuestTargets::isBlock).hint(FormText.of("step.block.hint"))
                     .side(FormText.of("step.this_block"), FormText.of("step.this_block.hint"), () -> aimed(row, aim.block(), this::choose));
+            case FINISH_DUNGEON -> any(row, Source.DUNGEON).label(FormText.of(name)).whenEmpty(FormText.of("step.any_dungeon"))
+                    .hint(FormText.of("step.dungeon.hint")).accepts(typed -> DungeonAim.parse(typed).isPresent());
             case CUSTOM -> OutsideMod.kind(step.getCustomType()).ifPresentOrElse(
                     kind -> outsideTarget(row, kind, step::getTarget, this::choose),
                     () -> text(row, 128, step::getTarget, this::choose).required()
@@ -183,7 +186,8 @@ public final class StepRows extends RowBuilder {
 
     private boolean canBeAny() {
         return step.getType() == QuestObjective.Type.CRAFT_ITEM || step.getType() == QuestObjective.Type.FISH_ITEM
-                || step.getType() == QuestObjective.Type.USE_BLOCK || step.getType() == QuestObjective.Type.UPGRADE_ITEM;
+                || step.getType() == QuestObjective.Type.USE_BLOCK || step.getType() == QuestObjective.Type.UPGRADE_ITEM
+                || step.getType() == QuestObjective.Type.FINISH_DUNGEON;
     }
 
     /** Left empty, everything counts. */

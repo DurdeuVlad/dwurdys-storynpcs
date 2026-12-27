@@ -3,6 +3,7 @@ package com.storynpcs.domain.progression;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storynpcs.domain.board.BoardRecord;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.DungeonRecord;
 
 import java.util.*;
 
@@ -124,6 +125,15 @@ public class PlayerProgression {
     /** What this player has from each quest board. */
     @JsonProperty
     private Map<NamespacedId, BoardRecord> boards = new HashMap<>();
+
+    /** What this player has done in each dungeon. */
+    @JsonProperty
+    private Map<NamespacedId, DungeonRecord> dungeons = new HashMap<>();
+
+    /** The day or week in which this player last got the bonus of a random dungeon, in seconds since 1970. */
+    @JsonProperty
+    private long lastRandomDungeon;
+
     /** How often this player beat each NPC, alone or with others. */
     @JsonProperty
     private Map<NamespacedId, Integer> npcDefeats = new HashMap<>();
@@ -281,6 +291,19 @@ public class PlayerProgression {
         boards.forEach((id, record) -> copy.put(id, record.copy()));
         return copy;
     }
+
+    public Map<NamespacedId, DungeonRecord> getDungeons() { return dungeons; }
+    public void setDungeons(Map<NamespacedId, DungeonRecord> dungeons) {
+        this.dungeons = dungeons == null ? new HashMap<>() : new HashMap<>(dungeons);
+    }
+    private static Map<NamespacedId, DungeonRecord> copyOfDungeons(Map<NamespacedId, DungeonRecord> dungeons) {
+        Map<NamespacedId, DungeonRecord> copy = new HashMap<>();
+        dungeons.forEach((id, record) -> copy.put(id, record.copy()));
+        return copy;
+    }
+
+    public long getLastRandomDungeon() { return lastRandomDungeon; }
+    public void setLastRandomDungeon(long start) { this.lastRandomDungeon = start; }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -462,6 +485,8 @@ public class PlayerProgression {
         copy.earnedTitles = new java.util.LinkedHashSet<>(earnedTitles);
         copy.wornTitle = wornTitle;
         copy.boards = copyOfBoards(boards);
+        copy.dungeons = copyOfDungeons(dungeons);
+        copy.lastRandomDungeon = lastRandomDungeon;
         copy.npcDefeats = new HashMap<>(npcDefeats);
         copy.bossDrops = copyOfDrops(bossDrops);
         copy.lastName = lastName;
@@ -501,6 +526,8 @@ public class PlayerProgression {
         earnedTitles = new java.util.LinkedHashSet<>(snapshot.earnedTitles);
         wornTitle = snapshot.wornTitle;
         boards = copyOfBoards(snapshot.boards);
+        dungeons = copyOfDungeons(snapshot.dungeons);
+        lastRandomDungeon = snapshot.lastRandomDungeon;
         npcDefeats = new HashMap<>(snapshot.npcDefeats);
         bossDrops = copyOfDrops(snapshot.bossDrops);
         lastName = snapshot.lastName;

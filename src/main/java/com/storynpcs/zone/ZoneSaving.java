@@ -6,6 +6,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.schematic.SchematicWriter;
 import com.storynpcs.domain.transport.TransportLocation;
+import com.storynpcs.dungeon.DungeonBuildings;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.runtime.orchestration.SpawnDefinitions;
 import com.storynpcs.runtime.spawner.NpcSpawnerRuntime;
@@ -14,31 +15,12 @@ import com.storynpcs.yaml.YamlDefinitionWriter;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.DoubleTag;
-import net.minecraft.nbt.IntTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.decoration.HangingEntity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -47,7 +29,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,8 +42,8 @@ final class ZoneSaving implements ZoneJob {
 
     /** Every kind of definition, by its folder. */
     private static final List<String> TYPES = List.of("npcs", "dialogues", "quests", "factions", "transports",
-            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "titles", "events", "boards", "guilayouts",
-            "presets", "scripts", "animations");
+            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "titles", "events", "boards",
+            "dungeons", "guilayouts", "presets", "scripts", "animations");
     /** Kinds that no NPC names, but that make NPCs do something. */
     private static final List<String> ABOUT_NPCS = List.of("scenes", "transforms");
     private static final int BLEND = 12;
@@ -112,10 +93,7 @@ final class ZoneSaving implements ZoneJob {
     @Override
     public String name() { return name; }
 
-    private boolean isInside(BlockPos pos) {
-        return pos.getX() >= corner.getX() && pos.getY() >= corner.getY() && pos.getZ() >= corner.getZ()
-                && pos.getX() <= end.getX() && pos.getY() <= end.getY() && pos.getZ() <= end.getZ();
-    }
+    private boolean isInside(BlockPos pos) { return WorldCopy.isInside(pos, corner, end); }
 
     @Override
     public boolean tick() throws Exception {
@@ -132,7 +110,7 @@ final class ZoneSaving implements ZoneJob {
     // ---- reading the world ----
 
     private void read() throws IOException {
-        Schematic blocks = blocks();
+        Schematic blocks = WorldCopy.blocks(level, name, corner, end);
         List<ZoneManifest.Person> persons = persons();
         Map<Key, String> texts = definitionsFor(persons, blocks);
         people = persons.size();
@@ -154,7 +132,8 @@ final class ZoneSaving implements ZoneJob {
                     moved.getBytes(StandardCharsets.UTF_8));
         }
         addSkins(texts.values(), files);
-        byte[] entities = entities();
+        addBuildings(texts.keySet(), files);
+        byte[] entities = WorldCopy.entities(level, corner, end, WorldCopy::belongsToThePlace, data -> data);
         String title = Character.toUpperCase(name.charAt(0)) + name.substring(1).replace('_', ' ');
         ZoneManifest manifest = new ZoneManifest(ZoneManifest.FORMAT_VERSION, title, "", source.getTextName(),
                 BlockPos.containing(feet).getY() - 1 - corner.getY(), BLEND,
@@ -173,35 +152,6 @@ final class ZoneSaving implements ZoneJob {
     }
 
     private static double round(double number) { return Math.round(number * 1000.0) / 1000.0; }
-
-    private Schematic blocks() {
-        int width = end.getX() - corner.getX() + 1, height = end.getY() - corner.getY() + 1,
-                length = end.getZ() - corner.getZ() + 1;
-        int[] blocks = new int[width * height * length];
-        List<String> palette = new ArrayList<>();
-        Map<BlockState, Integer> indexOf = new IdentityHashMap<>();
-        List<Schematic.BlockEntityRecord> contents = new ArrayList<>();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int at = 0;
-        for (int y = 0; y < height; y++) {
-            for (int z = 0; z < length; z++) {
-                for (int x = 0; x < width; x++) {
-                    BlockState state = level.getBlockState(pos.setWithOffset(corner, x, y, z));
-                    blocks[at++] = indexOf.computeIfAbsent(state, added -> {
-                        palette.add(BlockStateParser.serialize(added));
-                        return palette.size() - 1;
-                    });
-                    BlockEntity entity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
-                    if (entity != null) {
-                        contents.add(new Schematic.BlockEntityRecord(x, y, z,
-                                String.valueOf(BlockEntityType.getKey(entity.getType())),
-                                entity.saveWithoutMetadata(level.registryAccess())));
-                    }
-                }
-            }
-        }
-        return new Schematic(name, width, height, length, palette, blocks, contents, List.of());
-    }
 
     /** NPCs that live here, wherever they are walking right now. Those that a spawner makes come back by themselves. */
     private List<ZoneManifest.Person> persons() {
@@ -281,6 +231,10 @@ final class ZoneSaving implements ZoneJob {
                 String text = textOf(key, definition.get());
                 found.put(key, text);
                 next.addAll(ZoneTexts.idsIn(text));
+                if (type.equals("dungeons") && mod.getDungeons().hasBuilding(id)) {
+                    mod.getDungeons().buildings().read(id).blocks().blockEntities()
+                            .forEach(one -> next.addAll(ZoneTexts.idsIn(one.data().toString())));
+                }
             }
         }
     }
@@ -318,6 +272,21 @@ final class ZoneSaving implements ZoneJob {
         return id != null && TYPES.stream().anyMatch(type -> FileRestorer.find(mod.getRegistry(), type, id).isPresent());
     }
 
+    /** A dungeon is worth nothing without the building that the copies are made of. */
+    private void addBuildings(Iterable<Key> keys, Map<String, byte[]> files) throws IOException {
+        DungeonBuildings buildings = mod.getDungeons().buildings();
+        if (buildings == null) return;
+        for (Key key : keys) {
+            if (!key.type().equals("dungeons")) continue;
+            for (String ending : List.of(DungeonBuildings.BLOCKS, DungeonBuildings.ENTITIES)) {
+                Path file = buildings.file(key.id(), ending);
+                if (Files.isRegularFile(file)) {
+                    files.put(ZoneFile.DUNGEONS + key.id().getNamespace() + "/" + key.id().getPath() + ending, Files.readAllBytes(file));
+                }
+            }
+        }
+    }
+
     private void addSkins(Iterable<String> texts, Map<String, byte[]> files) {
         var skins = mod.getSkinSync().store();
         Map<NamespacedId, Boolean> done = new HashMap<>();
@@ -329,48 +298,6 @@ final class ZoneSaving implements ZoneJob {
                         files.put(ZoneFile.SKINS + id.getNamespace() + "/" + id.getPath() + ".png", picture));
             }
         }
-    }
-
-    // ---- animals and things that hang or stand around ----
-
-    private byte[] entities() throws IOException {
-        ListTag list = new ListTag();
-        AABB box = AABB.encapsulatingFullBlocks(corner, end);
-        for (Entity entity : level.getEntities((Entity) null, box, ZoneSaving::belongsToThePlace)) {
-            CompoundTag data = new CompoundTag();
-            if (!entity.save(data)) continue;
-            BlockPos block = entity instanceof HangingEntity hanging ? hanging.getPos() : entity.blockPosition();
-            if (!isInside(block)) continue;
-            CompoundTag entry = new CompoundTag();
-            ListTag pos = new ListTag();
-            pos.add(DoubleTag.valueOf(entity.getX() - corner.getX()));
-            pos.add(DoubleTag.valueOf(entity.getY() - corner.getY()));
-            pos.add(DoubleTag.valueOf(entity.getZ() - corner.getZ()));
-            ListTag blockPos = new ListTag();
-            blockPos.add(IntTag.valueOf(block.getX() - corner.getX()));
-            blockPos.add(IntTag.valueOf(block.getY() - corner.getY()));
-            blockPos.add(IntTag.valueOf(block.getZ() - corner.getZ()));
-            data.remove("UUID");
-            entry.put("pos", pos);
-            entry.put("blockPos", blockPos);
-            entry.put("nbt", data);
-            list.add(entry);
-        }
-        if (list.isEmpty()) return new byte[0];
-        CompoundTag root = new CompoundTag();
-        root.put("entities", list);
-        var out = new ByteArrayOutputStream();
-        NbtIo.writeCompressed(root, out);
-        return out.toByteArray();
-    }
-
-    /** Not players, their pets, monsters of the night, dropped items or arrows. */
-    private static boolean belongsToThePlace(Entity entity) {
-        if (entity instanceof StoryNpcEntity || entity.isPassenger()
-                || entity instanceof TamableAnimal pet && pet.isTame()) return false;
-        return entity instanceof HangingEntity || entity instanceof ArmorStand || entity instanceof Display
-                || entity instanceof Animal || entity instanceof AbstractMinecart || entity instanceof Boat
-                || entity instanceof Mob mob && mob.isPersistenceRequired();
     }
 
     @Override

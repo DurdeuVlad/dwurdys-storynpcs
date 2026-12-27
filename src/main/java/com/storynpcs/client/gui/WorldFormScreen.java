@@ -90,10 +90,13 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
             addFooterAction(Component.translatable(player ? "gui.storynpcs.world.start_over"
                     : "gui.storynpcs.world.delete"), b -> delete(player));
         }
-        if (session.section() == WorldSection.SCENES || session.section() == WorldSection.EVENTS) {
-            addFooterAction(Component.translatable("gui.storynpcs.world."
-                    + (session.section() == WorldSection.EVENTS ? "start_now" : "play_now")), b -> play());
-        }
+        String play = switch (session.section()) {
+            case SCENES -> "play_now";
+            case EVENTS -> "start_now";
+            case DUNGEONS -> "to_building";
+            default -> null;
+        };
+        if (play != null) addFooterAction(Component.translatable("gui.storynpcs.world." + play), b -> play());
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.close"), b -> onClose());
         refreshStatus();
@@ -107,6 +110,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
         if (session.section() == WorldSection.EVENTS) focusText("world.event.name");
         if (session.section() == WorldSection.REGIONS) focusText("world.region.name");
+        if (session.section() == WorldSection.DUNGEONS) focusText("world.dungeon.name");
         if (session.section() == WorldSection.BOARDS) focusText("world.board.name");
         if (session.section() == WorldSection.TITLES) focusText("world.title.name");
     }
@@ -130,11 +134,14 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         showSaving();
     }
 
-    /** Saves the scene if that is still to be done, and plays it where the author stands. */
+    /** A scene plays where the author stands, an event begins, and to a dungeon the author goes, to build it. */
+    private Action whatPlayDoes() { return session.section() == WorldSection.DUNGEONS ? Action.GO_THERE : Action.PLAY; }
+
+    /** Saves first if that is still to be done. */
     private void play() {
         playWhenSaved = session.isDirty() || session.isNew();
         if (playWhenSaved) save();
-        else WorldScreen.send(Action.PLAY, session.section(), session.id(), "");
+        else WorldScreen.send(whatPlayDoes(), session.section(), session.id(), "");
         if (!session.isSaving()) playWhenSaved = false;
     }
 
@@ -160,12 +167,12 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
             }
             return;
         }
-        if (result.action() == Action.PLAY) {
+        if (result.action() == whatPlayDoes()) {
             if (!result.success()) {
                 showSaveResult(false, result.message().getString());
                 return;
             }
-            // The form would hide what is played.
+            // The form would hide it.
             minecraft.setScreen(null);
             if (minecraft.player != null) minecraft.player.displayClientMessage(result.message(), true);
             return;
@@ -175,7 +182,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         // A new entry can be deleted from now on.
         if (wasNew && result.success()) rebuildWidgets();
         showSaveResult(result.success(), result.message().getString());
-        if (playWhenSaved && result.success()) WorldScreen.send(Action.PLAY, session.section(), session.id(), "");
+        if (playWhenSaved && result.success()) WorldScreen.send(whatPlayDoes(), session.section(), session.id(), "");
         playWhenSaved = false;
     }
 

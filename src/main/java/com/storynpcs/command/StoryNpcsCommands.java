@@ -287,6 +287,7 @@ public final class StoryNpcsCommands {
                 .then(EventCommands.create())
                 .then(LevelCommands.create(NPC_IDS))
                 .then(BoardCommands.create())
+                .then(DungeonCommands.create())
                 .then(TitleCommands.create())
                 .then(SmithCommands.gear())
                 .then(CoinCommands.create())
@@ -1094,7 +1095,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         List.of("KILL_ENTITY", "COLLECT_ITEM", "VISIT_LOCATION", "TALK_TO_NPC", "CRAFT_ITEM",
-                                                "FISH_ITEM", "USE_BLOCK", "DEFEND", "UPGRADE_ITEM", "CUSTOM"), b))
+                                                "FISH_ITEM", "USE_BLOCK", "DEFEND", "UPGRADE_ITEM", "FINISH_DUNGEON", "CUSTOM"), b))
                                 .then(Commands.argument("target", TargetArgument.target())
                                         .then(Commands.argument("requiredCount", IntegerArgumentType.integer(1, 100000))
                                                 .executes(StoryNpcsCommands::addQuestObjective)))));
@@ -5586,6 +5587,7 @@ public final class StoryNpcsCommands {
             counts.put("regions", reg.getAllRegions().size());
             counts.put("titles", reg.getAllTitles().size());
             counts.put("boards", reg.getAllBoards().size());
+            counts.put("dungeons", reg.getAllDungeons().size());
             counts.put("templates", reg.getAllTemplates().size());
             counts.put("spawner_rules", reg.getAllSpawnerRules().size());
             counts.put("world_tools", reg.getAllWorldTools().size());
@@ -6891,6 +6893,7 @@ public final class StoryNpcsCommands {
                     case "regions", "region" -> "region";
                     case "titles", "title" -> "title";
                     case "boards", "board" -> "board";
+                    case "dungeons", "dungeon" -> "dungeon";
                     case "scenes", "scene" -> "scene";
                     case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it

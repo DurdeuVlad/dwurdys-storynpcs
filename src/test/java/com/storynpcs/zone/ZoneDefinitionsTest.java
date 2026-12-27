@@ -55,7 +55,7 @@ class ZoneDefinitionsTest {
                         entryNodeId: "a"
                         nodes: { a: { id: "a", text: "Hello" } }
                         """)), Map.of(NamespacedId.of("mill:wat"), SkinPng.encode(64, new int[64 * 64]),
-                NamespacedId.of("mill:cat"), SkinPng.encode(64, new int[64 * 64])), List.of(), List.of());
+                NamespacedId.of("mill:cat"), SkinPng.encode(64, new int[64 * 64])), Map.of(), List.of(), List.of());
     }
 
     private List<String> install(ZoneContents contents) throws IOException {
@@ -92,6 +92,22 @@ class ZoneDefinitionsTest {
         reload();
         assertThat(definitions.clashes(contents("mill:talk"))).isTrue();
         assertThat(definitions.clashes(contents("mill:talk").renamed("second"))).isFalse();
+    }
+
+    @Test
+    void buildingOfADungeonComesAndGoes() throws IOException {
+        var building = new ZoneContents.BuildingFile(NamespacedId.of("mill:crypt"), ".schem");
+        String crypt = "id: \"mill:crypt\"\nname: \"Crypt\"\ndifficulties: [{key: normal}]\n";
+        ZoneContents contents = new ZoneContents(List.of(new ZoneContents.Definition("dungeons", building.dungeon(), crypt)),
+                Map.of(), Map.of(building, new byte[] {1, 2}), List.of(), List.of());
+        List<String> files = install(contents);
+        assertThat(files).contains("dungeons/mill/crypt.schem");
+        assertThat(definitions.clashes(contents)).isFalse();
+        assertThat(definitions.missing(contents)).isEmpty();
+        assertThat(definitions.clashes(new ZoneContents(contents.definitions(), Map.of(), Map.of(building, new byte[] {3}),
+                List.of(), List.of()))).as("another building under the same name").isTrue();
+        assertThat(definitions.uninstall(files, "Vera")).isTrue();
+        assertThat(filesLeft()).isZero();
     }
 
     @Test

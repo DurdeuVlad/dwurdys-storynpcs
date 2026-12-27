@@ -38,6 +38,22 @@ The server and all players need this version.
 - Settings for auctions: the fees, how many things a player can offer, the hours, the lowest and highest price, and items
   that nobody can sell. `/storynpcs auction` shows the staff what is on sale and takes things off, with the permission
   `storynpcs.auctions`.
+- **Party dungeons.** You build a dungeon once, and every party that goes in gets its own copy of it. See the
+  [guide to dungeons](docs/creator/DUNGEONS.md).
+  - **Build it in the game**, starting from a small hall that can be played at once, or from a building that stands in
+    your world already. Place NPCs, monsters, chests and redstone as you like.
+  - **Rooms** with a goal: defeat everybody, get somewhere, use a lever or a key, hold out, or hold a place. They bring
+    enemies, open gates and set checkpoints.
+  - **Difficulties** with their own strength, time limit, number of lives and rewards. A harder one can ask for the one
+    before.
+  - **A chest at the end** with rewards for each player, as often a day or week as you choose.
+  - **Your party says whether it comes along.** You set how many copies there can be; other parties wait in line. Who
+    loses the connection can go back in.
+  - **A random dungeon**, with a bonus once a day.
+  - Quests, quest boards, conditions, conversations and ranking boards know dungeons, the journal has a page with
+    everybody's own best times, and a zone brings its dungeons along.
+  - The commands `/storynpcs dungeon`, the permission `storynpcs.dungeons`, and the section `dungeons` of the
+    [settings](docs/CONFIGURATION.md).
 
 ## [1.8.0] - Unreleased
 

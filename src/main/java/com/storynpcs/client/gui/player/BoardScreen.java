@@ -93,7 +93,7 @@ public class BoardScreen extends UiScreen {
             add(out, text, done || step.current() >= step.required() ? UiTheme.SUCCESS : UiTheme.TEXT);
         }
         if (task.timeLimitSeconds() > 0 && !done) {
-            add(out, Component.translatable(KEY + "time_limit", time(task.timeLimitSeconds())), UiTheme.WARNING);
+            add(out, Component.translatable(KEY + "time_limit", BoardTime.of(task.timeLimitSeconds())), UiTheme.WARNING);
         }
         if (!task.rewards().isEmpty()) {
             MutableComponent rewards = Component.empty();
@@ -229,7 +229,7 @@ public class BoardScreen extends UiScreen {
             graphics.drawCenteredString(font, line, middle, y, UiTheme.TEXT);
             y += LINE;
         }
-        graphics.drawCenteredString(font, Component.translatable(KEY + "new_tasks", time((int) Math.max(0,
+        graphics.drawCenteredString(font, Component.translatable(KEY + "new_tasks", BoardTime.of((int) Math.max(0,
                 (until - System.currentTimeMillis()) / 1000))), middle, y, UiTheme.TEXT_MUTED);
         if (view.tasks().isEmpty()) {
             int at = listTop() + LINE;
@@ -302,15 +302,6 @@ public class BoardScreen extends UiScreen {
             view.chest().forEach(reward -> lines.add(reward.getVisualOrderText()));
             setTooltipForNextRenderPass(lines);
         }
-    }
-
-    /** "2 h 5 min", "45 s": the two largest parts. */
-    static Component time(int seconds) {
-        int days = seconds / 86_400, hours = seconds / 3600 % 24, minutes = seconds / 60 % 60;
-        if (days > 0) return Component.translatable(KEY + "time.days", days, hours);
-        if (hours > 0) return Component.translatable(KEY + "time.hours", hours, minutes);
-        return minutes > 0 ? Component.translatable(KEY + "time.minutes", minutes)
-                : Component.translatable(KEY + "time.seconds", seconds);
     }
 
     @Override

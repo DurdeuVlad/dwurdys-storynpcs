@@ -528,7 +528,7 @@ public class AuctionScreen extends UiScreen {
         draw(graphics, entry.item().getHoverName(), x, top + 2, right - costW - UiTheme.PAD_M - x,
                 entry.state() == State.OPEN ? UiTheme.TEXT : UiTheme.SUCCESS);
         int seconds = secondsLeft(entry);
-        Component time = BoardScreen.time(seconds);
+        Component time = BoardTime.of(seconds);
         Component about = switch (entry.state()) {
             case SOLD -> Component.translatable(KEY + "sold_to", entry.person());
             case RETURNED -> Component.translatable(KEY + "came_back");

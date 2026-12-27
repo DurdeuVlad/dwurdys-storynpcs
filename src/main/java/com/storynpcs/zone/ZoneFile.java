@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 import com.storynpcs.domain.schematic.Schematic;
+import com.storynpcs.dungeon.DungeonBuildings;
 import com.storynpcs.domain.schematic.SchematicParseException;
 import com.storynpcs.domain.schematic.SchematicReader;
 
@@ -28,6 +29,7 @@ import java.util.zip.ZipOutputStream;
  * blocks.schem                the blocks, see {@link Schematic}
  * entities.nbt                animals, pictures, armor stands; may be missing
  * definitions/npcs/smith.yaml like the files in a world, positions counted from the zone's corner
+ * definitions/dungeons/larkhill/crypt.schem and crypt.nbt   the building of a dungeon
  * skins/larkhill/smith.png    painted skins, by their id
  * </pre>
  *
@@ -40,6 +42,7 @@ public record ZoneFile(String name, ZoneManifest manifest, Schematic blocks, byt
     public static final String BLOCKS = "blocks.schem";
     public static final String ENTITIES = "entities.nbt";
     public static final String DEFINITIONS = "definitions/";
+    static final String DUNGEONS = DEFINITIONS + "dungeons/";
     public static final String SKINS = "skins/";
 
     private static final int MAX_FILES = 20_000;
@@ -62,8 +65,13 @@ public record ZoneFile(String name, ZoneManifest manifest, Schematic blocks, byt
         static boolean isWanted(String path) {
             return PATH.matcher(path).matches() && !path.contains("..")
                     && (path.equals(MANIFEST) || path.equals(BLOCKS) || path.equals(ENTITIES)
-                    || path.startsWith(DEFINITIONS) && (path.endsWith(".yaml") || path.endsWith(".yml"))
+                    || path.startsWith(DEFINITIONS) && (path.endsWith(".yaml") || path.endsWith(".yml") || isBuilding(path))
                     || path.startsWith(SKINS) && path.endsWith(".png"));
+        }
+
+        /** The file of a dungeon's building, see {@link DungeonBuildings}. */
+        static boolean isBuilding(String path) {
+            return path.startsWith(DUNGEONS) && (path.endsWith(DungeonBuildings.BLOCKS) || path.endsWith(DungeonBuildings.ENTITIES));
         }
 
         long room() { return MAX_BYTES - bytes; }

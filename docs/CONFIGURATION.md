@@ -58,6 +58,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
+| `storynpcs.dungeons` | Dungeons: to build and change them, to open them for players, and to end them by hand. Everybody can go into one that is opened for them without it. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
 | `storynpcs.coins` | Giving, taking and setting coins of players, and seeing how many somebody has. Everybody can see and send their own without it. |
 | `storynpcs.auctions` | Seeing what everybody sells at auctioneers, taking it off the market, and opening the auctions for players anywhere. Everybody can buy and sell at an auctioneer without it. |
@@ -69,7 +70,7 @@ somebody only a part of it, or take a part away from an operator:
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
 
-The server runs the commands inside quests, conversations, scenes and world events with rights of its own. Only
+The server runs the commands inside quests, conversations, scenes, world events and dungeons with rights of its own. Only
 `storynpcs.admin` can add such commands, so that nobody makes themselves an operator with a quest.
 
 ## All settings
@@ -83,6 +84,7 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
 | `guide.journalEvents` | `true` | true or false | Whether the journal lists the world events that go on and when the next ones come. |
+| `guide.journalDungeons` | `true` | true or false | Whether the journal of players lists the dungeons of this world, with their times. |
 | `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
 | `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
 | `escort.keepUpBlocks` | `32` | 8 to 128 | How far players can walk ahead of somebody they escort before that one stops and waits. |
@@ -157,6 +159,17 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `boards.swaps` | `true` | true or false | Whether players can swap a task for another one, as the files of the boards say. |
 | `boards.chests` | `true` | true or false | Whether players can open the chest of a board. Those they have earned wait until it is on again. |
 | `boards.sharing` | `true` | true or false | Whether a player can share a task from a board with the members of their party who are near. |
+| `dungeons.enabled` | `true` | true or false | Whether players can go into dungeons. Turning them off ends those that run and brings everybody back. |
+| `dungeons.maxCopies` | `10` | 1 to 1000 | How many copies of dungeons there can be at the same time. Other parties wait in line. Each file can set a lower number for its dungeon. |
+| `dungeons.openAnywhere` | `false` | true or false | Whether players can go into every dungeon from their journal, wherever they are. Otherwise somebody has to open it for them, such as an NPC or a command block. |
+| `dungeons.random` | `true` | true or false | Whether players can let the server choose a dungeon, for a bonus once a day. |
+| `dungeons.readySeconds` | `45` | 10 to 600 | How long the members of a party have to say that they come along. Who does not answer stays where they are. |
+| `dungeons.safeSeconds` | `4` | 0 to 60 | How long nobody can hurt players after they went into a dungeon or came back to a checkpoint. Slow computers still load the place then. |
+| `dungeons.leaveSeconds` | `60` | 5 to 3600 | How long players can stay in a dungeon after they have won, to open the chest and look around. |
+| `dungeons.emptySeconds` | `300` | 10 to 7200 | How long a dungeon waits for players who left or lost their connection when nobody is in it any more. |
+| `dungeons.showBar` | `true` | true or false | Whether players see a bar with the goal, the time and the lives at the top of the screen. |
+| `dungeons.showTitles` | `true` | true or false | Whether players see the start of each room and the result in the middle of the screen. |
+| `dungeons.buildMilliseconds` | `8` | 1 to 40 | How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down. |
 | `days.timeZone` | `UTC` | server, or a time zone such as Europe/Bucharest | The clock that days go by, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
 | `days.startHour` | `0` | 0 to 23 | The hour at which a new day begins. With 4, players who are up late still finish the day before. |
 | `days.weekStart` | `MONDAY` | MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY | The day on which a new week begins. |

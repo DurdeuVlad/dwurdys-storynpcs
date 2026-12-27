@@ -12,29 +12,21 @@ import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import net.minecraft.Util;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -191,7 +183,7 @@ final class ZoneBuilding implements ZoneJob {
         if (order.as() == null && Zones.definitions(mod).clashes(here)) here = moved(contents.renamed(name));
         if (Zones.definitions(mod).clashes(here)) throw new Refused(text("name_used", name));
         contents = here;
-        palette = palette();
+        palette = WorldCopy.palette(level, blocks.palette(), rotation(), unknownBlocks);
         changes = new BlockChanges();
     }
 
@@ -216,24 +208,6 @@ final class ZoneBuilding implements ZoneJob {
             var loaded = SchematicStore.load(level.getServer(), building.substring(colon + 1)).schematic();
             return loaded.map(one -> new int[]{one.width(), one.length()}).orElse(null);
         });
-    }
-
-    /** The blocks of the zone, turned; null for what stays as it is in the world. */
-    private BlockState[] palette() {
-        Rotation rotation = rotation();
-        List<String> names = blocks.palette();
-        BlockState[] states = new BlockState[names.size()];
-        for (int i = 0; i < states.length; i++) {
-            if (names.get(i).startsWith("minecraft:structure_void")) continue;
-            try {
-                states[i] = BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK),
-                        names.get(i), false).blockState().rotate(rotation);
-            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException unknown) {
-                unknownBlocks.add(names.get(i).replaceFirst("\\[.*", ""));
-                states[i] = Blocks.AIR.defaultBlockState();
-            }
-        }
-        return states;
     }
 
     private Rotation rotation() { return Rotation.values()[frame.turns()]; }
@@ -380,35 +354,18 @@ final class ZoneBuilding implements ZoneJob {
         return level.addFreshEntity(npc);
     }
 
-    /** The game knows best how to turn pictures and item frames, so it does it as for its own structures. */
     private void placeEntities() throws IOException {
-        if (zone.entities().length == 0) return;
-        CompoundTag file = NbtIo.readCompressed(new ByteArrayInputStream(zone.entities()), NbtAccounter.create(64L * 1024 * 1024));
-        ListTag entities = new ListTag();
-        for (Tag one : file.getList("entities", Tag.TAG_COMPOUND)) {
-            CompoundTag entity = (CompoundTag) one.copy();
-            CompoundTag data = entity.getCompound("nbt");
+        ListTag entities = WorldCopy.readEntities(zone.entities());
+        for (Tag one : entities) {
+            CompoundTag data = ((CompoundTag) one).getCompound("nbt");
             data.remove("UUID");
             ListTag tags = data.getList("Tags", Tag.TAG_STRING).copy();
             tags.removeIf(tag -> tag.getAsString().startsWith("storynpcs_zone."));
             tags.add(StringTag.valueOf(record.tag()));
             data.put("Tags", tags);
-            entities.add(entity);
         }
-        CompoundTag structure = new CompoundTag();
-        ListTag size = new ListTag();
-        for (int side : new int[]{blocks.width(), blocks.height(), blocks.length()}) {
-            size.add(net.minecraft.nbt.IntTag.valueOf(side));
-        }
-        structure.put("size", size);
-        structure.put("palette", new ListTag());
-        structure.put("blocks", new ListTag());
-        structure.put("entities", entities);
-        StructureTemplate template = new StructureTemplate();
-        template.load(BuiltInRegistries.BLOCK.asLookup(), structure);
-        BlockPos origin = frame.block(0, 0, 0);
-        template.placeInWorld(level, origin, origin, new StructurePlaceSettings().setRotation(rotation()),
-                level.getRandom(), 2);
+        WorldCopy.placeEntities(level, frame.block(0, 0, 0), new Vec3i(blocks.width(), blocks.height(), blocks.length()),
+                entities, rotation());
     }
 
     @Override

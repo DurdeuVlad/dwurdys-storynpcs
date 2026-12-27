@@ -114,7 +114,7 @@ public final class QuestGuide {
                     .map(escort -> escort.takesPart(player) ? placeSpot(player, objective.getDestination())
                             : Optional.of(escort.spot())).orElseGet(() -> npcSpot(player, target));
             case DEFEND -> isNpc(target) ? npcSpot(player, target) : placeSpot(player, target);
-            case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM -> Optional.empty();
+            case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM, FINISH_DUNGEON -> Optional.empty();
         };
     }
 

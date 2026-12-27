@@ -159,6 +159,7 @@ public final class QuestBoards {
             case ESCORT_NPC -> Items.LEAD;
             case DEFEND -> Items.SHIELD;
             case UPGRADE_ITEM -> Items.ANVIL;
+            case FINISH_DUNGEON -> Items.IRON_DOOR;
             case CUSTOM -> Items.WRITABLE_BOOK;
         });
     }

@@ -23,7 +23,9 @@ public class QuestObjective {
         /** Keep an NPC alive, or hold a place, against as many waves of enemies as the count says. */
         DEFEND,
         /** Have a blacksmith bring an item to its next level; {@code *} is any item. */
-        UPGRADE_ITEM;
+        UPGRADE_ITEM,
+        /** Finish a dungeon, see {@link com.storynpcs.domain.dungeon.DungeonAim}. */
+        FINISH_DUNGEON;
 
         /** Whether enemies can attack during a step, see {@link QuestObjective#getEnemies}. */
         public boolean hasEnemies() { return this == ESCORT_NPC || this == DEFEND; }
