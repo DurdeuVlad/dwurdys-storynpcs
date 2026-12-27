@@ -285,6 +285,27 @@ public final class RoutineGameTests {
                 .thenSucceed();
     }
 
+    /** The chair is taken while the first is still on its way: the second must not stand on it, or nobody could click the first. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "routine_not_on_the_chair")
+    public static void whoFindsNoChairDoesNotStandOnOne(GameTestHelper helper) {
+        ground(helper);
+        clock(helper, "19:00");
+        ServerPlayer player = onlooker(helper);
+        chair(helper, TAVERN, Direction.NORTH);
+        List<StoryNpcEntity> guests = List.of(
+                npc(helper, "one", HOME, def -> def.setRoutine(day(work(), sit(helper)))),
+                npc(helper, "two", HOME.east(), def -> def.setRoutine(day(work(), sit(helper)))));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(guests.stream().allMatch(npc -> npc.getRoutine().isResting()), "both rest"))
+                .thenExecute(() -> {
+                    long onIt = guests.stream().filter(npc -> npc.blockPosition().equals(at(helper, TAVERN))
+                            || npc.blockPosition().equals(at(helper, TAVERN.above()))).count();
+                    helper.assertTrue(onIt == 1, "one on the chair, the other beside it, but there are " + onIt);
+                    leave(helper, player);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "routine_one_chair")
     public static void aDefeatedGuestLeavesItsChairToTheNext(GameTestHelper helper) {
         ground(helper);
