@@ -1,5 +1,6 @@
 package com.storynpcs.runtime.quest;
 
+import com.storynpcs.block.BoardPartBlock;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.api.event.NpcDefeatedEvent;
@@ -187,9 +188,10 @@ public final class QuestWorldTracker {
         if (event.isCanceled() || event.getUseBlock().isFalse() || event.getHand() != InteractionHand.MAIN_HAND
                 || !isPlaying(event.getEntity()) || event.getEntity().isSpectator()) return;
         ServerPlayer player = (ServerPlayer) event.getEntity();
-        countUse(player, event.getPos());
+        BlockPos pos = BoardPartBlock.meant(player.level(), event.getPos());
+        countUse(player, pos);
         for (ServerPlayer member : mod.getParties().near(player, player.level(), player.position())) {
-            countUse(member, event.getPos());
+            countUse(member, pos);
         }
     }
 

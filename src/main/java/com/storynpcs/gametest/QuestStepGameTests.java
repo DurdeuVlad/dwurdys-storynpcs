@@ -3,6 +3,10 @@ package com.storynpcs.gametest;
 import com.mojang.authlib.GameProfile;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.block.BoardBlock;
+import com.storynpcs.block.RankingBoardEntity;
+import com.storynpcs.block.StoryBlocks;
+import com.storynpcs.domain.block.RankingSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
@@ -99,6 +103,27 @@ public class QuestStepGameTests {
         helper.assertTrue(state(player, kind).getStatus() == QuestProgressState.Status.COMPLETED, "another lever does");
         leave(player);
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aLargeBoardIsOneBlockToLookAt(GameTestHelper helper) {
+        helper.setBlock(FLOOR, StoryBlocks.RANKING_BOARD.get().defaultBlockState()
+                .setValue(BoardBlock.FACING, Direction.SOUTH).setValue(BoardBlock.STANDING, false));
+        RankingBoardEntity board = helper.getBlockEntity(FLOOR);
+        board.apply(RankingGameTests.settings(RankingSettings.Size.LARGE));
+        NamespacedId quest = quest(helper, "use_board", q -> {},
+                new QuestObjective("boards", QuestObjective.Type.USE_BLOCK, "storynpcs:ranking_board", 2));
+        ServerPlayer player = player(helper, "Reader");
+        start(helper, player, quest);
+        helper.startSequence().thenIdle(15).thenExecute(() -> {
+            helper.assertBlockPresent(StoryBlocks.BOARD_PART.get(), FLOOR.above());
+            use(helper, player, FLOOR.above());
+            helper.assertTrue(count(player, quest, "boards") == 1, "a corner of the board is the board");
+            use(helper, player, FLOOR.west());
+            use(helper, player, FLOOR);
+            helper.assertTrue(count(player, quest, "boards") == 1, "and all of it is one board");
+            leave(player);
+        }).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)

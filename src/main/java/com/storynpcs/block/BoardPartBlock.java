@@ -89,6 +89,13 @@ public class BoardPartBlock extends Block implements GameMasterBlock {
         return null;
     }
 
+    /** The block that a player means by clicking here: for a part of a board the board itself. */
+    public static BlockPos meant(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        BlockPos board = state.getBlock() instanceof BoardPartBlock ? boardOf(level, pos, state) : null;
+        return board == null ? pos : board;
+    }
+
     static void remove(ServerLevel level, BlockPos pos, BlockState board, List<BlockPos> except) {
         BlockState part = partOf(board);
         for (BlockPos at : places(pos, board, RankingBoardEntity.LARGEST)) {
