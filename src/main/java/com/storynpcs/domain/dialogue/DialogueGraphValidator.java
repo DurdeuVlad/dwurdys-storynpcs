@@ -205,9 +205,19 @@ public final class DialogueGraphValidator {
             case REGION, REGION_FOUND, TITLE -> {
                 requireNamespacedTarget(result, where, code, condition.getTarget(),
                         condition.getType() == DialogueCondition.Type.TITLE ? "title" : "region");
-                if (!Set.of("==", "!=", "").contains(condition.getOperator() == null ? "" : condition.getOperator().trim())) {
-                    result.addError(code, where + " has unsupported operator '" + condition.getOperator()
-                            + "', use == or !=");
+                requireSameOrNot(result, where, code, condition);
+            }
+            case WORLD_EVENT -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(), "event");
+                requireSameOrNot(result, where, code, condition);
+                if (!Set.of("RUNNING", "OCCUPIED", "WON", "LOST").contains(value.toUpperCase(java.util.Locale.ROOT))) {
+                    result.addError(code, where + " has the value '" + value + "', use RUNNING, OCCUPIED, WON or LOST");
+                }
+            }
+            case DATE -> {
+                requireSameOrNot(result, where, code, condition);
+                if (com.storynpcs.domain.worldevent.CalendarDays.parse(condition.getTarget()).isEmpty()) {
+                    result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
                 }
             }
             case PLAYER_LEVEL, LEVEL, SCOREBOARD -> {
@@ -219,6 +229,12 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
+        }
+    }
+
+    private static void requireSameOrNot(ValidationResult result, String where, String code, DialogueCondition condition) {
+        if (!Set.of("==", "!=", "").contains(condition.getOperator() == null ? "" : condition.getOperator().trim())) {
+            result.addError(code, where + " has unsupported operator '" + condition.getOperator() + "', use == or !=");
         }
     }
 

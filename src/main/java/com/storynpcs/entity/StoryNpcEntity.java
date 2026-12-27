@@ -2922,6 +2922,12 @@ public class StoryNpcEntity extends PathfinderMob {
             }
 
             if (mod != null) {
+                var closed = mod.getWorldEvents().closing(this);
+                if (closed.isPresent()) {
+                    serverPlayer.sendSystemMessage(com.storynpcs.runtime.PlayerText.of(
+                            "message.storynpcs.event.closed", this.getName().getString(), closed.get().getName()), true);
+                    return InteractionResult.SUCCESS;
+                }
                 // Before the dialogue opens, so it can react to a finished quest.
                 mod.getQuestWorldTracker().onNpcInteract(serverPlayer, this);
                 var viewOpt = state.interact(serverPlayer.getUUID(), mod.getApplicationService(), mod.getRegistry(),

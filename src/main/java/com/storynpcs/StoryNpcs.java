@@ -129,6 +129,8 @@ public class StoryNpcs {
     private final com.storynpcs.sim.PathScheduler pathScheduler;
     /** Bounded schematic build executor (P8-2/#149) — per-instance, never static. */
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
+    private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
+            new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
     /** Bounded template-spawner driver (P8-1) — per-instance, never static. */
     private final com.storynpcs.runtime.spawner.NpcSpawnerRuntime spawnerRuntime;
@@ -279,6 +281,7 @@ public class StoryNpcs {
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
+        worldEvents.register(NeoForge.EVENT_BUS);
     }
 
     /**
@@ -316,6 +319,7 @@ public class StoryNpcs {
         playerLevels.onServerTick(server);
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
+        worldEvents.onServerTick(server);
         playerTitles.onServerTick(server);
         partyFrames.onServerTick(server);
         animationSync.tick(server);
@@ -414,6 +418,10 @@ public class StoryNpcs {
 
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
         return questWorldTracker;
+    }
+
+    public com.storynpcs.runtime.worldevent.WorldEvents getWorldEvents() {
+        return worldEvents;
     }
 
     public com.storynpcs.integration.Integrations getIntegrations() {
@@ -635,6 +643,7 @@ public class StoryNpcs {
         playerLevels.clear();
         regionVisits.clear();
         regionShapes.clear();
+        worldEvents.clear();
         playerTitles.clear();
         squadCoordinators.clear();
         tunableSettings = null;

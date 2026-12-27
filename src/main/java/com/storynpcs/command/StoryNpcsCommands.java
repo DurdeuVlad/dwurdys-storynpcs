@@ -282,6 +282,7 @@ public final class StoryNpcsCommands {
                                 .then(Commands.argument("rule_id", ResourceLocationArgument.id())
                                         .executes(StoryNpcsCommands::deleteNaturalSpawn))))
                 .then(RegionCommands.create())
+                .then(EventCommands.create())
                 .then(LevelCommands.create(NPC_IDS))
                 .then(TitleCommands.create())
                 .then(ConfigCommands.create())
