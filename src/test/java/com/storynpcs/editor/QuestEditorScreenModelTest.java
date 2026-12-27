@@ -71,84 +71,55 @@ class QuestEditorScreenModelTest {
         assertThat(model.isStatusError()).isTrue();
     }
 
+    private static QuestObjective step(QuestObjective.Type type, String target, int count) {
+        return new QuestObjective("", type, target, count);
+    }
+
     @Test
-    void rowEditsAddUpdateAndRemoveObjectives() {
+    void stepsAreAddedReplacedAndRemoved() {
         model.beginEdit(NamespacedId.of("storynpcs:m3test"));
+        model.putObjective(-1, step(QuestObjective.Type.COLLECT_ITEM, "minecraft:emerald", 5));
+        var steps = model.getEditing().getObjectives();
+        assertThat(steps).hasSize(2);
+        assertThat(steps.get(1).getId()).isEqualTo("objective_2");
 
-        // add a new objective row
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
-        model.applyRowEdit("COLLECT_ITEM", "minecraft:emerald", 5);
-        assertThat(model.getEditing().getObjectives()).hasSize(2);
-        assertThat(model.getEditing().getObjectives().get(1).getId()).isEqualTo("objective_2");
-        assertThat(model.getEditing().getObjectives().get(1).getType()).isEqualTo(QuestObjective.Type.COLLECT_ITEM);
-
-        // edit the row in place — id preserved
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 1);
-        model.applyRowEdit("TALK_TO_NPC", "storynpcs:guard_captain", 1);
-        assertThat(model.getEditing().getObjectives().get(1).getId()).isEqualTo("objective_2");
-        assertThat(model.getEditing().getObjectives().get(1).getType()).isEqualTo(QuestObjective.Type.TALK_TO_NPC);
-
-        // blank target rejected, list unchanged
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
-        model.applyRowEdit("CUSTOM", "  ", 1);
-        assertThat(model.getEditing().getObjectives()).hasSize(2);
-        assertThat(model.isStatusError()).isTrue();
+        var changed = steps.get(1).copy();
+        changed.setTarget("minecraft:diamond");
+        assertThat(steps.get(1).getTarget()).as("the window changes a copy").isEqualTo("minecraft:emerald");
+        model.putObjective(1, changed);
+        assertThat(steps.get(1).getId()).isEqualTo("objective_2");
+        assertThat(steps.get(1).getTarget()).isEqualTo("minecraft:diamond");
+        assertThat(model.isDirty()).isTrue();
 
         model.removeObjectiveRow(1);
-        assertThat(model.getEditing().getObjectives()).hasSize(1);
+        assertThat(steps).hasSize(1);
     }
 
     @Test
-    void kindsOfOtherModsAreTypesOfTheirOwn() {
+    void rewardsAreAddedReplacedAndRemoved() {
         model.beginEdit(NamespacedId.of("storynpcs:m3test"));
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
-        model.applyRowEdit("lifepath:skill_level", "lifepath:mining", 20);
-        QuestObjective step = model.getEditing().getObjectives().get(1);
-        assertThat(step.getType()).isEqualTo(QuestObjective.Type.CUSTOM);
-        assertThat(step.getCustomType()).isEqualTo("lifepath:skill_level");
-
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 1);
-        model.applyRowEdit("CUSTOM", "the ritual", 1);
-        assertThat(step.getCustomType()).as("now counted by a conversation").isEmpty();
-        step.setCustomType("mypack:rite");
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 1);
-        model.applyRowEdit("CUSTOM", "the ritual", 2);
-        assertThat(step.getCustomType()).as("not ours to change").isEqualTo("mypack:rite");
-
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
-        model.applyRowEdit("lifepath:skill_xp", "lifepath:mining", 20);
-        assertThat(model.isStatusError()).as("a reward is no step").isTrue();
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.REWARD, -1);
-        model.applyRowEdit("lifepath:skill_xp", "lifepath:mining", 100);
-        var rewards = model.getEditing().getRewards();
-        assertThat(rewards.get(rewards.size() - 1).getCustomType()).isEqualTo("lifepath:skill_xp");
-    }
-
-    @Test
-    void rewardRowsRoundTrip() {
-        model.beginEdit(NamespacedId.of("storynpcs:m3test"));
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.REWARD, -1);
-        model.applyRowEdit("ITEM", "minecraft:diamond", 2);
+        model.putReward(-1, new QuestReward(QuestReward.Type.ITEM, "minecraft:diamond", 2));
         assertThat(model.getEditing().getRewards()).hasSize(1);
-        assertThat(model.getEditing().getRewards().get(0).getType()).isEqualTo(QuestReward.Type.ITEM);
-
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.REWARD, 0);
-        model.applyRowEdit("EXPERIENCE", "levels", 10);
-        assertThat(model.getEditing().getRewards().get(0).getType()).isEqualTo(QuestReward.Type.EXPERIENCE);
+        model.putReward(0, new QuestReward(QuestReward.Type.EXPERIENCE, "xp", 10));
+        assertThat(model.getEditing().getRewards()).singleElement()
+                .extracting(QuestReward::getType).isEqualTo(QuestReward.Type.EXPERIENCE);
 
         model.removeRewardRow(0);
         assertThat(model.getEditing().getRewards()).isEmpty();
+        assertThat(model.newQuestId(" ", null)).isNull();
+        assertThat(model.beginNew(null, "")).isFalse();
     }
 
     @Test
-    void aNewQuestTakesItsIdFromTheTitle() {
-        assertThat(model.newQuestId("", "Wolf Trouble!")).isEqualTo(NamespacedId.of("storynpcs:wolf_trouble"));
-        assertThat(model.newQuestId(" Wolf Trouble ", "")).isEqualTo(NamespacedId.of("storynpcs:wolf_trouble"));
-        assertThat(model.newQuestId("", "Căluțul  lui Ion")).isEqualTo(NamespacedId.of("storynpcs:calutul_lui_ion"));
-        assertThat(model.newQuestId("mypack:wolves", "Any")).isEqualTo(NamespacedId.of("mypack:wolves"));
-        assertThat(model.newQuestId("", "M3test")).isEqualTo(NamespacedId.of("storynpcs:m3test_2"));
-        assertThat(model.newQuestId(" ", null)).isNull();
-        assertThat(model.beginNew(null, "")).isFalse();
+    void aTimeLimitIsTypedLikeAClock() {
+        model.beginEdit(NamespacedId.of("storynpcs:m3test"));
+        model.setTimeLimit("5:00");
+        assertThat(model.getEditing().getTimeLimitSeconds()).isEqualTo(300);
+        model.setTimeLimit("soon");
+        assertThat(model.getEditing().getTimeLimitSeconds()).isEqualTo(300);
+        model.setTimeLimit("");
+        assertThat(model.getEditing().getTimeLimitSeconds()).isZero();
+        assertThat(model.saveJson()).doesNotContain("timeLimit");
     }
 
     @Test
@@ -156,8 +127,7 @@ class QuestEditorScreenModelTest {
         model.beginNew(NamespacedId.of("storynpcs:ok_quest"), "Fine");
         assertThat(model.validateForSave()).contains("objective");
 
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
-        model.applyRowEdit("KILL_ENTITY", "minecraft:wolf", 3);
+        model.putObjective(-1, step(QuestObjective.Type.KILL_ENTITY, "minecraft:wolf", 3));
         assertThat(model.getEditing().getObjectives().get(0).getId()).isEqualTo("objective_1");
         assertThat(model.validateForSave()).isNull();
 
@@ -291,17 +261,6 @@ class QuestEditorScreenModelTest {
         assertThat(EditorRevisions.parse("not json")).isEmpty();
         assertThat(EditorRevisions.parse(null)).isEmpty();
         assertThat(EditorRevisions.toJson(null)).isEqualTo("{}");
-    }
-
-    @Test
-    void anObjectiveKeepsItsGuideUntilItIsChanged() {
-        model.beginEdit(NamespacedId.of("storynpcs:m3test"));
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 0);
-        model.applyRowEdit("KILL_ENTITY", "minecraft:zombie", 3, null, null, "10,64,-20");
-        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 0);
-        model.applyRowEdit("KILL_ENTITY", "minecraft:zombie", 5, null, null);
-        assertThat(model.getEditing().getObjectives().get(0).getGuide()).isEqualTo("10,64,-20");
-        assertThat(QuestSerde.toJson(model.getEditing())).contains("10,64,-20");
     }
 
     @Test

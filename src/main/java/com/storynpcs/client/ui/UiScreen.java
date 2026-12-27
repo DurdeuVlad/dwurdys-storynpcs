@@ -65,6 +65,12 @@ public abstract class UiScreen extends Screen {
         panelY = panel.y();
         panelW = panel.width();
         panelH = panel.height();
+        int wanted = contentHeight();
+        int spare = wanted > 0 ? contentBottom() - contentTop() - wanted : 0;
+        if (spare > 0) {
+            panelY += spare / 2;
+            panelH -= spare;
+        }
         footerActions.clear();
         footerButtons.clear();
         status = null;
@@ -73,6 +79,9 @@ public abstract class UiScreen extends Screen {
         layoutFooter();
         postInit();
     }
+
+    /** How much height this screen needs at most; 0 takes the whole height there is. */
+    protected int contentHeight() { return 0; }
 
     /** Closing goes back to this screen instead of the game. Null for the game. */
     public <S extends UiScreen> S openedFrom(Screen screen) {

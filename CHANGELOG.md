@@ -10,6 +10,27 @@ The server and all players need this version.
 
 ### Added
 
+- **New quest steps**: make an item, fish, and use a block. These and the step to defeat something can count in one
+  region only.
+- **Quests against the clock.** A quest can have a time limit. The tracker shows the time that is left, and a quest that
+  is not done in time fails and can be started again.
+- **Rewards by chance, and rewards to pick from.** Each reward can have a chance in percent, and players can pick one of
+  several in a window. A choice waits until it is made: `/storynpcs rewards` opens it again.
+- Steps and rewards of a quest have an editor of their own, with lists to choose from and buttons that take the place
+  where you stand or the block you look at. A reward can have a wording of its own, also one that runs a command.
+- The [quest guide](docs/creator/QUESTS.md) lists every step and reward.
+- **World events.** A raid, an invasion, a caravan or a world boss that begins at a time of the day, at a time of the real
+  week, every so often, when players come near, after another event, or by command.
+  - **Stages with a goal that everybody shares**: defeat the enemies, hold out, hold a place, gather items, or escort a
+    caravan along its route. A bar at the top of the screen says what to do and how far it is.
+  - **As strong as the players are many**, and everybody who helped is rewarded, also healers, and also those who left
+    before the end. The best can get more.
+  - **It matters who wins.** After a lost raid the enemies can hold the village, where nobody trades or talks until
+    players drive them out. Conversations, quests and NPCs can ask how an event went.
+  - **A calendar** for holidays, such as from 20 December to 6 January, and conditions for days of the year.
+  - A raid goes on where it was after a restart, and waits while nobody is online.
+- Command `/storynpcs event`, the permission `storynpcs.events` and the section `events` in the
+  [settings](docs/CONFIGURATION.md).
 - **Titles.** Players earn titles such as "Goblinbane" and wear one of them in a line above their name. Quests,
   conversations and commands give them, or players earn them by themselves as soon as they meet the conditions of a title.
   The journal has a new page with the titles that a player has and those they can still earn. Titles also stand behind

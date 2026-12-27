@@ -306,6 +306,37 @@ class CrossReferenceValidatorTest {
     }
 
     @Test
+    void stepsRewardsAndTimeOfAQuestAreChecked() {
+        Quest quest = new Quest(NamespacedId.of("storynpcs:fair"), "Fair");
+        var step = new com.storynpcs.domain.quest.QuestObjective("fish",
+                com.storynpcs.domain.quest.QuestObjective.Type.FISH_ITEM, "a big one", 3);
+        step.setRegion("storynpcs:nowhere");
+        quest.setObjectives(List.of(step));
+        var reward = new com.storynpcs.domain.quest.QuestReward(
+                com.storynpcs.domain.quest.QuestReward.Type.EXPERIENCE, "xp", 5);
+        reward.setChance(0);
+        reward.setPick(true);
+        quest.setRewards(List.of(reward));
+        quest.setTimeLimitSeconds(-1);
+        registry.registerQuest(quest);
+        assertThat(CrossReferenceValidator.validate(registry).getDiagnostics()).extracting(e -> e.code())
+                .containsExactlyInAnyOrder("QUEST_OBJ_ITEM_INVALID", "QUEST_OBJ_REGION_NOT_FOUND",
+                        "QUEST_REWARD_CHANCE_INVALID", "QUEST_REWARD_PICK_SINGLE", "QUEST_TIME_LIMIT_INVALID");
+
+        step.setType(com.storynpcs.domain.quest.QuestObjective.Type.USE_BLOCK);
+        step.setTarget("the bell");
+        assertThat(CrossReferenceValidator.validate(registry).getErrors()).extracting(e -> e.code())
+                .contains("QUEST_OBJ_BLOCK_INVALID");
+
+        step.setTarget("10,64,-20");
+        step.setRegion("");
+        reward.setChance(50);
+        reward.setPick(false);
+        quest.setTimeLimitSeconds(300);
+        assertThat(CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+    }
+
+    @Test
     void aGuideThatLeadsNowhereIsNamedButKeepsNothingFromLoading() {
         Quest quest = new Quest(NamespacedId.of("storynpcs:mine"), "Mine");
         var objective = new com.storynpcs.domain.quest.QuestObjective("ore",

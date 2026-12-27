@@ -34,7 +34,41 @@ public class QuestReward {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private String customType = "";
 
+    /** What players read instead of the usual text; without it nobody is told about a COMMAND. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String description = "";
+
+    /** How often the player gets it, in percent. */
+    @JsonProperty
+    @JsonInclude(value = JsonInclude.Include.CUSTOM, valueFilter = Always.class)
+    private int chance = ALWAYS;
+
+    /** The player gets one of all rewards of this kind, the one they pick. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    private boolean pick;
+
+    public static final int ALWAYS = 100;
+
+    /** Leaves the usual chance out of files. */
+    static final class Always {
+        @Override public boolean equals(Object other) { return other instanceof Integer chance && chance == ALWAYS; }
+        @Override public int hashCode() { return ALWAYS; }
+    }
+
     public QuestReward() {}
+
+    /** The same reward, to change without touching this one. */
+    public QuestReward copy() {
+        QuestReward copy = new QuestReward(type, target, amount);
+        copy.itemData = itemData;
+        copy.customType = customType;
+        copy.description = description;
+        copy.chance = chance;
+        copy.pick = pick;
+        return copy;
+    }
 
     public QuestReward(Type type, String target, int amount) {
         this.type = type;
@@ -53,6 +87,15 @@ public class QuestReward {
 
     public String getCustomType() { return customType; }
     public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description == null ? "" : description.trim(); }
+
+    public int getChance() { return chance; }
+    public void setChance(int chance) { this.chance = chance; }
+
+    public boolean isPick() { return pick; }
+    public void setPick(boolean pick) { this.pick = pick; }
 
     public int getAmount() { return amount; }
     public void setAmount(int amount) { this.amount = amount; }

@@ -33,6 +33,8 @@ public enum Right {
     TRAVEL("travel"),
     /** To make regions, and to do what they forbid to others. */
     REGIONS("regions"),
+    /** To make world events, and to begin and end them by hand. */
+    EVENTS("events"),
     /** To make titles, and to give and take them. */
     TITLES("titles"),
     /** To see and change the progress, mail and vaults of other players. */

@@ -197,6 +197,8 @@ public abstract class RowBuilder {
             case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
             case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
             case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
+            case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
+            case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
             case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
@@ -296,6 +298,18 @@ public abstract class RowBuilder {
             }
             case REGION, REGION_FOUND -> {
                 pick(id + ".target", Source.REGION, target, setTarget).required().label(FormText.of("seen.region"));
+                operator(id, condition, "==", "!=");
+            }
+            case WORLD_EVENT -> {
+                pick(id + ".target", Source.EVENT, target, setTarget).required().label(FormText.of("seen.event"));
+                operator(id, condition, "==", "!=");
+                choice(id + ".value", List.of("RUNNING", "OCCUPIED", "WON", "LOST"), "event_state",
+                        () -> condition.getValue().trim().toUpperCase(Locale.ROOT), condition::setValue)
+                        .label(FormText.of("seen.event_state"));
+            }
+            case DATE -> {
+                text(id + ".target", 16, target, value -> setTarget.accept(value.trim()))
+                        .required().label(FormText.of("seen.days")).hint(FormText.of("seen.days.hint"));
                 operator(id, condition, "==", "!=");
             }
             case TITLE -> {

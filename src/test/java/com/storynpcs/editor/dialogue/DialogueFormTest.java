@@ -287,13 +287,17 @@ class DialogueFormTest {
 
     private static List<DialogueCondition> conditions() {
         return java.util.Arrays.stream(DialogueCondition.Type.values()).map(type -> type == DialogueCondition.Type.CUSTOM
-                ? DialogueCondition.outside("lifepath:skill_level", "a:b", ">=", "20") : new DialogueCondition(type,
-                type == DialogueCondition.Type.TIME_OF_DAY ? "NIGHT" : type == DialogueCondition.Type.PLAYER_LEVEL
-                        ? "LEVEL" : "a:b", "==", switch (type) {
+                ? DialogueCondition.outside("lifepath:skill_level", "a:b", ">=", "20") : new DialogueCondition(type, switch (type) {
+                    case TIME_OF_DAY -> "NIGHT";
+                    case PLAYER_LEVEL -> "LEVEL";
+                    case DATE -> "12-20..01-06";
+                    default -> "a:b";
+                }, "==", switch (type) {
                     case QUEST_STATUS -> "COMPLETED";
                     case FACTION_STANDING -> "HOSTILE";
                     case DIALOGUE_SEEN -> "false";
-                    case TIME_OF_DAY, HAS_PERMISSION -> "";
+                    case WORLD_EVENT -> "OCCUPIED";
+                    case TIME_OF_DAY, HAS_PERMISSION, DATE -> "";
                     default -> "3";
                 })).collect(Collectors.toCollection(java.util.ArrayList::new));
     }

@@ -6,6 +6,7 @@ import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestReward;
+import com.storynpcs.domain.worldevent.WorldEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -15,7 +16,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The server commands inside quests, conversations and scenes. The server runs them with rights of
+ * The server commands inside quests, conversations, scenes and world events. The server runs them with rights of
  * its own, so somebody who may only write quests could make themselves an operator with one. New
  * commands therefore need {@link Right#ADMIN}; those that are already there may stay.
  */
@@ -34,6 +35,12 @@ public final class ContentCommands {
     public static boolean addsAny(@Nullable SceneDefinition before, SceneDefinition after) {
         return !(before == null ? Set.<String>of() : of(before)).containsAll(of(after));
     }
+
+    public static boolean addsAny(@Nullable WorldEvent before, WorldEvent after) {
+        return !(before == null ? Set.<String>of() : of(before)).containsAll(of(after));
+    }
+
+    private static Set<String> of(WorldEvent event) { return event.getAllCommands().collect(Collectors.toSet()); }
 
     private static Set<String> of(DialogueGraph dialogue) {
         if (dialogue.getNodes() == null) return Set.of();
