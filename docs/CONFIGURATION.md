@@ -56,6 +56,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
+| `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
@@ -64,7 +65,7 @@ somebody only a part of it, or take a part away from an operator:
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
 
-The server runs the commands inside quests, conversations and scenes with rights of its own. Only
+The server runs the commands inside quests, conversations, scenes and world events with rights of its own. Only
 `storynpcs.admin` can add such commands, so that nobody makes themselves an operator with a quest.
 
 ## All settings
@@ -119,6 +120,21 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `regions.enterLimits` | `true` | true or false | Whether regions can turn away players who have too low a level or do not meet the conditions. |
 | `regions.rules` | `true` | true or false | Whether regions can forbid building, opening containers, fights between players and more. |
 | `regions.staffBypass` | `true` | true or false | Whether players with the permission storynpcs.regions may enter every region and do everything there. |
+| `events.enabled` | `true` | true or false | Whether there are world events. Turning them off ends those that run, without a result, and frees occupied places. |
+| `events.startByThemselves` | `true` | true or false | Whether events begin at the times of their files and when players come near. Otherwise only commands begin them. |
+| `events.maxRunning` | `5` | 1 to 100 | The most events at the same time. Occupied places do not count. |
+| `events.maxEnemies` | `100` | 1 to 1000 | The most enemies of all events in the world at the same time. The others wait until there is room. |
+| `events.growWithPlayers` | `true` | true or false | Whether events get stronger with each player who takes part, as their files say. |
+| `events.healthPercent` | `100` | 10 to 1000 | Health of the enemies in events, in percent. NPCs with a boss fight go by bosses.healthPercent. |
+| `events.damagePercent` | `100` | 0 to 1000 | Damage that the enemies in events do, in percent. NPCs with a boss fight go by bosses.damagePercent. |
+| `events.rewards` | `true` | true or false | Whether events give the rewards of their files. Those already earned are still given. |
+| `events.occupation` | `true` | true or false | Whether the enemies hold the place after a lost event, as its file says. Off, they leave every place they hold. |
+| `events.announce` | `true` | true or false | Whether the chat tells players who are not there that an event begins and how it ends. |
+| `events.showBar` | `true` | true or false | Whether those who take part see a bar with the goal at the top of the screen. |
+| `events.showTitles` | `true` | true or false | Whether those who take part see the start of each stage and the result in the middle of the screen. |
+| `events.glowLastEnemies` | `3` | 0 to 100 | When only so many enemies are left, they can be seen through walls. 0 is never. |
+| `events.pauseWhenNobodyIsOnline` | `true` | true or false | Whether running events wait while no player is on the server, so that nobody loses a village overnight. |
+| `events.timeZone` | `server` | server, or a time zone such as Europe/Bucharest | The clock for the times and days of events, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

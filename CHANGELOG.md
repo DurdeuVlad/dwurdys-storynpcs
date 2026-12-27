@@ -10,6 +10,19 @@ The server and all players need this version.
 
 ### Added
 
+- **World events.** A raid, an invasion, a caravan or a world boss that begins at a time of the day, at a time of the real
+  week, every so often, when players come near, after another event, or by command.
+  - **Stages with a goal that everybody shares**: defeat the enemies, hold out, hold a place, gather items, or escort a
+    caravan along its route. A bar at the top of the screen says what to do and how far it is.
+  - **As strong as the players are many**, and everybody who helped is rewarded, also healers, and also those who left
+    before the end. The best can get more.
+  - **It matters who wins.** After a lost raid the enemies can hold the village, where nobody trades or talks until
+    players drive them out. Conversations, quests and NPCs can ask how an event went.
+  - **A calendar** for holidays, such as from 20 December to 6 January, and conditions for days of the year.
+  - A raid goes on where it was after a restart, and waits while nobody is online.
+- Command `/storynpcs event`, the permission `storynpcs.events` and the section `events` in the
+  [settings](docs/CONFIGURATION.md).
+
 ## [1.7.0] - 2026-12-27
 
 The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all

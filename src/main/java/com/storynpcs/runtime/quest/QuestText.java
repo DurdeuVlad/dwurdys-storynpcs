@@ -54,9 +54,12 @@ public final class QuestText {
 
     /** Rewards worth telling the player about; commands stay silent, and so does what no mod is there to give. */
     public static List<Component> rewards(Quest quest, DefinitionRegistry registry, Integrations mods) {
+        return quest.getRewards() == null ? List.of() : rewards(quest.getRewards(), registry, mods);
+    }
+
+    public static List<Component> rewards(List<QuestReward> rewards, DefinitionRegistry registry, Integrations mods) {
         List<Component> out = new ArrayList<>();
-        if (quest.getRewards() == null) return out;
-        for (QuestReward reward : quest.getRewards()) {
+        for (QuestReward reward : rewards) {
             if (reward == null || reward.getType() == null) continue;
             if (reward.getType() == QuestReward.Type.COMMAND) continue;
             if (reward.getType() == QuestReward.Type.CUSTOM && OutsideMod.kind(reward.getCustomType(),

@@ -4159,6 +4159,17 @@ public class StoryNpcsApplicationService {
                     boolean found = progression.getFoundRegions().contains(NamespacedId.of(cond.getTarget()));
                     return found != "!=".equals(cond.getOperator());
                 }
+                case WORLD_EVENT -> {
+                    var mod = minecraftServer == null ? null
+                            : com.storynpcs.StoryNpcsAccess.mod(minecraftServer.overworld());
+                    return mod != null && mod.getWorldEvents().is(cond.getTarget(), cond.getValue())
+                            != "!=".equals(cond.getOperator());
+                }
+                case DATE -> {
+                    var today = com.storynpcs.runtime.worldevent.WorldEvents.now().toLocalDate();
+                    return com.storynpcs.domain.worldevent.CalendarDays.parse(cond.getTarget())
+                            .filter(days -> days.contains(today)).isPresent() != "!=".equals(cond.getOperator());
+                }
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
@@ -6362,6 +6373,27 @@ public class StoryNpcsApplicationService {
         } catch (IOException | RuntimeException commitFailure) {
             progression.restoreFrom(commitSnapshot);
             throw commitFailure;
+        }
+    }
+
+    /**
+     * Gives a player who is online rewards outside of a quest. One that cannot be given is
+     * reported and does not keep the others back.
+     *
+     * @param source what they are for, such as an event
+     */
+    public void giveRewards(UUID playerUuid, NamespacedId source, List<QuestReward> rewards) {
+        for (QuestReward reward : rewards) {
+            try {
+                if (reward.getType() == QuestReward.Type.FACTION_POINTS) {
+                    adjustFactionPoints(playerUuid, NamespacedId.of(reward.getTarget()), reward.getAmount());
+                } else {
+                    deliverQuestReward(playerUuid, source, reward);
+                }
+            } catch (RuntimeException e) {
+                System.err.println("[StoryNPCs] a reward of " + source + " could not be given to " + playerUuid
+                        + ": " + e.getMessage());
+            }
         }
     }
 

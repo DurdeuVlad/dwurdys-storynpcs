@@ -472,6 +472,7 @@ public class WorldLifecycleHandler {
         } catch (Exception e) {
             LOGGER.error("Error loading definitions from {}: {}", definitionsDir, e.getMessage(), e);
         }
+        if (server != null) mod.getWorldEvents().open(storyNpcsDir.resolve("world_events"));
     }
 
     /** Every file that the history of the world watches for changes made by hand. */
@@ -651,6 +652,7 @@ public class WorldLifecycleHandler {
     public void handleServerStop(MinecraftServer stoppingServer) {
         ActorLifecycleService stoppingActorService = mod.getActorLifecycleService(stoppingServer);
         ActorStateRepository stoppingActorRepository = mod.getActorStateRepository(stoppingServer);
+        mod.getWorldEvents().close();
         if (mod.getProgressionRepository() != null) {
             try {
                 mod.getProgressionRepository().saveAll();
