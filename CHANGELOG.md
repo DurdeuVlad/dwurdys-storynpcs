@@ -6,7 +6,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.8.0+mc26.1.2] - Unreleased
 
-The server and all players need this version.
+For Minecraft 26.1.2. Everything of 1.8.0 for Minecraft 1.21.1. The connections to Lifepath, Iron's Spells 'n Spellbooks
+and Farmer's Delight still do nothing here, because none of the three has a version for 26.1.2 yet. The server and all
+players need this version. Worlds from 1.7.0 open as they are.
 
 ### Added
 
@@ -83,6 +85,7 @@ The server and all players need this version.
   lava.
 - Enemies of quests, events and bosses could appear on a roof or in a closed room, where nobody could reach them, and
   the fight never ended. They now come where a way leads to the players, and one that is stuck comes again elsewhere.
+  They also find a way that is longer than they can see, such as the one through the door on the other side of a tower.
 - A place with deep ground, such as a harbour, could not be built in a flat world.
 - A reward or an item to bring that has a name of its own was shown by its plain name, such as "Fishing Rod".
 - A click on "You can pick a reward" in the chat opened the window only after the chat was closed.
@@ -146,9 +149,6 @@ On 26.1.2 only:
 
 ### Fixed
 
-- A boss that had called helpers could stop the server when all players left at once: the helpers were taken away while
-  the game was still unloading the chunk. They now go right after it.
-- A boss with a level that was wounded when the server stopped is well again after the restart.
 - NPCs with more than 1024 health in their file have it now. The game cut everything above. One that was unhurt in an
   older version is unhurt after the update.
 - An NPC that you attack says "That is enough!" once, and not again at every hit of the fight.
