@@ -12,7 +12,6 @@ import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.api.spells.CastType;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.capabilities.magic.PlayerRecasts;
 import io.redspace.ironsspellbooks.capabilities.magic.SyncedSpellData;
 import io.redspace.ironsspellbooks.effect.MagicMobEffect;
 import net.minecraft.world.damagesource.DamageSource;
@@ -71,6 +70,8 @@ final class IronsSpellsCasting implements Integration.Spells {
     private final Set<String> broken = new HashSet<>();
     /** Spells whose errors the log was already told. */
     private final Set<String> reported = new HashSet<>();
+    /** The running spell of an NPC. Iron's Spells keeps it only for its own mobs before 3.15. */
+    private final Map<StoryNpcEntity, MagicData> running = new HashMap<>();
 
     IronsSpellsCasting(Integrations hook) {
         // Not SpellDamageEvent: what stays on the ground, such as burning or poisoned places, does without it.
@@ -125,6 +126,7 @@ final class IronsSpellsCasting implements Integration.Spells {
         MagicData magic = freshMagic(npc);
         if (!spell.checkPreCastConditions(npc.level(), level, npc, magic)) {
             magic.resetAdditionalCastData();
+            running.remove(npc);
             return -1;
         }
         int ticks = spell.getEffectiveCastTime(level, npc);
@@ -135,10 +137,12 @@ final class IronsSpellsCasting implements Integration.Spells {
 
     @Override
     public boolean tick(StoryNpcEntity npc, LivingEntity target) {
-        MagicData magic = MagicData.getPlayerMagicData(npc);
-        if (!magic.isCasting()) return false;
+        MagicData magic = running.get(npc);
+        if (magic == null || !magic.isCasting()) return false;
         AbstractSpell spell = magic.getCastingSpell().getSpell();
-        return guard(npc, spell, false, () -> tick(npc, target, spell, magic));
+        boolean goesOn = guard(npc, spell, false, () -> tick(npc, target, spell, magic));
+        if (!goesOn) running.remove(npc);
+        return goesOn;
     }
 
     private static boolean tick(StoryNpcEntity npc, LivingEntity target, AbstractSpell spell, MagicData magic) {
@@ -165,8 +169,8 @@ final class IronsSpellsCasting implements Integration.Spells {
 
     @Override
     public void stop(StoryNpcEntity npc) {
-        MagicData magic = MagicData.getPlayerMagicData(npc);
-        if (!magic.isCasting()) return;
+        MagicData magic = running.remove(npc);
+        if (magic == null || !magic.isCasting()) return;
         AbstractSpell spell = magic.getCastingSpell().getSpell();
         guard(npc, spell, false, () -> {
             spell.onServerCastComplete(npc.level(), magic.getCastingSpellLevel(), npc, magic, true);
@@ -189,15 +193,16 @@ final class IronsSpellsCasting implements Integration.Spells {
             if (reported.add(id)) LOGGER.warn("The spell {} of {} failed", id, npc.getName().getString(), error);
         }
         freshMagic(npc);
+        running.remove(npc);
         return failed;
     }
 
-    private static MagicData freshMagic(StoryNpcEntity npc) {
+    private MagicData freshMagic(StoryNpcEntity npc) {
         MagicData magic = MagicData.getPlayerMagicData(npc);
         magic.resetAdditionalCastData();
         magic.setSyncedData(new SyncedSpellData(npc));
-        magic.setPlayerRecasts(new PlayerRecasts());
         magic.resetCastingState();
+        running.put(npc, magic);
         return magic;
     }
 
