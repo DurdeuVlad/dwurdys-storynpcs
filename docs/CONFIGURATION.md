@@ -79,6 +79,7 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `guide.journalQuests` | `true` | true or false | Whether the journal lists quests that the player can start. |
 | `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
+| `guide.journalEvents` | `true` | true or false | Whether the journal lists the world events that go on and when the next ones come. |
 | `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
 | `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
 | `escort.keepUpBlocks` | `32` | 8 to 128 | How far players can walk ahead of somebody they escort before that one stops and waits. |

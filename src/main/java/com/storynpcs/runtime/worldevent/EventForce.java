@@ -278,7 +278,8 @@ final class EventForce {
         if (mob instanceof StoryNpcEntity npc) {
             npc.setStartPosition(net.minecraft.core.BlockPos.containing(to)); // its home, or it would walk back
             npc.getErrand().send(new NpcErrandGoal.Errand(EVENT_KEY, to, null, speed, arrived -> { }));
-        } else if (mob.getNavigation().isDone()) {
+        } else if (mob.getNavigation().isDone() || !to.closerThan(Vec3.atBottomCenterOf(mob.getNavigation().getTargetPos()), 3)) {
+            // An animal that strolls off is called back.
             mob.getNavigation().moveTo(to.x, to.y, to.z, speed);
         }
     }

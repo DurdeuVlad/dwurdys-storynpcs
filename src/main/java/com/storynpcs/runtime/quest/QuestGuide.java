@@ -8,6 +8,7 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.transport.TransportLocation;
+import com.storynpcs.runtime.worldevent.EventNews;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,10 +36,11 @@ public final class QuestGuide {
 
     private static final int SUGGEST_PERIOD_TICKS = 60;
 
-    /** What a player follows, as {@code quest:}, {@code npc:} or {@code place:} and an id. */
+    /** What a player follows, as {@code quest:}, {@code npc:}, {@code place:} or {@code event:} and an id. */
     public static final String QUEST = "quest:";
     public static final String NPC = QuestTargets.NPC_PREFIX;
     public static final String PLACE = "place:";
+    public static final String EVENT = "event:";
     private static final String FOLLOWS = "StoryNpcsFollows";
 
     /** The objective to do next, and where. */
@@ -257,6 +259,11 @@ public final class QuestGuide {
                 .sorted(closestFirst(player, QuestGuide::spotOf)).toList();
     }
 
+    /** What goes on in the world, and what comes next. */
+    public List<EventNews> events(ServerPlayer player) {
+        return rules().events() ? EventNews.of(mod, player.server) : List.of();
+    }
+
     public static GuideSpot spotOf(TransportLocation location) {
         return spotOf(location, QuestTargets.DEFAULT_RADIUS);
     }
@@ -304,11 +311,18 @@ public final class QuestGuide {
         }
         if (!rules().arrows()) return false;
         if (what.startsWith(NPC)) return boss(player, what).isPresent();
+        if (what.startsWith(EVENT)) return event(player, what).isPresent();
         return what.startsWith(PLACE) && place(player, what).isPresent();
     }
 
     private Optional<Boss> boss(ServerPlayer player, String what) {
         return bosses(player).stream().filter(b -> what.equals(NPC + b.npc().getId())).findFirst();
+    }
+
+    /** Only one that has a place. */
+    private Optional<EventNews> event(ServerPlayer player, String what) {
+        return events(player).stream().filter(news -> news.where() != null
+                && what.equals(EVENT + news.event().getId())).findFirst();
     }
 
     private Optional<TransportLocation> place(ServerPlayer player, String what) {
@@ -339,19 +353,29 @@ public final class QuestGuide {
         } else if (what.startsWith(PLACE)) {
             TransportLocation place = place(player, what).orElse(null);
             if (place != null) {
-                GuideSpot spot = spotOf(place);
-                if (spot.isIn(Whereabouts.dimension(player.level()))
-                        && spot.isReached(player.getX(), player.getY(), player.getZ())) {
-                    player.sendSystemMessage(Component.translatable("quest.storynpcs.guide.arrived", place.getName())
-                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
-                } else {
-                    found = Optional.of(new Destination(entry(Component.literal(place.getName()),
-                            Component.translatable("quest.storynpcs.guide.place")), spot));
-                }
+                found = unlessThere(player, place.getName(), Component.translatable("quest.storynpcs.guide.place"),
+                        spotOf(place));
+            }
+        } else if (what.startsWith(EVENT)) {
+            EventNews news = event(player, what).orElse(null);
+            if (news != null) {
+                found = unlessThere(player, news.event().getName(), news.isNow() && news.task() != null ? news.task()
+                        : Component.translatable("quest.storynpcs.guide.event", news.when()), news.where());
             }
         }
         if (found.isEmpty()) follow(player, "");
         return found;
+    }
+
+    /** Who has arrived is told so, and sees no arrow any more. */
+    private static Optional<Destination> unlessThere(ServerPlayer player, String name, Component line, GuideSpot spot) {
+        if (!spot.isIn(Whereabouts.dimension(player.level()))
+                || !spot.isReached(player.getX(), player.getY(), player.getZ())) {
+            return Optional.of(new Destination(entry(Component.literal(name), line), spot));
+        }
+        player.sendSystemMessage(Component.translatable("quest.storynpcs.guide.arrived", name)
+                .withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        return Optional.empty();
     }
 
     /** "Wolf Trouble: Talk to Bram". */

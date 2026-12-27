@@ -49,6 +49,7 @@ public final class ServerSettings {
     public static final Setting<Boolean> GUIDE_JOURNAL_QUESTS;
     public static final Setting<Boolean> GUIDE_JOURNAL_BOSSES;
     public static final Setting<Boolean> GUIDE_JOURNAL_PLACES;
+    public static final Setting<Boolean> GUIDE_JOURNAL_EVENTS;
     public static final Setting<Long> GUIDE_TRACKER_QUESTS;
     public static final Setting<Long> GUIDE_TRACKER_STEPS;
 
@@ -207,6 +208,8 @@ public final class ServerSettings {
                 "Whether the journal lists bosses.");
         GUIDE_JOURNAL_PLACES = toggle("guide.journalPlaces", true,
                 "Whether the journal lists travel places.");
+        GUIDE_JOURNAL_EVENTS = toggle("guide.journalEvents", true,
+                "Whether the journal lists the world events that go on and when the next ones come.");
         GUIDE_TRACKER_QUESTS = whole("guide.trackerQuests", 3, 0, 10,
                 "The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves.");
         GUIDE_TRACKER_STEPS = whole("guide.trackerSteps", 5, 1, 16,

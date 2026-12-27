@@ -10,6 +10,7 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.domain.role.trainer.Lesson;
 import com.storynpcs.integration.OutsideKind;
 
@@ -226,6 +227,16 @@ public class CrossReferenceValidator {
                 result.addError("QUEST_TIME_LIMIT_INVALID", String.format(
                         "%s timeLimitSeconds must be between 0 (no limit) and %d (found %d)", owner,
                         Quest.MAX_TIME_LIMIT_SECONDS, quest.getTimeLimitSeconds()));
+            }
+        }
+
+        for (WorldEvent event : registry.getAllEvents()) {
+            String owner = "Event '" + event.getId() + "'";
+            QuestPartChecks.rewards(owner, event.getRewards(), registry, result);
+            QuestPartChecks.rewards(owner, event.getBestRewards(), registry, result);
+            QuestPartChecks.rewards(owner, event.getLostRewards(), registry, result);
+            if (event.getOccupation() != null) {
+                QuestPartChecks.rewards(owner, event.getOccupation().getRewards(), registry, result);
             }
         }
 

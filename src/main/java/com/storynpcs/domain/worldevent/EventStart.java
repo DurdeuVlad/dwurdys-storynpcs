@@ -132,7 +132,7 @@ public class EventStart {
     }
 
     /** What is wrong with it, or null. */
-    String problem(EventPlace place) {
+    public String problem(EventPlace place) {
         return switch (when) {
             case GAME_TIME, REAL_TIME -> getTime().isPresent() ? null
                     : "needs a time in 'at', such as \"18:30\", and has \"" + at + "\"";

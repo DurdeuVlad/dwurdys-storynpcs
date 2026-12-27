@@ -158,6 +158,14 @@ public final class WorldScreen extends UiScreen {
                 commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
                 commands.add(new Command("delete", true, this::delete));
             }
+            case EVENTS -> {
+                commands.add(new Command("new_here", false, this::create));
+                commands.add(new Command("edit", true, this::openSelected));
+                commands.add(new Command("start", true, this::playOrStop));
+                commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
+                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
+                commands.add(new Command("delete", true, this::delete));
+            }
             case WILD, RECIPES -> {
                 commands.add(new Command("new", false, this::create));
                 commands.add(new Command("edit", true, this::openSelected));
@@ -172,13 +180,14 @@ public final class WorldScreen extends UiScreen {
         }
         needSelection.clear();
         freezeOrPlay = null;
-        int each = Math.min(80, (width - UiTheme.PAD_S * (commands.size() - 1)) / commands.size());
+        int gap = commands.size() > 5 ? UiTheme.PAD_XS : UiTheme.PAD_S;
+        int each = Math.min(80, (width - gap * (commands.size() - 1)) / commands.size());
         for (int i = 0; i < commands.size(); i++) {
             Command command = commands.get(i);
             FlatButton button = FlatButton.of(Component.translatable("gui.storynpcs.world." + command.label()),
-                    left + i * (each + UiTheme.PAD_S), buttonsY(), each, command.run());
+                    left + i * (each + gap), buttonsY(), each, command.run());
             if (command.onSelected()) needSelection.add(button);
-            if (command.label().equals("play")) freezeOrPlay = button;
+            if (command.label().equals("play") || command.label().equals("start")) freezeOrPlay = button;
             addRenderableWidget(button);
         }
     }
@@ -208,7 +217,7 @@ public final class WorldScreen extends UiScreen {
         for (FlatButton button : needSelection) button.active = row != null;
         if (freezeOrPlay != null) {
             freezeOrPlay.setMessage(Component.translatable("gui.storynpcs.world."
-                    + (row != null && row.active() ? "stop" : "play")));
+                    + (row != null && row.active() ? "stop" : section == WorldSection.EVENTS ? "start" : "play")));
         }
     }
 

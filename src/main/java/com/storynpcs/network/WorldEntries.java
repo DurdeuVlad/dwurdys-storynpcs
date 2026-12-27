@@ -8,6 +8,8 @@ import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.region.Region;
+import com.storynpcs.domain.worldevent.WorldEvent;
+import com.storynpcs.runtime.worldevent.EventText;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -121,6 +123,7 @@ final class WorldEntries {
             case SPAWNERS -> spawners();
             case WILD -> wild();
             case SCENES -> scenes();
+            case EVENTS -> events();
             case RECIPES -> recipes();
             default -> null;
         };
@@ -261,6 +264,41 @@ final class WorldEntries {
                 scene -> null, scene -> null, scene -> mod.getSceneRuntime().isRunning(scene.getId()),
                 service::saveScene, service::deleteScene,
                 id -> mod.getSceneRuntime().dismiss(id, server));
+    }
+
+    private Family<WorldEvent> events() {
+        var service = mod.getApplicationService();
+        return new Family<>("event", WorldEvent.class, mod.getRegistry().getAllEvents(),
+                WorldEvent::getId, WorldEvent::setId, WorldEvent::getName, event -> Component.literal(event.getName()),
+                event -> joined(EventText.status(mod, server, event), event.getPlace().isNearPlayer() ? null : at(spotOf(event))),
+                this::spotOf, event -> null, event -> isOn(event),
+                service::saveEvent, service::deleteEvent, id -> { });
+    }
+
+    private boolean isOn(WorldEvent event) {
+        return mod.getWorldEvents().state(event.getId()).filter(state -> state.isRunning() || state.isOccupied()).isPresent();
+    }
+
+    /** An event that is not going on has no ground of its own when it is just somewhere in a region. */
+    Spot standingSpot(ServerLevel level, WorldEvent event, Spot spot) {
+        var place = event.getPlace();
+        if (isOn(event) || place.getRegion() == null || place.getAt() != null) return spot;
+        return mod.getRegistry().getRegion(place.getRegion()).map(region -> standingSpot(level, region)).orElse(spot);
+    }
+
+    /** Where it goes on right now, or where it always happens. */
+    private Spot spotOf(WorldEvent event) {
+        var now = mod.getWorldEvents().spot(event.getId());
+        if (now.isPresent()) return new Spot(now.get().dimension(), now.get().x(), now.get().y(), now.get().z(), 0);
+        var place = event.getPlace();
+        if (place.isNearPlayer()) return null;
+        if (place.getRegion() != null) {
+            Region region = mod.getRegistry().getRegion(place.getRegion()).orElse(null);
+            if (region == null || place.getAt() == null) return region == null ? null : spotOf(region);
+            return new Spot(region.getDimension().toString(), place.getAt().x(), place.getAt().y(), place.getAt().z(), 0);
+        }
+        return place.getAt() == null ? null : new Spot(place.getDimension().toString(), place.getAt().x(),
+                place.getAt().y(), place.getAt().z(), 0);
     }
 
     private Family<CarpentryRecipe> recipes() {

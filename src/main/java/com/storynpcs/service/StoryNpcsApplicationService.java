@@ -6483,27 +6483,6 @@ public class StoryNpcsApplicationService {
     }
 
     /**
-     * Gives a player who is online rewards outside of a quest. One that cannot be given is
-     * reported and does not keep the others back.
-     *
-     * @param source what they are for, such as an event
-     */
-    public void giveRewards(UUID playerUuid, NamespacedId source, List<QuestReward> rewards) {
-        for (QuestReward reward : rewards) {
-            try {
-                if (reward.getType() == QuestReward.Type.FACTION_POINTS) {
-                    adjustFactionPoints(playerUuid, NamespacedId.of(reward.getTarget()), reward.getAmount());
-                } else {
-                    deliverQuestReward(playerUuid, source, reward);
-                }
-            } catch (RuntimeException e) {
-                System.err.println("[StoryNPCs] a reward of " + source + " could not be given to " + playerUuid
-                        + ": " + e.getMessage());
-            }
-        }
-    }
-
-    /**
      * Runs one non-atomic reward side effect. {@code rewardSideEffectOverride}
      * lets tests observe delivery; production grants through the live server.
      */

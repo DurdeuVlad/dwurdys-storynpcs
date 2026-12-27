@@ -158,7 +158,8 @@ final class QuestPartChecks {
                     "%s reward '%s' chance must be between 1 and 100 (found %d)", owner, reward.getTarget(),
                     reward.getChance()));
         }
-        if (reward.getTarget() == null || reward.getTarget().isBlank()) {
+        if (reward.getType() != QuestReward.Type.EXPERIENCE
+                && (reward.getTarget() == null || reward.getTarget().isBlank())) {
             result.addError("QUEST_REWARD_TARGET_MISSING", owner + " reward is missing target");
         } else if (reward.getType() == QuestReward.Type.CUSTOM) {
             DialogueGraphValidator.checkKind(result, owner + " reward", "QUEST_REWARD_KIND_UNKNOWN",

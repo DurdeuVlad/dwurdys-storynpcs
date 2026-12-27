@@ -12,6 +12,8 @@ import com.storynpcs.editor.world.PlayerForm;
 import com.storynpcs.editor.world.Spot;
 import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.domain.region.Region;
+import com.storynpcs.domain.worldevent.EventState;
+import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.RegionWandItem;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
@@ -19,6 +21,7 @@ import com.storynpcs.network.ServerboundWorldPayload.Action;
 import com.storynpcs.permission.ContentCommands;
 import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.actor.NpcRemote;
+import com.storynpcs.runtime.worldevent.EventText;
 import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.CanonicalMutationResult;
 import com.storynpcs.service.MutationRequest;
@@ -121,7 +124,7 @@ public final class WorldEditor {
         return switch (payload.action()) {
             case LIST, OPEN, CREATE, SAVE, DELETE, GO_THERE -> Right.of(payload.section());
             case BRING, FREEZE, RESET, FOLLOW -> Right.NPCS;
-            case PLAY, STOP -> Right.SCENES;
+            case PLAY, STOP -> payload.section() == WorldSection.EVENTS ? Right.EVENTS : Right.SCENES;
             case VERSIONS, COMPARE, RESTORE -> Right.ADMIN;
         };
     }
@@ -143,7 +146,9 @@ public final class WorldEditor {
             case VERSIONS -> versions(section, payload.id());
             case COMPARE -> compare(payload.id(), Integer.parseInt(payload.text()));
             case RESTORE -> restore(payload.id(), Integer.parseInt(payload.text()));
-            case PLAY, STOP -> playScene(payload.action() == Action.PLAY, NamespacedId.of(payload.id()));
+            case PLAY, STOP -> section == WorldSection.EVENTS
+                    ? runEvent(payload.action() == Action.PLAY, NamespacedId.of(payload.id()))
+                    : playScene(payload.action() == Action.PLAY, NamespacedId.of(payload.id()));
         };
     }
 
@@ -314,6 +319,13 @@ public final class WorldEditor {
         else editor.open(WorldSection.TITLES, id.toString());
     }
 
+    /** @param id null for a new one */
+    public static void openEvent(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.EVENTS, "", "", "", 0);
+        else editor.open(WorldSection.EVENTS, id.toString());
+    }
+
     /** For commands: the form opens without the StoryNPCs screen behind it. */
     private static WorldEditor byItself(ServerPlayer player, StoryNpcs mod) {
         WorldEditor editor = new WorldEditor(player, mod);
@@ -349,6 +361,14 @@ public final class WorldEditor {
             var before = payload.id().isEmpty() ? null
                     : mod.getRegistry().getScene(NamespacedId.of(payload.id())).orElse(null);
             var after = DefinitionForm.read(SceneDefinition.class, payload.text());
+            if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
+                return Outcome.refused("error.permission", Right.ADMIN.nodeName());
+            }
+        }
+        if (payload.section() == WorldSection.EVENTS && !Right.ADMIN.has(player)) {
+            var before = payload.id().isEmpty() ? null
+                    : mod.getRegistry().getEvent(NamespacedId.of(payload.id())).orElse(null);
+            var after = DefinitionForm.read(WorldEvent.class, payload.text());
             if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
                 return Outcome.refused("error.permission", Right.ADMIN.nodeName());
             }
@@ -489,6 +509,7 @@ public final class WorldEditor {
         for (ServerLevel level : player.getServer().getAllLevels()) {
             if (level.dimension().location().toString().equals(spot.dimension())) {
                 if (entry instanceof Region region) spot = WorldEntries.standingSpot(level, region);
+                if (entry instanceof WorldEvent event) spot = entries.standingSpot(level, event, spot);
                 player.teleportTo(level, spot.x(), spot.y(), spot.z(), spot.yaw(), player.getXRot());
                 return Outcome.done(WorldEntries.text("done.arrived", family.label().apply(entry)));
             }
@@ -548,6 +569,21 @@ public final class WorldEditor {
             if (free) return spot;
         }
         return player.blockPosition();
+    }
+
+    private Outcome runEvent(boolean start, NamespacedId id) {
+        var events = mod.getWorldEvents();
+        WorldEvent event = mod.getRegistry().getEvent(id).orElse(null);
+        if (event == null) return Outcome.refused("error.gone");
+        if (!start) {
+            boolean ended = events.end(player.getServer(), id, EventState.Result.NONE)
+                    || events.free(player.getServer(), id);
+            return ended ? Outcome.done(WorldEntries.text("done.event_stopped"))
+                    : Outcome.refused("error.event_not_running");
+        }
+        var attempt = events.start(player.getServer(), id);
+        return attempt.isStarted() ? Outcome.done(WorldEntries.text("done.event_started"))
+                : Outcome.refused(EventText.refusal(event, attempt));
     }
 
     private Outcome playScene(boolean play, NamespacedId id) {

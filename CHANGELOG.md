@@ -33,6 +33,9 @@ The server and all players need this version.
     players drive them out. Conversations, quests and NPCs can ask how an event went.
   - **A calendar** for holidays, such as from 20 December to 6 January, and conditions for days of the year.
   - A raid goes on where it was after a restart, and waits while nobody is online.
+  - **An editor** on the page **Events** of `/storynpcs hub`, with a button that begins the event at once.
+  - **A page in the journal** with what goes on, what comes next and the way there. The [guide](docs/creator/EVENTS.md)
+    has two finished events to copy.
 - Command `/storynpcs event`, the permission `storynpcs.events` and the section `events` in the
   [settings](docs/CONFIGURATION.md).
 - **Titles.** Players earn titles such as "Goblinbane" and wear one of them in a line above their name. Quests,

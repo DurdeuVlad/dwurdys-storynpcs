@@ -49,6 +49,14 @@ public class WorldEvent {
     @JsonProperty(required = true)
     private String name = "";
 
+    /** What the journal tells about it. */
+    @JsonProperty
+    private String about = "";
+
+    /** The journal does not say when it comes, only that it is there. */
+    @JsonProperty
+    private boolean secret;
+
     @JsonProperty
     private Color color = Color.RED;
 
@@ -153,6 +161,16 @@ public class WorldEvent {
         setName(name);
     }
 
+    /** A small raid that works at once, to change from there. */
+    public void startAsRaid(NamespacedId dimension, EventPoint at) {
+        place.setDimension(dimension);
+        place.setAt(at);
+        EventStage stage = new EventStage();
+        stage.setEnemies(List.of(new EventSquad(NamespacedId.of("minecraft:husk"), 6)));
+        setStages(List.of(stage));
+        setRewards(List.of(new QuestReward(QuestReward.Type.EXPERIENCE, "", 50)));
+    }
+
     // ---- what it means ----
 
     public boolean isOpenOn(LocalDate day) {
@@ -234,6 +252,12 @@ public class WorldEvent {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = Checks.text(name, MAX_NAME, "name"); }
+
+    public String getAbout() { return about; }
+    public void setAbout(String about) { this.about = Checks.text(about, MAX_TEXT, "about"); }
+
+    public boolean isSecret() { return secret; }
+    public void setSecret(boolean secret) { this.secret = secret; }
 
     public Color getColor() { return color; }
     public void setColor(Color color) { this.color = color == null ? Color.RED : color; }
