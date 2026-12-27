@@ -8,6 +8,7 @@ import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.dialogue.DialogueNode;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcMark;
+import com.storynpcs.domain.routine.RoutineStep;
 import com.storynpcs.yaml.DefinitionRegistry;
 
 import java.util.ArrayDeque;
@@ -77,8 +78,11 @@ public final class QuestOffers {
     /** What the NPC may open with: for one player the first that is available, for anybody all of them. */
     private List<DialogueGraph> openingTalks(NpcDefinition npc, Predicate<List<DialogueCondition>> meets) {
         List<NamespacedId> ids = new ArrayList<>();
-        if (npc.getDialogueId() != null) ids.add(npc.getDialogueId());
-        ids.addAll(npc.getMoreDialogues());
+        ids.addAll(npc.getDialogues());
+        if (npc.getRoutine() != null && npc.getRoutine().isUsed()) {
+            npc.getRoutine().getSteps().stream().map(RoutineStep::getDialogueId)
+                    .filter(id -> id != null && !ids.contains(id)).forEach(ids::add);
+        }
         List<DialogueGraph> talks = new ArrayList<>();
         for (NamespacedId id : ids) {
             DialogueGraph talk = registry.get().getDialogue(id).orElse(null);

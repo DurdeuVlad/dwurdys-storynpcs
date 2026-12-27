@@ -446,6 +446,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
                         .then(LessonCommands.create(NPC_IDS))
                         .then(SmithCommands.create(NPC_IDS))
+                        .then(RoutineCommands.create(NPC_IDS))
                         .then(AuctionCommands.npc(NPC_IDS))
                         .then(Commands.literal("gift")
                                 .requires(Right.NPCS::has)
@@ -2089,7 +2090,7 @@ public final class StoryNpcsCommands {
     }
 
     /** Every loaded NPC of one definition, as a snapshot that is safe to edit while iterating. */
-    private static List<StoryNpcEntity> loadedNpcs(ServerLevel level, NamespacedId npcId) {
+    static List<StoryNpcEntity> loadedNpcs(ServerLevel level, NamespacedId npcId) {
         List<StoryNpcEntity> found = new java.util.ArrayList<>();
         for (var entity : level.getAllEntities()) {
             if (entity instanceof StoryNpcEntity npc && npcId.toString().equals(npc.getDefinitionId())) {
@@ -2438,7 +2439,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var defId = fresh.getDefinitionId();
-        var start = fresh.getStartPosition();
+        var start = fresh.homePosition();
         auditRemote(ctx, "remote.reset", fresh, "respawned at start");
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.reset_remote_npc_to", defId, start.toShortString()), true);
         return 1;

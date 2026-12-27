@@ -82,6 +82,9 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Ordinal of the {@link com.storynpcs.domain.animation.Playback} of {@link #ANIMATION}. */
     private static final EntityDataAccessor<Integer> ANIMATION_PLAYBACK =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
+    /** Whether it sits on something and keeps the way it faces, whoever it looks at. */
+    private static final EntityDataAccessor<Boolean> SEATED =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> TALKING =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -342,6 +345,38 @@ public class StoryNpcEntity extends PathfinderMob {
 
     private com.storynpcs.ai.NpcAttendGoal attendGoal;
     private com.storynpcs.ai.NpcErrandGoal errand;
+    private com.storynpcs.runtime.routine.NpcRoutine routine;
+
+    /** Its day: what it does when. */
+    public com.storynpcs.runtime.routine.NpcRoutine getRoutine() {
+        return routine;
+    }
+
+    /** After its routine changed what it does. */
+    public void refreshRoutine() {
+        showPart();
+        this.entityData.set(SEATED, routine.isResting());
+        var mod = StoryNpcsAccess.mod(this);
+        if (mod != null && !isHiddenDefeat()) {
+            state.getDisplayName(mod.getRegistry()).ifPresent(name -> this.setCustomName(Component.literal(name)));
+        }
+    }
+
+    /** Somebody on a chair turns only the head. */
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return new net.minecraft.world.entity.ai.control.BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                if (!entityData.get(SEATED)) {
+                    super.clientTick();
+                    return;
+                }
+                yBodyRot = getYRot();
+                yHeadRot = net.minecraft.util.Mth.rotateIfNecessary(yHeadRot, yBodyRot, getMaxHeadYRot());
+            }
+        };
+    }
 
     /** What scripts remember about this NPC until it is defeated or unloaded, see ScriptHostApi.setTemp. */
     private final java.util.Map<String, Object> scriptMemory = new java.util.HashMap<>();
@@ -396,6 +431,12 @@ public class StoryNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(3, new NpcFollowFormationGoal(this, 1.0D, 1.35D, 1.75F, 24.0F));
         // Never at the same time as following: hired NPCs do their job without walking.
         this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWorkGoal(this));
+        this.routine = new com.storynpcs.runtime.routine.NpcRoutine(this);
+        this.goalSelector.addGoal(4, this.routine.walk());
+        this.goalSelector.addGoal(4, new com.storynpcs.ai.NpcRestGoal(
+                net.minecraft.world.entity.ai.goal.Goal.Flag.MOVE, routine::isResting));
+        this.goalSelector.addGoal(4, new com.storynpcs.ai.NpcRestGoal(
+                net.minecraft.world.entity.ai.goal.Goal.Flag.LOOK, routine::isAsleep));
         this.goalSelector.addGoal(4, new NpcPatrolGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new NpcReturnToStartGoal(this, 1.0D));
         // B6 vocabulary goals — authored flags gate each wrapped primitive.
@@ -574,6 +615,7 @@ public class StoryNpcEntity extends PathfinderMob {
         spellcasting.tick();
 
         tickEmployment(now);
+        routine.tick(now);
         if (this.tickCount % 20 == 0) {
             leveling.tick();
             // Also far away, or somebody who walks off keeps the bar for good.
@@ -581,7 +623,7 @@ public class StoryNpcEntity extends PathfinderMob {
             tickCompanionWages(now);
             tickCompanionEffects(now);
             com.storynpcs.runtime.transport.TransportStations.foundByPlayersNear(this);
-            tickSocialRoles(now);
+            if (!routine.isAsleep()) tickSocialRoles(now);
             tickAuthoredRegen();
             speaker.tick(now);
         }
@@ -591,7 +633,7 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         // P6-4: per-tick due check — each job honors its own tickPeriod budget.
         if (jobInstance != null && jobInstance.shouldRun(now)
-                && !companionPaused) {
+                && !companionPaused && routine.mayWork(jobInstance)) {
             com.storynpcs.runtime.job.NpcJobRuntime.run(this, jobInstance);
             jobInstance.markRan(now);
         }
@@ -1062,6 +1104,7 @@ public class StoryNpcEntity extends PathfinderMob {
         builder.define(ANIMATION_START, 0L);
         builder.define(ANIMATION_PLAYBACK, 0);
         builder.define(TALKING, false);
+        builder.define(SEATED, false);
         builder.define(SHIELDED, false);
         builder.define(SHOWN_LEVEL, 0);
         builder.define(SHOWN_RANK, com.storynpcs.domain.level.NpcRank.NORMAL.ordinal());
@@ -1339,9 +1382,9 @@ public class StoryNpcEntity extends PathfinderMob {
      * NPCs with commands, and those belong where they were put last.
      */
     private void rememberFightPost() {
-        if (isHired() || isHiddenDefeat() || getPersistentData().contains(FIGHT_POST_KEY)
+        if (isHired() || isHiddenDefeat() || routine.step() != null || getPersistentData().contains(FIGHT_POST_KEY)
                 || getPersistentData().contains(com.storynpcs.runtime.job.NpcWorker.POST_KEY)) {
-            return; // a companion follows, a worker goes back to its work place by itself
+            return; // a companion follows; a worker and whoever has a daily routine go back by themselves
         }
         boolean stands = getDefinition().map(NpcDefinition::getAi)
                 .filter(ai -> ai.isReturnToStart()
@@ -1384,7 +1427,14 @@ public class StoryNpcEntity extends PathfinderMob {
         getPersistentData().remove(FIGHT_POST_KEY);
     }
 
+    /** Where it belongs right now: its home, or the place where it spends this part of its day. */
     public BlockPos getStartPosition() {
+        BlockPos place = routine == null ? null : routine.place();
+        return place == null ? homePosition() : place;
+    }
+
+    /** Where it was set down. */
+    public BlockPos homePosition() {
         if (startPosition == null) {
             // Never pin a below-world position — a lazy snapshot taken while
             // the entity falls out of the world would make every future
@@ -1400,6 +1450,7 @@ public class StoryNpcEntity extends PathfinderMob {
     public void setStartPosition(BlockPos startPosition) {
         this.startPosition = startPosition;
         forgetFightPost();
+        if (routine != null) routine.forgetHome();
     }
 
     public StoryNpcState getState() {
@@ -1693,6 +1744,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     @Override
     public boolean isPushable() {
+        if (routine != null && routine.isResting()) return false;
         Optional<NpcDefinition> def = getDefinition();
         if (def.isPresent() && def.get().getDisplay() != null
                 && def.get().getDisplay().getHitboxState() == 1) {
@@ -1874,7 +1926,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Gives it a new place; {@link #endPart} brings it back to the old one. */
     public void movePost(net.minecraft.world.phys.Vec3 place) {
-        BlockPos before = getStartPosition();
+        BlockPos before = homePosition();
         changePart(part -> {
             if (part.home() == null && before != null) {
                 boolean there = before.closerToCenterThan(this.position(), 1.5);
@@ -2067,7 +2119,7 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** The builder or farmer in this NPC, or {@code null} if it has no job that is done by hand. */
     public com.storynpcs.runtime.job.NpcWorker getWorker() {
-        var job = this.jobInstance;
+        var job = this.jobInstance != null && routine.mayWork(this.jobInstance) ? this.jobInstance : null;
         if (job != workerJob) {
             closeWorker();
             workerJob = job;
@@ -2981,6 +3033,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 return InteractionResult.SUCCESS;
             }
             var mod = StoryNpcsAccess.mod(this);
+            if (routine.refusesTalk(serverPlayer)) return InteractionResult.SUCCESS;
             attendGoal.attendTo(serverPlayer);
             com.storynpcs.runtime.transport.TransportStations.foundBy(serverPlayer, this);
             // P9-2: interact hook — budgeted, before the dialogue/follower flow.
@@ -3386,6 +3439,7 @@ public class StoryNpcEntity extends PathfinderMob {
                 publishJobTransition(jobInstance, preUnload);
             }
             closeWorker();
+            routine.leave(reason.shouldDestroy());
             releaseJobForcedChunks();
             // P4-2: drop any squad target claim so the slot is reclaimable.
             if (mod != null) {

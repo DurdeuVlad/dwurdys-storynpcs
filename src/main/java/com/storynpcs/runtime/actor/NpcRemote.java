@@ -28,7 +28,7 @@ public final class NpcRemote {
      */
     public static StoryNpcEntity reset(StoryNpcs mod, StoryNpcEntity npc) {
         ServerLevel level = (ServerLevel) npc.level();
-        BlockPos start = npc.getStartPosition() != null ? npc.getStartPosition() : npc.blockPosition();
+        BlockPos start = npc.homePosition() != null ? npc.homePosition() : npc.blockPosition();
         StoryNpcEntity fresh = StoryNpcRegistry.STORY_NPC.get().create(level);
         if (fresh == null) return null;
         UUID id = npc.getUUID();

@@ -98,6 +98,7 @@ final class FormRows extends RowBuilder {
             case FIGHT -> fight();
             case BOSS -> { return new BossRows(form).build(); }
             case MOVEMENT -> movement();
+            case DAY -> { return new DayRows(form).build(); }
             case ROLE -> role();
             case ITEMS -> items();
             case AVAILABILITY -> availability();
