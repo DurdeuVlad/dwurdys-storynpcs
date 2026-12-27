@@ -24,7 +24,7 @@ public class PlayerEvent extends Event {
         public PlayerRespawnEvent(Player player) { super(player); }
     }
 
-    /** Nothing in Lite sends this yet, so what waits for it never happens. */
+    /** From now on a player sees an entity. */
     public static class StartTracking extends PlayerEvent {
         private final Entity target;
 
@@ -36,7 +36,7 @@ public class PlayerEvent extends Event {
         public Entity getTarget() { return target; }
     }
 
-    /** Nothing in Lite sends this yet, so what waits for it never happens. */
+    /** From now on a player no longer sees an entity. */
     public static class StopTracking extends PlayerEvent {
         private final Entity target;
 
@@ -48,7 +48,7 @@ public class PlayerEvent extends Event {
         public Entity getTarget() { return target; }
     }
 
-    /** Nothing in Lite sends this yet, so what waits for it never happens. */
+    /** Nothing sends this: {@link com.storynpcs.lite.NameTitles} writes the list of players itself. */
     public static class TabListNameFormat extends PlayerEvent {
         private Component name;
 

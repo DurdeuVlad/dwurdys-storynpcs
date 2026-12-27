@@ -3,11 +3,11 @@ package com.storynpcs.lite.editor;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.lite.window.Window;
-import com.storynpcs.network.ClientboundWorldListPayload;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
+import com.storynpcs.network.ClientboundWorldListPayload;
 import com.storynpcs.network.ClientboundWorldResultPayload;
-import com.storynpcs.network.ServerboundWorldPayload;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
+import com.storynpcs.network.ServerboundWorldPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
@@ -156,6 +156,7 @@ final class WorldHub {
             }
             case TRAVEL, SPAWNERS -> does(window, "go_there", Action.GO_THERE, row);
             case SCENES -> does(window, row.active() ? "stop" : "play", row.active() ? Action.STOP : Action.PLAY, row);
+            case EVENTS -> does(window, row.active() ? "stop" : "start", row.active() ? Action.STOP : Action.PLAY, row);
             default -> {}
         }
         if (hasVersions) {

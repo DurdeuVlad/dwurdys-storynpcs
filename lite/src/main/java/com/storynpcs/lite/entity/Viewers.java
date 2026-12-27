@@ -5,6 +5,7 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -53,6 +54,14 @@ public final class Viewers {
         }
         return near;
     }
+
+    public static boolean sees(ServerPlayer player, Entity entity) {
+        var tracked = tracked(entity);
+        return tracked != null && tracked.seenBy.contains(player.connection);
+    }
+
+    /** The name plate above an NPC, line by line. Clients hide it while something rides on the NPC. */
+    public static List<Component> plate(StoryNpcEntity npc) { return Looks.plate(npc); }
 
     /** Another number each time its body is sent anew, because what rode on the old one is off then. */
     public static long body(StoryNpcEntity npc) { return npc.disguise().type().hashCode(); }

@@ -7,21 +7,26 @@ It is a smaller product beside the mod. It runs the mod's own server code, so NP
 conversations follow the same rules, and both read the same files. What needs the mod in the player's
 game is left out, and the lists below say what that is.
 
-**State: 0.5.0, a beta.** For Paper 1.21.11 with Java 21.
+**State: 0.6.0, a beta.** For Paper 1.21.11 with Java 21.
 
 ## Start
 
-1. Put `storynpcs-lite-0.5.0.jar` in `plugins/` and restart the server.
+1. Put `storynpcs-lite-0.6.0.jar` in `plugins/` and restart the server.
 2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
    bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
-   For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`.
+   For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`. For a town with
+   28 people, quest boards and a raid at the gate: `/storynpcs zone find market_town`.
 3. `/storynpcs hub` opens every editor. `/storynpcs tool` gives the wands and other tools.
 
 ## What works as in the mod
 
 - **Conversations** with branches, conditions, and answers that start quests, open the shop, give items or run commands.
-- **Quests**: kill, gather, deliver, visit and talk, with item, experience, faction, command and mail
-  rewards; one-time, repeatable, daily or weekly.
+- **[Quests](../docs/creator/QUESTS.md)**: kill, gather, deliver, visit, talk, make, fish, use a block, escort and defend,
+  with item, experience, faction, title, command and mail rewards, by chance or for the player to pick; one-time,
+  repeatable, daily or weekly, with a time limit if you like.
+- **[Quest boards](../docs/creator/BOARDS.md)** with new tasks for each player every day, and **ranking boards**.
+- **[World events](../docs/creator/EVENTS.md)**: raids, caravans and holidays that everybody near takes part in.
+- **[Titles](../docs/creator/TITLES.md)** that players earn and wear, and a list of what each boss drops.
 - **Shops** with stock and restocking, **banks** with fees, **travel places**, **mail**, gifts and healers.
 - **Companions** for hire, who follow and fight for their player.
 - **Factions** with standing for each player.
@@ -33,7 +38,8 @@ game is left out, and the lists below say what that is.
 - **NPCs for some players only**, by quest, level, faction and more.
 - **Scenes** in which several NPCs talk and act on cue, **behaviour rules**, **spawners**, **wild NPCs**.
 - **Scripts** in JavaScript, and windows of your own that scripts open.
-- **Zones**: a [whole village as one file](../docs/creator/ZONES.md), the starter village Larkhill or your own.
+- **Zones**: a [whole village as one file](../docs/creator/ZONES.md), the starter village Larkhill, the harbour town
+  Merrowhaven, or your own.
 - **Undo**: the last 20 versions of every file, with what changed.
 - **Any mob of the game** as the body of an NPC, and any size.
 
@@ -46,6 +52,9 @@ game is left out, and the lists below say what that is.
 | Journal key | `/journal` |
 | Arrow to the next step | An arrow and the distance in the sidebar |
 | Speech bubbles and quest marks | Floating text that each player sees for themselves |
+| Quest Board and Ranking Board, two blocks | Boards of wood that stand in the world without a block. Place them with `/storynpcs tool quest_board` and `ranking_board`, change them or take them down with the NPC Wand. Those of a zone from the mod come along, and go along when you save it again |
+| Title above the name of a player | Floating text with the title, the name and the score that your server shows there. Hidden when the name is hidden, such as by sneaking. With a plugin that hides the names to draw its own, turn on `titles.inChat` instead |
+| Title in chat and in the player list | Behind the name, as your other plugins write it |
 | Conversation map | An outline of the conversation |
 | Skins | A small resource pack that the server offers when players join, see below |
 | Marks of boss attacks | An edge of colored dust. Inside it, sparks run from the middle to the edge and reach it when the blow lands |
@@ -65,7 +74,7 @@ These need the mod in the player's game:
 
 - the animator, and animations made with it
 - painting skins in the game (skins painted with the mod are shown)
-- the mod's own blocks
+- the mod's own blocks, except the two boards
 - body proportions such as dwarf and elf, single body parts, tint, glow
 - your own level on the screen (`/storynpcs level` tells it), and the bubble around a boss with a shield
 - the NPC's portrait in conversations, and the live preview in the editor
@@ -120,7 +129,8 @@ A player who says no still sees every NPC, only without its skin.
 ## Load
 
 20 bot players who fight, read the journal and do quests among about 140 NPCs: 14 ms per tick on average,
-of the 50 ms a server has, on 4 cores. 20 bot players against one boss: 7 ms.
+of the 50 ms a server has, on 4 cores. 20 bot players against one boss: 7 ms. 20 bot players with titles in a
+raid on Merrowhaven: 12 ms.
 
 ## Not tried yet
 
@@ -130,7 +140,7 @@ More than two real game clients at once, Folia, forks of Paper, and the import f
 
 ```bash
 ./gradlew -p lite build                                            # the plugin, in lite/build/libs
-.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.5.0.jar   # on a real server
+.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.6.0.jar   # on a real server
 ```
 
 The code of the mod in `../src/main/java` is compiled against Paper, which has the same Minecraft

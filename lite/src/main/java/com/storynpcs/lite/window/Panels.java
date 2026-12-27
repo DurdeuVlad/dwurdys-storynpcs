@@ -1,8 +1,10 @@
 package com.storynpcs.lite.window;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.panel.PlayerPanels.*;
 import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.domain.role.RoleSerde;
+import com.storynpcs.item.Payment;
 import com.storynpcs.network.ClientboundPlayerPanelPayload;
 import com.storynpcs.network.ComponentJson;
 import com.storynpcs.network.ServerboundMailActionPayload;
@@ -12,8 +14,10 @@ import com.storynpcs.runtime.quest.QuestGuide;
 import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Comparator;
 import java.util.List;
@@ -82,11 +86,20 @@ final class Panels {
             window.button(marked(view, QuestGuide.QUEST + row.questId(), Component.literal(row.title()), "lite.new"),
                     () -> offer(view, row));
         }
+        if (!view.events().isEmpty()) {
+            boolean isOn = view.events().stream().anyMatch(EventRow::now);
+            window.button(text("quest_log.page.events", view.events().size()).withStyle(isOn ? ChatFormatting.YELLOW : ChatFormatting.GOLD),
+                    () -> events(view));
+        }
         if (!view.bosses().isEmpty()) {
             window.button(text("quest_log.page.bosses", view.bosses().size()).withStyle(ChatFormatting.GOLD), () -> bosses(view));
         }
         if (!view.places().isEmpty()) {
             window.button(text("quest_log.page.places", view.places().size()).withStyle(ChatFormatting.GOLD), () -> places(view));
+        }
+        if (!view.titles().isEmpty()) {
+            window.button(text("quest_log.page.titles", view.titles().stream().filter(TitleRow::earned).count())
+                    .withStyle(ChatFormatting.GOLD), () -> titles(view));
         }
         if (!done.isEmpty()) {
             window.button(text("quest_log.group.done").append(" (" + done.size() + ")").withStyle(ChatFormatting.GREEN),
@@ -99,7 +112,8 @@ final class Panels {
 
     /** @param note what to add in gray, or null */
     private static Component marked(QuestLogView view, String key, MutableComponent name, String note) {
-        MutableComponent label = key.equals(view.following()) ? Component.literal("\u25b6 ").withStyle(ChatFormatting.AQUA).append(name) : name;
+        boolean isFollowed = !key.isEmpty() && key.equals(view.following());
+        MutableComponent label = isFollowed ? Component.literal("\u25b6 ").withStyle(ChatFormatting.AQUA).append(name) : name;
         if (note == null) return label;
         return label.append("  ").append(text(note.startsWith("lite.") ? note : "quest_log." + note).withStyle(ChatFormatting.GRAY));
     }
@@ -130,19 +144,95 @@ final class Panels {
         window.exit(text("player_mail.back"), () -> journal(view)).open();
     }
 
+    private void events(QuestLogView view) {
+        Window window = new Window(player, text("quest_log.page.events", view.events().size()));
+        view.events().stream().sorted(Comparator.comparing(row -> !row.now())).forEach(row -> {
+            String key = QuestGuide.EVENT + row.eventId();
+            Component when = row.when() == null ? Component.empty() : saved(row.when());
+            window.button(marked(view, key, Component.literal(row.name()).withStyle(row.now() ? ChatFormatting.YELLOW : ChatFormatting.WHITE), null)
+                    .copy().append("  ").append(when.copy().withStyle(ChatFormatting.GRAY)), () -> {
+                Window one = new Window(player, Component.literal(row.name())).say(when);
+                sayWay(one, null, row.details().where());
+                sayDetails(one, row.details());
+                if (row.details().where() != null) lead(one, view, key, "show_way");
+                one.exit(text("player_mail.back"), () -> events(view)).open();
+            });
+        });
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    private void titles(QuestLogView view) {
+        Window window = new Window(player, text("quest_log.page.titles", view.titles().stream().filter(TitleRow::earned).count()));
+        view.titles().stream().sorted(Comparator.comparing(row -> !row.earned())).forEach(row -> {
+            MutableComponent name = Component.literal(row.name());
+            Component label = row.earned() ? name.withColor(row.color()) : name.withStyle(ChatFormatting.DARK_GRAY);
+            window.button(marked(view, "", label.copy(), row.worn() ? "note.worn" : null), () -> {
+                Window one = new Window(player, label);
+                if (!row.about().isBlank()) one.say(Component.literal(row.about()));
+                if (!row.earned()) one.say(text("quest_log.group.to_earn").withStyle(ChatFormatting.GRAY));
+                if (row.earned()) {
+                    one.button(text("quest_log." + (row.worn() ? "take_off" : "wear")).withStyle(ChatFormatting.AQUA),
+                            () -> act(ServerboundPanelActionPayload.ACTION_WEAR, row.worn() ? "" : row.titleId()));
+                }
+                one.exit(text("player_mail.back"), () -> titles(view)).open();
+            });
+        });
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
     private void bosses(QuestLogView view) {
         Window window = new Window(player, text("quest_log.page.bosses", view.bosses().size()));
         for (BossRow row : view.bosses()) {
             String key = QuestGuide.NPC + row.npcId();
-            window.button(marked(view, key, Component.literal(row.name()), row.present() ? null : "note.beaten"), () -> {
+            Component label = marked(view, key, Component.literal(row.name()),
+                    row.present() ? null : row.gone() ? "note.gone" : "note.beaten");
+            if (!row.drops().isEmpty()) {
+                label = label.copy().append("  ").append(Component.literal(found(row) + "/" + row.drops().size())
+                        .withStyle(found(row) == row.drops().size() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            }
+            window.button(label, () -> {
                 Window one = new Window(player, Component.literal(row.name()));
                 if (row.title() != null && !row.title().isBlank()) one.say(Component.literal(row.title()));
                 sayWay(one, null, row.where());
-                if (row.where() != null) lead(one, view, key, "show_way");
+                sayDrops(one, row);
+                if (row.where() != null && !row.gone()) lead(one, view, key, "show_way");
                 one.exit(text("player_mail.back"), () -> bosses(view)).open();
             });
         }
         window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    private static long found(BossRow boss) { return boss.drops().stream().filter(drop -> drop.found() > 0).count(); }
+
+    /** How often the player beat it, and everything it drops: a secret until they have it. */
+    private void sayDrops(Window window, BossRow boss) {
+        if (boss.defeats() > 0) window.say(text("quest_log.defeats", boss.defeats()));
+        if (boss.drops().isEmpty()) return;
+        long found = found(boss);
+        if (boss.defeats() == 0 && found == 0) window.say(text("quest_log.never_beaten").withStyle(ChatFormatting.GRAY));
+        window.say(text("quest_log.drops", found, boss.drops().size())
+                .withStyle(found == boss.drops().size() ? ChatFormatting.GREEN : ChatFormatting.WHITE));
+        for (DropRow drop : boss.drops()) {
+            ItemStack item = item(drop.item());
+            MutableComponent line = Component.literal(drop.found() > 0 ? "\u2714 " : "\u2022 ").append(item.isEmpty()
+                    ? text("quest_log.drop.unknown") : Component.empty().append(item.getHoverName()).withStyle(style -> style
+                            .withColor(item.getRarity().color()).withHoverEvent(new HoverEvent.ShowItem(item))));
+            line.append("  ").append((drop.found() > 0 ? text("quest_log.drop.found", drop.found()) : text("quest_log.drop.missing"))
+                    .withStyle(drop.found() > 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            if (drop.chancePercent() > 0) {
+                line.append("  ").append(text("quest_log.drop.chance", drop.chancePercent()).withStyle(ChatFormatting.GRAY));
+            }
+            window.say(line);
+        }
+    }
+
+    private ItemStack item(String saved) {
+        if (saved.isEmpty()) return ItemStack.EMPTY;
+        try {
+            return Payment.stack(player.registryAccess(), ItemKind.of(saved), 1).orElse(ItemStack.EMPTY);
+        } catch (IllegalArgumentException unreadable) {
+            return ItemStack.EMPTY;
+        }
     }
 
     private void places(QuestLogView view) {

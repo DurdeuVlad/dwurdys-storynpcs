@@ -30,7 +30,7 @@ public abstract class PlayerInteractEvent extends Event {
         public void setCancellationResult(InteractionResult result) {}
     }
 
-    /** Nothing in Lite sends this yet, so what waits for it never happens. */
+    /** A player has right-clicked a block, or a board of Lite, and nobody forbade it. */
     public static final class RightClickBlock extends PlayerInteractEvent {
         private final Player player;
         private final InteractionHand hand;

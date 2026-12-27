@@ -16,6 +16,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -26,6 +27,8 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import org.bukkit.craftbukkit.entity.CraftCreature;
 import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.craftbukkit.event.CraftEventFactory;
+import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.event.entity.EntityDeathEvent;
 
 /** What stands between the mod's NPC and Paper: its Bukkit side, its save and its look for clients. */
@@ -113,14 +116,19 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
     /** Minecraft would make a new entity of the vanilla type in the other world. */
     @Override public Entity teleport(TeleportTransition way) {
         if (way.newLevel() == level() || !(level() instanceof ServerLevel) || isRemoved()) return super.teleport(way);
+        var target = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(this), PositionMoveRotation.of(way), way.relatives());
+        // Other plugins, and the mod itself, may forbid it.
+        var asked = CraftEventFactory.callEntityTeleportEvent(this,
+                CraftLocation.toBukkit(target.position(), way.newLevel(), target.yRot(), target.xRot()));
+        if (asked.isCancelled()) return null;
         ejectPassengers();
         stopRiding();
         NpcBody there = com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get()
                 .create(way.newLevel(), net.minecraft.world.entity.EntitySpawnReason.DIMENSION_TRAVEL);
         there.restoreFrom(this);
         removeAfterChangingDimensions();
-        there.teleportSetPosition(net.minecraft.world.entity.PositionMoveRotation.of(this),
-                net.minecraft.world.entity.PositionMoveRotation.of(way), way.relatives());
+        there.teleportSetPosition(PositionMoveRotation.of(this),
+                PositionMoveRotation.of(way), way.relatives());
         way.newLevel().addDuringTeleport(there);
         way.postTeleportTransition().onTransition(there);
         return there;

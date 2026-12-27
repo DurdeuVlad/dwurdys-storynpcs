@@ -2,9 +2,11 @@ package com.storynpcs.lite.window;
 
 import com.storynpcs.lite.Texts;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.TooltipDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.EventHandler;
@@ -66,6 +68,21 @@ public abstract class Chest implements InventoryHolder {
 
     /** What the right button does there instead. */
     protected void onRightClick(int slot, Runnable action) { rightActions.put(slot, action); }
+
+    /** An item that only stands for something: what a weapon does or a disc plays would mislead. */
+    protected static ItemStack plain(ItemStack item) {
+        ItemStack plain = item.copy();
+        TooltipDisplay display = TooltipDisplay.DEFAULT;
+        for (var component : List.of(DataComponents.ATTRIBUTE_MODIFIERS, DataComponents.JUKEBOX_PLAYABLE,
+                DataComponents.BUNDLE_CONTENTS, DataComponents.CONTAINER, DataComponents.POTION_CONTENTS)) {
+            display = display.withHidden(component, true);
+        }
+        plain.set(DataComponents.TOOLTIP_DISPLAY, display);
+        return plain;
+    }
+
+    /** A text as this player reads it, for what needs plain words. */
+    protected String words(Component text) { return Texts.vanilla(player, text).getString(); }
 
     /** An item with lines of the mod under it. A null name keeps that of the item. */
     protected ItemStack picture(ItemStack item, Component name, List<Component> lines) {

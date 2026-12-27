@@ -5,7 +5,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.Event;
 
-/** Nothing in Lite sends this yet, so what waits for it never happens. */
+/** An entity other than a player is about to go to another world. */
 public final class EntityTravelToDimensionEvent extends Event {
     private final Entity entity;
     private final ResourceKey<Level> dimension;

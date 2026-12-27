@@ -64,7 +64,7 @@ final class Shop extends Chest {
         }
         if (page > 0) put(size - 9, picture(new ItemStack(Items.ARROW), Component.literal("<"), List.of()), () -> turn(-1));
         if (page < pages - 1) put(size - 1, picture(new ItemStack(Items.ARROW), Component.literal(">"), List.of()), () -> turn(1));
-        put(size - 5, picture(new ItemStack(Items.BARRIER), Component.translatable("gui.storynpcs.npc_trade.close"),
+        put(size - 5, picture(new ItemStack(Items.BARRIER), Component.translatable("gui.storynpcs.npc_trade.close").withStyle(ChatFormatting.WHITE),
                 List.of()), () -> player.getBukkitEntity().closeInventory());
     }
 
