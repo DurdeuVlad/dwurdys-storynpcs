@@ -19,6 +19,9 @@ def rules = [
         [/class NpcProjectileEntity extends AbstractArrow/, 'class NpcProjectileEntity extends com.storynpcs.lite.entity.ArrowBody'],
         [/class ChairMountEntity extends Entity /, 'class ChairMountEntity extends com.storynpcs.lite.entity.SeatBody '],
         [/class FakeLivingEntity extends LivingEntity/, 'class FakeLivingEntity extends com.storynpcs.lite.entity.PuppetBody'],
+        // Paper wants to know why somebody is teleported, and its method without a reason can't be overridden.
+        [/boolean resetCamera\) \{/, 'boolean resetCamera, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {'],
+        [/super\.teleportTo\((.*), resetCamera\);/, 'super.teleportTo($1, resetCamera, cause);'],
         [/protected void dropAllDeathLoot\(/, 'protected void dropLoot('],
         [/super\.dropAllDeathLoot\(/, 'super.dropLoot('],
         [/protected (net\.minecraft\.sounds\.SoundEvent get(?:Ambient|Hurt|Death)Sound)/, 'public $1'],
