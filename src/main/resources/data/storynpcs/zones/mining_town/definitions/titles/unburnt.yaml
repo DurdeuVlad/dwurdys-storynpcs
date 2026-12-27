@@ -1,0 +1,8 @@
+# The part behind # is the difficulty: this one or a harder one.
+schemaVersion: 1
+id: "karrowmoor:unburnt"
+name: "The Unburnt"
+color: 16733525
+about: "Finish the Ember Vault on its hardest difficulty."
+conditions:
+  - { type: "DUNGEON", target: "karrowmoor:ember_vault#ember", operator: ">=", value: "1" }

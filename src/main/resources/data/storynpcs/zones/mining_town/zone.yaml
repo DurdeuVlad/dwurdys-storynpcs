@@ -1,0 +1,39 @@
+# Karrowmoor, a mining town for players from about level 16, and the place of a server where money is earned and spent.
+# Place it with:  /storynpcs zone place mining_town
+#
+# It shows what came with version 1.9.0: party dungeons, blacksmiths, coins and an auctioneer.
+# All positions in this folder count from the north-west corner of the ground: x goes east, y goes up, z goes south.
+# They become real ones when the zone is placed. Only the files in definitions/dungeons have places of their own.
+formatVersion: 1
+title: "Karrowmoor"
+description: "A mining town that pays in coins: two party dungeons, two blacksmiths, an auction hall, 8 quests from level 16 to level 20, daily work, five titles and three ranking boards."
+author: "StoryNPCs"
+# The layer of blocks.schem that is level with the land outside: here it is the grass.
+ground: 3
+# So many blocks around the zone, the land is made to rise or fall towards it.
+blend: 14
+# Where people come in, and which way they look. 0 is south, 90 west, 180 north, -90 east.
+arrival: { x: 72.5, y: 4, z: 123.5, yaw: 180 }
+people:
+  # Between the square and the hill
+  - { npc: "karrowmoor:hedda", x: 67.5, y: 4, z: 54.5, yaw: -20 }
+  - { npc: "karrowmoor:quill", x: 55.5, y: 4, z: 47.5, yaw: 0 }
+  - { npc: "karrowmoor:garrod", x: 80.5, y: 4, z: 72.5, yaw: 135 }
+  - { npc: "karrowmoor:wick", x: 63.5, y: 4, z: 72.5, yaw: -135 }
+  # The forge: Ulla at the front, Haldor at the fire
+  - { npc: "karrowmoor:ulla", x: 97.5, y: 4, z: 65.5, yaw: 90 }
+  - { npc: "karrowmoor:haldor", x: 105.5, y: 4, z: 67.5, yaw: 90 }
+  # The auction hall, the shop, the inn
+  - { npc: "karrowmoor:silas", x: 32.5, y: 5, z: 66.5, yaw: -90 }
+  - { npc: "karrowmoor:jonas", x: 53.5, y: 4, z: 82.5, yaw: 180 }
+  - { npc: "karrowmoor:marthe", x: 88.5, y: 5, z: 93.5, yaw: -90 }
+  # Comes only when a player has found him, see his file
+  - { npc: "karrowmoor:nils_in_town", x: 83.5, y: 4, z: 75.5, yaw: 180 }
+  # At the end of the tunnel
+  - { npc: "karrowmoor:ebba", x: 70.5, y: 4, z: 30.5, yaw: 0 }
+  - { npc: "karrowmoor:guard", x: 67.5, y: 4, z: 48.5, yaw: 0 }
+  - { npc: "karrowmoor:guard", x: 68.5, y: 4, z: 113.5, yaw: 0 }
+  - { npc: "karrowmoor:guard", x: 75.5, y: 4, z: 113.5, yaw: 0 }
+  - { npc: "karrowmoor:patrol", x: 75.5, y: 4, z: 107.5, yaw: 0 }
+  - { npc: "karrowmoor:miner", x: 80.5, y: 4, z: 50.5, yaw: 90 }
+  - { npc: "karrowmoor:miner", x: 88.5, y: 4, z: 59.5, yaw: 0 }

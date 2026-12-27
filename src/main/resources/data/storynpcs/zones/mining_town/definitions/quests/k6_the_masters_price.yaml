@@ -1,0 +1,20 @@
+# Teaches: a smith who only works for those he trusts: the steps in npcs/haldor.yaml ask for this quest.
+schemaVersion: 1
+id: "karrowmoor:k6_the_masters_price"
+title: "The Master's Price"
+description: "Haldor made his last blade the day the vault was closed. He will light his fire again for somebody who puts five of the Hollow to rest. They walk in the Old Shaft and in the Ember Vault."
+completionText: "The big fire burns again. Haldor makes +4 and higher for you now."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k2_a_better_edge"
+  - "karrowmoor:k5_the_missing_shift"
+objectives:
+  - { id: "hollow", type: "KILL_ENTITY", target: "faction:karrowmoor:hollow", requiredCount: 5, guide: "npc:karrowmoor:ebba", description: "Put the Hollow to rest" }
+  - { id: "haldor", type: "TALK_TO_NPC", target: "karrowmoor:haldor", description: "Tell Haldor that they sleep" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 24 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 40 }
+  # Protects an item from a failed try at +7 and higher.
+  - { type: "ITEM", target: "minecraft:magma_cream", amount: 1, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}' }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

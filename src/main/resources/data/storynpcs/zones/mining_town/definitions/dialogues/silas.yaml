@@ -1,0 +1,73 @@
+# The answer "Show me what is on sale" opens the auctions and moves the quest on: ADVANCE_QUEST has the id of the step as its
+# value. Everybody who is not on that quest sees the same answer without it.
+schemaVersion: 1
+id: "karrowmoor:silas"
+title: "Silas Crane"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Ladies, gentlemen, miners! Something to sell? Something to buy? Something to hide?"
+    options:
+      - text: "How does this work?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k3_going_once", value: "NOT_STARTED" }
+      - text: "Show me what is on sale."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k3_going_once", value: "IN_PROGRESS" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "karrowmoor:k3_going_once", value: "look" }
+          - { type: "OPEN_ROLE", target: "AUCTIONEER" }
+      - text: "Show me what is on sale."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k3_going_once", operator: "!=", value: "IN_PROGRESS" }
+        actions:
+          - { type: "OPEN_ROLE", target: "AUCTIONEER" }
+      - text: "What do you keep for yourself?"
+        targetNodeId: "fee"
+      - text: "What does nobody buy?"
+        targetNodeId: "junk"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "You put it on my table and say a price. Whoever pays it first, has it. You can be asleep, or below, or on the other side of the world: the coins find you. Have a look at the offers, then ask Jonas what people really want."
+    options:
+      - text: "I will have a look."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k3_going_once" }
+      - text: "Maybe later."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Then ask me what is on sale! It is the question I like best."
+    options:
+      - text: "Show me what is on sale."
+        targetNodeId: "bye"
+        actions:
+          - { type: "ADVANCE_QUEST", target: "karrowmoor:k3_going_once", value: "look" }
+          - { type: "OPEN_ROLE", target: "AUCTIONEER" }
+  fee:
+    id: "fee"
+    text: "A small part of the price, and only when it is sold. My window says how much before you agree. What nobody buys, you get back."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  junk:
+    id: "junk"
+    text: "Rotten flesh. Every week somebody tries rotten flesh. Every week I ring the bell for it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Going, going... there they go."

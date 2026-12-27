@@ -2,6 +2,8 @@
 
 A coin can be the price of anything an NPC asks for, and the reward for anything a player does. Coins go into a **wallet**, so they take no space in the inventory and are not lost in a chest somewhere.
 
+The mining town [Karrowmoor](ZONES.md#karrowmoor-a-mining-town-for-level-16-and-up) has all of it at work: a bank, a money changer, shops, wages and rewards in coins.
+
 - [Ask for coins](#ask-for-coins)
 - [Give coins](#give-coins)
 - [What players do with them](#what-players-do-with-them)

@@ -2,6 +2,8 @@
 
 You build a dungeon once. Every party that goes in gets its own copy: nobody else is there, no chest is empty, and no boss is already dead. Copies are built in a world of their own and are gone when the party goes home, so your world stays as it is.
 
+The mining town [Karrowmoor](ZONES.md#karrowmoor-a-mining-town-for-level-16-and-up) has two dungeons that are ready to play and to copy from.
+
 - [Make a dungeon in two minutes](#make-a-dungeon-in-two-minutes)
 - [Open it for players](#open-it-for-players)
 - [What players see](#what-players-see)

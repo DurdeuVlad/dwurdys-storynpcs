@@ -1,0 +1,30 @@
+# For hire: the first wage is due at once, then once a day. A wage can be any item, here it is coins.
+schemaVersion: 1
+id: "karrowmoor:garrod"
+display:
+  name: "Garrod"
+  title: "Shield for hire"
+  skinPainted: "karrowmoor:garrod"
+stats:
+  maxHealth: 60
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:garrod"
+factionId: "karrowmoor:miners"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }
+companion:
+  wageAmount: 25
+  wageItem: "storynpcs:coin"
+  wageIntervalTicks: 24000
+  insufficientFundsPolicy: "PAUSE_SERVICE"
+  stance: "GUARD"
+voice:
+  lines:
+    idle:
+      - "I have been down there four times. Paid for three."
+  idleSeconds: 45
