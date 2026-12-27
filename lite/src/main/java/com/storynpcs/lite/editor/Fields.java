@@ -1,5 +1,6 @@
 package com.storynpcs.lite.editor;
 
+import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormInput;
@@ -18,6 +19,9 @@ import java.util.function.Supplier;
 final class Fields {
     /** Only keeps what was typed; the rows know where it goes. */
     static final class Input extends FormInput {
+        /** Its rows look into the lists by themselves, see {@link Lists}. */
+        @Override public EditorCatalog catalog() { return EditorCatalog.EMPTY; }
+
         /** Whether every row can be saved as it is. */
         boolean isClean(List<FormField> rows) { return rows.stream().allMatch(row -> problemOf(row) == null); }
     }

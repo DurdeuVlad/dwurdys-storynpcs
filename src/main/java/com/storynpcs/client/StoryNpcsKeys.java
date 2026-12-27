@@ -10,14 +10,14 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
-/** Player keys: quest log (K), party (O), companions and tracker toggle (unbound). */
+/** Player keys: quest log (K), party (I), companions and tracker toggle (unbound). */
 public final class StoryNpcsKeys {
 
     private static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "keys"));
 
     private static final KeyMapping QUEST_LOG = key("quest_log", GLFW.GLFW_KEY_K);
-    private static final KeyMapping PARTY = key("party", GLFW.GLFW_KEY_O);
+    private static final KeyMapping PARTY = key("party", GLFW.GLFW_KEY_I); // O opens the character screen of Lifepath
     private static final KeyMapping COMPANIONS = key("companions", GLFW.GLFW_KEY_UNKNOWN);
     private static final KeyMapping TOGGLE_TRACKER = key("toggle_tracker", GLFW.GLFW_KEY_UNKNOWN);
 

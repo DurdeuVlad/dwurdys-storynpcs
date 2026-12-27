@@ -2,18 +2,17 @@ package net.neoforged.fml;
 
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforgespi.language.IModInfo;
 
 public final class ModContainer {
-    private final String version;
+    private final Info info;
     private ModConfigSpec settings;
 
-    public ModContainer(String version) { this.version = version; }
+    public ModContainer(String id, String name, String version) { info = new Info(id, name, version); }
 
-    public record Info(String getVersion) {
-        public String getVersion() { return getVersion; }
-    }
+    private record Info(String getModId, String getDisplayName, String getVersion) implements IModInfo {}
 
-    public Info getModInfo() { return new Info(version); }
+    public IModInfo getModInfo() { return info; }
 
     public void registerConfig(ModConfig.Type type, ModConfigSpec spec) { settings = spec; }
 

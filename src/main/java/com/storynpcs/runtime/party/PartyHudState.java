@@ -12,8 +12,11 @@ public final class PartyHudState {
     /** {@code FAR} members get no share of what this player does now. */
     public enum Reach { NEAR, FAR, DEAD }
 
-    /** @param step how far they are with the newest quest that both have */
-    public record Member(UUID id, String name, boolean leader, int health, int maxHealth, Reach reach,
+    /**
+     * @param level 0 in a world without levels
+     * @param step how far they are with the newest quest that both have
+     */
+    public record Member(UUID id, String name, boolean leader, int level, int health, int maxHealth, Reach reach,
                          Optional<QuestHudState.Line> step) {}
 
     private volatile List<Member> members = List.of();

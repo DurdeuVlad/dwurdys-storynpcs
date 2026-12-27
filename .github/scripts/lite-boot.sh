@@ -12,7 +12,8 @@ cd "$work"
 mkdir plugins
 cp "$plugin" plugins/
 echo 'eula=true' > eula.txt
-printf 'online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nsimulation-distance=4\n' > server.properties
+# Without villages of the game: one with chests on the building ground makes Larkhill refuse.
+printf 'online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=4\nsimulation-distance=4\ngenerate-structures=false\n' > server.properties
 
 builds="https://fill.papermc.io/v3/projects/paper/versions/$version/builds/latest"
 url=$(curl -fsSL --retry 5 -A 'storynpcs-lite-ci' "$builds" | jq -r '.downloads["server:default"].url')

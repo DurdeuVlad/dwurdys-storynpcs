@@ -52,4 +52,16 @@ class ConfigFileTest {
         assertTrue(config.readAgainIfChanged(problems::add));
         assertEquals(20L, range.get());
     }
+
+    @Test void leavesOutTheSettingsOfModsThatNoPaperServerHas() throws Exception {
+        var builder = new ModConfigSpec.Builder();
+        builder.define("levels.showInName", true);
+        builder.define("levels.lifepathSkills", true);
+        builder.define("irons_spellbooks.enabled", true);
+        builder.build().open(file, problems::add);
+        String text = Files.readString(file);
+        assertTrue(text.contains("showInName"), text);
+        assertFalse(text.contains("lifepath") || text.contains("irons_spellbooks"), text);
+        assertEquals(List.of(), problems);
+    }
 }

@@ -36,7 +36,9 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.
 - **Jobs and behaviour rules** for guards, bards, healers, farmers, builders, spawners and more, with no code.
 - **Parties**: do quests together, see your friends' health and progress on the screen, and get your own drops from a boss. Parties of FTB Teams work too. See [parties and shared loot](docs/creator/PARTIES.md).
-- **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy or companion.
+- **Boss fights**: phases, attacks with a warning mark on the ground, helpers, and a boss that grows with the number of players and starts over when all are gone. Start from a finished one. See [boss fights](docs/creator/BOSSES.md).
+- **Levels and regions**: NPCs with a level and a rank, in colors that show how strong they are for you, and named parts of the world with their own levels, music and rules. See [levels](docs/creator/LEVELS.md) and [regions](docs/creator/REGIONS.md).
+- **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy, boss or companion.
 - **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
 - **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.
 - **Voices**: lines in a bubble over the head when clicked, now and then, or in a fight, and your choice of sounds.
@@ -50,6 +52,7 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **Undo for everything you make**: the last 20 versions of every file are kept, with who changed it and what is different. Bring back an earlier version, or something that was deleted, with one click or from the server console.
 - All in-game text can be translated through a language file. A few technical editor messages and definition diagnostics are English only.
 - MIT licensed: put it in any modpack, public or private, without asking.
+- **Not on 26.1.2 yet**: on Minecraft 1.21.1, StoryNPCs works together with Lifepath, Farmer's Delight and Iron's Spells 'n Spellbooks. None of the three has a version for 26.1.2. NPCs, quests and conversations that use them still load here and are kept as they are.
 - **Settings without code**: the rules of a server are in `config/storynpcs-server.toml`, which a modpack can ship. `/storynpcs config` lists them, explains them and changes them while the server runs. See [settings](docs/CONFIGURATION.md).
 - **Coming from CustomNPCs?** `/storynpcs import customnpcs` brings over the NPCs standing in your world and your clones, dialogs, quests, factions, shops, travel places, recipes, scenes and scripts, and the progress and bank items of your players. It shows first what will come over and what will not, and it never changes your CustomNPCs files. See the [migration guide](docs/creator/MIGRATION_GUIDE.md).
 

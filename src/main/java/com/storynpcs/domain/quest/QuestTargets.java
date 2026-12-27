@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * {@code x,y,z,radius}, either with a {@code dimension@} prefix,
  * {@code biome:<id or #tag>}, {@code structure:<id or #tag>},
  * {@code dimension:<id>}, or {@code place:<name>} for the quest location
- * blocks with that name.
+ * blocks with that name, or {@code region:<region id>}.
  */
 public final class QuestTargets {
 
@@ -51,7 +51,7 @@ public final class QuestTargets {
         return s.indexOf(':') >= 0 ? s : "minecraft:" + s;
     }
 
-    public enum PlaceKind { TRANSPORT_LOCATION, COORDINATES, BIOME, STRUCTURE, DIMENSION, QUEST_LOCATION }
+    public enum PlaceKind { TRANSPORT_LOCATION, COORDINATES, BIOME, STRUCTURE, DIMENSION, QUEST_LOCATION, REGION }
 
     /**
      * A parsed location target. {@code id} is the location, biome, structure
@@ -78,13 +78,14 @@ public final class QuestTargets {
             String name = t.substring(PLACE_PREFIX.length()).trim();
             return name.isEmpty() ? Optional.empty() : Optional.of(Place.named(PlaceKind.QUEST_LOCATION, name));
         }
-        for (PlaceKind kind : new PlaceKind[]{PlaceKind.BIOME, PlaceKind.STRUCTURE, PlaceKind.DIMENSION}) {
+        for (PlaceKind kind : new PlaceKind[]{PlaceKind.BIOME, PlaceKind.STRUCTURE, PlaceKind.DIMENSION,
+                PlaceKind.REGION}) {
             String prefix = kind.name().toLowerCase(Locale.ROOT) + ":";
             if (t.startsWith(prefix)) {
                 String id = t.substring(prefix.length()).trim();
                 boolean tag = id.startsWith("#");
                 String bare = tag ? id.substring(1) : id;
-                if (!isId(namespaced(bare)) || tag && kind == PlaceKind.DIMENSION) return Optional.empty();
+                if (!isId(namespaced(bare)) || tag && (kind == PlaceKind.DIMENSION || kind == PlaceKind.REGION)) return Optional.empty();
                 return Optional.of(Place.named(kind, (tag ? "#" : "") + namespaced(bare)));
             }
         }
@@ -98,7 +99,8 @@ public final class QuestTargets {
         String t = guide.trim();
         if (t.startsWith(NPC_PREFIX)) return isId(t.substring(NPC_PREFIX.length()).trim());
         return parsePlace(t).filter(place -> place.kind() == PlaceKind.TRANSPORT_LOCATION
-                || place.kind() == PlaceKind.COORDINATES || place.kind() == PlaceKind.QUEST_LOCATION).isPresent();
+                || place.kind() == PlaceKind.COORDINATES || place.kind() == PlaceKind.QUEST_LOCATION
+                || place.kind() == PlaceKind.REGION).isPresent();
     }
 
     private static Optional<Place> parseCoordinates(String t) {

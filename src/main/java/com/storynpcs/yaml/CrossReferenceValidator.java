@@ -1,5 +1,7 @@
 package com.storynpcs.yaml;
 
+import com.storynpcs.domain.boss.BossAttack;
+import com.storynpcs.domain.boss.BossPhase;
 import com.storynpcs.domain.common.DiagnosticError;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -8,8 +10,12 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.integration.OutsideKind;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -58,6 +64,7 @@ public class CrossReferenceValidator {
             result.addWarning("REF_NPC_SHOP_MISSING", String.format(
                     "NPC '%s' shares the shop of '%s', which has none, so nothing is for sale", npc.getId(), shop));
         }
+        checkLessons(npc, registry, result);
         var job = npc.getJob();
         if (job == null) return;
         if (job.getType() == JobType.SPAWNER) {
@@ -109,6 +116,7 @@ public class CrossReferenceValidator {
                     }
                 });
             }
+            if (npc.getBoss() != null) checkBoss(npc, registry, result);
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
                     result.addWarning("REF_NPC_MARK_QUEST_MISSING",
@@ -235,6 +243,12 @@ public class CrossReferenceValidator {
                                                 + " name of a quest location block to track it",
                                         quest.getId(), obj.getId(), obj.getTarget()));
                     }
+                    if (obj.getType() == com.storynpcs.domain.quest.QuestObjective.Type.CUSTOM
+                            && !obj.getCustomType().isBlank()) {
+                        DialogueGraphValidator.checkKind(result,
+                                "Quest '" + quest.getId() + "' objective '" + obj.getId() + "'",
+                                "QUEST_OBJ_KIND_UNKNOWN", obj.getCustomType(), OutsideKind.Use.STEP);
+                    }
                     if (!com.storynpcs.domain.quest.QuestTargets.isGuide(obj.getGuide())) {
                         result.addWarning("QUEST_GUIDE_UNKNOWN",
                                 String.format("Quest '%s' objective '%s' guide '%s' is no place an arrow can lead to."
@@ -251,6 +265,13 @@ public class CrossReferenceValidator {
                     if (reward.getTarget() == null || reward.getTarget().isBlank()) {
                         result.addError("QUEST_REWARD_TARGET_MISSING",
                                 String.format("Quest '%s' reward is missing target", quest.getId()));
+                    } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.CUSTOM) {
+                        DialogueGraphValidator.checkKind(result, "Quest '" + quest.getId() + "' reward",
+                                "QUEST_REWARD_KIND_UNKNOWN", reward.getCustomType(), OutsideKind.Use.REWARD);
+                        if (reward.getAmount() <= 0) {
+                            result.addError("QUEST_REWARD_AMOUNT_INVALID", String.format(
+                                    "Quest '%s' reward '%s' needs an amount above 0", quest.getId(), reward.getCustomType()));
+                        }
                     } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.FACTION_POINTS) {
                         try {
                             NamespacedId factionId = NamespacedId.of(reward.getTarget());
@@ -300,6 +321,27 @@ public class CrossReferenceValidator {
         }
 
         return result;
+    }
+
+    private static void checkLessons(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        if (npc.getTrainer() == null) return;
+        Set<String> ids = new HashSet<>();
+        for (Lesson lesson : npc.getTrainer().getLessons()) {
+            String where = "NPC '" + npc.getId() + "' lesson '" + lesson.getId() + "'";
+            if (lesson.getId().isBlank() || !ids.add(lesson.getId())) {
+                result.addError("NPC_BAD_LESSON", where + " needs an id of its own");
+            }
+            DialogueGraphValidator.checkKind(result, where, "NPC_BAD_LESSON", lesson.getCustomType(),
+                    OutsideKind.Use.REWARD);
+            if (lesson.getTarget().isBlank()) result.addError("NPC_BAD_LESSON", where + " has no target");
+            for (DialogueCondition condition : lesson.getConditions()) {
+                DialogueGraphValidator.checkCondition(result, where + " condition", condition, "NPC_BAD_LESSON");
+                if (!conditionTargetExists(condition, registry)) {
+                    result.addWarning("REF_NPC_CONDITION_MISSING", where + " asks for unknown '"
+                            + condition.getTarget() + "', so nobody gets it");
+                }
+            }
+        }
     }
 
     /** False when the condition names a quest, faction or dialogue that does not exist. */
@@ -449,5 +491,37 @@ public class CrossReferenceValidator {
             }
         }
         return false;
+    }
+
+    /** Warnings only: the fight goes on without what is missing. */
+    private static void checkBoss(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        List<BossAttack> attacks = new ArrayList<>(npc.getBoss().getAttacks());
+        for (BossPhase phase : npc.getBoss().getPhases()) {
+            attacks.addAll(phase.getAttacks());
+            checkBossAnimation(npc, phase.getAnimation(), registry, result);
+            checkBossHelper(npc, phase.getHelper(), registry, result);
+        }
+        for (BossAttack attack : attacks) {
+            checkBossAnimation(npc, attack.getAnimation(), registry, result);
+            checkBossHelper(npc, attack.getHelper(), registry, result);
+        }
+    }
+
+    private static void checkBossAnimation(NpcDefinition npc, NamespacedId animation, DefinitionRegistry registry,
+                                           ValidationResult result) {
+        if (animation != null && registry.findAnimation(animation) == null) {
+            result.addWarning("REF_NPC_ANIMATION_MISSING", String.format(
+                    "NPC '%s' has unknown animation '%s' in its boss fight, so it moves as usual", npc.getId(), animation));
+        }
+    }
+
+    /** Mobs of other mods are known only in the game, so this looks at NPCs alone. */
+    private static void checkBossHelper(NpcDefinition npc, String helper, DefinitionRegistry registry,
+                                        ValidationResult result) {
+        if (helper == null || !helper.startsWith("storynpcs:")) return;
+        if (NamespacedId.parse(helper).flatMap(registry::getNpc).isEmpty()) {
+            result.addWarning("REF_NPC_HELPER_MISSING", String.format(
+                    "NPC '%s' calls unknown NPC '%s' in its boss fight, so nobody comes", npc.getId(), helper));
+        }
     }
 }

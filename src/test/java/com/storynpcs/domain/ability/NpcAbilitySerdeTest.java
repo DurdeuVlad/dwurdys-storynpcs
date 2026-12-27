@@ -153,4 +153,21 @@ class NpcAbilitySerdeTest {
         assertThat(s.getDurationTicks()).isEqualTo(60);
         assertThat(s.getAmplifier()).isEqualTo(1);
     }
+
+    @Test
+    void aSpellRoundTripsAndOtherAbilitiesAreWrittenAsBefore() {
+        var def = new NpcDefinition(NamespacedId.of("storynpcs:mage"), "Mage");
+        var spell = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+        spell.setSpell("irons_spellbooks:heal");
+        spell.setLevel(3);
+        spell.setBelowHealthPercent(40);
+        def.getAbilities().add(spell);
+        var read = NpcDefinitionSerde.fromJson(NpcDefinitionSerde.toJson(def)).orElseThrow().getAbilities().get(0);
+        assertThat(read.getSpell()).isEqualTo("irons_spellbooks:heal");
+        assertThat(read.effectiveLevel()).isEqualTo(3);
+        assertThat(read.getBelowHealthPercent()).isEqualTo(40);
+
+        def.setAbilities(java.util.List.of(new NpcAbility(AbilityType.PULL, AbilityTrigger.UPDATE)));
+        assertThat(NpcDefinitionSerde.toJson(def)).doesNotContain("\"spell\"", "belowHealthPercent");
+    }
 }

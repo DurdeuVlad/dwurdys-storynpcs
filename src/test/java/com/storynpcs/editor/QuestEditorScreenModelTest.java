@@ -99,6 +99,32 @@ class QuestEditorScreenModelTest {
     }
 
     @Test
+    void kindsOfOtherModsAreTypesOfTheirOwn() {
+        model.beginEdit(NamespacedId.of("storynpcs:m3test"));
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
+        model.applyRowEdit("lifepath:skill_level", "lifepath:mining", 20);
+        QuestObjective step = model.getEditing().getObjectives().get(1);
+        assertThat(step.getType()).isEqualTo(QuestObjective.Type.CUSTOM);
+        assertThat(step.getCustomType()).isEqualTo("lifepath:skill_level");
+
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 1);
+        model.applyRowEdit("CUSTOM", "the ritual", 1);
+        assertThat(step.getCustomType()).as("now counted by a conversation").isEmpty();
+        step.setCustomType("mypack:rite");
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, 1);
+        model.applyRowEdit("CUSTOM", "the ritual", 2);
+        assertThat(step.getCustomType()).as("not ours to change").isEqualTo("mypack:rite");
+
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.OBJECTIVE, -1);
+        model.applyRowEdit("lifepath:skill_xp", "lifepath:mining", 20);
+        assertThat(model.isStatusError()).as("a reward is no step").isTrue();
+        model.beginRowEdit(QuestEditorScreenModel.RowKind.REWARD, -1);
+        model.applyRowEdit("lifepath:skill_xp", "lifepath:mining", 100);
+        var rewards = model.getEditing().getRewards();
+        assertThat(rewards.get(rewards.size() - 1).getCustomType()).isEqualTo("lifepath:skill_xp");
+    }
+
+    @Test
     void rewardRowsRoundTrip() {
         model.beginEdit(NamespacedId.of("storynpcs:m3test"));
         model.beginRowEdit(QuestEditorScreenModel.RowKind.REWARD, -1);

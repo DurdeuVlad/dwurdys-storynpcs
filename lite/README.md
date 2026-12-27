@@ -7,11 +7,11 @@ It is a smaller product beside the mod. It runs the mod's own server code, so NP
 conversations follow the same rules, and both read the same files. What needs the mod in the player's
 game is left out, and the lists below say what that is.
 
-**State: 0.4.0, a beta.** For Paper 1.21.11 with Java 21. Download: [CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/storynpcs-lite).
+**State: 0.5.0, a beta.** For Paper 1.21.11 with Java 21. Download: [CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/storynpcs-lite).
 
 ## Start
 
-1. Put `storynpcs-lite-0.4.0.jar` in `plugins/` and restart the server.
+1. Put `storynpcs-lite-0.5.0.jar` in `plugins/` and restart the server.
 2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
    bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
    For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`.
@@ -26,7 +26,9 @@ game is left out, and the lists below say what that is.
 - **Companions** for hire, who follow and fight for their player.
 - **Factions** with standing for each player.
 - **Jobs**: guard, farmer, builder with the mod's 28 buildings, bard, healer and more.
-- **Fights**: bosses with helpers and a health bar, respawning, and fair loot for everybody who fought.
+- **Fights**: respawning, and fair loot for everybody who fought.
+- **[Boss fights](../docs/creator/BOSSES.md)**: attacks with a warning mark, phases, helpers, shields and a health bar.
+- **[Levels](../docs/creator/LEVELS.md)** of NPCs and players, and **[regions](../docs/creator/REGIONS.md)** with levels, music and rules.
 - **Parties** with shared quests and the members' health on the screen.
 - **NPCs for some players only**, by quest, level, faction and more.
 - **Scenes** in which several NPCs talk and act on cue, **behaviour rules**, **spawners**, **wild NPCs**.
@@ -46,7 +48,12 @@ game is left out, and the lists below say what that is.
 | Speech bubbles and quest marks | Floating text that each player sees for themselves |
 | Conversation map | An outline of the conversation |
 | Skins | A small resource pack that the server offers when players join, see below |
-| 10 emotes and 21 ready animations | Sitting, lying, crawling, sneaking, bowing, nodding, waving, pointing and dancing with what Minecraft can move. `think`, `cry` and `somersault` are not shown |
+| Marks of boss attacks | An edge of colored dust. Inside it, sparks run from the middle to the edge and reach it when the blow lands |
+| Outlines of regions | Lines of colored dust |
+| Name of a region | A title |
+| Music of regions and bosses | Music discs start again when they end. Every other sound plays once |
+| Level beside the name, in a color for each player | Beside the name, in one color |
+| 10 emotes and 29 ready animations | Sitting, lying, crawling, sneaking, bowing, nodding, waving, pointing, raising an arm and dancing with what Minecraft can move. `think`, `cry` and `somersault` are not shown |
 | Quest Location block | Coordinates in the quest, or a travel place. Places of a zone from the mod work, and stay in it when you save it again |
 | Carpentry bench | Your recipes work in every crafting table |
 | Tools from the creative tab | `/storynpcs tool` |
@@ -60,6 +67,7 @@ These need the mod in the player's game:
 - painting skins in the game (skins painted with the mod are shown)
 - the mod's own blocks
 - body proportions such as dwarf and elf, single body parts, tint, glow
+- your own level on the screen (`/storynpcs level` tells it), and the bubble around a boss with a shield
 - the NPC's portrait in conversations, and the live preview in the editor
 - mobs and items of other mods, and links to mods such as FTB Teams
 
@@ -112,17 +120,17 @@ A player who says no still sees every NPC, only without its skin.
 ## Load
 
 20 bot players who fight, read the journal and do quests among about 140 NPCs: 14 ms per tick on average,
-of the 50 ms a server has, on 4 cores.
+of the 50 ms a server has, on 4 cores. 20 bot players against one boss: 7 ms.
 
 ## Not tried yet
 
-A group of real people, Folia, forks of Paper, bosses in the journal, and the import from CustomNPCs.
+More than two real game clients at once, Folia, forks of Paper, and the import from CustomNPCs.
 
 ## Building
 
 ```bash
 ./gradlew -p lite build                                            # the plugin, in lite/build/libs
-.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.4.0.jar   # on a real server
+.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.5.0.jar   # on a real server
 ```
 
 The code of the mod in `../src/main/java` is compiled against Paper, which has the same Minecraft

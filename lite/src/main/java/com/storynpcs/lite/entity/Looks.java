@@ -4,9 +4,13 @@ import com.mojang.datafixers.util.Either;
 import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.domain.npc.DisplayProjectionResolver;
 import com.storynpcs.domain.npc.NpcVariant;
+import com.storynpcs.entity.LevelText;
 import com.storynpcs.entity.MobBody;
+import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.lite.Texts;
 import com.storynpcs.lite.skin.SkinPack;
 import com.storynpcs.lite.skin.Skins;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.ClientAsset.ResourceTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataSerializer;
@@ -45,6 +49,11 @@ final class Looks {
         if (!look.nameVisible(npc.isAggressive())) {
             plate.add(value(CUSTOM_NAME, EntityDataSerializers.OPTIONAL_COMPONENT, Optional.<Component>empty()));
             plate.add(value(NAME_VISIBLE, EntityDataSerializers.BOOLEAN, false));
+        } else if (((StoryNpcEntity) npc).getNpcLevel() > 0) {
+            var levelled = (StoryNpcEntity) npc;
+            plate.add(value(CUSTOM_NAME, EntityDataSerializers.OPTIONAL_COMPONENT, Optional.of(Component.empty()
+                    .append(Texts.written(LevelText.of(levelled.getNpcLevel(), levelled.getNpcRank())
+                            .withStyle(ChatFormatting.AQUA))).append(" ").append(npc.getName()))));
         }
         Disguise mob = look.isMob() ? mob(npc, look, plate, scale) : null;
         return mob != null ? mob : mannequin(profile(look), look.showLayers(), look.title(), plate, scale);

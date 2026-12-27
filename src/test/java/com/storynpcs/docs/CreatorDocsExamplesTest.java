@@ -41,6 +41,29 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void bossExampleIsTheStarterOfTheEditor() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var npc = new YamlDefinitionLoader(registry).loadNpc(read("bandit_chief.yaml"), "bandit_chief.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerNpc(npc);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        var starter = new com.storynpcs.domain.npc.NpcDefinition(npc.getId(), "Gorm");
+        com.storynpcs.editor.npc.NpcStarter.BOSS.applyTo(starter, com.storynpcs.editor.form.EditorCatalog.EMPTY,
+                text -> "text", null);
+        for (int phase = 0; phase < 3; phase++) {
+            var written = npc.getBoss().phase(phase);
+            var made = starter.getBoss().phase(phase);
+            assertThat(written.getBelowHealthPercent()).isEqualTo(made.getBelowHealthPercent());
+            assertThat(npc.getBoss().attacksIn(phase)).extracting(attack -> attack.getType() + " " + attack.aimedAt())
+                    .isEqualTo(starter.getBoss().attacksIn(phase).stream()
+                            .map(attack -> attack.getType() + " " + attack.aimedAt()).toList());
+        }
+        assertThat(npc.getStats().getMaxHealth()).isEqualTo(starter.getStats().getMaxHealth());
+        assertThat(npc.getInventory().getLootFor()).isEqualTo(starter.getInventory().getLootFor());
+    }
+
+    @Test
     void dailyQuestExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();
@@ -48,6 +71,50 @@ class CreatorDocsExamplesTest {
         assertThat(result.hasErrors()).as(result.formatReport()).isFalse();
         assertThat(quest).isNotNull();
         assertThat(quest.getRepeatType().name()).isEqualTo("DAILY");
+    }
+
+    @Test
+    void lifepathQuestExampleIsValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var quest = new YamlDefinitionLoader(registry)
+                .loadQuest(read("lifepath_quest.yaml"), "lifepath_quest.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerQuest(quest);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(quest.getObjectives().get(0).getCustomType()).isEqualTo("lifepath:skill_level");
+    }
+
+    @Test
+    void ironsSpellsExamplesAreValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var loader = new YamlDefinitionLoader(registry);
+        var quest = loader.loadQuest(read("spell_quest.yaml"), "spell_quest.yaml", result);
+        var mage = loader.loadNpc(read("mage_npc.yaml"), "mage_npc.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerQuest(quest);
+        registry.registerNpc(mage);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(mage.getAbilities()).extracting(com.storynpcs.domain.ability.NpcAbility::getSpell)
+                .containsExactly("irons_spellbooks:firebolt", "irons_spellbooks:fireball", "irons_spellbooks:heal");
+        assertThat(mage.getTrader().getListings().get(0).getOfferItemData()).contains("irons_spellbooks:spell_container");
+    }
+
+    @Test
+    void farmersDelightExamplesAreValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        var loader = new YamlDefinitionLoader(registry);
+        ValidationResult result = new ValidationResult();
+        var quest = loader.loadQuest(read("farmers_delight_quest.yaml"), "farmers_delight_quest.yaml", result);
+        var npc = loader.loadNpc(read("farmers_delight_innkeeper.yaml"), "farmers_delight_innkeeper.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerQuest(quest);
+        registry.registerNpc(npc);
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(quest.getObjectives().get(0).getCustomType()).isEqualTo("farmersdelight:cook");
+        assertThat(npc.getJob().isCookForShop()).isTrue();
+        assertThat(npc.getTrader().getListings()).allMatch(offer -> offer.getMaxUses() == 8);
     }
 
     @Test

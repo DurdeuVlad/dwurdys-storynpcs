@@ -82,6 +82,23 @@ public final class NpcForm extends FormInput {
 
     // ---- for the rows ----
 
+    /** The phases and attacks that are open on the boss page, each the object itself: numbers change when one goes. */
+    private final java.util.Set<Object> openInBoss = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    boolean isOpenInBoss(Object phaseOrAttack) { return openInBoss.contains(phaseOrAttack); }
+
+    void openInBoss(Object phaseOrAttack) { closeOthersThan(phaseOrAttack); }
+
+    void toggleInBoss(Object phaseOrAttack) {
+        if (!openInBoss.remove(phaseOrAttack)) closeOthersThan(phaseOrAttack);
+    }
+
+    /** One attack at a time, and one phase: otherwise the page gets endless. */
+    private void closeOthersThan(Object opened) {
+        openInBoss.removeIf(open -> open.getClass() == opened.getClass());
+        openInBoss.add(opened);
+    }
+
     List<String> lines(NpcVoice.Moment moment) { return lines.get(moment); }
 
     NpcVoice voice() {

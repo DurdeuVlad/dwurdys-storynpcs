@@ -4,6 +4,7 @@ import com.storynpcs.domain.npc.DisplayProjection;
 import com.storynpcs.entity.SavedTags;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.server.level.ServerEntity;
@@ -32,6 +33,7 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
     private EntityDeathEvent death;
     private DisplayProjection shown;
     private boolean shownAngry;
+    private Component shownLevel;
     private volatile Disguise disguise = Looks.PLAIN;
     private final Gestures gestures = new Gestures((com.storynpcs.entity.StoryNpcEntity) this);
 
@@ -147,7 +149,10 @@ public abstract class NpcBody extends PathfinderMob implements Disguise.Wearer {
 
     private void updateLook() {
         DisplayProjection now = displayProjection();
-        if (now == shown && isAggressive() == shownAngry) return;
+        var npc = (com.storynpcs.entity.StoryNpcEntity) this;
+        Component level = com.storynpcs.entity.LevelText.of(npc.getNpcLevel(), npc.getNpcRank());
+        if (now == shown && isAggressive() == shownAngry && level.equals(shownLevel)) return;
+        shownLevel = level;
         shown = now;
         shownAngry = isAggressive();
         Disguise before = disguise;

@@ -24,8 +24,14 @@ import java.util.function.Supplier;
 public final class ModConfigSpec {
     private final Map<String, List<String>> sections;
     private final Map<String, ConfigValue<?>> values;
+    private static final List<String> ONLY_IN_THE_MOD =
+            List.of("lifepath.", "irons_spellbooks.", "farmersdelight.", "levels.lifepathSkills");
+
     private Path file;
     private String lastRead;
+
+    /** Settings about other mods, which a Paper server never has. They keep their defaults and are not shown. */
+    public static boolean isOnlyInTheMod(String name) { return ONLY_IN_THE_MOD.stream().anyMatch(name::startsWith); }
 
     private ModConfigSpec(Builder made) {
         sections = made.sections;
@@ -65,14 +71,18 @@ public final class ModConfigSpec {
         if (file == null) return;
         var yaml = new YamlConfiguration();
         yaml.options().width(200);
-        values.forEach((name, value) -> yaml.set(name, value.written()));
+        values.forEach((name, value) -> {
+            if (!isOnlyInTheMod(name)) yaml.set(name, value.written());
+        });
         sections.forEach((name, about) -> {
             if (!yaml.isConfigurationSection(name)) return;
             List<String> comment = new ArrayList<>(about);
             if (name.indexOf('.') < 0) comment.addFirst(null); // an empty line above
             yaml.setComments(name, comment);
         });
-        values.forEach((name, value) -> yaml.setComments(name, value.about));
+        values.forEach((name, value) -> {
+            if (!isOnlyInTheMod(name)) yaml.setComments(name, value.about);
+        });
         String text = yaml.saveToString();
         try {
             Files.createDirectories(file.getParent());
@@ -138,6 +148,10 @@ public final class ModConfigSpec {
 
         public ConfigValue<Boolean> define(String name, boolean normally) {
             return add(name, normally, comment, found -> found instanceof Boolean known ? known : null);
+        }
+
+        public ConfigValue<String> define(String name, String normally, Predicate<Object> possible) {
+            return add(name, normally, comment, found -> possible.test(found) ? (String) found : null);
         }
 
         public ConfigValue<String> defineText(String name) {

@@ -30,6 +30,10 @@ import com.storynpcs.domain.npc.TacticalStance;
 import com.storynpcs.domain.role.social.BardRole;
 import com.storynpcs.domain.role.social.HealerRole;
 import com.storynpcs.domain.role.social.PostmanRole;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.trainer.TrainerRole;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.domain.role.trader.TraderRole;
 import com.storynpcs.domain.role.transporter.TransporterRole;
 import com.storynpcs.editor.form.FormField;
@@ -40,6 +44,9 @@ import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
+import com.storynpcs.integration.FarmersDelightKinds;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,6 +54,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -60,6 +68,9 @@ import java.util.function.Supplier;
  * {@link #hinted} is used.
  */
 final class FormRows extends RowBuilder {
+
+    /** More than one NPC needs; each is a few rows. */
+    private static final int MAX_SPELLS = 16;
 
     /** The other variants are mobs, which have a list of their own. */
     private static final NpcVariant[] HUMAN_BODIES = Arrays.stream(NpcVariant.values())
@@ -79,6 +90,7 @@ final class FormRows extends RowBuilder {
             case LOOK -> look();
             case TALK -> talk();
             case FIGHT -> fight();
+            case BOSS -> { return new BossRows(form).build(); }
             case MOVEMENT -> movement();
             case ROLE -> role();
             case ITEMS -> items();
@@ -371,6 +383,7 @@ final class FormRows extends RowBuilder {
         }
         decimal("fight.health", 0.5, 100_000, stats::getMaxHealth, stats::setMaxHealth);
         decimal("fight.damage", 0, 10_000, stats::getAttackDamage, stats::setAttackDamage);
+        include(new LevelRows(form).level());
         whole("fight.notice", 0, 128, stats::getAggroRange, stats::setAggroRange).unit("blocks");
         choice("fight.defeat", "defeat", NpcStats.Defeat.Mode.values(),
                 stats.getDefeat()::getMode, stats.getDefeat()::setMode);
@@ -408,7 +421,10 @@ final class FormRows extends RowBuilder {
 
         advanced = false;
         hinted(header("fight.header.abilities"));
-        for (AbilityType type : AbilityType.values()) ability(type);
+        for (AbilityType type : AbilityType.values()) {
+            if (type != AbilityType.SPELL) ability(type);
+        }
+        spells();
 
         advanced = true;
         header("fight.header.melee");
@@ -477,6 +493,54 @@ final class FormRows extends RowBuilder {
                 .label(FormText.of("fight.effect_level"));
     }
 
+    /** Spells of another mod: only where that mod is, or where the NPC has some already. */
+    private void spells() {
+        OutsideKind kind = OutsideMod.allKinds().filter(any -> any.canBe(OutsideKind.Use.SPELL)).findFirst().orElseThrow();
+        List<NpcAbility> all = npc.getAbilities();
+        List<NpcAbility> spells = all.stream().filter(ability -> ability.getType() == AbilityType.SPELL).toList();
+        boolean works = form.catalog().outside().containsKey(kind.id());
+        if (!works && spells.isEmpty()) return;
+        hinted(header("fight.header.spells"));
+        if (!works) note("fight.spell.missing");
+        for (int i = 0; i < spells.size(); i++) spell("fight.spell." + i, i + 1, spells.get(i), kind);
+        if (!works || spells.size() >= MAX_SPELLS) return;
+        add("fight.spell.add", Kind.ACTION).label(FormText.of("fight.spell.add")).run(() -> {
+            NpcAbility added = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+            added.setLevel(1);
+            added.setCooldownTicks(100);
+            added.setRange(added.effectiveRange());
+            List<NpcAbility> more = new ArrayList<>(all);
+            more.add(added);
+            npc.setAbilities(more);
+        });
+    }
+
+    private void spell(String id, int number, NpcAbility spell, OutsideKind kind) {
+        outsideTarget(id + ".spell", kind, () -> spell.getSpell() == null ? "" : spell.getSpell(), spell::setSpell)
+                .label(FormText.of("fight.spell", number)).remove(() -> {
+                    List<NpcAbility> fewer = new ArrayList<>(npc.getAbilities());
+                    fewer.removeIf(ability -> ability == spell);
+                    npc.setAbilities(fewer);
+                    form.forget("fight.spell.");
+                });
+        whole(id + ".level", 1, NpcAbility.MAX_SPELL_LEVEL, spell::effectiveLevel, spell::setLevel)
+                .label(FormText.of("fight.effect_level"));
+        choice(id + ".when", "ability_when",
+                new AbilityTrigger[] {AbilityTrigger.UPDATE, AbilityTrigger.ATTACK, AbilityTrigger.DAMAGED},
+                spell::getTrigger, spell::setTrigger).label(FormText.of("fight.ability_when"));
+        seconds(id + ".cooldown", 0, (int) NpcAbility.MAX_COOLDOWN_TICKS, () -> (int) spell.getCooldownTicks(),
+                spell::setCooldownTicks).label(FormText.of("fight.ability_cooldown"));
+        whole(id + ".health", 1, 100, () -> spell.getBelowHealthPercent() == null ? 100 : spell.getBelowHealthPercent(),
+                value -> spell.setBelowHealthPercent(value == 100 ? null : value))
+                .label(FormText.of("fight.spell_health")).hint(FormText.of("fight.spell_health.hint")).unit("percent");
+        boolean before = advanced;
+        advanced = true;
+        whole(id + ".chance", 1, 100, () -> (int) Math.round(spell.getChance() * 100),
+                value -> spell.setChance(value / 100.0)).label(FormText.of("fight.ability_chance")).unit("percent");
+        if (spell.getTrigger() == AbilityTrigger.UPDATE) abilityRange(id, spell);
+        advanced = before;
+    }
+
     /** One switch per ability type. A definition may hold several of a type; those stay as they are. */
     private void ability(AbilityType type) {
         String id = "fight.ability." + lower(type);
@@ -531,6 +595,7 @@ final class FormRows extends RowBuilder {
                         value -> ability.setAmplifier(value - 1)).label(FormText.of("fight.effect_level"));
             }
             case TELEPORT -> abilityRange(id, ability);
+            case SPELL -> { } // has rows of its own
         }
         advanced = before;
     }
@@ -586,6 +651,7 @@ final class FormRows extends RowBuilder {
         travel();
         hire();
         mail();
+        train();
         header("role.header.job");
         job();
         advanced = true;
@@ -647,11 +713,73 @@ final class FormRows extends RowBuilder {
         item("role.mail_item", mail::getFeeItem, mail::setFeeItem).required();
     }
 
+    private void train() {
+        TrainerRole trainer = npc.getTrainer();
+        hinted(toggle("role.train", () -> trainer != null, on -> {
+            if (on != (trainer != null)) npc.setTrainer(on ? new TrainerRole() : null);
+        }));
+        if (trainer == null) return;
+        List<Lesson> lessons = trainer.getLessons();
+        for (int i = 0; i < lessons.size(); i++) lesson("role.lesson." + i, trainer, i);
+        Optional<OutsideKind> first = anyOutside(OutsideKind.Use.REWARD);
+        if (first.isEmpty()) {
+            note("role.lesson_nothing");
+        } else if (lessons.size() < TrainerRole.MAX_LESSONS) {
+            add("role.lesson_add", Kind.ACTION).run(() ->
+                    lessons.add(new Lesson(TrainerRole.newId(), first.get().id(), "", 100)));
+        }
+    }
+
+    private void lesson(String id, TrainerRole trainer, int at) {
+        Lesson lesson = trainer.getLessons().get(at);
+        withOutside(add(id + ".type", Kind.CHOICE), OutsideKind.Use.REWARD, lesson.getCustomType())
+                .bind(lesson::getCustomType, value -> {
+                    lesson.setCustomType(value);
+                    lesson.setAmount(1); // 100 XP is a small lesson, 100 levels are not
+                    form.forget(id + ".");
+                }).label(FormText.of("role.lesson", at + 1)).remove(() -> {
+                    trainer.getLessons().remove(lesson);
+                    form.forget("role.lesson.");
+                });
+        OutsideKind kind = OutsideMod.kind(lesson.getCustomType(), OutsideKind.Use.REWARD).orElse(null);
+        if (kind == null) return;
+        outsideTarget(id + ".target", kind, lesson::getTarget, lesson::setTarget);
+        if (kind.hasAmount()) {
+            whole(id + ".amount", 1, 1_000_000, lesson::getAmount, lesson::setAmount)
+                    .label(FormText.of(kind.formText() + ".value"));
+        }
+        lessonRow(whole(id + ".price", 0, 100_000, lesson::getPrice, lesson::setPrice), "price");
+        lessonRow(item(id + ".item", lesson::getPriceItem, lesson::setPriceItem).required(), "item");
+        List<DialogueCondition> conditions = lesson.getConditions();
+        note(conditions.isEmpty() ? "role.lesson_everyone" : "role.lesson_only");
+        conditions(id + ".if", conditions, Lesson.MAX_CONDITIONS, lesson::setConditions);
+        advanced = true;
+        lessonRow(text(id + ".title", Lesson.MAX_TITLE, lesson::getTitle, lesson::setTitle), "title");
+        lessonRow(whole(id + ".levels", 0, 1_000, lesson::getPriceLevels, lesson::setPriceLevels), "levels");
+        lessonRow(whole(id + ".times", 0, 100_000, lesson::getTimesPerPlayer, lesson::setTimesPerPlayer), "times");
+        lessonRow(seconds(id + ".wait", 0, Integer.MAX_VALUE, lesson::getWaitTicks, lesson::setWaitTicks), "wait");
+        if (!conditions.isEmpty()) {
+            lessonRow(toggle(id + ".hide", lesson::isHideLocked, lesson::setHideLocked), "hide");
+            lessonRow(text(id + ".locked", Lesson.MAX_LOCKED_TEXT, lesson::getLockedText, lesson::setLockedText),
+                    "locked");
+        }
+        advanced = false;
+    }
+
+    private static void lessonRow(FormField row, String name) {
+        row.label(FormText.of("role.lesson_" + name)).hint(FormText.of("role.lesson_" + name + ".hint"));
+    }
+
     private void job() {
         JobConfig job = npc.getJob();
         List<Option> jobs = new ArrayList<>();
         jobs.add(new Option("", FormText.of("option.none")));
-        for (JobType type : JobType.values()) jobs.add(option("job", type));
+        boolean hasPots = !form.catalog().outside(FarmersDelightKinds.COOK.id()).isEmpty();
+        for (JobType type : JobType.values()) {
+            // Without the mod there is nothing to cook in.
+            if (type == JobType.COOK && !hasPots && (job == null || job.getType() != type)) continue;
+            jobs.add(option("job", type));
+        }
         FormField row = add("role.job", Kind.CHOICE).options(jobs)
                 .bind(() -> job == null || job.getType() == null ? "" : job.getType().name(), value -> {
                     form.forget("role.job_");
@@ -662,7 +790,8 @@ final class FormRows extends RowBuilder {
                     npc.setJob(chosen);
                 });
         if (job == null || job.getType() == null) return;
-        row.hint(FormText.of("role.job_hint." + lower(job.getType())));
+        row.hint(FormText.of("role.job_hint." + lower(job.getType())
+                + (job.getType() == JobType.COOK && !hasPots ? ".missing" : "")));
         switch (job.getType()) {
             case BARD -> effectRadius(job);
             case HEALER -> {
@@ -695,13 +824,16 @@ final class FormRows extends RowBuilder {
             case PUPPET -> puppet(job);
             case CONVERSATION -> pick("role.job_script", Source.SCRIPT, () -> text(job.getScriptId()),
                     value -> job.setScriptId(id(value)));
+            case COOK -> cooking(job);
             case FOLLOWER -> { }
         }
         if (job.getType() != JobType.FOLLOWER && job.getType() != JobType.ITEM_GIVER) {
-            seconds("role.job_every", 1, 72_000, job::getTickPeriod, job::setTickPeriod);
+            seconds("role.job_every", 1, 72_000, job::getTickPeriod, job::setTickPeriod)
+                    .label(FormText.of(job.getType() == JobType.COOK ? "role.job_stirs" : "role.job_every"));
         }
         advanced = true;
-        if (job.getType() == JobType.BUILDER || job.getType() == JobType.FARMER) {
+        if (job.getType() == JobType.BUILDER || job.getType() == JobType.FARMER
+                || job.getType() == JobType.COOK) {
             hinted(toggle("role.job_walks", job::isWalkToWork, job::setWalkToWork));
         }
         toggle("role.job_enabled", job::isEnabled, job::setEnabled);
@@ -710,6 +842,26 @@ final class FormRows extends RowBuilder {
 
     private void effectRadius(JobConfig job) {
         decimal("role.job_radius", 0.5, 64, job::getEffectRadiusBlocks, job::setEffectRadiusBlocks).unit("blocks");
+    }
+
+    private void cooking(JobConfig job) {
+        List<Option> meals = new ArrayList<>();
+        meals.add(new Option("", FormText.of("option.none")));
+        form.catalog().outside(FarmersDelightKinds.COOK.id()).stream()
+                .filter(meal -> !meal.id().equals(FarmersDelightKinds.ANY))
+                .forEach(meal -> meals.add(new Option(meal.id(), FormText.literal(meal.label()))));
+        idList("role.job_meal", JobConfig.MAX_MEALS, job.getCookMeals(), job::setCookMeals, (id, read, write) ->
+                meals.size() == 1 ? pick(id, Source.ITEM, read, write)
+                        : add(id, Kind.CHOICE).listed().options(meals).bind(read, write))
+                .hint(FormText.of("role.job_meal.hint"));
+        choice("role.job_supplies", "job_supplies", JobConfig.CookSupplies.values(),
+                job::getCookSupplies, job::setCookSupplies)
+                .hint(FormText.of("option.job_supplies." + lower(job.getCookSupplies()) + ".hint"));
+        if (npc.getTrader() != null || job.isCookForShop()) {
+            hinted(toggle("role.job_for_shop", job::isCookForShop, job::setCookForShop));
+        }
+        decimal("role.job_radius", 0.5, 64, job::getWorkRadiusBlocks, job::setWorkRadiusBlocks).unit("blocks");
+        seconds("role.job_cook_pause", 0, 72_000, job::getCookPauseTicks, job::setCookPauseTicks);
     }
 
     private void healing(JobConfig job) {
@@ -874,6 +1026,7 @@ final class FormRows extends RowBuilder {
                 inventory::getLootFor, inventory::setLootFor));
         whole("items.min_xp", 0, 100_000, inventory::getMinExp, inventory::setMinExp);
         whole("items.max_xp", 0, 100_000, inventory::getMaxExp, inventory::setMaxExp);
+        include(new LevelRows(form).drops());
     }
 
     private void availability() {

@@ -1,5 +1,6 @@
 package com.storynpcs.lite.window;
 
+import com.storynpcs.client.NpcMusic;
 import com.storynpcs.lite.Texts;
 import com.storynpcs.lite.editor.Editors;
 import com.storynpcs.network.*;
@@ -17,12 +18,14 @@ import java.util.logging.Level;
 public final class Screens {
     /** Pictures and movements that a client without the mod cannot show. */
     private static final Set<CustomPacketPayload.Type<?>> NOT_SHOWN =
-            Set.of(ClientboundAnimationsPayload.TYPE, ClientboundSkinPayload.TYPE);
+            Set.of(ClientboundAnimationsPayload.TYPE, ClientboundSkinPayload.TYPE,
+                    ClientboundPlayerLevelPayload.TYPE);
 
     private final JavaPlugin plugin;
     private final Answers answers;
     private final Tracker tracker = new Tracker();
     private final Overheads overheads = new Overheads();
+    private final Surroundings surroundings = new Surroundings();
     private final Editors editors;
 
     public Screens(JavaPlugin plugin, PayloadRegistrar mod) {
@@ -37,9 +40,14 @@ public final class Screens {
     public void tick(ServerPlayer player, int tick) {
         overheads.tick(player, tick);
         tracker.tick(player, tick);
+        surroundings.tick(player, tick);
     }
 
-    public void entitiesForgotten(ServerPlayer player) { overheads.forget(player); }
+    /** The client starts anew, after a death or in another world. */
+    public void startsAnew(ServerPlayer player) {
+        overheads.forget(player);
+        surroundings.startsAnew(player);
+    }
 
     public void left(ServerPlayer player) { editors.forget(player.getUUID()); }
 
@@ -70,6 +78,11 @@ public final class Screens {
             }
             case ClientboundQuestGuidePayload way -> tracker.guide(player, way.guide());
             case ClientboundPartyPayload party -> tracker.party(player, party.members());
+            case ClientboundBossWarningPayload attack -> surroundings.warn(player, attack);
+            case ClientboundRegionShapesPayload regions -> surroundings.outline(player, regions.shapes());
+            case ClientboundRegionNamePayload region -> Surroundings.enter(player, region);
+            case ClientboundRegionMusicPayload music -> surroundings.music(player, NpcMusic.Slot.REGION, music.sound());
+            case ClientboundFightMusicPayload music -> surroundings.music(player, NpcMusic.Slot.FIGHT, music.sound());
             case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
             default -> {
                 if (!editors.show(player, payload)) plugin.getLogger().fine("Not shown: " + payload.type().id());

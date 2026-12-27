@@ -100,7 +100,7 @@ use `/storynpcs import customnpcs replace apply`.
 
 Drop a package under `<world>/storynpcs/import/<name>/` with family-keyed
 subdirectories (`npcs/`, `dialogues/`, `quests/`, `factions/`, `templates/`, `transports/`,
-`recipes/`, `scenes/`, `scripts/`),
+`regions/`, `recipes/`, `scenes/`, `scripts/`),
 then run `/storynpcs import <name> [policy] [apply]` (op level 2).
 
 - **Dry-run by default**: `import <name>` and `import <name> <policy>` plan

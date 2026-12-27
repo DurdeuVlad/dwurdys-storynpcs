@@ -101,6 +101,12 @@ public final class TacticalManeuver {
                 }
                 return new Decision(Move.ENGAGE, true, retreatLatched);
             }
+            case KEEP_DISTANCE -> {
+                if (distSq > radiusSq) return new Decision(Move.ENGAGE, false, retreatLatched);
+                // Backs off only when the target is well inside, or it would walk to and fro at the edge.
+                return new Decision(distSq < radiusSq * 0.36 ? Move.RETREAT : Move.ORBIT,
+                        distSq <= reachSq, retreatLatched);
+            }
             default -> {
                 return new Decision(Move.ENGAGE, true, retreatLatched);
             }

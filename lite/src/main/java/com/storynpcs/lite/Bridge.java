@@ -18,9 +18,11 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -38,6 +40,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerExpChangeEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -109,12 +112,16 @@ final class Bridge implements Listener {
     }
 
     @EventHandler public void on(PlayerChangedWorldEvent event) {
-        screens.entitiesForgotten(((CraftPlayer) event.getPlayer()).getHandle());
+        screens.startsAnew(((CraftPlayer) event.getPlayer()).getHandle());
     }
 
     @EventHandler public void on(PlayerPostRespawnEvent event) {
-        screens.entitiesForgotten(((CraftPlayer) event.getPlayer()).getHandle());
+        screens.startsAnew(((CraftPlayer) event.getPlayer()).getHandle());
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(((CraftPlayer) event.getPlayer()).getHandle()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR) public void on(PlayerExpChangeEvent event) {
+        NeoForge.EVENT_BUS.post(new PlayerXpEvent.XpChange(((CraftPlayer) event.getPlayer()).getHandle(), event.getAmount()));
     }
 
     // ---- entities ----
@@ -127,9 +134,17 @@ final class Bridge implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) public void on(EntityDamageEvent event) {
         if (!(((CraftEntity) event.getEntity()).getHandle() instanceof LivingEntity hurt)) return;
         var source = ((CraftDamageSource) event.getDamageSource()).getHandle();
-        float before = (float) event.getDamage();
+        float blow = (float) event.getDamage();
+        var incoming = NeoForge.EVENT_BUS.post(new LivingIncomingDamageEvent(hurt, source, blow));
+        if (incoming.isCanceled()) {
+            event.setCancelled(true);
+            return;
+        }
+        if (incoming.getAmount() != blow) event.setDamage(incoming.getAmount());
+        float before = (float) event.getFinalDamage();
         float after = NeoForge.EVENT_BUS.post(new LivingDamageEvent.Pre(hurt, source, before)).getNewDamage();
-        if (after != before) event.setDamage(after);
+        // Armor takes its share of what is set here, so ask for as much more.
+        if (after != before && before > 0) event.setDamage(event.getDamage() * after / before);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void after(EntityDamageEvent event) {

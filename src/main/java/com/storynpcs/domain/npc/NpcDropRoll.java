@@ -32,7 +32,12 @@ public final class NpcDropRoll {
         public static final Result EMPTY = new Result(List.of(), 0);
     }
 
+    /** What an NPC without a level drops: everything on its list counts. */
     public static Result roll(NpcInventory inventory, RandomGenerator rng) {
+        return roll(inventory, 0, rng);
+    }
+
+    public static Result roll(NpcInventory inventory, int level, RandomGenerator rng) {
         if (inventory == null || inventory.getLootMode() == NpcInventory.LootMode.NOTHING) {
             return Result.EMPTY;
         }
@@ -40,6 +45,7 @@ public final class NpcDropRoll {
         int index = 0;
         for (NpcInventory.DropEntry entry : inventory.getDrops()) {
             if (entry != null && entry.getItem() != null
+                    && entry.dropsAtLevel(level)
                     && rng.nextInt(100) + entry.getChancePercent() >= 100) {
                 drops.add(new RolledDrop(index, entry.getItem()));
             }

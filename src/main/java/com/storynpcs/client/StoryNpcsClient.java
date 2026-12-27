@@ -30,8 +30,10 @@ public final class StoryNpcsClient {
         modBus.addListener(StoryNpcsClient::registerRenderers);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent event) ->
                 com.storynpcs.client.gui.SkinModelRenderer.register(event));
-        modBus.addListener((net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent event) ->
-                com.storynpcs.client.gui.SkinModelRenderer.register(event));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent event) -> {
+            com.storynpcs.client.gui.SkinModelRenderer.register(event);
+            com.storynpcs.client.boss.BossWarnings.register(event);
+        });
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) -> event.register(
                 com.storynpcs.block.BenchMenu.type(), com.storynpcs.client.gui.BenchScreen::new));
         modBus.addListener(StoryNpcsKeys::register);
@@ -50,20 +52,34 @@ public final class StoryNpcsClient {
                         net.minecraft.resources.Identifier.fromNamespaceAndPath(
                                 com.storynpcs.StoryNpcs.MOD_ID, "party"),
                         new com.storynpcs.client.hud.PartyLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "region_name"),
+                        new com.storynpcs.client.hud.RegionNameLayer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.storynpcs.client.region.RegionOutlines::onSubmitGeometry);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
+        NpcMusic.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onSubmitGeometry);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.storynpcs.client.boss.BossWarnings::onSubmitGeometry);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) -> {
                     var mod = com.storynpcs.StoryNpcsAccess.mod(event.getPlayer().level());
                     if (mod != null) {
                         mod.getQuestHud().clear();
                         mod.getPartyHud().set(java.util.List.of());
+                        mod.getLevelHud().set(0);
                         mod.getAnimationLibrary().clear();
                     }
+                    com.storynpcs.client.hud.RegionNameLayer.clear();
+                    com.storynpcs.client.region.RegionOutlines.clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
+                    com.storynpcs.client.boss.BossWarnings.clear();
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) -> {
@@ -88,6 +104,12 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
         if (mod != null) mod.getQuestHud().setGuide(payload.guide());
+    }
+
+    public static void updateLevel(com.storynpcs.network.ClientboundPlayerLevelPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getLevelHud().set(payload.level());
     }
 
     public static void updateParty(com.storynpcs.network.ClientboundPartyPayload payload) {
@@ -309,7 +331,8 @@ public final class StoryNpcsClient {
             java.util.List<com.storynpcs.domain.quest.Quest> quests =
                     com.storynpcs.domain.quest.QuestSerde.fromJsonList(payload.questsJson());
             mc.setScreen(new com.storynpcs.client.gui.QuestEditorScreen(quests, payload.questId(),
-                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson())).openedFrom(openWorldScreen()));
+                    payload.revision(), com.storynpcs.editor.EditorRevisions.parse(payload.revisionsJson()),
+                    com.storynpcs.editor.form.EditorCatalog.fromJson(payload.catalogJson())).openedFrom(openWorldScreen()));
         });
     }
 
@@ -447,6 +470,13 @@ public final class StoryNpcsClient {
                                         new com.storynpcs.client.gui.player.PlayerFollowerHireScreen(
                                                 v, payload.sessionId()))
                                 .orElse(null);
+                case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER ->
+                        com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                        com.storynpcs.domain.panel.PlayerPanels.TrainerView.class)
+                                .<net.minecraft.client.gui.screens.Screen>map(v ->
+                                        new com.storynpcs.client.gui.player.PlayerTrainerScreen(
+                                                v, payload.sessionId(), mc.screen))
+                                .orElse(null);
                 case com.storynpcs.service.PlayerPanelViews.PANEL_ACHIEVEMENTS ->
                         com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
                                         com.storynpcs.domain.panel.PlayerPanels.AchievementView.class)
@@ -536,7 +566,8 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             // Whoever closed the screen in the meantime does not want it back.
-            if (mc.screen instanceof WorldScreen world) WorldFormScreen.open(payload, world);
+            if (payload.byItself()) WorldFormScreen.open(payload, null);
+            else if (mc.screen instanceof WorldScreen world) WorldFormScreen.open(payload, world);
         });
     }
 

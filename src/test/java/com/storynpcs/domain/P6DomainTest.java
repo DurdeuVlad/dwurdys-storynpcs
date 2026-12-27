@@ -168,7 +168,7 @@ class P6DomainTest {
 
     @Test
     void allElevenJobsHaveTypedConfigsAndLifecycle() {
-        assertThat(JobType.values()).hasSize(11);
+        assertThat(JobType.values()).hasSize(12); // the 11 of the target, and COOK
         JobConfig spawner = new JobConfig(JobType.SPAWNER);
         assertThatThrownBy(spawner::validate).isInstanceOf(IllegalStateException.class);
         spawner.setSpawnDefinitionId(id("zombie_squad"));
