@@ -2,6 +2,7 @@ package com.storynpcs.zone;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assumptions.assumeThat;
 
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -108,6 +109,16 @@ class ZoneDefinitionsTest {
                 List.of(), List.of()))).as("another building under the same name").isTrue();
         assertThat(definitions.uninstall(files, "Vera")).isTrue();
         assertThat(filesLeft()).isZero();
+    }
+
+    /** The world folder of a dedicated server is "./world". */
+    @Test
+    void buildingOfADungeonComesToAServer() throws IOException {
+        Path here = Path.of("").toAbsolutePath();
+        assumeThat(here.getRoot()).isEqualTo(root.getRoot());
+        root = Path.of(".").resolve(here.relativize(root));
+        reload();
+        buildingOfADungeonComesAndGoes();
     }
 
     @Test
