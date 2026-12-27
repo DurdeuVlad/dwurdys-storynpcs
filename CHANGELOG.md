@@ -117,6 +117,8 @@ The server and all players need this version.
   lava.
 - Enemies of quests, events and bosses could appear on a roof or in a closed room, where nobody could reach them, and
   the fight never ended. They now come where a way leads to the players, and one that is stuck comes again elsewhere.
+- An NPC that notices enemies only from close by did not find the way out of a room or round a wall in a fight, and
+  stood still there. It now looks for a way as far as it follows its enemy.
 - A place with deep ground, such as a harbour, could not be built in a flat world.
 - A reward or an item to bring that has a name of its own was shown by its plain name, such as "Fishing Rod".
 - A click on "You can pick a reward" in the chat opened the window only after the chat was closed.

@@ -161,58 +161,29 @@ public final class WorldScreen extends UiScreen {
 
     private record Command(String label, boolean onSelected, Runnable run) {}
 
+    /** Every section needs buttons. A new one without them does not compile. */
+    private List<Command> commands() {
+        Command create = new Command("new", false, this::create);
+        Command createHere = new Command("new_here", false, this::create);
+        Command edit = new Command("edit", true, this::openSelected);
+        Command goThere = new Command("go_there", true, () -> send(Action.GO_THERE, selectedId()));
+        Command versions = new Command("versions", true, () -> send(Action.VERSIONS, selectedId()));
+        Command delete = new Command("delete", true, this::delete);
+        return switch (section) {
+            case NPCS -> List.of(createHere, edit, goThere, new Command("more", true, this::moreForNpc),
+                    new Command("remove", true, this::delete));
+            case PLAYERS, HISTORY -> List.of(new Command("open", true, this::openSelected));
+            case REGIONS, TRAVEL, SPAWNERS -> List.of(createHere, edit, goThere, versions, delete);
+            case SCENES -> List.of(create, edit, new Command("play", true, this::playOrStop), versions, delete);
+            case EVENTS -> List.of(createHere, edit, new Command("start", true, this::playOrStop), goThere, versions, delete);
+            case DUNGEONS -> List.of(create, edit, new Command("build", true, () -> send(Action.GO_THERE, selectedId())), versions, delete);
+            case WILD, RECIPES, BOARDS, TITLES -> List.of(create, edit, versions, delete);
+            case DIALOGUES, QUESTS, FACTIONS -> List.of(create, edit, versions);
+        };
+    }
+
     private void addButtons(int left, int width) {
-        List<Command> commands = new ArrayList<>();
-        switch (section) {
-            case NPCS -> {
-                commands.add(new Command("new_here", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
-                commands.add(new Command("more", true, this::moreForNpc));
-                commands.add(new Command("remove", true, this::delete));
-            }
-            case PLAYERS, HISTORY -> commands.add(new Command("open", true, this::openSelected));
-            case REGIONS, TRAVEL, SPAWNERS -> {
-                commands.add(new Command("new_here", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case SCENES -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("play", true, this::playOrStop));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case EVENTS -> {
-                commands.add(new Command("new_here", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("start", true, this::playOrStop));
-                commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case DUNGEONS -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("build", true, () -> send(Action.GO_THERE, selectedId())));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case WILD, RECIPES, BOARDS, TITLES -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case DIALOGUES, QUESTS, FACTIONS -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-            }
-        }
+        List<Command> commands = commands();
         needSelection.clear();
         freezeOrPlay = null;
         int gap = commands.size() > 5 ? UiTheme.PAD_XS : UiTheme.PAD_S;

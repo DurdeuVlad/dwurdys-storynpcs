@@ -3740,6 +3740,8 @@
   "gui.storynpcs.world.history.kind.regions": "Region",
   "gui.storynpcs.world.history.kind.titles": "Title",
   "gui.storynpcs.world.history.kind.dungeons": "Dungeon",
+  "gui.storynpcs.world.history.kind.events": "Event",
+  "gui.storynpcs.world.history.kind.boards": "Quest board",
   "gui.storynpcs.world.history.kind.templates": "NPC template",
   "gui.storynpcs.world.history.kind.spawners": "Spawner",
   "gui.storynpcs.world.history.kind.worldtools": "World tool",
