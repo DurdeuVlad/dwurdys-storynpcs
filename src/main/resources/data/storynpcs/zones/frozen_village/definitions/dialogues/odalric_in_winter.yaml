@@ -1,0 +1,156 @@
+# The quest "The Silent Bell" has four ways to its end: three skill checks, and a jar of honey for whoever has no luck with dice.
+# So no quest depends on a roll. A failed check can be tried again after five minutes.
+schemaVersion: 1
+id: "sorrelwick:odalric_in_winter"
+title: "Odalric"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Speak up! That ear is bell, this one is bad."
+    options:
+      - text: "Sunniva says something is wrong with the bell."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "NOT_STARTED" }
+      - text: "Let us talk about the bell again."
+        targetNodeId: "press"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "IN_PROGRESS" }
+      - text: "I have the silver tongue."
+        targetNodeId: "silver"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w7_the_winter_that_stayed", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "NOT_STARTED" }
+      - text: "How does this end?"
+        targetNodeId: "waiting"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "IN_PROGRESS" }
+      - text: "Can I go up?"
+        targetNodeId: "up"
+      - text: "Do you ring it every day?"
+        targetNodeId: "daily"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Nothing is wrong with the bell! It is a good bell. It was a good bell. Go away. Or stay, and find out how long I can say nothing. Seven years is my record."
+    options:
+      - text: "I have time."
+        targetNodeId: "press"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w2_the_silent_bell" }
+      - text: "As you wish."
+        targetNodeId: "bye"
+  press:
+    id: "press"
+    text: "Well? I am listening. On this side."
+    options:
+      - text: "You have carried this alone."
+        targetNodeId: "truth"
+        check: { id: "sorrelwick:persuasion", difficulty: 13, failNodeId: "no_words", afterFail: "WAIT", waitMinutes: 5 }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w2_the_silent_bell", value: "truth" }
+      - text: "Tell me, or I climb up and look for myself."
+        targetNodeId: "truth"
+        check: { id: "sorrelwick:nerve", difficulty: 13, failNodeId: "no_fear", afterFail: "WAIT", waitMinutes: 5 }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w2_the_silent_bell", value: "truth" }
+      - text: "That is not the sound of silver."
+        targetNodeId: "truth"
+        check: { id: "sorrelwick:winter_lore", difficulty: 13, failNodeId: "no_ear", afterFail: "WAIT", waitMinutes: 5 }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w2_the_silent_bell", value: "truth" }
+      - text: "I brought honey for your throat."
+        targetNodeId: "truth_honey"
+        conditions:
+          - { type: "HAS_ITEM", target: "minecraft:honey_bottle", value: "1" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w2_the_silent_bell", value: "truth" }
+      - text: "Another time."
+        targetNodeId: "bye"
+  no_words:
+    id: "no_words"
+    text: "Hm. Pretty. My wife said things like that, before she sold my boots. No."
+    options:
+      - text: "Then differently."
+        targetNodeId: "press"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  no_fear:
+    id: "no_fear"
+    text: "Ha! There are eighteen rungs, and the seventh is loose. I will wait down here and listen for the noise."
+    options:
+      - text: "Then differently."
+        targetNodeId: "press"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  no_ear:
+    id: "no_ear"
+    text: "What do you know about it? You were born after the last good bell was cast."
+    options:
+      - text: "Then differently."
+        targetNodeId: "press"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  truth_honey:
+    id: "truth_honey"
+    text: "From Dorrit? Let me smell it. Keep it, keep it, the smell is enough. She used to bring me that after First Bell. Before... Sit down."
+    options:
+      - text: "Before what?"
+        targetNodeId: "truth"
+  truth:
+    id: "truth"
+    text: "A bell has a tongue. Ours was silver. On the morning of the first of March, seven years ago, I climb up, and there is iron in it. Good work. So good that I doubted my own eyes. I rang it, and I knew. And I said nothing, because I know only one man who can make a thing like that."
+    options:
+      - text: "Who?"
+        targetNodeId: "who"
+      - text: "You should have told her."
+        targetNodeId: "told"
+  who:
+    id: "who"
+    text: "I ring bells. I do not ring on people. Tell Sunniva that it is iron. She can count to one herself."
+  told:
+    id: "told"
+    text: "I should have done many things. Go and tell her now. I will be up there, out of reach."
+  up:
+    id: "up"
+    text: "There is a ladder at the back wall. Up you go. Ring it if you like. You will hear what I hear: a pot."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  daily:
+    id: "daily"
+    text: "Every morning. In case it changes its mind."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  silver:
+    id: "silver"
+    text: "Give it here. No. Wait. My hands. Look at them shake. It is lighter than I remember. @player, before I hang it: somebody has stood at the pond since this morning and has not moved. If the bell rings, the ice goes. He knows that. Somebody has to talk to him first."
+    options:
+      - text: "I will talk to Ansgar."
+        targetNodeId: "silver_accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w8_first_bell" }
+      - text: "Give me a moment."
+        targetNodeId: "bye"
+  silver_accept:
+    id: "silver_accept"
+    text: "Go gently. Then come back, and I hang it, and you ring it. No, you. I have rung it wrong two thousand times. It has to be somebody else."
+  waiting:
+    id: "waiting"
+    text: "First Ansgar, at the pond. Then you come to me and I hang the silver. Then you climb up and ring. One, two, three. Even I can remember it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "What? Yes! Good day!"

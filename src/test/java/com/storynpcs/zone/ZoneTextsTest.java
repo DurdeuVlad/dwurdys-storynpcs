@@ -45,6 +45,33 @@ class ZoneTextsTest {
     }
 
     @Test
+    void placesOfADailyRoutineMove() throws IOException {
+        assertThat(ZoneTexts.move("npcs", """
+                id: "a:baker"
+                routine:
+                  steps:
+                    - { at: "08:00", do: "WORK" }
+                    - at: "18:00"
+                      do: "SIT"
+                      place: { x: 1.5, y: 1, z: 2.5, yaw: 180 }  # tavern
+                    - at: "20:00"
+                      do: "PATROL"
+                      path: { waypoints: [ { x: 0, y: 1, z: 20 } ] }
+                """, TURNED, HERE)).isEqualTo("""
+                id: "a:baker"
+                routine:
+                  steps:
+                    - { at: "08:00", do: "WORK" }
+                    - at: "18:00"
+                      do: "SIT"
+                      place: { x: 117.5, y: 65, z: 201.5, yaw: -90 }  # tavern
+                    - at: "20:00"
+                      do: "PATROL"
+                      path: { waypoints: [ { x: 100, y: 65, z: 200 } ] }
+                """);
+    }
+
+    @Test
     void travelPlaceMovesAndLooksTheOtherWay() throws IOException {
         assertThat(ZoneTexts.move("transports", """
                 id: "a:inn"
@@ -174,6 +201,34 @@ class ZoneTextsTest {
                   - { do: WALK, value: "~0 ~ ~3" }
                   - { do: LOOK, value: "-180" }
                   - { do: SAY, value: "1 1 2" }
+                """);
+    }
+
+    @Test
+    void camerasMoveAndLookInTheNewDirection() throws IOException {
+        assertThat(ZoneTexts.move("scenes", """
+                camera:
+                  radius: 20
+                  shots:
+                    - { atSeconds: 0, x: 1.5, y: 1, z: 2.5, yaw: 90 }
+                    - { x: 1.5, y: 1, z: 2.5, atSeconds: 3 }
+                    - atSeconds: 5
+                      x: 1.5
+                      y: 1
+                      z: 2.5
+                      move: CUT
+                """, TURNED, HERE)).isEqualTo("""
+                camera:
+                  radius: 20
+                  shots:
+                    - { atSeconds: 0, x: 117.5, y: 65, z: 201.5, yaw: -180 }
+                    - { x: 117.5, y: 65, z: 201.5, yaw: 90, atSeconds: 3 }
+                    - atSeconds: 5
+                      x: 117.5
+                      y: 65
+                      z: 201.5
+                      yaw: 90
+                      move: CUT
                 """);
     }
 

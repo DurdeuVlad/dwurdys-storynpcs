@@ -189,12 +189,12 @@ public class NpcFollowFormationGoal extends Goal {
     }
 
     private double findGroundY(double x, double y, double z) {
-        Level level = npc.level();
+        var seen = com.storynpcs.runtime.site.SiteSight.blocks(npc);
         BlockPos base = BlockPos.containing(x, y, z);
         for (int dy = 3; dy >= -4; dy--) {
             BlockPos test = base.offset(0, dy, 0);
-            BlockState state = level.getBlockState(test);
-            BlockState above = level.getBlockState(test.above());
+            BlockState state = seen.getBlockState(test);
+            BlockState above = seen.getBlockState(test.above());
             if (state.isSolid() && !above.isSolid()) {
                 return test.getY() + 1.0;
             }
@@ -226,9 +226,10 @@ public class NpcFollowFormationGoal extends Goal {
             return false;
         }
         BlockPos below = pos.below();
-        BlockState stateBelow = level.getBlockState(below);
-        BlockState stateAt = level.getBlockState(pos);
-        BlockState stateAbove = level.getBlockState(pos.above());
+        var seen = com.storynpcs.runtime.site.SiteSight.blocks(npc);
+        BlockState stateBelow = seen.getBlockState(below);
+        BlockState stateAt = seen.getBlockState(pos);
+        BlockState stateAbove = seen.getBlockState(pos.above());
 
         if (!stateBelow.isSolid() || stateAt.isSolid() || stateAbove.isSolid()) {
             return false;

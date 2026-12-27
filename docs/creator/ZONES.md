@@ -5,6 +5,7 @@ A zone is a piece of land with everything on it: the buildings, the NPCs, their 
 - [Place the starter village](#place-the-starter-village)
 - [Merrowhaven, a town for level 10 and up](#merrowhaven-a-town-for-level-10-and-up)
 - [Karrowmoor, a mining town for level 16 and up](#karrowmoor-a-mining-town-for-level-16-and-up)
+- [Sorrelwick, a frozen village for level 20 and up](#sorrelwick-a-frozen-village-for-level-20-and-up)
 - [Make it yours](#make-it-yours)
 - [Save your own zone](#save-your-own-zone)
 - [Share a zone](#share-a-zone)
@@ -139,6 +140,52 @@ After the story the town goes on:
 - What a dungeon pays: `rewards` and `chests` in the same files.
 - What an upgrade costs, and its chance: `steps` in `npcs/ulla.yaml` and `npcs/haldor.yaml`.
 
+## Sorrelwick, a frozen village for level 20 and up
+
+The fourth place that comes with the mod is about a village that changes. In Sorrelwick it has been winter for seven years. Whoever ends it sees the spring from then on, while the next player beside them still walks through snow. It needs 128 x 128 blocks of flat, dry land: `/storynpcs zone find frozen_village`, then click **Build it here**.
+
+It works without the other places, and without any setup. Players should be about level 20, with iron or diamond armor and a good weapon. One player can finish everything, and the boss grows with every player who fights along.
+
+| Quest | Given by | What to do |
+|---|---|---|
+| The Longest Winter | Sunniva Hale, the reeve | get warm at the inn and ask Dorrit what she thinks |
+| The Silent Bell | Odalric, the bell ringer | find out why the bell sounds wrong |
+| After Closing Time | Dorrit, the innkeeper | find out where Ansgar, the clockmaker, goes after 22:00 |
+| Something Green | Elsie | bring her a flower |
+| Three Stones | Yrsa | read the old stones around the village |
+| The Ones Who Walked Out | Harl | put six of the Stilled to rest |
+| The Winter That Stayed | Sunniva Hale | beat Isbrand in the ring of stones |
+| First Bell | Odalric | decide with Ansgar what happens at the pond, then ring the bell |
+| An Evening Out | Sunniva Hale | sit with everybody at the inn between 18:00 and 22:00 |
+
+**What it shows, and where to look it up.** Each of these is in a file with comments, ready to copy:
+
+| Part of the mod | In Sorrelwick | File |
+|---|---|---|
+| [Changing places](SITES.md) | winter, spring, and a spring with a stone at the pond, all on the same ground | `sites/village.yaml` |
+| NPCs that belong to one look | nine villagers twice, once in winter clothes and once in spring clothes | `npcs/sunniva_in_winter.yaml` and `npcs/sunniva.yaml` |
+| [Cutscenes](SCENES.md) | the arrival, and the snow that goes away before the eyes of the player | `scenes/first_bell.yaml` |
+| [Daily routines](ROUTINES.md) | work by day, the inn at 18:00, home at 22:00. Ansgar goes to the pond instead, with a lantern | `npcs/ansgar_in_winter.yaml` |
+| [Skill checks](CHECKS.md) | Persuasion, Nerve and Winter Lore, each with its own bonuses | `checks/`, and the answers in `dialogues/odalric_in_winter.yaml` |
+
+No quest hangs on a roll of the dice: every check that matters has another way round, or can be tried again after a few minutes.
+
+**Two endings.** Before the bell rings, the player decides with Ansgar what happens to Linnea. Both endings give the same rewards and a title of their own, and they change who lives in the village afterwards.
+
+**Friends together.** Every player sees the look of their own story, and all of them always see each other. The Cold Acre with its enemies and the boss looks the same for everybody, so a player who has finished can help one who has not.
+
+After the story, the [quest board](BOARDS.md) on the square has new tasks every day, and Isbrand comes back for those who want the title **Winter's End**.
+
+**Protection.** The village is a [region](REGIONS.md) where only operators can build and where monsters, explosions and fights between players are off. To let everybody build, type `/storynpcs region rule sorrelwick:village BUILD default`.
+
+**Show a player the winter again**, for a picture or a test: `/storynpcs site show <player> sorrelwick:village winter`, and `auto` to go back to their own story.
+
+**Too hard, too easy?** Each of these is one line in a file, or a field in `/storynpcs hub`:
+
+- The boss: `maxHealth` in `npcs/isbrand.yaml`.
+- The Stilled: `attackDamage` in `npcs/stilled.yaml` and `npcs/stilled_archer.yaml`.
+- The dice: `difficulty` of an answer in `dialogues/`, and the bonuses in `checks/`.
+
 ## Make it yours
 
 After placing, a zone is made of ordinary files in `world/storynpcs/definitions/`. Nothing about it is special:
@@ -177,7 +224,7 @@ NPCs and quests have ids such as `larkhill:maren`. If your world already has som
 
 ## What is in a zone file
 
-Unpack the `.zip`, change it with a text editor, and pack it again, or leave it as a folder of the same name in `config/storynpcs/zones/`. The places of the mod are good examples to copy from: the files of [Larkhill](../../src/main/resources/data/storynpcs/zones/starter_village), [Merrowhaven](../../src/main/resources/data/storynpcs/zones/market_town) and [Karrowmoor](../../src/main/resources/data/storynpcs/zones/mining_town) have comments that say what each one shows.
+Unpack the `.zip`, change it with a text editor, and pack it again, or leave it as a folder of the same name in `config/storynpcs/zones/`. The places of the mod are good examples to copy from: the files of [Larkhill](../../src/main/resources/data/storynpcs/zones/starter_village), [Merrowhaven](../../src/main/resources/data/storynpcs/zones/market_town), [Karrowmoor](../../src/main/resources/data/storynpcs/zones/mining_town) and [Sorrelwick](../../src/main/resources/data/storynpcs/zones/frozen_village) have comments that say what each one shows.
 
 | File | What it is |
 |---|---|

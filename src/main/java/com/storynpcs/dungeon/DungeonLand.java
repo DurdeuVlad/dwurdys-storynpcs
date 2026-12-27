@@ -54,13 +54,13 @@ public final class DungeonLand {
     }
 
     /**
-     * Takes our dimensions out of the data for level.dat. The game adds them from the data of the mod whenever a world
+     * Takes our dimensions, also the building place of the sites, out of the data for level.dat. The game adds them from the data of the mod whenever a world
      * is opened. But a world whose file names them can't be opened any more without the mod, or with an older one.
      */
     public static void leaveOutOf(CompoundTag levelData) {
         CompoundTag dimensions = levelData.getCompound("WorldGenSettings").getCompound("dimensions");
         for (String dimension : List.copyOf(dimensions.getAllKeys())) {
-            if (isDungeon(dimension)) dimensions.remove(dimension);
+            if (dimension.startsWith(StoryNpcs.MOD_ID + ":")) dimensions.remove(dimension);
         }
     }
 

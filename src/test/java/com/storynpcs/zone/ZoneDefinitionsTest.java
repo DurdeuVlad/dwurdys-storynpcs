@@ -56,7 +56,7 @@ class ZoneDefinitionsTest {
                         entryNodeId: "a"
                         nodes: { a: { id: "a", text: "Hello" } }
                         """)), Map.of(NamespacedId.of("mill:wat"), SkinPng.encode(64, new int[64 * 64]),
-                NamespacedId.of("mill:cat"), SkinPng.encode(64, new int[64 * 64])), Map.of(), List.of(), List.of());
+                NamespacedId.of("mill:cat"), SkinPng.encode(64, new int[64 * 64])), Map.of(), Map.of(), List.of(), List.of());
     }
 
     private List<String> install(ZoneContents contents) throws IOException {
@@ -100,13 +100,29 @@ class ZoneDefinitionsTest {
         var building = new ZoneContents.BuildingFile(NamespacedId.of("mill:crypt"), ".schem");
         String crypt = "id: \"mill:crypt\"\nname: \"Crypt\"\ndifficulties: [{key: normal}]\n";
         ZoneContents contents = new ZoneContents(List.of(new ZoneContents.Definition("dungeons", building.dungeon(), crypt)),
-                Map.of(), Map.of(building, new byte[] {1, 2}), List.of(), List.of());
+                Map.of(), Map.of(building, new byte[] {1, 2}), Map.of(), List.of(), List.of());
         List<String> files = install(contents);
         assertThat(files).contains("dungeons/mill/crypt.schem");
         assertThat(definitions.clashes(contents)).isFalse();
         assertThat(definitions.missing(contents)).isEmpty();
-        assertThat(definitions.clashes(new ZoneContents(contents.definitions(), Map.of(), Map.of(building, new byte[] {3}),
+        assertThat(definitions.clashes(new ZoneContents(contents.definitions(), Map.of(), Map.of(building, new byte[] {3}), Map.of(),
                 List.of(), List.of()))).as("another building under the same name").isTrue();
+        assertThat(definitions.uninstall(files, "Vera")).isTrue();
+        assertThat(filesLeft()).isZero();
+    }
+
+    @Test
+    void looksOfASiteComeAndGo() throws IOException {
+        var look = new ZoneContents.LookFile(NamespacedId.of("mill:square"), "ruins");
+        String site = "id: \"mill:square\"\nname: Square\narea: {x1: 0, y1: 0, z1: 0, x2: 1, y2: 1, z2: 1}\nlooks: [{key: ruins}]\n";
+        ZoneContents contents = new ZoneContents(List.of(new ZoneContents.Definition("sites", look.site(), site)),
+                Map.of(), Map.of(), Map.of(look, new byte[] {1, 2}), List.of(), List.of());
+        List<String> files = install(contents);
+        assertThat(files).contains("sites/mill/square/ruins.schem");
+        assertThat(definitions.clashes(contents)).isFalse();
+        assertThat(definitions.missing(contents)).isEmpty();
+        assertThat(definitions.clashes(new ZoneContents(contents.definitions(), Map.of(), Map.of(), Map.of(look, new byte[] {3}),
+                List.of(), List.of()))).as("another look under the same name").isTrue();
         assertThat(definitions.uninstall(files, "Vera")).isTrue();
         assertThat(filesLeft()).isZero();
     }

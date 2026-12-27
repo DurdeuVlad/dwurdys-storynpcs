@@ -1,0 +1,53 @@
+# Sorrelwick, a village for players from about level 20, and an example of a place that looks different for each player.
+# Place it with:  /storynpcs zone place frozen_village
+#
+# It shows what came with version 1.10.0: places that change, cutscenes, daily routines and skill checks.
+# All positions in this folder count from the north-west corner of the ground: x goes east, y goes up, z goes south.
+# They become real ones when the zone is placed.
+formatVersion: 1
+title: "Sorrelwick"
+description: "A village where winter has stayed for seven years, until you end it: then it is spring for you, while the next player still walks through snow. Nine quests from level 20 to level 24, a boss, two endings and a tavern that is full in the evening."
+author: "StoryNPCs"
+# The layer of blocks.schem that is level with the land outside: here it is the grass.
+ground: 3
+# So many blocks around the zone, the land is made to rise or fall towards it.
+blend: 14
+# Where people come in, and which way they look. 0 is south, 90 west, 180 north, -90 east.
+arrival: { x: 64.5, y: 4, z: 123.5, yaw: 180 }
+people:
+  # The winter: only players who have not rung the First Bell see them
+  - { npc: "sorrelwick:kester_in_winter", x: 66.5, y: 4, z: 110.5, yaw: 0 }
+  - { npc: "sorrelwick:sunniva_in_winter", x: 61.5, y: 4, z: 60.5, yaw: 0 }
+  - { npc: "sorrelwick:dorrit_in_winter", x: 36.5, y: 5, z: 61.5, yaw: 0 }
+  - { npc: "sorrelwick:odalric_in_winter", x: 61.5, y: 4, z: 54.5, yaw: 0 }
+  - { npc: "sorrelwick:ansgar_in_winter", x: 88.5, y: 5, z: 70.5, yaw: 90 }
+  - { npc: "sorrelwick:ansgar_waits", x: 30.5, y: 4, z: 29.5, yaw: 90 }
+  - { npc: "sorrelwick:linnea_asleep", x: 26.5, y: 1, z: 28.5, yaw: 90 }
+  - { npc: "sorrelwick:yrsa_in_winter", x: 40.5, y: 4, z: 95.5, yaw: 180 }
+  - { npc: "sorrelwick:elsie_in_winter", x: 55.5, y: 4, z: 89.5, yaw: 90 }
+  - { npc: "sorrelwick:harl_in_winter", x: 79.5, y: 4, z: 42.5, yaw: 180 }
+  - { npc: "sorrelwick:bettany_in_winter", x: 103.5, y: 4, z: 98.5, yaw: 180 }
+  # The spring: the same people, and two more
+  - { npc: "sorrelwick:sunniva", x: 61.5, y: 4, z: 60.5, yaw: 0 }
+  - { npc: "sorrelwick:dorrit", x: 36.5, y: 5, z: 61.5, yaw: 0 }
+  - { npc: "sorrelwick:ansgar", x: 88.5, y: 5, z: 70.5, yaw: 90 }
+  - { npc: "sorrelwick:linnea", x: 40.5, y: 4, z: 30.5, yaw: 90 }
+  - { npc: "sorrelwick:odalric", x: 61.5, y: 4, z: 54.5, yaw: 0 }
+  - { npc: "sorrelwick:yrsa", x: 41.5, y: 4, z: 112.5, yaw: 180 }
+  - { npc: "sorrelwick:elsie", x: 56.5, y: 4, z: 89.5, yaw: -90 }
+  - { npc: "sorrelwick:harl", x: 79.5, y: 4, z: 42.5, yaw: 180 }
+  - { npc: "sorrelwick:kester", x: 66.5, y: 4, z: 110.5, yaw: 0 }
+  - { npc: "sorrelwick:bettany", x: 99.5, y: 4, z: 78.5, yaw: -90 }
+  - { npc: "sorrelwick:lubin", x: 75.5, y: 4, z: 80.5, yaw: 90 }
+  # The Cold Acre, which is the same for everybody
+  - { npc: "sorrelwick:isbrand", x: 102.5, y: 8, z: 22.5, yaw: 30 }
+  - { npc: "sorrelwick:stilled", x: 91.5, y: 7, z: 34.5, yaw: 30 }
+  - { npc: "sorrelwick:stilled", x: 96.5, y: 6, z: 38.5, yaw: 30 }
+  - { npc: "sorrelwick:stilled", x: 87.5, y: 6, z: 30.5, yaw: 30 }
+  - { npc: "sorrelwick:stilled", x: 88.5, y: 8, z: 23.5, yaw: 90 }
+  - { npc: "sorrelwick:stilled", x: 112.5, y: 5, z: 38.5, yaw: 0 }
+  - { npc: "sorrelwick:stilled_archer", x: 102.5, y: 6, z: 39.5, yaw: 30 }
+  - { npc: "sorrelwick:stilled_archer", x: 82.5, y: 4, z: 21.5, yaw: 60 }
+  - { npc: "sorrelwick:rime_wolf", x: 115.5, y: 6, z: 32.5, yaw: 0 }
+  - { npc: "sorrelwick:rime_wolf", x: 116.5, y: 6, z: 12.5, yaw: 0 }
+  - { npc: "sorrelwick:rime_wolf", x: 84.5, y: 4, z: 10.5, yaw: 90 }

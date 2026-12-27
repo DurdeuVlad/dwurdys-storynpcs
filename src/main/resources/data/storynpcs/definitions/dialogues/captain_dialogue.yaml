@@ -1,4 +1,5 @@
 # Options with a QUEST_STATUS condition appear only in that state of the quest.
+# The answer with a check needs a roll of the dice; failNodeId is the line for those who fail.
 schemaVersion: 1
 id: "storynpcs:captain_dialogue"
 title: "Captain Valerie's Orders"
@@ -40,8 +41,31 @@ nodes:
         actions:
           - type: "START_QUEST"
             target: "storynpcs:bounty_goblins"
+      - text: "How about some of it up front?"
+        targetNodeId: "paid_ahead"
+        check:
+          id: "storynpcs:persuasion"
+          difficulty: 12
+          failNodeId: "not_paid_ahead"
+          afterPass: "HIDE"
+        actions:
+          - type: "GIVE_ITEM"
+            target: "minecraft:emerald"
+            value: "2"
       - text: "Sounds dangerous. Let me ask something else."
         targetNodeId: "greeting"
+  paid_ahead:
+    id: "paid_ahead"
+    text: "Hm. You have an honest face. Two emeralds now, and not one more before I see results."
+    options:
+      - text: "You will not regret it."
+        targetNodeId: "bounty_info"
+  not_paid_ahead:
+    id: "not_paid_ahead"
+    text: "Nice try. The last one who asked me that ran off to the next inn."
+    options:
+      - text: "It was worth a try."
+        targetNodeId: "bounty_info"
   accept_bounty:
     id: "accept_bounty"
     text: "Good hunting! Return when the beasts are slain."

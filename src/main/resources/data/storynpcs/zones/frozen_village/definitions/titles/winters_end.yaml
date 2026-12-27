@@ -1,0 +1,8 @@
+# Counts how often a player was there when he fell.
+schemaVersion: 1
+id: "sorrelwick:winters_end"
+name: "Winter's End"
+color: 12578815
+about: "Defeat Isbrand five times. He keeps coming back, and so do you."
+conditions:
+  - { type: "NPC_DEFEATS", target: "sorrelwick:isbrand", operator: ">=", value: "5" }

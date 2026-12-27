@@ -1,10 +1,12 @@
 package com.storynpcs.editor;
 
+import com.storynpcs.domain.check.DialogueCheck;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Visual representation of a dialogue edge in the GUI editor.
@@ -22,6 +24,8 @@ public class VisualEdge {
     private String textKey = "";
     private List<DialogueCondition> conditions = new ArrayList<>();
     private List<DialogueAction> actions = new ArrayList<>();
+    /** Null when no roll decides on this answer. */
+    private DialogueCheck check;
 
     public VisualEdge() {}
 
@@ -59,6 +63,17 @@ public class VisualEdge {
     public DialogueAction opened() {
         return actions.stream().filter(a -> a != null && a.getType() == DialogueAction.Type.OPEN_DIALOGUE)
                 .findFirst().orElse(null);
+    }
+
+    public DialogueCheck getCheck() { return check; }
+    public void setCheck(DialogueCheck check) { this.check = check; }
+
+    /** The line after a failed skill check, or null. */
+    public String failNodeId() { return check == null ? null : check.getFailNodeId(); }
+
+    /** Every line that can follow. */
+    public List<String> nextLines() {
+        return Stream.of(targetNodeId, failNodeId()).filter(id -> id != null && !id.isBlank()).distinct().toList();
     }
 
     public List<DialogueCondition> getConditions() { return conditions; }

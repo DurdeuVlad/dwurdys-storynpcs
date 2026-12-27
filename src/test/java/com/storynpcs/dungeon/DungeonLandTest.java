@@ -13,7 +13,7 @@ class DungeonLandTest {
     @Test
     void theWorldCanBeOpenedWithoutTheMod() {
         CompoundTag dimensions = new CompoundTag();
-        for (String name : Set.of("minecraft:overworld", "storynpcs:dungeons", "storynpcs:dungeons_day", "other:dungeons")) {
+        for (String name : Set.of("minecraft:overworld", "storynpcs:dungeons", "storynpcs:dungeons_day", "storynpcs:sites", "other:dungeons")) {
             dimensions.put(name, new CompoundTag());
         }
         CompoundTag settings = new CompoundTag();

@@ -1,9 +1,14 @@
 package com.storynpcs.client.model;
 
+import com.storynpcs.client.check.CheckText;
+import com.storynpcs.service.CheckTag;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 public class DialogueScreenModel {
 
@@ -18,6 +23,11 @@ public class DialogueScreenModel {
     private final List<String> optionHints;
     /** Opaque server-issued choice tokens (P5-2), parallel to options. */
     private final List<String> optionTokens;
+
+    /** What to show of the skill check of each option, parallel to options. */
+    private List<Optional<CheckTag>> checks = List.of();
+    private LongSupplier clock = System::currentTimeMillis;
+    private long checksSince;
 
     private int hoveredOptionIndex = -1;
     private boolean closed = false;
@@ -73,6 +83,31 @@ public class DialogueScreenModel {
         this.npcName = npcName != null ? npcName : "";
         this.optionHints = optionHints != null ? new ArrayList<>(optionHints) : Collections.emptyList();
         this.optionTokens = optionTokens != null ? new ArrayList<>(optionTokens) : Collections.emptyList();
+    }
+
+    /** @param clock milliseconds, for how long an answer stays locked */
+    public DialogueScreenModel withChecks(List<Optional<CheckTag>> checks, LongSupplier clock) {
+        this.checks = checks != null ? List.copyOf(checks) : List.of();
+        this.clock = clock;
+        this.checksSince = clock.getAsLong();
+        return this;
+    }
+
+    /** The skill check of an option, or null. */
+    public CheckTag getCheck(int index) {
+        return index < 0 || index >= checks.size() ? null : checks.get(index).orElse(null);
+    }
+
+    /** How long until the player can try this option again. */
+    public int getWaitSeconds(int index) {
+        CheckTag check = getCheck(index);
+        return check == null ? 0 : (int) Math.max(0, check.waitSeconds() - (clock.getAsLong() - checksSince) / 1000);
+    }
+
+    /** Whether the player failed here and can't choose this option now. */
+    public boolean isLocked(int index) {
+        CheckTag check = getCheck(index);
+        return check != null && CheckText.isLocked(check, getWaitSeconds(index));
     }
 
     public String getDialogueId() {
@@ -143,7 +178,7 @@ public class DialogueScreenModel {
 
     public boolean chooseOption(int index) {
         if (closed || choiceSent) return false;
-        if (index < 0 || index >= options.size()) {
+        if (index < 0 || index >= options.size() || isLocked(index)) {
             return false;
         }
         if (optionChooser != null) {

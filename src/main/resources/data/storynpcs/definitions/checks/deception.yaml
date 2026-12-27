@@ -1,0 +1,10 @@
+schemaVersion: 1
+id: "storynpcs:deception"
+name: "Deception"
+color: 13081586
+about: "Make people believe what is not true."
+bonuses:
+  - amount: 1
+    from: "LEVEL"
+    per: 5
+    most: 5

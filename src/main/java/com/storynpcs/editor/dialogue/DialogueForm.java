@@ -1,6 +1,8 @@
 package com.storynpcs.editor.dialogue;
 
+import com.storynpcs.domain.check.DialogueCheck;
 import com.storynpcs.domain.common.DiagnosticError;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.editor.DialogueEditorScreenModel;
 import com.storynpcs.editor.DialogueGraphLayout;
@@ -111,6 +113,7 @@ public final class DialogueForm extends FormInput {
             if (found.contains(step.line())) rows.add(new OutlineRow(step.line(), step.depth(), snippet(line), true));
             List<VisualEdge> answers = layout().edgesFrom(step.line());
             for (int i = answers.size() - 1; i >= 0; i--) {
+                if (answers.get(i).failNodeId() != null) next.push(new Step(answers.get(i).failNodeId(), step.depth() + 1));
                 next.push(new Step(answers.get(i).getTargetNodeId(), step.depth() + 1));
             }
         }
@@ -213,11 +216,38 @@ public final class DialogueForm extends FormInput {
         layout().recalculateCycles();
     }
 
+    // ---- skill checks ----
+
+    /** @param checkId blank for an answer that always works */
+    void setCheck(VisualEdge answer, NamespacedId checkId) {
+        if (checkId == null) answer.setCheck(null);
+        else if (answer.getCheck() == null) answer.setCheck(new DialogueCheck(checkId, DialogueCheck.DEFAULT_DIFFICULTY, ""));
+        else answer.getCheck().setId(checkId);
+        layout().recalculateCycles();
+    }
+
+    /** What follows a failed check: {@link #NEW}, or {@link #LINE} and an id. */
+    void setFail(VisualEdge answer, String next) {
+        String line = next.equals(NEW) ? newLineFrom(answer).getId() : next.substring(LINE.length());
+        answer.getCheck().setFailNodeId(line);
+        layout().recalculateCycles();
+        if (next.equals(NEW)) openLine(line);
+    }
+
+    String fail(VisualEdge answer) {
+        return layout().getNodes().containsKey(answer.failNodeId()) ? LINE + answer.failNodeId() : "";
+    }
+
     private VisualNode newLineAfter(VisualEdge answer) {
+        VisualNode line = newLineFrom(answer);
+        leadTo(answer, line.getId());
+        return line;
+    }
+
+    private VisualNode newLineFrom(VisualEdge answer) {
         VisualNode from = layout().getNodes().get(answer.getSourceNodeId());
         VisualNode line = model.addLine(0, 0);
         DialogueMap.placeAfter(layout(), from, line);
-        leadTo(answer, line.getId());
         focusOn(lineId(line) + ".text");
         return line;
     }

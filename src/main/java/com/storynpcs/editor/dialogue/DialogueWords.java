@@ -1,5 +1,6 @@
 package com.storynpcs.editor.dialogue;
 
+import com.storynpcs.domain.check.DialogueCheck;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.role.NpcRoleKind;
@@ -31,6 +32,7 @@ final class DialogueWords {
             case EXECUTE_COMMAND -> FormText.of("dialog.extra.command");
             case PLAY_ANIMATION -> FormText.of("dialog.extra.animation", name(Source.ANIMATION, target, catalog));
             case GIVE_TITLE -> FormText.of("dialog.extra.title", name(Source.TITLE, target, catalog));
+            case SHOW_LOOK -> FormText.of("dialog.extra.look", name(Source.SITE, target, catalog), value);
             case OPEN_BOARD -> FormText.of("dialog.extra.board", name(Source.BOARD, target, catalog));
             case OPEN_DUNGEON -> target.equals("random") ? FormText.of("dialog.extra.random_dungeon")
                     : FormText.of("dialog.extra.dungeon", name(Source.DUNGEON, target, catalog));
@@ -40,6 +42,11 @@ final class DialogueWords {
             case CLOSE_DIALOGUE -> FormText.of("dialog.then.end");
             case CUSTOM -> outside(action.getCustomType(), target, "+" + value, catalog);
         };
+    }
+
+    static FormText of(DialogueCheck check, EditorCatalog catalog) {
+        return FormText.of("dialog.extra.check", check.getId() == null ? "?" : name(Source.CHECK, check.getId().toString(), catalog),
+                check.getDifficulty());
     }
 
     static FormText onlyIf(List<DialogueCondition> conditions, EditorCatalog catalog) {

@@ -61,6 +61,7 @@ tasks.named('jar', Jar) {
     manifest.attributes 'MixinConfigs': 'storynpcs.mixins.json'
 }
 mixin {
+    add sourceSets.main, 'storynpcs.refmap.json'
     config 'storynpcs.mixins.json'
 }
 
@@ -111,6 +112,18 @@ dependencies {
     additionalRuntimeClasspath 'org.mozilla:rhino-engine:1.9.1'
     jarJar(implementation('org.mozilla:rhino:1.9.1'))
     jarJar(implementation('org.mozilla:rhino-engine:1.9.1'))
+
+    // Forge 47 has no MixinExtras of its own, so the jar carries it. The processor writes the refmap, which gives
+    // the mixins the names of a real game.
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+    implementation("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")
+    jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}") {
+        version {
+            strictly "[${mixinextras_version},)"
+            prefer mixinextras_version
+        }
+    }
 
     // The mods that StoryNPCs works together with, or their public APIs. Only com.storynpcs.integration uses
     // them, and none of them is needed to play. How each jar is made: docs/INTEGRATIONS.md

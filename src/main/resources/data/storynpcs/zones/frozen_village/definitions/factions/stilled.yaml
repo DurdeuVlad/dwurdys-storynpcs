@@ -1,0 +1,7 @@
+# Players start below the hostile threshold, so the Stilled attack on sight.
+schemaVersion: 1
+id: "sorrelwick:stilled"
+name: "The Stilled"
+defaultPoints: 0
+hostileThreshold: 500
+friendlyThreshold: 1500

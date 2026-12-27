@@ -1,0 +1,55 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+# He has a daily routine, and a quest that is about it: his shop by day, the inn from 18:00, the pond from 22:00.
+# After "The Winter That Stayed" ansgar_waits takes his place.
+schemaVersion: 1
+id: "sorrelwick:ansgar_in_winter"
+display:
+  name: "Ansgar Vell"
+  title: "Clockmaker"
+  skinPainted: "sorrelwick:ansgar_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:ansgar_in_winter"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+    - { type: "QUEST_STATUS", target: "sorrelwick:w7_the_winter_that_stayed", operator: "!=", value: "COMPLETED" }
+routine:
+  steps:
+    - at: "05:00"
+      do: "SLEEP"
+      place: { x: 23.5, y: 10, z: 50.5 }
+      refusal: "He sleeps in his boots, with the lantern still in his hand."
+    - at: "08:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 34.5, y: 5.0, z: 63.5 }
+      radius: 1
+      lines:
+        - "One cup. Then I go."
+        - "What time is it? No. Do not tell me."
+    # Dorrit closes. He does not go home. This part of the day has a conversation and a lantern of its own.
+    - at: "22:00"
+      do: "STAND"
+      place: { x: 29.5, y: 4, z: 28.5, yaw: 90 }
+      dialogueId: "sorrelwick:ansgar_at_the_pond"
+      lines:
+        - "Good night, Linnea. It was a Tuesday."
+        - "Odalric rang again. You would have laughed."
+        - "I have oiled the kitchen clock. Just in case."
+      look:
+        equipment:
+          RIGHT_HAND: { itemId: "minecraft:lantern", count: 1 }
+voice:
+  lines:
+    idle:
+      - "Tick. Tick. No."
+      - "It is only the mainspring. It is always the mainspring."
+  idleSeconds: 45

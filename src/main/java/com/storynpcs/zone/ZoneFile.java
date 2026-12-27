@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 import com.storynpcs.domain.schematic.Schematic;
+import com.storynpcs.domain.site.Look;
 import com.storynpcs.dungeon.DungeonBuildings;
+import com.storynpcs.runtime.site.SiteFiles;
 import com.storynpcs.domain.schematic.SchematicParseException;
 import com.storynpcs.domain.schematic.SchematicReader;
 
@@ -30,6 +32,7 @@ import java.util.zip.ZipOutputStream;
  * entities.nbt                animals, pictures, armor stands; may be missing
  * definitions/npcs/smith.yaml like the files in a world, positions counted from the zone's corner
  * definitions/dungeons/larkhill/crypt.schem and crypt.nbt   the building of a dungeon
+ * definitions/sites/larkhill/mill/ruins.schem   how the place larkhill:mill looks when it is in ruins
  * skins/larkhill/smith.png    painted skins, by their id
  * </pre>
  *
@@ -43,6 +46,7 @@ public record ZoneFile(String name, ZoneManifest manifest, Schematic blocks, byt
     public static final String ENTITIES = "entities.nbt";
     public static final String DEFINITIONS = "definitions/";
     static final String DUNGEONS = DEFINITIONS + "dungeons/";
+    static final String SITES = DEFINITIONS + "sites/";
     public static final String SKINS = "skins/";
 
     private static final int MAX_FILES = 20_000;
@@ -65,13 +69,20 @@ public record ZoneFile(String name, ZoneManifest manifest, Schematic blocks, byt
         static boolean isWanted(String path) {
             return PATH.matcher(path).matches() && !path.contains("..")
                     && (path.equals(MANIFEST) || path.equals(BLOCKS) || path.equals(ENTITIES)
-                    || path.startsWith(DEFINITIONS) && (path.endsWith(".yaml") || path.endsWith(".yml") || isBuilding(path))
+                    || path.startsWith(DEFINITIONS) && (path.endsWith(".yaml") || path.endsWith(".yml") || isBuilding(path) || isLook(path))
                     || path.startsWith(SKINS) && path.endsWith(".png"));
         }
 
         /** The file of a dungeon's building, see {@link DungeonBuildings}. */
         static boolean isBuilding(String path) {
             return path.startsWith(DUNGEONS) && (path.endsWith(DungeonBuildings.BLOCKS) || path.endsWith(DungeonBuildings.ENTITIES));
+        }
+
+        /** The blocks of one look of a site, see {@link com.storynpcs.runtime.site.SiteFiles}. */
+        static boolean isLook(String path) {
+            if (!path.startsWith(SITES) || !path.endsWith(SiteFiles.ENDING)) return false;
+            int slash = path.lastIndexOf('/');
+            return slash > SITES.length() && Look.isKey(path.substring(slash + 1, path.length() - SiteFiles.ENDING.length()));
         }
 
         long room() { return MAX_BYTES - bytes; }
@@ -107,7 +118,8 @@ public record ZoneFile(String name, ZoneManifest manifest, Schematic blocks, byt
         if (manifest.ground() >= schematic.height()) {
             throw new IOException(MANIFEST + ": ground is higher than the zone");
         }
-        return new ZoneFile(name, manifest, schematic, entities, parts);
+        return new ZoneFile(name, manifest, schematic, entities == null ? null
+                : WorldCopy.currentEntities(entities, schematic.dataVersion()), parts);
     }
 
     /** Jackson puts the place of the mistake into further lines. */

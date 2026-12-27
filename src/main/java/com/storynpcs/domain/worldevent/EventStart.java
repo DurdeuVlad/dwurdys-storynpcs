@@ -3,12 +3,12 @@ package com.storynpcs.domain.worldevent;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.routine.GameClock;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,10 +30,7 @@ public class EventStart {
     }
 
     public static final int MAX_MINUTES = 60 * 24 * 30;
-    public static final int GAME_DAY = 24_000;
-    /** The day of the game begins at six in the morning. */
-    private static final int DAWN = 6 * 60;
-    private static final int MINUTES = 24 * 60;
+    public static final int GAME_DAY = GameClock.DAY;
 
     @JsonProperty
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -90,18 +87,13 @@ public class EventStart {
     /** Empty when {@link #getAt} is not a time. */
     @JsonIgnore
     public Optional<LocalTime> getTime() {
-        try {
-            return Optional.of(LocalTime.parse(at.length() == 4 ? "0" + at : at));
-        } catch (DateTimeParseException notATime) {
-            return Optional.empty();
-        }
+        return GameClock.parse(at);
     }
 
     /** GAME_TIME: the tick of the day in the game. */
     @JsonIgnore
     public int getGameTick() {
-        LocalTime time = getTime().orElse(LocalTime.of(6, 0));
-        return Math.floorMod(time.getHour() * 60 + time.getMinute() - DAWN, MINUTES) * GAME_DAY / MINUTES;
+        return GameClock.tick(getTime().orElse(LocalTime.of(6, 0)));
     }
 
     /** GAME_TIME: whether its moment lies between two times of the game, the second included. */

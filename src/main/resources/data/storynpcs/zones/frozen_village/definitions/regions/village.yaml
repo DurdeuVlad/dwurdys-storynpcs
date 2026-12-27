@@ -1,0 +1,17 @@
+# The name on the screen, a reward for finding the village, and its protection. Operators can always build.
+# To let everybody build here:  /storynpcs region rule sorrelwick:village BUILD default
+schemaVersion: 1
+id: "sorrelwick:village"
+name: "Sorrelwick"
+subtitle: "The village of the First Bell"
+color: 8446553
+dimension: "minecraft:overworld"
+areas:
+  - { x1: 0, y1: -2032, z1: 0, x2: 127, y2: 2031, z2: 127 }
+foundXp: 10
+rules:
+  BUILD: DENY
+  PVP: DENY
+  EXPLOSIONS: DENY
+  MOB_GRIEFING: DENY
+  MONSTERS: DENY

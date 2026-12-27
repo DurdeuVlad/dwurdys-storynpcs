@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: "sorrelwick:yrsa"
+title: "Yrsa"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Careful, that is a seedling. That too. You are standing on a third one. Never mind, they are stronger than they look. Everything here is."
+    options:
+      - text: "Show me your herbs."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Did you find out more about the stones?"
+        targetNodeId: "stones"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  stones:
+    id: "stones"
+    text: "Only that there was a fourth. It says who wrote them. I have found the hole where it stood, on the rise, in the middle of the ring. So he sits on his own name. I would be in a bad mood, too."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Walk where it is brown. No, the other brown."

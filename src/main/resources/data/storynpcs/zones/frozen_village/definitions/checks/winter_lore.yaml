@@ -1,0 +1,11 @@
+# With Lifepath on the server, its skill Scholarship helps. Without that mod the bonus is 0, and nothing else changes.
+schemaVersion: 1
+id: "sorrelwick:winter_lore"
+name: "Winter Lore"
+color: 10476799
+about: "What old stones, old bells and old women know."
+bonuses:
+  - { from: "LEVEL", per: 10, most: 3 }
+  - { name: "Read the three stones", amount: 4, conditions: [ { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", value: "COMPLETED" } ] }
+  - { name: "Knows the voice of the bell", amount: 2, conditions: [ { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "COMPLETED" } ] }
+  - { from: "CUSTOM", customType: "lifepath:skill_level", target: "lifepath:scholarship", per: 10, most: 5 }

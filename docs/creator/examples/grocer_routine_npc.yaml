@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: "storynpcs:maren"
+display: { name: "Maren", title: "Grocer" }
+trader:
+  listings:
+    - { listingId: "bread", offerItemId: "minecraft:bread", offerCount: 4, priceItemId: "minecraft:emerald", priceCount: 1 }
+routine:
+  steps:
+    # The shop is where she was set down.
+    - at: "08:00"
+      do: "WORK"
+      say: "The shop is open!"
+    # When it rains, she closes for a break at noon. On other days nothing changes at twelve.
+    - at: "12:00"
+      do: "SIT"
+      weather: "RAIN"
+      refusal: "I have my soup first, @player."
+    - at: "13:00"
+      do: "WORK"
+    # The tavern. She takes a free chair within 6 blocks.
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 40.5, y: 64, z: -12.5 }
+      radius: 6
+      lines:
+        - "One more, and then I am off to bed."
+        - "Have you tried the stew?"
+    # On the sixth and seventh day of a week she stays late and dances.
+    - at: "21:00"
+      do: "STAND"
+      days: [6, 7]
+      place: { x: 44.5, y: 64, z: -12.5, yaw: 180 }
+      animation: "storynpcs:dance"
+    # Her bed. She takes a free one within 4 blocks.
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 8.5, y: 68, z: 3.5 }
+      refusal: "Zzz..."

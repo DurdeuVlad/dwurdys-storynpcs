@@ -1,0 +1,36 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:dorrit_in_winter"
+display:
+  name: "Dorrit"
+  title: "Innkeeper"
+  skinPainted: "sorrelwick:dorrit"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:dorrit_in_winter"
+factionId: "sorrelwick:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w3_after_closing_time" }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+trader:
+  marketName: "The Last Warm Room"
+  listings:
+    - { listingId: "stew", offerItemId: "minecraft:rabbit_stew", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 3 }
+    - { listingId: "bread", offerItemId: "minecraft:bread", offerCount: 6, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "beef", offerItemId: "minecraft:cooked_beef", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 5 }
+    - { listingId: "honey", offerItemId: "minecraft:honey_bottle", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 2 }
+    - { listingId: "pie", offerItemId: "minecraft:pumpkin_pie", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 5 }
+    - { listingId: "arrows", offerItemId: "minecraft:arrow", offerCount: 16, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "gapple", offerItemId: "minecraft:golden_apple", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 30 }
+voice:
+  lines:
+    idle:
+      - "Door!"
+      - "Who has put snow on my floor? Again?"
+  idleSeconds: 45

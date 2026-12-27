@@ -29,6 +29,28 @@ public class StoryNpcState {
     public com.storynpcs.domain.npc.NpcPart getPart() { return part; }
     public void setPart(com.storynpcs.domain.npc.NpcPart part) { this.part = part; }
 
+    /** The part of its day that it is in, see {@link com.storynpcs.runtime.routine.NpcRoutine}; or {@code null}. */
+    private com.storynpcs.domain.routine.RoutineStep step;
+    private boolean there;
+    private NpcDefinition living;
+    private NpcDefinition livingFrom;
+
+    /** @param there whether it has arrived at the place of the step */
+    public void setRoutine(com.storynpcs.domain.routine.RoutineStep step, boolean there) {
+        if (this.step == step && this.there == there) return;
+        this.step = step;
+        this.there = there;
+        living = livingFrom = null;
+    }
+
+    private NpcDefinition living(NpcDefinition npc) {
+        if (living == null || livingFrom != npc) {
+            living = step.playedBy(npc, there);
+            livingFrom = npc;
+        }
+        return living;
+    }
+
     /** How the current phase of a boss fight makes it look, or {@code null}. Not saved: a restart ends the fight. */
     private com.storynpcs.domain.boss.BossLook look;
     private NpcDefinition dressed;
@@ -98,12 +120,15 @@ public class StoryNpcState {
 
     /** The definition without the look of a boss phase, so that its fight is the same object all along. */
     public Optional<NpcDefinition> resolvePlainDefinition(DefinitionRegistry registry) {
-        if (registry == null) {
-            return Optional.empty();
-        }
-        NamespacedId id = parsedDefinitionId();
-        Optional<NpcDefinition> npc = id == null ? Optional.empty() : registry.getNpc(id);
+        Optional<NpcDefinition> npc = resolveWrittenDefinition(registry);
+        if (step != null) npc = npc.map(this::living);
         return part == null ? npc : npc.map(part::playedBy);
+    }
+
+    /** The definition as its file says, whatever the NPC does right now. */
+    public Optional<NpcDefinition> resolveWrittenDefinition(DefinitionRegistry registry) {
+        NamespacedId id = registry == null ? null : parsedDefinitionId();
+        return id == null ? Optional.empty() : registry.getNpc(id);
     }
 
     private NpcDefinition dressed(NpcDefinition npc) {
