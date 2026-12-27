@@ -20,7 +20,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(EntityFluidInteraction.class)
 public abstract class EntityFluidInteractionSiteMixin {
 
-    private static final String UPDATE = "update(Lnet/minecraft/world/entity/Entity;Ljava/util/function/Predicate;)V";
+    /** With either of two parameters: NeoForge has changed the second one between its builds for this version of the game. */
+    private static final String UPDATE = "update*";
 
     /** The game does not look any further where the world has no fluid at all, but a look may have some. */
     @WrapOperation(method = UPDATE, at = @At(value = "INVOKE",
