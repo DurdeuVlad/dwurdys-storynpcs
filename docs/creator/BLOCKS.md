@@ -135,6 +135,7 @@ which also tells them their own place and what they are behind the next one.
 | Titles | titles earned |
 | Regions found | regions the player has been to |
 | Level | the player level of your [settings](LEVELS.md) |
+| Coins | how many [coins](COINS.md) somebody has in the wallet |
 | Reputation | points with a faction |
 | Scoreboard | any objective, so everything that the game, commands and other mods count |
 

@@ -9,6 +9,7 @@ import com.storynpcs.api.event.QuestFailedEvent;
 import com.storynpcs.api.event.QuestObjectiveProgressEvent;
 import com.storynpcs.api.event.QuestStartEvent;
 import com.storynpcs.api.event.StoryNpcsEvent;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.GuideSpot;
@@ -17,6 +18,7 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestSteps;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.item.Coins;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.network.ClientboundQuestGuidePayload;
 import com.storynpcs.network.ClientboundQuestToastPayload;
@@ -430,6 +432,7 @@ public final class QuestWorldTracker {
     }
 
     private static int held(ServerPlayer player, QuestObjective objective) {
+        if (ItemKind.isCoins(objective.getTarget())) return Coins.held(player);
         int total = 0;
         for (ItemStack stack : carried(player)) {
             if (counts(player, stack, objective)) total += stack.getCount();
@@ -537,6 +540,13 @@ public final class QuestWorldTracker {
     /** Takes the items first and gives them back if the progress is refused. */
     private boolean handOver(ServerPlayer player, Active active, QuestObjective objective) {
         int missing = objective.getRequiredCount() - active.count(objective);
+        if (ItemKind.isCoins(objective.getTarget())) {
+            if (missing < 1 || Coins.held(player) < missing) return false;
+            Coins.take(player, missing);
+            if (advance(player, active.quest(), objective, missing)) return true;
+            Coins.give(player, missing);
+            return false;
+        }
         List<ItemStack> taken = new ArrayList<>();
         for (ItemStack stack : carried(player)) {
             if (missing <= 0) break;

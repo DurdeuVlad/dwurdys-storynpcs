@@ -46,6 +46,9 @@ public class PlayerFollowerHireScreen extends UiScreen {
     }
 
     @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
+    @Override
     protected void initContent() {
         setStatus(Component.translatable("gui.storynpcs.hire.count", rows().size()));
         list = new SelectableList<>(

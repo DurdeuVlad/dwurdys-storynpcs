@@ -36,7 +36,7 @@ class JournalPageTest {
             List.of(new TitleRow("a:hero", "Hero", 0x123456, "", true, true, false),
                     new TitleRow("a:miner", "Miner", 0x654321, "Dig", false, false, false)),
             List.of(new EventRow("a:raid", "Raid", "\"now\"", true, new QuestDetails("", List.of(), List.of(), HERE)),
-                    new EventRow("a:feast", "Feast", "\"in 2 h\"", false, QuestDetails.EMPTY)), "");
+                    new EventRow("a:feast", "Feast", "\"in 2 h\"", false, QuestDetails.EMPTY)), List.of(), "");
 
     @Test
     void questsAreGroupedAndEachIsListedOnce() {

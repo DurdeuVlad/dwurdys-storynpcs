@@ -14,6 +14,8 @@ public enum RankingBy {
     /** Different regions entered. */
     REGIONS(Target.NONE),
     LEVEL(Target.NONE),
+    /** Coins in the wallet. */
+    COINS(Target.NONE),
     /** Reputation with a faction. */
     FACTION(Target.FACTION),
     /** Any scoreboard objective, so everything that the game, commands and other mods count. */

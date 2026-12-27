@@ -59,6 +59,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
+| `storynpcs.coins` | Giving, taking and setting coins of players, and seeing how many somebody has. Everybody can see and send their own without it. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, and to leave players out of ranking boards. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
@@ -163,6 +164,14 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |
 | `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
 | `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
+| `coins.wallet` | `true` | true or false | Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again. |
+| `coins.name` | empty | up to 32 characters | What your server calls coins, such as Gold or Crowns. Empty is the usual word. Players who are online see it on the item when they join again. |
+| `coins.nameOne` | empty | up to 32 characters | The same word for a single one, such as Crown. Empty is the same as coins.name. |
+| `coins.starting` | `0` | 0 to 1000000000 | How many coins every player finds in the wallet on the first visit. |
+| `coins.mostInWallet` | `1000000000` | 1 to 1000000000 | The most coins a wallet holds. What is more comes as items. |
+| `coins.paying` | `true` | true or false | Whether players can send each other coins with /storynpcs coins pay. |
+| `coins.withdrawing` | `true` | true or false | Whether players can take coins out of the wallet as an item with /storynpcs coins withdraw. |
+| `coins.deathLossPercent` | `0` | 0 to 100 | How much of the wallet a player drops when they die, in percent. Nothing with the game rule keepInventory. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

@@ -1,5 +1,6 @@
 package com.storynpcs.editor.dialogue;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.role.NpcRoleKind;
@@ -223,7 +224,7 @@ final class DialogueRows extends RowBuilder {
             }
             case GIVE_ITEM -> {
                 pick(id + ".target", Source.ITEM, target, setTarget).required().label(FormText.of("seen.item"));
-                amount(id + ".value", 1, 6400, "1", action::getValue, action::setValue)
+                amount(id + ".value", 1, ItemKind.isCoins(action.getTarget()) ? ItemKind.MOST_COINS : 6400, "1", action::getValue, action::setValue)
                         .label(FormText.of("seen.amount"));
             }
             case EXECUTE_COMMAND -> text(id + ".target", 512, target, setTarget).required()

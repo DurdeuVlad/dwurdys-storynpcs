@@ -12,6 +12,10 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public record ItemKind(NamespacedId itemId, String data) {
 
     public static final ItemKind EMERALD = new ItemKind(NamespacedId.of("minecraft", "emerald"), "");
+    /** Coins, which players also have in a wallet; see {@code com.storynpcs.item.Coins}. */
+    public static final ItemKind COIN = new ItemKind(NamespacedId.of("storynpcs", "coin"), "");
+    /** The most of anything that a price, a drop or a reward can name in coins. */
+    public static final int MOST_COINS = 1_000_000_000;
     private static final int MAX_DATA_LENGTH = 4096;
     /** Of the whole text. */
     public static final int MAX_LENGTH = MAX_DATA_LENGTH + 256;
@@ -39,6 +43,13 @@ public record ItemKind(NamespacedId itemId, String data) {
 
     /** {@code kind}, or emeralds when there is none. */
     public static ItemKind orEmerald(ItemKind kind) { return kind == null ? EMERALD : kind; }
+
+    public boolean isCoins() { return equals(COIN); }
+
+    /** Whether an item id as written in a file means coins. */
+    public static boolean isCoins(String itemId) {
+        return itemId != null && itemId.trim().equals(COIN.itemId().toString());
+    }
 
     @Override
     @JsonValue

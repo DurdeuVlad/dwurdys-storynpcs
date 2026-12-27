@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** The few numbers of a player that boards need, so that nobody's whole record has to stay in memory. */
-public record RankedPlayer(String name, boolean hidden, int quests, int titles, int dungeons, int regions, int level,
+public record RankedPlayer(String name, boolean hidden, int quests, int titles, int dungeons, int regions, int level, long coins,
                            Map<NamespacedId, Integer> defeats, Map<NamespacedId, Integer> drops,
                            Map<NamespacedId, Integer> factions) {
 
@@ -28,6 +28,7 @@ public record RankedPlayer(String name, boolean hidden, int quests, int titles, 
             return new RankedPlayer(progress.getLastName(), progress.isHiddenFromRankings(), quests,
                     progress.getEarnedTitles().size(), DungeonBook.timesInAll(progress),
                     progress.getFoundRegions().size(), level,
+                    progress.getLastCoins() + progress.getWaitingCoins(),
                     Map.copyOf(defeats), Map.copyOf(drops), new HashMap<>(progress.getFactionPoints()));
         }
     }
@@ -40,6 +41,7 @@ public record RankedPlayer(String name, boolean hidden, int quests, int titles, 
             case DUNGEONS -> dungeons;
             case REGIONS -> regions;
             case LEVEL -> level;
+            case COINS -> coins;
             case NPC_DEFEATS -> amount(defeats, target);
             case BOSS_DROPS -> amount(drops, target);
             case FACTION -> target.isBlank() ? 0 : amount(factions, target);

@@ -158,6 +158,14 @@ public class PlayerProgression {
     @JsonProperty
     private boolean hiddenFromRankings;
 
+    /** The coins this player had when last seen, for rankings; the real ones are saved with the player. */
+    @JsonProperty
+    private int lastCoins;
+
+    /** Coins earned while away, which go into the wallet at the next visit. */
+    @JsonProperty
+    private long waitingCoins;
+
     public PlayerProgression() {}
 
     public PlayerProgression(UUID playerUuid) {
@@ -261,6 +269,12 @@ public class PlayerProgression {
 
     public int getLastLevel() { return lastLevel; }
     public void setLastLevel(int lastLevel) { this.lastLevel = Math.max(0, lastLevel); }
+
+    public int getLastCoins() { return lastCoins; }
+    public void setLastCoins(int coins) { this.lastCoins = Math.max(0, coins); }
+
+    public long getWaitingCoins() { return waitingCoins; }
+    public void setWaitingCoins(long coins) { this.waitingCoins = Math.max(0, coins); }
 
     public boolean isHiddenFromRankings() { return hiddenFromRankings; }
     public void setHiddenFromRankings(boolean hidden) { this.hiddenFromRankings = hidden; }
@@ -478,6 +492,8 @@ public class PlayerProgression {
         copy.lastName = lastName;
         copy.pastBoardTasks = pastBoardTasks;
         copy.lastLevel = lastLevel;
+        copy.lastCoins = lastCoins;
+        copy.waitingCoins = waitingCoins;
         copy.hiddenFromRankings = hiddenFromRankings;
         return copy;
     }
@@ -517,6 +533,8 @@ public class PlayerProgression {
         lastName = snapshot.lastName;
         pastBoardTasks = snapshot.pastBoardTasks;
         lastLevel = snapshot.lastLevel;
+        lastCoins = snapshot.lastCoins;
+        waitingCoins = snapshot.waitingCoins;
         hiddenFromRankings = snapshot.hiddenFromRankings;
     }
 
