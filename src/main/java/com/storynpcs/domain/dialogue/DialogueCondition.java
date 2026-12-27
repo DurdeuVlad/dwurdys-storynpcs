@@ -17,7 +17,8 @@ public class DialogueCondition {
         REGION,           // target: region id, operator: == (the player is there) or !=
         REGION_FOUND,     // target: region id, operator: == or !=
         SCOREBOARD,       // target: objective name, operator: >=, <=, >, <, ==, value: score
-        CUSTOM            // customType: what another mod knows, the rest depends on it
+        CUSTOM,           // customType: what another mod knows, the rest depends on it
+        TITLE             // target: title id, operator: == (the player has earned it) or !=
     }
 
     @JsonProperty(required = true)

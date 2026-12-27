@@ -1,0 +1,7 @@
+schemaVersion: 1
+id: "storynpcs:goblinbane"
+name: "Goblinbane"
+color: 12569328
+about: "Finish the goblin bounty of Captain Valerie."
+conditions:
+  - {type: QUEST_STATUS, target: "storynpcs:bounty_goblins", operator: "==", value: COMPLETED}

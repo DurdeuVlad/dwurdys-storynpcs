@@ -196,7 +196,7 @@ public abstract class RowBuilder {
             case TIME_OF_DAY -> new DialogueCondition(type, "DAY", "==", "");
             case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
             case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
-            case REGION, REGION_FOUND -> new DialogueCondition(type, "", "==", "");
+            case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
             case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
@@ -296,6 +296,10 @@ public abstract class RowBuilder {
             }
             case REGION, REGION_FOUND -> {
                 pick(id + ".target", Source.REGION, target, setTarget).required().label(FormText.of("seen.region"));
+                operator(id, condition, "==", "!=");
+            }
+            case TITLE -> {
+                pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
                 operator(id, condition, "==", "!=");
             }
             case LEVEL -> {

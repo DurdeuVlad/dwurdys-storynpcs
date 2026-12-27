@@ -141,6 +141,7 @@ public final class EditorOpener {
                 entries(registry.getAllTransportLocations(), limit, t -> t.getId(), t -> t.getName()));
         entries.put(Source.SCRIPT, entries(registry.getAllScripts(), limit, s -> s.getId(), s -> ""));
         entries.put(Source.REGION, entries(registry.getAllRegions(), limit, r -> r.getId(), r -> r.getName()));
+        entries.put(Source.TITLE, entries(registry.getAllTitles(), limit, t -> t.getId(), t -> t.getName()));
         List<NpcAnimation> animations = new ArrayList<>(ReadyAnimations.list());
         animations.removeIf(ready -> registry.getAnimation(ready.getId()).isPresent());
         animations.addAll(registry.getAllAnimations());

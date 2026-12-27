@@ -70,6 +70,7 @@ public final class StoryNpcsClient {
                     }
                     com.storynpcs.client.hud.RegionNameLayer.clear();
                     com.storynpcs.client.region.RegionOutlines.clear();
+                    com.storynpcs.client.title.TitlePlates.clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();

@@ -34,6 +34,7 @@ public class DefinitionRegistry {
     private final Map<NamespacedId, com.storynpcs.domain.region.Region> regions = new ConcurrentHashMap<>();
     private final java.util.concurrent.atomic.AtomicLong regionChanges =
             new java.util.concurrent.atomic.AtomicLong();
+    private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.world.WorldToolDefinition> worldTools =
             new LinkedHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.template.SpawnerRule> spawners =
@@ -653,6 +654,47 @@ public class DefinitionRegistry {
     /** Goes up with every change of a region, so that whoever keeps them sorted sorts them again. */
     public long regionChanges() { return regionChanges.get(); }
 
+    public void registerTitle(com.storynpcs.domain.title.Title title) {
+        if (title == null || title.getId() == null) return;
+        rwLock.writeLock().lock();
+        try {
+            if (titles.put(title.getId(), title) != title) revision.incrementAndGet();
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    public Optional<com.storynpcs.domain.title.Title> getTitle(NamespacedId id) {
+        rwLock.readLock().lock();
+        try {
+            return Optional.ofNullable(titles.get(id));
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public java.util.List<com.storynpcs.domain.title.Title> getAllTitles() {
+        rwLock.readLock().lock();
+        try {
+            return titles.values().stream()
+                    .sorted(java.util.Comparator.comparing(one -> one.getId().toString()))
+                    .toList();
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public boolean removeTitle(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (titles.remove(id) == null) return false;
+            revision.incrementAndGet();
+            return true;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
     public void registerGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
         if (layout != null && layout.getId() != null) {
             rwLock.writeLock().lock();
@@ -899,6 +941,8 @@ public class DefinitionRegistry {
             regions.clear();
             regions.putAll(other.regions);
             regionChanges.incrementAndGet();
+            titles.clear();
+            titles.putAll(other.titles);
             guiLayouts.clear();
             guiLayouts.putAll(other.guiLayouts);
             scripts.clear();
@@ -936,6 +980,7 @@ public class DefinitionRegistry {
             transforms.clear();
             regions.clear();
             regionChanges.incrementAndGet();
+            titles.clear();
             naturalSpawns.clear();
             guiLayouts.clear();
             scripts.clear();

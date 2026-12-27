@@ -105,6 +105,14 @@ public class PlayerProgression {
 
     public static final long EARNED_UNKNOWN = -1;
 
+    /** Titles this player has earned, also those that no file describes any more. */
+    @JsonProperty
+    private Set<NamespacedId> earnedTitles = new java.util.LinkedHashSet<>();
+
+    /** The title above the name; null for none. */
+    @JsonProperty
+    private NamespacedId wornTitle;
+
     public PlayerProgression() {}
 
     public PlayerProgression(UUID playerUuid) {
@@ -154,6 +162,14 @@ public class PlayerProgression {
 
     public long getEarnedExperience() { return earnedExperience; }
     public void setEarnedExperience(long earned) { this.earnedExperience = Math.max(EARNED_UNKNOWN, earned); }
+
+    public Set<NamespacedId> getEarnedTitles() { return earnedTitles; }
+    public void setEarnedTitles(Set<NamespacedId> earned) {
+        this.earnedTitles = earned == null ? new java.util.LinkedHashSet<>() : new java.util.LinkedHashSet<>(earned);
+    }
+
+    public NamespacedId getWornTitle() { return wornTitle; }
+    public void setWornTitle(NamespacedId wornTitle) { this.wornTitle = wornTitle; }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -331,6 +347,8 @@ public class PlayerProgression {
         copy.teamId = teamId;
         copy.earnedExperience = earnedExperience;
         copy.foundRegions = new HashSet<>(foundRegions);
+        copy.earnedTitles = new java.util.LinkedHashSet<>(earnedTitles);
+        copy.wornTitle = wornTitle;
         return copy;
     }
 
@@ -358,6 +376,8 @@ public class PlayerProgression {
         teamId = snapshot.teamId;
         earnedExperience = snapshot.earnedExperience;
         foundRegions = new HashSet<>(snapshot.foundRegions);
+        earnedTitles = new java.util.LinkedHashSet<>(snapshot.earnedTitles);
+        wornTitle = snapshot.wornTitle;
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

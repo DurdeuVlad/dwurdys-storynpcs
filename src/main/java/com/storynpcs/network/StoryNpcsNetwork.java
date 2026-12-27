@@ -311,6 +311,9 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
+        registrar.playToClient(ClientboundTitlePayload.TYPE, ClientboundTitlePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.title.TitlePlates.set(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
@@ -905,10 +908,11 @@ public class StoryNpcsNetwork {
                 handleCarpentryCraft(player, mod, payload);
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG -> {
-                if (!ServerboundPanelActionPayload.ACTION_LEAD.equals(payload.action())) {
-                    return;
+                switch (payload.action()) {
+                    case ServerboundPanelActionPayload.ACTION_LEAD -> handleLead(player, mod, payload);
+                    case ServerboundPanelActionPayload.ACTION_WEAR -> handleWear(player, mod, payload.target());
+                    default -> { }
                 }
-                handleLead(player, mod, payload);
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> {
                 if (!ServerboundPanelActionPayload.ACTION_LEARN.equals(payload.action())) {
@@ -935,6 +939,14 @@ public class StoryNpcsNetwork {
         String view = com.storynpcs.domain.role.RoleSerde.toJson(lessons.view(lessons.learn(lessonId)));
         PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(panel, view,
                 mod.getRuntimeSessions(player.getServer()).openPanelSession(player.getUUID(), panel, npc.getUUID())));
+    }
+
+    /** The player put on a title in the journal, or took it off with a blank one. */
+    private static void handleWear(ServerPlayer player, com.storynpcs.StoryNpcs mod, String title) {
+        var id = com.storynpcs.domain.common.NamespacedId.parse(title);
+        if (!com.storynpcs.config.ServerSettings.TITLES_ENABLED.get() || id.isEmpty() && !title.isBlank()) return;
+        mod.getApplicationService().wearTitle(player.getUUID(), id.orElse(null));
+        sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG);
     }
 
     /** The player picked something in the journal to be led to; a blank target stops that. */

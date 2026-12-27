@@ -551,6 +551,7 @@ public class QuestEditorScreen extends UiScreen {
             case "KILL_ENTITY" -> PickLists::mobs;
             case "TALK_TO_NPC" -> () -> catalog.of(FormField.Source.NPC);
             case "FACTION_POINTS" -> () -> catalog.of(FormField.Source.FACTION);
+            case "TITLE" -> () -> catalog.of(FormField.Source.TITLE);
             default -> null;
         };
     }
@@ -564,6 +565,7 @@ public class QuestEditorScreen extends UiScreen {
             case "VISIT_LOCATION" -> tr("gui.storynpcs.quest_editor.target_hint.visit_location");
             case "TALK_TO_NPC" -> tr("gui.storynpcs.quest_editor.target_hint.talk_to_npc");
             case "FACTION_POINTS" -> tr("gui.storynpcs.quest_editor.target_hint.faction_points");
+            case "TITLE" -> tr("gui.storynpcs.quest_editor.target_hint.title");
             case "EXPERIENCE" -> tr("gui.storynpcs.quest_editor.target_hint.experience");
             case "COMMAND" -> tr("gui.storynpcs.quest_editor.target_hint.command");
             default -> tr("gui.storynpcs.quest_editor.any_text_progress_comes_from_dialogues");

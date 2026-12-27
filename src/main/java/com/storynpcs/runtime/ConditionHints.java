@@ -35,6 +35,9 @@ public final class ConditionHints {
             case REGION_FOUND -> operator.equals("!=") ? null
                     : NamespacedId.parse(target).flatMap(mod.getRegistry()::getRegion)
                             .map(region -> PlayerText.of(KEY + "needs_region", region.getName())).orElse(null);
+            case TITLE -> operator.equals("!=") ? null
+                    : NamespacedId.parse(target).flatMap(mod.getRegistry()::getTitle)
+                            .map(title -> PlayerText.of(KEY + "needs_title", title.getName())).orElse(null);
             case QUEST_STATUS -> "COMPLETED".equalsIgnoreCase(condition.getValue()) && !operator.equals("!=")
                     ? NamespacedId.parse(target).flatMap(mod.getRegistry()::getQuest)
                             .map(quest -> PlayerText.of(KEY + "needs_quest", QuestText.title(quest))).orElse(null)

@@ -9,6 +9,7 @@ import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
 import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
+import com.storynpcs.domain.panel.PlayerPanels.TitleRow;
 import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import com.storynpcs.runtime.quest.QuestHudState;
@@ -93,9 +94,9 @@ public class PlayerQuestLogScreen extends UiScreen {
             rows.stream().filter(row -> row.key() != null).findFirst().ifPresent(row -> selection.select(row.key()));
         }
         list.setOnSelect(row -> selectionChanged());
-        list.setOnActivate(row -> showTheWay());
+        list.setOnActivate(row -> act());
         addRenderableWidget(list);
-        addFooterAction(Component.translatable(KEY + "show_way"), b -> showTheWay());
+        addFooterAction(Component.translatable(KEY + "show_way"), b -> act());
         addFooterAction(Component.translatable("gui.storynpcs.close"), b -> onClose());
     }
 
@@ -107,6 +108,12 @@ public class PlayerQuestLogScreen extends UiScreen {
 
     private void selectionChanged() {
         JournalPage.Row row = list.selectedRow();
+        if (page == JournalPage.TITLES) {
+            TitleRow title = selectedTitle();
+            wayButton.active = title != null && title.earned();
+            wayButton.setMessage(Component.translatable(KEY + (title != null && title.worn() ? "take_off" : "wear")));
+            return;
+        }
         wayButton.active = row != null && row.canFollow();
         wayButton.setMessage(Component.translatable(KEY
                 + (row != null && isFollowed(row) ? "stop" : row != null && row.where() == null ? "on_top" : "show_way")));
@@ -114,6 +121,24 @@ public class PlayerQuestLogScreen extends UiScreen {
 
     private boolean isFollowed(JournalPage.Row row) {
         return row.key() != null && row.key().equals(view.following());
+    }
+
+    private TitleRow selectedTitle() {
+        JournalPage.Row row = list.selectedRow();
+        return row == null ? null
+                : view.titles().stream().filter(title -> title.titleId().equals(row.key())).findFirst().orElse(null);
+    }
+
+    /** What the first button does. */
+    private void act() {
+        if (page != JournalPage.TITLES) {
+            showTheWay();
+            return;
+        }
+        TitleRow title = selectedTitle();
+        if (title == null || !title.earned()) return;
+        PacketDistributor.sendToServer(new ServerboundPanelActionPayload(sessionId, PlayerPanelViews.PANEL_QUEST_LOG,
+                ServerboundPanelActionPayload.ACTION_WEAR, title.worn() ? "" : title.titleId()));
     }
 
     /** Leads the player to the selected row and gets out of their way, or stops leading them there. */
