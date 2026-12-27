@@ -3,7 +3,6 @@
   "minVersion": "0.8",
   "package": "com.storynpcs.mixin",
   "compatibilityLevel": "JAVA_17",
-  "refmap": "storynpcs.refmap.json",
   "client": ["SituationalMusicMixin"],
   "injectors": { "defaultRequire": 0 }
 }

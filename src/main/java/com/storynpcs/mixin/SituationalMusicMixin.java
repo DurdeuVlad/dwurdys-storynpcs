@@ -12,7 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Minecraft.class)
 abstract class SituationalMusicMixin {
 
-    @Inject(method = "getSituationalMusic", at = @At("RETURN"), cancellable = true)
+    // Both names of getSituationalMusic: the one in the development game and the one in a real Forge game. A refmap
+    // would need the annotation processor of Mixin, which does not compile against the game that CI builds with.
+    @Inject(method = {"getSituationalMusic", "m_91107_"}, at = @At("RETURN"), cancellable = true, remap = false)
     private void storynpcs$chooseMusic(CallbackInfoReturnable<Music> choice) {
         Music ofTheGame = choice.getReturnValue();
         Music chosen = NpcMusic.choose(ofTheGame);
