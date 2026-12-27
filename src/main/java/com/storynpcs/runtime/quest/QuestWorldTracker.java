@@ -80,11 +80,13 @@ public final class QuestWorldTracker {
     private final Map<UUID, QuestHudState.Guide> lastGuide = new HashMap<>();
     private final QuestGuide guide;
     private final RewardChoices rewardChoices;
+    private final Encounters encounters;
 
     public QuestWorldTracker(StoryNpcs mod) {
         this.mod = mod;
         this.rewardChoices = new RewardChoices(mod);
         this.guide = new QuestGuide(mod);
+        this.encounters = new Encounters(mod);
     }
 
     public QuestGuide guide() {
@@ -92,6 +94,9 @@ public final class QuestWorldTracker {
     }
 
     public RewardChoices rewardChoices() { return rewardChoices; }
+
+    /** Escorts and defences that are going on. */
+    public Encounters encounters() { return encounters; }
 
     /** One quest in progress, with a snapshot of its committed counts. */
     private record Active(Quest quest, Map<String, Integer> counts) {
@@ -121,6 +126,7 @@ public final class QuestWorldTracker {
             countKill(player, victim);
         }
         mod.getWorldEvents().onDefeated(victim, credited);
+        encounters.onDefeated(victim);
     }
 
     private void countKill(ServerPlayer player, LivingEntity victim) {
@@ -278,6 +284,7 @@ public final class QuestWorldTracker {
                 scan(player);
             }
         }
+        encounters.tick(server);
     }
 
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -292,6 +299,7 @@ public final class QuestWorldTracker {
         recent.clear();
         lastGuide.clear();
         guide.clear();
+        encounters.clear();
     }
 
     private void scan(ServerPlayer player) {
@@ -323,6 +331,9 @@ public final class QuestWorldTracker {
                         changed |= advance(player, active.quest(), o, mod.getIntegrations().reached(player,
                                 o.getCustomType(), o.getTarget(), o.getRequiredCount()) - active.count(o));
                     }
+                }
+                for (QuestObjective next : nextSteps(player, active)) {
+                    if (next.getType().hasEnemies()) encounters.approach(player, active.quest(), next);
                 }
             }
         }
@@ -419,7 +430,7 @@ public final class QuestWorldTracker {
                 .anyMatch(o -> o.getType() == QuestObjective.Type.TALK_TO_NPC);
     }
 
-    private boolean isAt(ServerPlayer player, String target) {
+    boolean isAt(ServerPlayer player, String target) {
         var place = QuestTargets.parsePlace(target).orElse(null);
         if (place == null) return false;
         var level = player.serverLevel();
@@ -451,6 +462,26 @@ public final class QuestWorldTracker {
     }
 
     // ---- progress ----
+
+    /** Whether a player still has to do this step of a running quest. */
+    boolean isOpen(ServerPlayer player, NamespacedId quest, String step) {
+        return active(player, quest).map(a -> nextSteps(player, a).stream().anyMatch(o -> o.getId().equals(step)))
+                .orElse(false);
+    }
+
+    int countOf(ServerPlayer player, NamespacedId quest, String step) {
+        return active(player, quest).map(a -> a.counts().getOrDefault(step, 0)).orElse(0);
+    }
+
+    void countOne(ServerPlayer player, Quest quest, QuestObjective step) { advance(player, quest, step, 1); }
+
+    void finishStep(ServerPlayer player, Quest quest, QuestObjective step) {
+        advance(player, quest, step, step.getRequiredCount() - countOf(player, quest.getId(), step.getId()));
+    }
+
+    private java.util.Optional<Active> active(ServerPlayer player, NamespacedId quest) {
+        return activeQuests(player).stream().filter(a -> a.quest().getId().equals(quest)).findFirst();
+    }
 
     private List<Active> activeQuests(ServerPlayer player) {
         var progressions = mod.getProgressionRepository();

@@ -194,7 +194,7 @@ public class QuestStepGameTests {
                 new BlockHitResult(Vec3.atCenterOf(place), Direction.UP, place, false));
     }
 
-    private static NamespacedId quest(GameTestHelper helper, String name, Consumer<Quest> more, QuestObjective... steps) {
+    static NamespacedId quest(GameTestHelper helper, String name, Consumer<Quest> more, QuestObjective... steps) {
         Quest quest = new Quest(NamespacedId.of("storynpcs:test/step_" + name), name);
         quest.setObjectives(List.of(steps));
         more.accept(quest);
@@ -203,7 +203,7 @@ public class QuestStepGameTests {
         return quest.getId();
     }
 
-    private static void start(GameTestHelper helper, ServerPlayer player, NamespacedId quest) {
+    static void start(GameTestHelper helper, ServerPlayer player, NamespacedId quest) {
         var service = StoryNpcsAccess.mod(helper.getLevel()).getApplicationService();
         UUID id = player.getUUID();
         var result = service.mutateQuestProgression(QuestProgressionMutationRequest.start("system", null, id,
@@ -211,16 +211,20 @@ public class QuestStepGameTests {
         helper.assertTrue(result.applied(), "quest should start: " + result.diagnostics().getErrors());
     }
 
+    static boolean isDone(ServerPlayer player, NamespacedId quest) {
+        return state(player, quest).getStatus() == QuestProgressState.Status.COMPLETED;
+    }
+
     private static QuestProgressState state(ServerPlayer player, NamespacedId quest) {
         return StoryNpcsAccess.mod(player.serverLevel()).getProgressionRepository()
                 .getOrCreate(player.getUUID()).getQuests().get(quest);
     }
 
-    private static int count(ServerPlayer player, NamespacedId quest, String step) {
+    static int count(ServerPlayer player, NamespacedId quest, String step) {
         return state(player, quest).getCount(step);
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
+    static ServerPlayer player(GameTestHelper helper, String name) {
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
@@ -233,5 +237,5 @@ public class QuestStepGameTests {
         return player;
     }
 
-    private static void leave(ServerPlayer player) { player.getServer().getPlayerList().remove(player); }
+    static void leave(ServerPlayer player) { player.getServer().getPlayerList().remove(player); }
 }

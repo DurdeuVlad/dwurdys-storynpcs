@@ -31,6 +31,7 @@ final class QuestPartChecks {
         }
         if (step.getType() == null) return;
         if (hasTarget) target(where, step, result);
+        if (step.getType().hasEnemies()) encounter(where, step, registry, result);
         if (step.getType() == QuestObjective.Type.CUSTOM && !step.getCustomType().isBlank()) {
             DialogueGraphValidator.checkKind(result, where, "QUEST_OBJ_KIND_UNKNOWN", step.getCustomType(),
                     OutsideKind.Use.STEP);
@@ -70,6 +71,57 @@ final class QuestPartChecks {
             }
             default -> { }
         }
+    }
+
+    private static void encounter(String where, QuestObjective step, DefinitionRegistry registry, ValidationResult result) {
+        String target = step.getTarget() == null ? "" : step.getTarget().trim();
+        if (step.getType() == QuestObjective.Type.ESCORT_NPC) {
+            if (!target.isEmpty() && !isNpc(target, registry)) {
+                result.addWarning("QUEST_ESCORT_NPC_NOT_FOUND", String.format(
+                        "%s escorts the unknown NPC '%s', so it never begins", where, target));
+            }
+            if (QuestTargets.parsePlace(step.getDestination()).isEmpty()) {
+                result.addError("QUEST_ESCORT_DESTINATION_INVALID", String.format(
+                        "%s destination '%s' must be a transport location id, x,y,z, region:, biome:, structure:,"
+                                + " dimension:, or place: with the name of a quest location block",
+                        where, step.getDestination()));
+            }
+        } else {
+            if (!target.isEmpty() && !isNpc(target, registry) && !QuestTargets.isSpot(target)) {
+                result.addError("QUEST_DEFEND_TARGET_INVALID", String.format(
+                        "%s target '%s' must be an NPC id, a transport location id, x,y,z, region:, or place: with"
+                                + " the name of a quest location block", where, target));
+            }
+            if (step.getEnemies().isEmpty()) {
+                result.addWarning("QUEST_DEFEND_NO_ENEMIES", where
+                        + " has no enemies, so every wave is won at once. List NPC or mob ids under enemies");
+            }
+        }
+        for (String enemy : step.getEnemies()) {
+            if (!isId(enemy)) {
+                result.addError("QUEST_ENEMY_INVALID", String.format(
+                        "%s enemy '%s' must be the id of an NPC or a mob", where, enemy));
+            }
+        }
+        if (step.getEnemyCount() < 1 || step.getEnemyCount() > QuestObjective.MAX_ENEMIES
+                || step.getAmbushes() < 1 || step.getAmbushes() > QuestObjective.MAX_AMBUSHES) {
+            result.addError("QUEST_ENEMY_COUNT_INVALID", String.format(
+                    "%s needs an enemyCount from 1 to %d and ambushes from 1 to %d (found %d and %d)", where,
+                    QuestObjective.MAX_ENEMIES, QuestObjective.MAX_AMBUSHES, step.getEnemyCount(), step.getAmbushes()));
+        }
+    }
+
+    private static boolean isId(String id) {
+        try {
+            NamespacedId.of(id);
+            return true;
+        } catch (RuntimeException malformed) {
+            return false;
+        }
+    }
+
+    private static boolean isNpc(String id, DefinitionRegistry registry) {
+        return isId(id) && registry.getNpc(NamespacedId.of(id)).isPresent();
     }
 
     private static void region(String where, QuestObjective step, DefinitionRegistry registry, ValidationResult result) {

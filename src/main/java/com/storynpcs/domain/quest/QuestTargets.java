@@ -127,7 +127,12 @@ public final class QuestTargets {
         if (guide == null || guide.isBlank() || guide.trim().equals(NO_GUIDE)) return true;
         String t = guide.trim();
         if (t.startsWith(NPC_PREFIX)) return isId(t.substring(NPC_PREFIX.length()).trim());
-        return parsePlace(t).filter(place -> place.kind() == PlaceKind.TRANSPORT_LOCATION
+        return isSpot(t);
+    }
+
+    /** Whether this is one place that can be found at once, unlike "any desert". */
+    public static boolean isSpot(String target) {
+        return parsePlace(target).filter(place -> place.kind() == PlaceKind.TRANSPORT_LOCATION
                 || place.kind() == PlaceKind.COORDINATES || place.kind() == PlaceKind.QUEST_LOCATION
                 || place.kind() == PlaceKind.REGION).isPresent();
     }

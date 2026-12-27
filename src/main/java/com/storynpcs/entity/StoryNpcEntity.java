@@ -359,6 +359,21 @@ public class StoryNpcEntity extends PathfinderMob {
         return speaker;
     }
 
+    private QuestPart questPart;
+
+    /** What it does in a quest right now; null when it lives its own life. */
+    public QuestPart getQuestPart() { return questPart; }
+
+    public void setQuestPart(QuestPart part) {
+        questPart = part;
+        if (part == null || !part.isCopy()) return;
+        // It has come for one thing only.
+        goalSelector.removeAllGoals(goal -> goal instanceof com.storynpcs.ai.NpcWorkGoal || goal instanceof NpcPatrolGoal
+                || goal instanceof NpcReturnToStartGoal || goal instanceof NpcWanderingStrollGoal
+                || goal instanceof com.storynpcs.ai.NpcAuthoredBehaviorGoals.SeekShadeGoal
+                || goal instanceof com.storynpcs.ai.NpcAuthoredBehaviorGoals.ShelterIndoorsGoal);
+    }
+
     /** Stops for a player who is talking to it now. */
     public void attendTo(ServerPlayer player) {
         attendGoal.attendTo(player);
@@ -377,6 +392,7 @@ public class StoryNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, this.attendGoal);
         this.errand = new com.storynpcs.ai.NpcErrandGoal(this);
         this.goalSelector.addGoal(3, this.errand);
+        this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWalkWithGoal(this));
         this.goalSelector.addGoal(3, new NpcFollowFormationGoal(this, 1.0D, 1.35D, 1.75F, 24.0F));
         // Never at the same time as following: hired NPCs do their job without walking.
         this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWorkGoal(this));
@@ -2154,6 +2170,10 @@ public class StoryNpcEntity extends PathfinderMob {
             super.die(source);
             return;
         }
+        if (questPart != null && !this.level().isClientSide && questPart.onFall(source)) {
+            this.setHealth(this.getMaxHealth());
+            return;
+        }
         // A resolved defeat never re-resolves: bypass-invulnerability sources
         // (void, /kill) hitting a hidden statue must not reset the respawn
         // countdown or republish the defeat event. The forced health is
@@ -2699,12 +2719,18 @@ public class StoryNpcEntity extends PathfinderMob {
      * creator tool in hand still sees it, or nobody could edit it again.
      */
     public boolean isHiddenFrom(ServerPlayer player) {
-        return !isAvailableTo(player) && !ownedBy(player)
+        return (isEscortedBy(player) || !isAvailableTo(player) && !ownedBy(player)
                 && getDefinition().map(d -> d.getAvailability().getOtherwise()
-                        == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
+                        == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false))
                 && !(Right.NPCS.has(player)
                         && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
                         || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
+    }
+
+    /** Whether a copy of it walks with this player, who would see it twice. */
+    private boolean isEscortedBy(ServerPlayer player) {
+        var mod = questPart != null ? null : StoryNpcsAccess.mod(this);
+        return mod != null && mod.getQuestWorldTracker().encounters().hides(this, player);
     }
 
     /** A hired companion never vanishes from the player who pays for it. */
@@ -2728,6 +2754,11 @@ public class StoryNpcEntity extends PathfinderMob {
         if (!conditional && !wasConditional) return;
         wasConditional = conditional;
         availableTo.clear();
+        refreshViewers();
+    }
+
+    /** Decides again which players see it. The game does that only when somebody moves. */
+    public void refreshViewers() {
         if (!(this.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         var tracked = level.getChunkSource().chunkMap.entityMap.get(this.getId());
         if (tracked == null) return;
@@ -3080,6 +3111,9 @@ public class StoryNpcEntity extends PathfinderMob {
         if (super.isInvulnerableTo(source)) {
             return true;
         }
+        if (questPart != null && source.getEntity() instanceof Player) {
+            return true;
+        }
         if (source.getEntity() instanceof Player player && player.isCreative()) {
             return false;
         }
@@ -3126,7 +3160,7 @@ public class StoryNpcEntity extends PathfinderMob {
         TacticalStance stance = (mod != null)
                 ? state.getEffectiveTacticalStance(mod.getRegistry())
                 : (defOpt.get().getAi() != null ? defOpt.get().getAi().getTacticalStance() : null);
-        if (stance != null && stance != TacticalStance.PASSIVE) {
+        if (questPart != null || stance != null && stance != TacticalStance.PASSIVE) {
             return false; // non-PASSIVE stance NPCs take normal damage
         }
         return true; // PASSIVE stance is invulnerable to non-bypassing damage

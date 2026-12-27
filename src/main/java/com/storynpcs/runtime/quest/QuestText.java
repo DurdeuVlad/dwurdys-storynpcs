@@ -57,6 +57,10 @@ public final class QuestText {
                     : Component.translatable(KEY + "fish", item(target));
             case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? Component.translatable(KEY + "use.place")
                     : Component.translatable(KEY + "use", block(target));
+            case ESCORT_NPC -> Component.translatable(KEY + "escort", npc(target, registry),
+                    place(objective.getDestination(), registry));
+            case DEFEND -> Component.translatable(KEY + "defend", id(target).flatMap(registry::getNpc).isPresent()
+                    ? npc(target, registry) : place(target, registry));
             case CUSTOM -> OutsideMod.kind(objective.getCustomType(), OutsideKind.Use.STEP)
                     .map(kind -> Component.translatable(kind.stepText(), name(kind, target, names),
                             objective.getRequiredCount()))
@@ -178,7 +182,7 @@ public final class QuestText {
                 .orElseGet(() -> Component.literal(pretty(target)));
     }
 
-    private static Component place(String target, DefinitionRegistry registry) {
+    static Component place(String target, DefinitionRegistry registry) {
         var place = QuestTargets.parsePlace(target).orElse(null);
         if (place == null) return Component.literal(target);
         return switch (place.kind()) {
