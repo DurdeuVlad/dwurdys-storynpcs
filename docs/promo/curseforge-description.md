@@ -57,7 +57,7 @@ Your NPCs and quests know these mods when they are installed. All of them are **
 | With | You get |
 |---|---|
 | [**Lifepath**](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer | NPCs, answers and quests that ask for a skill level, a species or a specialization, such as a gate that only dwarves pass. Quests that give skill XP and levels. |
-| [**Iron's Spells 'n Spellbooks**](https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks) 3.11.0 or newer | Mages that cast its spells in a fight, keep their distance and heal themselves. Scrolls in shops, and quests about casting and learning spells. Spells of its add-ons are in the lists too. |
+| [**Iron's Spells 'n Spellbooks**](https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks) 3.11.0 or newer, on Minecraft 1.20.1 3.4.0 or newer | Mages that cast its spells in a fight, keep their distance and heal themselves. Scrolls in shops, and quests about casting and learning spells. Spells of its add-ons are in the lists too. |
 | [**Farmer's Delight**](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) 1.2.4 or newer | Cooks who stand at the pot and refill the shop of the inn, quests that ask for a meal, and farmers who grow tomatoes on ropes and rice in water. |
 
 - **Trainers:** an NPC can sell lessons, such as Mining XP for 4 emeralds or a spell for 20 echo shards, with its own price, conditions, limit and waiting time for each. Lessons need Lifepath or Iron's Spells.
