@@ -93,6 +93,10 @@ The server and all players need this version.
 - The lists of NPCs, quests and other things came in another order each time.
 - A scene without a name was called "New scene" in the hub. It now shows its id.
 - When a world moves from Minecraft 1.20.1 to 1.21.1, gear keeps the level that a blacksmith gave it.
+- **Zones and buildings that were saved on Minecraft 1.20.1 lost what makes items special** once they were built on a
+  newer version: names, enchantments, potions, colors of armor and the owners of heads. The same happened to chests that
+  stood where a zone was built, when the zone was removed after the move. All of it stays now, dungeons included, and
+  blocks with a new name, such as grass, are found.
 
 ## [1.8.0] - Unreleased
 

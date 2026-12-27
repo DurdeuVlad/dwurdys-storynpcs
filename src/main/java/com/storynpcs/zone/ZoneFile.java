@@ -118,7 +118,8 @@ public record ZoneFile(String name, ZoneManifest manifest, Schematic blocks, byt
         if (manifest.ground() >= schematic.height()) {
             throw new IOException(MANIFEST + ": ground is higher than the zone");
         }
-        return new ZoneFile(name, manifest, schematic, entities, parts);
+        return new ZoneFile(name, manifest, schematic, entities == null ? null
+                : WorldCopy.currentEntities(entities, schematic.dataVersion()), parts);
     }
 
     /** Jackson puts the place of the mistake into further lines. */
