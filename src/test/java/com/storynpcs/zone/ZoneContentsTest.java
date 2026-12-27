@@ -138,4 +138,20 @@ class ZoneContentsTest {
             assertThat(covered).as("%d turns", turns).containsExactlyInAnyOrderElementsOf(wanted);
         }
     }
+
+    /** A place of a million blocks once kept the server busy for so long that it stopped itself. */
+    @Test
+    void aLargePlaceIsTurnedAtOnce() {
+        int width = 128, height = 60, length = 120;
+        int[] cells = new int[width * height * length];
+        java.util.Arrays.setAll(cells, i -> i);
+        var blocks = new Schematic("large", width, height, length, List.of("minecraft:stone"), cells, List.of(), List.of());
+        int[] turned = org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(10),
+                () -> ZoneContents.turnedCells(blocks, 1));
+        // The north-west corner goes to the north-east, where one row is as long as the place was from north to south.
+        assertThat(turned[length - 1]).isZero();
+        assertThat(turned[0]).isEqualTo((length - 1) * width);
+        assertThat(ZoneContents.turnedCells(new Schematic("back", length, height, width, List.of("minecraft:stone"), turned,
+                List.of(), List.of()), 3)).isEqualTo(cells);
+    }
 }

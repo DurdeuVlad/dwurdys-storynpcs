@@ -1,0 +1,77 @@
+# A step of the daily routine in npcs/ansgar_in_winter.yaml puts this conversation before the usual one, from 22:00 to 05:00.
+schemaVersion: 1
+id: "sorrelwick:ansgar_at_the_pond"
+title: "At the Pond"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "I heard you behind me since the bridge that we do not have. You walk like somebody who wants to be heard. Thank you for that."
+    options:
+      - text: "What are you doing here?"
+        targetNodeId: "here"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "IN_PROGRESS" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w3_after_closing_time", value: "pond" }
+      - text: "Is that her?"
+        targetNodeId: "her"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", operator: "!=", value: "COMPLETED" }
+      - text: "I came to keep you company."
+        targetNodeId: "company"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "COMPLETED" }
+      - text: "I will leave you alone."
+        targetNodeId: "bye"
+  her:
+    id: "her"
+    text: "Please. Not tonight."
+    options:
+      - text: "I will leave you alone."
+        targetNodeId: "bye"
+  here:
+    id: "here"
+    text: "I say good night to my wife. Look down. There, where the candles are. Seven years ago, the last evening of February. We danced on the ice, because on the next day it would be gone. It did not wait for the next day."
+    options:
+      - text: "She looks as if she sleeps."
+        targetNodeId: "sleeps"
+      - text: "And the bell?"
+        targetNodeId: "bell"
+  sleeps:
+    id: "sleeps"
+    text: "She does. That is what he promised me. As long as winter stays, she sleeps. I brought him what calls the spring, and he put it on his chest like a medal, and said: you have my word. He has kept it. I give him that."
+    options:
+      - text: "Who?"
+        targetNodeId: "who"
+      - text: "And the bell?"
+        targetNodeId: "bell"
+  bell:
+    id: "bell"
+    text: "I made another tongue. Iron. The best work of my life, and I hoped every day that Odalric would hear it. He did, did he not? He looks at me, and then he looks at my hands."
+    options:
+      - text: "Who has the silver?"
+        targetNodeId: "who"
+  who:
+    id: "who"
+    text: "Isbrand. The winter that stayed. He sits up in the ring of stones. I thought that I was paying with something of mine. It took me a year to see that Elsie had never seen a flower."
+    options:
+      - text: "Sunniva has to know."
+        targetNodeId: "tell"
+      - text: "What would Linnea say?"
+        targetNodeId: "linnea"
+  linnea:
+    id: "linnea"
+    text: "She would not speak to me for a week. Then she would laugh. Then she would make me give it back. Tell Sunniva. I do not have the courage, so please have it for me."
+  tell:
+    id: "tell"
+    text: "Yes. Tell her. I will be here. I am always here."
+  company:
+    id: "company"
+    text: "There is room on the jetty. She used to talk so much that I could not count the ticks. I try to remember what about."
+    options:
+      - text: "I will leave you alone."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind the edge."

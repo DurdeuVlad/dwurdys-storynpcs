@@ -1,0 +1,23 @@
+# One village, three looks. The blocks are in sites/sorrelwick/village/, one file for each look.
+# In the world it is spring, because there the beds, barrels and boards work. Everybody who has not rung the First Bell sees the
+# look "winter" instead. Players always see each other, whatever they see around them.
+schemaVersion: 1
+id: "sorrelwick:village"
+name: "Sorrelwick"
+dimension: "minecraft:overworld"
+area: { x1: 0, y1: 0, z1: 0, x2: 127, y2: 45, z2: 127 }
+# Asked from the top to the bottom: the first look whose conditions are all met is seen.
+looks:
+  - key: "winter"
+    name: "The winter that stayed"
+    conditions:
+      - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", operator: "!=", value: "COMPLETED" }
+  # Those who let Linnea go. A stone and flowers at the pond instead of the bench, and Linnea is not in the village.
+  - key: "parting"
+    name: "Spring, and a stone at the pond"
+    conditions:
+      - { type: "TITLE", target: "sorrelwick:gentle_hand", operator: "==" }
+# With "true" a party would see what its leader sees. Here that would hide the people of the winter from everybody whose leader
+# has finished the story, and with them their quests. The Cold Acre looks the same in all looks, so friends can fight there together.
+followLeader: false
+fade: true

@@ -192,6 +192,7 @@ public final class ZoneGameTests {
         assertCanBeRead(helper, "starter_village", "Larkhill");
         assertCanBeRead(helper, "market_town", "Merrowhaven");
         assertCanBeRead(helper, "mining_town", "Karrowmoor");
+        assertCanBeRead(helper, "frozen_village", "Sorrelwick");
         helper.succeed();
     }
 

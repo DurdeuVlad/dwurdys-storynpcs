@@ -1,0 +1,29 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:kester_in_winter"
+display:
+  name: "Kester"
+  title: "Night Watchman"
+  skinPainted: "sorrelwick:kester_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:kester_in_winter"
+factionId: "sorrelwick:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:lantern", count: 1 }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+voice:
+  lines:
+    idle:
+      - "Halt! Ah. A tree."
+      - "One o'clock, and all is white."
+      - "Two steps to the left it is warm. I do not think about it."
+  idleSeconds: 45

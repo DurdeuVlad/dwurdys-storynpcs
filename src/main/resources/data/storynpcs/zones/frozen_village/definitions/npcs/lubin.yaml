@@ -1,0 +1,48 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+schemaVersion: 1
+id: "sorrelwick:lubin"
+display:
+  name: "Lubin"
+  title: "Peddler"
+  skinPainted: "sorrelwick:lubin"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:lubin"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+trader:
+  marketName: "One of Everything"
+  listings:
+    - { listingId: "tag", offerItemId: "minecraft:name_tag", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 12 }
+    - { listingId: "saddle", offerItemId: "minecraft:saddle", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 20 }
+    - { listingId: "pearl", offerItemId: "minecraft:ender_pearl", offerCount: 2, priceItemId: "storynpcs:coin", priceCount: 10 }
+    - { listingId: "lead", offerItemId: "minecraft:lead", offerCount: 2, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "sapling", offerItemId: "minecraft:cherry_sapling", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 6 }
+    - { listingId: "rod", offerItemId: "minecraft:blaze_rod", offerCount: 2, priceItemId: "storynpcs:coin", priceCount: 14 }
+    - { listingId: "book", offerItemId: "minecraft:writable_book", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 3 }
+routine:
+  steps:
+    - at: "08:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 34.5, y: 5.0, z: 63.5 }
+      radius: 1
+      lines:
+        - "In my village the bear had TWO heads."
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 40.5, y: 11, z: 80.5 }
+voice:
+  lines:
+    idle:
+      - "Ribbons! Needles! A slightly used map!"
+      - "I take coins, stories and cheese."
+  idleSeconds: 45

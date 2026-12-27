@@ -350,6 +350,8 @@ public final class SceneRuntime {
                 npc.getErrand().forget();
                 npc.getNavigation().stop();
                 npc.teleportTo(place.x, place.y, place.z);
+                // Or it would take one more step to where it was going.
+                npc.getMoveControl().setWantedPosition(place.x, place.y, place.z, 0);
             }
             case LOOK -> {
                 Float yaw = step.direction();
@@ -390,7 +392,7 @@ public final class SceneRuntime {
                 else ScriptNpcs.attack(npc, enemy.getUUID());
             }
             case COMMAND -> {
-                ServerPlayer player = player(session, npc);
+                ServerPlayer player = playedFor(session, npc);
                 var result = ScriptNpcs.runCommand(level.getServer(), npc, player == null ? null : nameOf(player), text);
                 if (result.broken()) LOGGER.warn("Scene {}: \"{}\" does not work: {}", session.def.getId(), text, result.output());
             }
@@ -452,6 +454,11 @@ public final class SceneRuntime {
     private static @Nullable ServerPlayer player(Active session, StoryNpcEntity npc) {
         return session.guest != null && session.level.getPlayerByUUID(session.guest) instanceof ServerPlayer guest && !guest.isSpectator()
                 && guest.distanceToSqr(npc) <= PLAYER_NEAR * PLAYER_NEAR ? guest : nearestPlayer(session.level, npc);
+    }
+
+    /** Whom a command is for: the player the scene is played for, however far away, and never a bystander in their place. */
+    private static @Nullable ServerPlayer playedFor(Active session, StoryNpcEntity npc) {
+        return session.guest == null ? nearestPlayer(session.level, npc) : session.level.getServer().getPlayerList().getPlayer(session.guest);
     }
 
     private static ServerPlayer nearestPlayer(ServerLevel level, StoryNpcEntity npc) {

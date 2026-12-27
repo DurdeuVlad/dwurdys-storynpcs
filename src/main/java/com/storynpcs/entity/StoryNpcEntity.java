@@ -1709,10 +1709,18 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
     /** Others bump into the normal body, not into the whole space a giant takes up. */
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
+        if (!level().isClientSide && isInAnotherLookThan(other)) return;
         if (authoredHitbox == null || withWalkingBody(this::getBoundingBox).intersects(other.getBoundingBox())) {
             if (other instanceof Player && !level().isClientSide) rememberFightPost();
             super.push(other);
         }
+    }
+
+    /** Those whom nobody sees together walk through each other, or people would be shoved about by nothing. */
+    private boolean isInAnotherLookThan(net.minecraft.world.entity.Entity other) {
+        if (other instanceof ServerPlayer player) return !broadcastToPlayer(player);
+        return other instanceof StoryNpcEntity npc
+                && !java.util.Objects.equals(storynpcs$siteView(), npc.storynpcs$siteView());
     }
 
     /** The command: whoever brings the NPC to another place wants it to stay there. */
@@ -1937,6 +1945,7 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
                         there ? this.getZ() : before.getZ() + 0.5, this.getYRot());
             }
         });
+        routine.interrupt(); // at once, or it goes on with what it was doing for up to a second
         setStartPosition(BlockPos.containing(place));
     }
 

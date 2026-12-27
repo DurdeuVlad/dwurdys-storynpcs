@@ -1,0 +1,110 @@
+schemaVersion: 1
+id: "sorrelwick:dorrit_in_winter"
+title: "Dorrit"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Door! Door door door! Thank you. Come to the fire, @player, and take the chair that does not wobble."
+    options:
+      - text: "Sunniva sent me."
+        targetNodeId: "sent"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "IN_PROGRESS" }
+      - text: "What is there to eat?"
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Has anybody changed, these seven years?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "NOT_STARTED" }
+      - text: "Where does Ansgar go at night?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "IN_PROGRESS" }
+      - text: "He sits at the pond."
+        targetNodeId: "pond"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "COMPLETED" }
+      - text: "Odalric does not talk to me."
+        targetNodeId: "honey"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "IN_PROGRESS" }
+      - text: "How do you still have food?"
+        targetNodeId: "food"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  sent:
+    id: "sent"
+    text: "Of course she did. She sends everybody to me, and then she forgets to eat herself. Here, honey, the last good jar. Put it on bread or keep it for a sore throat, but do not waste it."
+    options:
+      - text: "What do you think happened?"
+        targetNodeId: "think"
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  think:
+    id: "think"
+    text: "I think that somebody knows. In a village somebody always knows. I have an inn full of people who look into their cups when I say the word bell."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  honey:
+    id: "honey"
+    text: "His throat is sore from seven years of shouting at a bell. Honey opens him like a door. If you have eaten what I gave you, I sell more. No shame in it."
+    options:
+      - text: "Let me see what you have."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "You are the first who asks. Ansgar, the clockmaker. Before, he sang. Badly, but he sang. Now he sits on the last stool from six to ten, drinks one cup, and when I close he does not go home. I see his lantern. It goes to the pond, and he has not fished in his life."
+    options:
+      - text: "I will follow him."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w3_after_closing_time" }
+      - text: "That is his business."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "He leaves when I close, at ten. Keep some distance. And be gentle with him, whatever it is. He buried a wife, or he should have. There was never a funeral."
+  remind:
+    id: "remind"
+    text: "He is in his shop all day, here from six, and at ten he takes his lantern and goes. You can wait for him here. Buy something while you wait."
+    options:
+      - text: "What is there to eat?"
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  pond:
+    id: "pond"
+    text: "Every night? With her down there? Oh, that stupid, stupid man. I would have brought him soup."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  food:
+    id: "food"
+    text: "Spring stops at our fence, but the road does not. We buy flour from people who sit in the sun. They think that we are a joke. We let them, as long as they deliver."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Door!"

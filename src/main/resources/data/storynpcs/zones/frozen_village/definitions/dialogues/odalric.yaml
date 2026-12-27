@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: "sorrelwick:odalric"
+title: "Odalric"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Did you hear it this morning? DID YOU HEAR IT? I did. With this ear! The bad one!"
+    options:
+      - text: "Can I ring it too?"
+        targetNodeId: "ring"
+      - text: "What do you do now?"
+        targetNodeId: "now"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  ring:
+    id: "ring"
+    text: "You? You can ring it whenever you want. It is a bell, not a church. Up the ladder. The seventh rung is still loose, I kept it for you."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  now:
+    id: "now"
+    text: "I ring at noon, too. Nobody asked for it. Then I sit in the sun and wait for somebody to complain."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "WHAT? Oh. Yes. Bye!"

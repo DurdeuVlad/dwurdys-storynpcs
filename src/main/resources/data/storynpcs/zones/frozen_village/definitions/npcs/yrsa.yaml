@@ -1,0 +1,48 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+schemaVersion: 1
+id: "sorrelwick:yrsa"
+display:
+  name: "Yrsa"
+  title: "Herbalist"
+  skinPainted: "sorrelwick:yrsa"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:yrsa"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+trader:
+  marketName: "The First Summer"
+  listings:
+    - { listingId: "cornflower", offerItemId: "minecraft:cornflower", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 1 }
+    - { listingId: "daisy", offerItemId: "minecraft:oxeye_daisy", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 1 }
+    - { listingId: "tulip", offerItemId: "minecraft:red_tulip", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 1 }
+    - { listingId: "gapple", offerItemId: "minecraft:golden_apple", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 28 }
+    - { listingId: "carrot", offerItemId: "minecraft:golden_carrot", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 8 }
+    - { listingId: "milk", offerItemId: "minecraft:milk_bucket", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 3 }
+    - { listingId: "bottle", offerItemId: "minecraft:experience_bottle", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 12 }
+routine:
+  steps:
+    - at: "07:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 36.5, y: 5.0, z: 63.5 }
+      radius: 1
+      lines:
+        - "There is chervil in this. Who has taught her that?"
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 39.5, y: 5, z: 103.5 }
+voice:
+  lines:
+    idle:
+      - "Grow, you lazy thing. I say that with love."
+      - "Mud under every nail. Perfect."
+  idleSeconds: 45

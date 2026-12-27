@@ -2,7 +2,7 @@
 import gzip, json, math, os, re, struct
 from blocks import Building, EAST, RIGHT, SOUTH, WEST, circle, compound, string, tag, text
 
-PLANTS = {'dandelion', 'poppy', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'fern'}
+PLANTS = {'dandelion', 'poppy', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'fern', 'pink_petals', 'snow'}
 VANILLA = 'minecraft:'
 
 
@@ -236,7 +236,7 @@ def scarecrow(v, x, z):
 SHINES = {'lantern': 15, 'torch': 14, 'wall_torch': 14, 'campfire': 15, 'blast_furnace': 13, 'furnace': 13, 'smoker': 13}
 CLEAR = re.compile(r'(air|_leaves|water|lantern|torch|_fence|_fence_gate|_pane|glass|_wall|_door|_trapdoor|ladder|_carpet|_bed'
                    r'|_slab|_stairs|wheat|carrots|potatoes|beetroots|light|flower_pot|potted_.*|_banner|campfire|lily_pad'
-                   r'|sugar_cane|iron_bars|barrier|candle|cauldron|bell|fern|dandelion|poppy|cornflower|_tulip|daisy|bluet'
+                   r'|sugar_cane|iron_bars|barrier|candle|cauldron|bell|fern|dandelion|poppy|cornflower|_tulip|daisy|bluet|pink_petals|snow'
                    r'|lily_of_the_valley|_skull|cake)$')
 
 
@@ -289,6 +289,20 @@ def animal(kind, x, y, z, *more):
 def herd_file(herd):
     root = compound('', [tag(9, 'entities', struct.pack('>bi', 10, len(herd)) + b''.join(herd))])
     return gzip.compress(root, 9, mtime=0)
+
+
+def look(world, seen, title):
+    """The file of one look of a site: how a village is seen, where that is not simply the world."""
+    only = Village(*world.size, world.ground)
+    for x in range(world.size[0]):
+        for y in range(world.size[1]):
+            for z in range(world.size[2]):
+                at = x, y, z
+                if world.cells.get(at) == seen.cells.get(at):
+                    only.cells[at] = 'structure_void', ()
+                elif at in seen.cells:
+                    only.cells[at] = seen.cells[at]
+    return only.to_bytes(title)
 
 
 def save(v, title, herd, folder):

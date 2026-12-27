@@ -92,6 +92,35 @@ public final class RoutineGameTests {
                 .thenSucceed();
     }
 
+    /** A scene puts it somewhere while it is on its way: it stays there, instead of walking on for a moment, into a pond for example. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "routine_scene")
+    public static void aSceneStopsItsWalkAtOnce(GameTestHelper helper) {
+        ground(helper);
+        clock(helper, "12:00");
+        ServerPlayer player = onlooker(helper);
+        RoutineStep tavern = new RoutineStep("18:00", Activity.STAND);
+        tavern.setPlace(place(helper, TAVERN));
+        StoryNpcEntity npc = npc(helper, "scene_guest", HOME, def -> def.setRoutine(day(work(), tavern)));
+        Vec3 home = npc.position(), stage = Vec3.atBottomCenterOf(at(helper, HOME.offset(0, 0, 8)));
+        helper.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> clock(helper, "19:00"))
+                .thenWaitUntil(() -> helper.assertTrue(npc.position().distanceTo(home) > 2, "it is on its way"))
+                .thenExecute(() -> {
+                    var scene = new com.storynpcs.creator.scene.SceneDefinition();
+                    scene.setId(com.storynpcs.domain.common.NamespacedId.of("gametest:stops"));
+                    scene.setSteps(List.of(new com.storynpcs.creator.scene.SceneStep(0,
+                            com.storynpcs.domain.common.NamespacedId.of(npc.getDefinitionId()),
+                            com.storynpcs.creator.scene.SceneStep.Action.TELEPORT, stage.x + " " + stage.y + " " + stage.z, null, null)));
+                    StoryNpcsAccess.mod(npc).getSceneRuntime().start(scene, helper.getLevel(), npc.blockPosition(), helper.getLevel().getGameTime());
+                    helper.assertTrue(npc.getRoutine().place() == null, "nothing of its day calls it away, from the first moment on");
+                })
+                .thenExecuteFor(40, () -> helper.assertTrue(npc.position().distanceTo(stage) < 0.3,
+                        "it stays where the scene has put it, not " + npc.position().subtract(stage) + " from there"))
+                .thenExecute(() -> leave(helper, player))
+                .thenSucceed();
+    }
+
     /** An NPC sets out some minutes late. While the clock stands still those minutes never pass. */
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "routine_still")
     public static void theDayGoesOnWhileTheClockStandsStill(GameTestHelper helper) {

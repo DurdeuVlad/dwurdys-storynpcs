@@ -55,9 +55,15 @@ The server and all players need this version.
     [settings](docs/CONFIGURATION.md). Off, these answers always work.
   - New condition **Skill in talks**, and `DialogueCheckEvent` for other mods. The [guide](docs/creator/CHECKS.md)
     explains all of it.
+- **Sorrelwick, a fourth place that is ready to play.** `/storynpcs zone find frozen_village` builds a village for players
+  from about level 20 where winter has stayed for seven years: 9 quests, a boss, two endings, and a full inn in the
+  evening. When a player ends the winter, it is spring for them, while the next player beside them still walks through
+  snow. It shows changing places, cutscenes, daily routines and skill checks at work. See the
+  [guide to zones](docs/creator/ZONES.md#sorrelwick-a-frozen-village-for-level-20-and-up).
 
 ### Changed
 
+- `%player%` in a command of a scene is now always the player for whom the scene was started, also far away from the NPC.
 - `@player` in what NPCs say in a scene, and "the player" in its other steps, is now the player who started the scene
   while they are within 64 blocks. It was always the player nearest to the NPC.
 
