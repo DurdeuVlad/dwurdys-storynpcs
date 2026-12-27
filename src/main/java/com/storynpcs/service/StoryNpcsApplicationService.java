@@ -12,6 +12,7 @@ import com.storynpcs.domain.progression.LessonRecord;
 import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.PendingQuestCompletion;
 import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.progression.RewardChoice;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
@@ -135,6 +136,11 @@ public class StoryNpcsApplicationService {
      * UTC day starts and Monday week starts — deterministic across servers.
      */
     private static final RepeatSchedule QUEST_REPEAT_SCHEDULE = RepeatSchedule.utcDefault();
+
+    /** Luck of rewards that come only sometimes. */
+    private volatile java.util.random.RandomGenerator rewardLuck = java.util.random.RandomGenerator.getDefault();
+
+    void setRewardLuck(java.util.random.RandomGenerator luck) { this.rewardLuck = luck; }
 
     void setRewardSideEffectOverride(java.util.function.BiConsumer<UUID, QuestReward> override) {
         this.rewardSideEffectOverride = override;
@@ -5732,6 +5738,9 @@ public class StoryNpcsApplicationService {
                         } else if (request.action() == QuestProgressionMutationRequest.Action.RESET) {
                             notifications.add(new com.storynpcs.api.event.QuestResetEvent(
                                     request.playerUuid(), request.questId()));
+                        } else if (request.action() == QuestProgressionMutationRequest.Action.FAIL) {
+                            notifications.add(new com.storynpcs.api.event.QuestFailedEvent(
+                                    request.playerUuid(), request.questId()));
                         } else {
                             notifications.add(new QuestObjectiveProgressEvent(request.playerUuid(), request.questId(),
                                     request.objectiveId(), execution.currentCount(), execution.requiredCount()));
@@ -5743,9 +5752,10 @@ public class StoryNpcsApplicationService {
                             result = questCompletionPending(result, progression.getQuestRevision(),
                                     "QUEST_NOT_FOUND", "Quest definition is unavailable while completion is pending");
                         } else {
-                            List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+                            RewardOutcome rewards = new RewardOutcome();
+                            List<FactionReputationChangeEvent> factionEvents = rewards.factionEvents;
                             QuestCompletionResult completion = completeQuestUnderLock(
-                                    request.playerUuid(), quest, progression, factionEvents,
+                                    request.playerUuid(), quest, progression, rewards,
                                     request.requestId(), fingerprint);
                             if (completion.outcome() == QuestCompletionResult.Outcome.COMPLETED) {
                                 notifications.addAll(factionEvents);
@@ -5757,7 +5767,7 @@ public class StoryNpcsApplicationService {
                                                     fe.factionId(), fe.newPoints() - fe.oldPoints(),
                                                     faction, notifications));
                                 }
-                                notifications.add(new QuestCompleteEvent(request.playerUuid(), request.questId()));
+                                notifications.add(rewards.event(request.playerUuid(), request.questId()));
                                 result = new CanonicalMutationResult(true, result.duplicate(),
                                         progression.getQuestRevision(), ValidationResult.valid(), result.events(),
                                         result.duplicate() ? "COMPLETION_REPLAYED" : "COMMITTED");
@@ -5775,7 +5785,8 @@ public class StoryNpcsApplicationService {
                             }
                         }
                     }
-                    if (result.newlyApplied()) {
+                    // One member's time being up says nothing about the others.
+                    if (result.newlyApplied() && request.action() != QuestProgressionMutationRequest.Action.FAIL) {
                         // P5-5: mirror the member's committed state into the
                         // shared team record (progress + completion claim).
                         propagateTeamQuestState(request.playerUuid(), request.questId(), progression);
@@ -5926,7 +5937,9 @@ public class StoryNpcsApplicationService {
                 }
             }
         } else {
-            if (current == null || current.getStatus() != QuestProgressState.Status.IN_PROGRESS) {
+            // A quest whose rewards are on their way can no longer fail.
+            boolean finished = request.action() == QuestProgressionMutationRequest.Action.FAIL && persistedPending != null;
+            if (finished || current == null || current.getStatus() != QuestProgressState.Status.IN_PROGRESS) {
                 ValidationResult diagnostics = ValidationResult.valid();
                 diagnostics.addWarning("QUEST_NOT_IN_PROGRESS", "Quest is not currently in progress");
                 CanonicalMutationResult unchanged = new CanonicalMutationResult(false, false, currentRevision,
@@ -5934,7 +5947,8 @@ public class StoryNpcsApplicationService {
                 rememberQuestMutation(request, fingerprint, unchanged);
                 return QuestMutationExecution.resultOnly(unchanged);
             }
-            boolean objectiveExists = quest.getObjectives() != null && quest.getObjectives().stream()
+            boolean objectiveExists = request.action() == QuestProgressionMutationRequest.Action.FAIL
+                    || quest.getObjectives() != null && quest.getObjectives().stream()
                     .anyMatch(objective -> objective != null && objective.getId().equals(request.objectiveId()));
             if (!objectiveExists) {
                 CanonicalMutationResult rejected = questMutationFailure(currentRevision, "OBJECTIVE_NOT_FOUND",
@@ -5957,7 +5971,8 @@ public class StoryNpcsApplicationService {
             } else {
                 QuestProgressState state = progression.getQuestState(request.questId());
                 if (request.action() == QuestProgressionMutationRequest.Action.START) {
-                    if (state.getStatus() == QuestProgressState.Status.COMPLETED) {
+                    if (state.getStatus() == QuestProgressState.Status.COMPLETED
+                            || state.getStatus() == QuestProgressState.Status.FAILED) {
                         // A re-run starts clean: stale objective counts would
                         // otherwise satisfy every objective on the first progress tick.
                         state.getObjectiveCounts().clear();
@@ -5969,6 +5984,8 @@ public class StoryNpcsApplicationService {
                             && quest.getObjectives() != null
                             && quest.getObjectives().stream().allMatch(objective -> objective != null
                                     && state.getCount(objective.getId()) >= objective.getRequiredCount());
+                } else if (request.action() == QuestProgressionMutationRequest.Action.FAIL) {
+                    state.setStatus(QuestProgressState.Status.FAILED);
                 } else {
                     state.incrementCount(request.objectiveId(), request.amount());
                     QuestObjective objective = quest.getObjectives().stream()
@@ -6001,6 +6018,7 @@ public class StoryNpcsApplicationService {
         String event = switch (request.action()) {
             case START -> "QuestStartEvent";
             case RESET -> "QuestResetEvent";
+            case FAIL -> "QuestFailedEvent";
             case PROGRESS -> "QuestObjectiveProgressEvent";
         };
         CanonicalMutationResult applied = new CanonicalMutationResult(true, false, progression.getQuestRevision(),
@@ -6163,7 +6181,8 @@ public class StoryNpcsApplicationService {
 
         String fingerprint = questCompletionFingerprint(request);
         Object requestLock = questMutationLocks[request.requestId().hashCode() & (questMutationLocks.length - 1)];
-        List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+        RewardOutcome rewards = new RewardOutcome();
+        List<FactionReputationChangeEvent> factionEvents = rewards.factionEvents;
         List<StoryNpcsEvent> notifications = new ArrayList<>();
         QuestCompletionResult result;
         boolean replayed = false;
@@ -6208,7 +6227,7 @@ public class StoryNpcsApplicationService {
                                         result = QuestCompletionResult.rejected("QUEST_NOT_FOUND");
                                     } else {
                                         result = completeQuestUnderLock(request.playerUuid(), quest, progression,
-                                                factionEvents, request.requestId(), fingerprint);
+                                                rewards, request.requestId(), fingerprint);
                                     }
                                 }
                             }
@@ -6234,7 +6253,7 @@ public class StoryNpcsApplicationService {
                                             fe.factionId(), fe.newPoints() - fe.oldPoints(),
                                             faction, notifications));
                         }
-                        notifications.add(new QuestCompleteEvent(request.playerUuid(), request.questId()));
+                        notifications.add(rewards.event(request.playerUuid(), request.questId()));
                     }
                 }
                 if (!replayed) notifications.add(0, questCompletionEvent(request, result, committedRevision[0]));
@@ -6272,9 +6291,40 @@ public class StoryNpcsApplicationService {
                 request.actorId(), request.playerUuid());
     }
 
+    /** What a finished quest gave, for the messages about it. */
+    private static final class RewardOutcome {
+        final List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+        List<QuestReward> received = List.of();
+        List<QuestReward> choices = List.of();
+
+        QuestCompleteEvent event(UUID playerUuid, NamespacedId questId) {
+            return new QuestCompleteEvent(playerUuid, questId, received, choices);
+        }
+    }
+
+    /** In the marks of delivered rewards: luck has decided; and the start of the mark of a reward it kept away. */
+    private static final String LUCK_DECIDED = "luck";
+    private static final String MISSED = "missed|";
+
+    /** Decides which rewards luck keeps away, once for each time a quest is done. @return whether it had to */
+    private boolean decideLuck(Quest quest, PlayerProgression progression) {
+        if (quest.getRewards() == null
+                || quest.getRewards().stream().allMatch(r -> r.getChance() >= QuestReward.ALWAYS)) return false;
+        Set<String> marks = progression.getDeliveredQuestRewards().computeIfAbsent(quest.getId(), key -> new HashSet<>());
+        if (!marks.add(LUCK_DECIDED)) return false;
+        for (int i = 0; i < quest.getRewards().size(); i++) {
+            if (!isLucky(quest.getRewards().get(i))) marks.add(MISSED + i);
+        }
+        return true;
+    }
+
+    private boolean isLucky(QuestReward reward) {
+        return reward.getChance() >= QuestReward.ALWAYS || rewardLuck.nextInt(QuestReward.ALWAYS) < reward.getChance();
+    }
+
     private QuestCompletionResult completeQuestUnderLock(
             UUID playerUuid, Quest quest, PlayerProgression progression,
-            List<FactionReputationChangeEvent> factionEvents,
+            RewardOutcome outcome,
             UUID requestId, String requestFingerprint) {
         NamespacedId questId = quest.getId();
         PlayerProgression snapshot = progression.copy();
@@ -6290,10 +6340,14 @@ public class StoryNpcsApplicationService {
 
         // Durable completion intent before any non-atomic side effect: a crash
         // must leave evidence that this quest's completion was in flight.
-        if (!progression.getPendingQuestCompletions().containsKey(questId)) {
+        boolean luckDecided = decideLuck(quest, progression);
+        boolean isNew = !progression.getPendingQuestCompletions().containsKey(questId);
+        if (isNew) {
             progression.getPendingQuestCompletions().put(questId, new PendingQuestCompletion(
                     requestId, questId, requestFingerprint,
                     state.getStateRevision()));
+        }
+        if (isNew || luckDecided) {
             try {
                 progressionRepository.save(playerUuid, progression);
             } catch (Exception e) {
@@ -6304,6 +6358,18 @@ public class StoryNpcsApplicationService {
             }
         }
 
+        Set<String> marks = progression.getDeliveredQuestRewards().getOrDefault(questId, Set.of());
+        List<Integer> lucky = quest.getRewards() == null ? List.of()
+                : java.util.stream.IntStream.range(0, quest.getRewards().size())
+                        .filter(i -> !marks.contains(MISSED + i)).boxed().toList();
+        List<Integer> toPick = lucky.stream().filter(i -> quest.getRewards().get(i).isPick()).toList();
+        // With only one left there is nothing to pick.
+        List<Integer> given = toPick.size() == 1 ? lucky
+                : lucky.stream().filter(i -> !quest.getRewards().get(i).isPick()).toList();
+        outcome.received = given.stream().map(i -> quest.getRewards().get(i).copy()).toList();
+        outcome.choices = toPick.size() == 1 ? List.of()
+                : toPick.stream().map(i -> quest.getRewards().get(i).copy()).toList();
+
         int rewardsApplied = 0;
         try {
             // Non-atomic rewards (XP/item grants) are marked durably BEFORE their
@@ -6311,9 +6377,9 @@ public class StoryNpcsApplicationService {
             // so each is delivered exactly once. Faction rewards ride the terminal
             // commit — they are atomic with the completed state.
             if (quest.getRewards() != null) {
-                int index = 0;
-                for (QuestReward reward : quest.getRewards()) {
-                    String rewardKey = index++ + "|" + reward.getType()
+                for (int index : given) {
+                    QuestReward reward = quest.getRewards().get(index);
+                    String rewardKey = index + "|" + reward.getType()
                             + "|" + reward.getTarget() + "|" + reward.getAmount();
                     if (reward.getType() == QuestReward.Type.CUSTOM) rewardKey += "|" + reward.getCustomType();
                     switch (reward.getType()) {
@@ -6346,7 +6412,7 @@ public class StoryNpcsApplicationService {
             }
 
             rewardsApplied = commitQuestCompletion(
-                    playerUuid, quest, progression, state, factionEvents, rewardsApplied);
+                    playerUuid, quest, progression, state, outcome, rewardsApplied);
         } catch (Exception e) {
             System.err.println("Failed to complete quest " + questId + " for player " + playerUuid + ": " + e.getMessage());
             return QuestCompletionResult.failed("REWARD_EXECUTION_FAILED", rewardsApplied);
@@ -6364,25 +6430,27 @@ public class StoryNpcsApplicationService {
      */
     private int commitQuestCompletion(
             UUID playerUuid, Quest quest, PlayerProgression progression,
-            QuestProgressState state, List<FactionReputationChangeEvent> factionEvents,
+            QuestProgressState state, RewardOutcome outcome,
             int rewardsApplied) throws IOException {
         NamespacedId questId = quest.getId();
         PlayerProgression commitSnapshot = progression.copy();
         try {
             boolean factionStandingChanged = false;
-            if (quest.getRewards() != null) {
-                for (QuestReward reward : quest.getRewards()) {
-                    if (reward.getType() != QuestReward.Type.FACTION_POINTS) continue;
-                    NamespacedId factionId = NamespacedId.of(reward.getTarget());
-                    Faction faction = registry.getFaction(factionId).orElseThrow();
-                    int oldPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
-                    progression.adjustFactionScore(factionId, reward.getAmount(), faction.getDefaultPoints());
-                    int newPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
-                    factionEvents.add(new FactionReputationChangeEvent(
-                            playerUuid, factionId, oldPoints, newPoints, "quest"));
-                    rewardsApplied++;
-                    factionStandingChanged = true;
-                }
+            for (QuestReward reward : outcome.received) {
+                if (reward.getType() != QuestReward.Type.FACTION_POINTS) continue;
+                NamespacedId factionId = NamespacedId.of(reward.getTarget());
+                Faction faction = registry.getFaction(factionId).orElseThrow();
+                int oldPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
+                progression.adjustFactionScore(factionId, reward.getAmount(), faction.getDefaultPoints());
+                int newPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
+                outcome.factionEvents.add(new FactionReputationChangeEvent(
+                        playerUuid, factionId, oldPoints, newPoints, "quest"));
+                rewardsApplied++;
+                factionStandingChanged = true;
+            }
+            if (!outcome.choices.isEmpty()) {
+                progression.addRewardChoice(new RewardChoice(
+                        UUID.randomUUID(), questId.toString(), quest.getTitle(), outcome.choices));
             }
             // Keep the typed faction-mutation revision consistent with this internal,
             // already-canonical (locked, revisioned quest-completion) reward commit so a
@@ -6506,6 +6574,106 @@ public class StoryNpcsApplicationService {
                 }
             }
             default -> throw new IllegalStateException("unsupported reward side effect: " + reward.getType());
+        }
+    }
+
+    // ---- rewards outside of quests, and those to pick from ----
+
+    /** What a player got at once, and what they can pick one of; both can be empty. */
+    public record GivenRewards(List<QuestReward> received, List<QuestReward> choices) {}
+
+    /**
+     * Gives rewards to a player who is online, with the same luck and choice as the rewards of a
+     * quest. A reward that can't be given, such as an item of a mod that is gone, is left out and
+     * reported in the log; the others still arrive.
+     *
+     * @param source the board, event or whatever else they come from
+     * @param title  what players call that; shown when they pick one
+     */
+    public GivenRewards giveRewards(UUID playerUuid, List<QuestReward> rewards, NamespacedId source, String title) {
+        List<QuestReward> lucky = rewards.stream().filter(this::isLucky).map(QuestReward::copy).toList();
+        List<QuestReward> choices = lucky.stream().filter(QuestReward::isPick).toList();
+        if (choices.size() == 1) choices = List.of();
+        if (!choices.isEmpty()) {
+            RewardChoice choice = new RewardChoice(UUID.randomUUID(), source.toString(), title, choices);
+            if (!changeChoices(playerUuid, progression -> {
+                progression.addRewardChoice(choice);
+                return true;
+            })) choices = List.of();
+        }
+        boolean picks = !choices.isEmpty();
+        List<QuestReward> received = lucky.stream().filter(reward -> !(picks && reward.isPick()))
+                .filter(reward -> giveReward(playerUuid, reward, source)).toList();
+        return new GivenRewards(received, choices);
+    }
+
+    /** @return whether the player got it */
+    public boolean giveReward(UUID playerUuid, QuestReward reward, NamespacedId source) {
+        Quest checked = new Quest(source, "");
+        checked.setRewards(List.of(reward));
+        QuestCompletionResult problem = validateQuestRewards(playerUuid, checked);
+        try {
+            if (problem != null) throw new IllegalStateException(problem.code());
+            if (reward.getType() == QuestReward.Type.FACTION_POINTS) {
+                adjustFactionPoints(playerUuid, NamespacedId.of(reward.getTarget()), reward.getAmount());
+            } else {
+                deliverQuestReward(playerUuid, source, reward);
+            }
+            return true;
+        } catch (RuntimeException e) {
+            System.err.println("[StoryNPCs] reward " + reward.getType() + " " + reward.getTarget() + " of " + source
+                    + " could not be given to " + playerUuid + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** The choices that wait for this player, the oldest first. */
+    public List<RewardChoice> rewardChoices(UUID playerUuid) {
+        if (progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) return List.of();
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            return List.copyOf(progression.getRewardChoices());
+        }
+    }
+
+    /**
+     * Gives the player the reward they picked. The choice is gone from the file before the reward
+     * is given, so nobody can pick twice.
+     *
+     * @return what they got; empty when there is no such choice, or it can't be given and still waits
+     */
+    public Optional<QuestReward> pickReward(UUID playerUuid, UUID choiceId, int index) {
+        RewardChoice choice = rewardChoices(playerUuid).stream()
+                .filter(c -> c.id().equals(choiceId)).findFirst().orElse(null);
+        if (choice == null || index < 0 || index >= choice.rewards().size()) return Optional.empty();
+        QuestReward picked = choice.rewards().get(index);
+        NamespacedId source = NamespacedId.of(choice.source());
+        Quest checked = new Quest(source, "");
+        checked.setRewards(List.of(picked));
+        if (validateQuestRewards(playerUuid, checked) != null) return Optional.empty();
+        if (!changeChoices(playerUuid, progression ->
+                progression.getRewardChoices().removeIf(c -> c.id().equals(choiceId)))) return Optional.empty();
+        return giveReward(playerUuid, picked, source) ? Optional.of(picked) : Optional.empty();
+    }
+
+    /** Saves the change at once; without a change or when it can't be saved, everything stays as it was. */
+    private boolean changeChoices(UUID playerUuid, java.util.function.Predicate<PlayerProgression> change) {
+        Object playerLock = progressionMutationLocks[playerUuid.hashCode() & (progressionMutationLocks.length - 1)];
+        synchronized (playerLock) {
+            PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+            synchronized (progression) {
+                PlayerProgression before = progression.copy();
+                if (!change.test(progression)) return false;
+                try {
+                    progressionRepository.save(playerUuid, progression);
+                    return true;
+                } catch (Exception e) {
+                    progression.restoreFrom(before);
+                    System.err.println("[StoryNPCs] reward choice of " + playerUuid + " could not be saved: "
+                            + e.getMessage());
+                    return false;
+                }
+            }
         }
     }
 
@@ -8504,13 +8672,13 @@ public class StoryNpcsApplicationService {
                         unresolved++; // in-flight completion can no longer be proven eligible
                         continue;
                     }
-                    List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+                    RewardOutcome rewards = new RewardOutcome();
                     QuestCompletionResult resumed = completeQuestUnderLock(
-                            playerUuid, quest, progression, factionEvents,
+                            playerUuid, quest, progression, rewards,
                             pending.requestId(), pending.payloadFingerprint());
                     if (resumed.outcome() == QuestCompletionResult.Outcome.COMPLETED) {
-                        notifications.addAll(factionEvents);
-                        notifications.add(new QuestCompleteEvent(playerUuid, questId));
+                        notifications.addAll(rewards.factionEvents);
+                        notifications.add(rewards.event(playerUuid, questId));
                     } else if (resumed.outcome() != QuestCompletionResult.Outcome.ALREADY_COMPLETED) {
                         unresolved++;
                     }

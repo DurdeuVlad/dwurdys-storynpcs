@@ -59,6 +59,17 @@ public final class Regions {
         return isIn(player.level(), player.blockPosition(), regionId);
     }
 
+    /**
+     * Whether something at a place counts for what is limited to a region. A region that is gone, or
+     * regions being turned off, must not leave anybody with something they can never do.
+     */
+    public boolean counts(Level level, BlockPos place, String regionId) {
+        return regionId.isBlank() || !ServerSettings.REGIONS_ENABLED.get()
+                || NamespacedId.parse(regionId).flatMap(mod.getRegistry()::getRegion)
+                        .filter(Region::isEnabled).isEmpty()
+                || isIn(level, place, regionId);
+    }
+
     /** The levels that NPCs have at a place; empty where no region says any. */
     public Optional<LevelRange> levelsAt(Level level, BlockPos place) {
         return RegionIndex.levels(at(level, place));

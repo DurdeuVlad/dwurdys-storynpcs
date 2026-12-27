@@ -746,6 +746,9 @@ public class WorldLifecycleHandler {
             if (waiting > 0) {
                 event.getEntity().sendSystemMessage(com.storynpcs.runtime.quest.KeptItems.waiting(waiting));
             }
+            if (event.getEntity() instanceof ServerPlayer joined && mod.getApplicationService() != null) {
+                mod.getQuestWorldTracker().rewardChoices().remind(joined);
+            }
             notifyOperatorOfLoadErrors(event.getEntity());
             announcePendingSeedToOperator(event.getEntity());
             tellOperatorAboutCustomNpcs(event.getEntity());

@@ -18,7 +18,7 @@ final class EventRewards {
 
     static void give(StoryNpcs mod, ServerPlayer player, List<QuestReward> rewards, NamespacedId event, Component why) {
         if (rewards.isEmpty()) return;
-        List<Component> names = QuestText.rewards(rewards, mod.getRegistry(), mod.getIntegrations());
+        List<Component> names = QuestText.received(rewards, mod.getRegistry(), mod.getIntegrations());
         if (!names.isEmpty()) {
             MutableComponent line = Component.empty().append(why).append(": ");
             for (int i = 0; i < names.size(); i++) line.append(i == 0 ? "" : ", ").append(names.get(i));
