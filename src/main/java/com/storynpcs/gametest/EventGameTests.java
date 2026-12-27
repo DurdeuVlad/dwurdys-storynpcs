@@ -202,6 +202,9 @@ public class EventGameTests {
         hero.snapTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, MIDDLE)));
         start(helper, event);
         var server = helper.getLevel().getServer();
+        // It comes from some blocks away, and how long it walks is chance.
+        helper.runAfterDelay(20, () -> events(helper).enemies(server, event.getId())
+                .forEach(enemy -> enemy.snapTo(hero.position().add(1.5, 0, 0))));
         helper.runAfterDelay(90, () -> {
             EventState state = events(helper).state(event.getId()).orElseThrow();
             helper.assertTrue(state.isRunning() && state.progress <= 1, "the husk is in the way, " + state.progress);
