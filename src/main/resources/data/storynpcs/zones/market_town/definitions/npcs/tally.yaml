@@ -1,0 +1,22 @@
+# Opens the quest board from a conversation, for players who do not click the block.
+schemaVersion: 1
+id: "merrowhaven:tally"
+display:
+  name: "Tally"
+  title: "Clerk of the board"
+  skinPainted: "merrowhaven:tally"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:tally"
+factionId: "merrowhaven:townsfolk"
+voice:
+  lines:
+    idle:
+      - "Three notes each. No more, no less."
+      - "The one with the witch? Taken. The one with the fish? Never taken."
+      - "Ink, nails, more ink."
+  idleSeconds: 45

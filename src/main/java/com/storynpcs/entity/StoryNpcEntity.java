@@ -1085,6 +1085,12 @@ public class StoryNpcEntity extends PathfinderMob {
         return leveling.damage(written);
     }
 
+    /** Full health, also when it was read from the disk just now and its level is not counted yet. */
+    public void recover() {
+        leveling.forgetWounds();
+        this.setHealth(this.getMaxHealth());
+    }
+
     /** Gives this NPC the level of the one who called it, for good. Its rank stays its own. */
     public void takeLevelOf(StoryNpcEntity caller) {
         if (caller.getNpcLevel() > 0) leveling.give(caller.getNpcLevel(), null);
@@ -3299,7 +3305,7 @@ public class StoryNpcEntity extends PathfinderMob {
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
         if (!this.level().isClientSide) {
-            bossBattle.stop();
+            bossBattle.leave();
             spellcasting.stop();
         }
         if (bossBar == null) return;

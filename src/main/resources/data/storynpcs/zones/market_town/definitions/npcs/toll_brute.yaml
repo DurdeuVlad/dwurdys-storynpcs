@@ -1,0 +1,38 @@
+# An elite: twice the health and a third more damage than its numbers say.
+schemaVersion: 1
+id: "merrowhaven:toll_brute"
+display:
+  name: "Cart Breaker"
+  skinPainted: "merrowhaven:brute"
+  modelSize: 6
+level: { from: "REGION", min: 12, max: 14, rank: "ELITE", statsFor: 12 }
+stats:
+  maxHealth: 34
+  # The wooden axe adds 6 to this, as it does for a player.
+  attackDamage: 0
+  melee:
+    attackDelayTicks: 35
+    knockbackStrength: 0.6
+  movementSpeed: 0.25
+  aggroRange: 7
+  respawnTimeSeconds: 300
+  xpReward: 5
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole court.
+  defendAllies: false
+factionId: "merrowhaven:toll_gang"
+inventory:
+  lootFor: "FIGHTERS"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:wooden_axe", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:emerald", count: 2 }, chancePercent: 100 }
+    - { item: { itemId: "minecraft:iron_ingot", count: 3 }, chancePercent: 50 }
+voice:
+  lines:
+    attack:
+      - "Wheels break. Arms break."
+      - "You are a very small cart."

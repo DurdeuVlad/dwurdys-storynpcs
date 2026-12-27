@@ -166,9 +166,15 @@ public final class ZoneGameTests {
                 .thenSucceed();
     }
 
-    /** The village that comes with the mod can always be read by the game it is in. */
+    /** The places that come with the mod can always be read by the game they are in. */
     @GameTest(template = TEMPLATE, batch = "zone_starter_village")
-    public static void theStarterVillageIsThereForEverybody(GameTestHelper helper) {
+    public static void thePlacesOfTheModAreThereForEverybody(GameTestHelper helper) {
+        assertCanBeRead(helper, "starter_village", "Larkhill");
+        assertCanBeRead(helper, "market_town", "Merrowhaven");
+        helper.succeed();
+    }
+
+    private static void assertCanBeRead(GameTestHelper helper, String zone, String title) {
         StringBuilder heard = new StringBuilder();
         var source = helper.getLevel().getServer().createCommandSourceStack()
                 .withSource(new net.minecraft.commands.CommandSource() {
@@ -179,9 +185,8 @@ public final class ZoneGameTests {
                     @Override public boolean acceptsFailure() { return true; }
                     @Override public boolean shouldInformAdmins() { return false; }
                 });
-        helper.getLevel().getServer().getCommands().performPrefixedCommand(source, "storynpcs zone info starter_village");
-        helper.assertTrue(heard.toString().contains("Larkhill"), "its card can be read, but the answer is " + heard);
-        helper.succeed();
+        helper.getLevel().getServer().getCommands().performPrefixedCommand(source, "storynpcs zone info " + zone);
+        helper.assertTrue(heard.toString().contains(title), "its card can be read, but the answer is " + heard);
     }
 
     // ---- looking ----

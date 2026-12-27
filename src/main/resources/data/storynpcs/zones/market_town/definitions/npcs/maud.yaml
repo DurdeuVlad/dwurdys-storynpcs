@@ -1,0 +1,23 @@
+# Starts a run against the clock.
+schemaVersion: 1
+id: "merrowhaven:maud"
+display:
+  name: "Maud"
+  title: "Harbour master"
+  skinPainted: "merrowhaven:maud"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:maud"
+factionId: "merrowhaven:townsfolk"
+mark: { type: 1, color: 16776960, text: "!", quest: "merrowhaven:m4_before_the_fog" }
+voice:
+  lines:
+    idle:
+      - "The ship leaves when I say. I have not said."
+      - "Fog on the lake. I can smell it."
+      - "Three bells, and nobody to ring them."
+  idleSeconds: 45

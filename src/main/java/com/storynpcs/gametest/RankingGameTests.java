@@ -143,7 +143,7 @@ public class RankingGameTests {
 
     // ---- fixtures ----
 
-    private static RankingSettings settings(RankingSettings.Size size) {
+    static RankingSettings settings(RankingSettings.Size size) {
         RankingSettings settings = new RankingSettings();
         settings.setBy(RankingBy.FACTION);
         settings.setSize(size);

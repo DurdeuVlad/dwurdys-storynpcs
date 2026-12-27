@@ -194,7 +194,7 @@ public final class QuestText {
             case COORDINATES -> Component.literal(
                     (long) place.x() + ", " + (long) place.y() + ", " + (long) place.z());
             case REGION -> region(place.id(), registry);
-            case QUEST_LOCATION -> Component.literal(place.id());
+            case QUEST_LOCATION -> Component.literal(pretty(place.id()));
             case BIOME, DIMENSION, STRUCTURE -> {
                 String kind = place.kind().name().toLowerCase(Locale.ROOT);
                 var id = ResourceLocation.tryParse(place.id());

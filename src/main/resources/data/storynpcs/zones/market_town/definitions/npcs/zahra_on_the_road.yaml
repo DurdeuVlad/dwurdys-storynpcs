@@ -1,0 +1,20 @@
+# Leads the caravan of events/caravan.yaml, which brings her into the world and takes her away again.
+schemaVersion: 1
+id: "merrowhaven:zahra_on_the_road"
+display:
+  name: "Zahra"
+  title: "Caravan trader"
+  skinPainted: "merrowhaven:zahra"
+stats:
+  maxHealth: 90
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+factionId: "merrowhaven:townsfolk"
+voice:
+  lines:
+    idle:
+      - "Stay close. The road has ears, and axes."
+      - "The llamas are braver than they look."
+  idleSeconds: 20

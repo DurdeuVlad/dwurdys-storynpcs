@@ -1,0 +1,35 @@
+# Has no conversation: a click gets one of the "interact" lines.
+schemaVersion: 1
+id: "merrowhaven:guard"
+display:
+  name: "Watch"
+  title: "Merrowhaven"
+  skinPainted: "merrowhaven:guard"
+stats:
+  maxHealth: 70
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 3
+  aggroRange: 12
+  healthRegenPerSecond: 0.5
+  respawnTimeSeconds: 60
+ai:
+  movementType: "STANDING"
+  tacticalStance: "GUARD"
+  attackOnSight: true
+factionId: "merrowhaven:townsfolk"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    interact:
+      - "New here? Reeve Isolde is in front of the town hall."
+      - "Bounties hang inside the gate. Town work hangs beside the hall."
+      - "The toll house is north of the eastern road. Do not go alone."
+    attack:
+      - "To arms!"
+  idleSeconds: 60

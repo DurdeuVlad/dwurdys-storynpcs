@@ -61,12 +61,22 @@ The server and all players need this version.
   or any NPC, boss drops, titles, regions, level, reputation, or any scoreboard objective. It can count of all time or
   only this month, week or day, comes in three sizes up to 5 x 5 blocks, and opens the whole list with a player's own
   place on a click. The [guide](docs/creator/BLOCKS.md#ranking-board) has examples for time played and a race.
+- **Merrowhaven, a second place that is ready to play.** `/storynpcs zone find market_town` builds a harbour town for
+  players from about level 10: 8 quests with an escort, a fight at the gate and a boss, two quest boards, a raid, a
+  caravan and a winter feast, six titles and three ranking boards. The town is protected, and one command changes that.
+  Its files have comments, to copy from. The [guide](docs/creator/ZONES.md#merrowhaven-a-town-for-level-10-and-up) lists it all.
 - The commands `/storynpcs ranking` and `/storynpcs title`, the permission `storynpcs.titles`, the sections `titles` and `rankings` in the
   [settings](docs/CONFIGURATION.md), and a setting for each player.
 
 ### Fixed
 
 - A left click with a creator tool in creative mode broke the block that was clicked. Only the Region Wand was safe.
+- **The server could stop when every player left a boss that had called helpers**, for example when they all died or
+  used a teleport. Helpers of a boss that is left alone are now gone for good, and do not wait there next to new ones.
+- A wounded boss with a level kept its wounds after a restart. It is well again now, as other bosses are.
+- Arrows of NPCs could not be saved with the world, and the log showed an error for each of them.
+- A step to use a ranking board counted only a click on the middle of a large board.
+- The message at the start of an escort showed the id of a Quest Location, such as `old_mill`. It now reads "Old mill".
 - A setting changed by a command could fall back to its old value when another one was changed about half a second
   earlier, for example by command blocks.
 - NPCs that spawn by themselves in the Nether appeared on top of its roof. They now stand on the lowest floor above the

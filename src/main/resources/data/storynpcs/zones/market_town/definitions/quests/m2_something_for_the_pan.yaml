@@ -1,0 +1,20 @@
+# Teaches: fishing, and a reward that the player picks.
+schemaVersion: 1
+id: "merrowhaven:m2_something_for_the_pan"
+title: "Something for the Pan"
+description: "Nessa promised the inn a full pan and has an empty basket. Catch three fish from the pier, and tell Wenna that supper is saved."
+completionText: "Nobody asks how small they were."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m1_market_day"
+objectives:
+  - { id: "fish", type: "FISH_ITEM", target: "#minecraft:fishes", requiredCount: 3, guide: "npc:merrowhaven:nessa", description: "Catch fish from the pier" }
+  - { id: "wenna", type: "TALK_TO_NPC", target: "merrowhaven:wenna", description: "Tell Wenna at the inn" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 16 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }
+  # The player gets one of these three, in a window.
+  - { type: "ITEM", target: "minecraft:fishing_rod", amount: 1, itemData: '{"minecraft:custom_name":"\"Nessa''s Spare Rod\"","minecraft:enchantments":{"minecraft:lure":2,"minecraft:luck_of_the_sea":1}}', pick: true }
+  - { type: "ITEM", target: "minecraft:cooked_salmon", amount: 16, pick: true }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 5, pick: true }
