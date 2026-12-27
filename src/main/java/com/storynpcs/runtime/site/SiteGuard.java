@@ -86,6 +86,8 @@ public final class SiteGuard {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.PASS);
+        // The game of the player has already taken the block they wanted to place out of their hand.
+        if (!event.getItemStack().isEmpty()) player.inventoryMenu.sendAllDataToRemote();
         if (player.isSecondaryUseActive() && !event.getItemStack().isEmpty()) return;
         if (opensByHand(seen)) {
             open(sites, player, view.around(pos), pos, seen, !seen.getValue(BlockStateProperties.OPEN));
