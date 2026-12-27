@@ -91,6 +91,33 @@ class LevelsTest {
     }
 
     @Test
+    void dropsKeepTheirLevelsInTheFile() throws Exception {
+        String file = """
+                id: "storynpcs:wolf"
+                inventory:
+                  drops:
+                    - item: {itemId: "minecraft:iron_ingot"}
+                      chancePercent: 50
+                      maxLevel: 9
+                    - item: {itemId: "minecraft:diamond"}
+                      chancePercent: 20
+                      minLevel: 10
+                """;
+        var result = new com.storynpcs.domain.common.ValidationResult();
+        NpcDefinition npc = new com.storynpcs.yaml.YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry())
+                .loadNpc(file, "wolf.yaml", result);
+        assertThat(result.getDiagnostics()).isEmpty();
+        NpcDefinition again = NpcDefinitionSerde.fromJson(NpcDefinitionSerde.toJson(npc)).orElseThrow();
+        for (var inventory : java.util.List.of(npc.getInventory(), again.getInventory())) {
+            assertThat(inventory.getDrops().get(0).getMaxLevel()).isEqualTo(9);
+            assertThat(inventory.getDrops().get(1).getMinLevel()).isEqualTo(10);
+        }
+        npc.getInventory().setDrop(1, com.storynpcs.domain.npc.NpcItemStack.single(
+                com.storynpcs.domain.common.NamespacedId.of("minecraft", "emerald")), 30);
+        assertThat(npc.getInventory().getDrops().get(1).getMinLevel()).as("another item, the same levels").isEqualTo(10);
+    }
+
+    @Test
     void onlyTheLowestLevelMeansThatOne() {
         NpcLevel level = new NpcLevel();
         level.setMin(12);

@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
@@ -262,6 +263,32 @@ public class RegionGameTests {
             helper.assertTrue(Math.abs(npc.getMaxHealth() - expected) < 0.01, "health " + npc.getMaxHealth());
             npc.discard();
             finish(helper, region);
+        });
+    }
+
+    /** NPCs near the world spawn are loaded before the server has read their files. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void aRestartKeepsTheLevelAndTheWounds(GameTestHelper helper) {
+        var service = StoryNpcsAccess.mod(helper.getLevel()).getApplicationService();
+        NamespacedId id = NamespacedId.of("storynpcs:test/restarted_wolf");
+        service.deleteNpc(id);
+        StoryNpcEntity npc = helper.spawn(StoryNpcRegistry.STORY_NPC.get(), new BlockPos(1, 1, 1));
+        CompoundTag saved = npc.saveWithoutId(new CompoundTag());
+        saved.putString("StoryNpcDefinitionId", id.toString());
+        saved.putInt("StoryNpcLevel", 37);
+        saved.putFloat("Health", 30);
+        npc.load(saved);
+        helper.runAfterDelay(25, () -> {
+            NpcDefinition definition = new NpcDefinition(id, "Wolf");
+            definition.getStats().setMaxHealth(20);
+            definition.setLevel(new NpcLevel(1, 100));
+            service.createNpc(definition);
+            npc.applyDefinition();
+            helper.assertTrue(npc.getNpcLevel() == 37, "still level 37, got " + npc.getNpcLevel());
+            helper.assertTrue(npc.getMaxHealth() > 30 && npc.getHealth() == 30, "still 30 health, got " + npc.getHealth());
+            npc.discard();
+            service.deleteNpc(id);
+            helper.succeed();
         });
     }
 

@@ -102,13 +102,20 @@ public class BossFight {
     }
 
     /**
+     * A blow that stops exactly where the next phase begins can end a hair above it, because health
+     * is no exact number. Without this the boss would stay there for ever, and nothing could hurt it.
+     */
+    private static final double ROUNDING = 0.001;
+
+    /**
      * The phase that comes now: the next one if its time has come, otherwise the same. One at a
      * time, so that each is seen.
      */
     public int phaseAfter(int index, double healthPercent, long ticksInPhase) {
         if (index + 1 >= phases.size()) return index;
         BossPhase next = phases.get(index + 1);
-        boolean due = next.getBelowHealthPercent() != null && healthPercent <= next.getBelowHealthPercent()
+        boolean due = next.getBelowHealthPercent() != null
+                && healthPercent <= next.getBelowHealthPercent() + ROUNDING
                 || next.getAfterSeconds() != null && ticksInPhase >= 20L * next.getAfterSeconds();
         return due ? index + 1 : index;
     }

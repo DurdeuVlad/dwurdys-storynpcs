@@ -186,6 +186,31 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
+    /** Up to 1.6 the game cut the health of NPCs to 1024, whatever their file said. */
+    @GameTest(template = TEMPLATE)
+    public static void giantFromAnOlderVersionIsNotWounded(GameTestHelper helper) {
+        var mod = com.storynpcs.StoryNpcsAccess.mod(helper.getLevel());
+        NamespacedId id = NamespacedId.of("storynpcs:test/old_giant");
+        var definition = new com.storynpcs.domain.npc.NpcDefinition(id, "Giant");
+        definition.getStats().setMaxHealth(3000);
+        mod.getApplicationService().deleteNpc(id);
+        mod.getApplicationService().createNpc(definition);
+        StoryNpcEntity npc = helper.spawn(com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get(), new BlockPos(1, 1, 1));
+        npc.setDefinitionId(id.toString());
+        CompoundTag saved = npc.saveWithoutId(new CompoundTag());
+        saved.putInt(com.storynpcs.entity.EntityDataRevision.KEY, 2);
+        for (float[] health : new float[][] {{1024, 3000}, {512, 1500}}) {
+            saved.putFloat("Health", health[0]);
+            npc.load(saved);
+            helper.assertTrue(Math.abs(npc.getHealth() - health[1]) < 0.5, "expected " + health[1] + ", got " + npc.getHealth());
+        }
+        npc.load(npc.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(Math.abs(npc.getHealth() - 1500) < 0.5, "only once, got " + npc.getHealth());
+        npc.discard();
+        mod.getApplicationService().deleteNpc(id);
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_all_buildings")
     public static void everyBuildingOfTheModStandsAsDesigned(GameTestHelper helper) {
         var level = helper.getLevel();

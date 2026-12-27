@@ -239,7 +239,10 @@ public class NpcInventory {
         return Optional.ofNullable(equipment.remove(slot));
     }
 
-    /** Sets a drop slot; index must be within 0..20 and chance within 0..100. */
+    /**
+     * Sets a drop slot; index must be within 0..20 and chance within 0..100. A drop that is there
+     * already keeps the levels at which it falls.
+     */
     public DropResult setDrop(int index, NpcItemStack item, int chancePercent) {
         if (index < 0 || index >= DROP_SLOTS) {
             return new DropResult(DropOutcome.REJECTED_INVALID_INDEX, index);
@@ -248,7 +251,13 @@ public class NpcInventory {
         if (chancePercent < 0 || chancePercent > 100) {
             return new DropResult(DropOutcome.REJECTED_INVALID_CHANCE, index);
         }
-        drops.set(index, new DropEntry(item, chancePercent));
+        DropEntry entry = new DropEntry(item, chancePercent);
+        DropEntry before = drops.get(index);
+        if (before != null) {
+            entry.minLevel = before.minLevel;
+            entry.maxLevel = before.maxLevel;
+        }
+        drops.set(index, entry);
         return new DropResult(DropOutcome.SET, index);
     }
 
@@ -339,7 +348,7 @@ public class NpcInventory {
                         throw new IllegalArgumentException(
                                 "inventory.drops[" + index + "] must be an object with item/chancePercent");
                     }
-                    rejectUnknownKeys(drop, java.util.Set.of("item", "chancePercent"),
+                    rejectUnknownKeys(drop, java.util.Set.of("item", "chancePercent", "minLevel", "maxLevel"),
                             "inventory.drops[" + index + "]");
                     JsonNode itemNode = drop.get("item");
                     if (itemNode == null || itemNode.isNull()) {
@@ -350,6 +359,12 @@ public class NpcInventory {
                     int chance = requireBoundedInt(drop.get("chancePercent"),
                             "inventory.drops[" + index + "].chancePercent", 0, 100, 100);
                     inventory.setDrop(index, item, chance);
+                    int highest = com.storynpcs.domain.level.LevelRange.HIGHEST;
+                    DropEntry entry = inventory.drops.get(index);
+                    entry.setMinLevel(requireBoundedInt(drop.get("minLevel"),
+                            "inventory.drops[" + index + "].minLevel", 0, highest, 0));
+                    entry.setMaxLevel(requireBoundedInt(drop.get("maxLevel"),
+                            "inventory.drops[" + index + "].maxLevel", 0, highest, 0));
                     index++;
                 }
             }

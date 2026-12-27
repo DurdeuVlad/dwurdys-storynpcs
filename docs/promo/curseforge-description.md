@@ -2,7 +2,7 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.7.0 is out for Minecraft 1.21.1.** Minecraft 1.20.1 and 26.1.2 have 1.6.1, with everything on this page except what is marked (1.7.0). The server and all players need the same version.
+**1.7.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It brings levels, regions, boss fights and connections to three other mods. The server and all players need the same version.
 
 ## A whole village in one command
 
@@ -25,10 +25,17 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 - **Parties:** kills, visits and talks count for every member nearby. The others show on the screen with their health and next step. With FTB Teams installed, its parties are used.
 - **Fair loot:** for each NPC, choose who gets the drops: anyone, the last hit, the party, or everyone who fought or healed, each with drops of their own.
 
+## Levels, regions and boss fights
+
+- **Levels:** give an NPC a level and a rank: normal, elite or boss. Health, damage and loot grow with it, and players see at a glance whether it is too strong for them. A level can come from the region, or follow the players nearby.
+- **Regions:** mark a part of the world with a wand and give it a name, music, levels for its NPCs and rules, such as no building or no fights between players. Players see the name when they come in, and you decide who may enter.
+- **Boss fights:** attacks that players see coming on the ground and can step out of, phases with another look and other music, helpers and shields. The boss grows with the number of fighters and starts over when all of them are gone. Start with the finished boss and change what you like.
+- Your players can pick another color for the marks of a boss, and turn off music and names for themselves.
+
 ## Make them look and move like nobody else
 
 - **Skin editor:** paint directly on the figure, body and clothes separately. Start from any skin or drop a skin file onto the window. Every player sees the result, without a resource pack.
-- **Animator:** drag an arm, a leg or the head, add the next pose and press Play. 21 animations come with the mod, such as wave, bow, hammer and sit down.
+- **Animator:** drag an arm, a leg or the head, add the next pose and press Play. 29 animations come with the mod, such as wave, bow, hammer and sit down.
 - **Any mob:** an NPC can look like any mob of the game or of your other mods, with its size, sounds and movement. Humans can be dwarfs, elves or brutes.
 - **Scenes:** NPCs speak, walk, fight and move together, each line at its second.
 
@@ -43,9 +50,9 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 | **Bankers** | A private vault for each player at the banker NPC, with extra tabs they buy for a price you set, in any item. |
 | **Mail** | Quests and NPCs can send players letters, and players can write their own. |
 
-## Works with your other mods (1.7.0)
+## Works with your other mods
 
-Your NPCs and quests know these mods when they are installed. All of them are **optional**: use one, all three or none. You set everything up in the same in-game editors.
+Your NPCs and quests know these mods when they are installed. All of them are **optional**: use one, all three or none. On Minecraft 26.1.2 none of the three exists yet. You set everything up in the same in-game editors.
 
 | With | You get |
 |---|---|
@@ -66,8 +73,8 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Change it live.** Edit files while the server runs, then `/storynpcs reload`. Every file is checked first and only content that passes is swapped in. Problems name the file they came from.
 - **Undo for everything**. The last 20 versions of every NPC, conversation, quest, skin and building are kept. See what changed, when and by whom, and restore it with one click, deleted things too.
 - **Your rules**. One settings file with explanations, `/storynpcs config` in the game, and permissions for LuckPerms: let writers write quests and builders make NPCs without making them operators. Shops, banks, travel, parties, scripts, wild NPCs and more can be limited or turned off.
-- **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. Nine creator tools have their own creative tab.
-- **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes and player data, with a search. You never type an id.
+- **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. Ten creator tools have their own creative tab.
+- **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes, regions and player data, with a search. You never type an id.
 - **Nine blocks.** Player detector, border that only some players pass, quest location, mailbox, carpentry bench for your own recipes, building copier, building site, scripted block and story door.
 - **Import from CustomNPCs** (for worlds from 1.21.1 and 1.20.1, also after you move them to 26.1.2). `/storynpcs import customnpcs` brings over your clones, dialogs, quests, factions and shops, and with them the whole world: the NPCs standing in it, placed blocks, travel places, recipes, scenes and scripts, and players keep their progress and what is in their banks. It first shows what will come over and lists what will not. Your CustomNPCs files are never changed.
 - **Scripts.** Write JavaScript that reacts to what happens to an NPC. It can make the NPC talk, walk somewhere, attack, wave, run commands and remember things. Every script says what it is allowed to do, and one that takes too long is stopped before it slows the server down.
