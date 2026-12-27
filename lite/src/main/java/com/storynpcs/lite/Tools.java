@@ -1,5 +1,6 @@
 package com.storynpcs.lite;
 
+import com.storynpcs.item.RegionWandItem;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -38,17 +39,19 @@ final class Tools implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH) public void on(PlayerInteractEvent event) {
         Action action = event.getAction();
-        if (event.getHand() == null || action != Action.RIGHT_CLICK_BLOCK && action != Action.RIGHT_CLICK_AIR) return;
+        if (event.getHand() == null || action == Action.PHYSICAL) return;
         var player = ((CraftPlayer) event.getPlayer()).getHandle();
         InteractionHand hand = hand(event.getHand());
         Tool tool = Tool.of(player.getItemInHand(hand));
         if (tool == null) return;
+        // Nobody wants to break the block. For marking corners, either button is right.
         event.setCancelled(true);
+        if (action.isLeftClick() && (action != Action.LEFT_CLICK_BLOCK || !(tool.behavior() instanceof RegionWandItem))) return;
         int now = Bukkit.getCurrentTick();
         if (now - clicked.getOrDefault(player.getUUID(), -SAME_CLICK_TICKS) < SAME_CLICK_TICKS) return;
         clicked.put(player.getUUID(), now);
         InteractionResult result = InteractionResult.PASS;
-        if (action == Action.RIGHT_CLICK_BLOCK) {
+        if (event.getClickedBlock() != null) {
             BlockPos pos = ((CraftBlock) event.getClickedBlock()).getPosition();
             var at = event.getInteractionPoint();
             Vec3 point = at == null ? Vec3.atCenterOf(pos) : new Vec3(at.getX(), at.getY(), at.getZ());

@@ -14,10 +14,13 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A form of the mod as one of Minecraft's dialogs. What can be typed or switched is an input of the
@@ -101,7 +104,8 @@ abstract class FormWindow {
                 show();
             });
         }
-        for (int i = 0; i < rows.size(); i++) offer(add, rows.get(i), names.get(i));
+        Set<String> sides = new HashSet<>();
+        for (int i = 0; i < rows.size(); i++) offer(add, rows.get(i), names.get(i), sides);
         buttons(window, add);
         window.exit(closeLabel(), answers -> {
             take(answers, asked);
@@ -155,6 +159,7 @@ abstract class FormWindow {
         List<Name> names = new ArrayList<>();
         List<String> headers = new ArrayList<>();
         Map<String, Integer> uses = new HashMap<>();
+        Map<String, String> open = new HashMap<>();
         String above = "";
         String header = "";
         int more = 1;
@@ -162,8 +167,14 @@ abstract class FormWindow {
             Component label = Lists.text(row.label());
             String own = desk.words(label);
             Name name = new Name(own, own);
+            String line = openLine(open, row.id());
+            if (row.kind() == FormField.Kind.ENTRY && Boolean.parseBoolean(input().value(row))) {
+                open.put(row.id() + ".", own.split(", ")[0]);
+            }
             if (row.kind() == FormField.Kind.HEADER) {
                 header = own;
+            } else if (line != null && row.kind() != FormField.Kind.NOTE && !own.isEmpty()) {
+                name = new Name(line + ": " + own, line + ": " + own);
             } else if (own.isEmpty()) {
                 name = new Name(above + " " + ++more, above + " " + more);
             } else if (label.getString().startsWith(" ") && !above.isEmpty()) {
@@ -184,6 +195,11 @@ abstract class FormWindow {
             if (!place.isEmpty()) names.set(i, new Name(place + ": " + full, place + ": " + names.get(i).owner()));
         }
         return names;
+    }
+
+    /** The opened line that a row belongs to: a dialog has no indents. */
+    private static String openLine(Map<String, String> open, String row) {
+        return open.keySet().stream().filter(row::startsWith).max(Comparator.comparingInt(String::length)).map(open::get).orElse(null);
     }
 
     private void ask(Window window, FormField field, String name, List<Asked> asked) {
@@ -256,8 +272,8 @@ abstract class FormWindow {
         }
     }
 
-    /** The buttons of a row. */
-    private void offer(Buttons add, FormField field, Name names) {
+    /** The buttons of a row. @param sides those that are there already, so that no two have the same name */
+    private void offer(Buttons add, FormField field, Name names, Set<String> sides) {
         String name = names.full();
         String owner = shortened(names.owner());
         Component hint = field.hint() == null ? null : Lists.text(field.hint());
@@ -280,7 +296,9 @@ abstract class FormWindow {
         for (FormField.Side side : field.sides()) {
             // An arrow or a plus says nothing without the row that it stands in.
             boolean isSign = side.label().key() == null && side.hint() != null;
-            add.add(Component.literal(owner + ": ").append(Lists.text(isSign ? side.hint() : side.label())),
+            Component does = Lists.text(isSign ? side.hint() : side.label());
+            boolean isTaken = !sides.add(owner + ": " + desk.words(does));
+            add.add(Component.literal((isTaken ? shortened(name) : owner) + ": ").append(does),
                     side.hint() == null ? null : Lists.text(side.hint()), () -> change(side.run()));
         }
         if (field.hasItemData() && field.kind() != FormField.Kind.PICK) {

@@ -43,7 +43,11 @@ public final class Screens {
         surroundings.tick(player, tick);
     }
 
-    public void entitiesForgotten(ServerPlayer player) { overheads.forget(player); }
+    /** The client starts anew, after a death or in another world. */
+    public void startsAnew(ServerPlayer player) {
+        overheads.forget(player);
+        surroundings.startsAnew(player);
+    }
 
     public void left(ServerPlayer player) { editors.forget(player.getUUID()); }
 

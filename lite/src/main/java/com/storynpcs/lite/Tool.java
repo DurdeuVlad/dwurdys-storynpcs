@@ -25,7 +25,7 @@ public final class Tool {
     private static final Map<String, Item> SHOWN = Map.of("npc_wand", Items.STICK, "npc_cloner", Items.PRISMARINE_SHARD,
             "npc_path", Items.LEAD, "npc_mounter", Items.SADDLE, "npc_dialogue_wand", Items.FEATHER,
             "nbt_book", Items.BOOK, "npc_teleporter", Items.ENDER_PEARL, "npc_remover", Items.SHEARS,
-            "npc_soulstone", Items.AMETHYST_SHARD, "region_wand", Items.BLAZE_ROD);
+            "npc_soulstone", Items.AMETHYST_SHARD, "region_wand", Items.BREEZE_ROD);
 
     private final String id;
     private final ToolItem behavior;
