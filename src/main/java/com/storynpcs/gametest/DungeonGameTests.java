@@ -275,6 +275,29 @@ public class DungeonGameTests {
                 "the player is brought home")).thenExecute(() -> end(helper, dungeon, player)).thenSucceed();
     }
 
+    /** Nobody sends operators home while they look around, but one who played and joins again wants to go home as well. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_operator")
+    public static void anOperatorComesHomeAfterARestart(GameTestHelper helper) {
+        Dungeon dungeon = new Dungeon(id("operator"), "Operator");
+        save(helper, dungeon, Workshop.startSmall(dungeon));
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer owner = player(helper, "Operator");
+        server.getPlayerList().op(owner.nameAndId());
+        Vec3 home = owner.position();
+        ServerPlayer[] again = new ServerPlayer[1];
+        helper.assertTrue(dungeons(helper).tryOut(owner, dungeon, "normal").isEmpty(), "goes in");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(isIn(helper, owner, dungeon), "is in it")).thenExecute(() -> {
+            WorkGameTests.leave(owner);
+            dungeons(helper).close();
+            dungeons(helper).open(server.getWorldPath(LevelResource.ROOT).resolve("storynpcs").resolve("dungeon_copies"));
+            again[0] = joinAgain(helper, owner);
+        }).thenWaitUntil(() -> helper.assertTrue(again[0].level() == helper.getLevel()
+                && again[0].position().distanceTo(home) < 0.1, "is home, " + again[0].position())).thenExecute(() -> {
+            server.getPlayerList().deop(again[0].nameAndId());
+            end(helper, dungeon, again[0]);
+        }).thenSucceed();
+    }
+
     // ---- helpers ----
 
     private static NamespacedId id(String name) { return NamespacedId.of("storynpcs:test/dungeon_" + name); }
@@ -372,6 +395,10 @@ public class DungeonGameTests {
     private static void hit(Mob enemy, ServerPlayer player) {
         enemy.invulnerableTime = 0;
         enemy.hurt(player.damageSources().playerAttack(player), 1000);
+    }
+
+    private static ServerPlayer joinAgain(GameTestHelper helper, ServerPlayer player) {
+        return RankingGameTests.player(helper, player.getGameProfile().name(), player.getUUID());
     }
 
     private static ServerPlayer player(GameTestHelper helper, String name) {
