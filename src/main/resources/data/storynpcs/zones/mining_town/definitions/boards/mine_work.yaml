@@ -1,0 +1,84 @@
+# The board beside the steward: everybody gets 3 of these tasks, and others the next day. Everything is paid in coins.
+schemaVersion: 1
+id: "karrowmoor:mine_work"
+name: "Mine Work"
+about: "Paid the same day, in coin. New notes at every first shift."
+tasksPerPlayer: 3
+reset: "DAILY"
+# One swap a day is free. The second one costs 5 coins, the third one 10.
+swap: { most: 3, free: 1, priceItem: { itemId: "storynpcs:coin" }, price: 5, rise: 5 }
+# After all three. Everybody gets the coins and picks one of the others.
+chest:
+  - { type: "ITEM", target: "storynpcs:coin", amount: 30 }
+  - { type: "ITEM", target: "minecraft:magma_cream", amount: 1, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}', pick: true }
+  - { type: "ITEM", target: "minecraft:golden_apple", amount: 2, pick: true }
+  - { type: "ITEM", target: "minecraft:experience_bottle", amount: 10, pick: true }
+tasks:
+  - key: "dungeon"
+    title: "One more shift below"
+    description: "Any dungeon, any difficulty. Ebba counts those who come back."
+    step: { id: "task", type: "FINISH_DUNGEON", target: "*", requiredCount: 1 }
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 12 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 30 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }
+  - key: "upgrade"
+    title: "Work for the anvil"
+    description: "A cold fire costs money. Have a smith bring something of yours to its next level."
+    step: { id: "task", type: "UPGRADE_ITEM", target: "*", requiredCount: 1 }
+    mostCount: 2
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 6 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 15 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }
+  - key: "hollow"
+    title: "Quiet in the tunnels"
+    description: "Put @count of the Hollow to rest."
+    step: { id: "task", type: "KILL_ENTITY", target: "faction:karrowmoor:hollow", requiredCount: 8 }
+    mostCount: 14
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 10 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 16 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }
+  - key: "ore"
+    title: "For the furnace: @target"
+    description: "The big furnace eats more than the town. Bring @count."
+    step: { id: "task", type: "COLLECT_ITEM", target: "minecraft:raw_iron", requiredCount: 12, consume: true }
+    otherTargets: ["minecraft:raw_copper", "minecraft:coal"]
+    mostCount: 24
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 6 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 14 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }
+  - key: "lamps"
+    title: "More lamps"
+    description: "They break when somebody drops them. Somebody always drops them."
+    step: { id: "task", type: "CRAFT_ITEM", target: "minecraft:lantern", requiredCount: 2 }
+    mostCount: 5
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 5 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 8 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }
+  - key: "beds"
+    title: "Iron for the rails"
+    description: "Iron from your own furnace. Smelt @count ingots."
+    step: { id: "task", type: "CRAFT_ITEM", target: "minecraft:iron_ingot", requiredCount: 8 }
+    mostCount: 16
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 6 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 12 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }
+  - key: "moor"
+    title: "Safe on the moor: @target"
+    description: "They come up from the bog at night. Defeat @count of them."
+    step: { id: "task", type: "KILL_ENTITY", target: "minecraft:zombie", requiredCount: 4 }
+    otherTargets: ["minecraft:skeleton", "minecraft:spider"]
+    mostCount: 8
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 7 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 10 }
+      - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 10 }

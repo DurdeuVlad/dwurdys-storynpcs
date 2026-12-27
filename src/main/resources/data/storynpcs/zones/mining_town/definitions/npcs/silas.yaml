@@ -1,0 +1,26 @@
+# Players sell to each other here, for coins. All auctioneers with the same word at "market" show the same things, so put
+# more of them into your other towns. What is left out, such as the fee, is the setting of the server.
+schemaVersion: 1
+id: "karrowmoor:silas"
+display:
+  name: "Silas Crane"
+  title: "Auctioneer"
+  skinPainted: "karrowmoor:silas"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:silas"
+factionId: "karrowmoor:miners"
+mark: { type: 1, color: 16776960, text: "!", quest: "karrowmoor:k3_going_once" }
+auctioneer:
+  market: "main"
+  priceItem: "storynpcs:coin"
+voice:
+  lines:
+    idle:
+      - "Going once!"
+      - "Sold to the person who did not scratch their nose!"
+  idleSeconds: 45

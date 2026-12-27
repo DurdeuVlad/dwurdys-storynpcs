@@ -26,6 +26,8 @@ finds flat land and offers to build **Larkhill** there: a farming village with i
 
 For players who are past that, `/storynpcs zone find market_town` builds **Merrowhaven**: a harbour town with quest boards, a raid, a caravan and a winter feast, titles, ranking boards, and 8 quests that end with a boss in the hills.
 
+And for those who want to earn something, `/storynpcs zone find mining_town` builds **Karrowmoor**: a mining town where work is paid in coins, with two party dungeons, two blacksmiths, an auction hall, and 8 quests that lead down to the last smith of the mine.
+
 The same commands save a piece of your own world, with its NPCs, quests and buildings, as one file that you can share. See [zones](docs/creator/ZONES.md).
 
 ## What you can build

@@ -1,0 +1,22 @@
+# Stands in the Old Shaft, see "people" in dungeons/old_shaft.yaml. He is nobody's enemy, so he does not have to be
+# beaten.
+schemaVersion: 1
+id: "karrowmoor:nils"
+display:
+  name: "Nils"
+  title: "Lampman"
+  skinPainted: "karrowmoor:nils"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+factionId: "karrowmoor:miners"
+voice:
+  lines:
+    interact:
+      - "Is it still Tuesday?"
+      - "You came through the nest? Through it? The front door was open for a week!"
+      - "Take the chest. It is too heavy for me, and I have carried enough."
+  idleSeconds: 45

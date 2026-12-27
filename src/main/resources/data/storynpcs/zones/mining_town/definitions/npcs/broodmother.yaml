@@ -1,0 +1,53 @@
+# The end of the Old Shaft. An NPC with the body of a spider and a small boss fight: one attack to learn stepping out of
+# the mark, and a second phase.
+schemaVersion: 1
+id: "karrowmoor:broodmother"
+display:
+  name: "Broodmother"
+  title: "Queen of the Nest"
+  modelId: "minecraft:spider"
+  modelSize: 9
+  tint: 0xB0A0C0
+  bossBarMode: 2
+  bossBarColor: "PURPLE"
+level: { from: "REGION", min: 17, max: 17, rank: "ELITE", statsFor: 17 }
+stats:
+  maxHealth: 58
+  attackDamage: 4
+  melee:
+    attackDelayTicks: 28
+  movementSpeed: 0.27
+  aggroRange: 14
+  xpReward: 10
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 10
+  maxCoins: 15
+  drops:
+    - { item: { itemId: "minecraft:string", count: 6 }, chancePercent: 100 }
+    - { item: { itemId: "minecraft:spider_eye", count: 2 }, chancePercent: 60 }
+boss:
+  arenaRadius: 26
+  startRadius: 11
+  resetSeconds: 8
+  healthPerPlayerPercent: 55
+  attacks:
+    - { type: "CIRCLE", damage: 6, radius: 4.5, warningTicks: 26 }
+  phases:
+    - name: "The nest"
+      attacks:
+        - { type: "CHARGE", damage: 6, aim: "FARTHEST" }
+    - name: "The brood"
+      belowHealthPercent: 50
+      helper: "minecraft:cave_spider"
+      helperCount: 2
+      attacks:
+        - { type: "CONE", damage: 5, radius: 7, effect: "minecraft:slowness", effectTicks: 60 }

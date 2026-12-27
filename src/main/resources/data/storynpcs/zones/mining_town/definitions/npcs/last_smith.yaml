@@ -1,0 +1,85 @@
+# The end of the Ember Vault. Rank BOSS makes four times the health and one and a half times the damage of the numbers
+# below. The difficulty of the dungeon sets his level and adds its own percent on top. Everybody who beats him gets drops
+# of their own. The golden axe adds 6 to attackDamage.
+schemaVersion: 1
+id: "karrowmoor:last_smith"
+display:
+  name: "Orrin Karrow"
+  skinPainted: "karrowmoor:last_smith"
+  title: "The Last Smith"
+  modelSize: 7
+  bossBarMode: 2
+  bossBarColor: "RED"
+level: { from: "REGION", min: 18, max: 18, rank: "BOSS", statsFor: 18 }
+stats:
+  maxHealth: 62
+  attackDamage: 0
+  melee:
+    attackDelayTicks: 34
+  movementSpeed: 0.27
+  aggroRange: 16
+  xpReward: 12
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 25
+  maxCoins: 40
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:golden_axe", count: 1 }
+  drops:
+    - item: { itemId: "minecraft:magma_cream", count: 1, components: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}' }
+      chancePercent: 60
+    - { item: { itemId: "minecraft:gold_ingot", count: 3 }, chancePercent: 100 }
+    # Gear can come with a level: storynpcs:upgrade.
+    - item: { itemId: "minecraft:iron_axe", count: 1, components: '{"minecraft:custom_name":"\"Karrow''s Hammer\"","minecraft:enchantments":{"minecraft:sharpness":3,"minecraft:unbreaking":3},"storynpcs:upgrade":{"level":4}}' }
+      chancePercent: 20
+    - item: { itemId: "minecraft:iron_chestplate", count: 1, components: '{"minecraft:custom_name":"\"Apron of the Last Smith\"","minecraft:enchantments":{"minecraft:fire_protection":4,"minecraft:unbreaking":3},"storynpcs:upgrade":{"level":4}}' }
+      chancePercent: 20
+boss:
+  arenaRadius: 30
+  startRadius: 12
+  resetSeconds: 10
+  healthPerPlayerPercent: 60
+  damagePerPlayerPercent: 5
+  startLine: "Another blade for the fire. Hold still."
+  resetLine: "Too soft. Bring me better steel."
+  attacks:
+    - { type: "CIRCLE", damage: 7, radius: 5, warningTicks: 26, line: "Strike!" }
+  phases:
+    - name: "The hammer"
+      attacks:
+        - { type: "CHARGE", damage: 8, aim: "FARTHEST" }
+    - name: "The bellows"
+      belowHealthPercent: 65
+      line: "Bellows! Give me fire!"
+      helper: "karrowmoor:cinder_hound"
+      helperCount: 2
+      attacks:
+        - { type: "CONE", damage: 7, radius: 9 }
+        - { type: "ROCKS", damage: 6, block: "minecraft:magma_block" }
+    - name: "The masterpiece"
+      belowHealthPercent: 30
+      line: "I will be my own masterpiece!"
+      damagePercent: 115
+      pauseTicks: 28
+      look:
+        modelSize: 8
+        tint: 0xFF9060
+        movementSpeed: 0.3
+      attacks:
+        - { type: "ROCKS", damage: 6, count: 10, block: "minecraft:magma_block" }
+        - { type: "CHARGE", damage: 8, aim: "FARTHEST" }
+        - { type: "SHIELD", durationTicks: 80, shieldHealth: 25 }
+voice:
+  lines:
+    kill:
+      - "Back into the fire."
+    death:
+      - "Is it... finished?"

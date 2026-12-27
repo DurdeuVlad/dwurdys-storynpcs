@@ -1,0 +1,70 @@
+schemaVersion: 1
+id: "karrowmoor:jonas"
+title: "Jonas Pell"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Rope, picks, light! And I buy, too, but do not ask me for the prices of the capital."
+    options:
+      - text: "Let me see."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "You look worried."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k4_lamps_for_the_deep", value: "NOT_STARTED" }
+      - text: "How do I make a lantern?"
+        targetNodeId: "check"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k4_lamps_for_the_deep", value: "IN_PROGRESS" }
+      - text: "What sells best in the green hall?"
+        targetNodeId: "best"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "I am out of lamps. The second shift broke four of them, and nobody goes below in the dark. A torch in the middle, eight iron nuggets around it. Four, and I pay well."
+    options:
+      - text: "Four lanterns, coming up."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k4_lamps_for_the_deep" }
+      - text: "I have no iron."
+        targetNodeId: "iron"
+  accept:
+    id: "accept"
+    text: "Make them yourself! I have bought back my own lamps before, and I felt stupid."
+  check:
+    id: "check"
+    text: "One torch, eight nuggets around it. One ingot gives you nine nuggets."
+    options:
+      - text: "Let me see what you have."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  iron:
+    id: "iron"
+    text: "I sell iron. I also sell pickaxes, for people with more time than coins."
+    options:
+      - text: "Let me see."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Something else."
+        targetNodeId: "greeting"
+  best:
+    id: "best"
+    text: "Things that take time. Enchanted books, good gear, whatever comes out of the vault. Nobody pays for cobblestone. I tried."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind your head on the way out!"

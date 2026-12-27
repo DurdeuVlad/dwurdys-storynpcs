@@ -2,6 +2,8 @@
 
 A blacksmith is an NPC that makes the weapons, tools and armor of players better, level by level, for a price and materials. A sword becomes a sword +1, then +2, and so on. Each level makes it 5 percent stronger. You say what a level costs, how often it works, and what happens when it does not.
 
+The mining town [Karrowmoor](ZONES.md#karrowmoor-a-mining-town-for-level-16-and-up) has two blacksmiths to try: one who never fails, and one with a risk.
+
 - [Make a blacksmith](#make-a-blacksmith)
 - [What players see](#what-players-see)
 - [Steps: chance, price and risk](#steps-chance-price-and-risk)

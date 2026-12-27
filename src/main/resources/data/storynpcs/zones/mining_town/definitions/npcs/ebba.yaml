@@ -1,0 +1,22 @@
+# Opens the dungeons: the answers in her conversation have the action OPEN_DUNGEON. Players have to stay near her until
+# their party goes in.
+schemaVersion: 1
+id: "karrowmoor:ebba"
+display:
+  name: "Captain Ebba"
+  title: "Keeper of the Gate"
+  skinPainted: "karrowmoor:ebba"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:ebba"
+factionId: "karrowmoor:miners"
+voice:
+  lines:
+    idle:
+      - "Lamps, water, rope. Then we talk."
+      - "Nobody goes in alone. All right, some do."
+  idleSeconds: 45
