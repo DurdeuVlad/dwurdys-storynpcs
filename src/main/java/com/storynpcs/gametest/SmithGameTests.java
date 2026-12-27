@@ -4,6 +4,7 @@ import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.config.ServerSettings;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.npc.NpcDefinition;
@@ -16,6 +17,7 @@ import com.storynpcs.domain.role.smith.UpgradeStep;
 import com.storynpcs.domain.role.smith.UpgradeStep.OnFail;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.GearUpgrade;
+import com.storynpcs.item.Payment;
 import com.storynpcs.runtime.smith.Smithy;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import net.minecraft.core.BlockPos;
@@ -128,6 +130,24 @@ public final class SmithGameTests {
         forge.is(1, 1, 0, "with a third one it works");
         forge.is(2, 5, 0, "which is the one that was used");
         helper.assertTrue(forge.player.getInventory().getItem(3).isEmpty(), "up");
+        forge.close();
+    }
+
+    /** A price in coins comes out of the wallet. */
+    @GameTest(template = TEMPLATE, batch = "smith_coins")
+    public static void coinsPayForAnUpgrade(GameTestHelper helper) {
+        BlacksmithRole role = new BlacksmithRole();
+        UpgradeStep step = new UpgradeStep(1, 100, 5_000);
+        step.setPriceItem(ItemKind.COIN);
+        role.setSteps(List.of(step));
+        Forge forge = new Forge(helper, "coins", role);
+        forge.player.getInventory().setItem(1, new ItemStack(Items.IRON_SWORD));
+        Payment.give(forge.player, ItemKind.COIN, 5_100);
+        forge.tryOnce(1, false, WORKS);
+        forge.is(1, 1, 0, "paid from the wallet");
+        helper.assertTrue(forge.row(1).costs().getFirst().held() == 100, "100 are left");
+        forge.tryOnce(1, false, WORKS);
+        forge.is(1, 1, 0, "too little for another one");
         forge.close();
     }
 

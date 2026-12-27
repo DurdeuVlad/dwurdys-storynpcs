@@ -85,16 +85,16 @@ public final class OfferForm extends FormInput {
                 offer.setOfferItemId(idOf(kind));
                 offer.setOfferItemData(dataOf(kind));
             }).required();
-            whole("offer.gives_count", 1, 64, offer::getOfferCount, offer::setOfferCount);
+            whole("offer.gives_count", 1, TradeListing.mostOf(offer.getOfferItemId()), offer::getOfferCount, offer::setOfferCount);
             item("offer.price", kind(offer::getPriceItemId, offer::getPriceItemData), kind -> {
                 offer.setPriceItemId(idOf(kind));
                 offer.setPriceItemData(dataOf(kind));
             }).required();
-            whole("offer.price_count", 1, 64, offer::getPriceCount, offer::setPriceCount);
+            whole("offer.price_count", 1, TradeListing.mostOf(offer.getPriceItemId()), offer::getPriceCount, offer::setPriceCount);
             item("offer.also", kind(offer::getSecondaryPriceItemId, offer::getSecondaryPriceItemData), this::setSecond)
                     .whenEmpty(FormText.of("offer.also.empty")).hint(FormText.of("offer.also.hint"));
             if (!blank(offer.getSecondaryPriceItemId())) {
-                whole("offer.also_count", 1, 64, offer::getSecondaryPriceCount, offer::setSecondaryPriceCount);
+                whole("offer.also_count", 1, TradeListing.mostOf(offer.getSecondaryPriceItemId()), offer::getSecondaryPriceCount, offer::setSecondaryPriceCount);
             }
             unlimited("offer.stock", 1_000_000, 1, offer::getMaxUses, offer::setMaxUses);
             if (offer.getMaxUses() > 0) {

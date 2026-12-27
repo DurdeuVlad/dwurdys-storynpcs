@@ -28,9 +28,9 @@ final class SmithPath {
 
     static List<String> suggestValues(String path, boolean adding) {
         Class<?> type = VALUES.typeOf(path, adding);
-        if (type == UpgradeCost.class) return List.of("minecraft:iron_ingot 3", "minecraft:diamond 1");
+        if (type == UpgradeCost.class) return List.of("minecraft:iron_ingot 3", "minecraft:diamond 1", "storynpcs:coin 100");
         if (type == UpgradeStep.class) return List.of("5 60", "8 30");
-        if (type == ItemKind.class) return List.of("minecraft:emerald", "minecraft:gold_ingot");
+        if (type == ItemKind.class) return List.of("minecraft:emerald", "storynpcs:coin");
         if (adding) return type == String.class ? List.of("minecraft:diamond_sword", "#minecraft:swords") : List.of();
         return VALUES.suggestValues(path);
     }

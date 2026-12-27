@@ -203,8 +203,8 @@ class ServerSettingsTest {
     /** If this fails, copy the rows it expects into the guide. */
     @Test
     void theGuideListsEverySetting() throws IOException {
-        List<String> rows = ServerSettings.all().stream().map(setting -> "| `" + setting.name() + "` | `"
-                + setting.defaultValue() + "` | " + setting.allowed() + " | " + setting.about() + " |").toList();
+        List<String> rows = ServerSettings.all().stream().map(setting -> "| `" + setting.name() + "` | "
+                + (setting.defaultValue().equals("") ? "empty" : "`" + setting.defaultValue() + "`") + " | " + setting.allowed() + " | " + setting.about() + " |").toList();
         assertThat(Files.readAllLines(Path.of("docs/CONFIGURATION.md")).stream()
                 .dropWhile(line -> !line.equals("## All settings")).filter(line -> line.startsWith("| `"))
                 .toList()).containsExactlyElementsOf(rows);

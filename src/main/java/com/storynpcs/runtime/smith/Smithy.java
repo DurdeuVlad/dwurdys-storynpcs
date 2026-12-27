@@ -192,9 +192,9 @@ public final class Smithy {
                         cost.item().itemId().toString()));
             }
             // A plain item also counts those with data, which another part of the price may need.
-            int needed = cost.count() + (cost.item().data().isEmpty() ? costs.stream()
-                    .filter(other -> other != cost && other.item().itemId().equals(cost.item().itemId()))
-                    .mapToInt(UpgradeCost::count).sum() : 0);
+            int needed = !cost.item().data().isEmpty() ? cost.count() : costs.stream()
+                    .filter(other -> other.item().itemId().equals(cost.item().itemId()))
+                    .mapToInt(UpgradeCost::count).reduce(0, UpgradeCost::sum);
             Optional<MutableComponent> missing = Payment.missing(player, cost.item(), needed);
             if (missing.isPresent()) return Optional.of(missing.get());
         }

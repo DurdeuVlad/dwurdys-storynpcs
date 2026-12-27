@@ -85,6 +85,8 @@ public class StoryNpcsNetwork {
                 }
         );
 
+        registrar.playToClient(ClientboundWalletPayload.TYPE, ClientboundWalletPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> payload.accept(context.player())));
         registrar.playToClient(ClientboundAnimationsPayload.TYPE, ClientboundAnimationsPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateAnimations(payload)));

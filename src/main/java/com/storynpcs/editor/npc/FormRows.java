@@ -1116,6 +1116,8 @@ final class FormRows extends RowBuilder {
                 inventory::getLootFor, inventory::setLootFor));
         whole("items.min_xp", 0, 100_000, inventory::getMinExp, inventory::setMinExp);
         whole("items.max_xp", 0, 100_000, inventory::getMaxExp, inventory::setMaxExp);
+        whole("items.min_coins", 0, ItemKind.MOST_COINS, inventory::getMinCoins, inventory::setMinCoins);
+        whole("items.max_coins", 0, ItemKind.MOST_COINS, inventory::getMaxCoins, inventory::setMaxCoins);
         include(new LevelRows(form).drops());
     }
 

@@ -101,16 +101,9 @@ public class BlacksmithRole {
     /** The whole price of a try, each item once. */
     public List<UpgradeCost> costs(UpgradeStep step, boolean isProtected) {
         Map<ItemKind, Integer> sum = new LinkedHashMap<>();
-        if (step.getPrice() > 0) sum.merge(step.getPriceItem(), step.getPrice(), Integer::sum);
-        for (UpgradeCost material : step.getMaterials()) sum.merge(material.item(), material.count(), Integer::sum);
-        if (isProtected && protection != null) sum.merge(protection.item(), protection.count(), Integer::sum);
-        // Four materials, a price and a protection of 100,000 each fit into an int, but not into a cost.
-        return sum.entrySet().stream()
-                .map(cost -> new UpgradeCost(cost.getKey(), Math.min(cost.getValue(), UpgradeCost.MAX_COUNT))).toList();
-    }
-
-    /** Whether a try at this step can harm the item, which is all that a protection prevents. */
-    public static boolean isRisky(UpgradeStep step) {
-        return step.getOnFail() != UpgradeStep.OnFail.NOTHING && step.getChance() < 100;
+        if (step.getPrice() > 0) sum.merge(step.getPriceItem(), step.getPrice(), UpgradeCost::sum);
+        for (UpgradeCost material : step.getMaterials()) sum.merge(material.item(), material.count(), UpgradeCost::sum);
+        if (isProtected && protection != null) sum.merge(protection.item(), protection.count(), UpgradeCost::sum);
+        return sum.entrySet().stream().map(cost -> new UpgradeCost(cost.getKey(), cost.getValue())).toList();
     }
 }

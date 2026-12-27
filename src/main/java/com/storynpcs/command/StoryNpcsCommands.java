@@ -289,6 +289,7 @@ public final class StoryNpcsCommands {
                 .then(BoardCommands.create())
                 .then(TitleCommands.create())
                 .then(SmithCommands.gear())
+                .then(CoinCommands.create())
                 .then(RankingCommands.create())
                 .then(ConfigCommands.create())
                 .then(IntegrationCommands.create())

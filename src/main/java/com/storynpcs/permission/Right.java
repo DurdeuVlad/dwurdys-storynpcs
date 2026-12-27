@@ -39,6 +39,8 @@ public enum Right {
     BOARDS("boards"),
     /** To make titles, and to give and take them. */
     TITLES("titles"),
+    /** To give and take coins, and to see how many somebody has. */
+    COINS("coins"),
     /** To see and change the progress, mail and vaults of other players. */
     PLAYERS("players"),
     BUILD("build"),

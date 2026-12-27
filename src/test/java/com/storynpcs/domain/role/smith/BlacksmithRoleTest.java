@@ -101,6 +101,8 @@ class BlacksmithRoleTest {
         var step = new UpgradeStep(1, 40, 3, UpgradeCost.of("minecraft:diamond", 1), UpgradeCost.of("minecraft:emerald", 2));
         assertThat(smith.costs(step, false)).containsExactly(UpgradeCost.of("minecraft:emerald", 5), UpgradeCost.of("minecraft:diamond", 1));
         assertThat(smith.costs(step, true)).containsExactly(UpgradeCost.of("minecraft:emerald", 10), UpgradeCost.of("minecraft:diamond", 1));
+        step.setPrice(1_000_000_000);
+        assertThat(smith.costs(step, true).getFirst().count()).as("no more than there can be").isEqualTo(1_000_000_000);
         step.setPrice(0);
         step.setMaterials(List.of());
         assertThat(smith.costs(step, false)).isEmpty();
@@ -143,7 +145,7 @@ class BlacksmithRoleTest {
                 () -> smith.setSteps(Collections.nCopies(21, step)), () -> smith.setItems(Collections.nCopies(33, "a:b")),
                 () -> step.setFrom(0), () -> step.setChance(0), () -> step.setChance(101), () -> step.setPrice(-1),
                 () -> step.setMaterials(Collections.nCopies(5, UpgradeCost.of("minecraft:stone", 1))),
-                () -> UpgradeCost.of("minecraft:stone", -1), () -> UpgradeCost.of("minecraft:stone", 100_001))) {
+                () -> UpgradeCost.of("minecraft:stone", -1), () -> UpgradeCost.of("minecraft:stone", 1_000_000_001))) {
             assertThrows(IllegalArgumentException.class, wrong);
         }
         assertAll(() -> smith.setItems(null), () -> smith.setTakes(null), () -> step.setOnFail(null),

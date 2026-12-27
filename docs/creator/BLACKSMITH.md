@@ -49,7 +49,7 @@ A step says how an item gets to a level. It counts for that level and all after 
 - **One level lost**: a sword +6 goes back to +5. It never goes below 0.
 - **It breaks**: the item is gone, with its enchantments and its name.
 
-The price and the materials are gone after every try, whether it worked or not.
+The price can be [coins](COINS.md) or any item. The price and the materials are gone after every try, whether it worked or not.
 
 A step can have conditions, such as a finished quest or level 20, and then only players who meet them get it. Others see what is missing.
 

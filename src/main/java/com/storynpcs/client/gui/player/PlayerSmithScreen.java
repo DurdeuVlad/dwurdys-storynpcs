@@ -60,6 +60,9 @@ public class PlayerSmithScreen extends UiScreen {
         this.isProtected = before instanceof PlayerSmithScreen smith && smith.isProtected;
     }
 
+    @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
     private int detailLeft() { return contentLeft() + contentWidth() * 45 / 100 + UiTheme.PAD_M; }
 
     private int detailBottom() { return contentBottom() - UiTheme.BUTTON_H - UiTheme.PAD_S; }
