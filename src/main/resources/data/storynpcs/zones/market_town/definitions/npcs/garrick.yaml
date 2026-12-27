@@ -1,0 +1,23 @@
+# Wants barrels, and pays for them with luck.
+schemaVersion: 1
+id: "merrowhaven:garrick"
+display:
+  name: "Garrick"
+  title: "Cooper"
+  skinPainted: "merrowhaven:garrick"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:garrick"
+factionId: "merrowhaven:townsfolk"
+mark: { type: 1, color: 16776960, text: "!", quest: "merrowhaven:m3_barrels_for_the_boats" }
+voice:
+  lines:
+    idle:
+      - "Measure twice, swear once."
+      - "That one leaks. That one is for the neighbors."
+      - "A barrel is a box that thought about it."
+  idleSeconds: 45

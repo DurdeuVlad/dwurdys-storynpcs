@@ -1,0 +1,98 @@
+schemaVersion: 1
+id: "merrowhaven:corin"
+title: "Sergeant Corin"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Town that way, trouble that way. I am the part in between."
+    options:
+      - text: "Isolde says a wagon is late."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", value: "NOT_STARTED" }
+      - text: "Where was the smoke?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", value: "IN_PROGRESS" }
+      - text: "What now?"
+        targetNodeId: "gate_offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m6_hold_the_gate", value: "NOT_STARTED" }
+      - text: "I am ready."
+        targetNodeId: "gate_remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m6_hold_the_gate", value: "IN_PROGRESS" }
+      - text: "Will they come back?"
+        targetNodeId: "after"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m6_hold_the_gate", value: "COMPLETED" }
+      - text: "Who are these people?"
+        targetNodeId: "gang"
+      - text: "Have you eaten today?"
+        targetNodeId: "supper"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "COMPLETED" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Osric the peddler. Never early, never this late. There is smoke south of the road, where the trail goes into the hills. I cannot leave the gate. Bring him to the square, and expect company on the way."
+    options:
+      - text: "I will find him."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m5_the_late_wagon" }
+      - text: "Let me get a better sword first."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "He walks when you walk and stops when you stop. Stay close to him."
+  remind:
+    id: "remind"
+    text: "Out along the road, past the broken bar, then south on the trail. If they beat him down, give him a moment and take him along again."
+  gate_offer:
+    id: "gate_offer"
+    text: "Tollmen. I knew it. They will want him back, and they have to come through here. Stand with me. Three waves, I would say. They have never managed four."
+    options:
+      - text: "Let them come."
+        targetNodeId: "gate_accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m6_hold_the_gate" }
+      - text: "Give me a minute."
+        targetNodeId: "bye"
+  gate_accept:
+    id: "gate_accept"
+    text: "Stay near me. You have ten seconds to say something clever."
+  gate_remind:
+    id: "gate_remind"
+    text: "Then stay where I can see you. They are coming."
+  after:
+    id: "after"
+    text: "On some evenings, all of them at once. We call it Toll Day. Ask Isolde what we should do about Vask."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  gang:
+    id: "gang"
+    text: "Vask and whoever he can pay. They sit in the old toll house, north of the road. There is a board with bounties inside the gate, if you want to be paid for it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  supper:
+    id: "supper"
+    text: "Is it that late? Tally sent you. It is always Tally."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Keep to the road."

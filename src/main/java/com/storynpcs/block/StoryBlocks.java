@@ -59,6 +59,15 @@ public final class StoryBlocks {
             forAuthors("scripted_block", () -> new ScriptedBlock(author()));
     public static final RegistryObject<StoryDoorBlock> SCRIPTED_DOOR =
             withItem("scripted_door", () -> new StoryDoorBlock(author()), AuthorDoorItem::new);
+    public static final RegistryObject<RankingBoardBlock> RANKING_BOARD =
+            forAuthors("ranking_board", () -> new RankingBoardBlock(author().sound(SoundType.WOOD).noOcclusion()));
+
+    public static final RegistryObject<QuestBoardBlock> QUEST_BOARD =
+            forAuthors("quest_board", () -> new QuestBoardBlock(author().sound(SoundType.WOOD).noOcclusion()));
+
+    /** Without an item: only a ranking board places it. */
+    public static final RegistryObject<BoardPartBlock> BOARD_PART =
+            BLOCKS.register("board_part", () -> new BoardPartBlock(author().sound(SoundType.WOOD).noOcclusion()));
 
     public static final RegistryObject<BlockEntityType<BenchBlockEntity>> BENCH_ENTITY =
             entity("carpentry_bench", BenchBlockEntity::new, CARPENTRY_BENCH);
@@ -77,6 +86,10 @@ public final class StoryBlocks {
             entity("scripted_block", ScriptedBlockEntity::new, SCRIPTED_BLOCK);
     public static final RegistryObject<BlockEntityType<DoorBlockEntity>> DOOR_ENTITY =
             entity("scripted_door", DoorBlockEntity::new, SCRIPTED_DOOR);
+    public static final RegistryObject<BlockEntityType<RankingBoardEntity>> RANKING_ENTITY =
+            entity("ranking_board", RankingBoardEntity::new, RANKING_BOARD);
+    public static final RegistryObject<BlockEntityType<QuestBoardEntity>> QUEST_BOARD_ENTITY =
+            entity("quest_board", QuestBoardEntity::new, QUEST_BOARD);
 
     /** Needs two free blocks, and an operator like the other blocks for authors. */
     private static final class AuthorDoorItem extends DoubleHighBlockItem {

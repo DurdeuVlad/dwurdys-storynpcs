@@ -1,0 +1,23 @@
+# Explains titles and the ranking boards, and gives the last quest.
+schemaVersion: 1
+id: "merrowhaven:piers"
+display:
+  name: "Piers"
+  title: "Chronicler"
+  skinPainted: "merrowhaven:piers"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:piers"
+factionId: "merrowhaven:townsfolk"
+mark: { type: 1, color: 16776960, text: "!", quest: "merrowhaven:m8_a_name_on_the_board" }
+voice:
+  lines:
+    idle:
+      - "Fourth place is still a place."
+      - "I write what happened. What people say happened costs extra."
+      - "A new week begins on Monday, and everybody starts at nothing."
+  idleSeconds: 45

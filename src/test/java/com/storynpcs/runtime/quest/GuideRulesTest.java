@@ -28,16 +28,17 @@ class GuideRulesTest {
 
     @Test
     void everythingIsOnUnlessTheOwnerSaysOtherwise() {
-        assertThat(GuideRules.now()).isEqualTo(new GuideRules(true, 96, true, true, true));
+        assertThat(GuideRules.now()).isEqualTo(new GuideRules(true, 96, true, true, true, true));
     }
 
     @Test
     void eachPartCanBeTurnedOffAlone() {
-        assertThat(with("guide.arrows", false)).isEqualTo(new GuideRules(false, 96, true, true, true));
-        assertThat(with("guide.suggestRangeBlocks", 0)).isEqualTo(new GuideRules(false, 0, true, true, true));
-        assertThat(with("guide.journalQuests", false)).isEqualTo(new GuideRules(false, 0, false, true, true));
-        assertThat(with("guide.journalBosses", false)).isEqualTo(new GuideRules(false, 0, false, false, true));
-        assertThat(with("guide.journalPlaces", false)).isEqualTo(new GuideRules(false, 0, false, false, false));
+        assertThat(with("guide.arrows", false)).isEqualTo(new GuideRules(false, 96, true, true, true, true));
+        assertThat(with("guide.suggestRangeBlocks", 0)).isEqualTo(new GuideRules(false, 0, true, true, true, true));
+        assertThat(with("guide.journalQuests", false)).isEqualTo(new GuideRules(false, 0, false, true, true, true));
+        assertThat(with("guide.journalBosses", false)).isEqualTo(new GuideRules(false, 0, false, false, true, true));
+        assertThat(with("guide.journalPlaces", false)).isEqualTo(new GuideRules(false, 0, false, false, false, true));
+        assertThat(with("guide.journalEvents", false)).isEqualTo(new GuideRules(false, 0, false, false, false, false));
     }
 
     @Test

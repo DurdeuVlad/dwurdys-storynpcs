@@ -94,6 +94,15 @@ public final class PlayerLevels {
         return ServerSettings.LEVELS_MAX_LEVEL.get().intValue();
     }
 
+    /** The level of somebody who may be away: what they earned, or else what they had when they were last here. */
+    public int stored(PlayerProgression progress) {
+        if (source() == PlayerLevelSource.EARNED_XP && progress.getEarnedExperience() != PlayerProgression.EARNED_UNKNOWN) {
+            return PlayerLevelCurve.levelAt(progress.getEarnedExperience(),
+                    ServerSettings.LEVELS_XP_NEEDED_PERCENT.get().intValue(), highest());
+        }
+        return Math.min(progress.getLastLevel(), highest());
+    }
+
     // ---- experience ever earned ----
 
     private int earnedLevel(ServerPlayer player) {

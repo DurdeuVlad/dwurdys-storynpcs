@@ -20,6 +20,8 @@ the Carpentry Bench are normal wooden blocks that players can take down, so prot
 | [Building Site](#building-site) | puts up a building, by itself or by NPCs |
 | [Scripted Block](#scripted-block-and-story-door) | looks like any block and runs your scripts |
 | [Story Door](#scripted-block-and-story-door) | a door that opens only for the right players |
+| [Ranking Board](#ranking-board) | shows the best players of the server |
+| [Quest Board](#quest-board) | players pick up their tasks of the day |
 
 **Invisible blocks.** The Border and the Quest Location are invisible, and players walk through them.
 You see them while you hold the wand or the block itself. Blue lines show the space that a block has to
@@ -116,3 +118,62 @@ The **Story Door** needs no script:
 - **Opens with redstone**: off at first, so that nobody gets in with a lever.
 
 What scripts can do with both is in [Scripting](SCRIPTING.md#change-a-block-blockchange).
+
+## Ranking Board
+
+A board for the town square with the best players of your server. Click a wall to hang it there, or the ground
+to stand it up. Right-click it with the NPC Wand to choose what it counts. Players click it for the whole list,
+which also tells them their own place and what they are behind the next one.
+
+**Ranks by:**
+
+| Choice | Counts |
+|---|---|
+| Quests completed | different quests, each one once |
+| NPCs beaten | victories over one NPC, such as a boss, or over all of them |
+| Boss drops | different drops found of one boss, or of all of them |
+| Titles | titles earned |
+| Regions found | regions the player has been to |
+| Level | the player level of your [settings](LEVELS.md) |
+| Reputation | points with a faction |
+| Scoreboard | any objective, so everything that the game, commands and other mods count |
+
+- **Counts**: of all time, this month, this week or today. A week begins on Monday at midnight UTC, and
+  everybody starts at zero again, so new players have a chance too. The [settings](../CONFIGURATION.md) `days.timeZone`,
+  `days.startHour` and `days.weekStart` change that, together with daily quests and quest boards. The first week begins when you save
+  the board. What a player had before that does not count.
+- **Size**: 1, 3 or 5 blocks wide and high. A large board grows up from its block when it stands, and to all sides
+  when it hangs. Clear the space first: where another block is, a click does not reach the board.
+- **Players** on the board: up to 10. **Title** and **Title color**: an empty title takes one that fits, in the
+  language of each player. **Glowing text** can be read at night.
+
+**Scoreboards** make a board for almost anything. Two examples:
+
+```
+/scoreboard objectives add playtime minecraft.custom:minecraft.play_time "Time played"
+/scoreboard objectives add race dummy "Harbour race"
+```
+
+For the first one, choose the objective `playtime` and write it as **Time, in ticks**. The game counts from the
+moment you add the objective. For the race, let your finish line set the seconds of each runner, write it as
+**Time, in seconds** and turn on **Lowest wins**. Names that begin with `#` are never shown.
+
+**Who is shown.** Everybody who ever played here, also while they are away. Banned players are left out. In the
+[settings](../CONFIGURATION.md#all-settings) (`rankings.*`) you can leave out operators too, change how often boards
+refresh (every 60 seconds), and turn all boards off. A player who was last here
+before the update to 1.8.0 may be missing until they come back. Victories, boss drops and titles are counted
+since 1.8.0.
+
+| Command | What it does |
+|---|---|
+| `/storynpcs ranking show <by> [target] [period]` | the first ten in the chat, such as `ranking show npc_defeats "storynpcs:goblin_chief" week` |
+| `/storynpcs ranking hide <player>`, `unhide` | leaves a player out of all rankings, or not any more |
+| `/storynpcs ranking refresh` | brings all boards up to date now |
+
+The commands need operator level 2 or the permission `storynpcs.players`.
+
+## Quest Board
+
+Players click it and see their tasks of the day. The only setting is which board it shows. Make one first:
+`/storynpcs hub`, **Quest boards**, **New**. More than one block can show the same board. See
+[quest boards](BOARDS.md).

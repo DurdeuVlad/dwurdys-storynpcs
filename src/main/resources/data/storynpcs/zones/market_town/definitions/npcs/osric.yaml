@@ -1,0 +1,26 @@
+# Stands beside the broken wagon until the player has brought him to the market. Everybody sees him for themselves:
+# npcs/osric_in_town.yaml is the same peddler afterwards.
+schemaVersion: 1
+id: "merrowhaven:osric"
+display:
+  name: "Osric"
+  title: "Peddler without a wagon"
+  skinPainted: "merrowhaven:osric"
+stats:
+  maxHealth: 70
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:osric"
+factionId: "merrowhaven:townsfolk"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", operator: "!=", value: "COMPLETED" }
+voice:
+  lines:
+    idle:
+      - "Hello? Somebody with a sword, perhaps?"
+      - "They took the melons. Who takes melons?"
+  idleSeconds: 45

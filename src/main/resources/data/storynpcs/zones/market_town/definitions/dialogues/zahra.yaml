@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: "merrowhaven:zahra"
+title: "Zahra"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "From the end of the road to the middle of your town, and only slightly shot at. What do you need?"
+    options:
+      - text: "Show me what you have."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "How long do you stay?"
+        targetNodeId: "stay"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  stay:
+    id: "stay"
+    text: "Until the next caravan. If it gets through, I am here again. If not, you will miss me."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Walk with us next time."

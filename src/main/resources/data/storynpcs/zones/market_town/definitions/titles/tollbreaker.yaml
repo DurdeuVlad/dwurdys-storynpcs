@@ -1,0 +1,6 @@
+# No conditions: the quest "The Toll King" gives it as a reward.
+schemaVersion: 1
+id: "merrowhaven:tollbreaker"
+name: "Tollbreaker"
+color: 15381588
+about: "Defeat Vask, the Toll King, for Isolde Marr."

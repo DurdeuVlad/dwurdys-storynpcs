@@ -68,6 +68,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.UUID;
 
 /** The placed blocks, each used the way a player or an author does. One chunk and one batch per test. */
@@ -268,6 +269,9 @@ public final class BlockGameTests {
         settings.setLength(2);
         List<BlockEditResult> answers = new ArrayList<>();
         edit(helper, author, copier, BlockKind.COPY_BLOCK, BlockEditService.Action.COPY, settings, answers);
+        // The file is written on another thread, and a slow disk can take longer than all the ticks of a test.
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        helper.getLevel().getServer().managedBlock(() -> !answers.isEmpty() || System.nanoTime() > until);
         return answers;
     }
 

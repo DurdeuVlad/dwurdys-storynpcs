@@ -19,8 +19,6 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 
@@ -75,6 +73,7 @@ public class StoryNpcs {
             new com.storynpcs.integration.Integrations(this::getQuestWorldTracker);
     /** Who plays together, and who gets what for a kill. */
     private final com.storynpcs.runtime.party.Parties parties = new com.storynpcs.runtime.party.Parties(this);
+    private final com.storynpcs.runtime.boss.BossLog bossLog = new com.storynpcs.runtime.boss.BossLog(this);
     private final com.storynpcs.runtime.party.KillCredit killCredit =
             new com.storynpcs.runtime.party.KillCredit(this);
     private final com.storynpcs.runtime.party.PartyActions partyActions =
@@ -90,6 +89,10 @@ public class StoryNpcs {
             new com.storynpcs.runtime.region.RegionVisits(this, regions);
     private final com.storynpcs.runtime.region.RegionShapes regionShapes =
             new com.storynpcs.runtime.region.RegionShapes(this);
+    private final com.storynpcs.runtime.title.PlayerTitles playerTitles =
+            new com.storynpcs.runtime.title.PlayerTitles(this);
+    private final com.storynpcs.runtime.ranking.Rankings rankings =
+            new com.storynpcs.runtime.ranking.Rankings(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -128,6 +131,10 @@ public class StoryNpcs {
     private final com.storynpcs.sim.PathScheduler pathScheduler;
     /** Bounded schematic build executor (P8-2/#149) — per-instance, never static. */
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
+    private final com.storynpcs.runtime.board.QuestBoards questBoards =
+            new com.storynpcs.runtime.board.QuestBoards(this);
+    private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
+            new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
     /** Bounded template-spawner driver (P8-1) — per-instance, never static. */
     private final com.storynpcs.runtime.spawner.NpcSpawnerRuntime spawnerRuntime;
@@ -249,6 +256,7 @@ public class StoryNpcs {
         MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onLevelSave); // VULN-53: save on world auto-save
         MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
+        MinecraftForge.EVENT_BUS.addListener(lifecycleHandler::onTravel);
         MinecraftForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
         MinecraftForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
         MinecraftForge.EVENT_BUS.addListener(spawnerRuntime::onLevelSave);
@@ -261,6 +269,10 @@ public class StoryNpcs {
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
                 questWorldTracker::onLivingDeath);
         MinecraftForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
+                questBoards.forget(event.getEntity().getUUID()));
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, questWorldTracker::onFished);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, questWorldTracker::onUseBlock);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, killCredit::onDamage);
         MinecraftForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onAttack);
         MinecraftForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onHurt);
@@ -275,9 +287,13 @@ public class StoryNpcs {
         MinecraftForge.EVENT_BUS.addListener(regionVisits::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(regionVisits::onPlayerLogout);
         MinecraftForge.EVENT_BUS.addListener(regionShapes::onPlayerLogout);
+        playerTitles.register(MinecraftForge.EVENT_BUS);
+        MinecraftForge.EVENT_BUS.addListener(bossLog::onPickup);
+        eventPublisher.register(playerTitles::onStoryEvent);
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(MinecraftForge.EVENT_BUS);
         storyBlocks.register(MinecraftForge.EVENT_BUS);
+        worldEvents.register(MinecraftForge.EVENT_BUS);
     }
 
     /**
@@ -317,6 +333,9 @@ public class StoryNpcs {
         playerLevels.onServerTick(server);
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
+        worldEvents.onServerTick(server);
+        playerTitles.onServerTick(server);
+        rankings.onServerTick(server);
         partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
@@ -414,6 +433,10 @@ public class StoryNpcs {
         return questWorldTracker;
     }
 
+    public com.storynpcs.runtime.worldevent.WorldEvents getWorldEvents() {
+        return worldEvents;
+    }
+
     public com.storynpcs.integration.Integrations getIntegrations() {
         return integrations;
     }
@@ -425,6 +448,13 @@ public class StoryNpcs {
     public com.storynpcs.runtime.level.PlayerLevels getPlayerLevels() { return playerLevels; }
 
     public com.storynpcs.runtime.region.Regions getRegions() { return regions; }
+
+    public com.storynpcs.runtime.boss.BossLog getBossLog() { return bossLog; }
+
+    public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
+
+    public com.storynpcs.runtime.board.QuestBoards getQuestBoards() { return questBoards; }
+    public com.storynpcs.runtime.ranking.Rankings getRankings() { return rankings; }
 
     public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
 
@@ -579,6 +609,10 @@ public class StoryNpcs {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
                                         subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
                                                 .withQuest(e.questId().toString()));
+                            } else if (event instanceof com.storynpcs.api.event.QuestFailedEvent e) {
+                                rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
+                                        subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
+                                                .withQuest(e.questId().toString()));
                             }
                         });
                     }
@@ -631,6 +665,10 @@ public class StoryNpcs {
         playerLevels.clear();
         regionVisits.clear();
         regionShapes.clear();
+        worldEvents.clear();
+        questBoards.clear();
+        playerTitles.clear();
+        rankings.clear();
         squadCoordinators.clear();
         tunableSettings = null;
         runtimeTunables.resetToDefaults();

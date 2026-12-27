@@ -86,6 +86,20 @@ public final class StoryNpcsGameplayGameTests {
         });
     }
 
+    /** A chunk that is left while an arrow of an NPC still sticks in it is saved with the arrow. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void whatAnNpcShootsCanBeSaved(GameTestHelper helper) {
+        var arrow = helper.spawn(StoryNpcRegistry.NPC_PROJECTILE.get(), new BlockPos(1, 1, 1));
+        var saved = new net.minecraft.nbt.CompoundTag();
+        helper.assertTrue(arrow.save(saved), "it is part of the world");
+        helper.assertTrue(arrow.pickup == net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED,
+                "and nobody can pick it up");
+        var again = EntityType.create(saved, helper.getLevel()).orElseThrow();
+        helper.assertTrue(again instanceof com.storynpcs.entity.NpcProjectileEntity, "it comes back as what it was");
+        arrow.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 100)
     public static void hiddenNpcAppearsOnceThePlayerQualifies(GameTestHelper helper) {
         StoryNpcEntity npc = npc(helper, "hermit", def -> {

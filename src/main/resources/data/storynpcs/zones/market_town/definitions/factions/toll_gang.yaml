@@ -1,0 +1,9 @@
+# Players start below the hostile threshold, so the gang attacks on sight.
+schemaVersion: 1
+id: "merrowhaven:toll_gang"
+name: "The Toll Gang"
+defaultPoints: 0
+hostileThreshold: 500
+friendlyThreshold: 1500
+relationships:
+  "merrowhaven:townsfolk": "HOSTILE"

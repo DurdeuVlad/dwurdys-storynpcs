@@ -6,6 +6,8 @@ import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.worldevent.EventPoint;
+import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.world.DefinitionForm;
@@ -183,6 +185,33 @@ public final class WorldEditorGameTests {
             Checks.assertValueEqual(helper, near(helper, actor), 0, "actors after deleting the scene");
         });
         forget(mod, actor);
+        helper.succeed();
+    }
+
+    /** As an owner who tries a new raid out, and as a player who finds it in the journal. */
+    @GameTest(template = TEMPLATE, batch = "world_editor_event")
+    public static void anEventIsMadeStartedFoundAndStopped(GameTestHelper helper) {
+        StoryNpcs mod = StoryNpcsAccess.mod(helper.getLevel());
+        String id = "storynpcs:editor_raid";
+        withOperator(helper, player -> {
+            WorldEvent event = new WorldEvent(null, "Editor raid");
+            event.startAsRaid(NamespacedId.of("minecraft:overworld"),
+                    new EventPoint(player.getX() + 40, player.getY(), player.getZ()));
+            act(player, Action.DELETE, WorldSection.EVENTS, id, "", 0);
+            helper.assertTrue(act(player, Action.SAVE, WorldSection.EVENTS, "", DefinitionForm.write(event), 0), "saved");
+            var guide = mod.getQuestWorldTracker().guide();
+            helper.assertTrue(guide.events(player).isEmpty(), "nobody knows when it comes");
+            helper.assertTrue(!guide.follow(player, "event:" + id), "nor where");
+            helper.assertTrue(act(player, Action.PLAY, WorldSection.EVENTS, id, "", 0), "it starts");
+            helper.assertTrue(!act(player, Action.PLAY, WorldSection.EVENTS, id, "", 0), "but not twice");
+            helper.assertTrue(guide.events(player).get(0).isNow(), "now the journal shows it");
+            helper.assertTrue(guide.follow(player, "event:" + id) && guide.destination(player).isPresent(), "and the way");
+            helper.assertTrue(act(player, Action.GO_THERE, WorldSection.EVENTS, id, "", 0), "the owner goes there");
+            helper.assertTrue(guide.destination(player).isEmpty() && guide.followed(player).isEmpty(), "who is there needs no arrow");
+            helper.assertTrue(act(player, Action.STOP, WorldSection.EVENTS, id, "", 0), "it stops");
+            helper.assertTrue(!act(player, Action.STOP, WorldSection.EVENTS, id, "", 0), "once");
+            helper.assertTrue(act(player, Action.DELETE, WorldSection.EVENTS, id, "", 0), "deleted");
+        });
         helper.succeed();
     }
 

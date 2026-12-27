@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: "merrowhaven:maud"
+title: "Maud"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Harbour master. Speak loudly, I have been shouting at ships for forty years."
+    options:
+      - text: "What are the bells for?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m4_before_the_fog", value: "NOT_STARTED" }
+      - text: "I am running, I am running!"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m4_before_the_fog", value: "IN_PROGRESS" }
+      - text: "When does the ship sail?"
+        targetNodeId: "ship"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "For the fog. When it comes in, three bells tell the boats where the town is: this one here, the one at the lighthouse and the one at the gate. It is coming in now, and my knees are not. Ninety seconds. Can you run?"
+    options:
+      - text: "Start counting!"
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m4_before_the_fog" }
+      - text: "Let me tie my boots first."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "This one first, it is right beside me! Then north to the lighthouse, then east to the gate! Go!"
+  remind:
+    id: "remind"
+    text: "Then why are you talking to me? Harbour, lighthouse, gate!"
+  ship:
+    id: "ship"
+    text: "When the captain says please."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Hm? Speak up!"

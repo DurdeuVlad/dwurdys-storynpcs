@@ -2,15 +2,20 @@ package com.storynpcs.editor.block;
 
 import com.storynpcs.domain.block.BenchSettings;
 import com.storynpcs.domain.block.BlockSettings;
+import com.storynpcs.domain.block.BoardSettings;
 import com.storynpcs.domain.block.BorderSettings;
 import com.storynpcs.domain.block.BuilderSettings;
 import com.storynpcs.domain.block.CopySettings;
 import com.storynpcs.domain.block.DoorSettings;
 import com.storynpcs.domain.block.LocationSettings;
+import com.storynpcs.domain.block.RankingSettings;
 import com.storynpcs.domain.block.RedstoneSettings;
 import com.storynpcs.domain.block.ScriptedSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.ranking.RankingBy;
+import com.storynpcs.domain.ranking.RankingPeriod;
+import com.storynpcs.domain.ranking.ScoreFormat;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormField.Action;
 import com.storynpcs.editor.form.FormField.Kind;
@@ -50,6 +55,10 @@ final class BlockRows extends RowBuilder {
             scripted(settings);
         } else if (form.settings() instanceof DoorSettings settings) {
             door(settings);
+        } else if (form.settings() instanceof RankingSettings settings) {
+            ranking(settings);
+        } else if (form.settings() instanceof BoardSettings settings) {
+            hinted(pick("block.quest_board.board", Source.BOARD, settings::getBoard, settings::setBoard)).required();
         } else {
             throw new IllegalStateException("no rows for " + form.kind());
         }
@@ -171,6 +180,39 @@ final class BlockRows extends RowBuilder {
         }
         advanced = settings.getScripts().isEmpty();
         scripts(settings.getScripts(), settings::setScripts);
+    }
+
+    private void ranking(RankingSettings settings) {
+        choice("block.ranking.by", "ranking_by", RankingBy.values(), settings::getBy, value -> {
+            // The name of a faction means nothing as an objective.
+            if (value.target() != settings.getBy().target()) settings.setTarget("");
+            settings.setBy(value);
+        }).listed();
+        switch (settings.getBy().target()) {
+            case NPC -> hinted(pick("block.ranking.npc", Source.NPC, settings::getTarget, settings::setTarget))
+                    .whenEmpty(FormText.of("block.ranking.npc.all"));
+            case FACTION -> pick("block.ranking.faction", Source.FACTION, settings::getTarget, settings::setTarget)
+                    .required();
+            case OBJECTIVE -> {
+                hinted(text("block.ranking.objective", BlockSettings.MAX_MESSAGE, settings::getTarget,
+                        settings::setTarget).required());
+                choice("block.ranking.format", "ranking_format", ScoreFormat.values(), settings::getFormat,
+                        settings::setFormat);
+                hinted(toggle("block.ranking.lowest", settings::isLowestFirst, settings::setLowestFirst));
+            }
+            case NONE -> { }
+        }
+        if (!settings.isLowestFirstInEffect()) {
+            hinted(choice("block.ranking.period", "ranking_period", RankingPeriod.values(), settings::getPeriod,
+                    settings::setPeriod));
+        }
+        header("block.ranking.look");
+        hinted(text("block.ranking.title", BlockSettings.MAX_NAME, settings::getTitle, settings::setTitle));
+        color("block.ranking.color", settings::getTitleColor, settings::setTitleColor);
+        whole("block.ranking.lines", 1, RankingSettings.MAX_LINES, settings::getLines, settings::setLines);
+        choice("block.ranking.size", "ranking_size", RankingSettings.Size.values(), settings::getSize,
+                settings::setSize);
+        hinted(toggle("block.ranking.lit", settings::isLit, settings::setLit));
     }
 
     /** A signal or a building that not every player sets off. */

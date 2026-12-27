@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 /** The primitive packet codecs of Minecraft 1.20.5 and later that this mod uses. */
@@ -29,6 +30,7 @@ public final class ByteBufCodecs {
             (buf, value) -> new FriendlyByteBuf(buf).writeComponent(value),
             buf -> new FriendlyByteBuf(buf).readComponent());
 
+    public static final StreamCodec<ByteBuf, UUID> UUID = friendly(FriendlyByteBuf::writeUUID, FriendlyByteBuf::readUUID);
     public static final StreamCodec<ByteBuf, BlockPos> BLOCK_POS = StreamCodec.of(
             (buf, value) -> new FriendlyByteBuf(buf).writeBlockPos(value),
             buf -> new FriendlyByteBuf(buf).readBlockPos());
@@ -36,6 +38,13 @@ public final class ByteBufCodecs {
     public static final StreamCodec<ByteBuf, ItemStack> ITEM_STACK = StreamCodec.of(
             (buf, value) -> new FriendlyByteBuf(buf).writeItem(value),
             buf -> new FriendlyByteBuf(buf).readItem());
+
+    /** Written and read with the methods for whole values that the game's own buffer has. */
+    public static <V> StreamCodec<ByteBuf, V> friendly(StreamCodec.Encoder<FriendlyByteBuf, V> encoder,
+                                                       StreamCodec.Decoder<FriendlyByteBuf, V> decoder) {
+        return StreamCodec.of((buf, value) -> encoder.encode(new FriendlyByteBuf(buf), value),
+                buf -> decoder.decode(new FriendlyByteBuf(buf)));
+    }
 
     public static StreamCodec<ByteBuf, byte[]> byteArray(int maxBytes) {
         return StreamCodec.of((buf, value) -> {

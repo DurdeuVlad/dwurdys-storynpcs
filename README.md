@@ -24,12 +24,14 @@ You get a small scene to play: a guard captain with a goblin bounty, a merchant 
 
 finds flat land and offers to build **Larkhill** there: a farming village with its own buildings, 14 villagers, a goblin camp with a boss, and 8 quests that take a new player to about level 10, alone or in a party. Make it the spawn of your world with one click, and change everything about it, because it is made of ordinary NPCs, files and blocks. If you do not like it, one command takes it away and puts the land back.
 
+For players who are past that, `/storynpcs zone find market_town` builds **Merrowhaven**: a harbour town with quest boards, a raid, a caravan and a winter feast, titles, ranking boards, and 8 quests that end with a boss in the hills.
+
 The same commands save a piece of your own world, with its NPCs, quests and buildings, as one file that you can share. See [zones](docs/creator/ZONES.md).
 
 ## What you can build
 
 - **Conversations** that branch, remember, and react to quests, faction standing and items. Options can start quests, open the shop, give items or run commands. Write them in game like a script, look at the whole talk on a map, and try it before you save.
-- **Quests**: kill, gather, deliver, visit and talk-to objectives, with item, XP, faction, command and mail rewards. One-time, repeatable, daily or weekly. A tracker on the player's screen follows progress and points an arrow at the next step, a journal lists every quest, boss and place that is open to the player, and the mark over an NPC's head shows each player their own next step.
+- **Quests**: kill, gather, deliver, craft, fish, visit, talk-to and use-a-block objectives, against the clock if you like, with item, XP, faction, command and mail rewards. Rewards can come by chance, or players pick one of several. One-time, repeatable, daily or weekly. See the [quest guide](docs/creator/QUESTS.md). A tracker on the player's screen follows progress and points an arrow at the next step, a journal lists every quest, boss and place that is open to the player, and the mark over an NPC's head shows each player their own next step.
 - **Shops, banks, travel points and mail**, opened by talking to an NPC.
 - **Scripts** in JavaScript that make an NPC talk, walk, fight and run commands. Start from the [scripting guide](docs/creator/SCRIPTING.md) and its example.
 - **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.
@@ -38,6 +40,9 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **Parties**: do quests together, see your friends' health and progress on the screen, and get your own drops from a boss. Parties of FTB Teams work too. See [parties and shared loot](docs/creator/PARTIES.md).
 - **Boss fights**: phases, attacks with a warning mark on the ground, helpers, and a boss that grows with the number of players and starts over when all are gone. Start from a finished one. See [boss fights](docs/creator/BOSSES.md).
 - **Levels and regions**: NPCs with a level and a rank, in colors that show how strong they are for you, and named parts of the world with their own levels, music and rules. See [levels](docs/creator/LEVELS.md) and [regions](docs/creator/REGIONS.md).
+- **Quest boards**: you write a few templates, such as "defeat 5 to 10 zombies or skeletons", and each player gets some of them every day, swaps one, shares one with the party, and opens a chest after the last. See [quest boards](docs/creator/BOARDS.md).
+- **World events**: raids, caravans, world bosses and holidays that begin by the clock, by chance or when players come near, grow with the number of players, reward everybody who helped, and leave the village occupied when they are lost. See [world events](docs/creator/EVENTS.md).
+- **Titles**: words such as "Goblinbane" that players earn from quests or by what they did, and wear above their name. See [titles](docs/creator/TITLES.md).
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy, boss or companion.
 - **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
 - **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.

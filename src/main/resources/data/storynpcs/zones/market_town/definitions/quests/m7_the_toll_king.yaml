@@ -1,0 +1,22 @@
+# Teaches: a region as a place to visit, a boss with a log of drops, and a title as the reward.
+schemaVersion: 1
+id: "merrowhaven:m7_the_toll_king"
+title: "The Toll King"
+description: "Vask sits in the old toll house north of the road and calls himself a king. Isolde wants the road back. Everything he can drop is in your journal, on the page of the bosses."
+completionText: "The road is free, and you have earned a name."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m6_hold_the_gate"
+objectives:
+  - { id: "house", type: "VISIT_LOCATION", target: "region:merrowhaven:toll_house", description: "Go to the toll house" }
+  - { id: "vask", type: "KILL_ENTITY", target: "merrowhaven:vask", description: "Defeat Vask, the Toll King" }
+  - { id: "isolde", type: "TALK_TO_NPC", target: "merrowhaven:isolde", description: "Tell Isolde that the road is free" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 40 }
+  - { type: "TITLE", target: "merrowhaven:tollbreaker" }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 8 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }
+  - { type: "ITEM", target: "minecraft:diamond", amount: 3, pick: true }
+  - { type: "ITEM", target: "minecraft:experience_bottle", amount: 16, pick: true }
+  - { type: "ITEM", target: "minecraft:ender_pearl", amount: 8, pick: true }

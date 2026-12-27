@@ -35,6 +35,7 @@ public class SelectableList<T, K> extends AbstractWidget {
     private Consumer<T> onSelect;
     private Consumer<T> onActivate;
     private Function<T, Component> detailOf;
+    private Function<T, Component> valueOf;
 
     public SelectableList(int x, int y, int width, int height, int rowHeight,
                           Function<T, K> keyOf, Function<T, Component> labelOf) {
@@ -76,6 +77,9 @@ public class SelectableList<T, K> extends AbstractWidget {
     public void setDetailRenderer(Function<T, Component> detailOf) {
         this.detailOf = detailOf;
     }
+
+    /** Optional second column at the right edge, such as the numbers of a ranking. */
+    public void setValueRenderer(Function<T, Component> valueOf) { this.valueOf = valueOf; }
 
     public SelectionModel<K> selection() { return selection; }
     public ScrollState scroll() { return scroll; }
@@ -177,6 +181,10 @@ public class SelectableList<T, K> extends AbstractWidget {
             graphics.drawString(font, label == null ? Component.empty() : label,
                     getX() + UiTheme.PAD_S, labelY,
                     selected ? UiTheme.ACCENT : UiTheme.TEXT);
+            if (valueOf != null) {
+                Component value = valueOf.apply(row);
+                graphics.drawString(font, value, rowsRight() - UiTheme.PAD_S - font.width(value), labelY, UiTheme.TEXT);
+            }
             if (detail != null) {
                 graphics.drawString(font, detail,
                         getX() + UiTheme.PAD_S, ry + rowHeight - 10, UiTheme.TEXT_MUTED);

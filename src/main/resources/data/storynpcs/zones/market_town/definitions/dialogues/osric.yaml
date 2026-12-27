@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: "merrowhaven:osric"
+title: "Osric"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "You are not one of them, are you? No. They do not say hello."
+    options:
+      - text: "Corin sends me. Come along."
+        targetNodeId: "go"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", value: "IN_PROGRESS" }
+      - text: "What happened?"
+        targetNodeId: "what"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  go:
+    id: "go"
+    text: "Finally! I walk behind you. If they come, I also run behind you."
+  what:
+    id: "what"
+    text: "Two men, one axe, four wheels. Now it is three wheels. If you go into the town, tell the sergeant at the gate that I am here."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "I will just wait here, then. With the melons."

@@ -263,7 +263,7 @@ public class PartyGameTests {
 
     // ---- fixtures ----
 
-    private static void party(GameTestHelper helper, StoryNpcs mod, ServerPlayer leader, ServerPlayer... others) {
+    static void party(GameTestHelper helper, StoryNpcs mod, ServerPlayer leader, ServerPlayer... others) {
         for (ServerPlayer other : others) {
             helper.assertTrue(mod.getPartyActions().invite(leader, other)
                     && mod.getPartyActions().accept(other, leader.getUUID()), other.getScoreboardName() + " should join");
@@ -286,14 +286,14 @@ public class PartyGameTests {
         return npc;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
+    static ServerPlayer player(GameTestHelper helper, String name) {
         ServerPlayer player = MockPlayers.join(helper, false, name);
         player.setGameMode(GameType.SURVIVAL);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
         return player;
     }
 
-    private static void leave(ServerPlayer... players) {
+    static void leave(ServerPlayer... players) {
         for (ServerPlayer player : players) player.getServer().getPlayerList().remove(player);
     }
 

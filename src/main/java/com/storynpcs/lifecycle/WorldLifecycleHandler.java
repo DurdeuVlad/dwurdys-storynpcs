@@ -124,6 +124,14 @@ public class WorldLifecycleHandler {
         initializeServer(event.getServer());
     }
 
+    /** On the other side of a portal, whoever called or leads them would lose them. */
+    public void onTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
+        if (com.storynpcs.runtime.job.SummonerWork.isCalled(event.getEntity())
+                || event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc && npc.getQuestPart() != null) {
+            event.setCanceled(true);
+        }
+    }
+
     /**
      * Disk-loaded entities finish deserializing on an IO worker and enter the
      * level via {@code PersistentEntitySectionManager}'s pending inbox during
@@ -472,6 +480,7 @@ public class WorldLifecycleHandler {
         } catch (Exception e) {
             LOGGER.error("Error loading definitions from {}: {}", definitionsDir, e.getMessage(), e);
         }
+        if (server != null) mod.getWorldEvents().open(storyNpcsDir.resolve("world_events"));
     }
 
     /** Every file that the history of the world watches for changes made by hand. */
@@ -651,6 +660,7 @@ public class WorldLifecycleHandler {
     public void handleServerStop(MinecraftServer stoppingServer) {
         ActorLifecycleService stoppingActorService = mod.getActorLifecycleService(stoppingServer);
         ActorStateRepository stoppingActorRepository = mod.getActorStateRepository(stoppingServer);
+        mod.getWorldEvents().close();
         if (mod.getProgressionRepository() != null) {
             try {
                 mod.getProgressionRepository().saveAll();
@@ -743,6 +753,9 @@ public class WorldLifecycleHandler {
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {
                 event.getEntity().sendSystemMessage(com.storynpcs.runtime.quest.KeptItems.waiting(waiting));
+            }
+            if (event.getEntity() instanceof ServerPlayer joined && mod.getApplicationService() != null) {
+                mod.getQuestWorldTracker().rewardChoices().remind(joined);
             }
             notifyOperatorOfLoadErrors(event.getEntity());
             announcePendingSeedToOperator(event.getEntity());
@@ -867,6 +880,7 @@ public class WorldLifecycleHandler {
             MinecraftServer server = event.getEntity() instanceof ServerPlayer serverPlayer
                     ? serverPlayer.getServer()
                     : null;
+            if (event.getEntity() instanceof ServerPlayer leaving) mod.getRankings().remember(leaving);
             handlePlayerLogout(server, event.getEntity().getUUID());
         }
     }

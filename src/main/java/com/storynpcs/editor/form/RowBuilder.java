@@ -196,8 +196,10 @@ public abstract class RowBuilder {
             case TIME_OF_DAY -> new DialogueCondition(type, "DAY", "==", "");
             case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
             case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
-            case REGION, REGION_FOUND -> new DialogueCondition(type, "", "==", "");
-            case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
+            case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
+            case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
+            case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
+            case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
     }
@@ -297,6 +299,28 @@ public abstract class RowBuilder {
             case REGION, REGION_FOUND -> {
                 pick(id + ".target", Source.REGION, target, setTarget).required().label(FormText.of("seen.region"));
                 operator(id, condition, "==", "!=");
+            }
+            case WORLD_EVENT -> {
+                pick(id + ".target", Source.EVENT, target, setTarget).required().label(FormText.of("seen.event"));
+                operator(id, condition, "==", "!=");
+                choice(id + ".value", List.of("RUNNING", "OCCUPIED", "WON", "LOST"), "event_state",
+                        () -> condition.getValue().trim().toUpperCase(Locale.ROOT), condition::setValue)
+                        .label(FormText.of("seen.event_state"));
+            }
+            case DATE -> {
+                text(id + ".target", 16, target, value -> setTarget.accept(value.trim()))
+                        .required().label(FormText.of("seen.days")).hint(FormText.of("seen.days.hint"));
+                operator(id, condition, "==", "!=");
+            }
+            case TITLE -> {
+                pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
+                operator(id, condition, "==", "!=");
+            }
+            case NPC_DEFEATS, BOSS_DROPS -> {
+                pick(id + ".target", Source.NPC, target, setTarget).required().label(FormText.of("seen.npc"));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, 0, 1_000_000).label(FormText.of(
+                        condition.getType() == DialogueCondition.Type.NPC_DEFEATS ? "seen.defeats" : "seen.drops"));
             }
             case LEVEL -> {
                 operator(id, condition, ">=", "<=", ">", "<", "==");

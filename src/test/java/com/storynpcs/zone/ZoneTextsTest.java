@@ -91,6 +91,42 @@ class ZoneTextsTest {
     }
 
     @Test
+    void eventsMoveWithTheirWaysAndEnemies() throws IOException {
+        assertThat(ZoneTexts.move("events", """
+                name: Caravan # the wool one
+                place:
+                  at: {x: 1, y: 0, z: 2}
+                  radius: 20
+                stages:
+                - goal: ESCORT
+                  route:
+                  - {x: 1, y: 0, z: 2}
+                  - {x: 3, y: 5, z: 4}
+                  enemies:
+                  - id: minecraft:zombie
+                    at: {x: 1, y: 0, z: 2}
+                """, TURNED, HERE)).isEqualTo("""
+                name: Caravan # the wool one
+                place:
+                  dimension: "minecraft:the_nether"
+                  at: {x: 118, y: 64, z: 201}
+                  radius: 20
+                stages:
+                - goal: ESCORT
+                  route:
+                  - {x: 118, y: 64, z: 201}
+                  - {x: 116, y: 69, z: 203}
+                  enemies:
+                  - id: minecraft:zombie
+                    at: {x: 118, y: 64, z: 201}
+                """);
+        assertThat(ZoneTexts.move("events", "place: {at: {x: 1, y: 0, z: 2}}", TURNED, HERE))
+                .isEqualTo("place: {dimension: \"minecraft:the_nether\", at: {x: 118, y: 64, z: 201}}");
+        assertThat(ZoneTexts.move("events", "place: {region: storynpcs:mill}", TURNED, HERE))
+                .isEqualTo("place: {region: storynpcs:mill}");
+    }
+
+    @Test
     void questTargetsMoveOnlyWhereTheyArePlaces() throws IOException {
         assertThat(ZoneTexts.move("quests", """
                 objectives:
@@ -101,6 +137,27 @@ class ZoneTextsTest {
                 .contains("target: \"minecraft:the_nether@117.5,65,201.5,6\"")
                 .contains("target: \"place:mill\"")
                 .contains("target: \"a:mouse\", guide: \"minecraft:the_nether@117.5,65,201.5,");
+    }
+
+    @Test
+    void boardTasksAndEscortsMoveToo() throws IOException {
+        assertThat(ZoneTexts.move("boards", """
+                name: Notices
+                tasks:
+                  - key: walk
+                    step: { type: ESCORT_NPC, target: "a:mouse", destination: "1.5,1,2.5,6" }
+                  - key: look
+                    step: { type: VISIT_LOCATION, target: "1.5,1,2.5,6" }
+                    otherTargets: [ "biome:minecraft:plains", "1.5,1,2.5,3" ]
+                """, TURNED, HERE)).isEqualTo("""
+                name: Notices
+                tasks:
+                  - key: walk
+                    step: { type: ESCORT_NPC, target: "a:mouse", destination: "minecraft:the_nether@117.5,65,201.5,6" }
+                  - key: look
+                    step: { type: VISIT_LOCATION, target: "minecraft:the_nether@117.5,65,201.5,6" }
+                    otherTargets: [ "biome:minecraft:plains", "minecraft:the_nether@117.5,65,201.5,3" ]
+                """);
     }
 
     @Test
