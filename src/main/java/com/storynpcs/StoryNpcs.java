@@ -91,8 +91,11 @@ public class StoryNpcs {
             new com.storynpcs.runtime.region.RegionShapes(this);
     private final com.storynpcs.runtime.title.PlayerTitles playerTitles =
             new com.storynpcs.runtime.title.PlayerTitles(this);
+    private final com.storynpcs.runtime.smith.UpgradeBonus upgradeBonus =
+            new com.storynpcs.runtime.smith.UpgradeBonus();
     private final com.storynpcs.runtime.ranking.Rankings rankings =
             new com.storynpcs.runtime.ranking.Rankings(this);
+    private final com.storynpcs.runtime.coin.Wallets wallets = new com.storynpcs.runtime.coin.Wallets(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -133,6 +136,8 @@ public class StoryNpcs {
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
     private final com.storynpcs.runtime.board.QuestBoards questBoards =
             new com.storynpcs.runtime.board.QuestBoards(this);
+    private final com.storynpcs.dungeon.Dungeons dungeons = new com.storynpcs.dungeon.Dungeons(this);
+    private final com.storynpcs.runtime.auction.Auctions auctions = new com.storynpcs.runtime.auction.Auctions(this);
     private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
             new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
@@ -271,6 +276,8 @@ public class StoryNpcs {
         MinecraftForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
                 questBoards.forget(event.getEntity().getUUID()));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
+                auctions.forget(event.getEntity().getUUID()));
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, questWorldTracker::onFished);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, questWorldTracker::onUseBlock);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, killCredit::onDamage);
@@ -287,6 +294,7 @@ public class StoryNpcs {
         MinecraftForge.EVENT_BUS.addListener(regionVisits::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(regionVisits::onPlayerLogout);
         MinecraftForge.EVENT_BUS.addListener(regionShapes::onPlayerLogout);
+        upgradeBonus.register(MinecraftForge.EVENT_BUS);
         playerTitles.register(MinecraftForge.EVENT_BUS);
         MinecraftForge.EVENT_BUS.addListener(bossLog::onPickup);
         eventPublisher.register(playerTitles::onStoryEvent);
@@ -294,6 +302,8 @@ public class StoryNpcs {
         questWorldTracker.guide().register(MinecraftForge.EVENT_BUS);
         storyBlocks.register(MinecraftForge.EVENT_BUS);
         worldEvents.register(MinecraftForge.EVENT_BUS);
+        dungeons.register(MinecraftForge.EVENT_BUS);
+        wallets.register(MinecraftForge.EVENT_BUS);
     }
 
     /**
@@ -334,6 +344,8 @@ public class StoryNpcs {
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
+        dungeons.onServerTick(server);
+        auctions.onServerTick(server);
         playerTitles.onServerTick(server);
         rankings.onServerTick(server);
         partyFrames.onServerTick(server);
@@ -433,6 +445,8 @@ public class StoryNpcs {
         return questWorldTracker;
     }
 
+    public com.storynpcs.runtime.auction.Auctions getAuctions() { return auctions; }
+
     public com.storynpcs.runtime.worldevent.WorldEvents getWorldEvents() {
         return worldEvents;
     }
@@ -451,9 +465,13 @@ public class StoryNpcs {
 
     public com.storynpcs.runtime.boss.BossLog getBossLog() { return bossLog; }
 
+    public com.storynpcs.runtime.coin.Wallets getWallets() { return wallets; }
+
     public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
 
     public com.storynpcs.runtime.board.QuestBoards getQuestBoards() { return questBoards; }
+
+    public com.storynpcs.dungeon.Dungeons getDungeons() { return dungeons; }
     public com.storynpcs.runtime.ranking.Rankings getRankings() { return rankings; }
 
     public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
@@ -666,7 +684,9 @@ public class StoryNpcs {
         regionVisits.clear();
         regionShapes.clear();
         worldEvents.clear();
+        dungeons.clear();
         questBoards.clear();
+        auctions.clear();
         playerTitles.clear();
         rankings.clear();
         squadCoordinators.clear();
@@ -698,7 +718,14 @@ public class StoryNpcs {
         settings.apply();
         var scripts = scriptRuntime;
         if (scripts != null) scripts.followSetting(registry.getAllScripts());
+        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        server.getPlayerList().getPlayers().forEach(com.storynpcs.item.Coins::tell);
+        upgradeBonus.onSettingsChanged(server);
     }
+
+    /** What the levels of gear are worth. */
+    public com.storynpcs.runtime.smith.UpgradeBonus getUpgradeBonus() { return upgradeBonus; }
 
     /** Read-only view of the shared live tunable store. */
     public com.storynpcs.admin.RuntimeTunablesView getRuntimeTunables() {

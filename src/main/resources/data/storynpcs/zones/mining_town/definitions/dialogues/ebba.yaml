@@ -1,0 +1,94 @@
+# OPEN_DUNGEON opens the window of a dungeon, or that of a random one for "random". The window says who can go in, so the
+# answers need no conditions. Only the way to the vault is part of the story.
+schemaVersion: 1
+id: "karrowmoor:ebba"
+title: "Captain Ebba"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Stop. Lamp? Water? Somebody who knows where you are? Good. Where to?"
+    options:
+      - text: "Into the Old Shaft."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_DUNGEON", target: "karrowmoor:old_shaft" }
+      - text: "Into the Ember Vault."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "COMPLETED" }
+        actions:
+          - { type: "OPEN_DUNGEON", target: "karrowmoor:ember_vault" }
+      - text: "Wherever you need somebody."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "COMPLETED" }
+        actions:
+          - { type: "OPEN_DUNGEON", target: "random" }
+      - text: "Why is the vault closed?"
+        targetNodeId: "closed"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "NOT_STARTED" }
+      - text: "What is behind the gate?"
+        targetNodeId: "gate"
+      - text: "Is that all of it?"
+        targetNodeId: "deeper"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k8_deeper", value: "NOT_STARTED" }
+      - text: "It was hotter this time."
+        targetNodeId: "deeper_done"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k8_deeper", value: "COMPLETED" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  gate:
+    id: "gate"
+    text: "The Old Shaft is short. Webs, a pump, something with too many legs. The vault is long, and there is a man at the end of it. You go in with your party, nobody else will be there, and whatever happens, you come back out here."
+    options:
+      - text: "What if I fall down there?"
+        targetNodeId: "fall"
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  fall:
+    id: "fall"
+    text: "Then somebody drags you to the last safe place. You keep your things. But on the hard ways I count how often, and at some point I say that it is enough."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  closed:
+    id: "closed"
+    text: "Because Haldor asked me to, and I owe him a leg. See him at the big fire. When he sends you, I open."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  deeper:
+    id: "deeper"
+    text: "No. The fire is still burning, and nobody feeds it. The window has a second difficulty now, and a third behind it. More of them, less time, and better things in the chest. If you come back from Hard, I want to hear about it."
+    options:
+      - text: "You will."
+        targetNodeId: "deeper_accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k8_deeper" }
+      - text: "I have had enough heat."
+        targetNodeId: "bye"
+  deeper_accept:
+    id: "deeper_accept"
+    text: "Bring people you trust. And something for burns."
+  deeper_done:
+    id: "deeper_done"
+    text: "There is one step more, and I would not send anybody. You are not anybody, though. Haldor will want to see your blade first."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "I will be here. I am always here."

@@ -42,7 +42,7 @@ Tasks count in the [ranking board](BLOCKS.md#ranking-board) "Quests completed" l
 
 A task is one of two things.
 
-**One step**, with a target and an amount by chance. Every step of a [quest](QUESTS.md) works: defeat, collect, craft, fish, use a block, visit, talk, escort and defend.
+**One step**, with a target and an amount by chance. Every step of a [quest](QUESTS.md) works: defeat, collect, craft, fish, use a block, visit, talk, finish a [dungeon](DUNGEONS.md), escort and defend.
 
 - **Or instead** (`otherTargets`): one of all the targets comes up. Tags such as `#minecraft:logs` and things from other mods work too.
 - **Up to** (`mostCount`): the amount is anything from **How many** up to this.
@@ -149,7 +149,7 @@ All but the editor work from the console and in command blocks. A path is the wa
 /storynpcs board set storynpcs:town_board tasksPerPlayer 4
 ```
 
-The words for a task are `defeat`, `collect`, `bring`, `craft`, `fish`, `use`, `talk` and `quest`. With `bring` the items are taken, with `collect` players keep them.
+The words for a task are `defeat`, `collect`, `bring`, `craft`, `fish`, `use`, `dungeon`, `talk` and `quest`. With `bring` the items are taken, with `collect` players keep them.
 
 ## Settings
 

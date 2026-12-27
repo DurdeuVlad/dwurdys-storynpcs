@@ -1,6 +1,7 @@
 package com.storynpcs.domain.npc;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 
 /**
@@ -13,6 +14,7 @@ public record NpcItemStack(
         @JsonProperty int count,
         @JsonProperty String components) {
 
+    /** Of anything but coins. */
     public static final int MAX_COUNT = 99;
     public static final int MAX_COMPONENTS_LENGTH = 4096;
 
@@ -20,8 +22,9 @@ public record NpcItemStack(
         if (itemId == null) {
             throw new IllegalArgumentException("itemId cannot be null");
         }
-        if (count < 1 || count > MAX_COUNT) {
-            throw new IllegalArgumentException("count must be between 1 and " + MAX_COUNT);
+        int most = ItemKind.isCoins(itemId.toString()) ? ItemKind.MOST_COINS : MAX_COUNT;
+        if (count < 1 || count > most) {
+            throw new IllegalArgumentException("count must be between 1 and " + most);
         }
         components = components == null ? "" : components;
         if (components.length() > MAX_COMPONENTS_LENGTH) {

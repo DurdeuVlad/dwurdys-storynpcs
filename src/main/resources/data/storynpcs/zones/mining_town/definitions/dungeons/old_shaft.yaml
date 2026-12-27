@@ -1,0 +1,59 @@
+# A short dungeon for one to four players, about five minutes. Its building is karrowmoor/old_shaft.schem beside this file.
+# To change it:  /storynpcs dungeon build karrowmoor:old_shaft
+# All places count from the corner of the land of the dungeon; /storynpcs dungeon where says yours.
+schemaVersion: 1
+id: "karrowmoor:old_shaft"
+name: "The Old Shaft"
+about: "Nobody has worked here for years. Nils went in for a few old lamps, and then the webs closed behind him."
+color: "WHITE"
+minPlayers: 1
+maxPlayers: 4
+corner: { x: 200, y: 50, z: 200 }
+arrival: { x: 240.5, y: 56, z: 273.5, yaw: 180 }
+rooms:
+  # Three of the Hollow stand here from the beginning, see "people". All enemies in the area have to be beaten.
+  - name: "The lamp room"
+    goal: "DEFEAT"
+    area: { x1: 225, y1: 55, z1: 238, x2: 255, y2: 67, z2: 260 }
+  # The lever lifts the bars: "opens" makes the blocks in the box disappear.
+  - name: "The pump"
+    text: "Start the pump in the flooded cave, it lifts the bars"
+    goal: "USE"
+    area: { x1: 257, y1: 55, z1: 241, x2: 274, y2: 63, z2: 258 }
+    block: { x: 260, y: 57, z: 245 }
+    enemies:
+      - { id: "minecraft:silverfish", count: 2, afterSeconds: 2 }
+      - { id: "karrowmoor:hollow_miner", count: 2, afterSeconds: 4 }
+    opens:
+      - { x1: 237, y1: 56, z1: 241, x2: 243, y2: 60, z2: 241 }
+  - name: "The nest"
+    text: "Defeat the Broodmother"
+    goal: "DEFEAT"
+    area: { x1: 224, y1: 55, z1: 206, x2: 256, y2: 69, z2: 231 }
+    checkpoint: { x: 240.5, y: 56, z: 235.5, yaw: 180 }
+    enemies:
+      - { id: "minecraft:cave_spider", count: 2, afterSeconds: 10 }
+  - name: "Nils"
+    text: "Find Nils behind the nest"
+    goal: "REACH"
+    area: { x1: 205, y1: 55, z1: 216, x2: 218, y2: 63, z2: 228 }
+people:
+  - { npc: "karrowmoor:hollow_miner", at: { x: 236.5, y: 56, z: 248.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_miner", at: { x: 244.5, y: 56, z: 250.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_miner", at: { x: 240.5, y: 56, z: 244.5, yaw: 0 } }
+  - { npc: "karrowmoor:broodmother", at: { x: 240.5, y: 56, z: 214.5, yaw: 0 } }
+  - { npc: "karrowmoor:nils", at: { x: 209.5, y: 56, z: 222.5, yaw: -90 }, counts: "NO" }
+difficulties:
+  - { key: "normal", name: "Normal", level: 17 }
+growth: { countPercent: 50, healthPercent: 15 }   # for each player after the first
+chest: { x: 213.5, y: 56, z: 224.5, yaw: -90 }
+chests: 3                                         # for each player and day
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 14 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 35 }
+  - { type: "ITEM", target: "minecraft:iron_ingot", amount: 3 }
+  - { type: "ITEM", target: "minecraft:magma_cream", amount: 1, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}', chance: 10 }
+# Once a day, for who lets the server choose the dungeon.
+randomRewards:
+  - { type: "ITEM", target: "storynpcs:coin", amount: 40 }
+won: { text: "You found him. The lamps are still on their shelf." }

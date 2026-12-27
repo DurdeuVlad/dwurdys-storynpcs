@@ -1,5 +1,6 @@
 package com.storynpcs.runtime;
 
+import com.storynpcs.api.event.GearUpgradeEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -85,6 +86,27 @@ public final class NpcGestures {
         npc.gesture(pupil);
         around(pupil, ParticleTypes.HAPPY_VILLAGER, 6);
         sound(npc, SoundEvents.PLAYER_LEVELUP, 0.5F, 1.4F);
+    }
+
+    /** A blacksmith works on something of a player, and it shows how that ended. */
+    public static void forge(StoryNpcEntity npc, LivingEntity owner, GearUpgradeEvent.Outcome outcome) {
+        npc.gesture(owner);
+        above(npc, ParticleTypes.LAVA, 4);
+        switch (outcome) {
+            case SUCCESS -> {
+                around(owner, ParticleTypes.HAPPY_VILLAGER, 6);
+                sound(npc, SoundEvents.ANVIL_USE, 0.6F, 1.2F);
+                sound(npc, SoundEvents.PLAYER_LEVELUP, 0.5F, 1.6F);
+            }
+            case BROKEN -> {
+                above(npc, ParticleTypes.LARGE_SMOKE, 8);
+                sound(npc, SoundEvents.ITEM_BREAK, 1.0F, 0.8F);
+            }
+            default -> {
+                above(npc, ParticleTypes.SMOKE, 8);
+                sound(npc, SoundEvents.ANVIL_LAND, 0.5F, 0.7F);
+            }
+        }
     }
 
     /** A postman hands over letters. */

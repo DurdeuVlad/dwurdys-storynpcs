@@ -38,7 +38,8 @@ public class RankingGameTests {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "ranking")
     public static void whoIsAwayKeepsTheirPlace(GameTestHelper helper) {
-        NamespacedId prey = NamespacedId.of("storynpcs:test/ranked_prey");
+        // A new one in each run, since the world remembers who has beaten it.
+        NamespacedId prey = NamespacedId.of("storynpcs:test/ranked_prey_" + UUID.randomUUID());
         Question question = new Question(RankingBy.NPC_DEFEATS, prey.toString(), RankingPeriod.ALL_TIME, false);
         ServerPlayer first = player(helper, "RankFirst");
         ServerPlayer second = player(helper, "RankSecond");
@@ -149,8 +150,11 @@ public class RankingGameTests {
         return mod.getRankings().ask(server, question).places().stream().map(Ranking.Place::name).toList();
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
-        ServerPlayer player = MockPlayers.join(helper, false, name);
+    static ServerPlayer player(GameTestHelper helper, String name) { return player(helper, name, UUID.randomUUID()); }
+
+    /** Joins like a real player, with everything that is saved about them. */
+    static ServerPlayer player(GameTestHelper helper, String name, UUID id) {
+        ServerPlayer player = MockPlayers.join(helper, false, name, id);
         return player;
     }
 }

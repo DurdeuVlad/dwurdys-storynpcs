@@ -17,6 +17,7 @@ Authoring is YAML-first. Each definition is one YAML document with a
 | `factions/` | `Faction` — standings and relationships |
 | `regions/` | `Region`: named areas with levels, music and rules, see [regions](REGIONS.md) |
 | `boards/` | `QuestBoard`: new tasks for each player every day, see [quest boards](BOARDS.md) |
+| `dungeons/` | `Dungeon`: a copy for every party, see [party dungeons](DUNGEONS.md) |
 | `events/` | `WorldEvent`: raids, caravans and holidays, see [world events](EVENTS.md) |
 | `animations/` | `NpcAnimation`: poses an NPC moves through |
 
@@ -128,7 +129,7 @@ the service of the NPC the player is talking to.
 ```yaml
 actions:
   - type: "OPEN_ROLE"
-    target: "TRADER" # BANKER, TRANSPORTER, COMPANION, ITEM_GIVER, POSTMAN or AUTO
+    target: "TRADER" # BANKER, TRANSPORTER, COMPANION, ITEM_GIVER, POSTMAN, TRAINER, BLACKSMITH, AUCTIONEER or AUTO
 ```
 
 **Lines and sounds** (`voice`). One line per moment is picked at random and

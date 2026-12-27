@@ -2,6 +2,7 @@ package com.storynpcs.compat;
 
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.storynpcs.item.GearUpgrade;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
@@ -112,6 +113,8 @@ public final class ItemData {
             Tag value = source.get(key);
             if (key.startsWith("minecraft:")) {
                 component(out, key.substring("minecraft:".length()), value);
+            } else if (key.equals(GearUpgrade.KEY)) {
+                out.put(key, value);
             } else if (key.indexOf(':') < 0 && !key.startsWith("!")) {
                 out.put(key, value);
             }

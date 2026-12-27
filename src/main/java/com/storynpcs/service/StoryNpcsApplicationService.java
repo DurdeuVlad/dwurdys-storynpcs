@@ -1107,6 +1107,7 @@ public class StoryNpcsApplicationService {
         activeSessions.put(playerUuid, session);
         roleOpenRequests.remove(playerUuid);
         boardOpenRequests.remove(playerUuid);
+        dungeonOpenRequests.remove(playerUuid);
 
         // Self-scoped "dialogue" request is always allowed; the visit record is
         // session bookkeeping and its result is intentionally not consulted.
@@ -1165,6 +1166,13 @@ public class StoryNpcsApplicationService {
 
     /** Takes the pending service request left by the player's last choice. */
     private final Map<UUID, NamespacedId> boardOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private final Map<UUID, String> dungeonOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The dungeon that an answer of the player opens, or {@code random}; asking for it uses it up. */
+    public Optional<String> consumeDungeonOpenRequest(UUID playerUuid) {
+        return Optional.ofNullable(dungeonOpenRequests.remove(playerUuid));
+    }
 
     /** The quest board that an answer of the player opens; asking for it uses it up. */
     public Optional<NamespacedId> consumeBoardOpenRequest(UUID playerUuid) {
@@ -2762,6 +2770,19 @@ public class StoryNpcsApplicationService {
                 registry::getBoard, registry::removeBoard, List.of());
     }
 
+    public ValidationResult saveDungeon(com.storynpcs.domain.dungeon.Dungeon dungeon) {
+        return saveDefinitionFamily(dungeon, "dungeon", "dungeons", com.storynpcs.domain.dungeon.DungeonSerde.copy(dungeon));
+    }
+
+    public CanonicalMutationResult saveDungeon(MutationRequest request, com.storynpcs.domain.dungeon.Dungeon dungeon) {
+        return mutateDefinitionFamily(request, dungeon, "dungeon", "dungeons", com.storynpcs.domain.dungeon.DungeonSerde.copy(dungeon));
+    }
+
+    public CanonicalMutationResult deleteDungeon(MutationRequest request) {
+        return deleteDefinitionFamily(request, "dungeon", "dungeons",
+                registry::getDungeon, registry::removeDungeon, List.of());
+    }
+
     public ValidationResult saveEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
         return saveDefinitionFamily(event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
     }
@@ -2950,6 +2971,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
         if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getId();
+        if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) return d.getId();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
@@ -2966,6 +2988,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) return d.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
@@ -2983,6 +3006,7 @@ public class StoryNpcsApplicationService {
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
             case "board" -> com.storynpcs.domain.board.QuestBoard.SCHEMA_VERSION;
+            case "dungeon" -> com.storynpcs.domain.dungeon.Dungeon.SCHEMA_VERSION;
             case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
@@ -3021,6 +3045,8 @@ public class StoryNpcsApplicationService {
             result.merge(t.validate());
         } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
             result.merge(b.validate());
+        } else if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) {
+            result.merge(d.validate());
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             result.merge(e.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
@@ -3078,6 +3104,7 @@ public class StoryNpcsApplicationService {
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
             case "board" -> registry.registerBoard((com.storynpcs.domain.board.QuestBoard) payload);
+            case "dungeon" -> registry.registerDungeon((com.storynpcs.domain.dungeon.Dungeon) payload);
             case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
@@ -3122,6 +3149,8 @@ public class StoryNpcsApplicationService {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
         } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(b));
+        } else if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(d));
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(e));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
@@ -3997,10 +4026,14 @@ public class StoryNpcsApplicationService {
                     case COMPANION -> "Hire";
                     case POSTMAN -> "Mail";
                     case TRAINER -> "Lessons";
+                    case BLACKSMITH -> "Upgrade";
+                    case AUCTIONEER -> "Auctions";
                     default -> null;
                 };
                 case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
                         .map(com.storynpcs.domain.board.QuestBoard::getName).orElse(null);
+                case OPEN_DUNGEON -> NamespacedId.parse(action.getTarget()).flatMap(registry::getDungeon)
+                        .map(com.storynpcs.domain.dungeon.Dungeon::getName).orElse(null);
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
                 case CUSTOM -> outsideHint(action);
             };
@@ -4211,6 +4244,12 @@ public class StoryNpcsApplicationService {
                     return mod != null && DialogueCondition.compare(mod.getPlayerLevels().of(player),
                             cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
                 }
+                case GEAR_LEVEL -> {
+                    var player = onlinePlayer(progression);
+                    return player != null && DialogueCondition.compare(
+                            com.storynpcs.runtime.smith.Smithy.highestLevel(player, cond.getTarget()),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
                 case REGION -> {
                     var player = onlinePlayer(progression);
                     var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
@@ -4238,6 +4277,13 @@ public class StoryNpcsApplicationService {
                 }
                 case NPC_DEFEATS -> {
                     return DialogueCondition.compare(progression.getNpcDefeats(NamespacedId.of(cond.getTarget())),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
+                case DUNGEON -> {
+                    var aim = com.storynpcs.domain.dungeon.DungeonAim.parse(cond.getTarget()).orElse(null);
+                    var dungeon = aim == null || aim.dungeon() == null ? null
+                            : registry.getDungeon(aim.dungeon()).orElse(null);
+                    return aim != null && DialogueCondition.compare(aim.times(progression, dungeon),
                             cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
                 }
                 case BOSS_DROPS -> {
@@ -4278,6 +4324,9 @@ public class StoryNpcsApplicationService {
                     if (itemOpt.isEmpty()) return false;
                     final int req = required;
                     final net.minecraft.world.item.Item targetItem = itemOpt.get();
+                    if (com.storynpcs.domain.common.ItemKind.isCoins(itemRl.toString())) {
+                        return com.storynpcs.item.Coins.held(player) >= req;
+                    }
                     int count = player.getInventory().items.stream()
                             .filter(s -> !s.isEmpty() && s.getItem() == targetItem)
                             .mapToInt(net.minecraft.world.item.ItemStack::getCount)
@@ -4403,7 +4452,9 @@ public class StoryNpcsApplicationService {
                     int amount = 1;
                     try { amount = Math.max(1, Integer.parseInt(action.getValue().trim())); } catch (Exception ignored) {}
                     net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(itemOpt.get(), amount);
-                    if (!player.getInventory().add(stack)) {
+                    if (com.storynpcs.domain.common.ItemKind.isCoins(itemRl.toString())) {
+                        com.storynpcs.item.Coins.give(player, amount);
+                    } else if (!player.getInventory().add(stack)) {
                         // Inventory full — drop at player's feet
                         player.drop(stack, false);
                     }
@@ -4441,6 +4492,7 @@ public class StoryNpcsApplicationService {
                     );
                 }
                 case OPEN_BOARD -> boardOpenRequests.put(playerUuid, NamespacedId.of(action.getTarget()));
+                case OPEN_DUNGEON -> dungeonOpenRequests.put(playerUuid, action.getTarget().trim());
                 case OPEN_ROLE -> {
                     DialogueSession open = activeSessions.get(playerUuid);
                     if (open != null) {
@@ -6568,6 +6620,10 @@ public class StoryNpcsApplicationService {
             case ITEM -> {
                 var itemRl = net.minecraft.resources.ResourceLocation.tryParse(reward.getTarget().trim());
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).orElseThrow();
+                if (com.storynpcs.domain.common.ItemKind.isCoins(itemRl.toString())) {
+                    com.storynpcs.item.Coins.give(player, Math.max(1, reward.getAmount()));
+                    return;
+                }
                 net.minecraft.world.item.ItemStack stack = com.storynpcs.compat.ItemData.stack(
                         item, Math.max(1, reward.getAmount()), reward.getItemData());
                 if (player.getInventory().add(stack)) {
@@ -6707,6 +6763,32 @@ public class StoryNpcsApplicationService {
         return saved || !answer.changed ? Optional.ofNullable(answer.given) : Optional.empty();
     }
 
+    // ---- dungeons ----
+
+    /**
+     * Lets {@code use} look at, and change, what a player has done in a dungeon.
+     *
+     * @param now the day or week that is on, see {@link com.storynpcs.domain.dungeon.Dungeon#getReset}
+     * @return what {@code use} answered; empty when the player's data is damaged, or could not be saved
+     */
+    public <T> Optional<T> useDungeon(UUID playerUuid, com.storynpcs.domain.dungeon.Dungeon dungeon,
+                                      com.storynpcs.domain.board.BoardReset.Period now,
+                                      java.util.function.Function<com.storynpcs.domain.dungeon.DungeonBook, T> use) {
+        if (progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) return Optional.empty();
+        var answer = new Object() { T given; };
+        boolean saved = changeProgression(playerUuid, progression -> {
+            answer.given = use.apply(new com.storynpcs.domain.dungeon.DungeonBook(progression, dungeon, now));
+            return true;
+        });
+        return saved ? Optional.ofNullable(answer.given) : Optional.empty();
+    }
+
+    /** Takes away what a player has done in a dungeon: the chests of today, the times and the difficulties. */
+    public boolean forgetDungeon(UUID playerUuid, NamespacedId dungeon) {
+        return progressionRepository != null && !progressionRepository.isUnavailable(playerUuid)
+                && changeProgression(playerUuid, progression -> progression.getDungeons().remove(dungeon) != null);
+    }
+
     /** The player gets new tasks from this board the next time; what they have begun of it is gone. */
     public boolean forgetBoard(UUID playerUuid, NamespacedId board) {
         return progressionRepository != null && !progressionRepository.isUnavailable(playerUuid)
@@ -6831,7 +6913,8 @@ public class StoryNpcsApplicationService {
             }
             boolean placed;
             try {
-                placed = player.getInventory().add(stack);
+                com.storynpcs.item.Coins.absorb(player, stack);
+                placed = stack.isEmpty() || player.getInventory().add(stack);
             } catch (RuntimeException grantFailure) {
                 // The inventory may have partially absorbed `stack` before
                 // throwing; its post-mutation count is the defensible
@@ -7619,21 +7702,17 @@ public class StoryNpcsApplicationService {
             var player = minecraftServer.getPlayerList().getPlayer(playerUuid);
             if (player == null) return false;
 
-            net.minecraft.world.item.Item priceItem = null;
+            com.storynpcs.domain.common.ItemKind price = null;
             int required = 0;
             if (trade.getPriceItemId() != null && !trade.getPriceItemId().isBlank()) {
                 var priceRl = net.minecraft.resources.ResourceLocation.tryParse(trade.getPriceItemId().trim());
                 if (priceRl == null) return false;
                 var priceItemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceRl);
                 if (priceItemOpt.isEmpty()) return false;
-                final var resolvedPrice = priceItemOpt.get();
-                priceItem = resolvedPrice;
                 required = Math.max(1, trade.getPriceCount());
-                int held = player.getInventory().items.stream()
-                        .filter(s -> com.storynpcs.compat.ItemData.matches(
-                                s, resolvedPrice, trade.getPriceItemData()))
-                        .mapToInt(net.minecraft.world.item.ItemStack::getCount)
-                        .sum();
+                price = new com.storynpcs.domain.common.ItemKind(
+                        NamespacedId.of(priceRl.toString()), trade.getPriceItemData());
+                int held = com.storynpcs.item.Payment.held(player, price);
                 if (held < required) {
                     return false; // insufficient items — abort without recording
                 }
@@ -7642,7 +7721,7 @@ public class StoryNpcsApplicationService {
             // Second input slot: same contract — resolved item + held amount
             // verified before anything mutates, deducted with the primary
             // input, and compensated identically on delivery failure.
-            net.minecraft.world.item.Item secondaryItem = null;
+            com.storynpcs.domain.common.ItemKind secondary = null;
             int secondaryRequired = 0;
             if (trade.hasTwoInputs()) {
                 var secondaryRl = net.minecraft.resources.ResourceLocation.tryParse(
@@ -7650,14 +7729,10 @@ public class StoryNpcsApplicationService {
                 if (secondaryRl == null) return false;
                 var secondaryOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(secondaryRl);
                 if (secondaryOpt.isEmpty()) return false;
-                final var resolvedSecondary = secondaryOpt.get();
-                secondaryItem = resolvedSecondary;
+                secondary = new com.storynpcs.domain.common.ItemKind(
+                        NamespacedId.of(secondaryRl.toString()), trade.getSecondaryPriceItemData());
                 secondaryRequired = trade.getSecondaryPriceCount();
-                int heldSecondary = player.getInventory().items.stream()
-                        .filter(s -> com.storynpcs.compat.ItemData.matches(
-                                s, resolvedSecondary, trade.getSecondaryPriceItemData()))
-                        .mapToInt(net.minecraft.world.item.ItemStack::getCount)
-                        .sum();
+                int heldSecondary = com.storynpcs.item.Payment.held(player, secondary);
                 if (heldSecondary < secondaryRequired) {
                     return false; // insufficient second input — abort without recording
                 }
@@ -7683,43 +7758,16 @@ public class StoryNpcsApplicationService {
             var inventory = player.getInventory();
             java.util.List<net.minecraft.world.item.ItemStack> inventorySnapshot = inventory.items.stream()
                     .map(net.minecraft.world.item.ItemStack::copy).toList();
+            int walletBefore = com.storynpcs.item.Coins.inWallet(player);
             int kept = 0;
             try {
-                if (priceItem != null) {
-                    int toRemove = required;
-                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-                        if (toRemove > 0 && com.storynpcs.compat.ItemData.matches(
-                                slot, priceItem, trade.getPriceItemData())) {
-                            int take = Math.min(slot.getCount(), toRemove);
-                            slot.shrink(take);
-                            toRemove -= take;
-                        }
-                    }
-                    // The held-check passed above, so a leftover means inventory
-                    // shrank mid-exchange — fail closed: the catch restores every
-                    // stack and rolls the reservation back rather than trade at
-                    // a discount.
-                    if (toRemove > 0) {
-                        throw new IllegalStateException(
-                                "primary price under-deducted by " + toRemove);
-                    }
-                }
-                if (secondaryItem != null) {
-                    int toRemove = secondaryRequired;
-                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-                        if (toRemove > 0 && com.storynpcs.compat.ItemData.matches(
-                                slot, secondaryItem, trade.getSecondaryPriceItemData())) {
-                            int take = Math.min(slot.getCount(), toRemove);
-                            slot.shrink(take);
-                            toRemove -= take;
-                        }
-                    }
-                    if (toRemove > 0) {
-                        throw new IllegalStateException(
-                                "secondary price under-deducted by " + toRemove);
-                    }
-                }
-                if (offerItem != null) {
+                // Payment throws when the inventory shrank since the check above, and the catch
+                // then restores every stack instead of trading at a discount.
+                if (price != null) com.storynpcs.item.Payment.take(player, price, required);
+                if (secondary != null) com.storynpcs.item.Payment.take(player, secondary, secondaryRequired);
+                if (com.storynpcs.domain.common.ItemKind.isCoins(trade.getOfferItemId())) {
+                    com.storynpcs.item.Coins.give(player, trade.getOfferCount());
+                } else if (offerItem != null) {
                     net.minecraft.world.item.ItemStack offerStack = com.storynpcs.compat.ItemData.stack(
                             offerItem, Math.max(1, trade.getOfferCount()),
                             trade.getOfferItemData());
@@ -7756,6 +7804,9 @@ public class StoryNpcsApplicationService {
             } catch (RuntimeException failure) {
                 for (int i = 0; i < inventorySnapshot.size(); i++) {
                     inventory.items.set(i, inventorySnapshot.get(i));
+                }
+                if (com.storynpcs.item.Coins.inWallet(player) != walletBefore) {
+                    com.storynpcs.item.Coins.setWallet(player, walletBefore);
                 }
                 reservation.rollback();
                 System.err.println("Failed to execute trade for player " + playerUuid + ": " + failure.getMessage());

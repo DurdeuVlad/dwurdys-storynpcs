@@ -80,6 +80,24 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void dungeonExampleIsValidAndFitsTheFirstHall() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var crypt = new YamlDefinitionLoader(registry).loadDungeon(read("sunken_crypt.yaml"), "sunken_crypt.yaml", result);
+        registry.registerDungeon(crypt);
+        assertThat(result.getDiagnostics()).isEmpty();
+        assertThat(crypt.validate().getDiagnostics()).isEmpty();
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        var small = new com.storynpcs.domain.dungeon.Dungeon(crypt.getId(), "Small");
+        var building = com.storynpcs.dungeon.Workshop.startSmall(small);
+        assertThat(small.validate().getDiagnostics()).isEmpty();
+        assertThat(crypt.getCorner()).isEqualTo(small.getCorner());
+        assertThat(crypt.getArrival()).isEqualTo(small.getArrival());
+        assertThat(crypt.getChest()).isEqualTo(small.getChest());
+        assertThat(building.blocks().paletteNameAt(8, 0, 8)).isPresent();
+    }
+
+    @Test
     void boardExampleIsValid() throws Exception {
         var registry = new com.storynpcs.yaml.DefinitionRegistry();
         ValidationResult result = new ValidationResult();

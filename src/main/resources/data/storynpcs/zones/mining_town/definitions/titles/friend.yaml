@@ -1,0 +1,8 @@
+# Earned by itself, as soon as the condition is met.
+schemaVersion: 1
+id: "karrowmoor:friend"
+name: "Friend of Karrowmoor"
+color: 16750170
+about: "Help the town five times: finish its quests or the work on its board."
+conditions:
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", operator: ">=", value: "250" }

@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: "storynpcs:brunna"
+display: { name: "Brunna", title: "Blacksmith" }
+blacksmith:
+  maxLevel: 9
+  takes: "EVERYTHING"
+  failBonus: 10
+  protection: { item: "minecraft:nether_star", count: 1 }
+  steps:
+    # +1 to +3 always works.
+    - from: 1
+      chance: 100
+      price: 2
+      materials:
+        - { item: "minecraft:iron_ingot", count: 2 }
+    # +4 to +6 can fail, and then only the price is gone.
+    - from: 4
+      chance: 70
+      onFail: "NOTHING"
+      priceItem: "minecraft:gold_ingot"
+      price: 4
+      materials:
+        - { item: "minecraft:lapis_lazuli", count: 8 }
+    # +7 and higher can cost a level, and only heroes get it.
+    - from: 7
+      chance: 40
+      onFail: "LEVEL_LOST"
+      price: 16
+      materials:
+        - { item: "minecraft:diamond", count: 1 }
+        - { item: "minecraft:blaze_powder", count: 4 }
+      conditions:
+        - { type: "LEVEL", target: "PLAYER", operator: ">=", value: "20" }

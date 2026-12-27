@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -85,6 +86,13 @@ public final class ByteBufCodecs {
             }
             return values;
         });
+    }
+
+    public static <V> StreamCodec<ByteBuf, Optional<V>> optional(StreamCodec<ByteBuf, V> codec) {
+        return StreamCodec.of((buf, value) -> {
+            buf.writeBoolean(value.isPresent());
+            value.ifPresent(present -> codec.encode(buf, present));
+        }, buf -> buf.readBoolean() ? Optional.of(codec.decode(buf)) : Optional.empty());
     }
 
     private ByteBufCodecs() {}

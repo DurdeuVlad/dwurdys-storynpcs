@@ -341,7 +341,13 @@ abstract class FormScreen extends UiScreen {
     }
 
     private void run(Runnable change) {
-        input().run(change);
+        try {
+            input().run(change);
+        } catch (FormField.FormException refused) {
+            // A button that means nothing here, such as "Here" when that is no place for it.
+            echo(PickLists.text(refused.text()).copy().withStyle(UiCompat.color(UiTheme.WARNING)), 8000);
+            return;
+        }
         valueChanged(true);
     }
 

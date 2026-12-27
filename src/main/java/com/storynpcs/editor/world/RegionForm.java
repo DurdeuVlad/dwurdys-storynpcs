@@ -7,16 +7,13 @@ import com.storynpcs.domain.region.RegionArea;
 import com.storynpcs.domain.region.RegionRule;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
-import com.storynpcs.editor.form.FormField.FormException;
 import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.function.IntFunction;
 
 /** A named part of the world. */
 public final class RegionForm extends DefinitionForm<Region> {
@@ -25,7 +22,6 @@ public final class RegionForm extends DefinitionForm<Region> {
     private static final String AS_ELSEWHERE = "DEFAULT";
     /** What a new one reaches to each side of the author, when nothing was marked with the wand. */
     private static final int REACH = 16;
-    private static final double EDGE = 29_999_984;
 
     private final Whereabouts here;
 
@@ -39,9 +35,7 @@ public final class RegionForm extends DefinitionForm<Region> {
     }
 
     private static RegionArea around(Spot spot) {
-        int x = (int) Math.floor(spot.x());
-        int z = (int) Math.floor(spot.z());
-        return new RegionArea(x - REACH, RegionArea.LOWEST, z - REACH, x + REACH, RegionArea.HIGHEST, z + REACH);
+        return AreaCorners.around((int) Math.floor(spot.x()), (int) Math.floor(spot.z()), REACH);
     }
 
     @Override
@@ -124,14 +118,12 @@ public final class RegionForm extends DefinitionForm<Region> {
                 String id = "world.region.area." + i;
                 RegionArea area = areas.get(i);
                 corner(id + ".from", area, "world.region.from", () -> change(fewer(at)),
-                        corner -> set(at, area(definition.getAreas().get(at), corner, true)), true);
+                        corner -> set(at, AreaCorners.moved(definition.getAreas().get(at), corner, true)), true);
                 corner(id + ".to", area, "world.region.to", null,
-                        corner -> set(at, area(definition.getAreas().get(at), corner, false)), false);
+                        corner -> set(at, AreaCorners.moved(definition.getAreas().get(at), corner, false)), false);
                 toggle(id + ".whole_height", area::isWholeHeight, on -> {
                     int ground = (int) Math.floor(here.now().y());
-                    RegionArea now = definition.getAreas().get(at);
-                    set(at, new RegionArea(now.x1(), on ? RegionArea.LOWEST : ground - 1, now.z1(),
-                            now.x2(), on ? RegionArea.HIGHEST : ground + REACH, now.z2()));
+                    set(at, AreaCorners.withHeight(definition.getAreas().get(at), on, ground - 1, ground + REACH));
                     forget(id + ".");
                 }).label(FormText.of("world.region.whole_height")).hint(FormText.of("world.region.whole_height.hint"));
             }
@@ -147,8 +139,8 @@ public final class RegionForm extends DefinitionForm<Region> {
         private void corner(String id, RegionArea area, String label, Runnable remove, Consumer<int[]> write, boolean first) {
             FormField row = text(id, 64, () -> {
                 int number = Integer.parseInt(id.substring("world.region.area.".length()).split("\\.")[0]);
-                return written(definition.getAreas().get(number), first);
-            }, value -> write.accept(read(value, area.isWholeHeight())));
+                return AreaCorners.written(definition.getAreas().get(number), first);
+            }, value -> write.accept(AreaCorners.read(value, area.isWholeHeight())));
             row.required().label(FormText.of(label)).hint(FormText.of("world.region.corner.hint"))
                     .side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> {
                         Spot spot = here.now();
@@ -175,31 +167,5 @@ public final class RegionForm extends DefinitionForm<Region> {
             definition.setAreas(areas);
             forget("world.region.area.");
         }
-    }
-
-    /** Without a height for an area from bottom to top. */
-    private static String written(RegionArea area, boolean first) {
-        int x = first ? area.x1() : area.x2();
-        int y = first ? area.y1() : area.y2();
-        int z = first ? area.z1() : area.z2();
-        return area.isWholeHeight() ? x + " " + z : x + " " + y + " " + z;
-    }
-
-    private static int[] read(String value, boolean wholeHeight) {
-        String[] parts = value.trim().split("[\\s,;]+");
-        boolean right = parts.length == 3 || wholeHeight && parts.length == 2;
-        for (String part : parts) right &= part.matches("-?\\d{1,8}");
-        if (!right) throw new FormException(FormText.of(wholeHeight ? "world.region.error.corner_flat" : "world.error.place"));
-        IntFunction<Integer> number = at -> (int) Math.max(-EDGE, Math.min(EDGE, Long.parseLong(parts[at])));
-        return parts.length == 2 ? new int[] {number.apply(0), 0, number.apply(1)}
-                : new int[] {number.apply(0), Math.max(RegionArea.LOWEST, Math.min(RegionArea.HIGHEST, number.apply(1))), number.apply(2)};
-    }
-
-    private static RegionArea area(RegionArea before, int[] corner, boolean first) {
-        boolean whole = before.isWholeHeight();
-        return first ? new RegionArea(corner[0], whole ? before.y1() : corner[1], corner[2],
-                before.x2(), before.y2(), before.z2())
-                : new RegionArea(before.x1(), before.y1(), before.z1(),
-                corner[0], whole ? before.y2() : corner[1], corner[2]);
     }
 }

@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: "karrowmoor:marthe"
+title: "Marthe"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Sit down. You look like the inside of a chimney."
+    options:
+      - text: "What is there to eat?"
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Any news?"
+        targetNodeId: "news"
+      - text: "Is Garrod any good?"
+        targetNodeId: "garrod"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  news:
+    id: "news"
+    text: "Nils owes me for three suppers. Ulla sings when she thinks nobody is there. And somebody at the auction asked two hundred coins for a hat."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  garrod:
+    id: "garrod"
+    text: "He eats for two and fights for two. I would say it comes out even."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Come back hungry."

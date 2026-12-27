@@ -1,0 +1,36 @@
+# Three things in one: a bank whose pages cost coins, a money changer, and the man who explains coins.
+# An offer can give coins as well as ask for them. He buys emeralds for less than he sells them, or players could
+# make money by changing it back and forth.
+schemaVersion: 1
+id: "karrowmoor:quill"
+display:
+  name: "Tobias Quill"
+  title: "Paymaster"
+  skinPainted: "karrowmoor:quill"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:quill"
+factionId: "karrowmoor:miners"
+banker:
+  bankName: "The Counting House"
+  maxTabs: 5
+  tabUpgradeItem: "storynpcs:coin"
+  tabUpgradeCost: 60
+trader:
+  marketName: "Money changed here"
+  listings:
+    - { listingId: "emerald_in", offerItemId: "storynpcs:coin", offerCount: 5, priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "emeralds_in", offerItemId: "storynpcs:coin", offerCount: 50, priceItemId: "minecraft:emerald", priceCount: 10 }
+    - { listingId: "emerald_out", offerItemId: "minecraft:emerald", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 8 }
+    - { listingId: "gold_in", offerItemId: "storynpcs:coin", offerCount: 3, priceItemId: "minecraft:gold_ingot", priceCount: 1 }
+    - { listingId: "gold_block_in", offerItemId: "storynpcs:coin", offerCount: 27, priceItemId: "minecraft:gold_block", priceCount: 1 }
+voice:
+  lines:
+    idle:
+      - "Count it. Then count it again."
+      - "A coin in the wallet weighs nothing. That is the trick of it."
+  idleSeconds: 45

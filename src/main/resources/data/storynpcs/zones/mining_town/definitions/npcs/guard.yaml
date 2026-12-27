@@ -1,0 +1,35 @@
+# Has no conversation: a click gets one of the 'interact' lines.
+schemaVersion: 1
+id: "karrowmoor:guard"
+display:
+  name: "Pit Watch"
+  title: "Karrowmoor"
+  skinPainted: "karrowmoor:guard"
+stats:
+  maxHealth: 80
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 4
+  aggroRange: 12
+  healthRegenPerSecond: 0.5
+  respawnTimeSeconds: 60
+ai:
+  movementType: "STANDING"
+  tacticalStance: "GUARD"
+  attackOnSight: true
+factionId: "karrowmoor:miners"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    interact:
+      - "New? Steward Hedda is on the way to the mine, beside the board."
+      - "We pay in coins here. Paymaster Quill changes emeralds."
+      - "Captain Ebba stands at the gate below. Bring friends."
+    attack:
+      - "Not in my town!"
+  idleSeconds: 60

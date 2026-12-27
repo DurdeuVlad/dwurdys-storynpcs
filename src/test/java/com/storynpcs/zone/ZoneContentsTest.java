@@ -55,6 +55,33 @@ class ZoneContentsTest {
     }
 
     @Test
+    void dungeonBringsItsBuilding() throws IOException {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        var parts = new ZoneFile.Parts();
+        parts.add(ZoneFile.MANIFEST, ZoneFileTest.MANIFEST.getBytes(UTF_8));
+        parts.add(ZoneFile.BLOCKS, ZoneFixtures.blocks(2, 2, 3, List.of()));
+        String folder = "definitions/dungeons/mill/";
+        for (String path : List.of("definitions/dungeons/crypt.yaml", folder + "crypt.schem", folder + "crypt.nbt")) {
+            assertThat(ZoneFile.Parts.isWanted(path)).as(path).isTrue();
+        }
+        assertThat(ZoneFile.Parts.isWanted("definitions/npcs/crypt.schem")).isFalse();
+        parts.add("definitions/dungeons/crypt.yaml", "id: \"mill:crypt\"\n".getBytes(UTF_8));
+        parts.add(folder + "crypt.schem", ZoneFixtures.blocks(2, 1, 1, List.of(block("quest_location", "{\"quest\":\"mill:crypt\"}"))));
+        parts.add(folder + "crypt.nbt", new byte[] {1, 2, 3});
+        ZoneContents contents = ZoneContents.of(ZoneFile.of("mill", parts));
+        assertThat(contents.buildings()).hasSize(2);
+        assertThat(contents.buildings().keySet()).extracting(one -> one.dungeon().toString()).containsOnly("mill:crypt");
+        ZoneContents second = contents.renamed("second");
+        assertThat(second.buildings().keySet()).extracting(one -> one.dungeon() + one.ending())
+                .containsExactlyInAnyOrder("second:crypt.schem", "second:crypt.nbt");
+        assertThat(second.buildingBlocks().findFirst().orElseThrow().blockEntities().get(0).data().getString("Settings"))
+                .contains("second:crypt");
+
+        parts.add(folder + "broken.schem", new byte[] {1, 2, 3});
+        assertThatThrownBy(() -> ZoneContents.of(ZoneFile.of("mill", parts))).hasMessageContaining("broken.schem");
+    }
+
+    @Test
     void npcAndConversationOfTheSameNameStillFindEachOther() throws IOException {
         ZoneContents copy = contents(Map.of(
                 "definitions/npcs/wat.yaml", "id: \"mill:wat\"\ndialogueId: \"mill:wat\"\n",

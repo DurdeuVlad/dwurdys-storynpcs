@@ -3,7 +3,6 @@ package com.storynpcs.editor.world;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.worldevent.CalendarDays;
-import com.storynpcs.domain.worldevent.EventMoment;
 import com.storynpcs.domain.worldevent.EventOccupation;
 import com.storynpcs.domain.worldevent.EventPlace;
 import com.storynpcs.domain.worldevent.EventPoint;
@@ -26,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * An event, told from the beginning to the end: where, when, what happens, and what comes of it. A stage,
@@ -52,7 +50,8 @@ public final class EventForm extends LinesForm<WorldEvent> {
         where = place.isNearPlayer() ? Where.PLAYER : place.getRegion() != null ? Where.REGION : Where.SPOT;
     }
 
-    private EventPoint pointHere() {
+    @Override
+    protected EventPoint pointHere() {
         Spot spot = here.now();
         return new EventPoint(spot.x(), spot.y(), spot.z());
     }
@@ -110,7 +109,7 @@ public final class EventForm extends LinesForm<WorldEvent> {
             if (!definition.getBestRewards().isEmpty()) {
                 hinted(whole(ID + "best_players", 1, 100, definition::getBestPlayers, definition::setBestPlayers));
             }
-            moment(ID + "won", definition.getWon());
+            moment(ID + "won", definition.getWon(), false, true);
             advanced = false;
             header(ID + "header.lost");
             text(ID + "lost.text", WorldEvent.MAX_TEXT, definition.getLost()::getText, definition.getLost()::setText)
@@ -118,7 +117,7 @@ public final class EventForm extends LinesForm<WorldEvent> {
             occupation();
             advanced = true;
             rewards(ID + "lost_rewards", definition.getLostRewards(), WorldEvent.MAX_REWARDS, definition::setLostRewards);
-            moment(ID + "lost", definition.getLost());
+            moment(ID + "lost", definition.getLost(), false, true);
             more();
             return rows();
         }
@@ -197,7 +196,7 @@ public final class EventForm extends LinesForm<WorldEvent> {
             hinted(whole(ID + "min_players", 1, 1000, definition::getMinPlayers, definition::setMinPlayers));
             hinted(whole(ID + "cooldown", 0, EventStart.MAX_MINUTES, definition::getCooldownMinutes,
                     definition::setCooldownMinutes)).unit("minutes");
-            moment(ID + "started", definition.getStarted());
+            moment(ID + "started", definition.getStarted(), true, true);
             advanced = false;
         }
 
@@ -405,49 +404,6 @@ public final class EventForm extends LinesForm<WorldEvent> {
             }
         }
 
-        // ---- enemies ----
-
-        private void squads(String id, List<EventSquad> squads, Consumer<List<EventSquad>> set, boolean onTheWay) {
-            for (int i = 0; i < squads.size(); i++) {
-                int at = i;
-                EventSquad squad = squads.get(i);
-                entry(id + "." + i, squad, squadLine(squad), () -> {
-                    set.accept(without(squads, at));
-                    forget(id + ".");
-                });
-                if (isOpen(squad)) squad(id + "." + i, squad, onTheWay);
-            }
-            if (squads.size() < EventStage.MAX_SQUADS) {
-                named(add(id + ".add", Kind.ACTION), ID + "squad.add").run(() -> {
-                    EventSquad added = new EventSquad(NamespacedId.of("minecraft:zombie"), 4);
-                    set.accept(with(squads, added));
-                    openOnly(added);
-                });
-            }
-        }
-
-        private FormText squadLine(EventSquad squad) {
-            Object who = squad.getId() == null ? "?" : FormText.literal(catalog()
-                    .labelOf(Source.SPAWNABLE, squad.getId().toString()).orElse(readable(squad.getId().toString())));
-            return squad.getAtPoint() > 0 ? FormText.of(ID + "squad.line.point", squad.getCount(), who, squad.getAtPoint())
-                    : squad.getAfterSeconds() > 0
-                    ? FormText.of(ID + "squad.line.later", squad.getCount(), who, squad.getAfterSeconds())
-                    : FormText.of(ID + "squad.line", squad.getCount(), who);
-        }
-
-        private void squad(String id, EventSquad squad, boolean onTheWay) {
-            named(pick(id + ".who", Source.HELPER, () -> text(squad.getId()), value -> squad.setId(id(value))).required(),
-                    ID + "squad.who");
-            titled(whole(id + ".count", 1, EventSquad.MAX_COUNT, squad::getCount, squad::setCount), ID + "squad.count");
-            named(toggle(id + ".grows", () -> !squad.isFixed(), grows -> squad.setFixed(!grows)), ID + "squad.grows");
-            named(whole(id + ".after", 0, EventStage.MAX_SECONDS, squad::getAfterSeconds, squad::setAfterSeconds),
-                    ID + "squad.after").unit("seconds");
-            if (onTheWay) {
-                named(whole(id + ".point", 0, EventStage.MAX_ROUTE, squad::getAtPoint, squad::setAtPoint), ID + "squad.point");
-            }
-            named(point(id + ".at", squad::getAt, squad::setAt), ID + "squad.at").whenEmpty(FormText.of(ID + "squad.at.empty"));
-        }
-
         // ---- what comes of it ----
 
         private void occupation() {
@@ -468,41 +424,8 @@ public final class EventForm extends LinesForm<WorldEvent> {
             advanced = true;
             hinted(text(id + "text", WorldEvent.MAX_TEXT, occupation::getText, occupation::setText))
                     .whenEmpty(FormText.of(ID + "usual"));
-            moment(id + "freed", occupation.getFreed());
+            moment(id + "freed", occupation.getFreed(), true, true);
             advanced = false;
-        }
-
-        /** What an author rarely needs at the beginning, at the end, or when a place is free again. */
-        private void moment(String id, EventMoment moment) {
-            header(id + ".header");
-            if (moment == definition.getStarted() || definition.getOccupation() != null
-                    && moment == definition.getOccupation().getFreed()) {
-                named(text(id + ".text", WorldEvent.MAX_TEXT, moment::getText, moment::setText), ID + "says")
-                        .whenEmpty(FormText.of(ID + "usual"));
-            }
-            titled(pick(id + ".sound", Source.SOUND, moment::getSound, moment::setSound), ID + "moment.sound");
-            named(pick(id + ".scene", Source.SCENE, () -> text(moment.getScene()), value -> moment.setScene(id(value))),
-                    ID + "moment.scene");
-            named(pick(id + ".next", Source.EVENT, () -> text(moment.getNext()), value -> moment.setNext(id(value))),
-                    ID + "moment.next");
-            List<String> commands = moment.getCommands();
-            for (int i = 0; i <= commands.size() && i < EventMoment.MAX_COMMANDS; i++) {
-                int at = i;
-                boolean isNew = i == commands.size();
-                FormField row = named(text(id + ".command." + i, EventMoment.MAX_COMMAND, () -> isNew ? "" : commands.get(at),
-                        value -> {
-                            List<String> changed = new ArrayList<>(commands);
-                            if (!isNew) changed.remove(at);
-                            if (!value.isBlank()) changed.add(at, value.trim());
-                            moment.setCommands(changed);
-                        }), ID + "moment.command");
-                if (!isNew) {
-                    row.remove(() -> {
-                        moment.setCommands(without(commands, at));
-                        forget(id + ".command.");
-                    });
-                }
-            }
         }
 
         // ---- the rest ----
@@ -528,25 +451,6 @@ public final class EventForm extends LinesForm<WorldEvent> {
         }
 
         // ---- kinds of rows ----
-
-        /** A place in the dimension of the event, or nothing. */
-        private FormField point(String id, Supplier<EventPoint> read, Consumer<EventPoint> write) {
-            return text(id, 64, () -> read.get() == null ? "" : written(read.get()), value -> {
-                if (value.isBlank()) {
-                    write.accept(null);
-                    return;
-                }
-                Spot spot = parsePlace(value, null);
-                write.accept(new EventPoint(spot.x(), spot.y(), spot.z()));
-            }).side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> {
-                write.accept(pointHere());
-                forget(id);
-            });
-        }
-
-        private static String written(EventPoint point) {
-            return plain(point.x()) + " " + plain(point.y()) + " " + plain(point.z());
-        }
 
         private void people(String id, List<NamespacedId> people, int most, Consumer<List<NamespacedId>> set) {
             people(id, people, most, set, id);

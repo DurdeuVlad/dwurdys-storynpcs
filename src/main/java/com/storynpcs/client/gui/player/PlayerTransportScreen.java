@@ -50,6 +50,9 @@ public class PlayerTransportScreen extends UiScreen {
     }
 
     @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
+    @Override
     protected void initContent() {
         setStatus(Component.translatable("gui.storynpcs.player_transport.destination_s", rows().size()));
         SelectableList<TransportRow, String> list = new SelectableList<>(

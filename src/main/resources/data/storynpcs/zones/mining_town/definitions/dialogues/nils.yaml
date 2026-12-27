@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: "karrowmoor:nils"
+title: "Nils"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "You! From the nest! I never said thank you. I said it to Hedda, about you. That counts for half."
+    options:
+      - text: "Did you get the lamps?"
+        targetNodeId: "lamps"
+      - text: "What did you hear down there?"
+        targetNodeId: "heard"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  lamps:
+    id: "lamps"
+    text: "They are still there. On a shelf. In the first room. I walked past them."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  heard:
+    id: "heard"
+    text: "Hammering, from below. Three strikes, then a pause. Three strikes, then a pause. As if somebody waits for an answer."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Take a lamp. Take two."

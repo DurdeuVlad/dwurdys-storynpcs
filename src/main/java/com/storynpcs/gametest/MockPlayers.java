@@ -24,9 +24,14 @@ final class MockPlayers {
     }
 
     static ServerPlayer join(GameTestHelper helper, boolean creative, String name) {
+        return join(helper, creative, name, UUID.randomUUID());
+    }
+
+    /** Joins like a real player, with everything that is saved about them. */
+    static ServerPlayer join(GameTestHelper helper, boolean creative, String name, UUID id) {
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(),
-                new GameProfile(UUID.randomUUID(), name)) {
+                new GameProfile(id, name)) {
             @Override
             public boolean isSpectator() {
                 return false;

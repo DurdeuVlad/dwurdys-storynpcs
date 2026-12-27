@@ -9,6 +9,7 @@ import com.storynpcs.domain.region.Region;
 import com.storynpcs.domain.region.RegionArea;
 import com.storynpcs.domain.region.RegionIndex;
 import com.storynpcs.domain.region.RegionRule;
+import com.storynpcs.dungeon.DungeonLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -43,11 +44,15 @@ public final class Regions {
     }
 
     /** Whether there is any region to ask about. */
-    public boolean inUse() { return ServerSettings.REGIONS_ENABLED.get() && !index().isEmpty(); }
+    public boolean inUse() { return hasOwn() || mod.getDungeons().isPlayed(); }
+
+    private boolean hasOwn() { return ServerSettings.REGIONS_ENABLED.get() && !index().isEmpty(); }
 
     /** The regions at a place, the one that decides first. */
     public List<Region> at(Level level, BlockPos place) {
-        return inUse() ? index().at(level.dimension().location().toString(), place.getX(), place.getY(), place.getZ())
+        var dungeon = mod.getDungeons().regionAt(level, place);
+        if (dungeon.isPresent()) return List.of(dungeon.get());
+        return hasOwn() ? index().at(level.dimension().location().toString(), place.getX(), place.getY(), place.getZ())
                 : List.of();
     }
 
@@ -77,7 +82,7 @@ public final class Regions {
 
     /** The region that forbids something at a place; empty where it is allowed. */
     public Optional<Region> forbidding(Level level, BlockPos place, RegionRule rule) {
-        if (!ServerSettings.REGIONS_RULES.get()) return Optional.empty();
+        if (!ServerSettings.REGIONS_RULES.get() && !DungeonLand.isDungeon(level)) return Optional.empty();
         return RegionIndex.deciding(at(level, place), rule)
                 .filter(region -> region.decision(rule).orElseThrow() == RegionRule.Decision.DENY);
     }
@@ -101,6 +106,8 @@ public final class Regions {
 
     /** Whether limits and rules do not count for a player. */
     public boolean isFree(ServerPlayer player) {
+        // Staff who play a dungeon should not take its walls apart by mistake.
+        if (DungeonLand.isDungeon(player.level()) && !player.isCreative()) return false;
         return ServerSettings.REGIONS_STAFF_BYPASS.get() && !likeOthers.contains(player.getUUID())
                 && com.storynpcs.permission.Right.REGIONS.has(player);
     }

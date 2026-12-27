@@ -2,13 +2,15 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.8.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It gives players reasons to come back tomorrow: quest boards with new tasks every day, raids and other world events, titles to earn, and boards with the best players. The server and all players need the same version.
+**1.9.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It gives players something to do together and something to earn: party dungeons that you build in the game, blacksmiths who make gear better, and coins with an auction hall. The server and all players need the same version.
 
 ## A whole village in one command
 
 Type `/storynpcs zone find starter_village` and click **Build it here**. StoryNPCs looks for flat land and builds **Larkhill**: 14 villagers with homes and jobs, shops, an inn, a goblin camp with a boss, and 8 quests that take a new player to about level 10, alone or with friends. One more click makes it the place where new players start. Play it as it is, or open any part of it in the editors and make it your own. One command takes it away and puts the land back.
 
 For players of level 10 and up, type `/storynpcs zone find market_town` for **Merrowhaven**: a walled harbour town with a market, a lake with a ship and a lighthouse, and a gang in an old toll house. It has 8 quests, a boss with three phases, a board with new tasks every day and one with bounties every week, a raid, a caravan and a winter feast, six titles to earn, and ranking boards for the best players of your server.
+
+For players of level 16 and up, type `/storynpcs zone find mining_town` for **Karrowmoor**: a mining town that pays in coins. Two dungeons lie under its hill, and every party gets its own copy of them: a short one with a boss in the webs, and one with seven rooms, a lake of fire, the last smith of the mine and three difficulties. Two blacksmiths make gear better from +1 to +9, and in the auction hall players sell to each other.
 
 Built something yourself? `/storynpcs zone save` turns your own town into one file, with its NPCs, quests, shops and skins, ready for another world or your modpack.
 
@@ -34,6 +36,13 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 - **Boss fights:** attacks that players see coming on the ground and can step out of, phases with another look and other music, helpers and shields. The boss grows with the number of fighters and starts over when all of them are gone. Start with the finished boss and change what you like.
 - Your players can pick another color for the marks of a boss, and turn off music and names for themselves.
 
+## Dungeons, gear and money
+
+- **Party dungeons:** you build a dungeon once, and every party that goes in gets its own copy. Rooms have goals, such as defeat everybody, find the key or hold out. Add checkpoints, bosses, difficulties, a time limit and a number of lives. At the end waits a chest with rewards for each player. Start from a small hall that can be played at once, or turn a building that already stands in your world into one.
+- **Blacksmiths:** an NPC brings weapons, tools and armor from +1 to +9, and each level makes them stronger. You choose the price, the chance and what a failed try does. If you change nothing, no item is ever harmed. Gear of other mods counts too.
+- **Coins:** money with a wallet that takes no space in the inventory. Shops, banks, travel and wages can ask for coins, and quests, chests and enemies can give them. You choose what they are called.
+- **Auctioneers:** players sell to each other at an NPC, also while they are away. You set the fees and what can be sold, and a market can use any other item as money.
+
 ## A reason to come back tomorrow
 
 - **Quest boards:** each player finds other tasks every day, made by chance from the templates you write, such as "defeat 5 to 10 zombies or skeletons". They can swap one they do not like, share one with their party, and open a chest after the last.
@@ -56,7 +65,7 @@ You make a board, an event or a title in the game in about two minutes, or in a 
 | | |
 |---|---|
 | **Quests** | Defeat, gather, deliver, make, fish, visit, use or talk. Escort an NPC through an ambush, or defend one against waves of enemies. Time limits, rewards by chance and rewards to pick from, in XP, items, faction points or commands. One-time, repeatable, daily or weekly. |
-| **Companions** | Players hire an NPC for a daily wage. It follows, guards and fights beside them. |
+| **Companions** | Players hire an NPC for a daily wage. It follows, guards and fights beside them, everywhere but in dungeons. |
 | **Factions** | Each player has a standing with every faction. Set the starting points, the hostile line and the friendly line. Below the hostile line, that faction's NPCs attack on sight. |
 | **Traders** | Offers cost one or two items of your choice. Limited stock counts down as players buy and can fill up again. |
 | **Bankers** | A private vault for each player at the banker NPC, with extra tabs they buy for a price you set, in any item. |
@@ -86,7 +95,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Undo for everything**. The last 20 versions of every NPC, conversation, quest, skin and building are kept. See what changed, when and by whom, and restore it with one click, deleted things too.
 - **Your rules**. One settings file with explanations, `/storynpcs config` in the game, and permissions for LuckPerms: let writers write quests and builders make NPCs without making them operators. Shops, banks, travel, parties, scripts, wild NPCs and more can be limited or turned off.
 - **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. Ten creator tools have their own creative tab.
-- **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes, regions, quest boards, events, titles and player data, with a search. You never type an id.
+- **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes, regions, quest boards, events, titles, dungeons and player data, with a search. You never type an id.
 - **Eleven blocks.** Quest board, ranking board, player detector, border that only some players pass, quest location, mailbox, carpentry bench for your own recipes, building copier, building site, scripted block and story door.
 - **Import from CustomNPCs** (for worlds from 1.21.1 and 1.20.1, also after you move them to 26.1.2). `/storynpcs import customnpcs` brings over your clones, dialogs, quests, factions and shops, and with them the whole world: the NPCs standing in it, placed blocks, travel places, recipes, scenes and scripts, and players keep their progress and what is in their banks. It first shows what will come over and lists what will not. Your CustomNPCs files are never changed.
 - **Scripts.** Write JavaScript that reacts to what happens to an NPC. It can make the NPC talk, walk somewhere, attack, wave, run commands and remember things. Every script says what it is allowed to do, and one that takes too long is stopped before it slows the server down.
@@ -101,7 +110,7 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 
 ## Good to know
 
-- **Tested** on a dedicated server with several players, and in a pack with 190 other mods, including a memory test.
+- **Tested** on a dedicated server with four players at once, and in a pack with 190 other mods, including a memory test.
 - **Crowds:** hundreds of NPCs are fine. Thousands in one place will slow a server down. Measured numbers are in the release notes on GitHub.
 - **Updating Minecraft?** NPCs with their gear, bank items, quests, faction points and shops come along from 1.20.1 to 1.21.1 and from 1.21.1 to 26.1.2, checked on real servers. From 1.20.1 to 1.21.1 that includes placed blocks and what scripts remember. Make a copy of the world first.
 - **Coming from CustomNPCs?** StoryNPCs covers most of what it does and imports your content. Your NPCs stand where they stood, and their scripts run as they are. Placed blocks come over once CustomNPCs is removed: if you import with both mods installed, run the import again afterwards. Moving to 26.1.2? Have StoryNPCs in the mods folder from the very first start there, or Minecraft throws away the old NPCs and blocks. The skins that ship with CustomNPCs only show while that mod is installed, and scripts for items and players do not come over. The import tells you about each NPC that loses something.
