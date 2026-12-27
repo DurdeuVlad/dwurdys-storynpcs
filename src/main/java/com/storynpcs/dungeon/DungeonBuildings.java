@@ -5,6 +5,7 @@ import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.schematic.SchematicReader;
 import com.storynpcs.domain.schematic.SchematicWriter;
 import com.storynpcs.history.FileHistory;
+import com.storynpcs.zone.WorldCopy;
 import net.minecraft.SharedConstants;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,7 +59,8 @@ public final class DungeonBuildings {
         Path blocks = file(id, BLOCKS), entities = file(id, ENTITIES);
         try {
             Schematic schematic = SchematicReader.read(blocks.getFileName().toString(), Files.readAllBytes(blocks));
-            return new Building(schematic, Files.isRegularFile(entities) ? Files.readAllBytes(entities) : new byte[0]);
+            return new Building(schematic, Files.isRegularFile(entities)
+                    ? WorldCopy.currentEntities(Files.readAllBytes(entities), schematic.dataVersion()) : new byte[0]);
         } catch (com.storynpcs.domain.schematic.SchematicParseException e) {
             throw new IOException("The building " + blocks.getFileName() + " cannot be read: " + e.getMessage(), e);
         }
