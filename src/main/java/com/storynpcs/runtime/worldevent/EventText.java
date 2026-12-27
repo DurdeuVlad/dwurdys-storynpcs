@@ -37,12 +37,14 @@ public final class EventText {
                     events.present(event.getId()).size()).withStyle(ChatFormatting.GREEN);
         }
         if (state.isOccupied()) return PlayerText.of(KEY + "status.occupied", state.left()).withStyle(ChatFormatting.RED);
+        if (!ServerSettings.EVENTS_ENABLED.get()) return PlayerText.of(KEY + "status.switched_off").withStyle(ChatFormatting.GRAY);
         if (!event.isEnabled()) return PlayerText.of(KEY + "status.off").withStyle(ChatFormatting.GRAY);
         if (event.getStarts().isEmpty()) return PlayerText.of(KEY + "status.by_hand");
         if (!ServerSettings.EVENTS_BY_THEMSELVES.get()) return PlayerText.of(KEY + "status.not_by_themselves");
         return events.next(server, event)
                 .<Component>map(next -> PlayerText.of(KEY + "status.next", span(next.seconds())))
-                .orElseGet(() -> PlayerText.of(KEY + "status.near"));
+                .orElseGet(() -> PlayerText.of(KEY + (event.getStarts().stream()
+                        .anyMatch(start -> start.getWhen() == EventStart.When.NEAR) ? "status.near" : "status.never")));
     }
 
     public static Component start(EventStart start) {

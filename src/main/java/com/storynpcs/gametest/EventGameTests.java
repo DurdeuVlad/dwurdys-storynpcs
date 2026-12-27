@@ -16,6 +16,7 @@ import com.storynpcs.domain.worldevent.EventState;
 import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.worldevent.EventNews;
 import com.storynpcs.runtime.worldevent.WorldEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -90,6 +91,9 @@ public class EventGameTests {
                     List.of(new DialogueCondition(DialogueCondition.Type.WORLD_EVENT, id, "==", "OCCUPIED"))), "conditions know it");
             helper.assertTrue(events(helper).start(helper.getLevel().getServer(), event.getId()).outcome()
                     == WorldEvents.Outcome.OCCUPIED, "and it cannot begin again");
+            helper.assertTrue(EventNews.of(StoryNpcsAccess.mod(elder), helper.getLevel().getServer()).stream()
+                    .anyMatch(news -> news.event() == event && news.rewards().equals(occupation.getRewards())),
+                    "the journal says what there is to win by freeing it");
         });
         helper.runAfterDelay(80, () -> {
             helper.assertTrue(events(helper).enemies(helper.getLevel().getServer(), event.getId()).size() == 3, "one more joined the two");
