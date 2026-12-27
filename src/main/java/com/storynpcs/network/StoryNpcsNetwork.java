@@ -313,6 +313,8 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
+        registrar.playToClient(ClientboundFadePayload.TYPE, ClientboundFadePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.hud.FadeLayer.start(payload)));
         registrar.playToClient(ClientboundTitlePayload.TYPE, ClientboundTitlePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.title.TitlePlates.set(payload)));

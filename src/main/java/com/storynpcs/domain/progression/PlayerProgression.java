@@ -166,6 +166,10 @@ public class PlayerProgression {
     @JsonProperty
     private long waitingCoins;
 
+    /** Looks of sites that this player was given, whatever they did. */
+    @JsonProperty
+    private Map<NamespacedId, String> givenLooks = new HashMap<>();
+
     public PlayerProgression() {}
 
     public PlayerProgression(UUID playerUuid) {
@@ -300,6 +304,11 @@ public class PlayerProgression {
         Map<NamespacedId, DungeonRecord> copy = new HashMap<>();
         dungeons.forEach((id, record) -> copy.put(id, record.copy()));
         return copy;
+    }
+
+    public Map<NamespacedId, String> getGivenLooks() { return givenLooks; }
+    public void setGivenLooks(Map<NamespacedId, String> looks) {
+        this.givenLooks = looks == null ? new HashMap<>() : new HashMap<>(looks);
     }
 
     public long getLastRandomDungeon() { return lastRandomDungeon; }
@@ -495,6 +504,7 @@ public class PlayerProgression {
         copy.lastCoins = lastCoins;
         copy.waitingCoins = waitingCoins;
         copy.hiddenFromRankings = hiddenFromRankings;
+        copy.givenLooks = new HashMap<>(givenLooks);
         return copy;
     }
 
@@ -536,6 +546,7 @@ public class PlayerProgression {
         lastCoins = snapshot.lastCoins;
         waitingCoins = snapshot.waitingCoins;
         hiddenFromRankings = snapshot.hiddenFromRankings;
+        givenLooks = new HashMap<>(snapshot.givenLooks);
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

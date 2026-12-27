@@ -10,6 +10,8 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.region.Region;
+import com.storynpcs.domain.region.RegionArea;
+import com.storynpcs.domain.site.Site;
 import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.runtime.worldevent.EventText;
 import com.storynpcs.domain.transport.TransportLocation;
@@ -123,6 +125,7 @@ final class WorldEntries {
             case REGIONS -> regions();
             case BOARDS -> boards();
             case TITLES -> titles();
+            case SITES -> sites();
             case SPAWNERS -> spawners();
             case WILD -> wild();
             case SCENES -> scenes();
@@ -191,6 +194,16 @@ final class WorldEntries {
                 service::saveDungeon, service::deleteDungeon, id -> {});
     }
 
+    private Family<Site> sites() {
+        var service = mod.getApplicationService();
+        return new Family<>("site", Site.class, mod.getRegistry().getAllSites(),
+                Site::getId, Site::setId, Site::getName, site -> Component.literal(site.getName()),
+                site -> joined(site.isEnabled() ? null : text("detail.off"), text("detail.site", site.getLooks().size())),
+                site -> new Spot(site.getDimension().toString(), (site.getArea().x1() + site.getArea().x2() + 1) / 2.0,
+                        site.getArea().y1(), (site.getArea().z1() + site.getArea().z2() + 1) / 2.0, 0.0F),
+                site -> null, site -> false, service::saveSite, service::deleteSite, id -> {});
+    }
+
     private Family<com.storynpcs.domain.title.Title> titles() {
         var service = mod.getApplicationService();
         return new Family<>("title", com.storynpcs.domain.title.Title.class, mod.getRegistry().getAllTitles(),
@@ -215,7 +228,13 @@ final class WorldEntries {
     static Spot standingSpot(ServerLevel level, Region region) {
         Spot spot = spotOf(region);
         if (spot == null) return null;
-        var area = region.getAreas().get(0);
+        return standingSpot(level, region.getAreas().get(0));
+    }
+
+    /** Where somebody can stand in the middle of an area; loads that part of the world. */
+    static Spot standingSpot(ServerLevel level, RegionArea area) {
+        Spot spot = new Spot(level.dimension().location().toString(), Math.floorDiv(area.x1() + area.x2(), 2) + 0.5, area.y1(),
+                Math.floorDiv(area.z1() + area.z2(), 2) + 0.5, 0);
         int x = (int) Math.floor(spot.x());
         int z = (int) Math.floor(spot.z());
         int surface = level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;

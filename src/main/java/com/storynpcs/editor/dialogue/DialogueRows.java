@@ -233,6 +233,11 @@ final class DialogueRows extends RowBuilder {
                     .label(FormText.of("seen.animation")).hint(FormText.of("dialog.animation.hint"));
             case GIVE_TITLE -> pick(id + ".target", Source.TITLE, target, setTarget).required()
                     .label(FormText.of("seen.title"));
+            case SHOW_LOOK -> {
+                pick(id + ".target", Source.SITE, target, setTarget).required().label(FormText.of("seen.site"));
+                text(id + ".value", 32, action::getValue, value -> action.setValue(value.trim())).required()
+                        .label(FormText.of("seen.look")).hint(FormText.of("dialog.look.hint"));
+            }
             case OPEN_BOARD -> pick(id + ".target", Source.BOARD, target, setTarget).required()
                     .label(FormText.of("seen.board"));
             case OPEN_DUNGEON -> pick(id + ".target", Source.DUNGEON, () -> target.get().equals("random") ? "" : target.get(),

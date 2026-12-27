@@ -144,6 +144,10 @@ public final class ServerSettings {
     public static final Setting<Boolean> BOARDS_CHESTS;
     public static final Setting<Boolean> BOARDS_SHARING;
 
+    public static final Setting<Boolean> SITES_ENABLED;
+    public static final Setting<Boolean> SITES_FADE;
+    public static final Setting<Boolean> SITES_MESSAGES;
+
     public static final Setting<Boolean> DUNGEONS_ENABLED;
     public static final Setting<Long> DUNGEONS_MAX_COPIES;
     public static final Setting<Boolean> DUNGEONS_OPEN_ANYWHERE;
@@ -457,6 +461,14 @@ public final class ServerSettings {
                 "Whether players see the start of each room and the result in the middle of the screen.");
         DUNGEONS_BUILD_MILLISECONDS = whole("dungeons.buildMilliseconds", 8, 1, 40,
                 "How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down.");
+
+        section("sites", "Places that do not look the same to everybody, such as a village that is only rebuilt for those who saved it. Without site files nothing here does anything.");
+        SITES_ENABLED = toggle("sites.enabled", true,
+                "Whether players see the looks of sites. When it is off, everybody sees the world as it is.");
+        SITES_FADE = toggle("sites.fade", true,
+                "Whether the screen goes black for a moment when a place changes around a player. Each site can turn it off for itself.");
+        SITES_MESSAGES = toggle("sites.messages", true,
+                "Whether players read and hear what a look says when a place changes to it.");
 
         section("days", "When a new day begins for daily and weekly quests, quest boards, dungeons and ranking boards.");
         DAYS_TIME_ZONE = zone("days.timeZone", "UTC",

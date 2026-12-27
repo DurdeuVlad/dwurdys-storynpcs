@@ -246,6 +246,14 @@ public final class StoryNpcsApi {
                 service::saveDungeon, service::deleteDungeon);
     }
 
+    public DefinitionDomain<com.storynpcs.domain.site.Site> sites() {
+        return new DefinitionDomain<>(this, "site",
+                registry::getAllSites,
+                com.storynpcs.domain.site.Site::getId,
+                com.storynpcs.domain.site.Site::getSchemaVersion,
+                service::saveSite, service::deleteSite);
+    }
+
     public DefinitionDomain<com.storynpcs.domain.worldevent.WorldEvent> events() {
         return new DefinitionDomain<>(this, "event",
                 registry::getAllEvents,

@@ -1,5 +1,9 @@
 package com.storynpcs.ai;
 
+import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.runtime.site.SiteGuard;
+import com.storynpcs.runtime.site.SiteSight;
+import com.storynpcs.runtime.site.SiteView;
 import com.storynpcs.ai.pathing.StoryNpcPathNavigator;
 import com.storynpcs.entity.StoryNpcEntity;
 import net.minecraft.core.BlockPos;
@@ -61,12 +65,12 @@ public class NpcUseDoorsGoal extends Goal {
         int end = Math.min(path.getNextNodeIndex() + 1, path.getNodeCount() - 1);
         for (int i = Math.max(0, path.getNextNodeIndex() - 1); i <= end; i++) {
             BlockPos pos = path.getNodePos(i);
-            BlockState state = npc.level().getBlockState(pos);
+            BlockState state = SiteSight.blocks(npc).getBlockState(pos);
             if (DoorBlock.isWoodenDoor(state) && !state.getValue(DoorBlock.OPEN)
                     && pos.closerToCenterThan(npc.position(), OPEN_DISTANCE)
                     && StoryNpcPathNavigator.isAboutToCross(npc, pos)
                     && !NpcAuthoredBehaviorGoals.DoorBustGoal.breaks(npc, pos)) {
-                ((DoorBlock) state.getBlock()).setOpen(npc, npc.level(), state, pos, true);
+                setOpen(state, pos, true);
                 toClose.add(pos.immutable());
             }
         }
@@ -77,7 +81,7 @@ public class NpcUseDoorsGoal extends Goal {
         if (!npc.level().isLoaded(pos)) {
             return true;
         }
-        BlockState state = npc.level().getBlockState(pos);
+        BlockState state = SiteSight.blocks(npc).getBlockState(pos);
         if (!DoorBlock.isWoodenDoor(state) || !state.getValue(DoorBlock.OPEN)) {
             return true;
         }
@@ -89,7 +93,17 @@ public class NpcUseDoorsGoal extends Goal {
                         other -> StoryNpcPathNavigator.isAboutToCross(other, pos)).isEmpty()) {
             return false;
         }
-        ((DoorBlock) state.getBlock()).setOpen(npc, npc.level(), state, pos, false);
+        setOpen(state, pos, false);
         return true;
+    }
+
+    /** A door of a look opens for those who see it, any other for everybody. */
+    private void setOpen(BlockState state, BlockPos pos, boolean open) {
+        SiteView view = SiteSight.of(npc);
+        if (view != null && view.at(pos) != null) {
+            SiteGuard.open(StoryNpcsAccess.require(npc).getSites(), npc, view.around(pos), pos, state, open);
+        } else {
+            ((DoorBlock) state.getBlock()).setOpen(npc, npc.level(), state, pos, open);
+        }
     }
 }

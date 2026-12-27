@@ -454,6 +454,7 @@ public class WorldLifecycleHandler {
         appService.setSkinStore(skinStore);
         mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
         mod.getDungeons().openBuildings(definitionsDir, history);
+        mod.getSites().openFiles(definitionsDir, history);
 
         // Load definitions
         try {
@@ -492,6 +493,7 @@ public class WorldLifecycleHandler {
     public static List<Path> filesOfWorld(StoryNpcs mod) {
         List<Path> files = new java.util.ArrayList<>(mod.getLoader().filesSeen());
         if (mod.getSkinSync() != null) files.addAll(mod.getSkinSync().store().files());
+        if (mod.getSites().files() != null) files.addAll(mod.getSites().files().files());
         if (mod.getDungeons().buildings() != null) files.addAll(mod.getDungeons().buildings().files());
         return files;
     }

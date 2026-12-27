@@ -288,6 +288,7 @@ public final class StoryNpcsCommands {
                 .then(LevelCommands.create(NPC_IDS))
                 .then(BoardCommands.create())
                 .then(DungeonCommands.create())
+                .then(SiteCommands.create())
                 .then(TitleCommands.create())
                 .then(SmithCommands.gear())
                 .then(CoinCommands.create())
@@ -5588,6 +5589,7 @@ public final class StoryNpcsCommands {
             counts.put("titles", reg.getAllTitles().size());
             counts.put("boards", reg.getAllBoards().size());
             counts.put("dungeons", reg.getAllDungeons().size());
+            counts.put("sites", reg.getAllSites().size());
             counts.put("templates", reg.getAllTemplates().size());
             counts.put("spawner_rules", reg.getAllSpawnerRules().size());
             counts.put("world_tools", reg.getAllWorldTools().size());
@@ -6894,6 +6896,7 @@ public final class StoryNpcsCommands {
                     case "titles", "title" -> "title";
                     case "boards", "board" -> "board";
                     case "dungeons", "dungeon" -> "dungeon";
+                    case "sites", "site" -> "site";
                     case "scenes", "scene" -> "scene";
                     case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it

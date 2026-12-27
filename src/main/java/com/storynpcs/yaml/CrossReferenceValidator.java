@@ -353,6 +353,7 @@ public class CrossReferenceValidator {
             case TITLE -> registry.getTitle(id).isPresent();
             case NPC_DEFEATS, BOSS_DROPS -> registry.getNpc(id).isPresent();
             case DUNGEON -> registry.getDungeon(id).isPresent();
+            case SITE_LOOK -> registry.getSite(id).filter(site -> site.knows(condition.getValue().trim())).isPresent();
             default -> true;
         };
     }
@@ -450,6 +451,13 @@ public class CrossReferenceValidator {
             if (NamespacedId.parse(action.getTarget()).flatMap(registry::getTitle).isEmpty()) {
                 result.addWarning("GRAPH_ACTION_TITLE_NOT_FOUND",
                         String.format("Dialogue '%s' gives unknown title '%s'", graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.SHOW_LOOK) {
+            String look = action.getValue() == null ? "" : action.getValue().trim();
+            if (NamespacedId.parse(action.getTarget()).flatMap(registry::getSite)
+                    .filter(site -> look.equals(com.storynpcs.domain.site.Look.AUTO) || site.knows(look)).isEmpty()) {
+                result.addWarning("GRAPH_ACTION_LOOK_NOT_FOUND", String.format(
+                        "Dialogue '%s' shows the unknown look '%s' of the site '%s'", graphId, look, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.OPEN_BOARD) {
             if (NamespacedId.parse(action.getTarget()).flatMap(registry::getBoard).isEmpty()) {

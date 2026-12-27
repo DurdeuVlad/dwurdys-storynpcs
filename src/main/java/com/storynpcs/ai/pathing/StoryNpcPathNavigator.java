@@ -1,5 +1,7 @@
 package com.storynpcs.ai.pathing;
 
+import com.storynpcs.runtime.site.SiteSight;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
@@ -226,7 +228,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
      * the middle of the block runs into the edge of the door.
      */
     private Vec3 doorGap(BlockPos pos) {
-        BlockState state = this.level.getBlockState(pos);
+        BlockState state = SiteSight.blocks(this.mob).getBlockState(pos);
         if (!(state.getBlock() instanceof DoorBlock)) {
             return null;
         }
@@ -330,6 +332,33 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         return npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, distance));
     }
 
+    /** The end of a way can be a floor that only this NPC and its players see. */
+    @Override
+    public boolean isStableDestination(BlockPos pos) {
+        var seen = SiteSight.blocks(this.mob);
+        return seen == this.level ? super.isStableDestination(pos) : seen.getBlockState(pos.below()).isSolidRender(seen, pos.below());
+    }
+
+    /** How high to step: a floor that only this NPC and its players see counts as well. */
+    @Override
+    protected double getGroundY(Vec3 at) {
+        var seen = SiteSight.blocks(this.mob);
+        BlockPos pos = BlockPos.containing(at);
+        return seen == this.level ? super.getGroundY(at)
+                : seen.getBlockState(pos.below()).isAir() ? at.y : WalkNodeEvaluator.getFloorLevel(seen, pos);
+    }
+
+    /**
+     * The game looks for the ground below a place in the air, in the world itself. Where the NPC sees other
+     * blocks, the place is meant as it is.
+     */
+    @Override
+    public Path createPath(BlockPos pos, int accuracy) {
+        var view = SiteSight.of(this.mob);
+        return view == null || view.around(pos) == null ? super.createPath(pos, accuracy)
+                : this.createPath(java.util.Set.of(pos), 8, false, accuracy);
+    }
+
     @Override
     protected PathFinder createPathFinder(int maxVisitedNodes) {
         this.nodeEvaluator = new StoryNpcNodeEvaluator();
@@ -386,7 +415,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
 
         // The end of a thin wall lies between this block and the next: go round it, not into it.
         if (reachedWaypoint && currentIndex + 1 < nodeCount && Math.max(dx, dz) > middle()) {
-            reachedWaypoint = PathClearanceValidator.isPathClear(this.level, mobPos,
+            reachedWaypoint = PathClearanceValidator.isPathClear(this.level, this.mob, mobPos,
                     this.path.getEntityPosAtNode(this.mob, currentIndex + 1), this.mob.getBbWidth(), this.mob.getBbHeight());
         }
 
@@ -414,7 +443,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
             int lookAheadLimit = Math.min(this.path.getNextNodeIndex() + 4, nodeCount);
             for (int targetIdx = lookAheadLimit - 1; targetIdx > this.path.getNextNodeIndex(); targetIdx--) {
                 Vec3 targetNodePos = this.path.getEntityPosAtNode(this.mob, targetIdx);
-                if (PathClearanceValidator.isPathClear(this.level, mobPos, targetNodePos, this.mob.getBbWidth(), this.mob.getBbHeight())) {
+                if (PathClearanceValidator.isPathClear(this.level, this.mob, mobPos, targetNodePos, this.mob.getBbWidth(), this.mob.getBbHeight())) {
                     this.path.setNextNodeIndex(targetIdx);
                     break;
                 }
@@ -506,9 +535,10 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
 
     private boolean isSafeStandPosition(BlockPos pos) {
         BlockPos below = pos.below();
-        BlockState stateBelow = this.level.getBlockState(below);
-        BlockState stateAt = this.level.getBlockState(pos);
-        BlockState stateAbove = this.level.getBlockState(pos.above());
+        var seen = SiteSight.blocks(this.mob);
+        BlockState stateBelow = seen.getBlockState(below);
+        BlockState stateAt = seen.getBlockState(pos);
+        BlockState stateAbove = seen.getBlockState(pos.above());
 
         if (!stateBelow.isSolid() || stateAt.isSolid() || stateAbove.isSolid()) {
             return false;

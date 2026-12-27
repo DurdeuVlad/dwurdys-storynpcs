@@ -43,7 +43,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 
 import java.util.Optional;
 
-public class StoryNpcEntity extends PathfinderMob {
+public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runtime.site.SeesSites {
 
     private static final EntityDataAccessor<String> DEFINITION_ID =
             SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.STRING);
@@ -2800,11 +2800,40 @@ public class StoryNpcEntity extends PathfinderMob {
         return super.broadcastToPlayer(player) && !isHiddenFrom(player);
     }
 
+    // ---- places that look different: an NPC of one look lives among the blocks of that look ----
+
+    private com.storynpcs.runtime.site.SiteView siteView;
+    private NpcDefinition siteViewOf;
+    private long siteViewRevision = -1;
+
+    @Override
+    public com.storynpcs.runtime.site.SiteView storynpcs$siteView() {
+        if (this.level().isClientSide()) return null;
+        var mod = StoryNpcsAccess.mod(this);
+        if (mod == null || !mod.getSites().inUse()) return null;
+        NpcDefinition definition = getDefinition().orElse(null);
+        if (definition == null) return null;
+        if (definition != siteViewOf || mod.getSites().revision() != siteViewRevision) {
+            siteView = mod.getSites().viewOf(this, definition);
+            siteViewOf = definition;
+            siteViewRevision = mod.getSites().revision();
+        }
+        return siteView;
+    }
+
+    /** NPCs of the world itself still see a player who stands where only that player sees no wall. */
+    @Override
+    public boolean hasLineOfSight(net.minecraft.world.entity.Entity target) {
+        if (super.hasLineOfSight(target)) return true;
+        return storynpcs$siteView() == null && com.storynpcs.runtime.site.SiteSight.of(target) != null
+                && target instanceof ServerPlayer player && player.level() == this.level() && player.hasLineOfSight(this);
+    }
+
     /**
      * Re-checks the conditions and shows or hides the NPC where that changed.
      * The game itself only re-checks when the player or the NPC moves.
      */
-    private void refreshAvailability() {
+    public void refreshAvailability() {
         boolean conditional = getDefinition().map(NpcDefinition::getAvailability)
                 .map(a -> !a.getConditions().isEmpty()).orElse(false);
         if (!conditional && !wasConditional) return;

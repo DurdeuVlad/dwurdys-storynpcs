@@ -67,6 +67,8 @@ public final class CapabilityRegistry {
             Map.entry("title.delete", Policy.DEFINITION),
             Map.entry("dungeon.mutate", Policy.DEFINITION),
             Map.entry("dungeon.delete", Policy.DEFINITION),
+            Map.entry("site.mutate", Policy.DEFINITION),
+            Map.entry("site.delete", Policy.DEFINITION),
             Map.entry("event.mutate", Policy.DEFINITION),
             Map.entry("event.delete", Policy.DEFINITION),
             Map.entry("guilayout.mutate", Policy.DEFINITION),

@@ -40,6 +40,8 @@ public class DefinitionRegistry {
     private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.board.QuestBoard> boards = new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.dungeon.Dungeon> dungeons = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.site.Site> sites = new ConcurrentSkipListMap<>();
+    private final java.util.concurrent.atomic.AtomicLong siteChanges = new java.util.concurrent.atomic.AtomicLong();
     /** Tasks of boards that were asked for, until any file changes. */
     private volatile BoardQuests boardQuests = new BoardQuests(-1, Map.of());
 
@@ -865,6 +867,54 @@ public class DefinitionRegistry {
         }
     }
 
+    public void registerSite(com.storynpcs.domain.site.Site site) {
+        if (site == null || site.getId() == null) return;
+        rwLock.writeLock().lock();
+        try {
+            if (sites.put(site.getId(), site) != site) {
+                siteChanges.incrementAndGet();
+                revision.incrementAndGet();
+            }
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    public Optional<com.storynpcs.domain.site.Site> getSite(NamespacedId id) {
+        rwLock.readLock().lock();
+        try {
+            return Optional.ofNullable(sites.get(id));
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public java.util.List<com.storynpcs.domain.site.Site> getAllSites() {
+        rwLock.readLock().lock();
+        try {
+            return sites.values().stream()
+                    .sorted(java.util.Comparator.comparing(one -> one.getId().toString()))
+                    .toList();
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public boolean removeSite(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (sites.remove(id) == null) return false;
+            siteChanges.incrementAndGet();
+            revision.incrementAndGet();
+            return true;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    /** Goes up with every change of a site. */
+    public long siteChanges() { return siteChanges.get(); }
+
     public void registerGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
         if (layout != null && layout.getId() != null) {
             rwLock.writeLock().lock();
@@ -1117,6 +1167,9 @@ public class DefinitionRegistry {
             boards.putAll(other.boards);
             dungeons.clear();
             dungeons.putAll(other.dungeons);
+            sites.clear();
+            sites.putAll(other.sites);
+            siteChanges.incrementAndGet();
             events.clear();
             events.putAll(other.events);
             guiLayouts.clear();
@@ -1158,6 +1211,8 @@ public class DefinitionRegistry {
             regionChanges.incrementAndGet();
             titles.clear();
             boards.clear();
+            sites.clear();
+            siteChanges.incrementAndGet();
             dungeons.clear();
             events.clear();
             naturalSpawns.clear();

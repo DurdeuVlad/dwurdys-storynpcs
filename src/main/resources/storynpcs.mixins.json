@@ -4,7 +4,15 @@
   "package": "com.storynpcs.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "WorldUpgradeSchemaMixin"
+    "WorldUpgradeSchemaMixin",
+    "site.AbstractArrowSiteMixin",
+    "site.AbstractContainerMenuSiteMixin",
+    "site.BlockCollisionsMixin",
+    "site.EntitySiteMixin",
+    "site.ServerCommonPacketListenerSiteMixin",
+    "site.ServerGamePacketListenerSiteMixin",
+    "site.ServerLevelSiteMixin",
+    "site.ServerPlayerSiteMixin"
   ],
   "client": [
     "client.PlayerRendererMixin"

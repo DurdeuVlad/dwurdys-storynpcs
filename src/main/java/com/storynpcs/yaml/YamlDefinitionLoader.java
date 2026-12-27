@@ -709,6 +709,22 @@ public class YamlDefinitionLoader {
         return dungeon;
     }
 
+    /** Places that do not look the same to everybody. */
+    public com.storynpcs.domain.site.Site loadSite(String yamlContent, String sourceName, ValidationResult result) {
+        var site = loadBoundedDefinition(yamlContent, sourceName, result, com.storynpcs.domain.site.Site.class, "site",
+                com.storynpcs.domain.site.Site.SCHEMA_VERSION, com.storynpcs.domain.site.Site::getId,
+                com.storynpcs.domain.site.Site::getSchemaVersion, registry::getSite, registry::registerSite);
+        if (site != null) {
+            var problems = site.validate();
+            result.merge(problems);
+            if (problems.hasErrors()) {
+                registry.removeSite(site.getId());
+                return null;
+            }
+        }
+        return site;
+    }
+
     /** Raids, invasions, caravans and other things that happen in the world. */
     public com.storynpcs.domain.worldevent.WorldEvent loadEvent(
             String yamlContent, String sourceName, ValidationResult result) {
@@ -1141,6 +1157,7 @@ public class YamlDefinitionLoader {
             case "title", "titles" -> "titles";
             case "board", "boards" -> "boards";
             case "dungeon", "dungeons" -> "dungeons";
+            case "site", "sites" -> "sites";
             case "event", "events" -> "events";
             case "guilayout", "guilayouts", "guis" -> "guilayouts";
             case "preset", "presets" -> "presets";
@@ -1243,6 +1260,7 @@ public class YamlDefinitionLoader {
             case "titles" -> loadTitle(content, file.toString(), result);
             case "boards" -> loadBoard(content, file.toString(), result);
             case "dungeons" -> loadDungeon(content, file.toString(), result);
+            case "sites" -> loadSite(content, file.toString(), result);
             case "events" -> loadEvent(content, file.toString(), result);
             case "guilayouts" -> loadGuiLayout(content, file.toString(), result);
             case "presets" -> loadModelPreset(content, file.toString(), result);
@@ -1287,7 +1305,7 @@ public class YamlDefinitionLoader {
     private static java.util.Map<String, String> familyNames() {
         var names = new java.util.LinkedHashMap<String, String>();
         for (String family : java.util.List.of("npc", "dialogue", "faction", "quest", "transport", "template",
-                "spawner", "worldtool", "recipe", "scene", "transform", "naturalspawn", "region", "title", "event", "board", "dungeon",
+                "spawner", "worldtool", "recipe", "scene", "transform", "naturalspawn", "region", "title", "event", "board", "dungeon", "site",
                 "guilayout", "preset", "script", "animation")) {
             names.put(family, family + "s");
         }

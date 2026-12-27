@@ -100,6 +100,7 @@ public final class WorldHistory {
             case BOARDS -> "boards";
             case DUNGEONS -> "dungeons";
             case TITLES -> "titles";
+            case SITES -> "sites";
             case SPAWNERS -> "spawners";
             case WILD -> "naturalspawns";
             case SCENES -> "scenes";
@@ -149,6 +150,7 @@ public final class WorldHistory {
             case "titles" -> registry.getTitle(id).map(one -> one.getName()).orElse(null);
             case "boards" -> registry.getBoard(id).map(one -> one.getName()).orElse(null);
             case "dungeons" -> registry.getDungeon(id).map(one -> one.getName()).orElse(null);
+            case "sites" -> registry.getSite(id).map(one -> one.getName()).orElse(null);
             case "events" -> registry.getEvent(id).map(one -> one.getName()).orElse(null);
             default -> null;
         };
@@ -183,7 +185,7 @@ public final class WorldHistory {
         return FOLDERS.contains(folder) ? text("kind." + folder) : text("kind.file");
     }
 
-    static final List<String> FOLDERS = List.of("npcs", "dialogues", "factions", "quests", "transports", "regions", "titles", "events", "boards", "dungeons", "templates",
+    static final List<String> FOLDERS = List.of("npcs", "dialogues", "factions", "quests", "transports", "regions", "titles", "events", "boards", "dungeons", "sites", "templates",
             "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "guilayouts", "presets",
             "scripts", "animations", "skins", FileRestorer.BUILDINGS);
 
