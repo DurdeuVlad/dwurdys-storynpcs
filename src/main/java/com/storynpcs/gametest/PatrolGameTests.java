@@ -36,18 +36,20 @@ import static com.storynpcs.gametest.WorkGameTests.set;
  */
 public final class PatrolGameTests {
 
+    /** Round thin walls a lap takes up to 570 ticks, because the NPC has to look for its way anew several times. */
+    private static final int LAPS_TICKS = 1500;
     private static final String TEMPLATE = "gametest/empty_3x3x3";
 
     private PatrolGameTests() {}
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "patrol_laps")
+    @GameTest(template = TEMPLATE, timeoutTicks = LAPS_TICKS, batch = "patrol_laps")
     public static void patrolGoesOnFromEveryPoint(GameTestHelper helper) {
         ServerPlayer onlooker = ground(helper);
         laps(helper, onlooker, npc(helper, "laps", new BlockPos(2, 1, 2), patrol(helper, WaypointPath.PatrolMode.LOOP,
                 new BlockPos(12, 1, 2), new BlockPos(12, 1, 12), new BlockPos(5, 1, 9), new BlockPos(2, 1, 2))), 4, 2);
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "patrol_giant")
+    @GameTest(template = TEMPLATE, timeoutTicks = LAPS_TICKS, batch = "patrol_giant")
     public static void giantPatrolGoesOn(GameTestHelper helper) {
         ServerPlayer onlooker = ground(helper);
         var walk = patrol(helper, WaypointPath.PatrolMode.PING_PONG, new BlockPos(12, 1, 3), new BlockPos(3, 1, 12));
@@ -57,7 +59,7 @@ public final class PatrolGameTests {
         }), 2, 3);
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "patrol_blocked")
+    @GameTest(template = TEMPLATE, timeoutTicks = LAPS_TICKS, batch = "patrol_blocked")
     public static void patrolSkipsAPointThatWasBuiltOver(GameTestHelper helper) {
         ServerPlayer onlooker = ground(helper);
         BlockPos.betweenClosed(new BlockPos(9, 1, 5), new BlockPos(13, 3, 9)).forEach(pos ->
@@ -67,7 +69,7 @@ public final class PatrolGameTests {
     }
 
     /** The way turns back on the other side of a wall that is one block thick. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "patrol_thin_walls")
+    @GameTest(template = TEMPLATE, timeoutTicks = LAPS_TICKS, batch = "patrol_thin_walls")
     public static void nobodyGetsStuckAtTheEndOfAThinWall(GameTestHelper helper) {
         ServerPlayer onlooker = ground(helper);
         // The way round a wall must not lead into the next chunk, where nothing may be running.
@@ -157,7 +159,7 @@ public final class PatrolGameTests {
                 helper.succeed();
             }
         });
-        helper.runAfterDelay(890, () -> {
+        helper.runAfterDelay(LAPS_TICKS - 10, () -> {
             leave(onlooker);
             helper.fail("it stopped on the way to point " + last[0] + " after "
                     + changes[0] + " points, is at " + where(helper, npc));

@@ -184,11 +184,14 @@ public final class StoryNpcsGameTests {
         mod.getApplicationService().createNpc(definition);
         npc.setDefinitionId(definitionId.toString());
 
+        var bounds = helper.getBounds().inflate(3);
+        // Experience of an earlier test may still lie here.
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, bounds)
+                .forEach(net.minecraft.world.entity.Entity::discard);
         npc.hurt(npc.damageSources().generic(), Float.MAX_VALUE);
         helper.assertFalse(npc.isAlive(), "DIE-mode NPC should resolve fatal damage");
 
         helper.succeedWhen(() -> {
-            var bounds = helper.getBounds().inflate(3);
             var items = helper.getLevel().getEntitiesOfClass(
                     net.minecraft.world.entity.item.ItemEntity.class, bounds);
             helper.assertTrue(items.stream().anyMatch(e -> e.getItem().is(
