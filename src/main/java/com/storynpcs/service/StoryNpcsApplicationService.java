@@ -3996,6 +3996,7 @@ public class StoryNpcsApplicationService {
                     case COMPANION -> "Hire";
                     case POSTMAN -> "Mail";
                     case TRAINER -> "Lessons";
+                    case AUCTIONEER -> "Auctions";
                     default -> null;
                 };
                 case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
@@ -4275,6 +4276,9 @@ public class StoryNpcsApplicationService {
                     if (itemOpt.isEmpty()) return false;
                     final int req = required;
                     final net.minecraft.world.item.Item targetItem = itemOpt.get();
+                    if (com.storynpcs.domain.common.ItemKind.isCoins(itemRl.toString())) {
+                        return com.storynpcs.item.Coins.held(player) >= req;
+                    }
                     int count = player.getInventory().items.stream()
                             .filter(s -> !s.isEmpty() && s.getItem() == targetItem)
                             .mapToInt(net.minecraft.world.item.ItemStack::getCount)
@@ -4400,7 +4404,9 @@ public class StoryNpcsApplicationService {
                     int amount = 1;
                     try { amount = Math.max(1, Integer.parseInt(action.getValue().trim())); } catch (Exception ignored) {}
                     net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(itemOpt.get(), amount);
-                    if (!player.getInventory().add(stack)) {
+                    if (com.storynpcs.domain.common.ItemKind.isCoins(itemRl.toString())) {
+                        com.storynpcs.item.Coins.give(player, amount);
+                    } else if (!player.getInventory().add(stack)) {
                         // Inventory full — drop at player's feet
                         player.drop(stack, false);
                     }
@@ -6565,6 +6571,10 @@ public class StoryNpcsApplicationService {
             case ITEM -> {
                 var itemRl = net.minecraft.resources.ResourceLocation.tryParse(reward.getTarget().trim());
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemRl).orElseThrow();
+                if (com.storynpcs.domain.common.ItemKind.isCoins(itemRl.toString())) {
+                    com.storynpcs.item.Coins.give(player, Math.max(1, reward.getAmount()));
+                    return;
+                }
                 net.minecraft.world.item.ItemStack stack = com.storynpcs.item.SavedItemData.stack(
                         player.registryAccess(), item, Math.max(1, reward.getAmount()), reward.getItemData());
                 if (player.getInventory().add(stack)) {
@@ -6828,7 +6838,8 @@ public class StoryNpcsApplicationService {
             }
             boolean placed;
             try {
-                placed = player.getInventory().add(stack);
+                com.storynpcs.item.Coins.absorb(player, stack);
+                placed = stack.isEmpty() || player.getInventory().add(stack);
             } catch (RuntimeException grantFailure) {
                 // The inventory may have partially absorbed `stack` before
                 // throwing; its post-mutation count is the defensible
@@ -7616,21 +7627,17 @@ public class StoryNpcsApplicationService {
             var player = minecraftServer.getPlayerList().getPlayer(playerUuid);
             if (player == null) return false;
 
-            net.minecraft.world.item.Item priceItem = null;
+            com.storynpcs.domain.common.ItemKind price = null;
             int required = 0;
             if (trade.getPriceItemId() != null && !trade.getPriceItemId().isBlank()) {
                 var priceRl = net.minecraft.resources.ResourceLocation.tryParse(trade.getPriceItemId().trim());
                 if (priceRl == null) return false;
                 var priceItemOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(priceRl);
                 if (priceItemOpt.isEmpty()) return false;
-                final var resolvedPrice = priceItemOpt.get();
-                priceItem = resolvedPrice;
                 required = Math.max(1, trade.getPriceCount());
-                int held = player.getInventory().items.stream()
-                        .filter(s -> com.storynpcs.item.SavedItemData.matches(
-                                player.registryAccess(), s, resolvedPrice, trade.getPriceItemData()))
-                        .mapToInt(net.minecraft.world.item.ItemStack::getCount)
-                        .sum();
+                price = new com.storynpcs.domain.common.ItemKind(
+                        NamespacedId.of(priceRl.toString()), trade.getPriceItemData());
+                int held = com.storynpcs.item.Payment.held(player, price);
                 if (held < required) {
                     return false; // insufficient items — abort without recording
                 }
@@ -7639,7 +7646,7 @@ public class StoryNpcsApplicationService {
             // Second input slot: same contract — resolved item + held amount
             // verified before anything mutates, deducted with the primary
             // input, and compensated identically on delivery failure.
-            net.minecraft.world.item.Item secondaryItem = null;
+            com.storynpcs.domain.common.ItemKind secondary = null;
             int secondaryRequired = 0;
             if (trade.hasTwoInputs()) {
                 var secondaryRl = net.minecraft.resources.ResourceLocation.tryParse(
@@ -7647,14 +7654,10 @@ public class StoryNpcsApplicationService {
                 if (secondaryRl == null) return false;
                 var secondaryOpt = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(secondaryRl);
                 if (secondaryOpt.isEmpty()) return false;
-                final var resolvedSecondary = secondaryOpt.get();
-                secondaryItem = resolvedSecondary;
+                secondary = new com.storynpcs.domain.common.ItemKind(
+                        NamespacedId.of(secondaryRl.toString()), trade.getSecondaryPriceItemData());
                 secondaryRequired = trade.getSecondaryPriceCount();
-                int heldSecondary = player.getInventory().items.stream()
-                        .filter(s -> com.storynpcs.item.SavedItemData.matches(
-                                player.registryAccess(), s, resolvedSecondary, trade.getSecondaryPriceItemData()))
-                        .mapToInt(net.minecraft.world.item.ItemStack::getCount)
-                        .sum();
+                int heldSecondary = com.storynpcs.item.Payment.held(player, secondary);
                 if (heldSecondary < secondaryRequired) {
                     return false; // insufficient second input — abort without recording
                 }
@@ -7680,43 +7683,16 @@ public class StoryNpcsApplicationService {
             var inventory = player.getInventory();
             java.util.List<net.minecraft.world.item.ItemStack> inventorySnapshot = inventory.items.stream()
                     .map(net.minecraft.world.item.ItemStack::copy).toList();
+            int walletBefore = com.storynpcs.item.Coins.inWallet(player);
             int kept = 0;
             try {
-                if (priceItem != null) {
-                    int toRemove = required;
-                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-                        if (toRemove > 0 && com.storynpcs.item.SavedItemData.matches(
-                                player.registryAccess(), slot, priceItem, trade.getPriceItemData())) {
-                            int take = Math.min(slot.getCount(), toRemove);
-                            slot.shrink(take);
-                            toRemove -= take;
-                        }
-                    }
-                    // The held-check passed above, so a leftover means inventory
-                    // shrank mid-exchange — fail closed: the catch restores every
-                    // stack and rolls the reservation back rather than trade at
-                    // a discount.
-                    if (toRemove > 0) {
-                        throw new IllegalStateException(
-                                "primary price under-deducted by " + toRemove);
-                    }
-                }
-                if (secondaryItem != null) {
-                    int toRemove = secondaryRequired;
-                    for (net.minecraft.world.item.ItemStack slot : player.getInventory().items) {
-                        if (toRemove > 0 && com.storynpcs.item.SavedItemData.matches(
-                                player.registryAccess(), slot, secondaryItem, trade.getSecondaryPriceItemData())) {
-                            int take = Math.min(slot.getCount(), toRemove);
-                            slot.shrink(take);
-                            toRemove -= take;
-                        }
-                    }
-                    if (toRemove > 0) {
-                        throw new IllegalStateException(
-                                "secondary price under-deducted by " + toRemove);
-                    }
-                }
-                if (offerItem != null) {
+                // Payment throws when the inventory shrank since the check above, and the catch
+                // then restores every stack instead of trading at a discount.
+                if (price != null) com.storynpcs.item.Payment.take(player, price, required);
+                if (secondary != null) com.storynpcs.item.Payment.take(player, secondary, secondaryRequired);
+                if (com.storynpcs.domain.common.ItemKind.isCoins(trade.getOfferItemId())) {
+                    com.storynpcs.item.Coins.give(player, trade.getOfferCount());
+                } else if (offerItem != null) {
                     net.minecraft.world.item.ItemStack offerStack = com.storynpcs.item.SavedItemData.stack(
                             player.registryAccess(), offerItem, Math.max(1, trade.getOfferCount()),
                             trade.getOfferItemData());
@@ -7753,6 +7729,9 @@ public class StoryNpcsApplicationService {
             } catch (RuntimeException failure) {
                 for (int i = 0; i < inventorySnapshot.size(); i++) {
                     inventory.items.set(i, inventorySnapshot.get(i));
+                }
+                if (com.storynpcs.item.Coins.inWallet(player) != walletBefore) {
+                    com.storynpcs.item.Coins.setWallet(player, walletBefore);
                 }
                 reservation.rollback();
                 System.err.println("Failed to execute trade for player " + playerUuid + ": " + failure.getMessage());

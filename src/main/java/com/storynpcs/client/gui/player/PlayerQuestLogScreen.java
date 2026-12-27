@@ -87,6 +87,9 @@ public class PlayerQuestLogScreen extends UiScreen {
     private int detailTop() { return listTop() + listHeight() + UiTheme.PAD_M; }
 
     @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
+    @Override
     protected void initContent() {
         List<JournalPage> pages = JournalPage.of(view);
         if (!pages.contains(page)) page = JournalPage.QUESTS;

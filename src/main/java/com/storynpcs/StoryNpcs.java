@@ -94,6 +94,7 @@ public class StoryNpcs {
             new com.storynpcs.runtime.title.PlayerTitles(this);
     private final com.storynpcs.runtime.ranking.Rankings rankings =
             new com.storynpcs.runtime.ranking.Rankings(this);
+    private final com.storynpcs.runtime.coin.Wallets wallets = new com.storynpcs.runtime.coin.Wallets(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -132,6 +133,7 @@ public class StoryNpcs {
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
     private final com.storynpcs.runtime.board.QuestBoards questBoards =
             new com.storynpcs.runtime.board.QuestBoards(this);
+    private final com.storynpcs.runtime.auction.Auctions auctions = new com.storynpcs.runtime.auction.Auctions(this);
     private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
             new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
@@ -269,6 +271,8 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
                 questBoards.forget(event.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
+                auctions.forget(event.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onStat);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onFished);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onUseBlock);
@@ -292,6 +296,7 @@ public class StoryNpcs {
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
         worldEvents.register(NeoForge.EVENT_BUS);
+        wallets.register(NeoForge.EVENT_BUS);
     }
 
     /**
@@ -330,6 +335,7 @@ public class StoryNpcs {
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
+        auctions.onServerTick(server);
         playerTitles.onServerTick(server);
         rankings.onServerTick(server);
         partyFrames.onServerTick(server);
@@ -431,6 +437,8 @@ public class StoryNpcs {
         return questWorldTracker;
     }
 
+    public com.storynpcs.runtime.auction.Auctions getAuctions() { return auctions; }
+
     public com.storynpcs.runtime.worldevent.WorldEvents getWorldEvents() {
         return worldEvents;
     }
@@ -448,6 +456,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.region.Regions getRegions() { return regions; }
 
     public com.storynpcs.runtime.boss.BossLog getBossLog() { return bossLog; }
+
+    public com.storynpcs.runtime.coin.Wallets getWallets() { return wallets; }
 
     public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
 
@@ -665,6 +675,7 @@ public class StoryNpcs {
         regionShapes.clear();
         worldEvents.clear();
         questBoards.clear();
+        auctions.clear();
         playerTitles.clear();
         rankings.clear();
         squadCoordinators.clear();
@@ -694,6 +705,7 @@ public class StoryNpcs {
             server.execute(() -> {
                 if (lost) com.storynpcs.config.ServerSettings.save();
                 settings.apply();
+                server.getPlayerList().getPlayers().forEach(com.storynpcs.item.Coins::tell);
                 var scripts = scriptRuntime;
                 if (scripts != null) scripts.followSetting(registry.getAllScripts());
             });

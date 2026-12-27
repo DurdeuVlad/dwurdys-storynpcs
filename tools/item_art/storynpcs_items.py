@@ -192,6 +192,49 @@ def region_wand():
     s.c(9, 3, ('purple', 4)); s.c(10, 3, ('purple', 4)); s.c(9, 4, ('purple', 4))
     return s.render()
 
+@spr
+def coin():
+    s = S()
+    # With a speech bubble in the middle, the mark of the mod.
+    s.rows(2, 2, [
+        '...GGGGGG...',
+        '.GGGGGGGGGG.',
+        '.GGGGGGGGGG.',
+        'GGGPPPPPPGGG',
+        'GGGPPPPPPGGG',
+        'GGGPPPPPPGGG',
+        'GGGPPPPPPGGG',
+        'GGGGPPGGGGGG',
+        'GGGGPGGGGGGG',
+        '.GGGGGGGGGG.',
+        '.GGGGGGGGGG.',
+        '...GGGGGG...',
+    ], {'G': 'gold', 'P': 'purple'})
+    s.c(4, 4, ('gold', 4)); s.c(5, 3, ('gold', 4)); s.c(3, 6, ('gold', 4)); s.c(4, 5, ('gold', 4))
+    s.c(6, 6, ('white', 4)); s.c(9, 6, ('white', 4))
+    return s.render()
+
+@spr
+def coin_pouch():
+    s = S()
+    s.rows(2, 1, [
+        '..BB.BB.BB..',
+        '..BBBBBBBB..',
+        '...BBBBBB...',
+        '...RRRRRR...',
+        '..BBBBBBBB..',
+        '.BBBBBBBBBB.',
+        'BBBBBBBBBBBB',
+        'BBBBBGGBBBBB',
+        'BBBBGGGGBBBB',
+        'BBBBGGGGBBBB',
+        'BBBBBGGBBBBB',
+        '.BBBBBBBBBB.',
+        '..BBBBBBBB..',
+    ], {'B': 'purple', 'R': 'rope', 'G': 'gold'})
+    s.c(7, 9, ('gold', 4)); s.c(4, 7, ('purple', 4)); s.c(5, 6, ('purple', 4))
+    return s.render()
+
 if __name__ == '__main__':
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
     out = os.path.join(root, 'src/main/resources/assets/storynpcs/textures/item')

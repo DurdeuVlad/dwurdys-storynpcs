@@ -1,5 +1,6 @@
 package com.storynpcs.editor.npc;
 
+import com.storynpcs.domain.auction.ItemFilter;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.ability.AbilityTrigger;
@@ -31,6 +32,7 @@ import com.storynpcs.domain.role.social.BardRole;
 import com.storynpcs.domain.role.social.HealerRole;
 import com.storynpcs.domain.role.social.PostmanRole;
 import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.auction.AuctioneerRole;
 import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
@@ -652,6 +654,7 @@ final class FormRows extends RowBuilder {
         hire();
         mail();
         train();
+        auction();
         header("role.header.job");
         job();
         advanced = true;
@@ -728,6 +731,34 @@ final class FormRows extends RowBuilder {
             add("role.lesson_add", Kind.ACTION).run(() ->
                     lessons.add(new Lesson(TrainerRole.newId(), first.get().id(), "", 100)));
         }
+    }
+
+    private void auction() {
+        AuctioneerRole auction = npc.getAuctioneer();
+        hinted(toggle("role.auction", () -> auction != null, on -> {
+            if (on != (auction != null)) npc.setAuctioneer(on ? new AuctioneerRole() : null);
+        }));
+        if (auction == null) return;
+        hinted(item("role.auction_item", auction::getPriceItem, auction::setPriceItem)).required();
+        hinted(text("role.auction_accepts", 2_048, () -> String.join(", ", auction.getAccepts()), value -> {
+            var entries = ItemFilter.parse(value).filter(all -> all.size() <= AuctioneerRole.MAX_ACCEPTS);
+            auction.setAccepts(entries.orElseThrow(() -> new FormException(FormText.of("error.item_list"))));
+        })).whenEmpty(FormText.of("role.auction_accepts.empty"));
+        advanced = true;
+        hinted(text("role.auction_market", AuctioneerRole.MAX_MARKET, auction::getMarket, value -> {
+            if (!value.isBlank() && !AuctioneerRole.isMarket(value.trim())) throw new FormException(FormText.of("error.market"));
+            auction.setMarket(value.trim());
+        }));
+        auctionFee("role.auction_sale_fee", auction::getSaleFeePercent, auction::setSaleFeePercent);
+        auctionFee("role.auction_listing_fee", auction::getListingFeePercent, auction::setListingFeePercent);
+        advanced = false;
+    }
+
+    /** Empty is what the settings of the server say. */
+    private void auctionFee(String id, IntSupplier read, IntConsumer write) {
+        hinted(add(id, Kind.NUMBER)).unit("percent").whenEmpty(FormText.of("role.auction_fee.empty"))
+                .bind(() -> read.getAsInt() == AuctioneerRole.SERVER_FEE ? "" : String.valueOf(read.getAsInt()),
+                        value -> write.accept(value.isBlank() ? AuctioneerRole.SERVER_FEE : number(value, 0, 100, true).intValue()));
     }
 
     private void lesson(String id, TrainerRole trainer, int at) {
@@ -1026,6 +1057,8 @@ final class FormRows extends RowBuilder {
                 inventory::getLootFor, inventory::setLootFor));
         whole("items.min_xp", 0, 100_000, inventory::getMinExp, inventory::setMinExp);
         whole("items.max_xp", 0, 100_000, inventory::getMaxExp, inventory::setMaxExp);
+        whole("items.min_coins", 0, ItemKind.MOST_COINS, inventory::getMinCoins, inventory::setMinCoins);
+        whole("items.max_coins", 0, ItemKind.MOST_COINS, inventory::getMaxCoins, inventory::setMaxCoins);
         include(new LevelRows(form).drops());
     }
 

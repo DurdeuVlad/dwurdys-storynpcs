@@ -284,7 +284,7 @@ public final class DialogueGraphValidator {
             case OPEN_ROLE -> {
                 if (com.storynpcs.domain.role.NpcRoleKind.parse(target).isEmpty()) {
                     result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " opens unknown service '" + target
-                            + "' (use trader, banker, transporter, companion, item_giver, postman, trainer, or leave blank)");
+                            + "' (use trader, banker, transporter, companion, item_giver, postman, trainer, auctioneer, or leave blank)");
                 }
             }
             case OPEN_DIALOGUE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",

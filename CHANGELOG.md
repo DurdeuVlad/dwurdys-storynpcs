@@ -4,6 +4,32 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **Coins with a wallet.** Shops, banks, travel, wages, lessons, postage and quest boards can ask for coins, and quests,
+  chests, events, conversations and defeated NPCs can give them. They go into the wallet by themselves and take no space
+  in the inventory. The coin is the first item in every list of items. Prices that you have made stay as they are. See the
+  [guide to coins](docs/creator/COINS.md).
+- `/storynpcs coins` shows what you have, sends coins to another player and takes them out as an item: loose coins, or a
+  pouch for many. For the staff there are `of`, `give`, `take` and `set`, with the permission `storynpcs.coins`.
+- A price in a shop can be up to 1,000,000,000 coins. Other items still end at 64.
+- Settings for coins: what they are called on your server, how many new players get, the most a wallet holds, what the
+  dead lose, and whether players can send them or take them out. See the section `coins` of the
+  [settings](docs/CONFIGURATION.md).
+- Ranking boards can list the richest players.
+- **Auctioneers.** An NPC where players sell to each other: they choose a price and how long, and the auctioneer keeps a
+  part of what is paid. A search finds names, enchantments and sellers. Coins go to the seller by themselves, also to
+  somebody who is away, and what nobody bought can be collected at every auctioneer. Turn it on in the editor under
+  **Role**. See the [guide to auctioneers](docs/creator/AUCTIONS.md).
+- An auctioneer can take only some items, have a market and fees of its own, and use another item as money.
+- Settings for auctions: the fees, how many things a player can offer, the hours, the lowest and highest price, and items
+  that nobody can sell. `/storynpcs auction` shows the staff what is on sale and takes things off, with the permission
+  `storynpcs.auctions`.
+
 ## [1.8.0] - Unreleased
 
 The server and all players need this version.
