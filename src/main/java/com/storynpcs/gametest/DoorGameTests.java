@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -173,6 +174,30 @@ public final class DoorGameTests {
             enemy.discard();
             fence(helper, Blocks.AIR);
         });
+    }
+
+    /** Creatures of the game look for a way little farther than they see. */
+    @GameTest(template = TEMPLATE, batch = "doors_attacker_mob")
+    public static void anAttackingMobFindsTheWayOutOfAHouse(GameTestHelper helper) {
+        house(helper, true);
+        fence(helper, Blocks.BARRIER);
+        for (BlockPos pos : List.of(new BlockPos(6, 1, 5), new BlockPos(7, 1, 5))) wall(helper, pos);
+        BlockPos players = at(helper, BEHIND);
+        Mob husk = EntityType.HUSK.create(helper.getLevel(), EntitySpawnReason.EVENT);
+        husk.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(6);
+        husk.snapTo(Vec3.atBottomCenterOf(at(helper, INSIDE)));
+        husk.setOnGround(true);
+        helper.assertFalse(finds(husk, players), "it finds no way by itself");
+        helper.assertTrue(Footway.leads(husk, players), "but there is one, through the door");
+        helper.assertTrue(finds(husk, players), "now it finds it");
+        helper.assertTrue(husk.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue() == 6, "nothing is saved with it");
+        fence(helper, Blocks.AIR);
+        helper.succeed();
+    }
+
+    private static boolean finds(Mob mob, BlockPos to) {
+        var path = mob.getNavigation().createPath(to, 1);
+        return path != null && path.canReach();
     }
 
     // ---- fixtures ----
