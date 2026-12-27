@@ -94,6 +94,7 @@ public class StoryNpcs {
             new com.storynpcs.runtime.title.PlayerTitles(this);
     private final com.storynpcs.runtime.ranking.Rankings rankings =
             new com.storynpcs.runtime.ranking.Rankings(this);
+    private final com.storynpcs.runtime.coin.Wallets wallets = new com.storynpcs.runtime.coin.Wallets(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -292,6 +293,7 @@ public class StoryNpcs {
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
         worldEvents.register(NeoForge.EVENT_BUS);
+        wallets.register(NeoForge.EVENT_BUS);
     }
 
     /**
@@ -448,6 +450,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.region.Regions getRegions() { return regions; }
 
     public com.storynpcs.runtime.boss.BossLog getBossLog() { return bossLog; }
+
+    public com.storynpcs.runtime.coin.Wallets getWallets() { return wallets; }
 
     public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
 

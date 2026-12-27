@@ -68,6 +68,21 @@ class NpcDropRollTest {
     }
 
     @Test
+    void coinsLieBetweenTheTwoNumbers() {
+        NpcInventory inv = new NpcInventory();
+        inv.setMinCoins(3);
+        inv.setMaxCoins(5);
+        var seen = new java.util.TreeSet<Integer>();
+        for (long seed = 0; seed < 200; seed++) seen.add(NpcDropRoll.roll(inv, new Random(seed)).coins());
+        assertThat(seen).containsExactly(3, 4, 5);
+
+        inv.setMaxCoins(0);
+        assertThat(NpcDropRoll.roll(inv, new Random(1L)).coins()).as("only the lower number is set").isEqualTo(3);
+        inv.setLootMode(NpcInventory.LootMode.NOTHING);
+        assertThat(NpcDropRoll.roll(inv, new Random(1L)).coins()).isZero();
+    }
+
+    @Test
     void experienceHonoursTheMinMaxRange() {
         NpcInventory inv = new NpcInventory();
         inv.setMinExp(30);

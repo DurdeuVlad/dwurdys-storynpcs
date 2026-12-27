@@ -1,6 +1,7 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.level.LevelGrowth;
 import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.level.PartyLevel;
@@ -126,6 +127,8 @@ public final class ServerSettings {
     public static final Setting<Long> EVENTS_GLOW_LAST;
     public static final Setting<Boolean> EVENTS_PAUSE_WHEN_EMPTY;
     public static final Setting<String> EVENTS_TIME_ZONE;
+    /** The longest word that a server can set for its coins. */
+    private static final int WORDS_LIMIT = 32;
     /** Means the clock of the machine that the server runs on. */
     private static final String SERVER_ZONE = "server";
     public static final Setting<Boolean> TITLES_ENABLED;
@@ -159,6 +162,15 @@ public final class ServerSettings {
     public static final Setting<Boolean> COMPANIONS_HIRING;
 
     public static final Setting<Boolean> TRAINERS_ENABLED;
+
+    public static final Setting<Boolean> COINS_WALLET;
+    public static final Setting<String> COINS_NAME;
+    public static final Setting<String> COINS_NAME_ONE;
+    public static final Setting<Long> COINS_STARTING;
+    public static final Setting<Long> COINS_MOST;
+    public static final Setting<Boolean> COINS_PAYING;
+    public static final Setting<Boolean> COINS_WITHDRAWING;
+    public static final Setting<Long> COINS_DEATH_LOSS_PERCENT;
 
     public static final Setting<Boolean> MAIL_BETWEEN_PLAYERS;
     public static final Setting<Long> MAIL_MAX_LETTER_LENGTH;
@@ -408,6 +420,24 @@ public final class ServerSettings {
         RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
                 "How many players the list has that opens with a click on a board.");
 
+        section("coins", "Coins, which anything can cost and any quest, chest or NPC can give.");
+        COINS_WALLET = toggle("coins.wallet", true,
+                "Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again.");
+        COINS_NAME = words("coins.name",
+                "What your server calls coins, such as Gold or Crowns. Empty is the usual word. Players who are online see it on the item when they join again.");
+        COINS_NAME_ONE = words("coins.nameOne",
+                "The same word for a single one, such as Crown. Empty is the same as coins.name.");
+        COINS_STARTING = whole("coins.starting", 0, 0, ItemKind.MOST_COINS,
+                "How many coins every player finds in the wallet on the first visit.");
+        COINS_MOST = whole("coins.mostInWallet", ItemKind.MOST_COINS, 1, ItemKind.MOST_COINS,
+                "The most coins a wallet holds. What is more comes as items.");
+        COINS_PAYING = toggle("coins.paying", true,
+                "Whether players can send each other coins with /storynpcs coins pay.");
+        COINS_WITHDRAWING = toggle("coins.withdrawing", true,
+                "Whether players can take coins out of the wallet as an item with /storynpcs coins withdraw.");
+        COINS_DEATH_LOSS_PERCENT = whole("coins.deathLossPercent", 0, 0, 100,
+                "How much of the wallet a player drops when they die, in percent. Nothing with the game rule keepInventory.");
+
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,
                 "Whether players can trade with NPCs. An NPC with another service offers that one instead.");
@@ -569,6 +599,18 @@ public final class ServerSettings {
                 file(name, about, " Default: " + normally).define(name, normally,
                         value -> value instanceof String text && word.matcher(text).matches()),
                 text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
+    }
+
+    /** A name that players read; empty at first, which stands for the usual text. */
+    private static Setting<String> words(String name, String about) {
+        return add(name, about, "up to " + WORDS_LIMIT + " characters", List.of(),
+                file(name, about).define(name, "", value -> value instanceof String text && isWords(text)),
+                text -> Optional.of(text).filter(ServerSettings::isWords));
+    }
+
+    private static boolean isWords(String text) {
+        return text.length() <= WORDS_LIMIT && text.equals(text.strip())
+                && text.chars().noneMatch(letter -> Character.isISOControl(letter) || letter == '\u00a7');
     }
 
     private static Setting<String> zone(String name, String normally, String about) {

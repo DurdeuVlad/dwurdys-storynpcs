@@ -154,8 +154,11 @@ public class RankingGameTests {
         return mod.getRankings().ask(server, question).places().stream().map(Ranking.Place::name).toList();
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+    static ServerPlayer player(GameTestHelper helper, String name) { return player(helper, name, UUID.randomUUID()); }
+
+    /** Joins like a real player, with everything that is saved about them. */
+    static ServerPlayer player(GameTestHelper helper, String name, UUID id) {
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
