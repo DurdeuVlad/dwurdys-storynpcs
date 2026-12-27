@@ -41,6 +41,10 @@ public class WorldLifecycleHandler {
 
     /** Starter definitions shipped inside the mod jar at data/storynpcs/definitions/. */
     private static final List<String> STARTER_DEFINITIONS = List.of(
+            "checks/deception.yaml",
+            "checks/intimidation.yaml",
+            "checks/knowledge.yaml",
+            "checks/persuasion.yaml",
             "dialogues/captain_dialogue.yaml",
             "dialogues/mercenary_dialogue.yaml",
             "dialogues/merchant_dialogue.yaml",
@@ -537,6 +541,7 @@ public class WorldLifecycleHandler {
             boolean loaded = switch (kindAndName[0]) {
                 case "npcs" -> registry.getNpc(id).isPresent();
                 case "dialogues" -> registry.getDialogue(id).isPresent();
+                case "checks" -> registry.getCheck(id).isPresent();
                 case "factions" -> registry.getFaction(id).isPresent();
                 default -> registry.getQuest(id).isPresent();
             };

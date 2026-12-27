@@ -236,6 +236,7 @@ public abstract class RowBuilder {
             case DUNGEON -> new DialogueCondition(type, DungeonAim.ANY, ">=", "1");
             case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
             case GEAR_LEVEL -> new DialogueCondition(type, QuestTargets.ANY, ">=", "1");
+            case CHECK -> new DialogueCondition(type, "", ">=", "5");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
     }
@@ -386,6 +387,11 @@ public abstract class RowBuilder {
                 operator(id, condition, ">=", "<=", ">", "<", "==");
                 amount(id, condition, 0, 1_000_000).label(FormText.of(
                         condition.getType() == DialogueCondition.Type.NPC_DEFEATS ? "seen.defeats" : "seen.drops"));
+            }
+            case CHECK -> {
+                pick(id + ".target", Source.CHECK, target, setTarget).required().label(FormText.of("seen.check"));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, -100_000, 100_000).label(FormText.of("seen.bonus"));
             }
             case LEVEL -> {
                 operator(id, condition, ">=", "<=", ">", "<", "==");

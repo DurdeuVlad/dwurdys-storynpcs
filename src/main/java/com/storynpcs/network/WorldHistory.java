@@ -100,6 +100,7 @@ public final class WorldHistory {
             case BOARDS -> "boards";
             case DUNGEONS -> "dungeons";
             case TITLES -> "titles";
+            case CHECKS -> "checks";
             case SPAWNERS -> "spawners";
             case WILD -> "naturalspawns";
             case SCENES -> "scenes";
@@ -147,6 +148,7 @@ public final class WorldHistory {
             case "transports" -> registry.getTransportLocation(id).map(one -> one.getName()).orElse(null);
             case "regions" -> registry.getRegion(id).map(one -> one.getName()).orElse(null);
             case "titles" -> registry.getTitle(id).map(one -> one.getName()).orElse(null);
+            case "checks" -> registry.getCheck(id).map(one -> one.getName()).orElse(null);
             case "boards" -> registry.getBoard(id).map(one -> one.getName()).orElse(null);
             case "dungeons" -> registry.getDungeon(id).map(one -> one.getName()).orElse(null);
             case "events" -> registry.getEvent(id).map(one -> one.getName()).orElse(null);
@@ -160,7 +162,7 @@ public final class WorldHistory {
         Pattern title = switch (folder) {
             case "npcs" -> NAME_INSIDE;
             case "dialogues", "quests" -> TITLE;
-            case "factions", "transports", "scenes", "recipes", "animations", "regions", "titles", "boards", "events" -> NAME;
+            case "factions", "transports", "scenes", "recipes", "animations", "regions", "titles", "checks", "boards", "events" -> NAME;
             default -> null;
         };
         if (title == null) return null;
@@ -183,7 +185,7 @@ public final class WorldHistory {
         return FOLDERS.contains(folder) ? text("kind." + folder) : text("kind.file");
     }
 
-    static final List<String> FOLDERS = List.of("npcs", "dialogues", "factions", "quests", "transports", "regions", "titles", "events", "boards", "dungeons", "templates",
+    static final List<String> FOLDERS = List.of("npcs", "dialogues", "factions", "quests", "transports", "regions", "titles", "checks", "events", "boards", "dungeons", "templates",
             "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "guilayouts", "presets",
             "scripts", "animations", "skins", FileRestorer.BUILDINGS);
 

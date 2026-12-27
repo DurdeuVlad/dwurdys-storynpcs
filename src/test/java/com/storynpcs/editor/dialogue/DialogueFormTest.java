@@ -105,6 +105,43 @@ class DialogueFormTest {
     }
 
     @Test
+    @DisplayName("An answer gets a skill check, with a line of its own for the failure")
+    void skillCheck() {
+        press("dialog.add_answer");
+        type("dialog.answer", "Let me in.");
+        side("dialog.then", 0);
+        String works = form.page().line().getId();
+        type("dialog.text", "Come in.");
+        VisualEdge answer = answers("start").getFirst();
+        form.open(new Page(null, answer));
+        type("dialog.check", "storynpcs:charm");
+        assertEquals(1, form.problems().size(), "the line for the failure is still to be written");
+        side("dialog.check.fail", 0);
+        String fails = form.page().line().getId();
+        type("dialog.text", "No.");
+        assertThat(form.problems()).isEmpty();
+        assertEquals("Come in.", saved(works).getText());
+        var check = saved("start").getOptions().getFirst().getCheck();
+        assertEquals("storynpcs:charm " + fails, check.getId() + " " + check.getFailNodeId());
+        assertThat(form.outline(null)).extracting(DialogueForm.OutlineRow::lineId).containsExactly("start", works, fails);
+
+        form.model().renameLine(form.layout().getNodes().get(fails), "refused");
+        assertEquals("refused", saved("start").getOptions().getFirst().getCheck().getFailNodeId());
+
+        var tryout = new DialogueTryout(form, form.layout().getNodes().get("start"));
+        assertEquals(2, tryout.choices().size());
+        tryout.choose(1);
+        assertEquals("No.", tryout.line().getText());
+
+        form.layout().removeNode("refused");
+        assertEquals(1, answers("start").size(), "the answer still works");
+        assertEquals("", answers("start").getFirst().getCheck().getFailNodeId());
+        form.open(new Page(null, answers("start").getFirst()));
+        type("dialog.check", "");
+        assertNull(answers("start").getFirst().getCheck());
+    }
+
+    @Test
     @DisplayName("What Lifepath knows is one more choice, and only where Lifepath works")
     void conditionsAndGiftsOfOtherMods() {
         var skills = List.of(new EditorCatalog.Entry("lifepath:mining", "Mining"));
@@ -278,6 +315,7 @@ class DialogueFormTest {
         }
         all.getConditions().addAll(conditions());
         all.setOnceOnly(true);
+        all.setCheck(new com.storynpcs.domain.check.DialogueCheck(com.storynpcs.domain.common.NamespacedId.of("a:b"), 12, "second"));
         start.addOption(all);
         start.addOption(new DialogueEdge("Leave", "second"));
         graph.addNode(new DialogueNode("second", "Second"));
@@ -357,15 +395,16 @@ class DialogueFormTest {
         full.layout().getEdges().get(0).getActions()
                 .removeIf(action -> action.getType() == DialogueAction.Type.OPEN_DIALOGUE);
         var tryout = new DialogueTryout(full, full.page().line());
-        assertEquals(2, tryout.answers().size());
-        assertNotNull(tryout.note(tryout.answers().get(0)));
-        assertNull(tryout.note(tryout.answers().get(1)));
+        assertEquals(3, tryout.choices().size(), "one of them works or fails");
+        assertNotNull(tryout.note(tryout.choices().get(0)));
+        assertNotNull(tryout.note(tryout.choices().get(1)));
+        assertNull(tryout.note(tryout.choices().get(2)));
         tryout.choose(0);
         assertEquals("start", tryout.line().getId());
-        assertEquals(1, tryout.answers().size());
+        assertEquals(1, tryout.choices().size());
         tryout.choose(0);
         assertEquals("second", tryout.line().getId());
-        assertThat(tryout.answers()).isEmpty();
+        assertThat(tryout.choices()).isEmpty();
 
         press("dialog.add_answer");
         var ending = new DialogueTryout(form, form.page().line());

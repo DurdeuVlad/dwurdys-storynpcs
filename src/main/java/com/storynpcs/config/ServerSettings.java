@@ -1,6 +1,8 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.check.CheckShow;
+import com.storynpcs.domain.check.Dice;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.level.LevelGrowth;
 import com.storynpcs.domain.level.LevelRange;
@@ -155,6 +157,13 @@ public final class ServerSettings {
     public static final Setting<Boolean> DUNGEONS_SHOW_BAR;
     public static final Setting<Boolean> DUNGEONS_SHOW_TITLES;
     public static final Setting<Long> DUNGEONS_BUILD_MILLISECONDS;
+
+    public static final Setting<Boolean> CHECKS_ENABLED;
+    public static final Setting<String> CHECKS_DICE;
+    public static final Setting<Boolean> CHECKS_EXTREMES_DECIDE;
+    public static final Setting<CheckShow> CHECKS_SHOW;
+    public static final Setting<Boolean> CHECKS_SHOW_LOCKED;
+    public static final Setting<Long> CHECKS_RETRY_MINUTES;
     public static final Setting<String> DAYS_TIME_ZONE;
     public static final Setting<Long> DAYS_START_HOUR;
     public static final Setting<DayOfWeek> DAYS_WEEK_START;
@@ -463,6 +472,20 @@ public final class ServerSettings {
         DUNGEONS_BUILD_MILLISECONDS = whole("dungeons.buildMilliseconds", 8, 1, 40,
                 "How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down.");
 
+        section("checks", "Skill checks in conversations: a roll of the dice, helped by what the player is good at. Without answers that have one nothing here does anything.");
+        CHECKS_ENABLED = toggle("checks.enabled", true,
+                "Whether answers with a skill check are rolled. Off, they all work without a roll, as if the player had succeeded.");
+        CHECKS_DICE = dice("checks.dice", Dice.D20,
+                "What is rolled, unless the file of a skill check names its own dice. With none there is no luck: the bonus of the player has to reach the difficulty.");
+        CHECKS_EXTREMES_DECIDE = toggle("checks.extremesDecide", true,
+                "Whether the best roll always succeeds and the worst one always fails, such as a 20 and a 1 on 1d20.");
+        CHECKS_SHOW = choice("checks.show", CheckShow.CHANCE,
+                "What players see on an answer before they choose it. CHANCE: how likely it works, with what helps them. DIFFICULTY: the number they need, with what helps them. NOTHING: only the name of the skill.", CheckShow.values());
+        CHECKS_SHOW_LOCKED = toggle("checks.showLocked", true,
+                "Whether players still see an answer that they can't try again yet, in gray and with the reason. Off, it is gone until then.");
+        CHECKS_RETRY_MINUTES = whole("checks.retryMinutes", 20, 0, 525_600,
+                "How many minutes of real time players wait before they can try a failed check again, unless the answer says something else.");
+
         section("days", "When a new day begins for daily and weekly quests, quest boards, dungeons and ranking boards.");
         DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
                 "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
@@ -701,6 +724,14 @@ public final class ServerSettings {
                 });
     }
 
+    /** See {@link Dice}. */
+    private static Setting<String> dice(String name, Dice normally, String about) {
+        return add(name, about, Dice.ALLOWED, List.of("1d20", "2d6", "1d100", Dice.NONE_WORD),
+                file(name, about, " For example: 1d20, 2d6, 1d100 or none. Default: " + normally).define(name, normally.toString(),
+                        value -> value instanceof String text && Dice.parse(text).isPresent()),
+                text -> Dice.parse(text).map(Dice::toString));
+    }
+
     /** One word, such as the name of an objective. */
     private static Setting<String> word(String name, String normally, String about) {
         java.util.regex.Pattern word = java.util.regex.Pattern.compile("[A-Za-z0-9_.+-]{1,64}");
@@ -736,6 +767,9 @@ public final class ServerSettings {
             return Optional.empty();
         }
     }
+
+    /** What a skill check rolls that names no dice of its own. */
+    public static Dice checkDice() { return Dice.parse(CHECKS_DICE.get()).orElse(Dice.D20); }
 
     /** The clock for the times and days of world events. */
     public static ZoneId eventsZone() {

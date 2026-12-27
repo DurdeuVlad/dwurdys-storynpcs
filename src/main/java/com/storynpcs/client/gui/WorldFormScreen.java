@@ -115,6 +115,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (session.section() == WorldSection.DUNGEONS) focusText("world.dungeon.name");
         if (session.section() == WorldSection.BOARDS) focusText("world.board.name");
         if (session.section() == WorldSection.TITLES) focusText("world.title.name");
+        if (session.section() == WorldSection.CHECKS) focusText("world.check.name");
     }
 
     // ---- input ----

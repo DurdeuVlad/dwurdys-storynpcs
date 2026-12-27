@@ -185,6 +185,7 @@ public final class FileRestorer {
             case "naturalspawns" -> registry.getNaturalSpawn(id);
             case "regions" -> registry.getRegion(id);
             case "titles" -> registry.getTitle(id);
+            case "checks" -> registry.getCheck(id);
             case "boards" -> registry.getBoard(id);
             case "dungeons" -> registry.getDungeon(id);
             case "events" -> registry.getEvent(id);
@@ -220,6 +221,7 @@ public final class FileRestorer {
             case "transforms" -> service.saveTransform(request, (com.storynpcs.creator.transform.TransformRule) definition);
             case "regions" -> service.saveRegion(request, (com.storynpcs.domain.region.Region) definition);
             case "titles" -> service.saveTitle(request, (com.storynpcs.domain.title.Title) definition);
+            case "checks" -> service.saveCheck(request, (com.storynpcs.domain.check.SkillCheck) definition);
             case "boards" -> service.saveBoard(request, (com.storynpcs.domain.board.QuestBoard) definition);
             case "dungeons" -> service.saveDungeon(request, (com.storynpcs.domain.dungeon.Dungeon) definition);
             case "events" -> service.saveEvent(request, (com.storynpcs.domain.worldevent.WorldEvent) definition);

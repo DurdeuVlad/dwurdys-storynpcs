@@ -1,5 +1,9 @@
 package com.storynpcs.editor.dialogue;
 
+import com.storynpcs.config.ServerSettings;
+import com.storynpcs.domain.check.Dice;
+import com.storynpcs.domain.check.DialogueCheck;
+import com.storynpcs.domain.check.SkillCheck;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
@@ -111,10 +115,7 @@ final class DialogueRows extends RowBuilder {
         options.add(new Option(DialogueForm.NEW, FormText.of("dialog.then.new")));
         options.add(new Option(DialogueForm.END, FormText.of("dialog.then.end")));
         options.add(new Option(DialogueForm.OTHER, FormText.of("dialog.then.other")));
-        for (DialogueForm.OutlineRow row : form.outline(null)) {
-            options.add(new Option(DialogueForm.LINE + row.lineId(),
-                    row.text().isEmpty() ? FormText.of("dialog.empty") : FormText.literal(row.text())));
-        }
+        options.addAll(lines());
         FormField then = add(form.answerId(answer) + ".next", Kind.CHOICE).label(FormText.of("dialog.then"))
                 .options(options).listed().required().bind(() -> form.next(answer), value -> form.setNext(answer, value));
         String next = form.next(answer);
@@ -132,6 +133,12 @@ final class DialogueRows extends RowBuilder {
         return then;
     }
 
+    /** Every line of the conversation, to choose from. */
+    private List<Option> lines() {
+        return form.outline(null).stream().map(row -> new Option(DialogueForm.LINE + row.lineId(),
+                row.text().isEmpty() ? FormText.of("dialog.empty") : FormText.literal(row.text()))).toList();
+    }
+
     // ---- an answer ----
 
     private void answerPage(Page page) {
@@ -143,7 +150,10 @@ final class DialogueRows extends RowBuilder {
         toggle(id + ".once", answer::isOnceOnly, answer::setOnceOnly)
                 .label(FormText.of("dialog.once")).hint(FormText.of("dialog.once.hint"));
 
-        header("dialog.header.actions");
+        header("dialog.header.check").hint(FormText.of("dialog.header.check.hint"));
+        check(id + ".check", answer);
+
+        header(answer.getCheck() == null ? "dialog.header.actions" : "dialog.header.actions_passed");
         actions(id, answer.getActions(), false);
 
         header("dialog.header.conditions");
@@ -157,6 +167,45 @@ final class DialogueRows extends RowBuilder {
             add("dialog.move_up", Kind.ACTION).run(() -> form.moveUp(answer));
         }
         add("dialog.delete_answer", Kind.ACTION).run(() -> form.removeAnswer(answer));
+    }
+
+    /** What the player has to be good at, and what happens to those who are not. */
+    private void check(String id, VisualEdge answer) {
+        DialogueCheck check = answer.getCheck();
+        pick(id, Source.CHECK, () -> check == null ? "" : text(check.getId()), value -> {
+            form.setCheck(answer, id(value));
+            form.forget(id + ".");
+        }).label(FormText.of("dialog.check")).hint(FormText.of("dialog.check.hint")).whenEmpty(FormText.of("dialog.check.none"));
+        if (check == null) return;
+        whole(id + ".difficulty", 1, DialogueCheck.MAX_DIFFICULTY, check::getDifficulty, check::setDifficulty)
+                .label(FormText.of("dialog.check.difficulty")).hint(FormText.of("dialog.check.difficulty.hint"));
+        Dice dice = check.getId() == null ? ServerSettings.checkDice() : form.catalog().labelOf(Source.CHECK, check.getId().toString())
+                .flatMap(SkillCheck::diceIn).orElseGet(ServerSettings::checkDice);
+        if (!dice.isNone()) {
+            boolean extremes = ServerSettings.CHECKS_EXTREMES_DECIDE.get();
+            note("dialog.check.odds", dice.toString(), dice.percent(0, check.getDifficulty(), extremes),
+                    dice.percent(5, check.getDifficulty(), extremes));
+        }
+        List<Option> next = new ArrayList<>(List.of(new Option(DialogueForm.NEW, FormText.of("dialog.then.new"))));
+        next.addAll(lines());
+        FormField fail = add(id + ".fail", Kind.CHOICE).label(FormText.of("dialog.check.fail")).hint(FormText.of("dialog.check.fail.hint"))
+                .options(next).listed().required().bind(() -> form.fail(answer), value -> form.setFail(answer, value));
+        if (form.fail(answer).isEmpty()) {
+            fail.side(FormText.literal("+"), FormText.of("dialog.write_next"), () -> form.setFail(answer, DialogueForm.NEW));
+        } else {
+            fail.side(FormText.literal("→"), FormText.of("dialog.go"), () -> form.openLine(answer.failNodeId()));
+        }
+        choice(id + ".after_fail", "check_after_fail", DialogueCheck.AfterFail.values(), check::getAfterFail, check::setAfterFail)
+                .label(FormText.of("dialog.check.after_fail")).hint(FormText.of("dialog.check.after_fail.hint"));
+        if (check.getAfterFail() == DialogueCheck.AfterFail.WAIT) {
+            add(id + ".wait", Kind.NUMBER).label(FormText.of("dialog.check.wait")).hint(FormText.of("dialog.check.wait.hint")).unit("minutes")
+                    .whenEmpty(FormText.of("dialog.check.wait.empty")).bind(
+                    () -> check.getWaitMinutes() == null ? "" : String.valueOf(check.getWaitMinutes()),
+                    value -> check.setWaitMinutes(value.isBlank() ? null
+                            : number(value, 0, DialogueCheck.MAX_WAIT_MINUTES, true).intValue()));
+        }
+        choice(id + ".after_pass", "check_after_pass", DialogueCheck.AfterPass.values(), check::getAfterPass, check::setAfterPass)
+                .label(FormText.of("dialog.check.after_pass")).hint(FormText.of("dialog.check.after_pass.hint"));
     }
 
     /** One row per action and one to add another; {@code onLine} leaves out what only an answer can do. */
@@ -266,6 +315,7 @@ final class DialogueRows extends RowBuilder {
     /** Everything an answer does beside leading on, or null when that is all. */
     private FormText extras(VisualEdge answer) {
         List<FormText> parts = new ArrayList<>();
+        if (answer.getCheck() != null) parts.add(DialogueWords.of(answer.getCheck(), form.catalog()));
         for (DialogueAction action : answer.getActions()) {
             if (!DialogueForm.leaves(action)) parts.add(DialogueWords.of(action, form.catalog()));
         }
