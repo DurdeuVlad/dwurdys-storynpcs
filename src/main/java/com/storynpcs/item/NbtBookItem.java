@@ -11,7 +11,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -29,7 +28,7 @@ import java.util.List;
  * supported — definition-backed NPC data is only mutable through canonical
  * operations (ADR-006), so everything outside the allowlist is read-only.
  */
-public class NbtBookItem extends Item implements CreatorToolItem {
+public class NbtBookItem extends CreatorTool {
 
     public static final String SESSION_KIND = "nbt_book";
 

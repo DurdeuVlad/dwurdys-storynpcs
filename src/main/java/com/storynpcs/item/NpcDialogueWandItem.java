@@ -14,7 +14,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -25,7 +24,7 @@ import java.util.Optional;
  * NPC Dialogue Wand — Opens the conversation of an NPC in its editor.
  * - Right-click NPC: Opens the conversation editor (making a first line if there is no conversation).
  */
-public class NpcDialogueWandItem extends Item implements CreatorToolItem {
+public class NpcDialogueWandItem extends CreatorTool {
 
     public NpcDialogueWandItem(Properties properties) {
         super(properties);
