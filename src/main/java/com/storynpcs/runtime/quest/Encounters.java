@@ -15,6 +15,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -51,7 +52,7 @@ public final class Encounters {
 
     private void escort(ServerPlayer player, Quest quest, QuestObjective step, int now) {
         boolean isBusy = running.stream().anyMatch(e -> e instanceof Escort escort && (escort.takesPart(player)
-                || e.isStep(quest, step) && mod.getParties().othersOnline(player).stream().anyMatch(escort::isLed)));
+                || e.isStep(quest, step) && isOfParty(escort, player)));
         if (isBusy) return;
         String npcId = step.getTarget().trim();
         StoryNpcEntity original = null;
@@ -117,10 +118,21 @@ public final class Encounters {
         return false;
     }
 
-    /** The place to bring somebody to, while they are walking with this player. */
-    Optional<String> destination(ServerPlayer player, QuestObjective step) {
-        return running.stream().filter(e -> e instanceof Escort escort && escort.takesPart(player)
-                && e.step.getId().equals(step.getId())).map(e -> e.step.getDestination()).findFirst();
+    private boolean isOfParty(Escort escort, ServerPlayer player) {
+        return mod.getParties().othersOnline(player).stream().anyMatch(escort::isLed);
+    }
+
+    /** The escort that this player walks with, or whose party went on without them. */
+    Optional<Escort> escortOf(ServerPlayer player, QuestObjective step) {
+        return running.stream().filter(Escort.class::isInstance).map(Escort.class::cast)
+                .filter(escort -> isSame(escort.step, step) && (escort.takesPart(player) || isOfParty(escort, player)))
+                .findFirst();
+    }
+
+    /** Tasks of boards all have the same step id. */
+    private static boolean isSame(QuestObjective a, QuestObjective b) {
+        return a.getId().equals(b.getId()) && a.getTarget().equals(b.getTarget())
+                && Objects.equals(a.getDestination(), b.getDestination());
     }
 
     private static String restKey(ServerPlayer player, Quest quest, QuestObjective step) {

@@ -10,9 +10,13 @@ import com.storynpcs.runtime.job.SummonerWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -97,6 +101,37 @@ public final class EncounterGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(copies(mira).size() == 1, "she comes along once more"))
                 .thenExecute(() -> end(helper, player));
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "escort_portal")
+    public static void anEscortGoesThroughAPortalWithThePlayer(GameTestHelper helper) {
+        ServerPlayer player = begin(helper, "Traveler");
+        StoryNpcEntity mira = WorkGameTests.npc(helper, "nora", START, def -> {});
+        put(helper, player, START);
+        NamespacedId quest = escort(helper, "portal", mira, "minecraft:panda");
+        QuestStepGameTests.start(helper, player, quest);
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        BlockPos there = new BlockPos(8, 90, 8);
+        for (BlockPos pos : BlockPos.betweenClosed(there.offset(-6, -1, -6), there.offset(6, 4, 6))) {
+            nether.setBlockAndUpdate(pos, (pos.getY() < there.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        }
+        Vec3 arrival = Vec3.atBottomCenterOf(there);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(copies(mira).size() == 1, "she comes along"))
+                .thenExecute(() -> {
+                    helper.assertTrue(copies(mira).getFirst().changeDimension(new DimensionTransition(nether, arrival,
+                            Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING)) == null, "she does not walk into a portal alone");
+                    player.changeDimension(new DimensionTransition(nether, arrival, Vec3.ZERO, 0, 0,
+                            DimensionTransition.DO_NOTHING));
+                    helper.assertTrue(player.level() == nether, "the player goes first");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(copies(mira).isEmpty(), "she follows"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    // Players without a client load no chunks, so nobody can be looked up over there.
+                    helper.assertTrue(copies(mira).isEmpty() && mira.isHiddenFrom(player), "and the way goes on");
+                    end(helper, player);
+                });
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 1400, batch = "defend")

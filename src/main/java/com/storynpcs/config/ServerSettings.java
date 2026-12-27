@@ -389,7 +389,7 @@ public final class ServerSettings {
         BOARDS_SHARING = toggle("boards.sharing", true,
                 "Whether a player can share a task from a board with the members of their party who are near.");
 
-        section("days", "When a new day begins for daily and weekly quests and for quest boards.");
+        section("days", "When a new day begins for daily and weekly quests, quest boards and ranking boards.");
         DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
                 "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
         DAYS_START_HOUR = whole("days.startHour", 0, 0, 23,
@@ -591,7 +591,7 @@ public final class ServerSettings {
         return isLoaded() ? zone(EVENTS_TIME_ZONE.get()).orElseGet(ZoneId::systemDefault) : ZoneId.systemDefault();
     }
 
-    /** When days and weeks begin for quests and boards. */
+    /** When days and weeks begin for quests, quest boards and ranking boards. */
     public static RepeatSchedule daySchedule() {
         if (!isLoaded()) return RepeatSchedule.utcDefault();
         return new RepeatSchedule(zone(DAYS_TIME_ZONE.get()).orElse(ZoneOffset.UTC),

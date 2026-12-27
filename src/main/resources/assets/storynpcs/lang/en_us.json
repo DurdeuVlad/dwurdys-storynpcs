@@ -3843,7 +3843,7 @@
   "gui.storynpcs.npc_form.boss.attack.type.spell": "Casts a spell of another mod. There is no mark on the ground: the spell shows itself.",
   "gui.storynpcs.npc_form.boss.attack.line.spell": "%s: %s, level %s",
   "quest.storynpcs.craft": "Make %s",
-  "quest.storynpcs.fish": "Fish %s",
+  "quest.storynpcs.fish": "Catch %s",
   "quest.storynpcs.fish.any": "Catch fish",
   "quest.storynpcs.use": "Use %s",
   "quest.storynpcs.use.place": "Use the marked block",

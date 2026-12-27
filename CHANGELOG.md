@@ -79,6 +79,8 @@ The server and all players need this version.
 - The message at the start of an escort showed the id of a Quest Location, such as `old_mill`. It now reads "Old mill".
 - A setting changed by a command could fall back to its old value when another one was changed about half a second
   earlier, for example by command blocks.
+- NPCs that spawn by themselves in the Nether appeared on top of its roof. They now stand on the lowest floor above the
+  lava.
 
 ## [1.7.0] - 2026-12-27
 

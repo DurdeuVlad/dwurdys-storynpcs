@@ -9,11 +9,11 @@ public enum RankingPeriod {
     ALL_TIME, MONTH, WEEK, DAY;
 
     /** A number for the day, week or month that this date is in; another one means that a new one has begun. */
-    public long numberOf(LocalDate date) {
+    public long numberOf(LocalDate date, DayOfWeek weekStart) {
         return switch (this) {
             case ALL_TIME -> 0;
             case MONTH -> date.getYear() * 12L + date.getMonthValue() - 1;
-            case WEEK -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toEpochDay();
+            case WEEK -> date.with(TemporalAdjusters.previousOrSame(weekStart)).toEpochDay();
             case DAY -> date.toEpochDay();
         };
     }

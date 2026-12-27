@@ -138,8 +138,9 @@ which also tells them their own place and what they are behind the next one.
 | Reputation | points with a faction |
 | Scoreboard | any objective, so everything that the game, commands and other mods count |
 
-- **Counts**: of all time, this month, this week or today. A week begins on Monday at midnight by the clock of the
-  server, and everybody starts at zero again, so new players have a chance too. The first week begins when you save
+- **Counts**: of all time, this month, this week or today. A week begins on Monday at midnight UTC, and
+  everybody starts at zero again, so new players have a chance too. The [settings](../CONFIGURATION.md) `days.timeZone`,
+  `days.startHour` and `days.weekStart` change that, together with daily quests and quest boards. The first week begins when you save
   the board. What a player had before that does not count.
 - **Size**: 1, 3 or 5 blocks wide and high. A large board grows up from its block when it stands, and to all sides
   when it hangs. Clear the space first: where another block is, a click does not reach the board.

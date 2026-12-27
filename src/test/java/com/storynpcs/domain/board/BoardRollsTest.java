@@ -114,6 +114,21 @@ class BoardRollsTest {
     }
 
     @Test
+    @DisplayName("A title does not end in a colon when anything counts")
+    void titleOfAnyCatch() {
+        DefinitionRegistry registry = new DefinitionRegistry();
+        BoardTask task = new BoardTask();
+        task.setKey("catch");
+        task.setTitle("Catch of the day: @target");
+        task.setStep(new QuestObjective("task", QuestObjective.Type.FISH_ITEM, "*", 2));
+        QuestBoard board = new QuestBoard(BOARD, "Notices");
+        board.setTasks(List.of(task));
+        registry.registerBoard(board);
+        NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, 1).getFirst();
+        assertThat(quest(registry, id).getTitle()).isEqualTo("Catch of the day");
+    }
+
+    @Test
     @DisplayName("A quest that somebody wrote can be a task and is then one that can be done each time")
     void writtenQuests() {
         DefinitionRegistry registry = new DefinitionRegistry();

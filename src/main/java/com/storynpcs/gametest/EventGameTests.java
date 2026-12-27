@@ -16,11 +16,13 @@ import com.storynpcs.domain.worldevent.EventState;
 import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.OpenGround;
 import com.storynpcs.runtime.worldevent.EventNews;
 import com.storynpcs.runtime.worldevent.WorldEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -28,6 +30,9 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -116,6 +121,8 @@ public class EventGameTests {
         helper.runAfterDelay(40, () -> {
             var enemies = events(helper).enemies(server, event.getId());
             helper.assertTrue(enemies.size() == 4, "four came, " + enemies.size());
+            helper.assertTrue(enemies.getFirst().changeDimension(new DimensionTransition(server.getLevel(Level.NETHER),
+                    new Vec3(8, 90, 8), Vec3.ZERO, 0, 0, DimensionTransition.DO_NOTHING)) == null, "none leaves through a portal");
             hit(enemies.getFirst(), hero, 1000);
             events(helper).close();
             enemies.forEach(Mob::discard);
@@ -213,6 +220,18 @@ public class EventGameTests {
             end(helper, event, hero);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = TEMPLATE, batch = "event_nether")
+    public static void theGroundOfTheNetherIsNotItsRoof(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        nether.getChunk(0, 0);
+        for (BlockPos pos : BlockPos.betweenClosed(2, 32, 2, 4, 127, 4)) {
+            nether.setBlockAndUpdate(pos, (pos.getY() < 40 || pos.getY() > 60 && pos.getY() < 64 || pos.getY() > 100
+                    ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+        }
+        helper.assertTrue(OpenGround.at(nether, 3, 3).getY() == 40, "the lowest floor: " + OpenGround.at(nether, 3, 3));
+        helper.succeed();
     }
 
     // ---- helpers ----

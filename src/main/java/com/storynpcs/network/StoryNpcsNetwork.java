@@ -326,7 +326,8 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundFightMusicPayload.TYPE, ClientboundFightMusicPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.NpcMusic.play(
-                                com.storynpcs.client.NpcMusic.Slot.FIGHT, payload.sound())));
+                                payload.event() ? com.storynpcs.client.NpcMusic.Slot.EVENT
+                                        : com.storynpcs.client.NpcMusic.Slot.FIGHT, payload.sound())));
         registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));

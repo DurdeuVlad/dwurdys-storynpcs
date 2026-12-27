@@ -254,6 +254,7 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onLevelSave); // VULN-53: save on world auto-save
         NeoForge.EVENT_BUS.addListener(lifecycleHandler::onEntityJoinLevel);
+        NeoForge.EVENT_BUS.addListener(lifecycleHandler::onTravel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityLeaveLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(spawnerRuntime::onLevelSave);

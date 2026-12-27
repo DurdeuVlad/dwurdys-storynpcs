@@ -157,7 +157,12 @@ public final class SummonerWork {
      * not come back. NPCs are never written to disk in the first place, except hired ones, who stay.
      */
     public static boolean isLeftover(net.minecraft.world.entity.Entity entity) {
-        return entity instanceof Mob mob && !(mob instanceof StoryNpcEntity) && !belongsToPlayer(mob)
+        return isCalled(entity) && !(entity instanceof StoryNpcEntity);
+    }
+
+    /** Came because somebody called it, and no player has taken it over. */
+    public static boolean isCalled(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof Mob mob && !belongsToPlayer(mob)
                 && mob.getPersistentData().hasUUID(NpcJobRuntime.JOB_SPAWNER_KEY);
     }
 

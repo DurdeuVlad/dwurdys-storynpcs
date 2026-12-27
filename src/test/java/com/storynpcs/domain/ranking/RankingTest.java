@@ -10,6 +10,7 @@ import com.storynpcs.domain.ranking.Ranking.Place;
 import com.storynpcs.domain.ranking.Ranking.Score;
 import org.junit.jupiter.api.Test;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -52,12 +53,14 @@ class RankingTest {
     @Test
     void aWeekBeginsOnMondayAndAMonthOnItsFirst() {
         LocalDate sunday = LocalDate.of(2026, 12, 27);
-        assertThat(RankingPeriod.WEEK.numberOf(sunday)).isEqualTo(RankingPeriod.WEEK.numberOf(sunday.minusDays(6)))
-                .isNotEqualTo(RankingPeriod.WEEK.numberOf(sunday.plusDays(1)));
-        assertThat(RankingPeriod.MONTH.numberOf(LocalDate.of(2026, 12, 31)))
-                .isEqualTo(RankingPeriod.MONTH.numberOf(LocalDate.of(2027, 1, 1)) - 1);
-        assertThat(RankingPeriod.DAY.numberOf(sunday)).isNotEqualTo(RankingPeriod.DAY.numberOf(sunday.plusDays(1)));
-        assertThat(RankingPeriod.ALL_TIME.numberOf(sunday)).isEqualTo(RankingPeriod.ALL_TIME.numberOf(sunday.plusYears(1)));
+        assertThat(RankingPeriod.WEEK.numberOf(sunday, DayOfWeek.MONDAY)).isEqualTo(RankingPeriod.WEEK.numberOf(sunday.minusDays(6), DayOfWeek.MONDAY))
+                .isNotEqualTo(RankingPeriod.WEEK.numberOf(sunday.plusDays(1), DayOfWeek.MONDAY));
+        assertThat(RankingPeriod.WEEK.numberOf(sunday, DayOfWeek.SUNDAY)).as("a week that begins on Sunday")
+                .isNotEqualTo(RankingPeriod.WEEK.numberOf(sunday.minusDays(1), DayOfWeek.SUNDAY));
+        assertThat(RankingPeriod.MONTH.numberOf(LocalDate.of(2026, 12, 31), DayOfWeek.MONDAY))
+                .isEqualTo(RankingPeriod.MONTH.numberOf(LocalDate.of(2027, 1, 1), DayOfWeek.MONDAY) - 1);
+        assertThat(RankingPeriod.DAY.numberOf(sunday, DayOfWeek.MONDAY)).isNotEqualTo(RankingPeriod.DAY.numberOf(sunday.plusDays(1), DayOfWeek.MONDAY));
+        assertThat(RankingPeriod.ALL_TIME.numberOf(sunday, DayOfWeek.MONDAY)).isEqualTo(RankingPeriod.ALL_TIME.numberOf(sunday.plusYears(1), DayOfWeek.MONDAY));
     }
 
     @Test
