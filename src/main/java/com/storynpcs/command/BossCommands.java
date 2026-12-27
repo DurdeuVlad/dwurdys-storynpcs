@@ -123,11 +123,17 @@ final class BossCommands {
             BossBattle battle = npc.bossBattle();
             Component state = npc.isHiddenDefeat() ? PlayerText.of(KEY + "defeated") : !battle.isRunning() ? PlayerText.of(KEY + "waits")
                     : PlayerText.of(KEY + "fights", battle.phaseNumber(), battle.players());
-            ctx.getSource().sendSuccess(() -> PlayerText.of(KEY + "line", npc.getName(), npc.getDefinitionId(),
+            ctx.getSource().sendSuccess(() -> PlayerText.of(KEY + "line", name(npc), npc.getDefinitionId(),
                     npc.getBlockX() + " " + npc.getBlockY() + " " + npc.getBlockZ(),
                     Math.round(npc.getHealth()), Math.round(npc.getMaxHealth()), state), false);
         }
         return bosses.size();
+    }
+
+    /** Also of a defeated boss, whose name is gone from the world until it comes back. */
+    private static String name(StoryNpcEntity npc) {
+        return npc.getState().getDisplayName(StoryNpcsAccess.require(npc).getRegistry())
+                .orElseGet(() -> npc.getName().getString());
     }
 
     /** With the numbers that {@code boss attack} takes, and the paths that {@code boss edit} takes. */

@@ -1,5 +1,6 @@
 package com.storynpcs.lite;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -11,6 +12,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.function.Consumer;
 
@@ -36,4 +38,7 @@ public abstract class ToolItem {
     }
 
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) { return false; }
+
+    /** No tool breaks a block here: {@link Tools} cancels the click before the game asks. */
+    public boolean canDestroyBlock(ItemStack stack, BlockState state, Level level, BlockPos pos, LivingEntity user) { return false; }
 }
