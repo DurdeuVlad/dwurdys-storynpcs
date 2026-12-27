@@ -159,7 +159,7 @@ public final class SceneGameTests {
     /** A scene is about whoever started it, also when somebody else stands closer to the NPC. */
     @GameTest(template = TEMPLATE, batch = "scene_guest")
     public static void theStarterIsThePlayerOfAScene(GameTestHelper helper) {
-        ServerPlayer starter = stage(helper), closer = helper.makeMockServerPlayerInLevel();
+        ServerPlayer starter = stage(helper), closer = MockPlayers.join(helper);
         StoryNpcEntity npc = npc(helper, ACTOR, 2, 2);
         closer.moveTo(Vec3.atBottomCenterOf(at(helper, 3, 1, 2)));
         var level = helper.getLevel();
@@ -193,7 +193,7 @@ public final class SceneGameTests {
     /** Whoever sees a cutscene is safe until it ends, and only those see it whom the scene names. */
     @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "scene_camera")
     public static void cutscenesHaveTheRightPlayersAndKeepThemSafe(GameTestHelper helper) {
-        ServerPlayer near = stage(helper), starter = helper.makeMockServerPlayerInLevel(), away = helper.makeMockServerPlayerInLevel();
+        ServerPlayer near = stage(helper), starter = MockPlayers.join(helper), away = MockPlayers.join(helper);
         near.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         starter.moveTo(Vec3.atBottomCenterOf(at(helper, 12, 1, 14)));
         away.moveTo(Vec3.atBottomCenterOf(at(helper, 100, 1, 14)));

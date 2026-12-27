@@ -114,7 +114,7 @@ public final class SiteGameTests {
     }
 
     private static ServerPlayer player(GameTestHelper helper, BlockPos where) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(Vec3.atBottomCenterOf(at(helper, where)));
         return player;
     }
