@@ -74,11 +74,11 @@ class BoardMutationTest {
         service.saveBoard(request("replace"), board("wolf", "fox", "bear"));
         List<NamespacedId> first = tasks();
         assertThat(first).hasSize(3);
-        service.startQuest(PLAYER, first.getFirst());
+        service.startQuest(PLAYER, first.get(0));
 
         service = new StoryNpcsApplicationService(registry, new ProgressionRepository(folder), new EventPublisher());
         assertThat(tasks()).isEqualTo(first);
-        assertThat(service.useBoard(PLAYER, registry.getBoard(ID).orElseThrow(), (book, allowed) -> book.stateOf(first.getFirst())))
+        assertThat(service.useBoard(PLAYER, registry.getBoard(ID).orElseThrow(), (book, allowed) -> book.stateOf(first.get(0))))
                 .contains(BoardBook.State.BEGUN);
         assertThat(service.forgetBoard(PLAYER, ID)).isTrue();
         assertThat(service.forgetBoard(PLAYER, ID)).as("nothing left").isFalse();

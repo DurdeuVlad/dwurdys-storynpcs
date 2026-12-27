@@ -41,18 +41,18 @@ class EventPathTest {
                 "set occupation.closesServices false", "add occupation.enemies minecraft:pillager 4", "set color blue");
         assertThat(event.validate().isValid()).isTrue();
         assertThat(event.getPlace().getAt()).isEqualTo(HERE);
-        EventStage first = event.getStages().getFirst();
+        EventStage first = event.getStages().get(0);
         assertThat(first.getEnemies()).extracting(squad -> squad.getCount() + " " + squad.getId())
                 .containsExactly("7 minecraft:husk", "1 storynpcs:captain");
-        EventStage second = event.getStages().getLast();
+        EventStage second = event.getStages().get(event.getStages().size() - 1);
         assertThat(second.getGoal()).isEqualTo(EventStage.Goal.GATHER);
         assertThat(second.getItem().itemId()).hasToString("minecraft:wheat");
         assertThat(second.getAmount()).isEqualTo(64);
         assertThat(second.getAt()).isEqualTo(new EventPoint(1, 70, -8.5));
-        assertThat(event.getStarts().getFirst().getMinutes()).isEqualTo(90);
-        assertThat(event.getStarts().getLast().getWhen()).isEqualTo(EventStart.When.REAL_TIME);
-        assertThat(event.getStarts().getLast().getDays()).containsExactly(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY);
-        assertThat(event.getCalendar().getFirst().name()).isEqualTo("Winter Feast");
+        assertThat(event.getStarts().get(0).getMinutes()).isEqualTo(90);
+        assertThat(event.getStarts().get(event.getStarts().size() - 1).getWhen()).isEqualTo(EventStart.When.REAL_TIME);
+        assertThat(event.getStarts().get(event.getStarts().size() - 1).getDays()).containsExactly(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY);
+        assertThat(event.getCalendar().get(0).name()).isEqualTo("Winter Feast");
         assertThat(event.getRewards()).extracting(QuestReward::getTarget)
                 .containsExactly("minecraft:emerald", null, "say %player% won");
         assertThat(event.getProtect()).containsExactly(NamespacedId.of("storynpcs:innkeeper"));
@@ -66,9 +66,9 @@ class EventPathTest {
     void asInTheFile() {
         WorldEvent event = change("add stages {goal: escort, caravan: [storynpcs:trader], route: [{x: 1, y: 2, z: 3}, {x: 9, y: 2, z: 3}]}",
                 "add stages.1.route here", "set stages.1.route.1 here", "set calendar [{from: 10-31, to: 10-31, name: Halloween}]");
-        assertThat(event.getStages().getFirst().getRoute()).containsExactly(HERE, new EventPoint(9, 2, 3), HERE);
+        assertThat(event.getStages().get(0).getRoute()).containsExactly(HERE, new EventPoint(9, 2, 3), HERE);
         assertThat(event.getCalendar()).hasSize(1);
-        assertThat(EventPath.remove(event, "stages.1.route.2").getStages().getFirst().getRoute()).containsExactly(HERE, HERE);
+        assertThat(EventPath.remove(event, "stages.1.route.2").getStages().get(0).getRoute()).containsExactly(HERE, HERE);
         assertThat(EventPath.set(event, "calendar", "none", HERE).getCalendar()).isEmpty();
     }
 

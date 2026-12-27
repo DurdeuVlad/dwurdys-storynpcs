@@ -68,10 +68,10 @@ class TitleMutationTest {
         var saved = service.saveTitle(request("replace", id, 0), mine);
         assertThat(saved.newlyApplied()).as(saved.formatReport(5)).isTrue();
         mine.setName("Changed behind the back");
-        mine.getConditions().getFirst().setValue("1");
+        mine.getConditions().get(0).setValue("1");
         Title kept = registry.getTitle(id).orElseThrow();
         assertThat(kept.getName()).isEqualTo("Baron");
-        assertThat(kept.getConditions().getFirst().getValue()).isEqualTo("30");
+        assertThat(kept.getConditions().get(0).getValue()).isEqualTo("30");
         assertThat(kept.isKeep()).isFalse();
         assertThat(service.deleteTitle(request("delete", id, service.currentRevision("title", id))).applied()).isTrue();
         assertThat(registry.getTitle(id)).isEmpty();

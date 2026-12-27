@@ -57,9 +57,9 @@ class MarketTownTest extends BundledZoneTest {
                 }
             }
             assertThat(ways).as(quest.getTitle()).hasSize(1);
-            assertThat(ways.getFirst()).as(quest.getTitle()).anyMatch(one -> "NOT_STARTED".equals(one.getValue())
+            assertThat(ways.get(0)).as(quest.getTitle()).anyMatch(one -> "NOT_STARTED".equals(one.getValue())
                     && quest.getId().toString().equals(one.getTarget()));
-            assertThat(ways.getFirst().stream().filter(one -> "COMPLETED".equals(one.getValue()))
+            assertThat(ways.get(0).stream().filter(one -> "COMPLETED".equals(one.getValue()))
                     .map(DialogueCondition::getTarget)).as(quest.getTitle())
                     .containsExactlyElementsOf(quest.getPrerequisites().stream().map(NamespacedId::toString).toList());
         }

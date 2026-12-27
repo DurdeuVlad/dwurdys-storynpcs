@@ -37,7 +37,7 @@ class BoardPathTest {
         assertThat(board.validate().isValid()).as(board.validate().formatReport(9)).isTrue();
         assertThat(board.getTasks()).extracting(BoardTask::getKey).startsWith("task_1", "task_2", "task_3").doesNotHaveDuplicates()
                 .noneMatch(String::isEmpty);
-        BoardTask hunt = board.getTasks().getFirst();
+        BoardTask hunt = board.getTasks().get(0);
         assertThat(hunt.targets()).containsExactly("minecraft:zombie", "minecraft:husk");
         assertThat(hunt.leastCount()).isEqualTo(5);
         assertThat(hunt.highestCount()).isEqualTo(10);

@@ -139,7 +139,8 @@ public class StoryNpcsApplicationService {
      */
 
     /** Luck of rewards that come only sometimes. */
-    private volatile java.util.random.RandomGenerator rewardLuck = java.util.random.RandomGenerator.getDefault();
+    /** Not RandomGenerator.getDefault(): Java 17 keeps that one in a module that Forge does not load. */
+    private volatile java.util.random.RandomGenerator rewardLuck = new java.util.Random();
 
     void setRewardLuck(java.util.random.RandomGenerator luck) { this.rewardLuck = luck; }
 

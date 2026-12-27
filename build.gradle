@@ -56,8 +56,9 @@ legacyForge {
     }
 }
 
-tasks.named('jar', Jar) {
-    manifest.attributes 'MixinConfigs': 'storynpcs.mixins.json'
+// In the manifest of the jar and in the runs above, so that the game tests see the mixins too.
+mixin {
+    config 'storynpcs.mixins.json'
 }
 
 repositories {

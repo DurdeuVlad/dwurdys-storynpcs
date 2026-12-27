@@ -434,9 +434,9 @@ class WorldFormTest {
         assertEquals(5, savedBoard(form).getTasks().get(4).highestCount());
 
         set(form, TASK + ".made", "QUEST");
-        assertEquals(TASK + ".quest", form.problems().getFirst().field().id());
+        assertEquals(TASK + ".quest", form.problems().get(0).field().id());
         form.run(row(form, TASK).run());
-        assertNull(form.problems().getFirst().field(), "a closed line is named");
+        assertNull(form.problems().get(0).field(), "a closed line is named");
         form.run(row(form, TASK).run());
         set(form, TASK + ".quest", QUEST.toString());
         assertEquals(QUEST, savedBoard(form).getTasks().get(4).getQuest());

@@ -125,7 +125,7 @@ class QuestRewardLuckTest {
 
         repository.clearCache();
         service = service();
-        var choice = service.rewardChoices(player).getFirst();
+        var choice = service.rewardChoices(player).get(0);
         assertThat(choice.title()).isEqualTo("The hunt");
         assertThat(service.pickReward(player, choice.id(), 3)).as("no such reward").isEmpty();
         assertThat(service.pickReward(player, UUID.randomUUID(), 0)).as("no such choice").isEmpty();
@@ -141,8 +141,8 @@ class QuestRewardLuckTest {
         Quest quest = quest(xp(10, 100, true), xp(20, 100, true));
         begin();
         finish();
-        quest.getRewards().getFirst().setAmount(9999);
-        assertThat(service.rewardChoices(player).getFirst().rewards()).extracting(QuestReward::getAmount)
+        quest.getRewards().get(0).setAmount(9999);
+        assertThat(service.rewardChoices(player).get(0).rewards()).extracting(QuestReward::getAmount)
                 .containsExactly(10, 20);
     }
 
@@ -172,7 +172,7 @@ class QuestRewardLuckTest {
         begin();
         finish();
         assertThat(repository.getOrCreate(player).getFactionScore(TOWN, before)).isEqualTo(before + 5);
-        service.pickReward(player, service.rewardChoices(player).getFirst().id(), 0);
+        service.pickReward(player, service.rewardChoices(player).get(0).id(), 0);
         assertThat(repository.getOrCreate(player).getFactionScore(TOWN, before)).isEqualTo(before + 45);
     }
 

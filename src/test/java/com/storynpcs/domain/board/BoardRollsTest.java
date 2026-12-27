@@ -62,19 +62,19 @@ class BoardRollsTest {
         Set<String> titles = new HashSet<>();
         Set<Integer> amounts = new HashSet<>();
         for (int seed = 0; seed < 200; seed++) {
-            NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, seed).getFirst();
+            NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, seed).get(0);
             assertThat(BoardRolls.isRoll(id)).isTrue();
             assertThat(BoardRolls.boardOf(id)).contains(BOARD);
             Quest quest = quest(registry, id);
             assertThat(quest).isSameAs(quest(registry, id));
-            QuestObjective step = quest.getObjectives().getFirst();
+            QuestObjective step = quest.getObjectives().get(0);
             int count = step.getRequiredCount();
             assertThat(count).isBetween(5, 10);
             assertThat(step.getRegion()).isEqualTo("storynpcs:woods");
             assertThat(quest.getDescription()).isEqualTo("Defeat " + count + " of them.");
             assertThat(quest.getCategory()).isEqualTo("Notice board");
-            assertThat(quest.getRewards().getFirst().getAmount()).isEqualTo(10 * count);
-            assertThat(quest.getRewards().getLast().getAmount()).isEqualTo(1);
+            assertThat(quest.getRewards().get(0).getAmount()).isEqualTo(10 * count);
+            assertThat(quest.getRewards().get(quest.getRewards().size() - 1).getAmount()).isEqualTo(1);
             titles.add(quest.getTitle() + " " + step.getTarget());
             amounts.add(count);
         }
@@ -91,11 +91,11 @@ class BoardRollsTest {
         QuestBoard board = new QuestBoard(BOARD, "Notices");
         board.setTasks(List.of(hunt("hunt", "minecraft:zombie", 3, 0)));
         registry.registerBoard(board);
-        NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, 1).getFirst();
+        NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, 1).get(0);
         assertThat(quest(registry, id).getTitle()).isEqualTo("Zombie");
 
         QuestBoard changed = board.copy();
-        changed.getTasks().getFirst().setTitle("Old bones");
+        changed.getTasks().get(0).setTitle("Old bones");
         registry.registerBoard(changed);
         assertThat(quest(registry, id).getTitle()).isEqualTo("Old bones");
 
@@ -124,7 +124,7 @@ class BoardRollsTest {
         QuestBoard board = new QuestBoard(BOARD, "Notices");
         board.setTasks(List.of(task));
         registry.registerBoard(board);
-        NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, 1).getFirst();
+        NamespacedId id = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 1, 100, 1).get(0);
         assertThat(quest(registry, id).getTitle()).isEqualTo("Catch of the day");
     }
 
@@ -144,8 +144,8 @@ class BoardRollsTest {
         QuestBoard board = new QuestBoard(BOARD, "Notices");
         board.setTasks(List.of(task));
         registry.registerBoard(board);
-        NamespacedId today = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 3, 100, 1).getFirst();
-        NamespacedId tomorrow = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 3, 101, 1).getFirst();
+        NamespacedId today = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 3, 100, 1).get(0);
+        NamespacedId tomorrow = BoardRolls.draw(BOARD, board.getTasks(), List.of(), 3, 101, 1).get(0);
         assertThat(today).isNotEqualTo(tomorrow);
         Quest quest = quest(registry, today);
         assertThat(quest.getId()).isEqualTo(today);
@@ -159,12 +159,12 @@ class BoardRollsTest {
     void templatesByWeight() {
         List<BoardTask> tasks = List.of(hunt("a", "minecraft:zombie", 1, 20), hunt("b", "minecraft:husk", 1, 20),
                 hunt("c", "minecraft:spider", 1, 20));
-        tasks.getLast().setWeight(80);
+        tasks.get(tasks.size() - 1).setWeight(80);
         Map<String, Integer> first = new HashMap<>();
         for (int seed = 0; seed < 2000; seed++) {
             var drawn = BoardRolls.draw(BOARD, tasks, List.of(), 3, 7, seed);
             assertThat(drawn.stream().map(id -> BoardRolls.keyOf(id).orElseThrow())).containsExactlyInAnyOrder("a", "b", "c");
-            first.merge(BoardRolls.keyOf(BoardRolls.draw(BOARD, tasks, List.of(), 1, 7, seed).getFirst()).orElseThrow(), 1, Integer::sum);
+            first.merge(BoardRolls.keyOf(BoardRolls.draw(BOARD, tasks, List.of(), 1, 7, seed).get(0)).orElseThrow(), 1, Integer::sum);
         }
         assertThat(first.get("c")).isBetween(1500, 1700); // 80 of 100
         assertThat(first.get("a")).isBetween(140, 260); // 10 of 100

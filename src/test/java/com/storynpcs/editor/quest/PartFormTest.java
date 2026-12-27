@@ -88,10 +88,10 @@ class PartFormTest {
     void takenFromTheWorld() {
         var form = step(null);
         set(form, "step.type", "VISIT_LOCATION");
-        row(form, "step.target").sides().getFirst().run().run();
+        row(form, "step.target").sides().get(0).run().run();
         assertThat(form.result().getTarget()).isEqualTo("minecraft:overworld@1,64,2");
         set(form, "step.type", "USE_BLOCK");
-        row(form, "step.target").sides().getFirst().run().run();
+        row(form, "step.target").sides().get(0).run().run();
         assertThat(form.result().getTarget()).isEqualTo("minecraft:overworld@3,65,4");
         assertThat(problem(form)).isNull();
     }
@@ -120,7 +120,7 @@ class PartFormTest {
         assertThat(has(form, "step.ambushes")).as("nobody attacks yet").isFalse();
         set(form, "step.target", "storynpcs:mira");
         assertThat(problem(form)).isEqualTo("step.destination");
-        row(form, "step.destination").sides().getFirst().run().run();
+        row(form, "step.destination").sides().get(0).run().run();
         assertThat(problem(form)).isNull();
         set(form, "step.enemies.0", "minecraft:wolf");
         set(form, "step.enemies.1", "storynpcs:bandit");
