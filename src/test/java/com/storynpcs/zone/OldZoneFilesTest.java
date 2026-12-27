@@ -1,8 +1,10 @@
 package com.storynpcs.zone;
 
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.schematic.SchematicReader;
 import com.storynpcs.domain.schematic.SchematicWriter;
+import com.storynpcs.dungeon.DungeonBuildings;
 import com.storynpcs.item.SavedItemData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -14,9 +16,12 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +83,45 @@ class OldZoneFilesTest {
         CompoundTag cow = SavedItemData.entity(nbt("{id:\"minecraft:cow\",CustomName:'{\"text\":\"Bess\"}'}"), MINECRAFT_1_21_1);
         CompoundTag asObject = cow.getCompoundOrEmpty("CustomName");
         assertThat(asObject.isEmpty() ? cow.getStringOr("CustomName", "") : asObject.getStringOr("text", "")).isEqualTo("Bess");
+    }
+
+    /** A dungeon that an owner built with StoryNPCs 1.9.0 on a Minecraft 1.20.1 server. */
+    @Test
+    void dungeonFrom1201KeepsItsItems(@TempDir Path folder) throws Exception {
+        var crypt = NamespacedId.of("storynpcs:sunken_crypt");
+        var buildings = new DungeonBuildings(folder, null);
+        for (String ending : List.of(DungeonBuildings.BLOCKS, DungeonBuildings.ENTITIES)) {
+            Files.createDirectories(buildings.file(crypt, ending).getParent());
+            try (var in = OldZoneFilesTest.class.getResourceAsStream("/fixtures/mc1.20.1/sunken_crypt" + ending)) {
+                Files.write(buildings.file(crypt, ending), in.readAllBytes());
+            }
+        }
+        for (int time = 0; time < 2; time++) {
+            var building = buildings.read(crypt);
+            CompoundTag chest = building.blocks().blockEntities().stream().filter(one -> one.id().equals("minecraft:chest"))
+                    .findFirst().orElseThrow().data();
+            assertThat(nameOfFirstItem(chest)).isEqualTo("Crypt Blade");
+            assertThat(chest.toString()).contains("minecraft:strong_healing").contains("storynpcs_coins:55");
+            String entities = WorldCopy.readEntities(building.entities()).toString();
+            assertThat(entities).contains("minecraft:dyed_color").contains("minecraft:protection").contains("Crypt Guard")
+                    .contains("id:\"minecraft:movement_speed\"");
+            buildings.write(crypt, building); // and once more as a file of this Minecraft
+        }
+    }
+
+    @Test
+    void landFrom1201ComesBackComplete() throws Exception {
+        CompoundTag old = nbt("{Palette:[{Name:\"minecraft:grass\"},{Name:\"minecraft:chest\"}],Places:[L;0L,1L],Blocks:[I;0,1],"
+                + "Contents:[{Pos:1L,Data:{id:\"minecraft:chest\",x:0,y:1,z:0,Items:[{Slot:0b,id:\"minecraft:iron_sword\",Count:1b,"
+                + "tag:{display:{Name:'{\"text\":\"Dawnbreaker\"}'}}}]}}]}");
+        var file = new ByteArrayOutputStream();
+        NbtIo.writeCompressed(old, file);
+        BlockChanges changes = BlockChanges.fromBytes(file.toByteArray(),
+                RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        assertThat(changes.get(BlockPos.of(0)).is(Blocks.SHORT_GRASS)).isTrue();
+        CompoundTag now = NbtIo.readCompressed(new ByteArrayInputStream(changes.toBytes()), NbtAccounter.unlimitedHeap());
+        assertThat(nameOfFirstItem(now.getListOrEmpty("Contents").getCompoundOrEmpty(0).getCompoundOrEmpty("Data")))
+                .isEqualTo("Dawnbreaker");
     }
 
     private static String nameOfFirstItem(CompoundTag chest) {
