@@ -9,6 +9,7 @@ import com.storynpcs.domain.worldevent.EventPoint;
 import com.storynpcs.domain.worldevent.EventSquad;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.Footway;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -50,6 +51,8 @@ final class EventForce {
     private static final int PATIENCE = 20;
     private static final double SEES = 32;
     private static final int STUCK_SECONDS = 30;
+    /** Who has somebody to fight walks up and down where it is shut in. */
+    private static final double ROOM_BLOCKS = 8;
     private static final int THREAT = 50;
 
     private static final class Soldier {
@@ -238,8 +241,16 @@ final class EventForce {
                 lost.add(id);
                 return;
             }
-            if (hasTarget(level, mob)) {
+            LivingEntity foe = target(level, mob);
+            if (foe != null) {
+                if (mob.position().distanceTo(soldier.lastSeen) > ROOM_BLOCKS) {
+                    soldier.stillFor = 0;
+                    soldier.lastSeen = mob.position();
+                }
+                if (++soldier.stillFor <= STUCK_SECONDS) return;
                 soldier.stillFor = 0;
+                // Who is shut in, or shoots from a roof that nobody can climb, would make the event last for ever.
+                if (!Footway.leads(mob, foe.blockPosition())) lost.add(id);
                 return;
             }
             LivingEntity enemy = targets.stream().filter(target -> target.isAlive() && mob.distanceToSqr(target) < SEES * SEES)
@@ -261,12 +272,14 @@ final class EventForce {
         });
     }
 
-    static boolean hasTarget(ServerLevel level, Mob mob) {
+    static boolean hasTarget(ServerLevel level, Mob mob) { return target(level, mob) != null; }
+
+    private static @Nullable LivingEntity target(ServerLevel level, Mob mob) {
         LivingEntity target = mob instanceof StoryNpcEntity npc
                 ? npc.getThreatManager().getCurrentTarget().map(level::getEntity)
                         .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).orElse(null)
                 : mob.getTarget();
-        return target != null && target.isAlive();
+        return target != null && target.isAlive() ? target : null;
     }
 
     private static void attack(Mob mob, LivingEntity target) {

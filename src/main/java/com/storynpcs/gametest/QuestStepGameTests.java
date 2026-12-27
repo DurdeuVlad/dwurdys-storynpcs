@@ -14,6 +14,7 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.region.Region;
 import com.storynpcs.domain.region.RegionArea;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -41,6 +43,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -197,6 +200,19 @@ public class QuestStepGameTests {
     }
 
     /** What the slot of a crafting table or furnace does with what is taken out. */
+    @GameTest(template = TEMPLATE, batch = "quest_named_items")
+    public static void aNamedRewardIsToldByItsName(GameTestHelper helper) {
+        for (String[] row : new String[][] {
+                {"Spare Rod", "{\"minecraft:custom_name\":\"\\\"Spare Rod\\\"\",\"minecraft:damage\":3}"},
+                {"Old Rod", "{Damage:3,display:{Name:'{\"text\":\"Old Rod\"}'}}"},
+                {null, ""}, {null, "{}"}, {null, "[]"}, {null, "not data"}, {null, "{Damage:3}"},
+                {null, "{\"minecraft:custom_name\":\"{\"}"}}) {
+            String name = SavedItemData.name(row[1]).map(Component::getString).orElse(null);
+            helper.assertTrue(Objects.equals(name, row[0]), row[1] + " is called " + name);
+        }
+        helper.succeed();
+    }
+
     private static void make(ServerPlayer player, ItemStack made) {
         made.onCraftedBy(player.level(), player, made.getCount());
     }

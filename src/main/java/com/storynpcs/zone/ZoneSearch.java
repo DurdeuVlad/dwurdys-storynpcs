@@ -87,7 +87,7 @@ final class ZoneSearch {
         }
         Arrays.sort(heights);
         int few = heights.length / 20;
-        ZoneFrame there = frame.withFloor(heights[heights.length / 2] - zone.manifest().ground());
+        ZoneFrame there = frame.onGround(level, heights[heights.length / 2], zone.manifest().ground());
         ZoneManifest.Spot arrival = zone.manifest().arrival();
         return new Spot(BlockPos.containing(there.point(arrival.x(), arrival.y(), arrival.z())),
                 heights[heights.length - 1 - few] - heights[few]);

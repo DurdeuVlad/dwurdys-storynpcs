@@ -8,6 +8,7 @@ import com.storynpcs.domain.job.JobInstance;
 import com.storynpcs.domain.level.LevelSource;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.Footway;
 import com.storynpcs.runtime.NpcGestures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,6 +39,8 @@ import java.util.UUID;
 public final class SummonerWork {
 
     private static final int PLACE_TRIES = 12;
+    /** Looking for a way costs more than looking for ground. */
+    private static final int WAY_LOOKS = 6;
     /** How far up and down from its own feet a summoner looks for ground. */
     private static final int MAX_STEP = 4;
     private static final int CALLED_THREAT = 200;
@@ -240,27 +243,39 @@ public final class SummonerWork {
     }
 
     /**
-     * Ground near the height of the middle, so that a boss in a cellar is not helped by
-     * mobs on the roof. Under the open sky the top of the next hill will do as well.
+     * Ground near the height of the middle from which a way leads to it, so that a boss in a cellar is not helped
+     * by mobs on the roof, and nobody has to look for the last enemy on a town wall. Without such a place it is
+     * the one closest to that height; under the open sky the top of the next hill will do as well.
      */
     public static @Nullable BlockPos findPlace(ServerLevel level, BlockPos middle, Mob mob, double near, double far) {
         int radius = (int) Math.clamp(far, 2.0, 32.0);
         RandomSource random = level.random;
+        BlockPos best = null;
+        int looks = 0;
         for (int attempt = 0; attempt < PLACE_TRIES; attempt++) {
             BlockPos column = middle.offset(random.nextInt(radius * 2 + 1) - radius, 0,
                     random.nextInt(radius * 2 + 1) - radius);
             if (column.distSqr(middle) < near * near) continue;
             if (!level.isLoaded(column) || !level.getWorldBorder().isWithinBounds(column)) continue;
-            for (int step = 0; step <= MAX_STEP; step++) {
-                if (fits(level, mob, column.above(step))) return column.above(step);
-                if (fits(level, mob, column.below(step))) return column.below(step);
+            BlockPos place = groundIn(level, column, middle, mob);
+            if (place == null) continue;
+            if (looks < WAY_LOOKS && Math.abs(place.getY() - middle.getY()) <= far) {
+                looks++;
+                if (Footway.leads(mob, place, middle)) return place;
             }
-            if (level.canSeeSky(middle)) {
-                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-                if (fits(level, mob, top)) return top;
-            }
+            if (best == null || Math.abs(place.getY() - middle.getY()) < Math.abs(best.getY() - middle.getY())) best = place;
         }
-        return null;
+        return best;
+    }
+
+    private static @Nullable BlockPos groundIn(ServerLevel level, BlockPos column, BlockPos middle, Mob mob) {
+        for (int step = 0; step <= MAX_STEP; step++) {
+            if (fits(level, mob, column.above(step))) return column.above(step);
+            if (fits(level, mob, column.below(step))) return column.below(step);
+        }
+        if (!level.canSeeSky(middle)) return null;
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        return fits(level, mob, top) ? top : null;
     }
 
     private static boolean fits(ServerLevel level, Mob mob, BlockPos pos) {
