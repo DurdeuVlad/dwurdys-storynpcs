@@ -44,10 +44,16 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
     /** Opens what the server sent, above the screen it was asked for from. */
     public static void open(ClientboundWorldEntryPayload payload, WorldScreen parent) {
         WorldEditSession session = new WorldEditSession(payload.section(), payload.id(), payload.json(),
-                payload.revision(), EditorCatalog.fromJson(payload.catalogJson()), WorldFormScreen::here);
+                payload.revision(), EditorCatalog.fromJson(payload.catalogJson()), HERE);
         Minecraft.getInstance().setScreen(payload.section() == WorldSection.RECIPES
                 ? new RecipeScreen(session, parent) : new WorldFormScreen(session, payload.name(), parent));
     }
+
+    private static final WorldForm.Whereabouts HERE = new WorldForm.Whereabouts() {
+        @Override public Spot now() { return here(); }
+
+        @Override public String block() { return QuestPartScreen.AIM.block(); }
+    };
 
     /** Where the player stands, to the half block, so places read well. */
     private static Spot here() {
@@ -101,6 +107,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
         if (session.section() == WorldSection.EVENTS) focusText("world.event.name");
         if (session.section() == WorldSection.REGIONS) focusText("world.region.name");
+        if (session.section() == WorldSection.BOARDS) focusText("world.board.name");
         if (session.section() == WorldSection.TITLES) focusText("world.title.name");
     }
 

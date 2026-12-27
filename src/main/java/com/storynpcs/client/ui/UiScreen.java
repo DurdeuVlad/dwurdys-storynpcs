@@ -170,6 +170,9 @@ public abstract class UiScreen extends Screen {
         noticeUntilMs = System.currentTimeMillis() + NOTICE_MS;
     }
 
+    /** For an answer that something new has made old. */
+    protected void hideNotice() { notice = null; }
+
     private void renderNotice(GuiGraphics graphics) {
         if (notice == null) return;
         if (System.currentTimeMillis() >= noticeUntilMs) {

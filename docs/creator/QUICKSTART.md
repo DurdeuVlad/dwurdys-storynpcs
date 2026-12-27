@@ -16,6 +16,7 @@ Authoring is YAML-first. Each definition is one YAML document with a
 | `quests/` | `Quest` — objectives, rewards, repeat policy |
 | `factions/` | `Faction` — standings and relationships |
 | `regions/` | `Region`: named areas with levels, music and rules, see [regions](REGIONS.md) |
+| `boards/` | `QuestBoard`: new tasks for each player every day, see [quest boards](BOARDS.md) |
 | `events/` | `WorldEvent`: raids, caravans and holidays, see [world events](EVENTS.md) |
 | `animations/` | `NpcAnimation`: poses an NPC moves through |
 

@@ -1,9 +1,7 @@
 package com.storynpcs.api;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 import com.storynpcs.api.event.EventPublisher;
@@ -230,6 +228,14 @@ public final class StoryNpcsApi {
                 com.storynpcs.domain.title.Title::getId,
                 com.storynpcs.domain.title.Title::getSchemaVersion,
                 service::saveTitle, service::deleteTitle);
+    }
+
+    public DefinitionDomain<com.storynpcs.domain.board.QuestBoard> boards() {
+        return new DefinitionDomain<>(this, "board",
+                registry::getAllBoards,
+                com.storynpcs.domain.board.QuestBoard::getId,
+                com.storynpcs.domain.board.QuestBoard::getSchemaVersion,
+                service::saveBoard, service::deleteBoard);
     }
 
     public DefinitionDomain<com.storynpcs.domain.worldevent.WorldEvent> events() {

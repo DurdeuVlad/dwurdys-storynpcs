@@ -57,6 +57,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
+| `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, and to leave players out of ranking boards. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
@@ -150,6 +151,13 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `titles.inTabList` | `true` | true or false | Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay. |
 | `titles.inChat` | `false` | true or false | Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay. |
 | `titles.announce` | `PLAYER` | NOBODY, PLAYER, EVERYBODY | Who reads in the chat that a player earned a title. |
+| `boards.enabled` | `true` | true or false | Whether players can use quest boards. Off, they can still finish the tasks they have begun. |
+| `boards.swaps` | `true` | true or false | Whether players can swap a task for another one, as the files of the boards say. |
+| `boards.chests` | `true` | true or false | Whether players can open the chest of a board. Those they have earned wait until it is on again. |
+| `boards.sharing` | `true` | true or false | Whether a player can share a task from a board with the members of their party who are near. |
+| `days.timeZone` | `UTC` | server, or a time zone such as Europe/Bucharest | The clock that days go by, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
+| `days.startHour` | `0` | 0 to 23 | The hour at which a new day begins. With 4, players who are up late still finish the day before. |
+| `days.weekStart` | `MONDAY` | MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY | The day on which a new week begins. |
 | `rankings.enabled` | `true` | true or false | Whether ranking boards show anybody. When it is off, everything is still counted. |
 | `rankings.refreshSeconds` | `60` | 5 to 3600 | How often boards bring their numbers up to date. |
 | `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |

@@ -286,6 +286,7 @@ public final class StoryNpcsCommands {
                 .then(RegionCommands.create())
                 .then(EventCommands.create())
                 .then(LevelCommands.create(NPC_IDS))
+                .then(BoardCommands.create())
                 .then(TitleCommands.create())
                 .then(RankingCommands.create())
                 .then(ConfigCommands.create())
@@ -5579,6 +5580,7 @@ public final class StoryNpcsCommands {
             counts.put("transport_locations", reg.getAllTransportLocations().size());
             counts.put("regions", reg.getAllRegions().size());
             counts.put("titles", reg.getAllTitles().size());
+            counts.put("boards", reg.getAllBoards().size());
             counts.put("templates", reg.getAllTemplates().size());
             counts.put("spawner_rules", reg.getAllSpawnerRules().size());
             counts.put("world_tools", reg.getAllWorldTools().size());
@@ -6883,6 +6885,7 @@ public final class StoryNpcsCommands {
                     case "recipes", "recipe" -> "recipe";
                     case "regions", "region" -> "region";
                     case "titles", "title" -> "title";
+                    case "boards", "board" -> "board";
                     case "scenes", "scene" -> "scene";
                     case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it

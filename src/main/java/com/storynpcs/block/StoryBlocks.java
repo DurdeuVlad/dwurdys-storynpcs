@@ -62,6 +62,9 @@ public final class StoryBlocks {
     public static final DeferredHolder<Block, RankingBoardBlock> RANKING_BOARD =
             forAuthors("ranking_board", () -> new RankingBoardBlock(author().sound(SoundType.WOOD).noOcclusion()));
 
+    public static final DeferredHolder<Block, QuestBoardBlock> QUEST_BOARD =
+            forAuthors("quest_board", () -> new QuestBoardBlock(author().sound(SoundType.WOOD).noOcclusion()));
+
     /** Without an item: only a ranking board places it. */
     public static final DeferredHolder<Block, BoardPartBlock> BOARD_PART =
             BLOCKS.register("board_part", () -> new BoardPartBlock(author().sound(SoundType.WOOD).noOcclusion()));
@@ -85,6 +88,8 @@ public final class StoryBlocks {
             entity("scripted_door", DoorBlockEntity::new, SCRIPTED_DOOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RankingBoardEntity>> RANKING_ENTITY =
             entity("ranking_board", RankingBoardEntity::new, RANKING_BOARD);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuestBoardEntity>> QUEST_BOARD_ENTITY =
+            entity("quest_board", QuestBoardEntity::new, QUEST_BOARD);
 
     /** Needs two free blocks, and an operator like the other blocks for authors. */
     private static final class AuthorDoorItem extends DoubleHighBlockItem {

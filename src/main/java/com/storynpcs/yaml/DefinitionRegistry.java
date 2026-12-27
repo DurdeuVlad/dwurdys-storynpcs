@@ -36,6 +36,11 @@ public class DefinitionRegistry {
     private final java.util.concurrent.atomic.AtomicLong regionChanges =
             new java.util.concurrent.atomic.AtomicLong();
     private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentHashMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.board.QuestBoard> boards = new ConcurrentHashMap<>();
+    /** Tasks of boards that were asked for, until any file changes. */
+    private volatile BoardQuests boardQuests = new BoardQuests(-1, Map.of());
+
+    private record BoardQuests(long revision, Map<NamespacedId, Optional<Quest>> made) {}
     private final Map<NamespacedId, com.storynpcs.creator.world.WorldToolDefinition> worldTools =
             new LinkedHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.template.SpawnerRule> spawners =
@@ -225,7 +230,40 @@ public class DefinitionRegistry {
         }
     }
 
+    /** A quest from a file, or a task that came up on a board. */
     public Optional<Quest> getQuest(NamespacedId id) {
+        if (com.storynpcs.domain.board.BoardRolls.isRoll(id)) return boardQuest(id);
+        return writtenQuest(id);
+    }
+
+    /** Everybody gets the same object, as with a quest from a file. */
+    private Optional<Quest> boardQuest(NamespacedId id) {
+        long now = revision.get();
+        BoardQuests known = boardQuests;
+        // More than a thousand at once are the leftovers of a long time without changes.
+        if (known.revision() != now || known.made().size() > 1000) {
+            boardQuests = known = new BoardQuests(now, new ConcurrentHashMap<>());
+        }
+        return known.made().computeIfAbsent(id, roll -> com.storynpcs.domain.board.BoardRolls.resolve(
+                roll, this::getBoard, this::writtenQuest, this::nameOfTarget));
+    }
+
+    /** What players call the target of a quest step, blank for what has no name in the files. */
+    private String nameOfTarget(String target) {
+        String text = target.trim();
+        String faction = com.storynpcs.domain.quest.QuestTargets.FACTION_PREFIX;
+        if (text.startsWith(faction)) {
+            return NamespacedId.parse(text.substring(faction.length())).flatMap(this::getFaction)
+                    .map(Faction::getName).orElse("");
+        }
+        if (text.startsWith("region:")) {
+            return NamespacedId.parse(text.substring(7)).flatMap(this::getRegion).map(region -> region.getName()).orElse("");
+        }
+        return NamespacedId.parse(text).flatMap(id -> getNpc(id).map(npc -> npc.getDisplay().getName())
+                .or(() -> getTransportLocation(id).map(place -> place.getName()))).orElse("");
+    }
+
+    private Optional<Quest> writtenQuest(NamespacedId id) {
         rwLock.readLock().lock();
         try {
             return Optional.ofNullable(quests.get(id));
@@ -742,6 +780,47 @@ public class DefinitionRegistry {
         }
     }
 
+    public void registerBoard(com.storynpcs.domain.board.QuestBoard board) {
+        if (board == null || board.getId() == null) return;
+        rwLock.writeLock().lock();
+        try {
+            if (boards.put(board.getId(), board) != board) revision.incrementAndGet();
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    public Optional<com.storynpcs.domain.board.QuestBoard> getBoard(NamespacedId id) {
+        rwLock.readLock().lock();
+        try {
+            return Optional.ofNullable(boards.get(id));
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public java.util.List<com.storynpcs.domain.board.QuestBoard> getAllBoards() {
+        rwLock.readLock().lock();
+        try {
+            return boards.values().stream()
+                    .sorted(java.util.Comparator.comparing(one -> one.getId().toString()))
+                    .toList();
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public boolean removeBoard(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (boards.remove(id) == null) return false;
+            revision.incrementAndGet();
+            return true;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
     public void registerGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
         if (layout != null && layout.getId() != null) {
             rwLock.writeLock().lock();
@@ -990,6 +1069,8 @@ public class DefinitionRegistry {
             regionChanges.incrementAndGet();
             titles.clear();
             titles.putAll(other.titles);
+            boards.clear();
+            boards.putAll(other.boards);
             events.clear();
             events.putAll(other.events);
             guiLayouts.clear();
@@ -1030,6 +1111,7 @@ public class DefinitionRegistry {
             regions.clear();
             regionChanges.incrementAndGet();
             titles.clear();
+            boards.clear();
             events.clear();
             naturalSpawns.clear();
             guiLayouts.clear();

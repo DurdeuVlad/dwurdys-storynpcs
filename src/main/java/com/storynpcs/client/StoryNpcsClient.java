@@ -1,6 +1,5 @@
 package com.storynpcs.client;
 
-import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.gui.ChildScreen;
 import com.storynpcs.client.gui.DialogueEditorScreen;
@@ -128,6 +127,13 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
         if (mod != null) mod.getQuestHud().offer(payload);
+    }
+
+    public static void showBoard(com.storynpcs.network.ClientboundBoardPayload payload) {
+        var view = payload.view();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof com.storynpcs.client.gui.player.BoardScreen open && open.shows(view.id())) open.update(view);
+        else if (payload.opens()) mc.setScreen(new com.storynpcs.client.gui.player.BoardScreen(view));
     }
 
     /** A choice that came while another window was open waits until that one is closed. */
