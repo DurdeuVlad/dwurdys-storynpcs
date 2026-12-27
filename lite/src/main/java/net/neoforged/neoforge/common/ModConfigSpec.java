@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -26,11 +25,7 @@ public final class ModConfigSpec {
     private final Map<String, List<String>> sections;
     private final Map<String, ConfigValue<?>> values;
     private static final List<String> ONLY_IN_THE_MOD =
-            List.of("lifepath.", "irons_spellbooks.", "farmersdelight.", "levels.lifepathSkills",
-                    "coins.", "auctions.", "blacksmiths.", "dungeons.");
-    /** What Lite does not have yet is off, whatever the mod starts with. */
-    private static final Set<String> OFF =
-            Set.of("coins.wallet", "auctions.enabled", "blacksmiths.enabled", "dungeons.enabled");
+            List.of("lifepath.", "irons_spellbooks.", "farmersdelight.", "levels.lifepathSkills");
 
     private Path file;
     private String lastRead;
@@ -152,7 +147,7 @@ public final class ModConfigSpec {
         public Builder pop(int depth) { return this; }
 
         public ConfigValue<Boolean> define(String name, boolean normally) {
-            return add(name, normally && !OFF.contains(name), comment, found -> found instanceof Boolean known ? known : null);
+            return add(name, normally, comment, found -> found instanceof Boolean known ? known : null);
         }
 
         public ConfigValue<String> define(String name, String normally, Predicate<Object> possible) {

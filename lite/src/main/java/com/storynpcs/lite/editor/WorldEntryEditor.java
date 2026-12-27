@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** One spawner, scene, travel place, wild NPC, recipe, or the progress of a player. */
+/** One entry of the hub, such as a spawner, a scene, a dungeon or a recipe, or the progress of a player. */
 final class WorldEntryEditor extends FormWindow {
     private static final String TEXT = "gui.storynpcs.world.";
 
@@ -74,9 +74,13 @@ final class WorldEntryEditor extends FormWindow {
         if (session.form() instanceof RecipeForm recipe) {
             add.add(Component.translatable("gui.storynpcs.lite.recipe_items"), null, () -> new RecipeGrid(this, recipe).open());
         }
-        if (session.section() == WorldSection.SCENES || session.section() == WorldSection.EVENTS) {
-            add.add(Component.translatable(TEXT + (session.section() == WorldSection.EVENTS ? "start_now" : "play_now")), null, this::play);
-        }
+        String play = switch (session.section()) {
+            case SCENES -> "play_now";
+            case EVENTS -> "start_now";
+            case DUNGEONS -> "to_building";
+            default -> null;
+        };
+        if (play != null) add.add(Component.translatable(TEXT + play), null, this::play);
         if (session.isNew()) return;
         String label = session.section() == WorldSection.PLAYERS ? "start_over" : "delete";
         add.add(Component.translatable(TEXT + (deleting ? label + "_again" : label)).withStyle(ChatFormatting.RED), null, () -> {
@@ -100,10 +104,13 @@ final class WorldEntryEditor extends FormWindow {
         send(save.requestId(), Action.SAVE, save.id(), save.json(), save.expectedRevision());
     }
 
-    /** Saves it if that is still to be done, then plays the scene where the author stands or starts the event. */
+    /** A scene plays where the author stands, an event begins, and to a dungeon the author goes, to build it. */
+    private Action whatPlayDoes() { return session.section() == WorldSection.DUNGEONS ? Action.GO_THERE : Action.PLAY; }
+
+    /** Saves first if that is still to be done. */
     private void play() {
         if (session.isDirty() || session.isNew()) save();
-        if (!session.isDirty() && !session.isNew()) send(UUID.randomUUID(), Action.PLAY, session.id(), "", 0);
+        if (!session.isDirty() && !session.isNew()) send(UUID.randomUUID(), whatPlayDoes(), session.id(), "", 0);
         if (!done) show();
     }
 
@@ -122,7 +129,7 @@ final class WorldEntryEditor extends FormWindow {
         } else if (result.action() == Action.DELETE) {
             if (desk.hub != null) desk.hub.say(result.message(), ChatFormatting.GREEN);
             closed();
-        } else if (result.action() == Action.PLAY) {
+        } else if (result.action() == whatPlayDoes()) {
             // The form would hide what is played.
             done = true;
             desk.entry = null;

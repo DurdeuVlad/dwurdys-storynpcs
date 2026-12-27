@@ -40,7 +40,7 @@ import java.io.IOException;
 
 /** Runs the server side of StoryNPCs on Paper and shows its windows with what Minecraft itself has. */
 public final class StoryNpcsLitePlugin extends JavaPlugin {
-    private static final String BUILT_FOR = "1.21.11";
+    static final String BUILT_FOR = "1.21.11";
     private static final int LOOK_AT_SETTINGS_TICKS = 40;
 
     private StoryNpcs mod;
@@ -78,7 +78,9 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         PacketDistributor.setScreen(screens::show);
 
         getServer().getPluginManager().registerEvents(new Bridge(screens), this);
+        getServer().getPluginManager().registerEvents(new DungeonWorlds.LeftOut(), this);
         getServer().getPluginManager().registerEvents(new Tools(), this);
+        getServer().getPluginManager().registerEvents(new Money.Clicks(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
         getServer().getPluginManager().registerEvents(new NameTitles(), this);
         boards = new BoardKeeper(mod);

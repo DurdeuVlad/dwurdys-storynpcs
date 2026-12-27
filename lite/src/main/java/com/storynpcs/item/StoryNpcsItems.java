@@ -1,11 +1,13 @@
 package com.storynpcs.item;
 
 import com.storynpcs.domain.block.BlockKind;
+import com.storynpcs.lite.Money;
 import com.storynpcs.lite.Tool;
 import com.storynpcs.lite.board.BoardItem;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 
-/** Replaces the mod's class of this name: its tools are vanilla items with a mark, see {@link Tool}. */
+/** Replaces the mod's class of this name: its tools are vanilla items with a mark, see {@link Tool} and {@link Money}. */
 public final class StoryNpcsItems {
     private StoryNpcsItems() {}
 
@@ -23,6 +25,9 @@ public final class StoryNpcsItems {
     /** Blocks in the mod. */
     public static final Tool QUEST_BOARD = new Tool("quest_board", BoardItem.of(BlockKind.QUEST_BOARD));
     public static final Tool RANKING_BOARD = new Tool("ranking_board", BoardItem.of(BlockKind.RANKING_BOARD));
+
+    public static final Money COIN = new Money("coin", Items.GOLD_NUGGET, 64, properties -> new CoinItem(properties, false));
+    public static final Money COIN_POUCH = new Money("coin_pouch", Items.BUNDLE, 1, properties -> new CoinItem(properties, true));
 
     public static void register(IEventBus modEventBus) {}
 }

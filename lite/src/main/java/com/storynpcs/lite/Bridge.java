@@ -2,16 +2,21 @@ package com.storynpcs.lite;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
+import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
+import com.destroystokyo.paper.event.player.PlayerSetSpawnEvent;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import com.storynpcs.creator.recipe.AuthoredCraftingRecipe;
+import com.storynpcs.dungeon.DungeonLand;
 import com.storynpcs.lite.entity.NpcBody;
 import com.storynpcs.lite.entity.Viewers;
 import com.storynpcs.lite.window.Screens;
+import com.storynpcs.runtime.smith.UpgradeBonus;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
 import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,13 +31,17 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -44,6 +53,7 @@ import org.bukkit.craftbukkit.damage.CraftDamageSource;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.potion.CraftPotionUtil;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.entity.Player;
@@ -52,13 +62,17 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
+import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
+import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerExpChangeEvent;
 import org.bukkit.event.player.PlayerFishEvent;
@@ -67,6 +81,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerStatisticIncrementEvent;
 import org.bukkit.event.server.ServerLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -82,6 +97,8 @@ final class Bridge implements Listener {
 
     private final Screens screens;
     private boolean started;
+    /** Whose death the mod has heard of already. */
+    private LivingEntity told;
 
     Bridge(Screens screens) { this.screens = screens; }
 
@@ -119,6 +136,13 @@ final class Bridge implements Listener {
         NeoForge.EVENT_BUS.post(new LevelEvent.Save(((CraftWorld) event.getWorld()).getHandle()));
     }
 
+    @EventHandler public void on(ChunkUnloadEvent event) {
+        var level = ((CraftWorld) event.getWorld()).getHandle();
+        if (!DungeonLand.isDungeon(level)) return;
+        var chunk = level.getChunkIfLoaded(event.getChunk().getX(), event.getChunk().getZ());
+        if (chunk != null) NeoForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk, level));
+    }
+
     // ---- players ----
 
     @EventHandler(priority = EventPriority.LOWEST) public void beforeJoin(PlayerJoinEvent event) {
@@ -137,6 +161,20 @@ final class Bridge implements Listener {
 
     @EventHandler public void on(PlayerChangedWorldEvent event) {
         screens.startsAnew(((CraftPlayer) event.getPlayer()).getHandle());
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(((CraftPlayer) event.getPlayer()).getHandle()));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void on(PlayerBedEnterEvent event) {
+        if (NeoForge.EVENT_BUS.post(new CanPlayerSleepEvent(((CraftPlayer) event.getPlayer()).getHandle())).getProblem() != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void on(PlayerSetSpawnEvent event) {
+        if (event.getLocation() == null || event.getLocation().getWorld() == null) return;
+        var level = ((CraftWorld) event.getLocation().getWorld()).getHandle().dimension();
+        if (NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent(
+                ((CraftPlayer) event.getPlayer()).getHandle(), level)).isCanceled()) event.setCancelled(true);
     }
 
     @EventHandler public void on(PlayerPostRespawnEvent event) {
@@ -176,6 +214,13 @@ final class Bridge implements Listener {
         NeoForge.EVENT_BUS.post(new ItemFishedEvent(((CraftPlayer) event.getPlayer()).getHandle(), List.of(caught.getItem())));
     }
 
+    /** Before the game asks whether there is room, so coins go into the wallet of a player with full bags. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) public void on(PlayerAttemptPickupItemEvent event) {
+        var touched = new ItemEntityPickupEvent.Pre(((CraftPlayer) event.getPlayer()).getHandle(),
+                (ItemEntity) ((CraftEntity) event.getItem()).getHandle());
+        if (NeoForge.EVENT_BUS.post(touched).canPickup() == TriState.FALSE) event.setCancelled(true);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         ItemEntity item = (ItemEntity) ((CraftEntity) event.getItem()).getHandle();
@@ -184,13 +229,22 @@ final class Bridge implements Listener {
                 item.getItem().copy(), ItemStack.EMPTY));
     }
 
-    @EventHandler(priority = EventPriority.MONITOR) public void on(org.bukkit.event.player.PlayerInteractEvent event) {
+    @EventHandler(priority = EventPriority.HIGHEST) public void on(org.bukkit.event.player.PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
                 || event.useInteractedBlock() == Event.Result.DENY) return;
-        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(((CraftPlayer) event.getPlayer()).getHandle(),
+        var click = NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(((CraftPlayer) event.getPlayer()).getHandle(),
                 event.getHand() == EquipmentSlot.HAND ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND,
                 ((CraftBlock) event.getClickedBlock()).getPosition()));
+        if (click.isCanceled()) event.setCancelled(true);
     }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void on(BlockPlaceEvent event) {
+        var block = (CraftBlock) event.getBlockPlaced();
+        if (NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(((CraftWorld) block.getWorld()).getHandle(), block.getPosition(),
+                ((CraftPlayer) event.getPlayer()).getHandle())).isCanceled()) event.setCancelled(true);
+    }
+
+    @EventHandler public void on(PrepareResultEvent event) { event.setResult(UpgradeBonus.renewed(event.getResult())); }
 
     // ---- entities ----
 
@@ -263,8 +317,30 @@ final class Bridge implements Listener {
         if (click.isCanceled()) event.setCancelled(true);
     }
 
+    /** Nobody is beaten for good in a dungeon, and no other plugin should see a death that is none. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true) public void inDungeon(PlayerDeathEvent event) {
+        var player = ((CraftPlayer) event.getEntity()).getHandle();
+        told = DungeonLand.isDungeon(player.level()) ? player : null;
+        if (told == null) return;
+        if (NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, ((CraftDamageSource) event.getDamageSource()).getHandle())).isCanceled()) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** As a drop, so that plugins which keep the things of the dead in a grave keep the coins too. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) public void drops(PlayerDeathEvent event) {
+        if (event.getKeepInventory()) return;
+        List<ItemEntity> added = new ArrayList<>();
+        NeoForge.EVENT_BUS.post(new LivingDropsEvent(((CraftPlayer) event.getEntity()).getHandle(), added));
+        for (ItemEntity drop : added) event.getDrops().add(CraftItemStack.asBukkitCopy(drop.getItem()));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(EntityDeathEvent event) {
         var dead = (LivingEntity) ((CraftEntity) event.getEntity()).getHandle();
+        if (dead == told) {
+            told = null;
+            return;
+        }
         NeoForge.EVENT_BUS.post(new LivingDeathEvent(dead, ((CraftDamageSource) event.getDamageSource()).getHandle()));
     }
 }

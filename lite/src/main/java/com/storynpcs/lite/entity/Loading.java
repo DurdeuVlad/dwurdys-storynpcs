@@ -1,12 +1,14 @@
 package com.storynpcs.lite.entity;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
+import com.storynpcs.dungeon.DungeonLand;
 import com.storynpcs.entity.StoryNpcRegistry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -45,6 +47,8 @@ public final class Loading implements Listener {
             if (NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(npc, npc.level(), fromDisk)).isCanceled()) {
                 plugin.getServer().getScheduler().runTask(plugin, () -> npc.discard(null));
             }
+        } else if (entity instanceof Mob && DungeonLand.isDungeon(entity.level())) {
+            NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(entity, entity.level(), false));
         } else if (event.getEntity() instanceof Mannequin) {
             // One that came another way than with its chunk, such as from a command or another plugin.
             plugin.getServer().getScheduler().runTask(plugin, () -> {

@@ -1,17 +1,23 @@
 package com.storynpcs.lite.window;
 
+import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.item.Payment;
 import com.storynpcs.lite.Texts;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.TooltipDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -99,6 +105,40 @@ public abstract class Chest implements InventoryHolder {
         return CraftItemStack.asNMSCopy(picture);
     }
 
+    // ---- words and buttons that many of them need ----
+
+    /** "Click: Take". */
+    protected static Component does(String button, Component what) {
+        return Component.translatable("gui.storynpcs.lite." + button, what.copy().withStyle(style -> style.applyTo(
+                Style.EMPTY.withColor(ChatFormatting.YELLOW)))).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** "2 h 5 min", "45 s": the two largest parts. */
+    protected static Component time(int seconds) {
+        String key = "gui.storynpcs.board.time.";
+        int days = seconds / 86_400, hours = seconds / 3600 % 24, minutes = seconds / 60 % 60;
+        if (days > 0) return Component.translatable(key + "days", days, hours);
+        if (hours > 0) return Component.translatable(key + "hours", hours, minutes);
+        return minutes > 0 ? Component.translatable(key + "minutes", minutes) : Component.translatable(key + "seconds", seconds);
+    }
+
+    /** A sentence in lines that fit under an item. */
+    protected List<Component> wrapped(Component text, ChatFormatting color) { return TextWrap.lines(words(text), color); }
+
+    protected void putClose(int slot) {
+        put(slot, picture(new ItemStack(Items.BARRIER), Component.translatable("gui.storynpcs.close").withStyle(ChatFormatting.WHITE),
+                List.of()), () -> player.getBukkitEntity().closeInventory());
+    }
+
+    /** What the player can pay with. */
+    protected Component purse(ItemKind money) {
+        return Component.translatable("gui.storynpcs.coins.you_have",
+                com.storynpcs.lite.window.Items.price(player, money, Payment.held(player, money))).withStyle(ChatFormatting.GOLD);
+    }
+
+    /** The player looks at something else now. */
+    protected void closed() {}
+
     /** Keeps the items where they are. */
     static final class Clicks implements Listener {
         @EventHandler(ignoreCancelled = true) public void on(InventoryDragEvent event) {
@@ -117,6 +157,10 @@ public abstract class Chest implements InventoryHolder {
                 int slot = event.getSlot();
                 later(chest, () -> chest.ownItem(slot));
             }
+        }
+
+        @EventHandler public void on(InventoryCloseEvent event) {
+            if (event.getInventory().getHolder(false) instanceof Chest chest) chest.closed();
         }
 
         /** Bukkit forbids changing inventories while it is telling about a click in one. */

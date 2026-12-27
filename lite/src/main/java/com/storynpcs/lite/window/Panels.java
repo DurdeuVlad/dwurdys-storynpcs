@@ -7,6 +7,7 @@ import com.storynpcs.domain.role.RoleSerde;
 import com.storynpcs.item.Payment;
 import com.storynpcs.network.ClientboundPlayerPanelPayload;
 import com.storynpcs.network.ComponentJson;
+import com.storynpcs.network.ServerboundDungeonPayload;
 import com.storynpcs.network.ServerboundMailActionPayload;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import com.storynpcs.network.ServerboundTransportSelectPayload;
@@ -52,6 +53,7 @@ final class Panels {
             case PlayerPanelViews.PANEL_COMPANIONS -> panels.companions(read(view, CompanionView.class));
             case PlayerPanelViews.PANEL_FOLLOWER_HIRE -> panels.hire(read(view, HireView.class));
             case PlayerPanelViews.PANEL_ACHIEVEMENTS -> panels.achievements(read(view, AchievementView.class));
+            case PlayerPanelViews.PANEL_BLACKSMITH -> Smith.show(player, answers, payload.sessionId(), read(view, SmithView.class));
             case PlayerPanelViews.PANEL_CARPENTRY -> panels.recipes(read(view, CarpentryView.class));
             default -> throw new IllegalArgumentException("unknown panel " + payload.panel());
         }
@@ -90,6 +92,9 @@ final class Panels {
             boolean isOn = view.events().stream().anyMatch(EventRow::now);
             window.button(text("quest_log.page.events", view.events().size()).withStyle(isOn ? ChatFormatting.YELLOW : ChatFormatting.GOLD),
                     () -> events(view));
+        }
+        if (!view.dungeons().isEmpty()) {
+            window.button(text("quest_log.page.dungeons", view.dungeons().size()).withStyle(ChatFormatting.GOLD), () -> dungeons(view));
         }
         if (!view.bosses().isEmpty()) {
             window.button(text("quest_log.page.bosses", view.bosses().size()).withStyle(ChatFormatting.GOLD), () -> bosses(view));
@@ -158,6 +163,25 @@ final class Panels {
                 one.exit(text("player_mail.back"), () -> events(view)).open();
             });
         });
+        window.exit(text("player_mail.back"), () -> journal(view)).open();
+    }
+
+    private void dungeons(QuestLogView view) {
+        Window window = new Window(player, text("quest_log.page.dungeons", view.dungeons().size()));
+        for (DungeonRow row : view.dungeons()) {
+            window.button(Component.literal(row.name()).withStyle(row.best() > 0 ? ChatFormatting.GREEN : ChatFormatting.WHITE), () -> {
+                Window one = new Window(player, Component.literal(row.name()));
+                if (row.players() > 0) one.say(text("quest_log.dungeon.players", row.players()).withStyle(ChatFormatting.AQUA));
+                sayDetails(one, row.details());
+                if (row.canOpen()) {
+                    one.button(text("quest_log.enter").withStyle(ChatFormatting.AQUA), () -> {
+                        Window.close(player); // the door is a chest, which opens below a dialog
+                        answers.send(player, new ServerboundDungeonPayload(ServerboundDungeonPayload.Action.OPEN, row.dungeonId(), ""));
+                    });
+                }
+                one.exit(text("player_mail.back"), () -> dungeons(view)).open();
+            });
+        }
         window.exit(text("player_mail.back"), () -> journal(view)).open();
     }
 

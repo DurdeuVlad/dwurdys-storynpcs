@@ -18,7 +18,7 @@ public abstract class BlockEvent extends Event {
 
     public BlockPos getPos() { return pos; }
 
-    /** Nothing sends this: only dungeons ask for it, which Lite does not have. */
+    /** Somebody puts a block there. */
     public static final class EntityPlaceEvent extends BlockEvent {
         private final Entity entity;
 

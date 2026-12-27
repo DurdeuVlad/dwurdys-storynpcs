@@ -40,11 +40,13 @@ tasks.withType(JavaCompile).configureEach {
 processResources {
     def props = [version: project.version]
     inputs.properties(props)
-    filesMatching('plugin.yml') { expand(props) }
+    filesMatching('*plugin.yml') { expand(props) }
+    // Paper reads paper-plugin.yml. Sites and control panels look for the file that all plugins used to have.
+    from('src/main/resources/paper-plugin.yml') { rename { 'plugin.yml' } }
     from('../src/main/resources') {
         include 'data/storynpcs/**', 'assets/storynpcs/lang/**', 'assets/storynpcs/textures/entity/**'
-        // Karrowmoor lives from coins, smiths and dungeons, which are not here yet.
-        exclude 'data/storynpcs/zones/mining_town/**', 'data/storynpcs/dimension*/**', 'data/storynpcs/timeline/**'
+        // The worlds of the dungeons are in dungeon_worlds, a data pack for this version of Minecraft.
+        exclude 'data/storynpcs/dimension*/**', 'data/storynpcs/timeline/**'
     }
 }
 

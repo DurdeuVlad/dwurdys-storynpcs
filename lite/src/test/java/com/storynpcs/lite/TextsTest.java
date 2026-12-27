@@ -30,7 +30,7 @@ class TextsTest {
     /** Lite has a help of its own, so a command that the mod gets has to be added to it. */
     @Test void helpNamesEveryCommandOfTheModThatWorksHere() throws IOException {
         Set<String> expected = commands(read("../src/main/resources/assets/storynpcs/lang/en_us.json").get(HELP));
-        expected.removeAll(Set.of("/storynpcs blocks", "/storynpcs dungeon"));
+        expected.removeAll(Set.of("/storynpcs blocks"));
         Set<String> own = commands(read("src/main/resources/lang/en_us.json").get(HELP));
         own.removeAll(Set.of("/storynpcs tool", "/storynpcs tracker", "/storynpcs skins"));
         assertEquals(expected, own);

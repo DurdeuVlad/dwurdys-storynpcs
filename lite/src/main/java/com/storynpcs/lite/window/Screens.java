@@ -20,7 +20,7 @@ public final class Screens {
     /** Pictures and movements that a client without the mod cannot show. */
     private static final Set<CustomPacketPayload.Type<?>> NOT_SHOWN =
             Set.of(ClientboundAnimationsPayload.TYPE, ClientboundSkinPayload.TYPE,
-                    ClientboundPlayerLevelPayload.TYPE);
+                    ClientboundPlayerLevelPayload.TYPE, ClientboundWalletPayload.TYPE, ClientboundUpgradeRulesPayload.TYPE);
 
     private final JavaPlugin plugin;
     private final Answers answers;
@@ -43,6 +43,7 @@ public final class Screens {
         tracker.tick(player, tick);
         surroundings.tick(player, tick);
         TaskBoard.tick(player, tick);
+        AuctionHouse.tick(player, tick);
     }
 
     /** The client starts anew, after a death or in another world. */
@@ -54,7 +55,10 @@ public final class Screens {
     /** @param other whom this player no longer sees */
     public void lostSight(ServerPlayer player, ServerPlayer other) { overheads.lostSight(player, other.getUUID()); }
 
-    public void left(ServerPlayer player) { editors.forget(player.getUUID()); }
+    public void left(ServerPlayer player) {
+        editors.forget(player.getUUID());
+        AuctionHouse.forget(player);
+    }
 
     public boolean toggleTracker(ServerPlayer player) { return tracker.toggle(player); }
 
@@ -92,6 +96,8 @@ public final class Screens {
             case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
             case ClientboundTitlePayload title -> overheads.title(player, title.player(), title.text(), title.color());
             case ClientboundBoardPayload board -> TaskBoard.show(player, answers, board);
+            case ClientboundAuctionPayload auction -> AuctionHouse.show(player, answers, auction);
+            case ClientboundDungeonPayload dungeon -> DungeonDoor.show(player, answers, dungeon);
             case ClientboundRankingPayload ranking -> RankingList.show(player, ranking);
             case ClientboundRewardChoicePayload choice -> RewardChoice.show(player, answers, choice);
             default -> {

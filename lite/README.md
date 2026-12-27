@@ -7,15 +7,16 @@ It is a smaller product beside the mod. It runs the mod's own server code, so NP
 conversations follow the same rules, and both read the same files. What needs the mod in the player's
 game is left out, and the lists below say what that is.
 
-**State: 0.6.0, a beta.** For Paper 1.21.11 with Java 21.
+**State: 0.7.0, a beta.** For Paper 1.21.11 with Java 21.
 
 ## Start
 
-1. Put `storynpcs-lite-0.6.0.jar` in `plugins/` and restart the server.
+1. Put `storynpcs-lite-0.7.0.jar` in `plugins/` and restart the server.
 2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
    bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
    For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`. For a town with
-   28 people, quest boards and a raid at the gate: `/storynpcs zone find market_town`.
+   28 people, quest boards and a raid at the gate: `/storynpcs zone find market_town`. For a mining town with
+   two dungeons, blacksmiths and an auction hall: `/storynpcs zone find mining_town`.
 3. `/storynpcs hub` opens every editor. `/storynpcs tool` gives the wands and other tools.
 
 ## What works as in the mod
@@ -27,6 +28,11 @@ game is left out, and the lists below say what that is.
 - **[Quest boards](../docs/creator/BOARDS.md)** with new tasks for each player every day, and **ranking boards**.
 - **[World events](../docs/creator/EVENTS.md)**: raids, caravans and holidays that everybody near takes part in.
 - **[Titles](../docs/creator/TITLES.md)** that players earn and wear, and a list of what each boss drops.
+- **[Party dungeons](../docs/creator/DUNGEONS.md)** with rooms, difficulties, checkpoints and a chest for each player.
+  Every party gets its own copy. Build your own in the game: `/storynpcs dungeon create NAME`.
+- **[Coins](../docs/creator/COINS.md)** in a wallet, as a price or a reward, and **[auctioneers](../docs/creator/AUCTIONS.md)**
+  where players sell to each other.
+- **[Blacksmiths](../docs/creator/BLACKSMITH.md)** who raise gear up to +9, with a chance, a price and a risk that you set.
 - **Shops** with stock and restocking, **banks** with fees, **travel places**, **mail**, gifts and healers.
 - **Companions** for hire, who follow and fight for their player.
 - **Factions** with standing for each player.
@@ -39,7 +45,7 @@ game is left out, and the lists below say what that is.
 - **Scenes** in which several NPCs talk and act on cue, **behaviour rules**, **spawners**, **wild NPCs**.
 - **Scripts** in JavaScript, and windows of your own that scripts open.
 - **Zones**: a [whole village as one file](../docs/creator/ZONES.md), the starter village Larkhill, the harbour town
-  Merrowhaven, or your own.
+  Merrowhaven, the mining town Karrowmoor, or your own.
 - **Undo**: the last 20 versions of every file, with what changed.
 - **Any mob of the game** as the body of an NPC, and any size.
 
@@ -47,7 +53,9 @@ game is left out, and the lists below say what that is.
 
 | In the mod | In Lite |
 | --- | --- |
-| Screens of the mod | Minecraft's own dialog windows; chests for shops and banks |
+| Screens of the mod | Minecraft's own dialog windows; chests for shops, banks, auctions, smiths and the doors of dungeons |
+| Coin and coin pouch, two items | Items of Minecraft with a mark, that look like a gold nugget and a bundle. No recipe and no villager takes them |
+| Bonus of upgraded gear, worked out when it is needed | Written on the item, so that every player sees the right numbers. It follows your settings within a second. Without the plugin the numbers stay on the item |
 | Quest tracker and party frames at the edge | The sidebar. `/storynpcs tracker` hides it |
 | Journal key | `/journal` |
 | Arrow to the next step | An arrow and the distance in the sidebar |
@@ -132,15 +140,24 @@ A player who says no still sees every NPC, only without its skin.
 of the 50 ms a server has, on 4 cores. 20 bot players against one boss: 7 ms. 20 bot players with titles in a
 raid on Merrowhaven: 12 ms.
 
+## Dungeons and their two worlds
+
+Dungeons stand in two worlds of their own, `storynpcs:dungeons` and `storynpcs:dungeons_day`. The plugin brings
+them along; on the first start with it the server makes a folder for each beside your world.
+
+You can take the plugin away again. Let everybody leave the dungeons first: a player who logged off inside one
+wakes up at the same coordinates of the normal world. The two folders can then be deleted.
+
 ## Not tried yet
 
-More than two real game clients at once, Folia, forks of Paper, and the import from CustomNPCs.
+More than two real game clients at once, many parties in dungeons at once, Folia, forks of Paper, and the
+import from CustomNPCs.
 
 ## Building
 
 ```bash
 ./gradlew -p lite build                                            # the plugin, in lite/build/libs
-.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.6.0.jar   # on a real server
+.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.7.0.jar   # on a real server
 ```
 
 The code of the mod in `../src/main/java` is compiled against Paper, which has the same Minecraft
