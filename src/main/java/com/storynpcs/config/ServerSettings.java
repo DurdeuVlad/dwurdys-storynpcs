@@ -712,7 +712,8 @@ public final class ServerSettings {
     private static IdListSetting items(String name, String about, String... examples) { return ids(name, about, true, examples); }
 
     private static IdListSetting ids(String name, String about, boolean items, String... examples) {
-        return ids(name, about, items, " For example: " + inFile(List.of(examples)), List.of(), examples[0]);
+        return ids(name, about, items, examples.length == 0 ? "" : " For example: " + inFile(List.of(examples)), List.of(),
+                examples.length == 0 ? "othermod:*" : examples[0]);
     }
 
     private static IdListSetting ids(String name, String about, List<String> normally) {
