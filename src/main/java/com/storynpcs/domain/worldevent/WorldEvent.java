@@ -25,6 +25,9 @@ public class WorldEvent {
     /** Of the bar at the top of the screen. */
     public enum Color { PINK, BLUE, RED, GREEN, YELLOW, PURPLE, WHITE }
 
+    /** Who reads in the chat that it begins and how it ends. Who takes part always sees it. */
+    public enum Audience { EVERYONE, DIMENSION, NEARBY }
+
     public static final int SCHEMA_VERSION = 1;
     public static final int MAX_NAME = 64;
     public static final int MAX_TEXT = 256;
@@ -56,6 +59,9 @@ public class WorldEvent {
     @JsonProperty
     @JsonInclude(JsonInclude.Include.ALWAYS)
     private EventPlace place = new EventPlace();
+
+    @JsonProperty
+    private Audience announceTo = Audience.EVERYONE;
 
     // ---- when ----
 
@@ -234,6 +240,9 @@ public class WorldEvent {
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public Audience getAnnounceTo() { return announceTo; }
+    public void setAnnounceTo(Audience announceTo) { this.announceTo = announceTo == null ? Audience.EVERYONE : announceTo; }
 
     public EventPlace getPlace() { return place; }
     public void setPlace(EventPlace place) { this.place = place == null ? new EventPlace() : place; }
