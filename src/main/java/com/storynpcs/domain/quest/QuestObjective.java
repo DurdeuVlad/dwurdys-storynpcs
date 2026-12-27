@@ -21,14 +21,17 @@ public class QuestObjective {
         /** Bring an NPC to {@link QuestObjective#getDestination}. A copy of it walks with the player. */
         ESCORT_NPC,
         /** Keep an NPC alive, or hold a place, against as many waves of enemies as the count says. */
-        DEFEND;
+        DEFEND,
+        /** Have a blacksmith bring an item to its next level; {@code *} is any item. */
+        UPGRADE_ITEM;
 
         /** Whether enemies can attack during a step, see {@link QuestObjective#getEnemies}. */
         public boolean hasEnemies() { return this == ESCORT_NPC || this == DEFEND; }
 
         /** Whether a step can be limited to a region, see {@link QuestObjective#getRegion}. */
         public boolean canBeInRegion() {
-            return this == KILL_ENTITY || this == CRAFT_ITEM || this == FISH_ITEM || this == USE_BLOCK;
+            return this == KILL_ENTITY || this == CRAFT_ITEM || this == FISH_ITEM || this == USE_BLOCK
+                    || this == UPGRADE_ITEM;
         }
     }
 

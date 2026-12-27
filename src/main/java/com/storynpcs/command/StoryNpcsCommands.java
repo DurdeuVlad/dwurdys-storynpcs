@@ -288,6 +288,7 @@ public final class StoryNpcsCommands {
                 .then(LevelCommands.create(NPC_IDS))
                 .then(BoardCommands.create())
                 .then(TitleCommands.create())
+                .then(SmithCommands.gear())
                 .then(CoinCommands.create())
                 .then(AuctionCommands.create())
                 .then(RankingCommands.create())
@@ -443,6 +444,7 @@ public final class StoryNpcsCommands {
                         .executes(StoryNpcsCommands::sendNpcHelp)
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
                         .then(LessonCommands.create(NPC_IDS))
+                        .then(SmithCommands.create(NPC_IDS))
                         .then(AuctionCommands.npc(NPC_IDS))
                         .then(Commands.literal("gift")
                                 .requires(Right.NPCS::has)
@@ -1092,7 +1094,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         List.of("KILL_ENTITY", "COLLECT_ITEM", "VISIT_LOCATION", "TALK_TO_NPC", "CRAFT_ITEM",
-                                                "FISH_ITEM", "USE_BLOCK", "DEFEND", "CUSTOM"), b))
+                                                "FISH_ITEM", "USE_BLOCK", "DEFEND", "UPGRADE_ITEM", "CUSTOM"), b))
                                 .then(Commands.argument("target", TargetArgument.target())
                                         .then(Commands.argument("requiredCount", IntegerArgumentType.integer(1, 100000))
                                                 .executes(StoryNpcsCommands::addQuestObjective)))));

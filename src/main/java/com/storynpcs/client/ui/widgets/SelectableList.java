@@ -36,6 +36,7 @@ public class SelectableList<T, K> extends AbstractWidget {
     private Consumer<T> onActivate;
     private Function<T, Component> detailOf;
     private Function<T, Component> valueOf;
+    private Function<T, net.minecraft.world.item.ItemStack> iconOf;
 
     public SelectableList(int x, int y, int width, int height, int rowHeight,
                           Function<T, K> keyOf, Function<T, Component> labelOf) {
@@ -80,6 +81,9 @@ public class SelectableList<T, K> extends AbstractWidget {
 
     /** Optional second column at the right edge, such as the numbers of a ranking. */
     public void setValueRenderer(Function<T, Component> valueOf) { this.valueOf = valueOf; }
+
+    /** Optional item in front of each row, for rows of at least 18px. */
+    public void setIconRenderer(Function<T, net.minecraft.world.item.ItemStack> iconOf) { this.iconOf = iconOf; }
 
     public SelectionModel<K> selection() { return selection; }
     public ScrollState scroll() { return scroll; }
@@ -178,8 +182,9 @@ public class SelectableList<T, K> extends AbstractWidget {
             Component label = labelOf.apply(row);
             Component detail = detailOf != null && rowHeight >= 20 ? detailOf.apply(row) : null;
             int labelY = detail != null ? ry + 2 : ry + (rowHeight - 8) / 2;
-            graphics.drawString(font, label == null ? Component.empty() : label,
-                    getX() + UiTheme.PAD_S, labelY,
+            int textX = getX() + UiTheme.PAD_S + (iconOf == null ? 0 : 18);
+            if (iconOf != null) graphics.renderItem(iconOf.apply(row), getX() + UiTheme.PAD_S - 1, ry + (rowHeight - 16) / 2);
+            graphics.drawString(font, label == null ? Component.empty() : label, textX, labelY,
                     selected ? UiTheme.ACCENT : UiTheme.TEXT);
             if (valueOf != null) {
                 Component value = valueOf.apply(row);
@@ -187,7 +192,7 @@ public class SelectableList<T, K> extends AbstractWidget {
             }
             if (detail != null) {
                 graphics.drawString(font, detail,
-                        getX() + UiTheme.PAD_S, ry + rowHeight - 10, UiTheme.TEXT_MUTED);
+                        textX, ry + rowHeight - 10, UiTheme.TEXT_MUTED);
             }
         }
         graphics.disableScissor();
