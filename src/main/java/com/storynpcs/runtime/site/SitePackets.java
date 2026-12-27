@@ -56,10 +56,28 @@ public final class SitePackets {
         for (RegionArea area : areas) {
             for (int x = area.x1() >> 4; x <= area.x2() >> 4; x++) {
                 for (int z = area.z1() >> 4; z <= area.z2() >> 4; z++) {
-                    if (player.serverLevel().getChunkSource().chunkMap.getPlayers(new ChunkPos(x, z), false).contains(player)) sections(player, area, x, z, before, after);
+                    if (isSent(player, new ChunkPos(x, z))) sections(player, area, x, z, before, after);
                 }
             }
         }
+    }
+
+    /** Whoever joins or comes from another world was sent the chunks around them before anybody asked what they see. */
+    static void arrived(ServerPlayer player, SiteView view) {
+        Set<ChunkPos> chunks = new LinkedHashSet<>();
+        for (LookBlocks look : view.looks()) {
+            RegionArea area = look.area();
+            for (int x = area.x1() - LIGHT >> 4; x <= area.x2() + LIGHT >> 4; x++) {
+                for (int z = area.z1() - LIGHT >> 4; z <= area.z2() + LIGHT >> 4; z++) chunks.add(new ChunkPos(x, z));
+            }
+        }
+        for (ChunkPos chunk : chunks) {
+            if (isSent(player, chunk)) chunk(player, view, chunk);
+        }
+    }
+
+    private static boolean isSent(ServerPlayer player, ChunkPos chunk) {
+        return player.serverLevel().getChunkSource().chunkMap.getPlayers(chunk, false).contains(player);
     }
 
     /** After the game sent a chunk as it is in the world. */

@@ -15,6 +15,7 @@ import com.storynpcs.domain.site.Look;
 import com.storynpcs.domain.site.Site;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.runtime.site.SiteWorkshop;
+import com.storynpcs.runtime.site.SeesSitesHere;
 import com.storynpcs.runtime.site.Sites;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
@@ -280,19 +281,49 @@ public final class SiteGameTests {
                     write(helper, site, "full", look(from, to, pos -> "minecraft:gold_block"));
                 })
                 .thenWaitUntil(() -> {
-                    boolean[] told = {false};
-                    for (Object packet : sent.outboundMessages()) {
-                        if (packet instanceof ClientboundSectionBlocksUpdatePacket blocks) {
-                            blocks.runUpdates((pos, state) -> told[0] |= pos.equals(at(helper, from)) && state.is(Blocks.GOLD_BLOCK));
-                        }
-                    }
-                    helper.assertTrue(told[0], "the blocks of the look are sent");
+                    boolean told = sent.outboundMessages().stream().anyMatch(packet -> isGold(packet, at(helper, from)));
+                    helper.assertTrue(told, "the blocks of the look are sent");
                 })
                 .thenExecute(() -> {
                     finish(helper, site, player);
                     others.forEach(registry::registerSite);
                 })
                 .thenSucceed();
+    }
+
+    /** On this version the game sends the chunks around a player before it says that they have joined. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "site_join")
+    public static void whoJoinsBesideALookSeesItAtOnce(GameTestHelper helper) {
+        BlockPos from = new BlockPos(1, 1, 1), to = new BlockPos(3, 2, 3);
+        Site site = site(helper, "join", from, to, "full");
+        site.getLooks().get(0).setConditions(List.of( // everybody sees it
+                new DialogueCondition(DialogueCondition.Type.PLAYER_LEVEL, "LEVEL", ">=", "0")));
+        save(helper, site);
+        write(helper, site, "full", look(from, to, pos -> "minecraft:gold_block"));
+        ServerPlayer player = MockPlayers.join(helper, false);
+        EmbeddedChannel sent = (EmbeddedChannel) player.connection.connection.channel();
+        player.teleportTo(at(helper, 5, 1, 5).getX(), at(helper, 5, 1, 5).getY(), at(helper, 5, 1, 5).getZ());
+        helper.getLevel().getChunkSource().move(player);
+        helper.startSequence().thenIdle(25)
+                .thenExecute(() -> {
+                    helper.assertTrue(isSolid(player, at(helper, from)), "the look is there for the player");
+                    sent.outboundMessages().clear();
+                    sites(helper).forget(player.getUUID());
+                    ((SeesSitesHere) player).storynpcs$setSiteView(null);
+                    sites(helper).onArrival(player);
+                    boolean told = sent.outboundMessages().stream().anyMatch(packet -> isGold(packet, at(helper, from)));
+                    finish(helper, site, player);
+                    helper.assertTrue(told, "the chunks were there before, and the look follows");
+                })
+                .thenSucceed();
+    }
+
+    private static boolean isGold(Object packet, BlockPos where) {
+        boolean[] told = {false};
+        if (packet instanceof ClientboundSectionBlocksUpdatePacket blocks) {
+            blocks.runUpdates((pos, state) -> told[0] |= pos.equals(where) && state.is(Blocks.GOLD_BLOCK));
+        }
+        return told[0];
     }
 
     // ---- NPCs ----

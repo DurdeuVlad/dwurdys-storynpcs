@@ -287,7 +287,7 @@ public final class Sites {
         });
     }
 
-    /** Before the first chunk of a world is on its way. */
+    /** In a world that is new to them. Its first chunks are on their way already, as they are in the world. */
     public void onArrival(ServerPlayer player) {
         if (!inUse() || player instanceof FakePlayer) return;
         refresh(player.server);
@@ -368,6 +368,7 @@ public final class Sites {
         if (!Objects.equals(before, after)) {
             eyes.storynpcs$setSiteView(after);
             if (sameWorld) SitePackets.change(player, before, after);
+            else if (after != null) SitePackets.arrived(player, after);
             free(player);
         }
         if (changed.isEmpty()) return;
