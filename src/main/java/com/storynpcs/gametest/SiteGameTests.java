@@ -2,6 +2,7 @@ package com.storynpcs.gametest;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.npc.NpcAvailability;
@@ -194,6 +195,17 @@ public final class SiteGameTests {
             helper.assertTrue(level.getBlockState(at(helper, door)).isAir(), "but there is none in the world");
 
             WorkGameTests.set(helper, wall, Blocks.AIR);
+            // Two players, because each of them is looked after in another tick.
+            sites(helper).tryOut(fresh, site.getId(), "rebuilt");
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(isSolid(old, at(helper, floor)) && isSolid(fresh, at(helper, floor)), "now the floor holds both");
+            ServerSettings.SITES_ENABLED.set(false);
+        });
+        helper.runAfterDelay(53, () -> {
+            boolean isGone = !isSolid(old, at(helper, floor)) && !isSolid(fresh, at(helper, floor));
+            ServerSettings.SITES_ENABLED.set(true);
+            helper.assertTrue(isGone, "switched off, everybody is back in the world");
             finish(helper, site, old, fresh);
             helper.succeed();
         });

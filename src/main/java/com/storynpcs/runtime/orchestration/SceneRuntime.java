@@ -67,6 +67,8 @@ public final class SceneRuntime {
         /** NPCs that something was asked of. */
         final java.util.Set<UUID> cast = new java.util.LinkedHashSet<>();
         final Map<UUID, UUID> followers = new LinkedHashMap<>();
+        /** Whom the scene is played for: "the player" of its steps. */
+        @Nullable UUID guest;
 
         Active(SceneDefinition def, ServerLevel level, long startTick) {
             this.def = def;
@@ -126,6 +128,8 @@ public final class SceneRuntime {
             return new StartResult(StartOutcome.OVER_BUDGET, null);
         }
         var session = new Active(def, level, nowTick);
+        ServerPlayer guest = watchers != null && watchers.size() == 1 ? watchers.iterator().next() : starter;
+        session.guest = guest == null ? null : guest.getUUID();
         if (!session.steps.isEmpty() && def.getParticipantTemplateIds().isEmpty()
                 && session.steps.stream().map(SceneStep::npc).distinct().allMatch(npc -> loaded(level, npc, 1).isEmpty())) {
             return new StartResult(StartOutcome.NOBODY_THERE, null);
@@ -331,7 +335,7 @@ public final class SceneRuntime {
         Vec3 place = spot == null ? null : new Vec3(spot[0], spot[1], spot[2]);
         switch (step.action()) {
             case SAY -> {
-                String line = text.replace("@npc", npc.getName().getString()).replace("@player", nameOf(nearestPlayer(level, npc)));
+                String line = text.replace("@npc", npc.getName().getString()).replace("@player", nameOf(player(session, npc)));
                 npc.getSpeaker().announce(line);
                 cutscenes.say(session.def.getId(), level, npc.getName().getString(), line);
             }
@@ -386,7 +390,7 @@ public final class SceneRuntime {
                 else ScriptNpcs.attack(npc, enemy.getUUID());
             }
             case COMMAND -> {
-                ServerPlayer player = nearestPlayer(level, npc);
+                ServerPlayer player = player(session, npc);
                 var result = ScriptNpcs.runCommand(level.getServer(), npc, player == null ? null : nameOf(player), text);
                 if (result.broken()) LOGGER.warn("Scene {}: \"{}\" does not work: {}", session.def.getId(), text, result.output());
             }
@@ -437,11 +441,17 @@ public final class SceneRuntime {
     /** The nearest NPC with that id or the nearest player; {@code null} for "none" and when nobody is there. */
     private static Entity find(Active session, StoryNpcEntity from, String who) {
         if (who.equalsIgnoreCase(SceneStep.NOTHING)) return null;
-        if (who.equalsIgnoreCase(SceneStep.PLAYER)) return nearestPlayer(session.level, from);
+        if (who.equalsIgnoreCase(SceneStep.PLAYER)) return player(session, from);
         var there = new ArrayList<Entity>(actors(session, NamespacedId.of(who)));
         if (there.isEmpty()) there.addAll(loaded(session.level, NamespacedId.of(who), 64));
         return there.stream().filter(npc -> npc != from)
                 .min(java.util.Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+    }
+
+    /** Whoever the scene is played for, while they are there; otherwise the nearest. */
+    private static @Nullable ServerPlayer player(Active session, StoryNpcEntity npc) {
+        return session.guest != null && session.level.getPlayerByUUID(session.guest) instanceof ServerPlayer guest && !guest.isSpectator()
+                && guest.distanceToSqr(npc) <= PLAYER_NEAR * PLAYER_NEAR ? guest : nearestPlayer(session.level, npc);
     }
 
     private static ServerPlayer nearestPlayer(ServerLevel level, StoryNpcEntity npc) {

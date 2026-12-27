@@ -266,7 +266,9 @@ public final class Sites {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player instanceof FakePlayer) continue;
             Seer seer = seers.computeIfAbsent(player.getUUID(), id -> new Seer());
-            if (seer.changesAt > 0) {
+            if (!inUse()) {
+                show(player, seer, Map.of()); // switched off just now
+            } else if (seer.changesAt > 0) {
                 if (server.getTickCount() >= seer.changesAt) show(player, seer, wantedAround(player));
             } else if (!player.chunkPosition().equals(seer.chunk) || seer.revision != revision
                     || (server.getTickCount() + player.getId()) % PERIOD_TICKS == 0) {

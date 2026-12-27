@@ -29,6 +29,11 @@ The server and all players need this version.
 - `/storynpcs scene camera` and `/storynpcs scene skip`, and `/storynpcs scene start <scene> for <players>`. The
   settings of the server are in the section `scenes`.
 
+### Changed
+
+- `@player` in what NPCs say in a scene, and "the player" in its other steps, is now the player who started the scene
+  while they are within 64 blocks. It was always the player nearest to the NPC.
+
 ## [1.9.0] - Unreleased
 
 The server and all players need this version.

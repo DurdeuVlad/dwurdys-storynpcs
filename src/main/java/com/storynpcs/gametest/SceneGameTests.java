@@ -155,6 +155,24 @@ public final class SceneGameTests {
 
     // ---- the camera ----
 
+    /** A scene is about whoever started it, also when somebody else stands closer to the NPC. */
+    @GameTest(template = TEMPLATE, batch = "scene_guest")
+    public static void theStarterIsThePlayerOfAScene(GameTestHelper helper) {
+        ServerPlayer starter = stage(helper), closer = helper.makeMockServerPlayerInLevel();
+        StoryNpcEntity npc = npc(helper, ACTOR, 2, 2);
+        closer.moveTo(at(helper, 3, 1, 2).getBottomCenter());
+        var level = helper.getLevel();
+        var runtime = StoryNpcsAccess.mod(level).getSceneRuntime();
+        helper.runAfterDelay(2, () -> {
+            runtime.start(scene("guest", step(0, ACTOR, Action.LOOK, "player")), level, at(helper, 8, 1, 8),
+                    level.getGameTime(), starter, null);
+            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(npc.getYRot() + 45)) < 10, "looks to the starter, not to " + npc.getYRot());
+            level.getServer().getPlayerList().remove(starter);
+            level.getServer().getPlayerList().remove(closer);
+            helper.succeed();
+        });
+    }
+
     private static SceneDefinition film(String name, com.storynpcs.creator.scene.SceneCamera.Watchers watchers, BlockPos at) {
         SceneDefinition scene = scene(name);
         scene.getCamera().setWatchers(watchers);

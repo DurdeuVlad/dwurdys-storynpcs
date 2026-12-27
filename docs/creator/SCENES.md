@@ -35,7 +35,7 @@ part of the world. A conversation can start a scene with the same command.
 | `COMMAND` | A command that the NPC runs from where it stands |
 | `RESET` | Nothing. The NPC is as it was before the scene |
 
-- `player` is the player nearest to the NPC.
+- `player` is the player who started the scene, while they are within 64 blocks; otherwise the player nearest to the NPC.
 - What a scene changes stays afterwards, also after a restart.
   `/storynpcs scene cancel mypack:arrest` stops the scene and undoes it.
 - `/storynpcs scene info mypack:arrest` lists the steps in order.

@@ -27,6 +27,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.util.TriState;
@@ -48,6 +49,8 @@ public final class CutsceneView {
     /** How long the key is held, so that nobody skips a scene by accident. */
     static final int TICKS_TO_SKIP = 16;
     private static final int TICKS_HINT = 100;
+    /** Blocks around a body in which the camera would see nothing but that body. */
+    private static final double IN_THE_WAY = 0.3;
 
     /** What stays on the screen: the pictures of the scene are not covered by hearts and hotbars. */
     private static final Set<ResourceLocation> LAYERS = Set.of(VanillaGuiLayers.TITLE, VanillaGuiLayers.DEBUG_OVERLAY,
@@ -114,6 +117,11 @@ public final class CutsceneView {
         });
         // Who speaks is read below the picture; signs above the heads would only cover it.
         bus.addListener((RenderNameTagEvent event) -> { if (isPlaying()) event.setCanRender(TriState.FALSE); });
+        // A shot from where its author stood would otherwise show the inside of their own head.
+        bus.addListener((RenderLivingEvent.Pre<?, ?> event) -> {
+            CutsceneView view = PLAYING.get();
+            if (view != null && event.getEntity().getBoundingBox().inflate(IN_THE_WAY).contains(view.eye.getEyePosition())) event.setCanceled(true);
+        });
         bus.addListener((RenderHandEvent event) -> { if (isPlaying()) event.setCanceled(true); });
         bus.addListener((RenderGuiLayerEvent.Pre event) -> {
             if (isPlaying() && !LAYERS.contains(event.getName())) event.setCanceled(true);
