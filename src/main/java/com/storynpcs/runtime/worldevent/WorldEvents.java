@@ -19,6 +19,7 @@ import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.persistence.WorldEventStore;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.party.KillCredit;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -525,7 +526,9 @@ public final class WorldEvents {
 
     private void give(ServerPlayer player, WorldEvent event, EventState.Owed what) {
         var why = PlayerText.of("message.storynpcs.event.reward." + what.name().toLowerCase(java.util.Locale.ROOT), event.getName());
-        EventRewards.give(mod, player, rewards(event, what), event.getId(), why);
+        if (rewards(event, what).isEmpty()) return;
+        player.sendSystemMessage(why.withStyle(ChatFormatting.YELLOW));
+        mod.getQuestWorldTracker().rewardChoices().give(player, rewards(event, what), event.getId(), event.getName());
     }
 
     // ---- what others ask ----

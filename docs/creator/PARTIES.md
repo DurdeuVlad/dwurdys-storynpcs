@@ -15,7 +15,8 @@ What counts for all members within 64 blocks who have the quest:
 | Defeat something | yes |
 | Talk to an NPC | yes, for members who are done with the steps before it |
 | Visit a place | yes |
-| Collect or hand over items | no, everyone brings their own |
+| Use a block | yes |
+| Collect, hand over, make or fish items | no, everyone brings their own |
 | Steps of other mods, such as cast a spell, cook a meal or reach a level | no, everyone does their own |
 
 Everyone keeps their own quests, counts and rewards. Members who do not have the quest get nothing for it, so accept it first. Whoever leads the party invites, removes and picks the next leader. While the leader is offline, any member can take over by doing one of these.

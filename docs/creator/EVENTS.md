@@ -86,7 +86,7 @@ The number of players counts again at the beginning of each stage. At most `maxA
 
 Everybody who **helped**: who hurt or beat an enemy, healed somebody who fights, stood in the circle, brought items, or walked with the caravan. It does not matter who struck last. Who only watched gets nothing.
 
-`rewards` are for all of them. `bestRewards` come on top for the `bestPlayers` who helped the most. `lostRewards` are for those who helped although it was lost. Rewards are the same as those of quests. Who went offline before the end gets theirs when they come back.
+`rewards` are for all of them. `bestRewards` come on top for the `bestPlayers` who helped the most. `lostRewards` are for those who helped although it was lost. Rewards are the same as those of quests, also with a `chance` in percent, or with `pick: true` on several of them, so that each player chooses one. Who went offline before the end gets theirs when they come back.
 
 ## When it is lost
 

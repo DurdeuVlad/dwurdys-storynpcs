@@ -61,4 +61,31 @@ class QuestTargetsTest {
     void untrackableTextIsEmptyNotAnError(String target) {
         assertThat(QuestTargets.parsePlace(target)).isEmpty();
     }
+
+    private static boolean fish(String target) {
+        return QuestTargets.matchesThing(target, "minecraft:cod", "minecraft:fishes"::equals);
+    }
+
+    @Test
+    void itemsAndBlocksMatchByIdTagOrAnything() {
+        assertThat(fish("minecraft:cod")).isTrue();
+        assertThat(fish("cod")).isTrue();
+        assertThat(fish("#fishes")).isTrue();
+        assertThat(fish(QuestTargets.ANY)).isTrue();
+        assertThat(fish("salmon")).isFalse();
+        assertThat(fish("#logs")).isFalse();
+        assertThat(fish("")).isFalse();
+        assertThat(fish(null)).isFalse();
+    }
+
+    @Test
+    void aBlockIsAKindOrOneInTheWorld() {
+        assertThat(QuestTargets.blockAt("the_nether@1,2,3")).get().extracting(QuestTargets.Place::dimension)
+                .isEqualTo("minecraft:the_nether");
+        assertThat(QuestTargets.blockAt("minecraft:bell")).isEmpty();
+        assertThat(QuestTargets.isBlock("#beds")).isTrue();
+        assertThat(QuestTargets.isBlock("1,2,3")).isTrue();
+        assertThat(QuestTargets.isBlock("1,2")).isFalse();
+        assertThat(QuestTargets.isBlock("the old bell")).isFalse();
+    }
 }

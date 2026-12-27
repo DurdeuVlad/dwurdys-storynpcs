@@ -58,17 +58,19 @@ public class FlatButton extends Button {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    protected final void renderPlate(GuiGraphics graphics) {
+        boolean lit = active && isHoveredOrFocused();
+        graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), chosen ? UiTheme.CONTROL_CHOSEN
+                : lit ? UiTheme.CONTROL_HOVER : UiTheme.SURFACE_RAISED);
+        graphics.renderOutline(getX(), getY(), getWidth(), getHeight(),
+                chosen || lit ? UiTheme.ACCENT : UiTheme.CONTROL_BORDER);
+    }
+
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        boolean lit = active && isHoveredOrFocused();
+        renderPlate(graphics);
         int left = getX();
         int top = getY();
-        int right = left + getWidth();
-        int bottom = top + getHeight();
-        graphics.fill(left, top, right, bottom, chosen ? UiTheme.CONTROL_CHOSEN
-                : lit ? UiTheme.CONTROL_HOVER : UiTheme.SURFACE_RAISED);
-        graphics.renderOutline(left, top, getWidth(), getHeight(),
-                chosen || lit ? UiTheme.ACCENT : UiTheme.CONTROL_BORDER);
         int color = active || chosen ? UiTheme.TEXT : UiTheme.TEXT_DISABLED;
         var font = Minecraft.getInstance().font;
         int textTop = top + (getHeight() - font.lineHeight) / 2 + 1;

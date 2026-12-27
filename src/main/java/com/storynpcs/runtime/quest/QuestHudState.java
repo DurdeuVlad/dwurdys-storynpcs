@@ -1,6 +1,7 @@
 package com.storynpcs.runtime.quest;
 
 import com.storynpcs.domain.quest.GuideSpot;
+import com.storynpcs.network.ClientboundRewardChoicePayload;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -15,10 +16,13 @@ public final class QuestHudState {
         }
     }
 
-    public record Entry(Component title, List<Line> lines) {
+    /** @param endsAt the game time at which the quest fails, or 0 */
+    public record Entry(Component title, List<Line> lines, long endsAt) {
         public Entry {
             lines = List.copyOf(lines);
         }
+
+        public Entry(Component title, List<Line> lines) { this(title, lines, 0); }
     }
 
     /**
@@ -61,6 +65,17 @@ public final class QuestHudState {
     private volatile Guide guide = Guide.NONE;
     private volatile List<Entry> entries = List.of();
     private volatile Marks marks = Marks.NONE;
+    /** Rewards to pick from that the player has not seen yet, or null. */
+    private volatile ClientboundRewardChoicePayload offer;
+
+    public void offer(ClientboundRewardChoicePayload choice) { offer = choice; }
+
+    /** @return the offer, once; null when there is none */
+    public ClientboundRewardChoicePayload takeOffer() {
+        var taken = offer;
+        offer = null;
+        return taken;
+    }
 
     public List<Entry> entries() {
         return entries;
@@ -86,5 +101,6 @@ public final class QuestHudState {
     public void clear() {
         set(List.of(), Marks.NONE);
         setGuide(Guide.NONE);
+        offer = null;
     }
 }

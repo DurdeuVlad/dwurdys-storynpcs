@@ -9,6 +9,7 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.runtime.worldevent.EventNews;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -100,12 +101,16 @@ public final class QuestGuide {
                     ? npcSpot(player, guide.substring(QuestTargets.NPC_PREFIX.length()).trim())
                     : placeSpot(player, guide);
         }
+        // Where it does not count, an enemy or a lake nearby is no help.
+        if (objective.getType().canBeInRegion() && !mod.getRegions().counts(player.level(), player.blockPosition(),
+                objective.getRegion())) return mod.getRegions().spotOf(player, objective.getRegion());
         String target = objective.getTarget() == null ? "" : objective.getTarget().trim();
         return switch (objective.getType()) {
             case TALK_TO_NPC -> npcSpot(player, target);
             case VISIT_LOCATION -> placeSpot(player, target);
-            case KILL_ENTITY -> preySpot(player, target);
-            case COLLECT_ITEM, CUSTOM -> Optional.empty();
+            case KILL_ENTITY -> preySpot(player, target, objective.getRegion());
+            case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? placeSpot(player, target) : Optional.empty();
+            case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM -> Optional.empty();
         };
     }
 
@@ -115,7 +120,7 @@ public final class QuestGuide {
     }
 
     /** Enemies that are NPCs. Where the other monsters of the world are is for the player to find out. */
-    private Optional<GuideSpot> preySpot(ServerPlayer player, String target) {
+    private Optional<GuideSpot> preySpot(ServerPlayer player, String target, String region) {
         List<Whereabouts.Known> prey = new ArrayList<>();
         whereabouts.npcs(player.server).forEach((npcId, known) -> {
             String faction = definition(npcId).map(NpcDefinition::getFactionId).map(NamespacedId::toString)
@@ -124,6 +129,11 @@ public final class QuestGuide {
                 prey.addAll(known);
             }
         });
+        if (!region.isBlank()) {
+            String here = Whereabouts.dimension(player.level());
+            prey.removeIf(known -> !known.spot().isIn(here) || !mod.getRegions().counts(player.level(),
+                    BlockPos.containing(known.spot().x(), known.spot().y(), known.spot().z()), region));
+        }
         return nearest(player, prey).map(Whereabouts.Known::spot);
     }
 

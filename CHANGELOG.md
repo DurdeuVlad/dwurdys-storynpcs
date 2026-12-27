@@ -10,6 +10,15 @@ The server and all players need this version.
 
 ### Added
 
+- **New quest steps**: make an item, fish, and use a block. These and the step to defeat something can count in one
+  region only.
+- **Quests against the clock.** A quest can have a time limit. The tracker shows the time that is left, and a quest that
+  is not done in time fails and can be started again.
+- **Rewards by chance, and rewards to pick from.** Each reward can have a chance in percent, and players can pick one of
+  several in a window. A choice waits until it is made: `/storynpcs rewards` opens it again.
+- Steps and rewards of a quest have an editor of their own, with lists to choose from and buttons that take the place
+  where you stand or the block you look at. A reward can have a wording of its own, also one that runs a command.
+- The [quest guide](docs/creator/QUESTS.md) lists every step and reward.
 - **World events.** A raid, an invasion, a caravan or a world boss that begins at a time of the day, at a time of the real
   week, every so often, when players come near, after another event, or by command.
   - **Stages with a goal that everybody shares**: defeat the enemies, hold out, hold a place, gather items, or escort a

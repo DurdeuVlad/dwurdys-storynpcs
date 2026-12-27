@@ -5,6 +5,7 @@ import com.storynpcs.client.StoryNpcsClientConfig;
 import com.storynpcs.client.StoryNpcsKeys;
 import com.storynpcs.client.ui.UiTheme;
 import com.storynpcs.domain.quest.GuideSpot;
+import com.storynpcs.domain.quest.QuestTime;
 import com.storynpcs.runtime.quest.QuestHudState;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -25,6 +26,8 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
     private static final int LINE_H = 10;
     private static final int MARGIN = 4;
     private static final int BACKGROUND = 0x70101218;
+    /** With less time than this the clock turns red. */
+    private static final int HURRY_SECONDS = 30;
     private static final int TITLE_COLOR = 0xFFFFD75E;
 
     /** @param spot what the arrow in front of the text points at, or null */
@@ -47,7 +50,7 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
             return;
         }
         GuideView view = GuideView.of(mc.player, delta.getGameTimeDeltaPartialTick(true));
-        List<Row> rows = rows(mc.font, mod.getQuestHud(), view);
+        List<Row> rows = rows(mc.font, mod.getQuestHud(), view, mc.level.getGameTime());
         int width = 0;
         for (Row row : rows) {
             width = Math.max(width, row.indent() + mc.font.width(row.text()));
@@ -74,7 +77,7 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
         g.pose().popPose();
     }
 
-    private static List<Row> rows(Font font, QuestHudState hud, GuideView view) {
+    private static List<Row> rows(Font font, QuestHudState hud, GuideView view, long now) {
         List<QuestHudState.Entry> entries = hud.entries();
         List<Row> rows = new ArrayList<>();
         int limit = Math.min(entries.size(), StoryNpcsClientConfig.TRACKER_MAX_QUESTS.get());
@@ -82,6 +85,11 @@ public final class QuestTrackerLayer implements LayeredDraw.Layer {
             QuestHudState.Entry entry = entries.get(e);
             for (var part : font.split(entry.title(), MAX_TEXT_WIDTH)) {
                 rows.add(new Row(part, TITLE_COLOR, 0));
+            }
+            if (entry.endsAt() > 0) {
+                int seconds = (int) Math.max(0, (entry.endsAt() - now + 19) / 20);
+                rows.add(new Row(Component.translatable("quest.storynpcs.time_left", QuestTime.text(seconds))
+                        .getVisualOrderText(), seconds <= HURRY_SECONDS ? UiTheme.DANGER : UiTheme.WARNING, 6));
             }
             for (int l = 0; l < entry.lines().size(); l++) {
                 QuestHudState.Line line = entry.lines().get(l);

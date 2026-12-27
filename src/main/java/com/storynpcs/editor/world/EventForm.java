@@ -1,6 +1,5 @@
 package com.storynpcs.editor.world;
 
-import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.worldevent.CalendarDays;
@@ -21,15 +20,17 @@ import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.RowBuilder;
-import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.editor.quest.RewardRows;
 import com.storynpcs.integration.OutsideMod;
 
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -43,12 +44,13 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
     private enum Where { SPOT, REGION, PLAYER }
 
     private static final String ID = "world.event.";
-    private static final int MAX_REWARD = 1_000_000;
 
     private final Whereabouts here;
     /** Not to be read from the event while its region is still to be chosen. */
     private Where where;
     private final Set<Object> open = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** What was chosen for the other kinds of a reward, so that switching to and fro loses nothing. */
+    private final Map<QuestReward, Map<String, String>> rewardTargets = new IdentityHashMap<>();
 
     public EventForm(String json, EditorCatalog catalog, Whereabouts here) {
         super(WorldEvent.class, json, new WorldEvent(), catalog);
@@ -578,57 +580,8 @@ public final class EventForm extends DefinitionForm<WorldEvent> {
         }
 
         private void reward(String id, QuestReward reward) {
-            QuestReward.Type[] own = Arrays.stream(QuestReward.Type.values())
-                    .filter(type -> type != QuestReward.Type.CUSTOM).toArray(QuestReward.Type[]::new);
-            titled(withOutside(choice(id + ".type", "reward", own, reward::getType, type -> { }), OutsideKind.Use.REWARD,
-                    reward.getCustomType()).listed().bind(() -> reward.getType() == QuestReward.Type.CUSTOM
-                    ? reward.getCustomType() : reward.getType().name(), value -> become(id, reward, value)), ID + "reward.type");
-            boolean counts = true;
-            switch (reward.getType()) {
-                case EXPERIENCE -> { }
-                case ITEM -> titled(item(id + ".target", () -> itemOf(reward), kind -> {
-                    reward.setTarget(kind == null ? "" : kind.itemId().toString());
-                    reward.setItemData(kind == null ? "" : kind.data());
-                }).required(), ID + "reward.item");
-                case FACTION_POINTS -> titled(pick(id + ".target", Source.FACTION, reward::getTarget, reward::setTarget)
-                        .required(), ID + "reward.faction");
-                case TITLE -> {
-                    titled(pick(id + ".target", Source.TITLE, reward::getTarget, reward::setTarget).required(), ID + "reward.title");
-                    counts = false;
-                }
-                case COMMAND -> {
-                    named(text(id + ".target", EventMoment.MAX_COMMAND, reward::getTarget,
-                            value -> reward.setTarget(value.trim())).required(), ID + "reward.command");
-                    counts = false;
-                }
-                case CUSTOM -> {
-                    OutsideKind kind = OutsideMod.kind(reward.getCustomType()).orElse(null);
-                    if (kind == null) return;
-                    outsideTarget(id + ".target", kind, reward::getTarget, reward::setTarget);
-                    counts = kind.hasAmount();
-                }
-                default -> titled(text(id + ".target", 256, reward::getTarget, reward::setTarget).required(), ID + "reward.what");
-            }
-            if (!counts) return;
-            int least = reward.getType() == QuestReward.Type.FACTION_POINTS ? -MAX_REWARD : 1;
-            titled(whole(id + ".amount", least, MAX_REWARD, reward::getAmount, reward::setAmount), ID + "reward.amount");
-        }
-
-        private static ItemKind itemOf(QuestReward reward) {
-            String target = reward.getTarget();
-            return target == null || target.isBlank() ? null : ItemKind.of(target + reward.getItemData());
-        }
-
-        private void become(String id, QuestReward reward, String type) {
-            boolean outside = OutsideMod.kind(type).isPresent();
-            QuestReward.Type chosen = outside ? QuestReward.Type.CUSTOM : QuestReward.Type.valueOf(type);
-            if (chosen == reward.getType() && (!outside || type.equals(reward.getCustomType()))) return;
-            reward.setType(chosen);
-            reward.setCustomType(outside ? type : "");
-            reward.setTarget("");
-            reward.setItemData("");
-            reward.setAmount(chosen == QuestReward.Type.EXPERIENCE ? 50 : 1);
-            forget(id + ".");
+            include(new RewardRows(EventForm.this, id, reward,
+                    rewardTargets.computeIfAbsent(reward, one -> new HashMap<>())).build());
         }
 
         // ---- the rest ----

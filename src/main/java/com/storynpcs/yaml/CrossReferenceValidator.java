@@ -10,6 +10,7 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.domain.role.trainer.Lesson;
 import com.storynpcs.integration.OutsideKind;
 
@@ -212,91 +213,30 @@ public class CrossReferenceValidator {
             }
 
             // Validate objectives (VULN-34)
+            String owner = "Quest '" + quest.getId() + "'";
             if (quest.getObjectives() == null || quest.getObjectives().isEmpty()) {
                 result.addError("QUEST_OBJ_EMPTY",
                         String.format("Quest '%s' has no objectives defined", quest.getId()));
             } else {
-                for (var obj : quest.getObjectives()) {
-                    if (obj.getId() == null || obj.getId().isBlank()) {
-                        result.addError("QUEST_OBJ_ID_MISSING",
-                                String.format("Quest '%s' objective is missing id", quest.getId()));
-                    }
-                    if (obj.getTarget() == null || obj.getTarget().isBlank()) {
-                        result.addError("QUEST_OBJ_TARGET_MISSING",
-                                String.format("Quest '%s' objective '%s' is missing target", quest.getId(), obj.getId()));
-                    }
-                    if (obj.getRequiredCount() <= 0
-                            || obj.getRequiredCount() > QuestProgressState.MAX_OBJECTIVE_COUNT) {
-                        result.addError("QUEST_OBJ_COUNT_INVALID",
-                                String.format("Quest '%s' objective '%s' requiredCount must be between 1 and %d (found %d)",
-                                        quest.getId(), obj.getId(),
-                                        QuestProgressState.MAX_OBJECTIVE_COUNT,
-                                        obj.getRequiredCount()));
-                    }
-                    if (obj.getType() == com.storynpcs.domain.quest.QuestObjective.Type.VISIT_LOCATION
-                            && obj.getTarget() != null && !obj.getTarget().isBlank()
-                            && com.storynpcs.domain.quest.QuestTargets.parsePlace(obj.getTarget()).isEmpty()) {
-                        result.addWarning("QUEST_VISIT_NOT_TRACKED",
-                                String.format("Quest '%s' objective '%s' target '%s' is a description, so only a"
-                                                + " dialogue, script, or command can complete it. Use a transport"
-                                                + " location id, x,y,z, biome:, structure:, dimension:, or place: with the"
-                                                + " name of a quest location block to track it",
-                                        quest.getId(), obj.getId(), obj.getTarget()));
-                    }
-                    if (obj.getType() == com.storynpcs.domain.quest.QuestObjective.Type.CUSTOM
-                            && !obj.getCustomType().isBlank()) {
-                        DialogueGraphValidator.checkKind(result,
-                                "Quest '" + quest.getId() + "' objective '" + obj.getId() + "'",
-                                "QUEST_OBJ_KIND_UNKNOWN", obj.getCustomType(), OutsideKind.Use.STEP);
-                    }
-                    if (!com.storynpcs.domain.quest.QuestTargets.isGuide(obj.getGuide())) {
-                        result.addWarning("QUEST_GUIDE_UNKNOWN",
-                                String.format("Quest '%s' objective '%s' guide '%s' is no place an arrow can lead to."
-                                                + " Use a transport location id, x,y,z, place: with the name of a quest"
-                                                + " location block, npc: with an NPC id, or none",
-                                        quest.getId(), obj.getId(), obj.getGuide()));
-                    }
-                }
+                for (var step : quest.getObjectives()) QuestPartChecks.step(owner, step, registry, result);
             }
 
             // Validate rewards (VULN-35)
-            if (quest.getRewards() != null) {
-                for (var reward : quest.getRewards()) {
-                    if (reward.getTarget() == null || reward.getTarget().isBlank()) {
-                        result.addError("QUEST_REWARD_TARGET_MISSING",
-                                String.format("Quest '%s' reward is missing target", quest.getId()));
-                    } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.CUSTOM) {
-                        DialogueGraphValidator.checkKind(result, "Quest '" + quest.getId() + "' reward",
-                                "QUEST_REWARD_KIND_UNKNOWN", reward.getCustomType(), OutsideKind.Use.REWARD);
-                        if (reward.getAmount() <= 0) {
-                            result.addError("QUEST_REWARD_AMOUNT_INVALID", String.format(
-                                    "Quest '%s' reward '%s' needs an amount above 0", quest.getId(), reward.getCustomType()));
-                        }
-                    } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.TITLE) {
-                        if (NamespacedId.parse(reward.getTarget()).isEmpty()) {
-                            result.addError("QUEST_REWARD_INVALID_ID",
-                                    String.format("Quest '%s' reward has invalid target id '%s'",
-                                            quest.getId(), reward.getTarget()));
-                        } else if (registry.getTitle(NamespacedId.of(reward.getTarget())).isEmpty()) {
-                            result.addWarning("QUEST_REWARD_TITLE_NOT_FOUND",
-                                    String.format("Quest '%s' reward names unknown title '%s'",
-                                            quest.getId(), reward.getTarget()));
-                        }
-                    } else if (reward.getType() == com.storynpcs.domain.quest.QuestReward.Type.FACTION_POINTS) {
-                        try {
-                            NamespacedId factionId = NamespacedId.of(reward.getTarget());
-                            if (registry.getFaction(factionId).isEmpty()) {
-                                result.addError("QUEST_REWARD_FACTION_NOT_FOUND",
-                                        String.format("Quest '%s' reward targets unknown faction '%s'",
-                                                quest.getId(), factionId));
-                            }
-                        } catch (Exception e) {
-                            result.addError("QUEST_REWARD_INVALID_ID",
-                                    String.format("Quest '%s' reward has invalid target id '%s'",
-                                            quest.getId(), reward.getTarget()));
-                        }
-                    }
-                }
+            QuestPartChecks.rewards(owner, quest.getRewards(), registry, result);
+            if (quest.getTimeLimitSeconds() < 0 || quest.getTimeLimitSeconds() > Quest.MAX_TIME_LIMIT_SECONDS) {
+                result.addError("QUEST_TIME_LIMIT_INVALID", String.format(
+                        "%s timeLimitSeconds must be between 0 (no limit) and %d (found %d)", owner,
+                        Quest.MAX_TIME_LIMIT_SECONDS, quest.getTimeLimitSeconds()));
+            }
+        }
+
+        for (WorldEvent event : registry.getAllEvents()) {
+            String owner = "Event '" + event.getId() + "'";
+            QuestPartChecks.rewards(owner, event.getRewards(), registry, result);
+            QuestPartChecks.rewards(owner, event.getBestRewards(), registry, result);
+            QuestPartChecks.rewards(owner, event.getLostRewards(), registry, result);
+            if (event.getOccupation() != null) {
+                QuestPartChecks.rewards(owner, event.getOccupation().getRewards(), registry, result);
             }
         }
 
