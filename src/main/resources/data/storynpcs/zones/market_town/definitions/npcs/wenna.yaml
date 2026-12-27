@@ -1,0 +1,30 @@
+# Sells food. Her conversation opens the shop with an OPEN_ROLE action.
+schemaVersion: 1
+id: "merrowhaven:wenna"
+display:
+  name: "Wenna"
+  title: "Innkeeper"
+  skinPainted: "merrowhaven:wenna"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:wenna"
+factionId: "merrowhaven:townsfolk"
+trader:
+  marketName: "The Dry Anchor"
+  listings:
+    - { listingId: "stew", offerItemId: "minecraft:rabbit_stew", priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "salmon", offerItemId: "minecraft:cooked_salmon", offerCount: 6, priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "pie", offerItemId: "minecraft:pumpkin_pie", offerCount: 6, priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "beef", offerItemId: "minecraft:cooked_beef", offerCount: 4, priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "milk", offerItemId: "minecraft:milk_bucket", priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "bed", offerItemId: "minecraft:blue_bed", priceItemId: "minecraft:emerald", priceCount: 3 }
+voice:
+  lines:
+    idle:
+      - "Soup of the day is fish. Soup of every day is fish."
+      - "Boots off the table!"
+  idleSeconds: 40

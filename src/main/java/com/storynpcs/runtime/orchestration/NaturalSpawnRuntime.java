@@ -149,9 +149,7 @@ public final class NaturalSpawnRuntime {
             if (!level.hasChunkAt(new BlockPos(x, player.getBlockY(), z))) {
                 continue; // never generate terrain just to place an NPC
             }
-            var ground = level.getHeightmapPos(
-                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    new BlockPos(x, level.getMinBuildHeight(), z));
+            var ground = com.storynpcs.runtime.OpenGround.at(level, x, z);
             if (ground.getY() <= level.getMinBuildHeight()) {
                 continue;
             }

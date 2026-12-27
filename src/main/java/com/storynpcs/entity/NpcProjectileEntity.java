@@ -93,9 +93,9 @@ public class NpcProjectileEntity extends AbstractArrow {
 
     @Override
     protected ItemStack getPickupItem() {
-        // NPC projectiles are never pickable — Pickup.DISALLOWED is set in the
-        // constructor and no item form exists for the authored contract.
-        return ItemStack.EMPTY;
+        // Nobody can pick it up: the constructor sets Pickup.DISALLOWED. The game still
+        // saves this item with the arrow, and an empty one is an error that loses the arrow.
+        return new ItemStack(net.minecraft.world.item.Items.ARROW);
     }
 
     @Override

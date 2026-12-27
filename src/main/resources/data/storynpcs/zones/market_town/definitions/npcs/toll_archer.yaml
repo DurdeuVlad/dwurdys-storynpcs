@@ -1,0 +1,40 @@
+# Shoots from a distance and has little health.
+schemaVersion: 1
+id: "merrowhaven:toll_archer"
+display:
+  name: "Toll Archer"
+  skinPainted: "merrowhaven:archer"
+level: { from: "REGION", min: 11, max: 13, statsFor: 12 }
+stats:
+  maxHealth: 20
+  attackDamage: 2
+  movementSpeed: 0.28
+  aggroRange: 14
+  # Long enough for the fight with Vask, so that nobody comes back into it.
+  respawnTimeSeconds: 240
+  xpReward: 3
+  ranged:
+    enabled: true
+    damage: 4
+    range: 14
+    fireRateTicks: 45
+    accuracyPercent: 75
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole court.
+  defendAllies: false
+factionId: "merrowhaven:toll_gang"
+inventory:
+  lootFor: "FIGHTERS"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bow", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:arrow", count: 8 }, chancePercent: 60 }
+    - { item: { itemId: "minecraft:emerald", count: 1 }, chancePercent: 30 }
+voice:
+  lines:
+    attack:
+      - "Coins in the air, please!"
+      - "Hold still!"

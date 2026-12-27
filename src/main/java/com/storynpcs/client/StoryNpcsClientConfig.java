@@ -40,6 +40,7 @@ public final class StoryNpcsClientConfig {
 
     public static final ForgeConfigSpec.BooleanValue PLAY_MUSIC;
     public static final ForgeConfigSpec.BooleanValue SHOW_REGION_NAMES;
+    public static final ForgeConfigSpec.BooleanValue SHOW_TITLES;
 
     /** Set by the "Show" button of the NPC editor. */
     public static final ForgeConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
@@ -89,6 +90,8 @@ public final class StoryNpcsClientConfig {
                 .translation("storynpcs.configuration.playMusic").define("playMusic", true);
         SHOW_REGION_NAMES = b.comment("Show the name of a region when you enter it.")
                 .translation("storynpcs.configuration.showRegionNames").define("showRegionNames", true);
+        SHOW_TITLES = b.comment("Show the titles of players above their names.")
+                .translation("storynpcs.configuration.showTitles").define("showTitles", true);
         EDITOR_SHOWS_ALL = b.comment("Show every option in the NPC editor instead of the common ones.")
                 .translation("storynpcs.configuration.editorShowsAll").define("editorShowsAll", false);
         b.pop();

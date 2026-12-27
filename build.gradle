@@ -56,8 +56,12 @@ legacyForge {
     }
 }
 
+// The jar names the mixins in its manifest. The runs above have no jar, so they are told here.
 tasks.named('jar', Jar) {
     manifest.attributes 'MixinConfigs': 'storynpcs.mixins.json'
+}
+mixin {
+    config 'storynpcs.mixins.json'
 }
 
 repositories {

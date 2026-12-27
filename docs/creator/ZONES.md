@@ -3,6 +3,7 @@
 A zone is a piece of land with everything on it: the buildings, the NPCs, their conversations, quests, factions, shops and skins. One command puts it into a world, and one command saves your own.
 
 - [Place the starter village](#place-the-starter-village)
+- [Merrowhaven, a town for level 10 and up](#merrowhaven-a-town-for-level-10-and-up)
 - [Make it yours](#make-it-yours)
 - [Save your own zone](#save-your-own-zone)
 - [Share a zone](#share-a-zone)
@@ -49,9 +50,48 @@ Each quest shows one part of StoryNPCs, and its file starts with a line that say
 
 Players can do all of it alone or in a [party](PARTIES.md). Kills count for the whole party, and everyone gets their own tools and their own bell.
 
+## Merrowhaven, a town for level 10 and up
+
+The second place that comes with the mod is a harbour town with a market, a lake with a ship and a lighthouse, a wall with a gate, and a gang in an old toll house. It is where players go after Larkhill, and a place for a whole server to meet. It needs 176 x 104 blocks of flat, dry land: `/storynpcs zone find market_town`, then click **Build it here**.
+
+It works without Larkhill, and without any setup. Players should be about level 10 and have iron armor for the last four quests.
+
+| Quest | Given by | What to do |
+|---|---|---|
+| Market Day | Reeve Isolde Marr | read the quest board beside the town hall |
+| Something for the Pan | Nessa | catch three fish from the pier |
+| Barrels for the Boats | Garrick | make two barrels |
+| Before the Fog | Maud | ring three bells in 90 seconds |
+| The Late Wagon | Sergeant Corin | bring a peddler to the market, past two ambushes |
+| Hold the Gate | Sergeant Corin | stand with the sergeant against three waves |
+| The Toll King | Reeve Isolde Marr | beat Vask, a boss with three phases |
+| A Name on the Board | Piers | find your own name on a ranking board |
+
+After the story the town goes on:
+
+| What | Where | How it works |
+|---|---|---|
+| Town work | [quest board](BOARDS.md) beside the town hall | new tasks every day, others for each player |
+| Bounties | quest board inside the gate | new every week, the same for everybody |
+| Toll Day | [event](EVENTS.md), on some evenings | the gang raids the town. When it wins, nobody trades until players drive it out |
+| The Caravan from the East | event, every hour | walk with Zahra to the market. While the last caravan arrived, her stall is open |
+| The Winter Fire | event, every morning in the game from 20 December to 6 January | bring coal, then keep the cold away |
+| Six [titles](TITLES.md) | page **Titles** of the journal | one of them is a secret |
+| Three [ranking boards](BLOCKS.md#ranking-board) | beside the town hall | most quests this week, most victories over Vask, most titles |
+
+Events begin only when players are near. To see one now, type `/storynpcs event start merrowhaven:toll_day` (or `caravan`, or `winter_fire`).
+
+**Protection.** The town is a [region](REGIONS.md) where only operators can build and where monsters, explosions and fights between players are off. To let everybody build, type `/storynpcs region rule merrowhaven:town BUILD default`. The toll house has a region of its own, `merrowhaven:toll_house`. Its levels decide how strong the gang there is.
+
+**Too hard, too easy, too often?** Each of these is one line in a file, or a field in `/storynpcs hub`:
+
+- The boss: `maxHealth` in `npcs/vask.yaml`. It grows by itself when more players fight.
+- The gang: `minLevel` and `maxLevel` of the region `merrowhaven:toll_house`.
+- The raid: `chancePercent` in `events/toll_day.yaml`, or `/storynpcs event disable merrowhaven:toll_day`.
+
 ## Make it yours
 
-After placing, the village is made of ordinary files in `world/storynpcs/definitions/`. Nothing about it is special:
+After placing, a zone is made of ordinary files in `world/storynpcs/definitions/`. Nothing about it is special:
 
 - Click an NPC with the NPC Wand to change its name, skin, words or strength.
 - Edit quests and conversations in `/storynpcs hub`, or edit the files and type `/storynpcs reload`.
@@ -87,14 +127,14 @@ NPCs and quests have ids such as `larkhill:maren`. If your world already has som
 
 ## What is in a zone file
 
-Unpack the `.zip`, change it with a text editor, and pack it again, or leave it as a folder of the same name in `config/storynpcs/zones/`. Larkhill is a good example to copy from: its [files](../../src/main/resources/data/storynpcs/zones/starter_village) have comments.
+Unpack the `.zip`, change it with a text editor, and pack it again, or leave it as a folder of the same name in `config/storynpcs/zones/`. Larkhill and Merrowhaven are good examples to copy from: the files of [Larkhill](../../src/main/resources/data/storynpcs/zones/starter_village) and [Merrowhaven](../../src/main/resources/data/storynpcs/zones/market_town) have comments that say what each one shows.
 
 | File | What it is |
 |---|---|
 | `zone.yaml` | name, arrival, and which NPC stands where |
 | `blocks.schem` | the blocks, in the format of WorldEdit (Sponge schematic, version 2) |
 | `entities.nbt` | armor stands, pictures and animals; may be missing |
-| `definitions/` | NPCs, conversations, quests, [regions](REGIONS.md) and more, in the same folders as in a world |
+| `definitions/` | NPCs, conversations, quests, [boards](BOARDS.md), [events](EVENTS.md), [titles](TITLES.md), [regions](REGIONS.md) and more, in the same folders as in a world |
 | `skins/<namespace>/` | painted skins as PNG files |
 
 ```yaml

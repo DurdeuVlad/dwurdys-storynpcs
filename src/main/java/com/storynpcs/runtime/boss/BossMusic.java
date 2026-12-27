@@ -10,14 +10,18 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/** The music of a boss fight, for everybody in the arena, also those who only watch. */
-final class BossMusic {
+/** The music of a boss fight or a world event, for everybody in the arena, also those who only watch. */
+public final class BossMusic {
 
+    private final boolean event;
     private String playing = "";
     private final Set<ServerPlayer> listeners = new HashSet<>();
 
+    /** @param event whether it belongs to an event; the music of a boss goes before it */
+    public BossMusic(boolean event) { this.event = event; }
+
     /** @param sound a sound of the game or of a resource pack; blank or {@code none} for silence */
-    void play(@Nullable String sound) {
+    public void play(@Nullable String sound) {
         String next = sound == null || sound.equals("none") ? "" : sound;
         if (next.equals(playing)) return;
         playing = next;
@@ -25,7 +29,7 @@ final class BossMusic {
         if (playing.isEmpty()) listeners.clear();
     }
 
-    void tick(ServerLevel level, Predicate<ServerPlayer> isThere) {
+    public void tick(ServerLevel level, Predicate<ServerPlayer> isThere) {
         if (playing.isEmpty()) return;
         for (ServerPlayer player : level.players()) {
             if (isThere.test(player) && listeners.add(player)) send(player, playing);
@@ -39,11 +43,11 @@ final class BossMusic {
         });
     }
 
-    void stop() { play(""); }
+    public void stop() { play(""); }
 
-    private static void send(ServerPlayer player, String sound) {
+    private void send(ServerPlayer player, String sound) {
         if (PacketDistributor.canReceive(player)) {
-            PacketDistributor.sendToPlayer(player, new ClientboundFightMusicPayload(sound));
+            PacketDistributor.sendToPlayer(player, new ClientboundFightMusicPayload(sound, event));
         }
     }
 }

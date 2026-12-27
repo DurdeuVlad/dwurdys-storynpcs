@@ -6,9 +6,17 @@ import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.level.PartyLevel;
 import com.storynpcs.domain.level.PlayerLevelSource;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
+import com.storynpcs.domain.npc.MissingDrops;
+import com.storynpcs.domain.quest.RepeatSchedule;
+import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.minecraftforge.common.ForgeConfigSpec;
 
+import java.time.DateTimeException;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -45,8 +53,14 @@ public final class ServerSettings {
     public static final Setting<Boolean> GUIDE_JOURNAL_QUESTS;
     public static final Setting<Boolean> GUIDE_JOURNAL_BOSSES;
     public static final Setting<Boolean> GUIDE_JOURNAL_PLACES;
+    public static final Setting<Boolean> GUIDE_JOURNAL_EVENTS;
     public static final Setting<Long> GUIDE_TRACKER_QUESTS;
     public static final Setting<Long> GUIDE_TRACKER_STEPS;
+
+    public static final Setting<Long> ESCORT_KEEP_UP_BLOCKS;
+    public static final Setting<Long> ESCORT_WAIT_SECONDS;
+    public static final Setting<Long> ESCORT_READY_SECONDS;
+    public static final Setting<Long> ESCORT_BREAK_SECONDS;
 
     public static final Setting<Boolean> PARTY_ENABLED;
     public static final Setting<Long> PARTY_RANGE_BLOCKS;
@@ -63,6 +77,10 @@ public final class ServerSettings {
     public static final Setting<Long> BOSSES_WARNING_PERCENT;
     public static final Setting<Boolean> BOSSES_RESET;
     public static final Setting<Boolean> BOSSES_ONLY_FROM_ARENA;
+    public static final Setting<Boolean> BOSSES_DROP_LOG;
+    public static final Setting<MissingDrops> BOSSES_DROP_LOG_MISSING;
+    public static final Setting<Boolean> BOSSES_DROP_LOG_CHANCES;
+    public static final Setting<Boolean> BOSSES_DROP_LOG_ANNOUNCE;
 
     public static final Setting<Boolean> LEVELS_ENABLED;
     public static final Setting<Long> LEVELS_MAX_LEVEL;
@@ -92,6 +110,43 @@ public final class ServerSettings {
     public static final Setting<Boolean> REGIONS_ENTER_LIMITS;
     public static final Setting<Boolean> REGIONS_RULES;
     public static final Setting<Boolean> REGIONS_STAFF_BYPASS;
+
+    public static final Setting<Boolean> EVENTS_ENABLED;
+    public static final Setting<Boolean> EVENTS_BY_THEMSELVES;
+    public static final Setting<Long> EVENTS_MAX_RUNNING;
+    public static final Setting<Long> EVENTS_MAX_ENEMIES;
+    public static final Setting<Boolean> EVENTS_GROW;
+    public static final Setting<Long> EVENTS_HEALTH_PERCENT;
+    public static final Setting<Long> EVENTS_DAMAGE_PERCENT;
+    public static final Setting<Boolean> EVENTS_REWARDS;
+    public static final Setting<Boolean> EVENTS_OCCUPATION;
+    public static final Setting<Boolean> EVENTS_ANNOUNCE;
+    public static final Setting<Boolean> EVENTS_SHOW_BAR;
+    public static final Setting<Boolean> EVENTS_SHOW_TITLES;
+    public static final Setting<Long> EVENTS_GLOW_LAST;
+    public static final Setting<Boolean> EVENTS_PAUSE_WHEN_EMPTY;
+    public static final Setting<String> EVENTS_TIME_ZONE;
+    /** Means the clock of the machine that the server runs on. */
+    private static final String SERVER_ZONE = "server";
+    public static final Setting<Boolean> TITLES_ENABLED;
+    public static final Setting<Boolean> TITLES_OVER_HEAD;
+    public static final Setting<Boolean> TITLES_IN_TAB_LIST;
+    public static final Setting<Boolean> TITLES_IN_CHAT;
+    public static final Setting<TitleNews> TITLES_ANNOUNCE;
+
+    public static final Setting<Boolean> BOARDS_ENABLED;
+    public static final Setting<Boolean> BOARDS_SWAPS;
+    public static final Setting<Boolean> BOARDS_CHESTS;
+    public static final Setting<Boolean> BOARDS_SHARING;
+
+    public static final Setting<String> DAYS_TIME_ZONE;
+    public static final Setting<Long> DAYS_START_HOUR;
+    public static final Setting<DayOfWeek> DAYS_WEEK_START;
+    public static final Setting<Boolean> RANKINGS_ENABLED;
+    public static final Setting<Long> RANKINGS_REFRESH_SECONDS;
+    public static final Setting<Boolean> RANKINGS_HIDE_OPERATORS;
+    public static final Setting<Boolean> RANKINGS_HIDE_BANNED;
+    public static final Setting<Long> RANKINGS_LIST_PLAYERS;
 
     public static final Setting<Boolean> SHOPS_ENABLED;
 
@@ -165,10 +220,21 @@ public final class ServerSettings {
                 "Whether the journal lists bosses.");
         GUIDE_JOURNAL_PLACES = toggle("guide.journalPlaces", true,
                 "Whether the journal lists travel places.");
+        GUIDE_JOURNAL_EVENTS = toggle("guide.journalEvents", true,
+                "Whether the journal lists the world events that go on and when the next ones come.");
         GUIDE_TRACKER_QUESTS = whole("guide.trackerQuests", 3, 0, 10,
                 "The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves.");
         GUIDE_TRACKER_STEPS = whole("guide.trackerSteps", 5, 1, 16,
                 "How many steps of each quest are shown there. Open steps come first.");
+
+        section("escort", "Quest steps in which players escort or defend somebody.");
+        ESCORT_KEEP_UP_BLOCKS = whole("escort.keepUpBlocks", 32, 8, 128,
+                "How far players can walk ahead of somebody they escort before that one stops and waits.");
+        ESCORT_WAIT_SECONDS = whole("escort.waitSeconds", 60, 5, 3600,
+                "How long somebody waits for the players who escort them. Then the step begins anew.");
+        ESCORT_READY_SECONDS = whole("escort.readySeconds", 10, 0, 300,
+                "How long players have to get ready before the first wave comes.");
+        ESCORT_BREAK_SECONDS = whole("escort.breakSeconds", 5, 0, 300, "The pause between two waves.");
 
         section("party", "Players who do quests together.");
         PARTY_ENABLED = toggle("party.enabled", true,
@@ -201,6 +267,15 @@ public final class ServerSettings {
                 "Whether a boss heals and starts over when no fighter is left, as its file says.");
         BOSSES_ONLY_FROM_ARENA = toggle("bosses.hurtOnlyFromArena", true,
                 "Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them.");
+        BOSSES_DROP_LOG = toggle("bosses.dropLog", true,
+                "Whether the journal shows how often a player beat each boss, what it can drop, and what of that they have. When it is off, everything is still counted.");
+        BOSSES_DROP_LOG_MISSING = choice("bosses.dropLogMissing", MissingDrops.ITEM,
+                "How the log shows a drop that the player has not got yet: the faint ITEM with its name, or UNKNOWN, a question mark.",
+                MissingDrops.values());
+        BOSSES_DROP_LOG_CHANCES = toggle("bosses.dropLogChances", false,
+                "Whether the log tells how likely each drop is.");
+        BOSSES_DROP_LOG_ANNOUNCE = toggle("bosses.dropLogAnnounce", true,
+                "Whether players read in the chat when a drop is new in their log.");
 
         section("levels", "Levels of NPCs and players. NPCs without a level in their file never change.");
         LEVELS_ENABLED = toggle("levels.enabled", true,
@@ -260,6 +335,78 @@ public final class ServerSettings {
                 "Whether regions can forbid building, opening containers, fights between players and more.");
         REGIONS_STAFF_BYPASS = toggle("regions.staffBypass", true,
                 "Whether players with the permission storynpcs.regions may enter every region and do everything there.");
+
+        section("events", "Raids, caravans, world bosses and holidays. Without event files nothing here does anything.");
+        EVENTS_ENABLED = toggle("events.enabled", true,
+                "Whether there are world events. Turning them off ends those that run, without a result, and frees occupied places.");
+        EVENTS_BY_THEMSELVES = toggle("events.startByThemselves", true,
+                "Whether events begin at the times of their files and when players come near. Otherwise only commands begin them.");
+        EVENTS_MAX_RUNNING = whole("events.maxRunning", 5, 1, 100,
+                "The most events at the same time. Occupied places do not count.");
+        EVENTS_MAX_ENEMIES = whole("events.maxEnemies", 100, 1, 1000,
+                "The most enemies of all events in the world at the same time. The others wait until there is room.");
+        EVENTS_GROW = toggle("events.growWithPlayers", true,
+                "Whether events get stronger with each player who takes part, as their files say.");
+        EVENTS_HEALTH_PERCENT = whole("events.healthPercent", 100, 10, 1000,
+                "Health of the enemies in events, in percent. NPCs with a boss fight go by bosses.healthPercent.");
+        EVENTS_DAMAGE_PERCENT = whole("events.damagePercent", 100, 0, 1000,
+                "Damage that the enemies in events do, in percent. NPCs with a boss fight go by bosses.damagePercent.");
+        EVENTS_REWARDS = toggle("events.rewards", true,
+                "Whether events give the rewards of their files. Those already earned are still given.");
+        EVENTS_OCCUPATION = toggle("events.occupation", true,
+                "Whether the enemies hold the place after a lost event, as its file says. Off, they leave every place they hold.");
+        EVENTS_ANNOUNCE = toggle("events.announce", true,
+                "Whether the chat tells players who are not there that an event begins and how it ends.");
+        EVENTS_SHOW_BAR = toggle("events.showBar", true,
+                "Whether those who take part see a bar with the goal at the top of the screen.");
+        EVENTS_SHOW_TITLES = toggle("events.showTitles", true,
+                "Whether those who take part see the start of each stage and the result in the middle of the screen.");
+        EVENTS_GLOW_LAST = whole("events.glowLastEnemies", 3, 0, 100,
+                "When only so many enemies are left, they can be seen through walls. 0 is never.");
+        EVENTS_PAUSE_WHEN_EMPTY = toggle("events.pauseWhenNobodyIsOnline", true,
+                "Whether running events wait while no player is on the server, so that nobody loses a village overnight.");
+        EVENTS_TIME_ZONE = zone("events.timeZone", SERVER_ZONE,
+                "The clock for the times and days of events, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
+        section("titles", "Titles that players earn and wear. Without title files nothing here does anything.");
+        TITLES_ENABLED = toggle("titles.enabled", true,
+                "Whether players earn and wear titles. When it is off, nobody loses what they have.");
+        TITLES_OVER_HEAD = toggle("titles.overHead", true,
+                "Whether the title is shown above the name over the head.");
+        TITLES_IN_TAB_LIST = toggle("titles.inTabList", true,
+                "Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay.");
+        TITLES_IN_CHAT = toggle("titles.inChat", false,
+                "Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay.");
+        TITLES_ANNOUNCE = choice("titles.announce", TitleNews.PLAYER,
+                "Who reads in the chat that a player earned a title.", TitleNews.values());
+
+        section("boards", "Quest boards with new tasks for every player each day. Without board files nothing here does anything.");
+        BOARDS_ENABLED = toggle("boards.enabled", true,
+                "Whether players can use quest boards. Off, they can still finish the tasks they have begun.");
+        BOARDS_SWAPS = toggle("boards.swaps", true,
+                "Whether players can swap a task for another one, as the files of the boards say.");
+        BOARDS_CHESTS = toggle("boards.chests", true,
+                "Whether players can open the chest of a board. Those they have earned wait until it is on again.");
+        BOARDS_SHARING = toggle("boards.sharing", true,
+                "Whether a player can share a task from a board with the members of their party who are near.");
+
+        section("days", "When a new day begins for daily and weekly quests, quest boards and ranking boards.");
+        DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
+                "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
+        DAYS_START_HOUR = whole("days.startHour", 0, 0, 23,
+                "The hour at which a new day begins. With 4, players who are up late still finish the day before.");
+        DAYS_WEEK_START = choice("days.weekStart", DayOfWeek.MONDAY,
+                "The day on which a new week begins.", DayOfWeek.values());
+        section("rankings", "Ranking boards. Without such a block nothing here does anything.");
+        RANKINGS_ENABLED = toggle("rankings.enabled", true,
+                "Whether ranking boards show anybody. When it is off, everything is still counted.");
+        RANKINGS_REFRESH_SECONDS = whole("rankings.refreshSeconds", 60, 5, 3600,
+                "How often boards bring their numbers up to date.");
+        RANKINGS_HIDE_OPERATORS = toggle("rankings.hideOperators", false,
+                "Whether operators are left out, so that tests and gifts of the staff take nobody's place.");
+        RANKINGS_HIDE_BANNED = toggle("rankings.hideBanned", true,
+                "Whether banned players are left out.");
+        RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
+                "How many players the list has that opens with a click on a board.");
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,
@@ -422,6 +569,33 @@ public final class ServerSettings {
                 file(name, about, " Default: " + normally).define(name, normally,
                         value -> value instanceof String text && word.matcher(text).matches()),
                 text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
+    }
+
+    private static Setting<String> zone(String name, String normally, String about) {
+        return add(name, about, "server, or a time zone such as Europe/Bucharest", List.of(SERVER_ZONE),
+                file(name, about, " Default: " + normally).define(name, normally,
+                        value -> value instanceof String text && zone(text).isPresent()),
+                text -> zone(text).map(known -> text));
+    }
+
+    private static Optional<ZoneId> zone(String text) {
+        try {
+            return Optional.of(text.equals(SERVER_ZONE) ? ZoneId.systemDefault() : ZoneId.of(text));
+        } catch (DateTimeException unknown) {
+            return Optional.empty();
+        }
+    }
+
+    /** The clock for the times and days of world events. */
+    public static ZoneId eventsZone() {
+        return isLoaded() ? zone(EVENTS_TIME_ZONE.get()).orElseGet(ZoneId::systemDefault) : ZoneId.systemDefault();
+    }
+
+    /** When days and weeks begin for quests, quest boards and ranking boards. */
+    public static RepeatSchedule daySchedule() {
+        if (!isLoaded()) return RepeatSchedule.utcDefault();
+        return new RepeatSchedule(zone(DAYS_TIME_ZONE.get()).orElse(ZoneOffset.UTC),
+                DAYS_START_HOUR.get().intValue(), DAYS_WEEK_START.get());
     }
 
     /** One of some words; {@code normally} is among them. */

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,standing=true": {
+      "model": "storynpcs:block/quest_board_standing"
+    },
+    "facing=north,standing=false": {
+      "model": "storynpcs:block/quest_board_wall"
+    },
+    "facing=east,standing=true": {
+      "model": "storynpcs:block/quest_board_standing",
+      "y": 90
+    },
+    "facing=east,standing=false": {
+      "model": "storynpcs:block/quest_board_wall",
+      "y": 90
+    },
+    "facing=south,standing=true": {
+      "model": "storynpcs:block/quest_board_standing",
+      "y": 180
+    },
+    "facing=south,standing=false": {
+      "model": "storynpcs:block/quest_board_wall",
+      "y": 180
+    },
+    "facing=west,standing=true": {
+      "model": "storynpcs:block/quest_board_standing",
+      "y": 270
+    },
+    "facing=west,standing=false": {
+      "model": "storynpcs:block/quest_board_wall",
+      "y": 270
+    }
+  }
+}

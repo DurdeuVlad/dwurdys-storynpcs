@@ -1,0 +1,37 @@
+# A holiday: every morning in the game, but only from 20 December to 6 January by the real calendar.
+# Another holiday? Copy this file, change the id, the days, the item and the words.
+schemaVersion: 1
+id: "merrowhaven:winter_fire"
+name: "The Winter Fire"
+about: "In the darkest days the town lights a great fire on the square. It needs coal, and then it needs guards: the cold does not like it."
+color: "BLUE"
+place:
+  at: { x: 80.5, y: 7, z: 57.5 }
+  radius: 40
+  enemyDistance: 18
+starts:
+  - { when: "GAME_TIME", at: "7:00" }
+calendar:
+  - { from: "12-20", to: "01-06", name: "Winter Fair" }
+cooldownMinutes: 40
+minutes: 12
+lostWhenNobodyCame: false
+stages:
+  - goal: "GATHER"
+    name: "Feed the fire"
+    text: "Throw coal into the fire on the square"
+    item: "minecraft:coal"
+    amount: 16
+    at: { x: 80.5, y: 7, z: 52.5 }
+    radius: 5
+  - goal: "DEFEAT"
+    name: "The cold comes"
+    text: "Keep the strays away from the fire"
+    enemies:
+      - { id: "minecraft:stray", count: 4 }
+rewards:
+  - { type: "TITLE", target: "merrowhaven:winterheart" }
+  - { type: "EXPERIENCE", target: "xp", amount: 12 }
+  - { type: "ITEM", target: "minecraft:cookie", amount: 8 }
+  - { type: "ITEM", target: "minecraft:blue_ice", amount: 4, chance: 50 }
+won: { text: "The Winter Fire burns. A warm winter to all of you!" }

@@ -1,0 +1,14 @@
+# The levels here are those of the gang: every NPC with "level: from: REGION" that lives here takes one of them.
+schemaVersion: 1
+id: "merrowhaven:toll_house"
+name: "The Toll House"
+subtitle: "Nobody passes for free"
+color: 14698560
+dimension: "minecraft:overworld"
+areas:
+  - { x1: 133, y1: -2032, z1: 3, x2: 171, y2: 2031, z2: 41 }
+minLevel: 12
+maxLevel: 14
+foundXp: 5
+rules:
+  BUILD: DENY

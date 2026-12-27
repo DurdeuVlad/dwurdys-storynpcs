@@ -92,6 +92,7 @@ public final class ZoneTexts {
         List<Edit> edits = new ArrayList<>();
         Deque<String> path = new ArrayDeque<>();
         Deque<Map<String, Value>> objects = new ArrayDeque<>();
+        Deque<Integer> firstKeys = new ArrayDeque<>();
         boolean flow = text.stripLeading().startsWith("{");
         try (JsonParser parser = YAML.createParser(text)) {
             String field = "";
@@ -100,22 +101,35 @@ public final class ZoneTexts {
                     case START_OBJECT, START_ARRAY -> {
                         path.addLast(field);
                         objects.addLast(new HashMap<>());
+                        firstKeys.addLast(-1);
                         field = "*";
                     }
                     case END_OBJECT, END_ARRAY -> {
                         Map<String, Value> values = objects.removeLast();
                         if (token == JsonToken.END_OBJECT) {
                             moveObject(type, String.join("/", path), values, move, dimension, flow, edits);
+                            addDimension(type, path, values, text, firstKeys.getLast(), dimension, edits);
                         }
+                        firstKeys.removeLast();
                         path.removeLast();
                         field = "*";
                     }
-                    case FIELD_NAME -> field = parser.currentName();
+                    case FIELD_NAME -> {
+                        field = parser.currentName();
+                        if (firstKeys.getLast() < 0) {
+                            firstKeys.removeLast();
+                            firstKeys.addLast(offset(text, parser.currentTokenLocation().getCharOffset()));
+                        }
+                    }
                     default -> {
                         if (!objects.isEmpty()) {
-                            objects.getLast().put(field, new Value(parser.getText(),
+                            Value value = new Value(parser.getText(),
                                     offset(text, parser.currentTokenLocation().getCharOffset()),
-                                    offset(text, parser.currentLocation().getCharOffset())));
+                                    offset(text, parser.currentLocation().getCharOffset()));
+                            objects.getLast().put(field, value);
+                            if (type.equals("boards") && path.getLast().equals("otherTargets")) {
+                                moveTarget(value, move, dimension, edits);
+                            }
                         }
                     }
                 }
@@ -169,19 +183,37 @@ public final class ZoneTexts {
                 }
                 if (path.endsWith("/areas/*")) moveArea(values, move, edits);
             }
+            case "events" -> {
+                if (path.endsWith("/place")) put(edits, values.get("dimension"), '"' + dimension + '"');
+                if (path.endsWith("/at") || path.endsWith("/route/*")) movePoint(values, "x", "y", "z", move, false, edits);
+            }
             case "quests" -> {
-                if (!path.endsWith("/objectives/*")) return;
-                Value kind = values.get("type");
-                if (kind != null && kind.text().equals("VISIT_LOCATION")) {
-                    moveTarget(values.get("target"), move, dimension, edits);
-                }
-                moveTarget(values.get("guide"), move, dimension, edits);
+                if (path.endsWith("/objectives/*")) moveQuestStep(values, move, dimension, edits);
+            }
+            case "boards" -> {
+                if (path.endsWith("/tasks/*/step")) moveQuestStep(values, move, dimension, edits);
             }
             case "scenes" -> {
                 if (path.endsWith("/steps/*")) moveStep(values.get("do"), values.get("value"), move, edits);
             }
             default -> { }
         }
+    }
+
+    /** Only places have commas, so nothing else is mistaken for one. */
+    private static void moveQuestStep(Map<String, Value> values, Move move, String dimension, List<Edit> edits) {
+        for (String place : List.of("target", "destination", "guide")) moveTarget(values.get(place), move, dimension, edits);
+    }
+
+    /** An event that says nothing about its dimension means the overworld, also when it is moved to another one. */
+    private static void addDimension(String type, Deque<String> path, Map<String, Value> values, String text,
+                                     int firstKey, String dimension, List<Edit> edits) {
+        if (!type.equals("events") || !path.getLast().equals("place") || values.containsKey("dimension")
+                || values.containsKey("region") || firstKey < 0) return;
+        String before = text.substring(0, firstKey);
+        boolean flow = before.stripTrailing().endsWith("{");
+        int column = firstKey - (before.lastIndexOf('\n') + 1);
+        edits.add(new Edit(firstKey, firstKey, "dimension: \"" + dimension + '"' + (flow ? ", " : '\n' + " ".repeat(column))));
     }
 
     private static void movePoint(Map<String, Value> values, String x, String y, String z, Move move, boolean block,

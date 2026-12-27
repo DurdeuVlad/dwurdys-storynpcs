@@ -1,6 +1,5 @@
 package com.storynpcs.client;
 
-import static com.storynpcs.client.ui.UiText.tr;
 
 import com.storynpcs.client.gui.ChildScreen;
 import com.storynpcs.client.gui.DialogueEditorScreen;
@@ -68,10 +67,15 @@ public final class StoryNpcsClient {
                     }
                     com.storynpcs.client.hud.RegionNameLayer.clear();
                     com.storynpcs.client.region.RegionOutlines.clear();
+                    com.storynpcs.client.title.TitlePlates.clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
                     com.storynpcs.client.boss.BossWarnings.clear();
+                });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
+                    if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) openRewardChoice();
                 });
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
                 (net.minecraftforge.client.event.ClientChatReceivedEvent.System event) -> {
@@ -111,6 +115,10 @@ public final class StoryNpcsClient {
         if (mod != null) mod.getLevelHud().set(payload.level());
     }
 
+    public static void showRanking(com.storynpcs.network.ClientboundRankingPayload payload) {
+        Minecraft.getInstance().setScreen(new com.storynpcs.client.gui.player.RankingScreen(payload));
+    }
+
     public static void updateParty(com.storynpcs.network.ClientboundPartyPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
@@ -120,6 +128,35 @@ public final class StoryNpcsClient {
         if (mc.screen instanceof com.storynpcs.client.gui.player.PlayerPartyScreen open) {
             open.onPartyChanged(before, payload.members());
         }
+    }
+
+    public static void offerRewards(com.storynpcs.network.ClientboundRewardChoicePayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null) mod.getQuestHud().offer(payload);
+    }
+
+    public static void showBoard(com.storynpcs.network.ClientboundBoardPayload payload) {
+        var view = payload.view();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof com.storynpcs.client.gui.player.BoardScreen open && open.shows(view.id())) open.update(view);
+        else if (payload.opens()) mc.setScreen(new com.storynpcs.client.gui.player.BoardScreen(view));
+    }
+
+    /** A choice that came while another window was open waits until that one is closed. */
+    private static void openRewardChoice() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || isBusy(mc.screen) || mc.player == null || !mc.player.isAlive()) return;
+        var mod = com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        var choice = mod == null ? null : mod.getQuestHud().takeOffer();
+        if (choice != null) mc.setScreen(new com.storynpcs.client.gui.player.PickRewardScreen(choice));
+    }
+
+    /** The link to a choice is in the chat, which stays open after a click on it. Only what somebody types there is kept. */
+    private static boolean isBusy(net.minecraft.client.gui.screens.Screen screen) {
+        return screen != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen
+                && screen.children().stream().noneMatch(child ->
+                        child instanceof net.minecraft.client.gui.components.EditBox box && !box.getValue().isEmpty()));
     }
 
     /** The animations of the world; null while this client is in none. */
@@ -160,10 +197,13 @@ public final class StoryNpcsClient {
     public static void showQuestToast(com.storynpcs.network.ClientboundQuestToastPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         if (!StoryNpcsClientConfig.SHOW_TOASTS.get()) return;
-        mc.getToasts().addToast(new com.storynpcs.client.hud.QuestToast(payload.completed(), payload.title()));
+        mc.getToasts().addToast(new com.storynpcs.client.hud.QuestToast(payload.kind(), payload.title()));
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                payload.completed() ? net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP
-                        : net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
+                switch (payload.kind()) {
+                    case STARTED -> net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN;
+                    case COMPLETED -> net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP;
+                    case FAILED -> net.minecraft.sounds.SoundEvents.VILLAGER_NO;
+                }, 1.0F, 0.6F));
     }
 
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -338,7 +378,8 @@ public final class StoryNpcsClient {
     public static void handleQuestSaveResult(com.storynpcs.network.ClientboundQuestSaveResultPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
-            if (mc.screen instanceof com.storynpcs.client.gui.QuestEditorScreen editor) {
+            var editor = ChildScreen.find(com.storynpcs.client.gui.QuestEditorScreen.class, mc.screen);
+            if (editor != null) {
                 editor.onSaveResult(payload.requestId(), payload.success(), payload.message(),
                         com.storynpcs.domain.quest.QuestSerde.fromJsonList(payload.questsJson()),
                         payload.revision());

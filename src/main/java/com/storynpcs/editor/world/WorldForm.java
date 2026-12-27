@@ -16,7 +16,12 @@ import java.util.function.Supplier;
 public abstract class WorldForm extends FormInput {
 
     /** Where the author stands right now. */
-    public interface Whereabouts { Spot now(); }
+    public interface Whereabouts {
+        Spot now();
+
+        /** The block that the author looks at, as {@code dimension@x,y,z}; empty when there is none. */
+        default String block() { return ""; }
+    }
 
     /** What keeps the form from being saved; without a field it is not about one row. */
     public record Problem(FormField field, FormText text) {}
@@ -86,7 +91,7 @@ public abstract class WorldForm extends FormInput {
             return spot == null ? "" : plain(spot.x()) + " " + plain(spot.y()) + " " + plain(spot.z());
         }
 
-        private static Spot parsePlace(String value, Spot before) {
+        protected static Spot parsePlace(String value, Spot before) {
             String[] parts = value.trim().split("[\\s,;]+");
             if (parts.length != 3) throw new FormField.FormException(FormText.of("world.error.place"));
             for (String part : parts) {

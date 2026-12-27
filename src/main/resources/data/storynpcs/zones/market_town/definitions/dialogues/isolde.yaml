@@ -1,0 +1,116 @@
+# Answers with a QUEST_STATUS condition appear only in that state of the quest. WORLD_EVENT asks how a world event ended
+# the last time. @player becomes the name of the player.
+schemaVersion: 1
+id: "merrowhaven:isolde"
+title: "Reeve Isolde Marr"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Merrowhaven, @player. Harbour, market, and too few hands for both. I am Isolde Marr, the reeve. If something here does not work, it is my fault."
+    options:
+      - text: "I have two hands."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "NOT_STARTED" }
+      - text: "Where was I going again?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "IN_PROGRESS" }
+      - text: "The board is a good idea."
+        targetNodeId: "board_done"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", value: "NOT_STARTED" }
+      - text: "What do you know about Vask?"
+        targetNodeId: "king"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m6_hold_the_gate", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m7_the_toll_king", value: "NOT_STARTED" }
+      - text: "Vask still sits in his chair."
+        targetNodeId: "king_remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m7_the_toll_king", value: "IN_PROGRESS" }
+      - text: "The road is free."
+        targetNodeId: "thanks"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m7_the_toll_king", value: "COMPLETED" }
+      - text: "The town is still standing."
+        targetNodeId: "raid"
+        conditions:
+          - { type: "WORLD_EVENT", target: "merrowhaven:toll_day", operator: "==", value: "WON" }
+      - text: "Who lives here?"
+        targetNodeId: "people"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Good. Then see Tally, right beside me, at the board. The town writes down what it needs, and whoever has time takes a note. Try it, and tell me what you think."
+    options:
+      - text: "I will have a look."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m1_market_day" }
+      - text: "Maybe later."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "The arrow on your screen shows the way, and the key K opens your journal."
+  remind:
+    id: "remind"
+    text: "Tally first, at the board beside the hall. Read it, then come back to me."
+  board_done:
+    id: "board_done"
+    text: "My grandmother's idea. Nessa at the small pier, Garrick beside the road and Maud at the harbour can use you too. And when you have a sword that you trust, talk to Sergeant Corin outside the gate. There is a wagon late."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  king:
+    id: "king"
+    text: "Vask broke carts for other people until he noticed that nobody stops you from calling yourself a king. He sits in the old toll house north of the road. Stay out of the marks on the ground, and take friends if you have some. His collectors come when he calls."
+    options:
+      - text: "I will pay him a visit."
+        targetNodeId: "king_accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m7_the_toll_king" }
+      - text: "I need to get ready first."
+        targetNodeId: "ready"
+  king_accept:
+    id: "king_accept"
+    text: "Then the town owes you a name. A real one, that people can read over your head."
+  ready:
+    id: "ready"
+    text: "Runa sells steel, Wenna sells supper, and Brother Aldous costs nothing."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+  king_remind:
+    id: "king_remind"
+    text: "Through the gate, along the road, and north where the bar across the road used to be. The house stands at the back of the court."
+  thanks:
+    id: "thanks"
+    text: "I have waited three winters to hear that. Wear your title, @player: it is in your journal, on the page of the titles. And see Piers beside the big boards. The ink has to go somewhere."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  raid:
+    id: "raid"
+    text: "Because of people like you. They will come again, some evening. They always think that this time will be different."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  people:
+    id: "people"
+    text: "Tally keeps the board, Piers the big ones. Wenna runs the inn, Runa the forge. Garrick makes barrels, Nessa catches fish and Maud tells ships what to do. Brother Aldous looks after whoever was too brave."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Come back when the work is done. So, never."

@@ -1,0 +1,34 @@
+# Every two hours, but only from 20 December to 6 January.
+schemaVersion: 1
+id: "storynpcs:winter_caravan"
+name: "The Winter Caravan"
+about: "Merchants bring presents to the village. Wolves have smelled them."
+color: BLUE
+place:
+  at: {x: 0.5, y: 64, z: 0.5}
+  radius: 96
+starts:
+  - {when: EVERY, minutes: 120}
+calendar:
+  - {from: "12-20", to: "01-06", name: "Winter Feast"}
+minutes: 20
+stages:
+  - goal: ESCORT
+    name: "On the road"
+    caravan: ["storynpcs:caravan_leader"]   # the first one leads
+    route:                                  # they appear at the first point
+      - {x: 0.5, y: 64, z: 0.5}
+      - {x: 40.5, y: 64, z: 10.5}
+      - {x: 80.5, y: 64, z: 0.5}
+    waitBlocks: 24                          # they wait for the players
+    enemies:
+      - {id: "minecraft:wolf", count: 3, atPoint: 2}
+  - goal: GATHER
+    name: "The feast"
+    item: "minecraft:sweet_berries"
+    amount: 32
+    at: {x: 80.5, y: 64, z: 0.5}
+won:
+  text: "The caravan has arrived. Merry Winter Feast!"
+rewards:
+  - {type: ITEM, target: "minecraft:cake", amount: 1}

@@ -18,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -69,7 +71,8 @@ public final class BossBattle {
     private long emptySince = -1;
     /** A command began the fight, and nobody has joined it yet. */
     private boolean awaitsFighter;
-    private final Set<UUID> helpers = new HashSet<>();
+    /** Themselves and not their ids: those in a chunk that unloads can no longer be found in the level. */
+    private final Set<Mob> helpers = new HashSet<>();
 
     private long shieldUntil;
     /** What still breaks the shield; 0 when damage does not. */
@@ -114,13 +117,14 @@ public final class BossBattle {
     public void tick() {
         BossFight boss = boss();
         if (boss == null) {
-            seen = true;
+            // Near the world spawn it is there before its file is read.
+            if (npc.getDefinition().isPresent()) seen = true;
             if (running) giveUp();
             return;
         }
         if (!seen) {
             seen = true;
-            if (npc.getHealth() < npc.getMaxHealth()) npc.setHealth(npc.getMaxHealth());
+            npc.recover();
         }
         long now = now();
         if (!running) {
@@ -261,7 +265,7 @@ public final class BossBattle {
                     .ifPresent(near -> npc.getThreatManager().addThreat(near.getUUID(), THREAT_OF_PRESENCE));
         }
         music.tick(level, player -> isInside(player, range));
-        helpers.removeIf(id -> !(level.getEntity(id) instanceof Mob mob) || !mob.isAlive());
+        helpers.removeIf(mob -> !isHere(mob));
         if (!there.isEmpty() || target != null) {
             emptySince = -1;
             return true;
@@ -406,9 +410,7 @@ public final class BossBattle {
     void callHelpers(@Nullable String id, int count, double radius) {
         NamespacedId who = mobOrNpc(id);
         if (who == null) return;
-        for (Mob mob : SummonerWork.callHelpers(npc, level(), who, count, radius, target())) {
-            helpers.add(mob.getUUID());
-        }
+        helpers.addAll(SummonerWork.callHelpers(npc, level(), who, count, radius, target()));
     }
 
     /** {@code skeleton} alone is the mob, as everywhere in the game, unless there is an NPC of that name. */
@@ -419,11 +421,12 @@ public final class BossBattle {
         return NamespacedId.of("minecraft", who.getPath());
     }
 
-    private void dismissHelpers() {
-        for (UUID id : helpers) {
-            if (level().getEntity(id) instanceof Mob mob && mob.isAlive()) SummonerWork.sendAway(mob, level());
+    private static boolean isHere(Mob mob) { return mob.isAlive() && !mob.isRemoved(); }
+
+    private static void dismiss(Collection<Mob> helpers) {
+        for (Mob mob : helpers) {
+            if (isHere(mob) && mob.level() instanceof ServerLevel level) SummonerWork.sendAway(mob, level);
         }
-        helpers.clear();
     }
 
     // ---- the end ----
@@ -474,7 +477,22 @@ public final class BossBattle {
         forget();
     }
 
-    /** The entity leaves the world, or the fight is over: nothing of it goes on. */
+    /**
+     * The entity leaves the world. When that is because its chunk unloads, the game is just walking
+     * through the entities of the chunk, and a helper that left now would stop the server. So the
+     * helpers go afterwards. They must go: the game keeps whoever is not saved in a chunk that unloads,
+     * and shows them again with the chunk.
+     */
+    public void leave() {
+        List<Mob> called = List.copyOf(helpers);
+        helpers.clear();
+        stop();
+        if (called.isEmpty()) return;
+        var server = level().getServer();
+        server.tell(new TickTask(server.getTickCount(), () -> dismiss(called)));
+    }
+
+    /** The fight is over: nothing of it goes on. */
     public void stop() {
         moves.cancel();
         moves.forgetCooldowns();
@@ -486,12 +504,13 @@ public final class BossBattle {
         npc.setShowsShield(false);
         staggerUntil = 0;
         fighters = List.of();
-        dismissHelpers();
+        dismiss(helpers);
+        helpers.clear();
     }
 
     // ---- small things ----
 
-    private final BossMusic music = new BossMusic();
+    private final BossMusic music = new BossMusic(false);
 
     private void wear(@Nullable BossLook look) {
         if (npc.getState().getLook() == look) return;

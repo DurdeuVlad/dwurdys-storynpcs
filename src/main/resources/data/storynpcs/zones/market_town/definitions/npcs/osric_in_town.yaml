@@ -1,0 +1,36 @@
+# The peddler after the quest "The Late Wagon": only players who brought him here see him, and only they can buy from him.
+schemaVersion: 1
+id: "merrowhaven:osric_in_town"
+display:
+  name: "Osric"
+  title: "Peddler"
+  skinPainted: "merrowhaven:osric"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:osric_in_town"
+factionId: "merrowhaven:townsfolk"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "QUEST_STATUS", target: "merrowhaven:m5_the_late_wagon", value: "COMPLETED" }
+trader:
+  marketName: "Osric's Odds and Ends"
+  listings:
+    - { listingId: "pearl", offerItemId: "minecraft:ender_pearl", offerCount: 2, priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "lead", offerItemId: "minecraft:lead", offerCount: 2, priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "compass", offerItemId: "minecraft:compass", priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "clock", offerItemId: "minecraft:clock", priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "spyglass", offerItemId: "minecraft:spyglass", priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "name_tag", offerItemId: "minecraft:name_tag", priceItemId: "minecraft:emerald", priceCount: 5 }
+    - { listingId: "bottle", offerItemId: "minecraft:experience_bottle", offerCount: 4, priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "saddle", offerItemId: "minecraft:saddle", priceItemId: "minecraft:emerald", priceCount: 8 }
+voice:
+  lines:
+    idle:
+      - "Everything half price! Of a doubled price!"
+      - "A wagon is a stall that runs away."
+  idleSeconds: 45

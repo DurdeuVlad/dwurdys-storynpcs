@@ -19,7 +19,6 @@ public sealed class Setting<T> permits IdListSetting {
     private final ForgeConfigSpec.ConfigValue<T> value;
     /** Reads what somebody typed; empty if it is no such value or out of range. */
     private final Function<String, Optional<T>> parser;
-
     Setting(String name, String about, String allowed, List<String> choices, ForgeConfigSpec.ConfigValue<T> value,
             Function<String, Optional<T>> parser) {
         this.name = name;

@@ -336,6 +336,21 @@ public class StoryNpcEntity extends PathfinderMob {
         return speaker;
     }
 
+    private QuestPart questPart;
+
+    /** What it does in a quest right now; null when it lives its own life. */
+    public QuestPart getQuestPart() { return questPart; }
+
+    public void setQuestPart(QuestPart part) {
+        questPart = part;
+        if (part == null || !part.isCopy()) return;
+        // It has come for one thing only.
+        goalSelector.removeAllGoals(goal -> goal instanceof com.storynpcs.ai.NpcWorkGoal || goal instanceof NpcPatrolGoal
+                || goal instanceof NpcReturnToStartGoal || goal instanceof NpcWanderingStrollGoal
+                || goal instanceof com.storynpcs.ai.NpcAuthoredBehaviorGoals.SeekShadeGoal
+                || goal instanceof com.storynpcs.ai.NpcAuthoredBehaviorGoals.ShelterIndoorsGoal);
+    }
+
     /** Stops for a player who is talking to it now. */
     public void attendTo(ServerPlayer player) {
         attendGoal.attendTo(player);
@@ -354,6 +369,7 @@ public class StoryNpcEntity extends PathfinderMob {
         this.goalSelector.addGoal(2, this.attendGoal);
         this.errand = new com.storynpcs.ai.NpcErrandGoal(this);
         this.goalSelector.addGoal(3, this.errand);
+        this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWalkWithGoal(this));
         this.goalSelector.addGoal(3, new NpcFollowFormationGoal(this, 1.0D, 1.35D, 1.75F, 24.0F));
         // Never at the same time as following: hired NPCs do their job without walking.
         this.goalSelector.addGoal(3, new com.storynpcs.ai.NpcWorkGoal(this));
@@ -1048,6 +1064,12 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Damage from the definition as it counts at the level of this NPC. Server only. */
     public double levelDamage(double written) {
         return leveling.damage(written);
+    }
+
+    /** Full health, also when it was read from the disk just now and its level is not counted yet. */
+    public void recover() {
+        leveling.forgetWounds();
+        this.setHealth(this.getMaxHealth());
     }
 
     /** Gives this NPC the level of the one who called it, for good. Its rank stays its own. */
@@ -2161,6 +2183,10 @@ public class StoryNpcEntity extends PathfinderMob {
             super.die(source);
             return;
         }
+        if (questPart != null && !this.level().isClientSide && questPart.onFall(source)) {
+            this.setHealth(this.getMaxHealth());
+            return;
+        }
         // A resolved defeat never re-resolves: bypass-invulnerability sources
         // (void, /kill) hitting a hidden statue must not reset the respawn
         // countdown or republish the defeat event. The forced health is
@@ -2412,6 +2438,7 @@ public class StoryNpcEntity extends PathfinderMob {
                         level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(),
                         this.getZ(), stack);
                 entity.setPickUpDelay(2);
+                mod.getBossLog().mark(entity, this, rolled.item());
                 level.addFreshEntity(entity);
                 net.minecraft.world.item.Item pickedItem = stack.getItem();
                 int before = stack.getCount();
@@ -2421,6 +2448,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     player.take(entity, absorbed);
                     player.awardStat(net.minecraft.stats.Stats.ITEM_PICKED_UP.get(pickedItem), absorbed);
                     player.onItemPickup(entity);
+                    if (player instanceof ServerPlayer winner) mod.getBossLog().pickedUp(winner, entity, absorbed);
                     level.playSound(null, player.getX(), player.getY(), player.getZ(),
                             net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
                             net.minecraft.sounds.SoundSource.PLAYERS, 0.2F,
@@ -2433,7 +2461,7 @@ public class StoryNpcEntity extends PathfinderMob {
                         rolled.item().itemId(), rolledCount, rolled.item().components()));
                 continue;
             }
-            spawnWorldDrop(stack);
+            spawnWorldDrop(stack, mod, rolled.item());
             dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
                     rolled.item().itemId(), rolledCount, rolled.item().components()));
         }
@@ -2479,11 +2507,14 @@ public class StoryNpcEntity extends PathfinderMob {
                 var item = new OwnedLoot(level, owner.getX(), owner.getY() + 0.3, owner.getZ(), stack, owner.getUUID());
                 item.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 item.setPickUpDelay(pickUp ? 0 : 10);
+                mod.getBossLog().mark(item, this, rolled.item());
                 level.addFreshEntity(item);
                 if (pickUp) item.playerTouch(owner); // what does not fit stays there
             } else {
-                scatter(new OwnedLoot(level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(),
-                        stack, owner.getUUID()));
+                var item = new OwnedLoot(level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(),
+                        stack, owner.getUUID());
+                mod.getBossLog().mark(item, this, rolled.item());
+                scatter(item);
             }
         }
         int experience = experienceFor((int) Math.round(roll.experience() * leveling.experienceFactor()), owner);
@@ -2504,9 +2535,12 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     /** World-drop spawn — VERIFIED_TARGET_SOURCE geometry: eye-level, 40-tick delay, random scatter. */
-    private void spawnWorldDrop(net.minecraft.world.item.ItemStack stack) {
-        scatter(new net.minecraft.world.entity.item.ItemEntity(
-                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack));
+    private void spawnWorldDrop(net.minecraft.world.item.ItemStack stack, StoryNpcs mod,
+                                com.storynpcs.domain.npc.NpcItemStack drop) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(
+                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack);
+        mod.getBossLog().mark(item, this, drop);
+        scatter(item);
     }
 
     private void scatter(net.minecraft.world.entity.item.ItemEntity entity) {
@@ -2698,12 +2732,18 @@ public class StoryNpcEntity extends PathfinderMob {
      * creator tool in hand still sees it, or nobody could edit it again.
      */
     public boolean isHiddenFrom(ServerPlayer player) {
-        return !isAvailableTo(player) && !ownedBy(player)
+        return (isEscortedBy(player) || !isAvailableTo(player) && !ownedBy(player)
                 && getDefinition().map(d -> d.getAvailability().getOtherwise()
-                        == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false)
+                        == com.storynpcs.domain.npc.NpcAvailability.Otherwise.HIDE).orElse(false))
                 && !(Right.NPCS.has(player)
                         && (com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getMainHandItem().getItem())
                         || com.storynpcs.item.CreatorToolItem.isCreatorTool(player.getOffhandItem().getItem())));
+    }
+
+    /** Whether a copy of it walks with this player, who would see it twice. */
+    private boolean isEscortedBy(ServerPlayer player) {
+        var mod = questPart != null ? null : StoryNpcsAccess.mod(this);
+        return mod != null && mod.getQuestWorldTracker().encounters().hides(this, player);
     }
 
     /** A hired companion never vanishes from the player who pays for it. */
@@ -2727,6 +2767,11 @@ public class StoryNpcEntity extends PathfinderMob {
         if (!conditional && !wasConditional) return;
         wasConditional = conditional;
         availableTo.clear();
+        refreshViewers();
+    }
+
+    /** Decides again which players see it. The game does that only when somebody moves. */
+    public void refreshViewers() {
         if (!(this.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         var tracked = level.getChunkSource().chunkMap.entityMap.get(this.getId());
         if (tracked == null) return;
@@ -2928,6 +2973,12 @@ public class StoryNpcEntity extends PathfinderMob {
             }
 
             if (mod != null) {
+                var closed = mod.getWorldEvents().closing(this);
+                if (closed.isPresent()) {
+                    serverPlayer.sendSystemMessage(com.storynpcs.runtime.PlayerText.of(
+                            "message.storynpcs.event.closed", this.getName().getString(), closed.get().getName()), true);
+                    return InteractionResult.SUCCESS;
+                }
                 // Before the dialogue opens, so it can react to a finished quest.
                 mod.getQuestWorldTracker().onNpcInteract(serverPlayer, this);
                 var viewOpt = state.interact(serverPlayer.getUUID(), mod.getApplicationService(), mod.getRegistry(),
@@ -3072,6 +3123,9 @@ public class StoryNpcEntity extends PathfinderMob {
         if (super.isInvulnerableTo(source)) {
             return true;
         }
+        if (questPart != null && source.getEntity() instanceof Player) {
+            return true;
+        }
         if (source.getEntity() instanceof Player player && player.isCreative()) {
             return false;
         }
@@ -3118,7 +3172,7 @@ public class StoryNpcEntity extends PathfinderMob {
         TacticalStance stance = (mod != null)
                 ? state.getEffectiveTacticalStance(mod.getRegistry())
                 : (defOpt.get().getAi() != null ? defOpt.get().getAi().getTacticalStance() : null);
-        if (stance != null && stance != TacticalStance.PASSIVE) {
+        if (questPart != null || stance != null && stance != TacticalStance.PASSIVE) {
             return false; // non-PASSIVE stance NPCs take normal damage
         }
         return true; // PASSIVE stance is invulnerable to non-bypassing damage
@@ -3257,7 +3311,7 @@ public class StoryNpcEntity extends PathfinderMob {
     public void onRemovedFromWorld() {
         super.onRemovedFromWorld();
         if (!this.level().isClientSide) {
-            bossBattle.stop();
+            bossBattle.leave();
             spellcasting.stop();
         }
         if (bossBar == null) return;

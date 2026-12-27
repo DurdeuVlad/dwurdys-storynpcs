@@ -1,0 +1,37 @@
+# Is on the square only while the last caravan has arrived: the condition WORLD_EVENT asks for it. When the next
+# caravan is lost, the stall closes.
+schemaVersion: 1
+id: "merrowhaven:zahra"
+display:
+  name: "Zahra"
+  title: "Caravan trader"
+  skinPainted: "merrowhaven:zahra"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:zahra"
+factionId: "merrowhaven:townsfolk"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "WORLD_EVENT", target: "merrowhaven:caravan", operator: "==", value: "WON" }
+trader:
+  marketName: "Goods from the East"
+  listings:
+    - { listingId: "quartz", offerItemId: "minecraft:quartz_block", offerCount: 8, priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "lapis", offerItemId: "minecraft:lapis_lazuli", offerCount: 12, priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "obsidian", offerItemId: "minecraft:obsidian", offerCount: 4, priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "cherry", offerItemId: "minecraft:cherry_sapling", priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "blaze", offerItemId: "minecraft:blaze_powder", offerCount: 2, priceItemId: "minecraft:emerald", priceCount: 4 }
+    - { listingId: "honey", offerItemId: "minecraft:honey_bottle", offerCount: 3, priceItemId: "minecraft:emerald", priceCount: 1 }
+    - { listingId: "emblem", offerItemId: "minecraft:golden_carrot", offerCount: 6, priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "horse", offerItemId: "minecraft:golden_horse_armor", priceItemId: "minecraft:emerald", priceCount: 9 }
+voice:
+  lines:
+    idle:
+      - "Cloth that never fades! Mostly never!"
+      - "The desert is that way. It says hello."
+  idleSeconds: 45

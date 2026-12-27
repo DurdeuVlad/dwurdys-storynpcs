@@ -55,7 +55,7 @@ guide who greets you, walks ahead, gives you bread and goes back to her post.
 | `door` | a scripted door was opened or closed, by whomever |
 | `tick` | 20 times a second. Prefer a timer |
 | `dialog` | a player opens **any** conversation or picks an answer, also with other NPCs. Check `context.dialogueId()` |
-| `quest` | a player starts or finishes **any** quest. Check `context.questId()` |
+| `quest` | a player starts, finishes or fails **any** quest. Check `context.questId()`, and `questStatus` for which of these it was |
 
 ## 3. What happened: `context`
 

@@ -1,0 +1,25 @@
+# Comes from 20 December to 6 January: the condition DATE looks at the real calendar.
+schemaVersion: 1
+id: "merrowhaven:warden"
+display:
+  name: "Father Rime"
+  title: "Warden of the Winter Fire"
+  skinPainted: "merrowhaven:warden"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:warden"
+factionId: "merrowhaven:townsfolk"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "DATE", target: "12-20..01-06", operator: "==" }
+voice:
+  lines:
+    idle:
+      - "Colder than last year. I say that every year."
+      - "Coal, friends! The fire is hungry!"
+  idleSeconds: 45

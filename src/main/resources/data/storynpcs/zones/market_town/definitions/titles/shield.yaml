@@ -1,0 +1,6 @@
+# The world event "Toll Day" gives it to everybody who helped to win.
+schemaVersion: 1
+id: "merrowhaven:shield"
+name: "Shield of Merrowhaven"
+color: 11189196
+about: "Help to win on Toll Day, when the gang attacks the town."
