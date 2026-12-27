@@ -12,6 +12,7 @@ import com.storynpcs.domain.dungeon.DungeonPerson;
 import com.storynpcs.domain.dungeon.DungeonRoom;
 import com.storynpcs.domain.dungeon.DungeonSpot;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.region.RegionArea;
 import com.storynpcs.domain.worldevent.EventPoint;
@@ -96,6 +97,10 @@ public class DungeonGameTests {
         StoryNpcs mod = mod(helper);
         helper.assertTrue(mod.getPartyActions().invite(anna, ben) && mod.getPartyActions().accept(ben, anna.getUUID()), "a party");
         Vec3 home = ben.position();
+        QuestObjective finish = new QuestObjective("finish", QuestObjective.Type.FINISH_DUNGEON, dungeon.getId().toString(), 1);
+        finish.setGuide("0,64,0");
+        var guide = mod.getQuestWorldTracker().guide();
+        helper.assertTrue(guide.spotOf(anna, finish).isPresent(), "outside, the quest shows the way to the door");
         dungeons(helper).open(anna, dungeon.getId().toString());
         dungeons(helper).act(anna, Action.START, dungeon.getId().toString(), "normal");
         helper.assertTrue(dungeons(helper).running().isEmpty(), "it waits for Ben");
@@ -105,6 +110,7 @@ public class DungeonGameTests {
             helper.assertTrue(enemies(anna).size() == 3, "for two players two zombies become three, " + enemies(anna).size());
         }).thenExecute(() -> {
             helper.assertTrue(anna.getInventory().countItem(Items.EMERALD) == 0, "Anna has paid");
+            helper.assertTrue(guide.spotOf(anna, finish).isEmpty(), "inside, the quest does not send her out again");
             anna.setInvulnerable(false);
             anna.hurt(anna.damageSources().mobAttack(enemies(anna).getFirst()), 5);
             helper.assertTrue(anna.getHealth() == anna.getMaxHealth(), "nobody is hurt while the place loads");
@@ -309,6 +315,29 @@ public class DungeonGameTests {
                 "the player is brought home")).thenExecute(() -> end(helper, dungeon, player)).thenSucceed();
     }
 
+    /** Nobody sends operators home while they look around, but one who played and joins again wants to go home as well. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_operator")
+    public static void anOperatorComesHomeAfterARestart(GameTestHelper helper) {
+        Dungeon dungeon = new Dungeon(id("operator"), "Operator");
+        save(helper, dungeon, Workshop.startSmall(dungeon));
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer owner = player(helper, "Operator");
+        server.getPlayerList().op(owner.getGameProfile());
+        Vec3 home = owner.position();
+        ServerPlayer[] again = new ServerPlayer[1];
+        helper.assertTrue(dungeons(helper).tryOut(owner, dungeon, "normal").isEmpty(), "goes in");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(isIn(helper, owner, dungeon), "is in it")).thenExecute(() -> {
+            WorkGameTests.leave(owner);
+            dungeons(helper).close();
+            dungeons(helper).open(server.getWorldPath(LevelResource.ROOT).resolve("storynpcs").resolve("dungeon_copies"));
+            again[0] = joinAgain(helper, owner);
+        }).thenWaitUntil(() -> helper.assertTrue(again[0].level() == helper.getLevel()
+                && again[0].position().distanceTo(home) < 0.1, "is home, " + again[0].position())).thenExecute(() -> {
+            server.getPlayerList().deop(again[0].getGameProfile());
+            end(helper, dungeon, again[0]);
+        }).thenSucceed();
+    }
+
     // ---- helpers ----
 
     private static NamespacedId id(String name) { return NamespacedId.of("storynpcs:test/dungeon_" + name); }
@@ -410,6 +439,10 @@ public class DungeonGameTests {
     private static void hit(Mob enemy, ServerPlayer player) {
         enemy.invulnerableTime = 0;
         enemy.hurt(player.damageSources().playerAttack(player), 1000);
+    }
+
+    private static ServerPlayer joinAgain(GameTestHelper helper, ServerPlayer player) {
+        return RankingGameTests.player(helper, player.getGameProfile().getName(), player.getUUID());
     }
 
     private static ServerPlayer player(GameTestHelper helper, String name) {

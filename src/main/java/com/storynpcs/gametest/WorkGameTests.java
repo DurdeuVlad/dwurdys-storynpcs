@@ -696,6 +696,27 @@ public final class WorkGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_hit")
+    public static void whoWasKnockedBackByOneHitGoesBackToItsPlace(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity keeper = npc(helper, "hit_keeper", new BlockPos(5, 1, 5), def -> { });
+        Vec3 home = keeper.position();
+        player.moveTo(home.x, home.y, home.z - 2);
+        double[] farthest = {0};
+        helper.runAfterDelay(5, () -> {
+            keeper.hurt(helper.getLevel().damageSources().playerAttack(player), 1);
+            keeper.knockback(1, player.getX() - keeper.getX(), player.getZ() - keeper.getZ());
+        });
+        helper.onEachTick(() -> farthest[0] = Math.max(farthest[0], keeper.position().distanceTo(home)));
+        helper.runAfterDelay(30, () -> helper.assertTrue(farthest[0] > 1, "the hit threw it back, only " + farthest[0]));
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(keeper.position().distanceTo(home) < 0.05, "it is back, and exactly there: " + where(helper, keeper));
+            leave(player);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_fight_post")
     public static void aGuardThatStandsGoesBackToItsPostAfterAFight(GameTestHelper helper) {
         ground(helper);

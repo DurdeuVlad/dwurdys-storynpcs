@@ -49,7 +49,7 @@ Players go in where you let them. Choose what fits your world:
 5. Who is beaten keeps everything and comes back at the last checkpoint. Nobody can be hurt in the first four seconds, while the place is loading. Who loses the connection or is teleported away can go back in, from the chat or with `/storynpcs dungeon return`.
 6. After the last room they open the chest and go home, to where they came from.
 
-`/storynpcs dungeon leave` always works. Nobody can take blocks along or lose their way: outside of the building they are sent back.
+`/storynpcs dungeon leave` always works. Nobody can take blocks along or lose their way: outside of the building they are sent back. Hired companions do not come along: they wait where the player went in.
 
 The journal has a page **Dungeons** with what each one is about, and the player's best times.
 

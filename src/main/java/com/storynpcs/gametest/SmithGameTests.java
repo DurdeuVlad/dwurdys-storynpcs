@@ -241,6 +241,17 @@ public final class SmithGameTests {
         new GearUpgrade(0, 0).putOn(sword);
         helper.assertTrue(ItemStack.isSameItemSameComponents(sword, new ItemStack(Items.DIAMOND_SWORD)),
                 "at zero it is a plain sword again, which stacks and sells like one");
+        ItemStack fromOlderWorld = new ItemStack(Items.DIAMOND_SWORD);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, fromOlderWorld, tag -> {
+            var upgrade = new net.minecraft.nbt.CompoundTag();
+            upgrade.putInt("level", 4);
+            upgrade.putInt("failures", 2);
+            tag.put("storynpcs:upgrade", upgrade);
+        });
+        helper.assertTrue(GearUpgrade.of(fromOlderWorld).equals(new GearUpgrade(4, 2)), "a world of Minecraft 1.20.1 keeps its levels");
+        new GearUpgrade(5, 0).putOn(fromOlderWorld);
+        helper.assertTrue(ItemStack.isSameItemSameComponents(fromOlderWorld, leveled(Items.DIAMOND_SWORD, 5)),
+                "after the next try it is like any other: " + fromOlderWorld.getComponentsPatch());
         helper.assertTrue(new GearUpgrade(5000, -3).equals(new GearUpgrade(99, 0)), "wrong numbers do not lose the item");
         helper.succeed();
     }

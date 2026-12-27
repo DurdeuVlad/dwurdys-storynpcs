@@ -109,6 +109,7 @@ public final class Dungeons {
         bus.addListener(this::onPlace);
         bus.addListener(this::onSleep);
         bus.addListener(this::onSetSpawn);
+        bus.addListener(this::onLogin);
         bus.addListener(this::onLogout);
         bus.addListener(this::onUnload);
     }
@@ -621,6 +622,19 @@ public final class Dungeons {
 
     private void onSetSpawn(PlayerSetSpawnEvent event) {
         if (event.getSpawnLevel().equals(DungeonLand.NIGHT) || event.getSpawnLevel().equals(DungeonLand.DAY)) event.setCanceled(true);
+    }
+
+    /** Operators may look around here, so nobody sends them home later. But who only played here wants to go home too. */
+    private void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !DungeonLand.isDungeon(player.level())) return;
+        var server = player.level().getServer();
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            if (store == null || player.hasDisconnected() || !DungeonLand.isDungeon(player.level())
+                    || !state.homes.players.containsKey(player.getUUID())
+                    || workshop.siteAt(player.level(), player.blockPosition()) != null) return;
+            DungeonRun run = runAt(player.level(), player.blockPosition());
+            if (run == null || !run.members.contains(player.getUUID())) bringHome(player);
+        }));
     }
 
     private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {

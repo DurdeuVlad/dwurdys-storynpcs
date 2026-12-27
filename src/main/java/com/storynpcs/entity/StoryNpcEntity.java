@@ -1334,7 +1334,7 @@ public class StoryNpcEntity extends PathfinderMob {
     private static final String FIGHT_POST_KEY = "storynpcs:fight_post";
 
     /**
-     * An NPC that stands somewhere notes the spot when a fight begins or a player pushes it,
+     * An NPC that stands somewhere notes the spot when a fight begins, a hit lands or a player pushes it,
      * and goes back to it afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
      * NPCs with commands, and those belong where they were put last.
      */
@@ -3247,6 +3247,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // P9-2: damaged hook — budgeted; runs before threat/ability outcomes so
         // a scripted reaction observes the pre-mitigation hit.
         if (!this.level().isClientSide) {
+            rememberFightPost(); // the hit may throw it back, also when it does not fight about it
             dispatchScriptHook(com.storynpcs.script.ScriptHook.DAMAGED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
         }

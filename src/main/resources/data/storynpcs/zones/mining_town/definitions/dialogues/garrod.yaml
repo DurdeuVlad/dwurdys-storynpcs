@@ -6,7 +6,7 @@ entryNodeId: "greeting"
 nodes:
   greeting:
     id: "greeting"
-    text: "Twenty-five coins a day. For that I stand between you and whatever it is."
+    text: "Twenty-five coins a day. For that I stand between you and whatever it is, all the way to the gate."
     options:
       - text: "Let us talk business."
         targetNodeId: "bye"
@@ -18,7 +18,7 @@ nodes:
         targetNodeId: "bye"
   below:
     id: "below"
-    text: "The Overseer still writes down names. He asked me for mine. I gave him yours, no offence, whoever you are."
+    text: "The Overseer still writes down names. He asked me for mine. I gave him yours, no offence. Below I do not go again. I wait at the gate until you come back."
     options:
       - text: "Let us talk business."
         targetNodeId: "bye"
