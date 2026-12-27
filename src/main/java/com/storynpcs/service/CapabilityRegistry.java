@@ -61,6 +61,8 @@ public final class CapabilityRegistry {
             Map.entry("naturalspawn.delete", Policy.DEFINITION),
             Map.entry("region.mutate", Policy.DEFINITION),
             Map.entry("region.delete", Policy.DEFINITION),
+            Map.entry("event.mutate", Policy.DEFINITION),
+            Map.entry("event.delete", Policy.DEFINITION),
             Map.entry("guilayout.mutate", Policy.DEFINITION),
             Map.entry("guilayout.delete", Policy.DEFINITION),
             Map.entry("modelpreset.mutate", Policy.DEFINITION),

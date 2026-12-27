@@ -61,7 +61,7 @@ final class ZoneSaving implements ZoneJob {
 
     /** Every kind of definition, by its folder. */
     private static final List<String> TYPES = List.of("npcs", "dialogues", "quests", "factions", "transports",
-            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "guilayouts",
+            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "events", "guilayouts",
             "presets", "scripts", "animations");
     /** Kinds that no NPC names, but that make NPCs do something. */
     private static final List<String> ABOUT_NPCS = List.of("scenes", "transforms");
@@ -245,12 +245,15 @@ final class ZoneSaving implements ZoneJob {
                 next.add(place.getId().toString());
             }
         }
-        for (var region : mod.getRegistry().getAllRegions()) {
-            if (!region.isWholeDimension() && here.equals(region.getDimension().toString())
-                    && region.getAreas().stream().allMatch(area ->
-                            isInside(new BlockPos(area.x1(), area.isWholeHeight() ? corner.getY() : area.y1(), area.z1()))
-                                    && isInside(new BlockPos(area.x2(), area.isWholeHeight() ? end.getY() : area.y2(), area.z2())))) {
-                next.add(region.getId().toString());
+        mod.getRegistry().getAllRegions().stream().filter(region -> isInside(region, here))
+                .forEach(region -> next.add(region.getId().toString()));
+        for (var event : mod.getRegistry().getAllEvents()) {
+            var place = event.getPlace();
+            if (place.getRegion() != null
+                    ? mod.getRegistry().getRegion(place.getRegion()).filter(region -> isInside(region, here)).isPresent()
+                    : !place.isNearPlayer() && place.getAt() != null && here.equals(place.getDimension().toString())
+                            && isInside(BlockPos.containing(place.getAt().x(), place.getAt().y(), place.getAt().z()))) {
+                next.add(event.getId().toString());
             }
         }
         do {
@@ -258,6 +261,13 @@ final class ZoneSaving implements ZoneJob {
             addWhatIsAbout(found, next);
         } while (!next.isEmpty());
         return found;
+    }
+
+    private boolean isInside(com.storynpcs.domain.region.Region region, String here) {
+        return !region.isWholeDimension() && here.equals(region.getDimension().toString())
+                && region.getAreas().stream().allMatch(area ->
+                        isInside(new BlockPos(area.x1(), area.isWholeHeight() ? corner.getY() : area.y1(), area.z1()))
+                                && isInside(new BlockPos(area.x2(), area.isWholeHeight() ? end.getY() : area.y2(), area.z2())));
     }
 
     private void follow(ArrayDeque<String> next, Map<Key, String> found) throws IOException {
