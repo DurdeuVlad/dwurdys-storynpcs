@@ -66,12 +66,17 @@ The server and all players need this version.
 - `%player%` in a command of a scene is now always the player for whom the scene was started, also far away from the NPC.
 - `@player` in what NPCs say in a scene, and "the player" in its other steps, is now the player who started the scene
   while they are within 64 blocks. It was always the player nearest to the NPC.
+- When a scene is started for several players, a command with `%player%` runs once for each of them, also for those who
+  come while it plays. Whoever leaves the game before it ends gets the rest of these commands at once.
+- Where a region forbids that players fight, this now counts for operators too. A swing of their sword at a monster hurt
+  the friends beside them.
 
 ### Fixed
 
 - Whoever edited an NPC while it acted in a scene or was in a phase of a boss fight, and saved, wrote that look and pose
   into its file for good. The editor now always opens the NPC as it was made.
 - NPCs stay with a player who reads the last line of a conversation, instead of walking off in the middle of it.
+- The picture of an NPC stays in the conversation when an answer sends the NPC away.
 
 ## [1.9.0] - Unreleased
 

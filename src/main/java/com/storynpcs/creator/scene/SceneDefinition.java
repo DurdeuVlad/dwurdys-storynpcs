@@ -2,6 +2,7 @@ package com.storynpcs.creator.scene;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storynpcs.domain.common.NamespacedId;
 
@@ -126,6 +127,12 @@ public class SceneDefinition {
     public List<SceneStep> getSteps() { return List.copyOf(steps); }
     public void setSteps(List<SceneStep> steps) {
         this.steps = steps == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(steps);
+    }
+
+    /** Whether its steps only say something, so that nobody has to see them at the same moment as the others. */
+    @JsonIgnore
+    public boolean isOnlyTalk() {
+        return participantTemplateIds.isEmpty() && steps.stream().allMatch(step -> step.action() == SceneStep.Action.SAY);
     }
 
     /** Never null; see {@link SceneCamera#isUsed()}. */
