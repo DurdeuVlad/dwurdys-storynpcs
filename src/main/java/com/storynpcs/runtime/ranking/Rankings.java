@@ -24,6 +24,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -162,12 +163,13 @@ public final class Rankings {
         }
     }
 
-    private static LocalDate today() { return LocalDate.now(); }
+    /** By the same clock as daily quests and boards. */
+    private static LocalDate today() { return ServerSettings.daySchedule().boundaryFor(Instant.now()).toLocalDate(); }
 
     private Map<String, Long> startOf(MinecraftServer server, Question question, boolean asked) {
         PeriodStarts starts = PeriodStarts.of(server);
         Start start = starts.get(question.key());
-        long number = question.period().numberOf(today());
+        long number = question.period().numberOf(today(), ServerSettings.daySchedule().weekStartDay());
         long day = today().toEpochDay();
         if (start == null || start.number() != number) {
             Map<String, Long> values = new HashMap<>();

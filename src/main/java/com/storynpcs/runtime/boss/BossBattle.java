@@ -486,7 +486,7 @@ public final class BossBattle {
 
     // ---- small things ----
 
-    private final BossMusic music = new BossMusic();
+    private final BossMusic music = new BossMusic(false);
 
     private void wear(@Nullable BossLook look) {
         if (npc.getState().getLook() == look) return;

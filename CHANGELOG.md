@@ -69,6 +69,8 @@ The server and all players need this version.
 - A left click with a creator tool in creative mode broke the block that was clicked. Only the Region Wand was safe.
 - A setting changed by a command could fall back to its old value when another one was changed about half a second
   earlier, for example by command blocks.
+- NPCs that spawn by themselves in the Nether appeared on top of its roof. They now stand on the lowest floor above the
+  lava.
 
 ## [1.7.0] - 2026-12-27
 

@@ -124,6 +124,14 @@ public class WorldLifecycleHandler {
         initializeServer(event.getServer());
     }
 
+    /** On the other side of a portal, whoever called or leads them would lose them. */
+    public void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+        if (com.storynpcs.runtime.job.SummonerWork.isCalled(event.getEntity())
+                || event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc && npc.getQuestPart() != null) {
+            event.setCanceled(true);
+        }
+    }
+
     /**
      * Disk-loaded entities finish deserializing on an IO worker and enter the
      * level via {@code PersistentEntitySectionManager}'s pending inbox during

@@ -17,6 +17,7 @@ import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.SavedItemData;
+import com.storynpcs.runtime.OpenGround;
 import com.storynpcs.runtime.boss.BossMusic;
 import com.storynpcs.runtime.party.KillCredit;
 import com.storynpcs.runtime.quest.QuestGuide;
@@ -29,10 +30,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -70,7 +71,7 @@ final class EventRun {
     /** Guards that came with the event and leave with it. */
     private final Set<UUID> ownGuards = new HashSet<>();
     private final EventScreen screen;
-    private final BossMusic music = new BossMusic();
+    private final BossMusic music = new BossMusic(true);
     private List<ServerPlayer> present = List.of();
     private int sinceLoaded;
 
@@ -174,8 +175,7 @@ final class EventRun {
     private void findGround(ServerLevel level) {
         if (!state.groundUnknown || !EventGround.isLoaded(level, state.middle)) return;
         state.groundUnknown = false;
-        int height = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (int) Math.floor(state.middle.x()), (int) Math.floor(state.middle.z()));
+        int height = OpenGround.at(level, Mth.floor(state.middle.x()), Mth.floor(state.middle.z())).getY();
         state.middle = new EventPoint(state.middle.x(), height, state.middle.z());
     }
 

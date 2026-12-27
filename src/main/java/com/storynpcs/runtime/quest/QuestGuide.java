@@ -110,8 +110,9 @@ public final class QuestGuide {
             case VISIT_LOCATION -> placeSpot(player, target);
             case KILL_ENTITY -> preySpot(player, target, objective.getRegion());
             case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? placeSpot(player, target) : Optional.empty();
-            case ESCORT_NPC -> mod.getQuestWorldTracker().encounters().destination(player, objective)
-                    .map(place -> placeSpot(player, place)).orElseGet(() -> npcSpot(player, target));
+            case ESCORT_NPC -> mod.getQuestWorldTracker().encounters().escortOf(player, objective)
+                    .map(escort -> escort.takesPart(player) ? placeSpot(player, objective.getDestination())
+                            : Optional.of(escort.spot())).orElseGet(() -> npcSpot(player, target));
             case DEFEND -> isNpc(target) ? npcSpot(player, target) : placeSpot(player, target);
             case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM -> Optional.empty();
         };

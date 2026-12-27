@@ -13,8 +13,12 @@ import java.util.function.Predicate;
 /** The music of a boss fight or a world event, for everybody in the arena, also those who only watch. */
 public final class BossMusic {
 
+    private final boolean event;
     private String playing = "";
     private final Set<ServerPlayer> listeners = new HashSet<>();
+
+    /** @param event whether it belongs to an event; the music of a boss goes before it */
+    public BossMusic(boolean event) { this.event = event; }
 
     /** @param sound a sound of the game or of a resource pack; blank or {@code none} for silence */
     public void play(@Nullable String sound) {
@@ -41,9 +45,9 @@ public final class BossMusic {
 
     public void stop() { play(""); }
 
-    private static void send(ServerPlayer player, String sound) {
+    private void send(ServerPlayer player, String sound) {
         if (player.connection != null && player.connection.hasChannel(ClientboundFightMusicPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new ClientboundFightMusicPayload(sound));
+            PacketDistributor.sendToPlayer(player, new ClientboundFightMusicPayload(sound, event));
         }
     }
 }

@@ -44,8 +44,9 @@ final class Escort extends Encounter implements QuestPart {
     private UUID leader;
     private @Nullable ServerPlayer leaderNow;
     private int aloneSince = -1;
-    /** Blocks to go when they set out; negative when nobody can tell. */
-    private final double wholeWay;
+    /** Blocks to go when they set out, or since they came through a portal; negative when nobody can tell. */
+    private double wholeWay;
+    private int ambushesBefore;
     private Vec3 lastAmbush;
     private int ambushes;
     private Vec3 stuckAt = Vec3.ZERO;
@@ -119,6 +120,9 @@ final class Escort extends Encounter implements QuestPart {
     boolean hides(StoryNpcEntity npc, ServerPlayer player) {
         return !isOver() && npc != copy && npcId.equals(npc.getDefinitionId()) && takesPart(player);
     }
+
+    /** Where they are now. */
+    GuideSpot spot() { return GuideSpot.npc(Whereabouts.dimension(copy.level()), copy.getX(), copy.getY(), copy.getZ()); }
 
     boolean takesPart(ServerPlayer player) { return company.contains(player) || isLed(player); }
 
@@ -198,7 +202,8 @@ final class Escort extends Encounter implements QuestPart {
 
     /** Near enough to go on with, also when they have just gone through a portal. */
     private boolean isClose(ServerPlayer player) {
-        if (player.level() != copy.level()) return leaderNow == player;
+        // Who comes back from the End is another object there.
+        if (player.level() != copy.level()) return leaderNow != null && leaderNow.getUUID().equals(player.getUUID());
         double far = ServerSettings.ESCORT_KEEP_UP_BLOCKS.get();
         return player.distanceToSqr(copy) <= far * far;
     }
@@ -215,6 +220,8 @@ final class Escort extends Encounter implements QuestPart {
         copy.setHealth(Math.max(1.0F, left * copy.getMaxHealth()));
         attackers.sendAway();
         lastAmbush = copy.position();
+        wholeWay = wayLeft(player);
+        ambushesBefore = ambushes;
     }
 
     /** One that does not get any closer, such as across a gap, is suddenly beside its leader. */
@@ -249,7 +256,8 @@ final class Escort extends Encounter implements QuestPart {
         boolean isDue;
         if (wholeWay >= 0) {
             double left = wayLeft(leaderNow);
-            isDue = left >= 0 && left <= wholeWay * (1.0 - (ambushes + 1.0) / (step.getAmbushes() + 1.0));
+            double parts = step.getAmbushes() - ambushesBefore + 1.0;
+            isDue = left >= 0 && left <= wholeWay * (1.0 - (ambushes - ambushesBefore + 1.0) / parts);
         } else {
             isDue = copy.position().distanceTo(lastAmbush) >= AMBUSH_BLOCKS;
         }

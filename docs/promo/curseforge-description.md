@@ -2,7 +2,7 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.7.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It brings levels, regions and boss fights, and connections to other mods where those exist. The server and all players need the same version.
+**1.8.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It gives players reasons to come back tomorrow: quest boards with new tasks every day, raids and other world events, titles to earn, and boards with the best players. The server and all players need the same version.
 
 ## A whole village in one command
 
@@ -32,6 +32,16 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 - **Boss fights:** attacks that players see coming on the ground and can step out of, phases with another look and other music, helpers and shields. The boss grows with the number of fighters and starts over when all of them are gone. Start with the finished boss and change what you like.
 - Your players can pick another color for the marks of a boss, and turn off music and names for themselves.
 
+## A reason to come back tomorrow
+
+- **Quest boards:** each player finds other tasks every day, made by chance from the templates you write, such as "defeat 5 to 10 zombies or skeletons". They can swap one they do not like, share one with their party, and open a chest after the last.
+- **World events:** raids, caravans, world bosses and holidays begin by the clock, by chance or when players come near. They grow with the number of players and reward everybody who helped. When a raid is lost, the enemies hold the village until players drive them out.
+- **Titles:** players earn titles such as "Goblinbane" and wear one above their name, beside the prefixes of LuckPerms and other mods.
+- **Boss drops:** the journal shows how often a player beat each boss, with a slot for everything it drops, empty until they have it.
+- **Ranking boards:** a board for the town square shows the best players of all time, this month, this week or today: quests, bosses, levels, reputation or any scoreboard.
+
+You make a board, an event or a title in the game in about two minutes, or in a file.
+
 ## Make them look and move like nobody else
 
 - **Skin editor:** paint directly on the figure, body and clothes separately. Start from any skin or drop a skin file onto the window. Every player sees the result, without a resource pack.
@@ -43,7 +53,7 @@ Villagers trade and stand around. StoryNPCs is for the guard captain who hands o
 
 | | |
 |---|---|
-| **Quests** | Kill, gather, deliver, visit or talk-to objectives. Rewards in XP, items, faction points or commands. One-time, repeatable, daily or weekly. A tracker on the screen follows progress. |
+| **Quests** | Defeat, gather, deliver, make, fish, visit, use or talk. Escort an NPC through an ambush, or defend one against waves of enemies. Time limits, rewards by chance and rewards to pick from, in XP, items, faction points or commands. One-time, repeatable, daily or weekly. |
 | **Companions** | Players hire an NPC for a daily wage. It follows, guards and fights beside them. |
 | **Factions** | Each player has a standing with every faction. Set the starting points, the hostile line and the friendly line. Below the hostile line, that faction's NPCs attack on sight. |
 | **Traders** | Offers cost one or two items of your choice. Limited stock counts down as players buy and can fill up again. |
@@ -74,8 +84,8 @@ Bards buff nearby players, healers heal allies, travel desks sell trips to the p
 - **Undo for everything**. The last 20 versions of every NPC, conversation, quest, skin and building are kept. See what changed, when and by whom, and restore it with one click, deleted things too.
 - **Your rules**. One settings file with explanations, `/storynpcs config` in the game, and permissions for LuckPerms: let writers write quests and builders make NPCs without making them operators. Shops, banks, travel, parties, scripts, wild NPCs and more can be limited or turned off.
 - **In-game authoring.** Right-click an NPC with the NPC Wand to edit its look, lines, fighting, movement, shop, job, items and rules on one screen with a live preview. Ten creator tools have their own creative tab.
-- **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes, regions and player data, with a search. You never type an id.
-- **Nine blocks.** Player detector, border that only some players pass, quest location, mailbox, carpentry bench for your own recipes, building copier, building site, scripted block and story door.
+- **One screen for everything.** Right-click the air with the wand: NPCs nearby, conversations, quests, factions, travel places, spawners, scenes, recipes, regions, quest boards, events, titles and player data, with a search. You never type an id.
+- **Eleven blocks.** Quest board, ranking board, player detector, border that only some players pass, quest location, mailbox, carpentry bench for your own recipes, building copier, building site, scripted block and story door.
 - **Import from CustomNPCs** (for worlds from 1.21.1 and 1.20.1, also after you move them to 26.1.2). `/storynpcs import customnpcs` brings over your clones, dialogs, quests, factions and shops, and with them the whole world: the NPCs standing in it, placed blocks, travel places, recipes, scenes and scripts, and players keep their progress and what is in their banks. It first shows what will come over and lists what will not. Your CustomNPCs files are never changed.
 - **Scripts.** Write JavaScript that reacts to what happens to an NPC. It can make the NPC talk, walk somewhere, attack, wave, run commands and remember things. Every script says what it is allowed to do, and one that takes too long is stopped before it slows the server down.
 - **Hooks for other mods.** NeoForge events for quests, dialogue and NPCs, and a typed Java API.

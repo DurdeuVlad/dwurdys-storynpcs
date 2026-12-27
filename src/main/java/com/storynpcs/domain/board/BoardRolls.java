@@ -179,8 +179,10 @@ public final class BoardRolls {
         return grown;
     }
 
+    /** "Fishing: @target" is just "Fishing" when any catch will do. */
     private static String filled(String text, String target, int count) {
-        return text.replace("@target", target).replace("@count", Integer.toString(count));
+        String named = target.isEmpty() ? text.replace(": @target", "") : text;
+        return named.replace("@target", target).replace("@count", Integer.toString(count));
     }
 
     /** What a target is called; for what has no name of its own, its id in words: "Wither skeleton". */
