@@ -33,12 +33,14 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
     private final Whereabouts here;
     private final boolean isNew;
     private final List<SceneStep> steps;
+    private final SceneCameraRows camera;
     private int open = CLOSED;
 
     public SceneForm(String json, EditorCatalog catalog, Whereabouts here) {
         super(SceneDefinition.class, json, new SceneDefinition(), catalog);
         this.here = here;
         this.isNew = json.isEmpty();
+        this.camera = new SceneCameraRows(this, definition.getCamera(), here);
         this.steps = new ArrayList<>(definition.getSteps());
         sort();
     }
@@ -96,7 +98,7 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
                 return FormText.of("world.scene.error.step", time(steps.get(i)));
             }
         }
-        return null;
+        return camera.problem();
     }
 
     @Override
@@ -177,6 +179,7 @@ public final class SceneForm extends DefinitionForm<SceneDefinition> {
             if (steps.size() < SceneDefinition.MAX_STEPS) {
                 hinted(add("world.scene.add", Kind.ACTION)).run(SceneForm.this::addStep);
             }
+            include(camera.build());
             advanced = true;
             actors();
             hinted(choice("world.scene.stopped", "scene_stopped", SceneDefinition.CancelRecovery.values(),

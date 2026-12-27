@@ -10,6 +10,25 @@ The server and all players need this version.
 
 ### Added
 
+- **Changing places: a world that remembers.** After a quest, one player sees the burned village rebuilt with other
+  people in it, while a new player beside them still sees the ruins. The blocks are real for whoever sees them: they
+  walk on the floors, open the doors, and arrows stick in the walls. Players always see each other. Any condition can
+  decide who sees what, and conversations and commands can change it. See the
+  [guide to changing places](docs/creator/SITES.md).
+- NPCs can belong to one version of a place. They come and go with its walls, and find their way through doors and over
+  floors that do not exist in the world.
+- Looks are built in a place of their own, a copy at the same coordinates, so nothing in the world is touched. Every
+  saved version can be brought back.
+- `/storynpcs site`, a page **Changing places** in `/storynpcs hub`, a button for the region wand, the permission
+  `storynpcs.sites`, and the section `sites` of the [settings](docs/CONFIGURATION.md).
+- **Cutscenes.** A scene can have a camera: players see it from here and there, with black bars and subtitles, instead of
+  from where they stand. Stand where the camera should be, look, and press one button for each shot; the camera flies
+  between them, or follows an NPC. You choose who sees it: everybody near, one player, or their party. Players can hold
+  a key to skip, take no damage meanwhile, and can turn cutscenes off for themselves. See the
+  [guide to scenes](docs/creator/SCENES.md).
+- `/storynpcs scene camera` and `/storynpcs scene skip`, and `/storynpcs scene start <scene> for <players>`. The
+  settings of the server are in the section `scenes`.
+
 ## [1.9.0] - Unreleased
 
 The server and all players need this version.

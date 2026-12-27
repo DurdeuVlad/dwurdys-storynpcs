@@ -268,7 +268,8 @@ class DialogueFormTest {
         var all = new DialogueEdge("All", "second");
         for (var type : DialogueAction.Type.values()) {
             if (type == DialogueAction.Type.CLOSE_DIALOGUE) continue;
-            String value = type == DialogueAction.Type.GIVE_ITEM || type == DialogueAction.Type.ADJUST_FACTION ? "3" : "";
+            String value = type == DialogueAction.Type.GIVE_ITEM || type == DialogueAction.Type.ADJUST_FACTION ? "3"
+                    : type == DialogueAction.Type.SHOW_LOOK ? "rebuilt" : "";
             var action = new DialogueAction(type, type == DialogueAction.Type.OPEN_ROLE ? "trader" : "a:b", value);
             if (type == DialogueAction.Type.CUSTOM) {
                 action.setCustomType("lifepath:skill_xp");

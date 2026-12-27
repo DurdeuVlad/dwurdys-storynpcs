@@ -258,7 +258,11 @@ public final class StoryNpcsCommands {
                                         .executes(StoryNpcsCommands::sceneInfo)))
                         .then(Commands.literal("start")
                                 .then(Commands.argument("scene_id", ResourceLocationArgument.id())
-                                        .executes(StoryNpcsCommands::startScene)))
+                                        .executes(StoryNpcsCommands::startScene)
+                                        .then(Commands.literal("for").then(Commands.argument("players", EntityArgument.players())
+                                                .executes(ctx -> startScene(ctx, EntityArgument.getPlayers(ctx, "players")))))))
+                        .then(SceneCameraCommands.create())
+                        .then(SceneCameraCommands.skip())
                         .then(Commands.literal("cancel")
                                 .then(Commands.argument("scene_id", ResourceLocationArgument.id())
                                         .executes(StoryNpcsCommands::cancelScene)))
@@ -6215,7 +6219,10 @@ public final class StoryNpcsCommands {
         return scene.getStages().size() + scene.getSteps().size();
     }
 
-    private static int startScene(CommandContext<CommandSourceStack> ctx) {
+    private static int startScene(CommandContext<CommandSourceStack> ctx) { return startScene(ctx, null); }
+
+    /** @param watchers who sees it through its camera; null for those whom the scene itself names */
+    private static int startScene(CommandContext<CommandSourceStack> ctx, java.util.Collection<ServerPlayer> watchers) {
         var mod = modOrNull(ctx);
         if (mod == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
@@ -6229,11 +6236,14 @@ public final class StoryNpcsCommands {
         }
         var result = mod.getSceneRuntime().start(scene, ctx.getSource().getLevel(),
                 net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()),
-                ctx.getSource().getLevel().getGameTime());
+                ctx.getSource().getLevel().getGameTime(), ctx.getSource().getPlayer(), watchers);
         if (result.outcome() == com.storynpcs.runtime.orchestration.SceneRuntime.StartOutcome.NOBODY_THERE) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_nobody_there", id));
             return 0;
         }
+        // It plays already, and these players see the rest of it.
+        if (result.outcome() == com.storynpcs.runtime.orchestration.SceneRuntime.StartOutcome.ALREADY_RUNNING
+                && watchers != null && watchers.stream().anyMatch(mod.getSceneRuntime().cutscenes()::isWatching)) return 1;
         if (!result.started()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.scene_did_not_start",
                     id, result.outcome(), (result.missingTemplate() != null

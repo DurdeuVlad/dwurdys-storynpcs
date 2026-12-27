@@ -182,7 +182,8 @@ public class StoryNpcs {
         this.timerRuntime = new com.storynpcs.runtime.orchestration.TimerRuntime();
         this.linkedNpcRuntime = new com.storynpcs.runtime.orchestration.LinkedNpcRuntime();
         this.sceneRuntime = new com.storynpcs.runtime.orchestration.SceneRuntime(
-                () -> registry, this::getApplicationService, () -> eventPublisher);
+                () -> registry, this::getApplicationService, () -> eventPublisher,
+                new com.storynpcs.runtime.orchestration.Cutscenes(parties));
         this.naturalSpawnRuntime = new com.storynpcs.runtime.orchestration.NaturalSpawnRuntime(
                 () -> registry, this::getApplicationService, () -> eventPublisher);
     }
@@ -221,7 +222,8 @@ public class StoryNpcs {
         this.timerRuntime = new com.storynpcs.runtime.orchestration.TimerRuntime();
         this.linkedNpcRuntime = new com.storynpcs.runtime.orchestration.LinkedNpcRuntime();
         this.sceneRuntime = new com.storynpcs.runtime.orchestration.SceneRuntime(
-                () -> registry, this::getApplicationService, () -> eventPublisher);
+                () -> registry, this::getApplicationService, () -> eventPublisher,
+                new com.storynpcs.runtime.orchestration.Cutscenes(parties));
         this.naturalSpawnRuntime = new com.storynpcs.runtime.orchestration.NaturalSpawnRuntime(
                 () -> registry, this::getApplicationService, () -> eventPublisher);
 
@@ -302,6 +304,7 @@ public class StoryNpcs {
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
         worldEvents.register(NeoForge.EVENT_BUS);
+        sceneRuntime.cutscenes().register(NeoForge.EVENT_BUS);
         dungeons.register(NeoForge.EVENT_BUS);
         new com.storynpcs.runtime.site.SiteGuard(sites).register(NeoForge.EVENT_BUS);
         wallets.register(NeoForge.EVENT_BUS);

@@ -3,6 +3,10 @@ package com.storynpcs.gametest;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.region.RegionArea;
+import com.storynpcs.domain.schematic.Schematic;
+import com.storynpcs.domain.site.Look;
+import com.storynpcs.domain.site.Site;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.zone.PlacedZone;
 import net.minecraft.core.BlockPos;
@@ -43,6 +47,7 @@ public final class ZoneGameTests {
     private static final String TEMPLATE = "gametest/empty_3x3x3";
     private static final String FILE = "gametest_zone";
     private static final String STRAIGHT = "gametest_straight", TURNED = "gametest_turned";
+    private static final NamespacedId BARN = NamespacedId.of("storynpcs:test/zone_barn");
     private static final NamespacedId KEEPER = NamespacedId.of("storynpcs:test/work_zone_keeper");
 
     /** The saved land is 7 by 7 blocks. One arrives in the middle of its north side and looks south. */
@@ -98,6 +103,18 @@ public final class ZoneGameTests {
         helper.assertTrue(mod.getApplicationService().saveNpc(keeper.getDefinition().orElseThrow()).isValid(),
                 "the keeper is saved");
         keeper.face(0);
+        Site barn = new Site(BARN, "Barn", NamespacedId.of("minecraft:overworld"), new RegionArea(at(helper, STANDS).getX(),
+                at(helper, STANDS).getY(), at(helper, STANDS).getZ() + 1, at(helper, STANDS).getX() + 1, at(helper, STANDS).getY(),
+                at(helper, STANDS).getZ() + 1));
+        barn.setLooks(List.of(new Look("rebuilt", "")));
+        helper.assertTrue(mod.getApplicationService().saveSite(barn).isValid(), "a place with two looks");
+        try {
+            mod.getSites().files().write(BARN, "rebuilt", new Schematic("rebuilt", 2, 1, 1,
+                    List.of("minecraft:structure_void", "minecraft:oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"),
+                    new int[] {1, 0}, List.of(), List.of()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
 
         Map<BlockPos, BlockState> before = new HashMap<>();
         for (BlockPos middle : List.of(straight, turned)) {
@@ -127,6 +144,8 @@ public final class ZoneGameTests {
                     // A quarter further round, south became west and west became north.
                     assertStairs(helper, turned.offset(-4, 0, -2), Direction.WEST);
                     assertBarrel(helper, turned.offset(-5, 0, 2));
+                    assertLook(helper, STRAIGHT, straight.offset(-1, 0, 4), Direction.SOUTH);
+                    assertLook(helper, TURNED, turned.offset(-4, 0, -1), Direction.WEST);
                     StoryNpcEntity second = assertKeeper(helper, TURNED, turned.offset(-3, 0, -1), 90);
                     var ids = List.of(first.getDefinition().orElseThrow().getId(),
                             second.getDefinition().orElseThrow().getId(), KEEPER);
@@ -161,6 +180,7 @@ public final class ZoneGameTests {
                     WorkGameTests.set(helper, BARREL, Blocks.AIR);
                     for (int y = 0; y < 4; y++) WorkGameTests.set(helper, TOWER.above(y), Blocks.AIR);
                     StoryNpcsAccess.mod(keeper).getApplicationService().deleteNpc(KEEPER);
+                    mod.getRegistry().removeSite(BARN);
                     tidyUp();
                 })
                 .thenSucceed();
@@ -216,6 +236,17 @@ public final class ZoneGameTests {
         BlockState state = helper.getLevel().getBlockState(pos);
         helper.assertTrue(state.is(Blocks.OAK_STAIRS) && state.getValue(StairBlock.FACING) == facing,
                 "stairs to the " + facing + ", but there is " + state);
+    }
+
+    /** Every copy has looks of its own, which are turned like the rest of it. */
+    private static void assertLook(GameTestHelper helper, String zone, BlockPos pos, Direction facing) {
+        var sites = mod(helper).getRegistry().getAllSites().stream().filter(site -> site.getId().toString().contains(zone)).toList();
+        helper.assertTrue(sites.size() == 1, zone + " has one site, has " + sites.size());
+        var blocks = mod(helper).getSites().blocks(helper.getLevel().getServer(), sites.getFirst().getId(), "rebuilt");
+        helper.assertTrue(blocks != null, "its look is there, for " + sites.getFirst().getArea());
+        BlockState state = blocks.at(pos.getX(), pos.getY(), pos.getZ());
+        helper.assertTrue(state != null && state.is(Blocks.OAK_STAIRS) && state.getValue(StairBlock.FACING) == facing,
+                "stairs to the " + facing + " in the look, but there is " + state + " in " + sites.getFirst().getArea());
     }
 
     private static void assertBarrel(GameTestHelper helper, BlockPos pos) {

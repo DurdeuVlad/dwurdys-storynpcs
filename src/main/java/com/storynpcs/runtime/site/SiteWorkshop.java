@@ -469,7 +469,7 @@ public final class SiteWorkshop {
         RegionArea area = one.area();
         int width = area.x2() - area.x1() + 1, height = area.y2() - area.y1() + 1, length = area.z2() - area.z1() + 1;
         int[] cells = new int[width * height * length];
-        List<String> palette = new ArrayList<>(List.of("minecraft:structure_void"));
+        List<String> palette = new ArrayList<>(List.of(LookBlocks.WORLD));
         Map<BlockState, Integer> indexOf = new IdentityHashMap<>();
         List<Schematic.BlockEntityRecord> contents = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(), there = new BlockPos.MutableBlockPos();

@@ -11,6 +11,7 @@ import com.storynpcs.domain.npc.MissingDrops;
 import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
+import com.storynpcs.runtime.orchestration.SkipRule;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -202,6 +203,10 @@ public final class ServerSettings {
     public static final Setting<String> COINS_NAME;
     public static final Setting<String> COINS_NAME_ONE;
     public static final Setting<Long> COINS_STARTING;
+
+    public static final Setting<Boolean> SCENES_CAMERA;
+    public static final Setting<SkipRule> SCENES_SKIP;
+    public static final Setting<Boolean> SCENES_PROTECT;
     public static final Setting<Long> COINS_MOST;
     public static final Setting<Boolean> COINS_PAYING;
     public static final Setting<Boolean> COINS_WITHDRAWING;
@@ -488,6 +493,14 @@ public final class ServerSettings {
                 "Whether banned players are left out.");
         RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
                 "How many players the list has that opens with a click on a board.");
+
+        section("scenes", "Scenes that players see through a camera. Without a camera in the file of a scene nothing here does anything.");
+        SCENES_CAMERA = toggle("scenes.camera", true,
+                "Whether scenes with a camera are cutscenes. Without it players see them with their own eyes, like any other scene.");
+        SCENES_SKIP = choice("scenes.skip", SkipRule.AS_MADE,
+                "Whether players can skip cutscenes. AS_MADE is what the file of each scene says.", SkipRule.values());
+        SCENES_PROTECT = toggle("scenes.protect", true,
+                "Whether players take no damage while they see a cutscene, and no monster goes after them.");
 
         section("coins", "Coins, which anything can cost and any quest, chest or NPC can give.");
         COINS_WALLET = toggle("coins.wallet", true,

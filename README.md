@@ -48,10 +48,11 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **World events**: raids, caravans, world bosses and holidays that begin by the clock, by chance or when players come near, grow with the number of players, reward everybody who helped, and leave the village occupied when they are lost. See [world events](docs/creator/EVENTS.md).
 - **Party dungeons**: you build a dungeon once, and every party gets its own copy of it, with rooms, keys, checkpoints, difficulties, a time limit and a chest for each player. Too many parties? They wait in line. Or players let the server choose a dungeon, for a daily bonus. See [party dungeons](docs/creator/DUNGEONS.md).
 - **Blacksmiths**: an NPC that upgrades gear from +1 to +9 for a price. You choose the cost, the chance and what a failed try does; by default nothing ever breaks. See [blacksmiths](docs/creator/BLACKSMITH.md).
+- **A world that remembers**: after a quest one player sees the burned village rebuilt, with other people in it, while a new player still sees the ruins. Both see each other. See [changing places](docs/creator/SITES.md).
 - **Titles**: words such as "Goblinbane" that players earn from quests or by what they did, and wear above their name. See [titles](docs/creator/TITLES.md).
 - **One editor for everything about an NPC**, with a live preview and a Simple mode for the common settings. New NPCs can start as a villager, shopkeeper, quest giver, guard, enemy, boss or companion.
 - **Everything in one list**: right-click the air with the NPC Wand for the NPCs around you, travel places, spawners, wild NPCs, scenes, recipes and player data, each with its own editor.
-- **Scenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play.
+- **Scenes and cutscenes**: several NPCs that talk, walk, fight and wave on cue. Write them line by line and press Play. Add a camera, and players see the scene as a cutscene, with subtitles and a key to skip. See [scenes](docs/creator/SCENES.md).
 - **Voices**: lines in a bubble over the head when clicked, now and then, or in a fight, and your choice of sounds.
 - **NPCs for some players only**: hide an NPC, or let it turn players away, until they finish a quest, reach a level, earn a faction's trust and more.
 - **Animations you make in the game**: pose the figure with the mouse, add the next pose, press Play. NPCs play them while they stand, walk, talk, fight or work, or as an answer in a conversation. 21 come with the mod, from waving to a somersault.

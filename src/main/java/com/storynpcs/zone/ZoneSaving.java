@@ -7,6 +7,7 @@ import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.schematic.SchematicWriter;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.dungeon.DungeonBuildings;
+import com.storynpcs.runtime.site.SiteFiles;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.runtime.orchestration.SpawnDefinitions;
 import com.storynpcs.runtime.spawner.NpcSpawnerRuntime;
@@ -133,6 +134,7 @@ final class ZoneSaving implements ZoneJob {
         }
         addSkins(texts.values(), files);
         addBuildings(texts.keySet(), files);
+        addLooks(texts.keySet(), files);
         byte[] entities = WorldCopy.entities(level, corner, end, WorldCopy::belongsToThePlace, data -> data);
         String title = Character.toUpperCase(name.charAt(0)) + name.substring(1).replace('_', ' ');
         ZoneManifest manifest = new ZoneManifest(ZoneManifest.FORMAT_VERSION, title, "", source.getTextName(),
@@ -197,6 +199,10 @@ final class ZoneSaving implements ZoneJob {
         }
         mod.getRegistry().getAllRegions().stream().filter(region -> isInside(region, here))
                 .forEach(region -> next.add(region.getId().toString()));
+        mod.getRegistry().getAllSites().stream().filter(site -> here.equals(site.getDimension().toString())
+                        && isInside(new BlockPos(site.getArea().x1(), site.getArea().y1(), site.getArea().z1()))
+                        && isInside(new BlockPos(site.getArea().x2(), site.getArea().y2(), site.getArea().z2())))
+                .forEach(site -> next.add(site.getId().toString()));
         for (var event : mod.getRegistry().getAllEvents()) {
             var place = event.getPlace();
             if (place.getRegion() != null
@@ -283,6 +289,20 @@ final class ZoneSaving implements ZoneJob {
                 if (Files.isRegularFile(file)) {
                     files.put(ZoneFile.DUNGEONS + key.id().getNamespace() + "/" + key.id().getPath() + ending, Files.readAllBytes(file));
                 }
+            }
+        }
+    }
+
+    private void addLooks(Iterable<Key> keys, Map<String, byte[]> files) throws IOException {
+        var looks = mod.getSites().files();
+        if (looks == null) return;
+        for (Key key : keys) {
+            var site = key.type().equals("sites") ? mod.getRegistry().getSite(key.id()) : java.util.Optional.<com.storynpcs.domain.site.Site>empty();
+            if (site.isEmpty()) continue;
+            for (var look : site.get().getLooks()) {
+                if (!looks.has(key.id(), look.getKey())) continue;
+                files.put(ZoneFile.SITES + key.id().getNamespace() + "/" + key.id().getPath() + "/" + look.getKey() + SiteFiles.ENDING,
+                        Files.readAllBytes(looks.file(key.id(), look.getKey())));
             }
         }
     }

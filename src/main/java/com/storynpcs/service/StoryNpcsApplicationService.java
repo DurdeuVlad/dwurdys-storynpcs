@@ -3143,6 +3143,7 @@ public class StoryNpcsApplicationService {
             fields.add(Integer.toString(s.getMaxDurationTicks()));
             s.getStages().forEach(st -> fields.add(st.name() + ":" + st.durationTicks() + ":" + st.cueText()));
             s.getSteps().forEach(step -> fields.add(step.toString()));
+            fields.add(s.getCamera().toString());
             fields.add(s.getCancelRecovery().name());
         } else if (payload instanceof com.storynpcs.creator.transform.TransformRule t) {
             fields.add(String.valueOf(t.getTargetTemplateId()));
@@ -3221,6 +3222,7 @@ public class StoryNpcsApplicationService {
         copy.setMaxDurationTicks(source.getMaxDurationTicks());
         copy.setStages(new java.util.ArrayList<>(source.getStages()));
         copy.setSteps(source.getSteps());
+        copy.setCamera(new com.storynpcs.creator.scene.SceneCamera(source.getCamera()));
         copy.setCancelRecovery(source.getCancelRecovery());
         return copy;
     }

@@ -59,6 +59,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
 | `storynpcs.dungeons` | Dungeons: to build and change them, to open them for players, and to end them by hand. Everybody can go into one that is opened for them without it. |
+| `storynpcs.sites` | Changing places: to make them, build their looks and show looks to players. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
 | `storynpcs.coins` | Giving, taking and setting coins of players, and seeing how many somebody has. Everybody can see and send their own without it. |
 | `storynpcs.auctions` | Seeing what everybody sells at auctioneers, taking it off the market, and opening the auctions for players anywhere. Everybody can buy and sell at an auctioneer without it. |
@@ -170,6 +171,9 @@ The server runs the commands inside quests, conversations, scenes, world events 
 | `dungeons.showBar` | `true` | true or false | Whether players see a bar with the goal, the time and the lives at the top of the screen. |
 | `dungeons.showTitles` | `true` | true or false | Whether players see the start of each room and the result in the middle of the screen. |
 | `dungeons.buildMilliseconds` | `8` | 1 to 40 | How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down. |
+| `sites.enabled` | `true` | true or false | Whether players see the looks of sites. When it is off, everybody sees the world as it is. |
+| `sites.fade` | `true` | true or false | Whether the screen goes black for a moment when a place changes around a player. Each site can turn it off for itself. |
+| `sites.messages` | `true` | true or false | Whether players read and hear what a look says when a place changes to it. |
 | `days.timeZone` | `UTC` | server, or a time zone such as Europe/Bucharest | The clock that days go by, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
 | `days.startHour` | `0` | 0 to 23 | The hour at which a new day begins. With 4, players who are up late still finish the day before. |
 | `days.weekStart` | `MONDAY` | MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY | The day on which a new week begins. |
@@ -178,6 +182,9 @@ The server runs the commands inside quests, conversations, scenes, world events 
 | `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |
 | `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
 | `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
+| `scenes.camera` | `true` | true or false | Whether scenes with a camera are cutscenes. Without it players see them with their own eyes, like any other scene. |
+| `scenes.skip` | `AS_MADE` | AS_MADE, ALWAYS, NEVER | Whether players can skip cutscenes. AS_MADE is what the file of each scene says. |
+| `scenes.protect` | `true` | true or false | Whether players take no damage while they see a cutscene, and no monster goes after them. |
 | `coins.wallet` | `true` | true or false | Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again. |
 | `coins.name` | empty | up to 32 characters | What your server calls coins, such as Gold or Crowns. Empty is the usual word. |
 | `coins.nameOne` | empty | up to 32 characters | The same word for a single one, such as Crown. Empty is the same as coins.name. |

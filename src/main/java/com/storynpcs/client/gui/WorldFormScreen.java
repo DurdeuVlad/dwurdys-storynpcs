@@ -52,6 +52,12 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
     private static final WorldForm.Whereabouts HERE = new WorldForm.Whereabouts() {
         @Override public Spot now() { return here(); }
 
+        @Override public com.storynpcs.creator.scene.CameraPath.Pose view() {
+            var player = Minecraft.getInstance().player;
+            return new com.storynpcs.creator.scene.CameraPath.Pose(player.getX(), player.getEyeY(), player.getZ(),
+                    net.minecraft.util.Mth.wrapDegrees(player.getYRot()), player.getXRot());
+        }
+
         @Override public String block() { return QuestPartScreen.AIM.block(); }
     };
 

@@ -53,6 +53,13 @@ public final class StoryNpcsClient {
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
                 event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
                         com.storynpcs.StoryNpcs.MOD_ID, "fade"), new com.storynpcs.client.hud.FadeLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerBelow(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "fade"),
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "cutscene"),
+                        new com.storynpcs.client.cutscene.CutsceneLayer()));
+        com.storynpcs.client.cutscene.CutsceneView.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.region.RegionOutlines::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
@@ -76,6 +83,7 @@ public final class StoryNpcsClient {
                     com.storynpcs.client.region.RegionOutlines.clear();
                     com.storynpcs.client.title.TitlePlates.clear();
                     com.storynpcs.client.hud.FadeLayer.clear();
+                    com.storynpcs.client.cutscene.CutsceneView.clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();

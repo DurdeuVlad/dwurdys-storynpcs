@@ -109,6 +109,9 @@ public final class ZoneTexts {
                         if (token == JsonToken.END_OBJECT) {
                             moveObject(type, String.join("/", path), values, move, dimension, flow, edits);
                             addDimension(type, path, values, text, firstKeys.getLast(), dimension, edits);
+                            if (type.equals("scenes") && String.join("/", path).endsWith("/shots/*")) {
+                                turn(values, between(text, firstKeys.getLast()), move, edits);
+                            }
                         }
                         firstKeys.removeLast();
                         path.removeLast();
@@ -160,14 +163,7 @@ public final class ZoneTexts {
                 if (!path.isEmpty()) return;
                 movePoint(values, "x", "y", "z", move, false, edits);
                 put(edits, values.get("dimensionId"), '"' + dimension + '"');
-                float yaw = values.containsKey("yaw") ? number(values.get("yaw")).floatValue() : 0.0F;
-                float turned = move.yaw(yaw);
-                if (values.containsKey("yaw")) {
-                    put(edits, values.get("yaw"), text(turned));
-                } else if (turned != yaw && values.containsKey("z")) {
-                    int behind = values.get("z").end();
-                    edits.add(new Edit(behind, behind, (flow ? ", yaw: " : "\nyaw: ") + text(turned)));
-                }
+                turn(values, flow ? ", " : "\n", move, edits);
             }
             case "spawners" -> {
                 if (!path.isEmpty()) return;
@@ -183,6 +179,15 @@ public final class ZoneTexts {
                 }
                 if (path.endsWith("/areas/*")) moveArea(values, move, edits);
             }
+            case "sites" -> {
+                if (path.isEmpty() && values.containsKey("dimension")) {
+                    put(edits, values.get("dimension"), '"' + dimension + '"');
+                } else if (path.isEmpty() && values.containsKey("name")) {
+                    int behind = values.get("name").end();
+                    edits.add(new Edit(behind, behind, (flow ? ", " : "\n") + "dimension: \"" + dimension + '"'));
+                }
+                if (path.endsWith("/area")) moveArea(values, move, edits);
+            }
             case "events" -> {
                 if (path.endsWith("/place")) put(edits, values.get("dimension"), '"' + dimension + '"');
                 if (path.endsWith("/at") || path.endsWith("/route/*")) movePoint(values, "x", "y", "z", move, false, edits);
@@ -195,6 +200,7 @@ public final class ZoneTexts {
             }
             case "scenes" -> {
                 if (path.endsWith("/steps/*")) moveStep(values.get("do"), values.get("value"), move, edits);
+                if (path.endsWith("/shots/*")) movePoint(values, "x", "y", "z", move, false, edits);
             }
             default -> { }
         }
@@ -210,10 +216,14 @@ public final class ZoneTexts {
                                      int firstKey, String dimension, List<Edit> edits) {
         if (!type.equals("events") || !path.getLast().equals("place") || values.containsKey("dimension")
                 || values.containsKey("region") || firstKey < 0) return;
+        edits.add(new Edit(firstKey, firstKey, "dimension: \"" + dimension + '"' + between(text, firstKey)));
+    }
+
+    /** What stands between two values of an object: a comma, or a new line that begins below the first key. */
+    private static String between(String text, int firstKey) {
         String before = text.substring(0, firstKey);
-        boolean flow = before.stripTrailing().endsWith("{");
         int column = firstKey - (before.lastIndexOf('\n') + 1);
-        edits.add(new Edit(firstKey, firstKey, "dimension: \"" + dimension + '"' + (flow ? ", " : '\n' + " ".repeat(column))));
+        return before.stripTrailing().endsWith("{") ? ", " : '\n' + " ".repeat(column);
     }
 
     private static void movePoint(Map<String, Value> values, String x, String y, String z, Move move, boolean block,
@@ -225,6 +235,18 @@ public final class ZoneTexts {
         put(edits, values.get(x), text(to.x - middle));
         put(edits, values.get(y), text(to.y));
         put(edits, values.get(z), text(to.z - middle));
+    }
+
+    /** A direction that is not written is 0, which is another one after a turn. */
+    private static void turn(Map<String, Value> values, String before, Move move, List<Edit> edits) {
+        float yaw = values.containsKey("yaw") ? number(values.get("yaw")).floatValue() : 0.0F;
+        float turned = move.yaw(yaw);
+        if (values.containsKey("yaw")) {
+            put(edits, values.get("yaw"), text(turned));
+        } else if (turned != yaw && values.containsKey("z")) {
+            int behind = values.get("z").end();
+            edits.add(new Edit(behind, behind, before + "yaw: " + text(turned)));
+        }
     }
 
     /** An area from bottom to top stays one. */

@@ -18,6 +18,9 @@ import java.util.List;
  */
 public final class LookBlocks {
 
+    /** What stands in a file where the world shows. */
+    static final String WORLD = "minecraft:structure_void";
+
     private final NamespacedId site;
     private final String key;
     private final RegionArea area;
@@ -61,13 +64,15 @@ public final class LookBlocks {
     static Schematic cut(Schematic blocks, RegionArea before, RegionArea after) {
         int width = after.x2() - after.x1() + 1, height = after.y2() - after.y1() + 1, length = after.z2() - after.z1() + 1;
         List<String> palette = new ArrayList<>(blocks.palette());
-        palette.add("minecraft:structure_void");
+        // A name that is in the list twice would be lost in the file.
+        if (!palette.contains(WORLD)) palette.add(WORLD);
+        int world = palette.indexOf(WORLD);
         int[] old = blocks.blocks(), cells = new int[width * height * length];
         int at = 0;
         for (int y = after.y1(); y <= after.y2(); y++) {
             for (int z = after.z1(); z <= after.z2(); z++) {
                 for (int x = after.x1(); x <= after.x2(); x++, at++) {
-                    cells[at] = !before.contains(x, y, z) ? palette.size() - 1
+                    cells[at] = !before.contains(x, y, z) ? world
                             : old[((y - before.y1()) * blocks.length() + z - before.z1()) * blocks.width() + x - before.x1()];
                 }
             }

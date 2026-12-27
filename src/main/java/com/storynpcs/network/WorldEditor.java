@@ -648,7 +648,7 @@ public final class WorldEditor {
         runtime.reset(scene, player.getServer());
         runtime.dismiss(id, player.getServer());
         var result = runtime.start(scene, player.serverLevel(), stage(),
-                player.serverLevel().getGameTime());
+                player.serverLevel().getGameTime(), player, null);
         return switch (result.outcome()) {
             case STARTED -> Outcome.done(WorldEntries.text("done.playing"));
             case ALREADY_RUNNING -> Outcome.refused("error.already_playing");
