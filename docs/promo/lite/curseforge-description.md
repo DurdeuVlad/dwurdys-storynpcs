@@ -4,13 +4,18 @@ It is the plugin version of the [StoryNPCs mod](https://www.curseforge.com/minec
 
 ## What players get
 
-| | |
-|---|---|
-| **Conversations** | Click an NPC, read, pick an answer, in Minecraft's own windows. Answers can depend on quests, items and reputation. |
-| **Quests** | Kill, gather, deliver, visit and talk. The side of the screen shows progress, with an arrow and the distance to the next step. `/journal` lists every quest, boss and place. |
-| **Parties** | Do quests together and see each other's health. Everybody who fought a boss gets their own loot. |
-| **Services** | Shops with stock, banks, travel, mail, healers and companions for hire. |
-| **Factions** | Each player has a standing. Anger the goblins and they attack on sight. |
+- **Conversations**: Click an NPC, read, pick an answer, in Minecraft's own windows. Answers can depend on quests, items and reputation.
+- **Quests**: Kill, gather, deliver, visit and talk. The side of the screen shows progress, with an arrow and the distance to the next step. `/journal` lists every quest, boss and place.
+- **Parties**: Do quests together and see each other's health. Everybody who fought a boss gets their own loot.
+- **Boss fights**: Marks on the ground show where the next attack lands. Phases, helpers and shields, with loot for everybody who fought.
+- **Services**: Shops with stock, banks, travel, mail, healers and companions for hire.
+- **Factions**: Each player has a standing. Anger the goblins and they attack on sight.
+
+## A village to start with
+
+**Larkhill** is a farming village below a goblin camp, with 14 villagers and 8 quests from level 1 to level 10. `/storynpcs zone find starter_village` looks for flat land and offers a button to build it there. It takes about 15 seconds. `/storynpcs zone remove starter_village` takes it away and brings the old land back.
+
+You can save a village of your own as one file and place it on another server, or in the mod.
 
 ## What you make, without code
 
@@ -18,6 +23,7 @@ It is the plugin version of the [StoryNPCs mod](https://www.curseforge.com/minec
 - **Quests and conversations** with their own editors. New ones work at once.
 - **Jobs**: guards, farmers, bards, healers, and builders who put up one of 28 buildings block by block.
 - **Scenes** in which several NPCs talk, walk and fight on cue, **spawners**, and **rules** such as "shout when hurt".
+- **Bosses, levels and regions**: attacks and phases in an editor, NPCs with a level and rank, areas with a name, music and rules such as no building.
 - **Scripts** in JavaScript, if you want more.
 - **Undo**: the last 20 versions of everything are kept. Bring one back with a click.
 
@@ -27,7 +33,8 @@ Everything is a YAML file as well, the same as in the mod.
 
 1. Put the jar in `plugins/` and restart the server.
 2. As an operator, on dry open ground, run `/storynpcs quickstart`. You get a small scene to play, and the tools to edit it.
-3. `/storynpcs hub` opens every editor. `/storynpcs config` lists every setting.
+3. For a whole village, run `/storynpcs zone find starter_village`. Larkhill needs 152 by 96 blocks.
+4. `/storynpcs hub` opens every editor. `/storynpcs config` lists every setting.
 
 Permissions such as `storynpcs.quests` let builders work on one thing only, for example with LuckPerms.
 

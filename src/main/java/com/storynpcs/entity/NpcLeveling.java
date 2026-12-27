@@ -135,6 +135,9 @@ final class NpcLeveling {
         npc.showLevel(ServerSettings.LEVELS_SHOW_ON_NPCS.get() ? newLevel : NONE, newRank);
     }
 
+    /** Its wounds from before are healed, also those that are not counted yet. */
+    void forgetWounds() { savedHealth = -1; }
+
     // ---- disk ----
 
     void save(CompoundTag tag) {
