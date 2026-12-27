@@ -162,7 +162,7 @@ final class ZoneBuilding implements ZoneJob {
         land = new ZoneLand(level, frame, zone.manifest().blend());
         ZoneLand.Survey survey = land.survey();
         if (order.level()) {
-            frame = frame.withFloor(survey.ground() - zone.manifest().ground());
+            frame = frame.onGround(level, survey.ground(), zone.manifest().ground());
             land = new ZoneLand(level, frame, zone.manifest().blend());
             survey = land.survey();
         }

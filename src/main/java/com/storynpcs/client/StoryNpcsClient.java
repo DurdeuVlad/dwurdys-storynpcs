@@ -147,10 +147,17 @@ public final class StoryNpcsClient {
     /** A choice that came while another window was open waits until that one is closed. */
     private static void openRewardChoice() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.screen != null || mc.player == null || !mc.player.isAlive()) return;
+        if (mc.level == null || isBusy(mc.screen) || mc.player == null || !mc.player.isAlive()) return;
         var mod = com.storynpcs.StoryNpcsAccess.mod(mc.level);
         var choice = mod == null ? null : mod.getQuestHud().takeOffer();
         if (choice != null) mc.setScreen(new com.storynpcs.client.gui.player.PickRewardScreen(choice));
+    }
+
+    /** The link to a choice is in the chat, which stays open after a click on it. Only what somebody types there is kept. */
+    private static boolean isBusy(net.minecraft.client.gui.screens.Screen screen) {
+        return screen != null && !(screen instanceof net.minecraft.client.gui.screens.ChatScreen
+                && screen.children().stream().noneMatch(child ->
+                        child instanceof net.minecraft.client.gui.components.EditBox box && !box.getValue().isEmpty()));
     }
 
     /** The animations of the world; null while this client is in none. */

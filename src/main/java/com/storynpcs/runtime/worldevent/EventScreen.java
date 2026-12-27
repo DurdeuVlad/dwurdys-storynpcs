@@ -12,6 +12,7 @@ import com.storynpcs.runtime.PlayerSound;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.quest.QuestText;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -21,6 +22,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -121,12 +123,19 @@ final class EventScreen {
     // ---- moments ----
 
     void begins(WorldEvent event, EventRun run, MinecraftServer server) {
-        String region = event.getPlace().getRegion() == null || event.getPlace().isNearPlayer() ? ""
-                : mod.getRegistry().getRegion(event.getPlace().getRegion()).map(Region::getName).orElse("");
         EventPoint at = run.state.middle;
+        String region = event.getPlace().getRegion() == null || event.getPlace().isNearPlayer() ? nameAt(run, server, at)
+                : mod.getRegistry().getRegion(event.getPlace().getRegion()).map(Region::getName).orElse("");
         Component line = !region.isBlank() ? PlayerText.of(KEY + "begins_in", event.getName(), region)
                 : PlayerText.of(KEY + "begins_at", event.getName(), (int) Math.floor(at.x()), (int) Math.floor(at.z()));
         announce(event, run, server, event.getStarted(), line, ChatFormatting.GOLD);
+    }
+
+    /** A spot in a town that has a name is easier to find by it than by numbers. */
+    private String nameAt(EventRun run, MinecraftServer server, EventPoint at) {
+        ServerLevel level = run.level(server);
+        return level == null ? "" : mod.getRegions().at(level, BlockPos.containing(at.x(), at.y(), at.z())).stream()
+                .map(Region::getName).filter(name -> !name.isBlank()).findFirst().orElse("");
     }
 
     void stageBegins(WorldEvent event, EventRun run, EventStage stage) {

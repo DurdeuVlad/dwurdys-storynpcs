@@ -10,6 +10,7 @@ import com.storynpcs.integration.Integrations;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.integration.OutsideNames;
+import com.storynpcs.item.SavedItemData;
 import com.storynpcs.yaml.DefinitionRegistry;
 import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,7 +51,8 @@ public final class QuestText {
         return switch (objective.getType()) {
             case KILL_ENTITY -> Component.translatable(KEY + "kill", killTarget(target, registry));
             case COLLECT_ITEM -> Component.translatable(
-                    KEY + (objective.isConsume() ? "bring" : "collect"), item(target));
+                    KEY + (objective.isConsume() ? "bring" : "collect"),
+                    item(target, objective.getItemData()));
             case VISIT_LOCATION -> Component.translatable(KEY + "visit", place(target, registry));
             case TALK_TO_NPC -> Component.translatable(KEY + "talk", npc(target, registry));
             case CRAFT_ITEM -> Component.translatable(KEY + "craft", thing(target));
@@ -109,7 +111,8 @@ public final class QuestText {
         if (!reward.getDescription().isBlank()) return Component.literal(reward.getDescription());
         return switch (reward.getType()) {
             case EXPERIENCE -> Component.translatable(KEY + "reward.experience", reward.getAmount());
-            case ITEM -> Component.translatable(KEY + "reward.item", reward.getAmount(), item(reward.getTarget()));
+            case ITEM -> Component.translatable(KEY + "reward.item", reward.getAmount(),
+                    item(reward.getTarget(), reward.getItemData()));
             case FACTION_POINTS -> Component.translatable(KEY + "reward.faction",
                     faction(reward.getTarget(), registry),
                     (reward.getAmount() > 0 ? "+" : "") + reward.getAmount());
@@ -157,6 +160,11 @@ public final class QuestText {
         var id = Identifier.tryParse(target);
         var block = id == null ? null : BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
         return block != null ? block.getName() : Component.literal(pretty(target));
+    }
+
+    /** By the name that its author gave it, if there is one. */
+    private static Component item(String target, String data) {
+        return SavedItemData.name(data).orElseGet(() -> item(target));
     }
 
     public static Component item(String target) {

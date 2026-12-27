@@ -6,10 +6,15 @@ import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.Footway;
+import com.storynpcs.runtime.job.SummonerWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -33,6 +38,7 @@ public final class DoorGameTests {
     private static final BlockPos DOOR = new BlockPos(3, 1, 5);
     private static final BlockPos INSIDE = new BlockPos(3, 1, 8);
     private static final BlockPos OUTSIDE = new BlockPos(3, 1, 1);
+    private static final BlockPos BEHIND = new BlockPos(7, 1, 10);
 
     private DoorGameTests() {}
 
@@ -123,6 +129,30 @@ public final class DoorGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "doors_attacker")
+    public static void anAttackerFindsTheWayOutOfAHouse(GameTestHelper helper) {
+        house(helper, false);
+        fence(helper, Blocks.BARRIER);
+        // The short side is closed, and there is a bend on the long one.
+        for (BlockPos pos : List.of(new BlockPos(6, 1, 5), new BlockPos(7, 1, 5))) wall(helper, pos);
+        BlockPos.betweenClosed(new BlockPos(0, 1, 1), new BlockPos(1, 1, 4)).forEach(pos -> wall(helper, pos));
+        StoryNpcEntity npc = npc(helper, "attacker", INSIDE, ai -> {});
+        npc.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(8);
+        Mob enemy = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
+        enemy.snapTo(Vec3.atBottomCenterOf(at(helper, BEHIND)));
+        enemy.setInvulnerable(true);
+        npc.setOnGround(true);
+        var way = npc.getNavigation().createPath(enemy.blockPosition(), 2);
+        helper.assertTrue(way == null || !way.canReach(), "the way through the door is longer than it sees");
+        helper.assertTrue(Footway.leads(npc, at(helper, INSIDE), enemy.blockPosition()), "but there is one");
+        SummonerWork.sendAt(npc, enemy);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(npc.distanceTo(enemy) < 3, "it gets there, is at " + where(helper, npc));
+            enemy.discard();
+            fence(helper, Blocks.AIR);
+        });
+    }
+
     // ---- fixtures ----
 
     /**
@@ -174,6 +204,12 @@ public final class DoorGameTests {
             if (pos.getX() == -2 || pos.getX() == 8 || pos.getZ() == -3 || pos.getZ() == 11) {
                 helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
             }
+        }
+    }
+
+    private static void wall(GameTestHelper helper, BlockPos foot) {
+        for (int y = 0; y < 2; y++) {
+            helper.getLevel().setBlockAndUpdate(at(helper, foot.above(y)), Blocks.BARRIER.defaultBlockState());
         }
     }
 
