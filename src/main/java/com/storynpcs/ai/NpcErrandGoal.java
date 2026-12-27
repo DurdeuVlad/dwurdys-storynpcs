@@ -1,5 +1,6 @@
 package com.storynpcs.ai;
 
+import com.storynpcs.ai.pathing.StoryNpcPathNavigator;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.sim.SimulationScheduler;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -124,12 +125,18 @@ public class NpcErrandGoal extends Goal {
     @Override
     public void start() {
         npc.getNavigation().stop();
+        lookFar(true);
         restart();
+    }
+
+    private void lookFar(boolean far) {
+        if (npc.getNavigation() instanceof StoryNpcPathNavigator navigator) navigator.setOnErrand(far);
     }
 
     @Override
     public void stop() {
         npc.getNavigation().stop();
+        lookFar(false);
     }
 
     @Nullable

@@ -155,6 +155,10 @@ public final class ZoneTexts {
         switch (type) {
             case "npcs" -> {
                 if (path.endsWith("/waypoints/*")) movePoint(values, "x", "y", "z", move, false, edits);
+                if (path.endsWith("routine/steps/*/place")) {
+                    movePoint(values, "x", "y", "z", move, false, edits);
+                    if (values.containsKey("yaw")) put(edits, values.get("yaw"), text(move.yaw(number(values.get("yaw")).floatValue())));
+                }
             }
             case "transports" -> {
                 if (!path.isEmpty()) return;
