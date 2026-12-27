@@ -2,14 +2,17 @@ package com.storynpcs.gametest;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
+import com.storynpcs.domain.boss.BossFight;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.dungeon.DungeonDifficulty;
+import com.storynpcs.domain.dungeon.DungeonPerson;
 import com.storynpcs.domain.dungeon.DungeonRoom;
 import com.storynpcs.domain.dungeon.DungeonSpot;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.region.RegionArea;
 import com.storynpcs.domain.worldevent.EventPoint;
@@ -62,7 +65,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Whole dungeons with players in them. Each is a batch of its own, because the land for copies is shared. */
+/** Whole dungeons with players in them. Each is a batch of its own, because the land for copies is shared.
+ *  They have much time: the server of the tests runs its ticks as fast as it can, files and chunks take as long as ever. */
 @GameTestHolder(StoryNpcs.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class DungeonGameTests {
@@ -70,7 +74,7 @@ public class DungeonGameTests {
     private static final String TEMPLATE = "gametest/empty_3x3x3";
 
     /** Two friends go in, one is beaten, both open the chest, and they go home. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "dungeon_party")
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_party")
     public static void aPartyPlaysItsOwnCopy(GameTestHelper helper) {
         Dungeon dungeon = new Dungeon(id("crypt"), "Crypt");
         Building building = Workshop.startSmall(dungeon);
@@ -94,6 +98,10 @@ public class DungeonGameTests {
         StoryNpcs mod = mod(helper);
         helper.assertTrue(mod.getPartyActions().invite(anna, ben) && mod.getPartyActions().accept(ben, anna.getUUID()), "a party");
         Vec3 home = ben.position();
+        QuestObjective finish = new QuestObjective("finish", QuestObjective.Type.FINISH_DUNGEON, dungeon.getId().toString(), 1);
+        finish.setGuide("0,64,0");
+        var guide = mod.getQuestWorldTracker().guide();
+        helper.assertTrue(guide.spotOf(anna, finish).isPresent(), "outside, the quest shows the way to the door");
         dungeons(helper).open(anna, dungeon.getId().toString());
         dungeons(helper).act(anna, Action.START, dungeon.getId().toString(), "normal");
         helper.assertTrue(dungeons(helper).running().isEmpty(), "it waits for Ben");
@@ -103,6 +111,7 @@ public class DungeonGameTests {
             helper.assertTrue(enemies(anna).size() == 3, "for two players two zombies become three, " + enemies(anna).size());
         }).thenExecute(() -> {
             helper.assertTrue(anna.getInventory().countItem(Items.EMERALD) == 0, "Anna has paid");
+            helper.assertTrue(guide.spotOf(anna, finish).isEmpty(), "inside, the quest does not send her out again");
             anna.setInvulnerable(false);
             anna.hurt(anna.damageSources().mobAttack(enemies(anna).get(0)), 5);
             helper.assertTrue(anna.getHealth() == anna.getMaxHealth(), "nobody is hurt while the place loads");
@@ -154,7 +163,7 @@ public class DungeonGameTests {
     }
 
     /** One copy for two players who do not know each other. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "dungeon_line")
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_line")
     public static void othersWaitInLine(GameTestHelper helper) {
         Dungeon dungeon = new Dungeon(id("line"), "Line");
         Building building = Workshop.startSmall(dungeon);
@@ -190,7 +199,7 @@ public class DungeonGameTests {
     }
 
     /** An owner builds, places an NPC and a monster, saves, and finds it all in the copy that players get. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "dungeon_build")
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_build")
     public static void whatTheOwnerBuildsIsInTheNextCopy(GameTestHelper helper) {
         Dungeon dungeon = new Dungeon(id("built"), "Built");
         save(helper, dungeon, Workshop.startSmall(dungeon));
@@ -250,8 +259,37 @@ public class DungeonGameTests {
         }).thenSucceed();
     }
 
+    /** A boss waits until somebody comes near, so its faction may well be a friendly one. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_boss")
+    public static void aBossOfAnyFactionHasToBeBeaten(GameTestHelper helper) {
+        Dungeon dungeon = new Dungeon(id("throne"), "Throne");
+        Building building = Workshop.startSmall(dungeon);
+        NpcDefinition boss = new NpcDefinition(id("king"), "King"), guide = new NpcDefinition(id("guide"), "Guide");
+        boss.setBoss(new BossFight());
+        var service = mod(helper).getApplicationService();
+        for (NpcDefinition one : List.of(boss, guide)) {
+            service.deleteNpc(one.getId());
+            service.createNpc(one);
+        }
+        dungeon.getRooms().get(0).setEnemies(List.of());
+        dungeon.setPeople(List.of(new DungeonPerson(boss.getId(), new DungeonSpot(256.5, 65, 260.5, 180)),
+                new DungeonPerson(guide.getId(), new DungeonSpot(254.5, 65, 252.5, 0))));
+        save(helper, dungeon, building);
+        ServerPlayer player = player(helper, "Hero");
+        helper.assertTrue(dungeons(helper).tryOut(player, dungeon, "normal").isEmpty(), "goes in");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(isIn(helper, player, dungeon) && king(player, boss).size() == 1,
+                "the king is there")).thenIdle(80).thenExecute(() -> {
+            helper.assertTrue(!line(helper).contains("Done"), "the room is not done while the king lives: " + line(helper));
+            hit(king(player, boss).get(0), player);
+        }).thenWaitUntil(() -> helper.assertTrue(line(helper).contains("Done"), "without him it is, though the guide lives: " + line(helper)))
+                .thenExecute(() -> {
+                    end(helper, dungeon, player);
+                    for (NpcDefinition one : List.of(boss, guide)) service.deleteNpc(one.getId());
+                }).thenSucceed();
+    }
+
     /** A copy of something in the world, and a server that stops while somebody plays. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 600, batch = "dungeon_restart")
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_restart")
     public static void aHouseBecomesADungeonAndARestartBringsPlayersHome(GameTestHelper helper) throws IOException {
         WorkGameTests.ground(helper);
         BlockPos from = WorkGameTests.at(helper, new BlockPos(2, 0, 2)), to = WorkGameTests.at(helper, new BlockPos(12, 4, 12));
@@ -276,6 +314,29 @@ public class DungeonGameTests {
             helper.assertTrue(dungeons(helper).running().isEmpty(), "nobody plays after a restart");
         }).thenWaitUntil(() -> helper.assertTrue(player.level() == helper.getLevel() && player.position().distanceTo(home) < 0.1,
                 "the player is brought home")).thenExecute(() -> end(helper, dungeon, player)).thenSucceed();
+    }
+
+    /** Nobody sends operators home while they look around, but one who played and joins again wants to go home as well. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "dungeon_operator")
+    public static void anOperatorComesHomeAfterARestart(GameTestHelper helper) {
+        Dungeon dungeon = new Dungeon(id("operator"), "Operator");
+        save(helper, dungeon, Workshop.startSmall(dungeon));
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer owner = player(helper, "Operator");
+        server.getPlayerList().op(owner.getGameProfile());
+        Vec3 home = owner.position();
+        ServerPlayer[] again = new ServerPlayer[1];
+        helper.assertTrue(dungeons(helper).tryOut(owner, dungeon, "normal").isEmpty(), "goes in");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(isIn(helper, owner, dungeon), "is in it")).thenExecute(() -> {
+            WorkGameTests.leave(owner);
+            dungeons(helper).close();
+            dungeons(helper).open(server.getWorldPath(LevelResource.ROOT).resolve("storynpcs").resolve("dungeon_copies"));
+            again[0] = joinAgain(helper, owner);
+        }).thenWaitUntil(() -> helper.assertTrue(again[0].level() == helper.getLevel()
+                && again[0].position().distanceTo(home) < 0.1, "is home, " + again[0].position())).thenExecute(() -> {
+            server.getPlayerList().deop(again[0].getGameProfile());
+            end(helper, dungeon, again[0]);
+        }).thenSucceed();
     }
 
     // ---- helpers ----
@@ -350,6 +411,11 @@ public class DungeonGameTests {
         return player.serverLevel().getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(40), Mob::isAlive);
     }
 
+    private static List<StoryNpcEntity> king(ServerPlayer player, NpcDefinition boss) {
+        return player.serverLevel().getEntitiesOfClass(StoryNpcEntity.class, player.getBoundingBox().inflate(40),
+                npc -> npc.isAlive() && boss.getId().toString().equals(npc.getDefinitionId()));
+    }
+
     private static BlockPos inLand(ServerPlayer player, int x, int y, int z) {
         BlockPos corner = DungeonLand.cornerNear(player.getX(), player.getZ());
         return new BlockPos(corner.getX() + x, y, corner.getZ() + z);
@@ -374,6 +440,10 @@ public class DungeonGameTests {
     private static void hit(Mob enemy, ServerPlayer player) {
         enemy.invulnerableTime = 0;
         enemy.hurt(player.damageSources().playerAttack(player), 1000);
+    }
+
+    private static ServerPlayer joinAgain(GameTestHelper helper, ServerPlayer player) {
+        return RankingGameTests.player(helper, player.getGameProfile().getName(), player.getUUID());
     }
 
     private static ServerPlayer player(GameTestHelper helper, String name) {

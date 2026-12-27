@@ -11,7 +11,7 @@ public class DungeonPerson {
 
     /** Whether it has to be beaten in a room whose goal is that. */
     public enum Counts {
-        /** When it attacks players by itself. */
+        /** When it attacks players by itself, or is a boss. */
         IF_HOSTILE,
         YES,
         NO

@@ -188,7 +188,6 @@ public final class QuestText {
         if (target.startsWith("#")) return Component.literal(pretty(target.substring(1)));
         var id = ResourceLocation.tryParse(target.trim());
         var item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
-        // Not its description: a server can have a word of its own for coins.
         return item != null ? new ItemStack(item).getHoverName() : Component.literal(pretty(target));
     }
 

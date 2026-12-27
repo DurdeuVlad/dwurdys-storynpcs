@@ -38,7 +38,8 @@ public class RankingGameTests {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "ranking")
     public static void whoIsAwayKeepsTheirPlace(GameTestHelper helper) {
-        NamespacedId prey = NamespacedId.of("storynpcs:test/ranked_prey");
+        // A new one in each run, since the world remembers who has beaten it.
+        NamespacedId prey = NamespacedId.of("storynpcs:test/ranked_prey_" + UUID.randomUUID());
         Question question = new Question(RankingBy.NPC_DEFEATS, prey.toString(), RankingPeriod.ALL_TIME, false);
         ServerPlayer first = player(helper, "RankFirst");
         ServerPlayer second = player(helper, "RankSecond");

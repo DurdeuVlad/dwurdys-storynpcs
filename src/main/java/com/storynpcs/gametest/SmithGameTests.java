@@ -22,9 +22,9 @@ import com.storynpcs.runtime.smith.Smithy;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import com.storynpcs.compat.ItemData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -248,6 +248,9 @@ public final class SmithGameTests {
         new GearUpgrade(0, 0).putOn(sword);
         helper.assertTrue(ItemStack.isSameItemSameTags(sword, new ItemStack(Items.DIAMOND_SWORD)),
                 "at zero it is a plain sword again, which stacks and sells like one");
+        CompoundTag saved = leveled(Items.DIAMOND_SWORD, 4).getOrCreateTag().getCompound("storynpcs:upgrade");
+        helper.assertTrue(saved.getInt("level") == 4 && saved.contains("failures"),
+                "saved in the form that StoryNPCs for Minecraft 1.21.1 reads: " + saved);
         helper.assertTrue(new GearUpgrade(5000, -3).equals(new GearUpgrade(99, 0)), "wrong numbers do not lose the item");
         helper.succeed();
     }
