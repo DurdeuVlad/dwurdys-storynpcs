@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/** Nothing in Lite sends this yet, so what waits for it never happens. */
+/** A player has pulled something out of the water. */
 public final class ItemFishedEvent extends PlayerEvent {
     private final List<ItemStack> drops;
 

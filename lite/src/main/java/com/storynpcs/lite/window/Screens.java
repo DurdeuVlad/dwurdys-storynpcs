@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.Set;
 import java.util.Locale;
+import java.util.Set;
 import java.util.logging.Level;
 
 /** Shows with what Minecraft has what the mod would open in its own screens. */
@@ -42,6 +42,7 @@ public final class Screens {
         overheads.tick(player, tick);
         tracker.tick(player, tick);
         surroundings.tick(player, tick);
+        TaskBoard.tick(player, tick);
     }
 
     /** The client starts anew, after a death or in another world. */
@@ -49,6 +50,9 @@ public final class Screens {
         overheads.forget(player);
         surroundings.startsAnew(player);
     }
+
+    /** @param other whom this player no longer sees */
+    public void lostSight(ServerPlayer player, ServerPlayer other) { overheads.lostSight(player, other.getUUID()); }
 
     public void left(ServerPlayer player) { editors.forget(player.getUUID()); }
 
@@ -86,6 +90,10 @@ public final class Screens {
             case ClientboundFightMusicPayload music -> surroundings.music(player,
                     music.event() ? NpcMusic.Slot.EVENT : NpcMusic.Slot.FIGHT, music.sound());
             case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
+            case ClientboundTitlePayload title -> overheads.title(player, title.player(), title.text(), title.color());
+            case ClientboundBoardPayload board -> TaskBoard.show(player, answers, board);
+            case ClientboundRankingPayload ranking -> RankingList.show(player, ranking);
+            case ClientboundRewardChoicePayload choice -> RewardChoice.show(player, answers, choice);
             default -> {
                 if (!editors.show(player, payload)) plugin.getLogger().fine("Not shown: " + payload.type().id());
             }

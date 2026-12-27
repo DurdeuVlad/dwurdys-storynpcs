@@ -2,14 +2,18 @@ package com.storynpcs.lite;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.block.BlockKind;
+import com.storynpcs.domain.block.BlockSettings;
 import com.storynpcs.domain.block.LocationSettings;
 import com.storynpcs.domain.schematic.Schematic;
+import com.storynpcs.lite.board.Board;
+import com.storynpcs.lite.board.Boards;
 import com.storynpcs.runtime.quest.RememberedPlaces;
 import com.storynpcs.runtime.quest.Whereabouts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.List;
@@ -24,7 +28,10 @@ public final class Places {
 
     private Places() {}
 
-    public static boolean isPlace(String block) { return block.equals(BLOCK) || block.startsWith(BLOCK + "["); }
+    private static boolean isPlace(String block) { return block.equals(BLOCK) || block.startsWith(BLOCK + "["); }
+
+    /** Whether a block of the mod in a zone is something that Lite keeps in its own way. */
+    public static boolean isKept(String block) { return isPlace(block) || Boards.isBoard(block); }
 
     /** Whether the player is at one of the places of this name. */
     public static boolean isAt(ServerPlayer player, String name) {
@@ -37,8 +44,17 @@ public final class Places {
         });
     }
 
-    /** What a zone brings along for this block, if it is a place. */
-    public static void remember(ServerLevel level, BlockPos pos, Schematic.BlockEntityRecord block) {
+    /**
+     * What a zone brings along for this block, if it is a place or a board.
+     *
+     * @param state    the block as the file writes it, with its properties
+     * @param rotation how the zone is turned
+     */
+    public static void remember(ServerLevel level, BlockPos pos, Schematic.BlockEntityRecord block, String state, Rotation rotation) {
+        if (Boards.isBoard(state)) {
+            Boards.of(level.getServer()).put(level, pos, state, rotation, block.data().getStringOr(SETTINGS, "{}"));
+            return;
+        }
         if (!isPlace(block.id())) return;
         try {
             var place = (LocationSettings) BlockKind.QUEST_LOCATION.read(block.data().getStringOr(SETTINGS, ""));
@@ -52,25 +68,36 @@ public final class Places {
     public static void forget(ServerLevel level, BlockPos corner, BlockPos end) {
         RememberedPlaces places = RememberedPlaces.of(level.getServer());
         inside(level, corner, end).forEach(places::forget);
+        Boards boards = Boards.of(level.getServer());
+        boards.inside(level, corner, end).forEach(boards::remove);
     }
 
-    /** Puts the places into a zone that is being saved, as the blocks that the mod would find there. */
+    /** Puts the places and boards into a zone that is being saved, as the blocks that the mod would find there. */
     public static void addTo(ServerLevel level, BlockPos corner, int width, int height, int length,
                              List<String> palette, int[] blocks, List<Schematic.BlockEntityRecord> contents) {
         RememberedPlaces places = RememberedPlaces.of(level.getServer());
         for (var place : inside(level, corner, corner.offset(width - 1, height - 1, length - 1))) {
             if (!level.getBlockState(place.pos()).isAir()) continue; // something was built there
-            if (!palette.contains(BLOCK)) palette.add(BLOCK);
-            BlockPos in = place.pos().subtract(corner);
-            blocks[(in.getY() * length + in.getZ()) * width + in.getX()] = palette.indexOf(BLOCK);
             RememberedPlaces.Location location = places.locations().get(place);
             LocationSettings settings = new LocationSettings();
             settings.setName(location.name());
             settings.setRange(location.range());
-            CompoundTag data = new CompoundTag();
-            data.putString(SETTINGS, BlockKind.write(settings));
-            contents.add(new Schematic.BlockEntityRecord(in.getX(), in.getY(), in.getZ(), BLOCK, data));
+            add(place.pos().subtract(corner), BLOCK, BLOCK, settings, width, length, palette, blocks, contents);
         }
+        for (Board board : Boards.of(level.getServer()).inside(level, corner, corner.offset(width - 1, height - 1, length - 1))) {
+            if (!level.getBlockState(board.pos()).isAir()) continue;
+            add(board.pos().subtract(corner), StoryNpcs.MOD_ID + ":" + board.kind().path(), board.state(), board.settings(),
+                    width, length, palette, blocks, contents);
+        }
+    }
+
+    private static void add(BlockPos in, String id, String state, BlockSettings settings, int width, int length,
+                            List<String> palette, int[] blocks, List<Schematic.BlockEntityRecord> contents) {
+        if (!palette.contains(state)) palette.add(state);
+        blocks[(in.getY() * length + in.getZ()) * width + in.getX()] = palette.indexOf(state);
+        CompoundTag data = new CompoundTag();
+        data.putString(SETTINGS, BlockKind.write(settings));
+        contents.add(new Schematic.BlockEntityRecord(in.getX(), in.getY(), in.getZ(), id, data));
     }
 
     private static List<RememberedPlaces.BlockPlace> inside(ServerLevel level, BlockPos corner, BlockPos end) {

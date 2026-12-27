@@ -39,6 +39,7 @@ public final class Editors {
             case ClientboundFactionSaveResultPayload result -> {
                 if (desk.factions != null) desk.factions.onResult(result);
             }
+            case ClientboundBlockEditorOpenPayload board -> BoardEditor.open(desk, board);
             case ClientboundHubOpenPayload hub -> {
                 desk.entry = null;
                 desk.history = null;

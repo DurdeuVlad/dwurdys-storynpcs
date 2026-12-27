@@ -7,17 +7,22 @@ import net.neoforged.bus.api.Event;
 
 public abstract class ItemEntityPickupEvent extends Event {
 
-    /** Nothing in Lite sends this yet, so what waits for it never happens. */
+    /** A player gets an item that lay on the ground. */
     public static final class Post extends ItemEntityPickupEvent {
         private final Player player;
         private final ItemEntity item;
         private final ItemStack original;
+        private final ItemStack current;
 
-        /** @param original what lay there before the player took some or all of it */
-        public Post(Player player, ItemEntity item, ItemStack original) {
+        /**
+         * @param original what lay there before the player took some or all of it
+         * @param current  what is left of it
+         */
+        public Post(Player player, ItemEntity item, ItemStack original, ItemStack current) {
             this.player = player;
             this.item = item;
             this.original = original;
+            this.current = current;
         }
 
         public Player getPlayer() { return player; }
@@ -26,6 +31,6 @@ public abstract class ItemEntityPickupEvent extends Event {
 
         public ItemStack getOriginalStack() { return original; }
 
-        public ItemStack getCurrentStack() { return item.getItem(); }
+        public ItemStack getCurrentStack() { return current; }
     }
 }

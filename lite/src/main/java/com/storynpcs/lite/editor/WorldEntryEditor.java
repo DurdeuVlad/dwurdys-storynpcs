@@ -11,8 +11,8 @@ import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.lite.window.Window;
 import com.storynpcs.network.ClientboundWorldEntryPayload;
 import com.storynpcs.network.ClientboundWorldResultPayload;
-import com.storynpcs.network.ServerboundWorldPayload;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
+import com.storynpcs.network.ServerboundWorldPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
@@ -74,7 +74,9 @@ final class WorldEntryEditor extends FormWindow {
         if (session.form() instanceof RecipeForm recipe) {
             add.add(Component.translatable("gui.storynpcs.lite.recipe_items"), null, () -> new RecipeGrid(this, recipe).open());
         }
-        if (session.section() == WorldSection.SCENES) add.add(Component.translatable(TEXT + "play_now"), null, this::play);
+        if (session.section() == WorldSection.SCENES || session.section() == WorldSection.EVENTS) {
+            add.add(Component.translatable(TEXT + (session.section() == WorldSection.EVENTS ? "start_now" : "play_now")), null, this::play);
+        }
         if (session.isNew()) return;
         String label = session.section() == WorldSection.PLAYERS ? "start_over" : "delete";
         add.add(Component.translatable(TEXT + (deleting ? label + "_again" : label)).withStyle(ChatFormatting.RED), null, () -> {
@@ -98,7 +100,7 @@ final class WorldEntryEditor extends FormWindow {
         send(save.requestId(), Action.SAVE, save.id(), save.json(), save.expectedRevision());
     }
 
-    /** Saves the scene if that is still to be done, and plays it where the author stands. */
+    /** Saves it if that is still to be done, then plays the scene where the author stands or starts the event. */
     private void play() {
         if (session.isDirty() || session.isNew()) save();
         if (!session.isDirty() && !session.isNew()) send(UUID.randomUUID(), Action.PLAY, session.id(), "", 0);

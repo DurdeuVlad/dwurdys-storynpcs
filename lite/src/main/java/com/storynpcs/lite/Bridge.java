@@ -1,6 +1,5 @@
 package com.storynpcs.lite;
 
-import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.destroystokyo.paper.event.server.ServerTickEndEvent;
@@ -8,42 +7,65 @@ import com.storynpcs.creator.recipe.AuthoredCraftingRecipe;
 import com.storynpcs.lite.entity.NpcBody;
 import com.storynpcs.lite.entity.Viewers;
 import com.storynpcs.lite.window.Screens;
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
+import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
+import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.StatAwardEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.bukkit.Location;
+import org.bukkit.Statistic;
 import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.damage.CraftDamageSource;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.potion.CraftPotionUtil;
+import org.bukkit.craftbukkit.util.CraftMagicNumbers;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityPortalEvent;
+import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerExpChangeEvent;
+import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerStatisticIncrementEvent;
 import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldSaveEvent;
@@ -52,6 +74,7 @@ import org.bukkit.potion.PotionEffect;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 /** Tells the mod what happens, in the events it knows from NeoForge. */
 final class Bridge implements Listener {
@@ -108,6 +131,7 @@ final class Bridge implements Listener {
 
     @EventHandler public void on(PlayerQuitEvent event) {
         screens.left(((CraftPlayer) event.getPlayer()).getHandle());
+        NameTitles.forget(event.getPlayer().getUniqueId());
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(((CraftPlayer) event.getPlayer()).getHandle()));
     }
 
@@ -124,11 +148,67 @@ final class Bridge implements Listener {
         NeoForge.EVENT_BUS.post(new PlayerXpEvent.XpChange(((CraftPlayer) event.getPlayer()).getHandle(), event.getAmount()));
     }
 
+    @EventHandler public void on(PlayerTrackEntityEvent event) {
+        if (!(event.getEntity() instanceof Player seen)) return;
+        NeoForge.EVENT_BUS.post(new PlayerEvent.StartTracking(((CraftPlayer) event.getPlayer()).getHandle(), ((CraftPlayer) seen).getHandle()));
+    }
+
+    @EventHandler public void on(PlayerUntrackEntityEvent event) {
+        if (!(event.getEntity() instanceof Player seen)) return;
+        var player = ((CraftPlayer) event.getPlayer()).getHandle();
+        screens.lostSight(player, ((CraftPlayer) seen).getHandle());
+        NeoForge.EVENT_BUS.post(new PlayerEvent.StopTracking(player, ((CraftPlayer) seen).getHandle()));
+    }
+
+    // ---- what players do ----
+
+    /** The only statistic the mod looks at. Paper asks before it counts, as NeoForge does. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(PlayerStatisticIncrementEvent event) {
+        if (event.getStatistic() != Statistic.CRAFT_ITEM || event.getMaterial() == null) return;
+        NeoForge.EVENT_BUS.post(new StatAwardEvent(((CraftPlayer) event.getPlayer()).getHandle(),
+                Stats.ITEM_CRAFTED.get(CraftMagicNumbers.getItem(event.getMaterial())), event.getNewValue()));
+    }
+
+    /** Comes once for each thing on the hook. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(PlayerFishEvent event) {
+        if (event.getState() != PlayerFishEvent.State.CAUGHT_FISH || event.getCaught() == null
+                || !(((CraftEntity) event.getCaught()).getHandle() instanceof ItemEntity caught)) return;
+        NeoForge.EVENT_BUS.post(new ItemFishedEvent(((CraftPlayer) event.getPlayer()).getHandle(), List.of(caught.getItem())));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void on(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        ItemEntity item = (ItemEntity) ((CraftEntity) event.getItem()).getHandle();
+        // While Paper asks, the item is as large as what the player takes.
+        NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Post(((CraftPlayer) player).getHandle(), item,
+                item.getItem().copy(), ItemStack.EMPTY));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR) public void on(org.bukkit.event.player.PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
+                || event.useInteractedBlock() == Event.Result.DENY) return;
+        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(((CraftPlayer) event.getPlayer()).getHandle(),
+                event.getHand() == EquipmentSlot.HAND ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND,
+                ((CraftBlock) event.getClickedBlock()).getPosition()));
+    }
+
     // ---- entities ----
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void on(EntityPortalEvent event) { travel(event); }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true) public void on(EntityTeleportEvent event) { travel(event); }
+
+    private static void travel(EntityTeleportEvent event) {
+        Location to = event.getTo();
+        if (to == null || to.getWorld() == null || to.getWorld().equals(event.getFrom().getWorld())) return;
+        var travel = NeoForge.EVENT_BUS.post(new EntityTravelToDimensionEvent(
+                ((CraftEntity) event.getEntity()).getHandle(), ((CraftWorld) to.getWorld()).getHandle().dimension()));
+        if (travel.isCanceled()) event.setCancelled(true);
+    }
 
     @EventHandler public void on(EntityRemoveFromWorldEvent event) {
         var entity = ((CraftEntity) event.getEntity()).getHandle();
-        if (entity instanceof NpcBody) NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(entity, entity.level()));
+        if (entity instanceof NpcBody || entity instanceof Creeper) NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(entity, entity.level()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) public void on(EntityDamageEvent event) {

@@ -22,10 +22,11 @@ import java.util.function.Function;
 public final class Tool {
     private static final String MARK = "storynpcs_tool";
     private static final Map<String, Tool> ALL = new LinkedHashMap<>();
-    private static final Map<String, Item> SHOWN = Map.of("npc_wand", Items.STICK, "npc_cloner", Items.PRISMARINE_SHARD,
-            "npc_path", Items.LEAD, "npc_mounter", Items.SADDLE, "npc_dialogue_wand", Items.FEATHER,
-            "nbt_book", Items.BOOK, "npc_teleporter", Items.ENDER_PEARL, "npc_remover", Items.SHEARS,
-            "npc_soulstone", Items.AMETHYST_SHARD, "region_wand", Items.BREEZE_ROD);
+    private static final Map<String, Item> SHOWN = Map.ofEntries(Map.entry("npc_wand", Items.STICK), Map.entry("npc_cloner", Items.PRISMARINE_SHARD),
+            Map.entry("npc_path", Items.LEAD), Map.entry("npc_mounter", Items.SADDLE), Map.entry("npc_dialogue_wand", Items.FEATHER),
+            Map.entry("nbt_book", Items.BOOK), Map.entry("npc_teleporter", Items.ENDER_PEARL), Map.entry("npc_remover", Items.SHEARS),
+            Map.entry("npc_soulstone", Items.AMETHYST_SHARD), Map.entry("region_wand", Items.BREEZE_ROD),
+            Map.entry("quest_board", Items.OAK_SIGN), Map.entry("ranking_board", Items.PAINTING));
 
     private final String id;
     private final ToolItem behavior;

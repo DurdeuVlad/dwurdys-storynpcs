@@ -59,6 +59,28 @@ final class Looks {
         return mob != null ? mob : mannequin(profile(look), look.showLayers(), look.title(), plate, scale);
     }
 
+    /** The lines of the name plate that clients draw above it by themselves. */
+    static List<Component> plate(StoryNpcEntity npc) {
+        Component name = npc.getCustomName();
+        boolean isShown = npc.isCustomNameVisible();
+        Optional<Component> title = Optional.empty();
+        for (DataValue<?> value : npc.disguise().data()) {
+            switch (value.id()) {
+                case CUSTOM_NAME -> name = text(value).orElse(null);
+                case NAME_VISIBLE -> isShown = (Boolean) value.value();
+                case DESCRIPTION -> {
+                    if (npc.disguise().type() == EntityType.MANNEQUIN) title = text(value);
+                }
+                default -> {}
+            }
+        }
+        if (name == null || !isShown) return List.of();
+        return title.isPresent() ? List.of(name, title.get()) : List.of(name);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Optional<Component> text(DataValue<?> value) { return (Optional<Component>) value.value(); }
+
     private static Disguise mob(NpcBody npc, DisplayProjection look, List<DataValue<?>> plate, double scale) {
         var figure = MobBody.create(look, npc.level()).map(MobBody::figure).orElse(null);
         if (figure == null) return null;

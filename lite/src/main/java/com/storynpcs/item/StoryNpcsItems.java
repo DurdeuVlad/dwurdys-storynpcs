@@ -1,6 +1,8 @@
 package com.storynpcs.item;
 
+import com.storynpcs.domain.block.BlockKind;
 import com.storynpcs.lite.Tool;
+import com.storynpcs.lite.board.BoardItem;
 import net.neoforged.bus.api.IEventBus;
 
 /** Replaces the mod's class of this name: its tools are vanilla items with a mark, see {@link Tool}. */
@@ -17,6 +19,10 @@ public final class StoryNpcsItems {
     public static final Tool NPC_REMOVER = new Tool("npc_remover", NpcRemoverItem::new);
     public static final Tool NPC_SOULSTONE = new Tool("npc_soulstone", NpcSoulStoneItem::new);
     public static final Tool REGION_WAND = new Tool("region_wand", RegionWandItem::new);
+
+    /** Blocks in the mod. */
+    public static final Tool QUEST_BOARD = new Tool("quest_board", BoardItem.of(BlockKind.QUEST_BOARD));
+    public static final Tool RANKING_BOARD = new Tool("ranking_board", BoardItem.of(BlockKind.RANKING_BOARD));
 
     public static void register(IEventBus modEventBus) {}
 }

@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.command.StoryNpcsCommands;
+import com.storynpcs.lite.board.BoardKeeper;
 import com.storynpcs.lite.entity.Loading;
 import com.storynpcs.lite.entity.NpcBody;
 import com.storynpcs.lite.skin.Skins;
@@ -45,6 +46,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
     private StoryNpcs mod;
     private Screens screens;
     private Skins skins;
+    private BoardKeeper boards;
 
     @Override public void onEnable() {
         String running = SharedConstants.getCurrentVersion().name();
@@ -78,6 +80,9 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Bridge(screens), this);
         getServer().getPluginManager().registerEvents(new Tools(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
+        getServer().getPluginManager().registerEvents(new NameTitles(), this);
+        boards = new BoardKeeper(mod);
+        getServer().getPluginManager().registerEvents(boards, this);
         skins = new Skins(this, getFile().toPath());
         try {
             skins.open();
@@ -124,6 +129,7 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
     @Override public void onDisable() {
         if (mod == null) return;
         MinecraftServer server = MinecraftServer.getServer();
+        boards.clear();
         for (var level : server.getAllLevels()) {
             for (var entity : level.getAllEntities()) {
                 if (entity instanceof NpcBody npc) npc.keepForLastSave();
