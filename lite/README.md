@@ -95,7 +95,7 @@ Minecraft 1.21.11. With [ViaVersion](https://viaversion.com) and ViaBackwards al
 | Player's game | Windows | Skins |
 | --- | --- | --- |
 | 1.21.9 and newer (looked at: 1.21.11, 26.1.2) | dialogs | yes |
-| before 1.21.9 (looked at: 1.21.4) | ViaBackwards makes chest windows of them | NPCs look like one of Minecraft's default players; mob bodies are not affected |
+| before 1.21.9 (looked at: 1.21.4) | ViaBackwards makes chest windows of them | NPCs look like one of Minecraft's default players, without the line under their name; mob bodies are not affected |
 
 Players with a game before 1.21.9 are not asked for the skins, because it could not show them.
 

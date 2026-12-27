@@ -124,6 +124,10 @@ final class Looks {
                 path.replaceFirst("^textures/", "").replaceFirst("\\.png$", ""))));
     }
 
+    static boolean isSkin(DataValue<?> value) {
+        return value.id() == PROFILE && value.value() instanceof ResolvableProfile;
+    }
+
     /** Leaves out pictures the client does not have: it would show purple squares in their place. */
     static DataValue<?> forClient(DataValue<?> value, UUID player) {
         if (value.id() != PROFILE || !(value.value() instanceof ResolvableProfile profile)) return value;

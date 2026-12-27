@@ -64,7 +64,7 @@ These need the [mod](https://www.curseforge.com/minecraft/mc-mods/storynpcs) in 
 
 - **Paper 1.21.11** with Java 21, not Spigot. Not tried on Folia or on forks of Paper.
 - **Skins** reach players as a small resource pack that the server hands out itself. There is nothing to host. Who says no sees the NPCs without their skins. Behind a proxy such as Velocity, one setting is needed: see the guide.
-- **Players on other versions** can join with ViaVersion and ViaBackwards. Tested with 26.1.2 and 1.21.4. Before 1.21.9, NPCs show one of Minecraft's default skins.
+- **Players on other versions** can join with ViaVersion and ViaBackwards. Tested with 26.1.2 and 1.21.4. Before 1.21.9, NPCs show one of Minecraft's default skins, without the line under their name.
 - **This is a beta.** It was tested with 20 bot players and about 140 NPCs at once, at 14 ms per tick on 4 cores, and not yet by a group of real people. Try it on a copy of your server first, and tell us what you find.
 
 ***

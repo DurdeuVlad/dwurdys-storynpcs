@@ -1,5 +1,6 @@
 package com.storynpcs.lite.entity;
 
+import com.mojang.datafixers.util.Pair;
 import com.storynpcs.entity.StoryNpcEntity;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -11,7 +12,10 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.server.level.ChunkMap;
@@ -20,14 +24,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
 
 /** Lets every client see the mod's entities in their {@link Disguise}. */
 public final class Viewers {
@@ -136,55 +145,85 @@ public final class Viewers {
 
     private static final class Rewriter extends ChannelOutboundHandlerAdapter {
         private final UUID player;
+        private final Map<Integer, Shown> shown = new HashMap<>();
 
         Rewriter(UUID player) { this.player = player; }
 
         @Override public void write(ChannelHandlerContext context, Object message, ChannelPromise promise) throws Exception {
+            List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
             Object sent = message;
             if (message instanceof BundlePacket<?> bundle) {
-                List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
                 boolean changed = false;
-                for (var packet : bundle.subPackets()) changed |= rewrite(packet, packets, player);
+                for (var packet : bundle.subPackets()) changed |= rewrite(packet, packets);
                 if (changed) sent = new ClientboundBundlePacket(packets);
-            } else if (message instanceof ClientboundAddEntityPacket || message instanceof ClientboundSetEntityDataPacket
-                    || message instanceof ClientboundUpdateAttributesPacket) {
-                List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
-                if (rewrite((Packet<?>) message, packets, player)) {
-                    sent = packets.size() == 1 ? packets.get(0) : new ClientboundBundlePacket(packets);
-                }
+            } else if (message instanceof Packet<?> packet && rewrite(packet, packets)) {
+                sent = packets.size() == 1 ? packets.get(0) : new ClientboundBundlePacket(packets);
             }
             super.write(context, sent, promise);
         }
-    }
 
-    /** Adds what goes out in place of a packet; true when that is something else. */
-    @SuppressWarnings("unchecked")
-    private static boolean rewrite(Packet<?> packet, List<Packet<? super ClientGamePacketListener>> out, UUID player) {
-        Disguise worn = switch (packet) {
-            case ClientboundAddEntityPacket add -> worn(add.getId());
-            case ClientboundSetEntityDataPacket data -> worn(data.id());
-            case ClientboundUpdateAttributesPacket attributes -> worn(attributes.getEntityId());
-            default -> null;
-        };
-        if (worn == null) {
+        /** Adds what goes out in place of a packet; true when that is something else. */
+        @SuppressWarnings("unchecked")
+        private boolean rewrite(Packet<?> packet, List<Packet<? super ClientGamePacketListener>> out) {
+            switch (packet) {
+                case ClientboundAddEntityPacket add when worn(add.getId()) instanceof Disguise worn -> {
+                    var now = shown.compute(add.getId(), (id, before) -> new Shown());
+                    out.add(add);
+                    if (!worn.data().isEmpty()) now.tell(add.getId(), forClient(worn.data(), player), out);
+                    if (worn.scale() > 0) out.add(scale(add.getId(), worn));
+                    return true;
+                }
+                case ClientboundSetEntityDataPacket data when worn(data.id()) instanceof Disguise worn -> {
+                    shown.computeIfAbsent(data.id(), id -> new Shown())
+                            .tell(data.id(), forClient(with(worn, data.packedItems()), player), out);
+                    return true;
+                }
+                case ClientboundUpdateAttributesPacket attributes when worn(attributes.getEntityId()) instanceof Disguise worn -> {
+                    out.add(attributes);
+                    if (worn.scale() > 0) out.add(scale(attributes.getEntityId(), worn));
+                    return true;
+                }
+                case ClientboundSetEquipmentPacket equipment when shown.get(equipment.getEntity()) instanceof Shown now ->
+                        equipment.getSlots().forEach(slot -> now.wears(slot.getFirst(), slot.getSecond()));
+                case ClientboundRemoveEntitiesPacket gone -> gone.getEntityIds().forEach((int id) -> shown.remove(id));
+                case ClientboundRespawnPacket elsewhere -> shown.clear();
+                default -> {}
+            }
             out.add((Packet<? super ClientGamePacketListener>) packet);
             return false;
         }
-        switch (packet) {
-            case ClientboundAddEntityPacket add -> {
-                out.add(add);
-                if (!worn.data().isEmpty()) out.add(new ClientboundSetEntityDataPacket(add.getId(), forClient(worn.data(), player)));
-                if (worn.scale() > 0) out.add(scale(add.getId(), worn));
-            }
-            case ClientboundSetEntityDataPacket data -> out.add(
-                    new ClientboundSetEntityDataPacket(data.id(), forClient(with(worn, data.packedItems()), player)));
-            case ClientboundUpdateAttributesPacket attributes -> {
-                out.add(attributes);
-                if (worn.scale() > 0) out.add(scale(attributes.getEntityId(), worn));
-            }
-            default -> throw new IllegalStateException();
+    }
+
+    /**
+     * What one client knows of one NPC. For players with a game before 1.21.9 ViaBackwards builds an NPC anew
+     * whenever its skin arrives, and then translates the items it wears a second time: the player sees other
+     * items, or is thrown out of the server. So a skin only goes out when it is another one, with empty hands.
+     */
+    private static final class Shown {
+        private final Map<EquipmentSlot, ItemStack> worn = new EnumMap<>(EquipmentSlot.class);
+        private Object skin;
+
+        void wears(EquipmentSlot slot, ItemStack item) {
+            if (item.isEmpty()) worn.remove(slot);
+            else worn.put(slot, item);
         }
-        return true;
+
+        void tell(int id, List<DataValue<?>> data, List<Packet<? super ClientGamePacketListener>> out) {
+            Object now = data.stream().filter(Looks::isSkin).<Object>map(DataValue::value).findFirst().orElse(null);
+            if (now == null || now.equals(skin)) {
+                out.add(new ClientboundSetEntityDataPacket(id, data.stream().filter(value -> !Looks.isSkin(value)).toList()));
+                return;
+            }
+            skin = now;
+            if (!worn.isEmpty()) out.add(equipment(id, item -> ItemStack.EMPTY));
+            out.add(new ClientboundSetEntityDataPacket(id, data));
+            if (!worn.isEmpty()) out.add(equipment(id, item -> item));
+        }
+
+        private ClientboundSetEquipmentPacket equipment(int id, UnaryOperator<ItemStack> as) {
+            return new ClientboundSetEquipmentPacket(id, worn.entrySet().stream()
+                    .map(slot -> Pair.of(slot.getKey(), as.apply(slot.getValue()))).toList());
+        }
     }
 
     private static List<DataValue<?>> forClient(List<DataValue<?>> data, UUID player) {
