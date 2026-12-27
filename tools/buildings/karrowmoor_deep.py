@@ -84,12 +84,14 @@ class Deep(Village):
                             and sum((x + a, y, z + b) in self.cells for a, b in STEP.values()) and not dice(x + 7 * y, z, seed, one_in):
                         self.set(x, y, z, 'cobweb')
 
-    def rubble(self, floor, x0, z0, x1, z1, one_in, kinds, seed=81):
-        """Stones along the walls."""
+    def rubble(self, floor, x0, z0, x1, z1, one_in, kinds, seed=81, free=()):
+        """Stones along the walls, but none at the places in 'free', where somebody stands."""
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
+                if (x, z) in free:
+                    continue
                 if (x, floor, z) in self.hollow and (x, floor, z) not in self.cells and not dice(x, z, seed, one_in) \
-                        and sum((x + a, floor, z + b) in self.cells for a, b in STEP.values()):
+                        and sum((x + a, floor + 1, z + b) in self.cells for a, b in STEP.values()):
                     self.set(x, floor, z, kinds[dice(x, z, seed + 1, len(kinds))])
 
     def store(self, x, y, z, facing, items):
@@ -211,7 +213,7 @@ def old_shaft():
     v.set(14, f, 26, 'spruce_planks')
     v.set(8, f, 21, 'spruce_fence')
     v.set(8, f + 1, 21, 'lantern', hanging=False)
-    v.rubble(f, 4, 4, 76, 60, 3, GRIT)
+    v.rubble(f, 4, 4, 76, 60, 3, GRIT, free=((9, 22), (10, 22), (13, 24)))
     return v
 
 

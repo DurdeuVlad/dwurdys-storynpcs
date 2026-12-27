@@ -14,7 +14,7 @@ from works import guard_tower
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/data/storynpcs/zones/mining_town')
 WIDTH, HEIGHT, LENGTH = 144, 50, 128
-GROUND = 4
+GROUND = 3
 FLOOR = GROUND + 1  # where a person's feet are
 SQUARE = 72, 66
 MINE = 72           # the middle of the way into the hill
