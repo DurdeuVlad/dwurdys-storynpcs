@@ -17,8 +17,13 @@ import com.storynpcs.entity.StoryNpcRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -135,6 +140,57 @@ public class BossGameTests {
             helper.assertTrue(boss.getBbHeight() == height, "in its own size");
             helper.assertTrue(husks(boss) == 0, "and the helpers are gone");
             end(helper, boss);
+        });
+    }
+
+    /** The game walks through the entities of a chunk that unloads. Whoever takes another one out of it then stops the server. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "boss_unload")
+    public static void itsHelpersGoAfterItsChunkHasUnloaded(GameTestHelper helper) {
+        BossPhase call = restingPhase();
+        call.setHelper("minecraft:husk");
+        call.setHelperCount(2);
+        BossFight fight = new BossFight();
+        fight.setPhases(List.of(call));
+        StoryNpcEntity boss = boss(helper, "unload", 40, fight);
+        ServerPlayer hero = player(helper, "Hero", 1);
+        helper.runAfterDelay(5, () -> {
+            hit(boss, hero, 1);
+            boss.bossBattle().begin();
+            helper.assertTrue(husks(boss) == 2, "two helpers came, there are " + husks(boss));
+            boss.onRemovedFromLevel();
+            helper.assertFalse(boss.bossBattle().isRunning(), "the fight is over");
+            helper.assertTrue(husks(boss) == 2, "nobody else leaves in that moment, there are " + husks(boss));
+            leave(hero);
+        });
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(husks(boss) == 0, "but right after it");
+            end(helper, boss);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "boss_restart")
+    public static void aWoundedBossWithALevelIsWellAfterARestart(GameTestHelper helper) {
+        BossFight fight = new BossFight();
+        fight.setPhases(List.of(restingPhase()));
+        StoryNpcEntity boss = boss(helper, "restart", 40, fight);
+        StoryNpcsAccess.mod(boss).getApplicationService().mutateNpc(NamespacedId.of(boss.getDefinitionId()),
+                definition -> definition.setLevel(new com.storynpcs.domain.level.NpcLevel(10, 10)));
+        helper.runAfterDelay(25, () -> {
+            float full = boss.getMaxHealth();
+            helper.assertTrue(full > 60, "its level makes it stronger, it has " + full);
+            boss.setHealth(full * 0.6F);
+            var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, boss.registryAccess());
+            boss.save(saved);
+            boss.discard();
+            var again = (StoryNpcEntity) EntityType.create(
+                    TagValueInput.create(ProblemReporter.DISCARDING, boss.registryAccess(), saved.buildResult()),
+                    helper.getLevel(), EntitySpawnReason.LOAD).orElseThrow();
+            helper.getLevel().addFreshEntity(again);
+            helper.runAfterDelay(25, () -> {
+                helper.assertTrue(again.getMaxHealth() == full && again.getHealth() == full,
+                        "well again, has " + again.getHealth() + " of " + again.getMaxHealth());
+                end(helper, again);
+            });
         });
     }
 

@@ -62,6 +62,9 @@ On 26.1.2 only:
 
 ### Fixed
 
+- A boss that had called helpers could stop the server when all players left at once: the helpers were taken away while
+  the game was still unloading the chunk. They now go right after it.
+- A boss with a level that was wounded when the server stopped is well again after the restart.
 - NPCs with more than 1024 health in their file have it now. The game cut everything above. One that was unhurt in an
   older version is unhurt after the update.
 - An NPC that you attack says "That is enough!" once, and not again at every hit of the fight.
