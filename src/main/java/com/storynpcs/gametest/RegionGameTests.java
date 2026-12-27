@@ -16,6 +16,7 @@ import com.storynpcs.domain.region.RegionRule;
 import com.storynpcs.domain.region.RegionRule.Decision;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.item.StoryNpcsItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -289,6 +290,22 @@ public class RegionGameTests {
             service.deleteNpc(id);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void markingACornerCostsNoBlock(GameTestHelper helper) {
+        BlockPos place = helper.absolutePos(new BlockPos(1, 1, 1));
+        helper.getLevel().setBlockAndUpdate(place, Blocks.STONE.defaultBlockState());
+        ServerPlayer player = player(helper, "Builder");
+        player.setGameMode(GameType.CREATIVE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StoryNpcsItems.REGION_WAND.get()));
+        player.gameMode.destroyBlock(place);
+        helper.assertTrue(helper.getLevel().getBlockState(place).is(Blocks.STONE), "the wand breaks nothing");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.gameMode.destroyBlock(place);
+        helper.assertTrue(helper.getLevel().getBlockState(place).isAir(), "a hand still does");
+        player.getServer().getPlayerList().remove(player);
+        helper.succeed();
     }
 
     // ---- fixtures ----
