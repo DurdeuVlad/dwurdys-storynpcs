@@ -63,13 +63,13 @@ What a player rolled is remembered for each answer, also when they leave and com
 | Try again | `afterFail` | |
 |---|---|---|
 | After some time | `WAIT` | after `waitMinutes` of real time, or as set for the server (20 minutes). This is normal |
-| When they got better | `BETTER` | once their bonus is higher than when they failed. Good for skills that players train |
+| Once better | `BETTER` | when their bonus is higher than when they failed. Good for skills that players train |
 | Never | `NEVER` | one try. Make sure that the story goes on without it |
 | At once | `ROLL` | as often as they like |
 
 | After success | `afterPass` | |
 |---|---|---|
-| Works without a roll | `KEEP` | this is normal |
+| Just works | `KEEP` | without another roll. This is normal |
 | Needs a new roll | `ROLL` | |
 | Is gone | `HIDE` | for an answer that gives something, or they collect it again each time |
 
@@ -143,6 +143,10 @@ nodes:
         actions:
           - {type: GIVE_ITEM, target: "minecraft:amethyst_shard", value: "1"}
       - text: "Leave it alone."
+        targetNodeId: "left"
+  left:
+    id: "left"
+    text: "You feel watched until you are around the corner."
   open:
     id: "open"
     text: "The door swings open without a sound."

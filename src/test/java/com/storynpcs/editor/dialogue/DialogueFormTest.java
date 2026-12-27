@@ -395,9 +395,10 @@ class DialogueFormTest {
         full.layout().getEdges().get(0).getActions()
                 .removeIf(action -> action.getType() == DialogueAction.Type.OPEN_DIALOGUE);
         var tryout = new DialogueTryout(full, full.page().line());
-        assertEquals(2, tryout.choices().size());
+        assertEquals(3, tryout.choices().size(), "one of them works or fails");
         assertNotNull(tryout.note(tryout.choices().get(0)));
-        assertNull(tryout.note(tryout.choices().get(1)));
+        assertNotNull(tryout.note(tryout.choices().get(1)));
+        assertNull(tryout.note(tryout.choices().get(2)));
         tryout.choose(0);
         assertEquals("start", tryout.line().getId());
         assertEquals(1, tryout.choices().size());

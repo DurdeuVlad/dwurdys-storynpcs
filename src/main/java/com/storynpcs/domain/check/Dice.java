@@ -32,7 +32,8 @@ public record Dice(int count, int sides) {
         String word = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
         if (word.equals(NONE_WORD)) return Optional.of(NONE);
         Matcher form = FORM.matcher(word);
-        if (!form.matches()) return Optional.empty();
+        // NONE has a word of its own
+        if (!form.matches() || form.group(2).matches("0+")) return Optional.empty();
         try {
             return Optional.of(new Dice(form.group(1) == null ? 1 : Integer.parseInt(form.group(1)),
                     Integer.parseInt(form.group(2))));
@@ -90,11 +91,10 @@ public record Dice(int count, int sides) {
 
     /** The chance as players read it. Only what is certain is called 0 or 100. */
     public int percent(int bonus, int difficulty, boolean extremesDecide) {
-        double chance = chance(bonus, difficulty, extremesDecide);
-        // sums of many small numbers miss a certain result by a hair
-        if (chance <= 1e-9) return 0;
-        if (chance >= 1 - 1e-9) return 100;
-        return (int) Math.clamp(Math.round(chance * 100), 1, 99);
+        if (isNone()) return bonus >= difficulty ? 100 : 0;
+        if (!extremesDecide && (long) count * sides + bonus < difficulty) return 0;
+        if (!extremesDecide && (long) count + bonus >= difficulty) return 100;
+        return (int) Math.clamp(Math.round(chance(bonus, difficulty, extremesDecide) * 100), 1, 99);
     }
 
     @Override

@@ -3,7 +3,7 @@ package com.storynpcs.service;
 import com.storynpcs.api.event.DialogueCheckEvent;
 import com.storynpcs.api.event.EventPublisher;
 import com.storynpcs.config.ServerSettings;
-import com.storynpcs.config.Setting;
+import com.storynpcs.config.SettingsFile;
 import com.storynpcs.domain.check.CheckBonus;
 import com.storynpcs.domain.check.CheckShow;
 import com.storynpcs.domain.check.DialogueCheck;
@@ -53,12 +53,14 @@ class SkillChecksTest {
     private final Deque<Integer> dice = new ArrayDeque<>();
     private final DialogueCheck check = new DialogueCheck(CHARM, 12, "refused");
     private long now = 1_000_000_000L;
+    private SettingsFile settings;
     private ProgressionRepository progressions;
     private StoryNpcsApplicationService service;
 
     @BeforeEach
     void setUp() {
-        registry.registerFaction(new Faction(GUARD, "Guard"));
+        settings = new SettingsFile(folder);
+        registry.registerFaction(new Faction(GUARD, "Guard", 0, -1000, 1000));
         registry.registerTitle(new Title(FRIEND, "Friend"));
         SkillCheck charm = new SkillCheck(CHARM, "Charm");
         CheckBonus known = new CheckBonus("", 1);
@@ -98,11 +100,8 @@ class SkillChecksTest {
 
     @AfterEach
     void settingsAsBefore() {
-        for (Setting<?> setting : List.of(ServerSettings.CHECKS_ENABLED, ServerSettings.CHECKS_DICE, ServerSettings.CHECKS_EXTREMES_DECIDE,
-                ServerSettings.CHECKS_SHOW, ServerSettings.CHECKS_SHOW_LOCKED, ServerSettings.CHECKS_RETRY_MINUTES)) reset(setting);
+        settings.close();
     }
-
-    private static <T> void reset(Setting<T> setting) { setting.set(setting.defaultValue()); }
 
     private PlayerProgression progress() { return progressions.getOrCreate(player); }
 
@@ -121,7 +120,7 @@ class SkillChecksTest {
 
     private CheckTag tag() { return talk().optionChecks().getFirst().orElseThrow(); }
 
-    private boolean isFriend() { return progress().hasTitle(FRIEND); }
+    private boolean isFriend() { return progress().getEarnedTitles().contains(FRIEND); }
 
     @Test
     @DisplayName("A roll that is high enough does what the answer does")
@@ -282,7 +281,7 @@ class SkillChecksTest {
     void bonuses() {
         score(250);
         assertThat(service.getSkillChecks().skillOf(progress(), CHARM).bonus()).isEqualTo(2);
-        progress().earnTitle(FRIEND);
+        service.earnTitle(player, FRIEND);
         var skill = service.getSkillChecks().skillOf(progress(), CHARM);
         assertThat(skill.bonus()).isEqualTo(4);
         assertThat(skill.parts()).extracting(part -> part.name().getString()).containsExactly("Guard", "A friend");

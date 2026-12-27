@@ -1873,8 +1873,9 @@ public class StoryNpcsNetwork {
         );
     }
 
-    /** Shows the player their dice. */
+    /** Shows the player their dice. A stand-in for a player has nobody to see them. */
     public static void sendCheckRoll(ServerPlayer player, com.storynpcs.service.CheckRoll roll) {
+        if (!player.connection.hasChannel(ClientboundCheckRollPayload.TYPE)) return;
         PacketDistributor.sendToPlayer(player, new ClientboundCheckRollPayload(roll));
     }
 

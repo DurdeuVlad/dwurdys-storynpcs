@@ -17,6 +17,10 @@ nodes:
         actions:
           - {type: GIVE_ITEM, target: "minecraft:amethyst_shard", value: "1"}
       - text: "Leave it alone."
+        targetNodeId: "left"
+  left:
+    id: "left"
+    text: "You feel watched until you are around the corner."
   open:
     id: "open"
     text: "The door swings open without a sound."

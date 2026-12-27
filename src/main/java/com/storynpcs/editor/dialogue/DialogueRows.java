@@ -196,7 +196,7 @@ final class DialogueRows extends RowBuilder {
         choice(id + ".after_fail", "check_after_fail", DialogueCheck.AfterFail.values(), check::getAfterFail, check::setAfterFail)
                 .label(FormText.of("dialog.check.after_fail")).hint(FormText.of("dialog.check.after_fail.hint"));
         if (check.getAfterFail() == DialogueCheck.AfterFail.WAIT) {
-            add(id + ".wait", Kind.NUMBER).label(FormText.of("dialog.check.wait")).unit("minutes")
+            add(id + ".wait", Kind.NUMBER).label(FormText.of("dialog.check.wait")).hint(FormText.of("dialog.check.wait.hint")).unit("minutes")
                     .whenEmpty(FormText.of("dialog.check.wait.empty")).bind(
                     () -> check.getWaitMinutes() == null ? "" : String.valueOf(check.getWaitMinutes()),
                     value -> check.setWaitMinutes(value.isBlank() ? null

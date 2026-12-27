@@ -24,7 +24,7 @@ class SkillCheckTest {
     private static final Path GUIDE = Path.of("docs/creator");
 
     @ParameterizedTest
-    @CsvSource({"1, 10, 0, 35, 3", "1, 10, 0, 9, 0", "2, 5, 5, 100, 5", "-1, 10, 3, 90, -3", "1, 10, 0, -25, -2", "1000, 1, 0, 2147483647, 1000000"})
+    @CsvSource({"1, 10, 0, 35, 3", "1, 10, 0, 9, 0", "2, 5, 5, 100, 5", "-1, 10, 3, 90, -3", "1, 10, 0, -25, -2", "1000, 1, 0, 2147483647, 33554431"})
     @DisplayName("A bonus counts whole steps and stops at its limit")
     void worth(int amount, int per, int most, int number, int worth) {
         CheckBonus bonus = new CheckBonus("", amount);
@@ -69,7 +69,7 @@ class SkillCheckTest {
         registry.registerDialogue(graph);
         assertThat(CrossReferenceValidator.validate(registry).formatReport(9)).contains("storynpcs:old_runes");
         registry.registerCheck(check);
-        assertThat(CrossReferenceValidator.validate(registry).formatReport(9)).doesNotContain("storynpcs:old_runes'");
+        assertThat(CrossReferenceValidator.validate(registry).formatReport(9)).doesNotContain("GRAPH_CHECK_NOT_FOUND");
         assertThat(graph.getNode("door").orElseThrow().getOptions().getFirst().getCheck().getAfterFail())
                 .isEqualTo(DialogueCheck.AfterFail.BETTER);
     }

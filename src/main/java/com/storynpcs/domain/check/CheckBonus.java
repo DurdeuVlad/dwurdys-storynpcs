@@ -77,7 +77,7 @@ public class CheckBonus {
 
     /** What it is worth when the player has {@code number} of what it grows with. */
     public int worth(int number) {
-        long worth = from == null ? amount : (long) Math.floorDiv(number, per) * amount;
+        long worth = from == null ? amount : (long) (number / per) * amount;
         long limit = most == 0 ? Integer.MAX_VALUE / 64 : most;
         return (int) Math.clamp(worth, -limit, limit);
     }
