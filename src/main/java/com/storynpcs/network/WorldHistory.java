@@ -101,6 +101,7 @@ public final class WorldHistory {
             case SPAWNERS -> "spawners";
             case WILD -> "naturalspawns";
             case SCENES -> "scenes";
+            case EVENTS -> "events";
             case RECIPES -> "recipes";
             case DIALOGUES -> "dialogues";
             case QUESTS -> "quests";

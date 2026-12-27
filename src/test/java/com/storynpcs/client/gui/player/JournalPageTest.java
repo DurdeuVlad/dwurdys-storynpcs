@@ -1,6 +1,7 @@
 package com.storynpcs.client.gui.player;
 
 import com.storynpcs.domain.panel.PlayerPanels.BossRow;
+import com.storynpcs.domain.panel.PlayerPanels.EventRow;
 import com.storynpcs.domain.panel.PlayerPanels.OfferRow;
 import com.storynpcs.domain.panel.PlayerPanels.PlaceRow;
 import com.storynpcs.domain.panel.PlayerPanels.QuestDetails;
@@ -32,7 +33,9 @@ class JournalPageTest {
             List.of(new BossRow("a:ogre", "Ogre", "", false, HERE)),
             List.of(new PlaceRow("a:mill", "Mill", false, HERE), new PlaceRow("a:inn", "Inn", true, HERE)),
             List.of(new TitleRow("a:hero", "Hero", 0x123456, "", true, true, false),
-                    new TitleRow("a:miner", "Miner", 0x654321, "Dig", false, false, false)), "");
+                    new TitleRow("a:miner", "Miner", 0x654321, "Dig", false, false, false)),
+            List.of(new EventRow("a:raid", "Raid", "\"now\"", true, new QuestDetails("", List.of(), List.of(), HERE)),
+                    new EventRow("a:feast", "Feast", "\"in 2 h\"", false, QuestDetails.EMPTY)), "");
 
     @Test
     void questsAreGroupedAndEachIsListedOnce() {
@@ -60,7 +63,7 @@ class JournalPageTest {
     void nobodyIsLedWhereTheServerDoesNotTell() {
         var silent = new QuestLogView(List.of(quest("a:wolves", "IN_PROGRESS")), List.of(), 1,
                 List.of(new OfferRow("a:new", "New", "Bram", QuestDetails.EMPTY)),
-                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), List.of(), "");
+                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), List.of(), List.of(), "");
         assertThat(JournalPage.QUESTS.rows(silent)).filteredOn(JournalPage.Row::canFollow)
                 .extracting(JournalPage.Row::key).containsExactly("quest:a:wolves");
         assertThat(JournalPage.BOSSES.rows(silent)).noneMatch(JournalPage.Row::canFollow);
@@ -70,6 +73,15 @@ class JournalPageTest {
     void bossesAndPlacesSayWhatIsNotThereYet() {
         assertThat(JournalPage.BOSSES.rows(view)).extracting(JournalPage.Row::note).containsExactly("beaten");
         assertThat(JournalPage.PLACES.rows(view)).extracting(JournalPage.Row::note).containsExactly("not_found", null);
+    }
+
+    @Test
+    void eventsThatGoOnComeBeforeThoseToCome() {
+        var rows = JournalPage.EVENTS.rows(view);
+        assertThat(rows).extracting(JournalPage.Row::key).containsExactly(null, "event:a:raid", null, "event:a:feast");
+        assertThat(rows).extracting(JournalPage.Row::title).containsExactly("now", "Raid", "coming", "Feast");
+        assertThat(rows).filteredOn(JournalPage.Row::canFollow).as("nobody knows where the feast is")
+                .extracting(JournalPage.Row::title).containsExactly("Raid");
     }
 
     @Test
@@ -86,7 +98,7 @@ class JournalPageTest {
     @Test
     void aPageOfTitlesThatNobodyHasYetIsStillThere() {
         var none = new QuestLogView(List.of(), List.of(), 1, null, null, null,
-                List.of(new TitleRow("a:miner", "Miner", 0, "", false, false, false)), "");
+                List.of(new TitleRow("a:miner", "Miner", 0, "", false, false, false)), null, "");
         assertThat(JournalPage.of(none)).containsExactly(JournalPage.QUESTS, JournalPage.TITLES);
     }
 }

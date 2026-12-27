@@ -90,6 +90,7 @@ public enum Right {
             case QUESTS -> QUESTS;
             case FACTIONS -> FACTIONS;
             case SCENES -> SCENES;
+            case EVENTS -> EVENTS;
             case SPAWNERS, WILD -> SPAWNS;
             case RECIPES -> RECIPES;
             case TRAVEL -> TRAVEL;

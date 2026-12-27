@@ -160,6 +160,7 @@ public class PlayerQuestLogScreen extends UiScreen {
         if (row.note() != null) {
             text.append("  ").append(Component.translatable(KEY + "note." + row.note()).withColor(UiTheme.TEXT_MUTED));
         }
+        if (row.when() != null) text.append("  ").append(parse(row.when()).copy().withColor(UiTheme.TEXT_MUTED));
         if (row.where() != null) {
             text.append("  ").append(eyes().text(row.where()).copy().withColor(UiTheme.TEXT_MUTED));
         }
@@ -183,7 +184,7 @@ public class PlayerQuestLogScreen extends UiScreen {
         graphics.fill(contentLeft(), top - UiTheme.PAD_S, contentRight(), top - UiTheme.PAD_S + 1, UiTheme.BORDER);
         JournalPage.Row row = list.selectedRow();
         if (row == null) {
-            String text = view.quests().isEmpty() && view.offers().isEmpty() ? "empty.quests" : "select";
+            String text = page == JournalPage.QUESTS && view.quests().isEmpty() && view.offers().isEmpty() ? "empty.quests" : "select";
             drawWrapped(graphics, Component.translatable(KEY + text), top, 0, UiTheme.TEXT_MUTED);
             return;
         }

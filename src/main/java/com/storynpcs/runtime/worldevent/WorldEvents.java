@@ -541,6 +541,13 @@ public final class WorldEvents {
         return isBusy(id) ? Optional.of(runs.get(id).spot()) : Optional.empty();
     }
 
+    /** Where an event will happen; empty when it is each time somewhere else. */
+    Optional<com.storynpcs.domain.quest.GuideSpot> place(MinecraftServer server, WorldEvent event) {
+        return event.getPlace().isNearPlayer() ? Optional.empty() : fixedSpot(server, event)
+                .map(spot -> new com.storynpcs.domain.quest.GuideSpot(spot.level().dimension().location().toString(),
+                        spot.at().x(), spot.at().y(), spot.at().z(), EventPlace.MIN_RADIUS));
+    }
+
     /** What there is to do now. */
     public Optional<net.minecraft.network.chat.Component> task(NamespacedId id) {
         EventRun run = runs.get(id);

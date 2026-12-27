@@ -134,9 +134,11 @@ public class EventStage {
     public NamespacedId getScene() { return scene; }
     public void setScene(NamespacedId scene) { this.scene = scene; }
 
-    /** What is wrong with it, or null. */
-    String problem() {
-        String goals = switch (goal) {
+    /** Whether there is a way to reach its goal. */
+    public boolean hasGoal() { return missingForGoal() == null; }
+
+    private String missingForGoal() {
+        return switch (goal) {
             case DEFEAT -> enemies.isEmpty() ? "has nobody to defeat: 'enemies' is empty" : null;
             case SURVIVE -> seconds == 0 ? "needs 'seconds', the time to hold out" : null;
             case HOLD -> null;
@@ -144,7 +146,11 @@ public class EventStage {
             case ESCORT -> caravan.isEmpty() ? "needs NPCs in 'caravan'"
                     : route.size() < 2 ? "needs a 'route' of at least two points" : null;
         };
-        if (goals != null) return goals;
+    }
+
+    /** What is wrong with it, or null. */
+    public String problem() {
+        if (!hasGoal()) return missingForGoal();
         for (int i = 0; i < enemies.size(); i++) {
             EventSquad squad = enemies.get(i);
             if (squad.getId() == null) return "has no 'id' for its enemies number " + (i + 1);

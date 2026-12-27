@@ -11,10 +11,12 @@ import com.storynpcs.config.ServerSettings;
  * @param offers       the journal lists quests that the player can start
  * @param bosses       the journal lists bosses
  * @param places       the journal lists travel places
+ * @param events       the journal lists world events, those that go on and those to come
  */
-public record GuideRules(boolean arrows, int suggestRange, boolean offers, boolean bosses, boolean places) {
+public record GuideRules(boolean arrows, int suggestRange, boolean offers, boolean bosses, boolean places,
+                         boolean events) {
 
-    static final GuideRules NO_HELP = new GuideRules(false, 0, false, false, false);
+    static final GuideRules NO_HELP = new GuideRules(false, 0, false, false, false, false);
 
     public static GuideRules now() {
         if (!ServerSettings.GUIDE_ENABLED.get()) return NO_HELP;
@@ -22,6 +24,7 @@ public record GuideRules(boolean arrows, int suggestRange, boolean offers, boole
                 ServerSettings.GUIDE_SUGGEST_RANGE_BLOCKS.get().intValue(),
                 ServerSettings.GUIDE_JOURNAL_QUESTS.get(),
                 ServerSettings.GUIDE_JOURNAL_BOSSES.get(),
-                ServerSettings.GUIDE_JOURNAL_PLACES.get());
+                ServerSettings.GUIDE_JOURNAL_PLACES.get(),
+                ServerSettings.GUIDE_JOURNAL_EVENTS.get());
     }
 }

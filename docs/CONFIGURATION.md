@@ -79,6 +79,7 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `guide.journalQuests` | `true` | true or false | Whether the journal lists quests that the player can start. |
 | `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
+| `guide.journalEvents` | `true` | true or false | Whether the journal lists the world events that go on and when the next ones come. |
 | `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
 | `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
 | `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |

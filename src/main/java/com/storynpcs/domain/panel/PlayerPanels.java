@@ -46,6 +46,14 @@ public final class PlayerPanels {
     /** @param open whether the player can already travel there */
     public record PlaceRow(String locationId, String name, boolean open, GuideSpot where) {}
 
+    /**
+     * An event that goes on, or comes.
+     *
+     * @param when    a serialized component, such as "in 35 min"
+     * @param details what it is about, what is to do now, and what there is to win
+     */
+    public record EventRow(String eventId, String name, String when, boolean now, QuestDetails details) {}
+
     /** Pending-completion intent row (P5-5 recovered outcome surfacing). */
     public record PendingQuestRow(String questId, long stateRevision) {}
 
@@ -56,18 +64,19 @@ public final class PlayerPanels {
      */
     public record QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision,
                                List<OfferRow> offers, List<BossRow> bosses, List<PlaceRow> places,
-                               List<TitleRow> titles, String following) {
+                               List<TitleRow> titles, List<EventRow> events, String following) {
 
         public QuestLogView {
             offers = offers == null ? List.of() : offers;
             bosses = bosses == null ? List.of() : bosses;
             places = places == null ? List.of() : places;
             titles = titles == null ? List.of() : titles;
+            events = events == null ? List.of() : events;
             following = following == null ? "" : following;
         }
 
         public QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision) {
-            this(quests, pending, revision, null, null, null, null, null);
+            this(quests, pending, revision, null, null, null, null, null, null);
         }
     }
 

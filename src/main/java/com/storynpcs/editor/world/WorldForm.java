@@ -86,7 +86,7 @@ public abstract class WorldForm extends FormInput {
             return spot == null ? "" : plain(spot.x()) + " " + plain(spot.y()) + " " + plain(spot.z());
         }
 
-        private static Spot parsePlace(String value, Spot before) {
+        protected static Spot parsePlace(String value, Spot before) {
             String[] parts = value.trim().split("[\\s,;]+");
             if (parts.length != 3) throw new FormField.FormException(FormText.of("world.error.place"));
             for (String part : parts) {

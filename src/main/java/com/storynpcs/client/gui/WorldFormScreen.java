@@ -84,8 +84,9 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
             addFooterAction(Component.translatable(player ? "gui.storynpcs.world.start_over"
                     : "gui.storynpcs.world.delete"), b -> delete(player));
         }
-        if (session.section() == WorldSection.SCENES) {
-            addFooterAction(Component.translatable("gui.storynpcs.world.play_now"), b -> play());
+        if (session.section() == WorldSection.SCENES || session.section() == WorldSection.EVENTS) {
+            addFooterAction(Component.translatable("gui.storynpcs.world."
+                    + (session.section() == WorldSection.EVENTS ? "start_now" : "play_now")), b -> play());
         }
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.save"), b -> save());
         addFooterAction(Component.translatable("gui.storynpcs.npc_form.close"), b -> onClose());
@@ -98,6 +99,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (!session.isNew() || !session.form().title().isEmpty()) return;
         if (session.section() == WorldSection.TRAVEL) focusText("world.travel.name");
         if (session.section() == WorldSection.SCENES) focusText("world.scene.name");
+        if (session.section() == WorldSection.EVENTS) focusText("world.event.name");
         if (session.section() == WorldSection.REGIONS) focusText("world.region.name");
         if (session.section() == WorldSection.TITLES) focusText("world.title.name");
     }

@@ -2,6 +2,7 @@ package com.storynpcs.network;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.panel.PlayerPanels.BossRow;
+import com.storynpcs.domain.panel.PlayerPanels.EventRow;
 import com.storynpcs.domain.panel.PlayerPanels.OfferRow;
 import com.storynpcs.domain.panel.PlayerPanels.PlaceRow;
 import com.storynpcs.domain.panel.PlayerPanels.QuestDetails;
@@ -14,6 +15,7 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.runtime.quest.QuestGuide;
 import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.runtime.quest.QuestWorldTracker;
+import com.storynpcs.runtime.worldevent.EventNews;
 import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,7 +56,20 @@ final class QuestJournal {
                         arrows ? QuestGuide.spotOf(p) : null))
                 .toList();
         return new QuestLogView(own.quests(), own.pending(), own.revision(), offers, bosses, places,
-                mod.getPlayerTitles().rowsFor(player), guide.followed(player));
+                mod.getPlayerTitles().rowsFor(player),
+                guide.events(player).stream().limit(MAX_ROWS).map(news -> row(mod, player, news, arrows)).toList(),
+                guide.followed(player));
+    }
+
+    private static EventRow row(StoryNpcs mod, ServerPlayer player, EventNews news, boolean arrows) {
+        var registries = player.registryAccess();
+        var event = news.event();
+        return new EventRow(event.getId().toString(), event.getName(), Component.Serializer.toJson(news.when(), registries),
+                news.isNow(), new QuestDetails(event.getAbout(),
+                news.task() == null ? List.of() : List.of(new QuestLine(Component.Serializer.toJson(news.task(), registries), 0, 1)),
+                QuestText.rewards(event.getRewards(), mod.getRegistry(), mod.getIntegrations()).stream()
+                        .map(reward -> Component.Serializer.toJson(reward, registries)).toList(),
+                arrows ? news.where() : null));
     }
 
     /** Readable objective and reward lines; sent as components so clients translate them. */
