@@ -176,7 +176,7 @@ class TitleMutationTest {
         String example = Files.readString(Path.of("docs/creator/examples/goblinbane_title.yaml"));
         Title title = loader.loadTitle(example, "goblinbane", result);
         assertThat(result.hasErrors()).as(result.formatReport(5)).isFalse();
-        assertThat(title.getColor()).isEqualTo(0xBFCAF0);
+        assertThat(title.getColor()).isEqualTo(0x9BE36A);
         assertThat(Files.readString(Path.of("docs/creator/TITLES.md"))).contains(example);
 
         ValidationResult wrong = new ValidationResult();

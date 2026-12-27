@@ -7,22 +7,42 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Shows the title of a player whenever, and only when, the game shows their name. The event for
- * name tags cannot tell that: it is asked before the game decides, and another mod can still say no.
+ * Shows the title of a player whenever, and only when, their name is seen: the one of the game, or the
+ * floating text that a server mod put in its place. The event for name tags cannot tell that: it is
+ * asked before the game decides, and another mod can still say no.
  */
 @Mixin(PlayerRenderer.class)
 abstract class PlayerRendererMixin {
+
+    private static final String RENDER = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+
+    @Unique
+    private boolean storynpcs$nameShown;
+
+    @Inject(method = RENDER, at = @At("HEAD"))
+    private void storynpcs$beforeName(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose,
+                                      MultiBufferSource buffer, int light, CallbackInfo info) {
+        storynpcs$nameShown = false;
+    }
+
+    @Inject(method = RENDER, at = @At("TAIL"))
+    private void storynpcs$titleWithoutName(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose,
+                                            MultiBufferSource buffer, int light, CallbackInfo info) {
+        if (!storynpcs$nameShown) TitlePlates.drawAboveReplacedName(player, pose, buffer, light, partialTick);
+    }
 
     // The pose is popped after the last line; until then it is raised above a score below the name.
     @Inject(method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
     private void storynpcs$drawTitle(AbstractClientPlayer player, Component name, PoseStack pose,
                                      MultiBufferSource buffer, int light, float partialTick, CallbackInfo info) {
+        storynpcs$nameShown = true;
         TitlePlates.draw(player, pose, buffer, light, partialTick);
     }
 }

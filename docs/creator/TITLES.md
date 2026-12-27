@@ -41,7 +41,7 @@ A **secret** title is not in the journal until the player has it.
 
 ## Titles and rank prefixes
 
-A title never changes the name of a player. It is a line of its own above the name over the head, and it is added *behind* the name in the player list, and in the chat if you turn that on. So the prefix, the color and the nickname that a team, LuckPerms or a chat mod gives a player stay as they are: `[Admin] Ana [Goblinbane]`.
+A title never changes the name of a player. It is a line of its own above the name over the head, and it is added *behind* the name in the player list, and in the chat if you turn that on. So the prefix, the color and the nickname that a team, LuckPerms or a chat mod gives a player stay as they are: `[Admin] Ana [Goblinbane]`. Tried with LuckPerms 5.4.150 together with LuckPerms Chat Prefix, Better Chat and PlayerName Styler. A mod that writes the whole chat line itself, as the first two do, leaves the title out of the chat; the prefix always stays. A mod that puts its own floating text in place of the name over the head keeps that text, and the title stands above it.
 
 When the name over the head is hidden, by a team, by sneaking behind a wall or by another mod, the title is hidden with it.
 
@@ -64,7 +64,7 @@ Titles are files in `world/storynpcs/definitions/titles/`. Only `id` and `name` 
 schemaVersion: 1
 id: "storynpcs:goblinbane"
 name: "Goblinbane"
-color: 12569328
+color: 10216298
 about: "Finish the goblin bounty of Captain Valerie."
 conditions:
   - {type: QUEST_STATUS, target: "storynpcs:bounty_goblins", operator: "==", value: COMPLETED}
@@ -73,7 +73,7 @@ conditions:
 | Field | Default | |
 |---|---|---|
 | `name` | | what others see, up to 48 characters |
-| `color` | gold | a whole number, as in the example. The form and the command `set` take `#BFCAF0` |
+| `color` | gold | a whole number, as in the example. The form and the command `set` take `#9BE36A` |
 | `about` | | how to earn it, for the journal |
 | `conditions` | | whoever meets all of them earns it, up to 16 |
 | `keep` | `true` | whether it stays when the conditions no longer hold |
