@@ -430,17 +430,14 @@ public final class NpcRoutine {
         settled = true;
         ways = 0;
         npc.getNavigation().stop();
-        if (step == null) { // back home
-            appear(spot.at());
-            npc.face(spot.yaw());
-            return;
-        }
         npc.setDeltaMovement(Vec3.ZERO);
-        if (step.movement(plain()) != NpcAi.MovementType.WANDERING) {
+        if (step == null || step.movement(plain()) != NpcAi.MovementType.WANDERING) {
             appear(spot.at());
             npc.face(spot.yaw());
+            // Or it would take one more step to where it was going.
             npc.getMoveControl().setWantedPosition(spot.at().x, spot.at().y, spot.at().z, 0);
         }
+        if (step == null) return; // back home
         show();
         if (step.getActivity() == Activity.SLEEP && spot.block() != null) {
             npc.startSleeping(spot.block());

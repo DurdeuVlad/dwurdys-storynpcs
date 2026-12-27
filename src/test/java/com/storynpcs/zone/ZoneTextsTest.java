@@ -45,6 +45,33 @@ class ZoneTextsTest {
     }
 
     @Test
+    void placesOfADailyRoutineMove() throws IOException {
+        assertThat(ZoneTexts.move("npcs", """
+                id: "a:baker"
+                routine:
+                  steps:
+                    - { at: "08:00", do: "WORK" }
+                    - at: "18:00"
+                      do: "SIT"
+                      place: { x: 1.5, y: 1, z: 2.5, yaw: 180 }  # tavern
+                    - at: "20:00"
+                      do: "PATROL"
+                      path: { waypoints: [ { x: 0, y: 1, z: 20 } ] }
+                """, TURNED, HERE)).isEqualTo("""
+                id: "a:baker"
+                routine:
+                  steps:
+                    - { at: "08:00", do: "WORK" }
+                    - at: "18:00"
+                      do: "SIT"
+                      place: { x: 117.5, y: 65, z: 201.5, yaw: -90 }  # tavern
+                    - at: "20:00"
+                      do: "PATROL"
+                      path: { waypoints: [ { x: 100, y: 65, z: 200 } ] }
+                """);
+    }
+
+    @Test
     void travelPlaceMovesAndLooksTheOtherWay() throws IOException {
         assertThat(ZoneTexts.move("transports", """
                 id: "a:inn"
