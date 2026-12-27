@@ -317,6 +317,23 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
+        registrar.playToClient(ClientboundFadePayload.TYPE, ClientboundFadePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.hud.FadeLayer.start(payload)));
+        registrar.playToClient(ClientboundCutscenePayload.TYPE, ClientboundCutscenePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.cutscene.CutsceneView.receive(payload)));
+        registrar.playToClient(ClientboundCutsceneLinePayload.TYPE, ClientboundCutsceneLinePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.cutscene.CutsceneView.receive(payload)));
+        registrar.playToClient(ClientboundSiteLightPayload.TYPE, ClientboundSiteLightPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.site.SiteLight.receive(payload)));
+        registrar.playToServer(ServerboundSkipCutscenePayload.TYPE, ServerboundSkipCutscenePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                        com.storynpcs.StoryNpcsAccess.require(player.serverLevel()).getSceneRuntime().cutscenes()
+                                .skip(player, payload.showsNone());
+                    }
+                }));
         registrar.playToClient(ClientboundTitlePayload.TYPE, ClientboundTitlePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.title.TitlePlates.set(payload)));

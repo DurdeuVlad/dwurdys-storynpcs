@@ -135,6 +135,7 @@ public class StoryNpcs {
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
     private final com.storynpcs.runtime.board.QuestBoards questBoards =
             new com.storynpcs.runtime.board.QuestBoards(this);
+    private final com.storynpcs.runtime.site.Sites sites = new com.storynpcs.runtime.site.Sites(this);
     private final com.storynpcs.dungeon.Dungeons dungeons = new com.storynpcs.dungeon.Dungeons(this);
     private final com.storynpcs.runtime.auction.Auctions auctions = new com.storynpcs.runtime.auction.Auctions(this);
     private final com.storynpcs.runtime.routine.Routines routines = new com.storynpcs.runtime.routine.Routines(this::getRegistry);
@@ -182,7 +183,8 @@ public class StoryNpcs {
         this.timerRuntime = new com.storynpcs.runtime.orchestration.TimerRuntime();
         this.linkedNpcRuntime = new com.storynpcs.runtime.orchestration.LinkedNpcRuntime();
         this.sceneRuntime = new com.storynpcs.runtime.orchestration.SceneRuntime(
-                () -> registry, this::getApplicationService, () -> eventPublisher);
+                () -> registry, this::getApplicationService, () -> eventPublisher,
+                new com.storynpcs.runtime.orchestration.Cutscenes(parties));
         this.naturalSpawnRuntime = new com.storynpcs.runtime.orchestration.NaturalSpawnRuntime(
                 () -> registry, this::getApplicationService, () -> eventPublisher);
     }
@@ -221,7 +223,8 @@ public class StoryNpcs {
         this.timerRuntime = new com.storynpcs.runtime.orchestration.TimerRuntime();
         this.linkedNpcRuntime = new com.storynpcs.runtime.orchestration.LinkedNpcRuntime();
         this.sceneRuntime = new com.storynpcs.runtime.orchestration.SceneRuntime(
-                () -> registry, this::getApplicationService, () -> eventPublisher);
+                () -> registry, this::getApplicationService, () -> eventPublisher,
+                new com.storynpcs.runtime.orchestration.Cutscenes(parties));
         this.naturalSpawnRuntime = new com.storynpcs.runtime.orchestration.NaturalSpawnRuntime(
                 () -> registry, this::getApplicationService, () -> eventPublisher);
 
@@ -302,7 +305,9 @@ public class StoryNpcs {
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
         worldEvents.register(NeoForge.EVENT_BUS);
+        sceneRuntime.cutscenes().register(NeoForge.EVENT_BUS);
         dungeons.register(NeoForge.EVENT_BUS);
+        new com.storynpcs.runtime.site.SiteGuard(sites).register(NeoForge.EVENT_BUS);
         wallets.register(NeoForge.EVENT_BUS);
     }
 
@@ -344,6 +349,7 @@ public class StoryNpcs {
         worldEvents.onServerTick(server);
         routines.onServerTick(server);
         dungeons.onServerTick(server);
+        sites.onServerTick(server);
         auctions.onServerTick(server);
         playerTitles.onServerTick(server);
         rankings.onServerTick(server);
@@ -476,6 +482,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.board.QuestBoards getQuestBoards() { return questBoards; }
 
     public com.storynpcs.dungeon.Dungeons getDungeons() { return dungeons; }
+
+    public com.storynpcs.runtime.site.Sites getSites() { return sites; }
     public com.storynpcs.runtime.ranking.Rankings getRankings() { return rankings; }
 
     public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
@@ -690,6 +698,7 @@ public class StoryNpcs {
         worldEvents.clear();
         routines.clear();
         dungeons.clear();
+        sites.clear();
         questBoards.clear();
         auctions.clear();
         playerTitles.clear();

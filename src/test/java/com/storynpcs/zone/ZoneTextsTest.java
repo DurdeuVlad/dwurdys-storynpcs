@@ -205,6 +205,34 @@ class ZoneTextsTest {
     }
 
     @Test
+    void camerasMoveAndLookInTheNewDirection() throws IOException {
+        assertThat(ZoneTexts.move("scenes", """
+                camera:
+                  radius: 20
+                  shots:
+                    - { atSeconds: 0, x: 1.5, y: 1, z: 2.5, yaw: 90 }
+                    - { x: 1.5, y: 1, z: 2.5, atSeconds: 3 }
+                    - atSeconds: 5
+                      x: 1.5
+                      y: 1
+                      z: 2.5
+                      move: CUT
+                """, TURNED, HERE)).isEqualTo("""
+                camera:
+                  radius: 20
+                  shots:
+                    - { atSeconds: 0, x: 117.5, y: 65, z: 201.5, yaw: -180 }
+                    - { x: 117.5, y: 65, z: 201.5, yaw: 90, atSeconds: 3 }
+                    - atSeconds: 5
+                      x: 117.5
+                      y: 65
+                      z: 201.5
+                      yaw: 90
+                      move: CUT
+                """);
+    }
+
+    @Test
     void onlyWholeNamesAreRenamed() {
         assertThat(ZoneTexts.rename("""
                 dialogueId: "a:odo"   # a:odo talks

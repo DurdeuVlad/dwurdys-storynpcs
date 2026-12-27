@@ -32,6 +32,7 @@ final class DialogueWords {
             case EXECUTE_COMMAND -> FormText.of("dialog.extra.command");
             case PLAY_ANIMATION -> FormText.of("dialog.extra.animation", name(Source.ANIMATION, target, catalog));
             case GIVE_TITLE -> FormText.of("dialog.extra.title", name(Source.TITLE, target, catalog));
+            case SHOW_LOOK -> FormText.of("dialog.extra.look", name(Source.SITE, target, catalog), value);
             case OPEN_BOARD -> FormText.of("dialog.extra.board", name(Source.BOARD, target, catalog));
             case OPEN_DUNGEON -> target.equals("random") ? FormText.of("dialog.extra.random_dungeon")
                     : FormText.of("dialog.extra.dungeon", name(Source.DUNGEON, target, catalog));

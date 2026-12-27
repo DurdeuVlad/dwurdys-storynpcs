@@ -1,5 +1,6 @@
 package com.storynpcs.editor.world;
 
+import com.storynpcs.creator.scene.CameraPath;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
@@ -15,7 +16,15 @@ public abstract class WorldForm extends FormInput {
 
     /** Where the author stands right now. */
     public interface Whereabouts {
+        double EYES = 1.62;
+
         Spot now();
+
+        /** Where the eyes of the author are, and where they look. */
+        default CameraPath.Pose view() {
+            Spot spot = now();
+            return new CameraPath.Pose(spot.x(), spot.y() + EYES, spot.z(), spot.yaw(), 0);
+        }
 
         /** The block that the author looks at, as {@code dimension@x,y,z}; empty when there is none. */
         default String block() { return ""; }

@@ -25,7 +25,9 @@ public class DialogueAction {
         /** Opens the quest board named by target instead of going on with the conversation. */
         OPEN_BOARD,
         /** Opens the window of the dungeon named by target, or of a random one for {@code random}. */
-        OPEN_DUNGEON;
+        OPEN_DUNGEON,
+        /** The player sees the site named by target in the look named by value from now on; {@code auto} takes that back. */
+        SHOW_LOOK;
 
         /** Whether a line can do this by itself: it must not lead away from the line that is being said. */
         public boolean worksOnLine() {

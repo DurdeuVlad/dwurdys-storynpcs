@@ -13,6 +13,7 @@ import com.storynpcs.domain.npc.MissingDrops;
 import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
+import com.storynpcs.runtime.orchestration.SkipRule;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -146,6 +147,10 @@ public final class ServerSettings {
     public static final Setting<Boolean> BOARDS_CHESTS;
     public static final Setting<Boolean> BOARDS_SHARING;
 
+    public static final Setting<Boolean> SITES_ENABLED;
+    public static final Setting<Boolean> SITES_FADE;
+    public static final Setting<Boolean> SITES_MESSAGES;
+
     public static final Setting<Boolean> DUNGEONS_ENABLED;
     public static final Setting<Long> DUNGEONS_MAX_COPIES;
     public static final Setting<Boolean> DUNGEONS_OPEN_ANYWHERE;
@@ -212,6 +217,10 @@ public final class ServerSettings {
     public static final Setting<String> COINS_NAME;
     public static final Setting<String> COINS_NAME_ONE;
     public static final Setting<Long> COINS_STARTING;
+
+    public static final Setting<Boolean> SCENES_CAMERA;
+    public static final Setting<SkipRule> SCENES_SKIP;
+    public static final Setting<Boolean> SCENES_PROTECT;
     public static final Setting<Long> COINS_MOST;
     public static final Setting<Boolean> COINS_PAYING;
     public static final Setting<Boolean> COINS_WITHDRAWING;
@@ -472,6 +481,13 @@ public final class ServerSettings {
         DUNGEONS_BUILD_MILLISECONDS = whole("dungeons.buildMilliseconds", 8, 1, 40,
                 "How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down.");
 
+        section("sites", "Places that do not look the same to everybody, such as a village that is only rebuilt for those who saved it. Without site files nothing here does anything.");
+        SITES_ENABLED = toggle("sites.enabled", true,
+                "Whether players see the looks of sites. When it is off, everybody sees the world as it is.");
+        SITES_FADE = toggle("sites.fade", true,
+                "Whether the screen goes black for a moment when a place changes around a player. Each site can turn it off for itself.");
+        SITES_MESSAGES = toggle("sites.messages", true,
+                "Whether players read and hear what a look says when a place changes to it.");
         section("checks", "Skill checks in conversations: a roll of the dice, helped by what the player is good at. Without answers that have one nothing here does anything.");
         CHECKS_ENABLED = toggle("checks.enabled", true,
                 "Whether answers with a skill check are rolled. Off, they all work without a roll, as if the player had succeeded.");
@@ -504,6 +520,14 @@ public final class ServerSettings {
                 "Whether banned players are left out.");
         RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
                 "How many players the list has that opens with a click on a board.");
+
+        section("scenes", "Scenes that players see through a camera. Without a camera in the file of a scene nothing here does anything.");
+        SCENES_CAMERA = toggle("scenes.camera", true,
+                "Whether scenes with a camera are cutscenes. Without it players see them with their own eyes, like any other scene.");
+        SCENES_SKIP = choice("scenes.skip", SkipRule.AS_MADE,
+                "Whether players can skip cutscenes. AS_MADE is what the file of each scene says.", SkipRule.values());
+        SCENES_PROTECT = toggle("scenes.protect", true,
+                "Whether players take no damage while they see a cutscene, and no monster goes after them.");
 
         section("coins", "Coins, which anything can cost and any quest, chest or NPC can give.");
         COINS_WALLET = toggle("coins.wallet", true,

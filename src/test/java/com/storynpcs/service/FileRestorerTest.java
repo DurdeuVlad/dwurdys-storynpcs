@@ -56,6 +56,7 @@ class FileRestorerTest {
         EVERY_KIND.put("boards", "name: Before\n");
         EVERY_KIND.put("events", "name: Before\nplace: {nearPlayer: true}\nstages:\n  - {enemies: [{id: minecraft:zombie}]}\n");
         EVERY_KIND.put("dungeons", "name: Before\ndifficulties:\n  - {key: normal}\n");
+        EVERY_KIND.put("sites", "name: Before\narea: {x1: 0, y1: 0, z1: 0, x2: 3, y2: 3, z2: 3}\n");
         EVERY_KIND.put("naturalspawns", "templateId: storynpcs:before\ndimensionId: minecraft:overworld\n");
         EVERY_KIND.put("guilayouts", "root: {name: root, type: panel, width: 100, height: 50}\n");
         EVERY_KIND.put("presets", "modelRef: minecraft:zombie\ndisplayName: Before\n");

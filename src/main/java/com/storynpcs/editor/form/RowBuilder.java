@@ -6,6 +6,7 @@ import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.dungeon.DungeonAim;
 import com.storynpcs.domain.faction.FactionStanding;
 import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.site.Look;
 import com.storynpcs.editor.form.FormField.FormException;
 import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Option;
@@ -232,6 +233,7 @@ public abstract class RowBuilder {
             case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
             case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
             case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
+            case SITE_LOOK -> new DialogueCondition(type, "", "==", Look.WORLD);
             case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
             case DUNGEON -> new DialogueCondition(type, DungeonAim.ANY, ">=", "1");
             case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
@@ -363,6 +365,12 @@ public abstract class RowBuilder {
             case TITLE -> {
                 pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
                 operator(id, condition, "==", "!=");
+            }
+            case SITE_LOOK -> {
+                pick(id + ".target", Source.SITE, target, setTarget).required().label(FormText.of("seen.site"));
+                operator(id, condition, "==", "!=");
+                text(id + ".value", 32, condition::getValue, value -> condition.setValue(value.trim())).required()
+                        .label(FormText.of("seen.look")).hint(FormText.of("seen.look.hint"));
             }
             case DUNGEON -> {
                 pick(id + ".target", Source.DUNGEON, () -> target.get().equals(DungeonAim.ANY) ? "" : target.get(),

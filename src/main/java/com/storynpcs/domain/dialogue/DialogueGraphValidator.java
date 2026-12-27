@@ -12,6 +12,7 @@ import com.storynpcs.domain.check.DialogueCheck;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
+import com.storynpcs.domain.site.Look;
 import com.storynpcs.domain.routine.GameClock;
 
 /**
@@ -210,6 +211,13 @@ public final class DialogueGraphValidator {
                         condition.getType() == DialogueCondition.Type.TITLE ? "title" : "region");
                 requireSameOrNot(result, where, code, condition);
             }
+            case SITE_LOOK -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(), "site");
+                requireSameOrNot(result, where, code, condition);
+                if (!Look.WORLD.equals(value) && !Look.isKey(value)) {
+                    result.addError(code, where + " has the value '" + value + "', use the key of a look, or world");
+                }
+            }
             case WORLD_EVENT -> {
                 requireNamespacedTarget(result, where, code, condition.getTarget(), "event");
                 requireSameOrNot(result, where, code, condition);
@@ -317,6 +325,13 @@ public final class DialogueGraphValidator {
             }
             case GIVE_TITLE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "title");
+            case SHOW_LOOK -> {
+                requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION", target, "site");
+                if (!Look.WORLD.equals(value) && !Look.AUTO.equals(value) && !Look.isKey(value)) {
+                    result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " has the look '" + value
+                            + "', use the key of a look, world or auto");
+                }
+            }
             case OPEN_BOARD -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "board");
             case OPEN_DUNGEON -> {

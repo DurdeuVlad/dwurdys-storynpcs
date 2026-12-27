@@ -464,10 +464,12 @@ public final class NpcRoutine {
         if (!settled) return;
         settled = false;
         if (step == null) return;
-        boolean onSeat = isOn(Activity.SIT);
+        // The game knows how to leave a bed of the world, but not one that is only in a look.
+        boolean besideIt = isOn(Activity.SIT) || npc.isSleeping() && spot != null && spot.block() != null
+                && !RestingPlace.isBed(npc.level().getBlockState(spot.block()));
         if (npc.isSleeping()) npc.stopSleeping();
         show();
-        if (onSeat) {
+        if (besideIt) {
             List<Vec3> beside = spot.approaches(npc);
             if (!beside.isEmpty()) appear(beside.get(0));
         }
