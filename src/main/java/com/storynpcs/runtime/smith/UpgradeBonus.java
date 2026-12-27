@@ -43,8 +43,11 @@ public final class UpgradeBonus {
 
     /** Tells everybody who is online, and what they wear follows at once. */
     public void onSettingsChanged(MinecraftServer server) {
-        PacketDistributor.sendToAllPlayers(new ClientboundUpgradeRulesPayload(rules()));
-        server.getPlayerList().getPlayers().forEach(UpgradeBonus::wearAgain);
+        var payload = new ClientboundUpgradeRulesPayload(rules());
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
+            wearAgain(player);
+        }
     }
 
     /** The game applies the numbers of an item only when it is put on. */
