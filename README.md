@@ -34,6 +34,7 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 - **Quests**: kill, gather, deliver, craft, fish, visit, talk-to and use-a-block objectives, against the clock if you like, with item, XP, faction, command and mail rewards. Rewards can come by chance, or players pick one of several. One-time, repeatable, daily or weekly. See the [quest guide](docs/creator/QUESTS.md). A tracker on the player's screen follows progress and points an arrow at the next step, a journal lists every quest, boss and place that is open to the player, and the mark over an NPC's head shows each player their own next step.
 - **Shops, banks, travel points and mail**, opened by talking to an NPC.
 - **Coins**: money with a wallet. Anything can cost coins, and any quest, chest or enemy can give them. Your server gives them their name. See [coins](docs/creator/COINS.md).
+- **Auctioneers**: players sell to each other, for a price and a time that they choose, with a search and a small fee. Sellers are paid while they are away. See [auctioneers](docs/creator/AUCTIONS.md).
 - **Scripts** in JavaScript that make an NPC talk, walk, fight and run commands. Start from the [scripting guide](docs/creator/SCRIPTING.md) and its example.
 - **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.
 - **Factions** with standing per player. Below the hostile line, that faction attacks on sight.

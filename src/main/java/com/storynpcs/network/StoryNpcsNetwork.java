@@ -366,6 +366,14 @@ public class StoryNpcsNetwork {
                         mod.getDungeons().act(player, payload.action(), payload.dungeon(), payload.difficulty());
                     }
                 }));
+        registrar.playToClient(ClientboundAuctionPayload.TYPE, ClientboundAuctionPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showAuction(payload)));
+        registrar.playToServer(ServerboundAuctionPayload.TYPE, ServerboundAuctionPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    var mod = StoryNpcsAccess.mod(context.player());
+                    if (mod != null && context.player() instanceof ServerPlayer player) mod.getAuctions().act(player, payload);
+                }));
 
         // The StoryNPCs screen, with the lists that the player may use.
         registrar.playToClient(

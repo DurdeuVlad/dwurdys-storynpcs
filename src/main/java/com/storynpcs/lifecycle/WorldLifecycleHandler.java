@@ -484,6 +484,7 @@ public class WorldLifecycleHandler {
         if (server != null) {
             mod.getWorldEvents().open(storyNpcsDir.resolve("world_events"));
             mod.getDungeons().open(storyNpcsDir.resolve("dungeon_copies"));
+            mod.getAuctions().open(storyNpcsDir.resolve("auctions"));
         }
     }
 
@@ -756,6 +757,7 @@ public class WorldLifecycleHandler {
             if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
             if (event.getEntity() instanceof ServerPlayer joined) mod.getZones().welcome(joined);
             if (event.getEntity() instanceof ServerPlayer joined) mod.getWallets().onJoin(joined);
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getAuctions().onJoin(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {

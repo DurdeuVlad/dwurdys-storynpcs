@@ -20,6 +20,7 @@ Wherever a price can be an item, choose **Coin**. It is the first one in the lis
 - offers of a shop, as the price, as the second price, or as what the shop gives, so that a merchant can buy wheat for coins
 - a new page in a bank vault, a trip to a travel place, the wage of a companion, a lesson of a trainer
 - new tasks and swaps on a [quest board](BOARDS.md)
+- what players sell to each other at an [auctioneer](AUCTIONS.md)
 - the postage that a mail NPC asks for a letter
 
 A price in coins can be any number up to 1,000,000,000. Every other item ends at a stack of 64 in a shop. In files the item is `storynpcs:coin`.
@@ -64,7 +65,7 @@ A [ranking board](BLOCKS.md) can list the richest players, with **Coins** as wha
 
 When players earn more than they spend, prices lose their meaning. What works on large servers:
 
-- **Let things cost money again and again**: travel, wages, postage, new tasks on a board, lessons.
+- **Let things cost money again and again**: travel, wages, postage, new tasks on a board, lessons. An [auctioneer](AUCTIONS.md) keeps a part of every sale.
 - **Give coins for what takes time**, such as a daily task, and little for monsters that a farm can kill by the hundred.
 - **Pay less than you charge**: a merchant who sells bread for 5 buys it for 1.
 

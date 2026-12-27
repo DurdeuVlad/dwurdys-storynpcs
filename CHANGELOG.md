@@ -21,6 +21,14 @@ The server and all players need this version.
   dead lose, and whether players can send them or take them out. See the section `coins` of the
   [settings](docs/CONFIGURATION.md).
 - Ranking boards can list the richest players.
+- **Auctioneers.** An NPC where players sell to each other: they choose a price and how long, and the auctioneer keeps a
+  part of what is paid. A search finds names, enchantments and sellers. Coins go to the seller by themselves, also to
+  somebody who is away, and what nobody bought can be collected at every auctioneer. Turn it on in the editor under
+  **Role**. See the [guide to auctioneers](docs/creator/AUCTIONS.md).
+- An auctioneer can take only some items, have a market and fees of its own, and use another item as money.
+- Settings for auctions: the fees, how many things a player can offer, the hours, the lowest and highest price, and items
+  that nobody can sell. `/storynpcs auction` shows the staff what is on sale and takes things off, with the permission
+  `storynpcs.auctions`.
 - **Party dungeons.** You build a dungeon once, and every party that goes in gets its own copy of it. See the
   [guide to dungeons](docs/creator/DUNGEONS.md).
   - **Build it in the game**, starting from a small hall that can be played at once, or from a building that stands in
