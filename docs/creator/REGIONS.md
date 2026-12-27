@@ -45,7 +45,7 @@ Each rule can be forbidden, allowed, or as elsewhere.
 
 "Allowed" is for a region inside another one that forbids it. It never allows more than the server does elsewhere.
 
-Rules do not count for players with the permission `storynpcs.regions`, which operators have. To try your rules out yourself, type `/storynpcs region bypass off`.
+Rules do not count for players with the permission `storynpcs.regions`, which operators have. Only `PVP` counts for everybody, because it protects the others. To try your rules out yourself, type `/storynpcs region bypass off`.
 
 Not covered: pistons, dispensers, flowing water and fire from outside the region, and machines of other mods. A server that needs protection against griefers in every detail should use a protection mod as well; both work side by side.
 

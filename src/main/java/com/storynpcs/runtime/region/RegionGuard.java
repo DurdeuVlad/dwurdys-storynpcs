@@ -81,9 +81,13 @@ public final class RegionGuard {
     /** Like {@link #isForbidden}, and says so. */
     private boolean refuses(ServerPlayer player, BlockPos place, RegionRule rule) {
         if (!isForbidden(player, place, rule)) return false;
+        say(player, rule);
+        return true;
+    }
+
+    private static void say(ServerPlayer player, RegionRule rule) {
         player.displayClientMessage(PlayerText.of("message.storynpcs.region.no." + rule.key())
                 .withStyle(ChatFormatting.RED), true);
-        return true;
     }
 
     /** The game on the player's side already did it, so it needs to hear how things really are. */
@@ -217,12 +221,17 @@ public final class RegionGuard {
         }
     }
 
+    /** For operators too: this rule protects the others, who could not even strike back. */
+    private boolean forbidsFight(ServerPlayer player) {
+        return regions.forbidding(player.level(), player.blockPosition(), RegionRule.PVP).isPresent();
+    }
+
     private void onDamage(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer victim) || !regions.inUse()) return;
         ServerPlayer attacker = KillCredit.playerBehind(event.getSource().getEntity());
         if (attacker == null || attacker == victim) return;
-        if (refuses(attacker, victim.blockPosition(), RegionRule.PVP)
-                || attacker.level() == victim.level() && refuses(attacker, attacker.blockPosition(), RegionRule.PVP)) {
+        if (forbidsFight(victim) || attacker.level() == victim.level() && forbidsFight(attacker)) {
+            say(attacker, RegionRule.PVP);
             event.setCanceled(true);
         }
     }

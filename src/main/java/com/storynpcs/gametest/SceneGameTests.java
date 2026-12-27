@@ -244,4 +244,58 @@ public final class SceneGameTests {
                 })
                 .thenSucceed();
     }
+
+    /** A party does the same step of a story at the same time: each of them gets what the scene does for its player. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "scene_party")
+    public static void everybodyForWhomAScenePlaysGetsItsCommands(GameTestHelper helper) {
+        ServerPlayer first = stage(helper), second = RegionGameTests.player(helper, "Second"), third = RegionGameTests.player(helper, "Third");
+        StoryNpcEntity npc = npc(helper, ACTOR, 2, 2);
+        var level = helper.getLevel();
+        var runtime = StoryNpcsAccess.mod(level).getSceneRuntime();
+        BlockPos middle = at(helper, 8, 1, 8);
+        SceneDefinition scene = scene("each", step(0, ACTOR, Action.COMMAND, "tag %player% add scene_early"),
+                step(1.5, ACTOR, Action.COMMAND, "tag %player% add scene_late"));
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> runtime.start(scene, level, middle, level.getGameTime(), null, List.of(first)))
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    runtime.start(scene, level, middle, level.getGameTime(), null, List.of(second));
+                    runtime.start(scene, level, middle, level.getGameTime(), null, List.of(third));
+                    helper.assertTrue(second.getTags().contains("scene_early"), "whoever comes later gets what has already happened");
+                    helper.assertFalse(first.getTags().contains("scene_late") || second.getTags().contains("scene_late"), "the rest comes at its time");
+                    level.getServer().getPlayerList().remove(third);
+                    helper.assertTrue(third.getTags().contains("scene_late"), "whoever leaves gets the rest at once");
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    helper.assertTrue(first.getTags().contains("scene_late") && second.getTags().contains("scene_late"), "both get the rest");
+                    npc.discard();
+                    for (ServerPlayer player : List.of(first, second)) level.getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Where nobody but the camera moves, a player who comes later misses nothing. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "scene_late")
+    public static void whoeverComesLaterSeesAStillSceneFromTheStart(GameTestHelper helper) {
+        ServerPlayer first = stage(helper), second = helper.makeMockServerPlayerInLevel();
+        var level = helper.getLevel();
+        var runtime = StoryNpcsAccess.mod(level).getSceneRuntime();
+        var cutscenes = runtime.cutscenes();
+        BlockPos middle = at(helper, 8, 1, 8);
+        SceneDefinition scene = film("late", com.storynpcs.creator.scene.SceneCamera.Watchers.STARTER, middle);
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> runtime.start(scene, level, middle, level.getGameTime(), null, List.of(first)))
+                .thenIdle(30)
+                .thenExecute(() -> runtime.start(scene, level, middle, level.getGameTime(), null, List.of(second)))
+                .thenIdle(38)
+                .thenExecute(() -> {
+                    helper.assertFalse(cutscenes.isWatching(first), "the first one has seen it all");
+                    helper.assertTrue(cutscenes.isWatching(second), "the second one still looks");
+                    for (ServerPlayer player : List.of(first, second)) level.getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
 }
