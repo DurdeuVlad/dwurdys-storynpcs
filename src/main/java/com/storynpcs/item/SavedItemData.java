@@ -3,21 +3,18 @@ package com.storynpcs.item;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.SharedConstants;
+import com.storynpcs.migration.MinecraftUpgrade;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +33,6 @@ import java.util.Optional;
  */
 public final class SavedItemData {
 
-    private static final int DATA_VERSION_1_20_1 = 3465;
     /** What an anvil writes comes before what a datapack calls the item. */
     private static final List<String> NAMES = List.of("minecraft:custom_name", "custom_name",
             "minecraft:item_name", "item_name");
@@ -170,7 +166,6 @@ public final class SavedItemData {
     }
 
     private static Tag update(com.mojang.datafixers.DSL.TypeReference type, Tag old) {
-        return DataFixers.getDataFixer().update(type, new Dynamic<>(NbtOps.INSTANCE, old),
-                DATA_VERSION_1_20_1, SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+        return MinecraftUpgrade.update(type, old, MinecraftUpgrade.MINECRAFT_1_20_1);
     }
 }

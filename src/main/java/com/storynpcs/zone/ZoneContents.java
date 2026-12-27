@@ -133,9 +133,19 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
             BuildingFile old = file.getKey();
             NamespacedId dungeon = NamespacedId.of(names.getOrDefault(old.dungeon().toString(), newName(namespace, old.dungeon(), taken)));
             newBuildings.put(new BuildingFile(dungeon, old.ending()),
-                    old.ending().equals(DungeonBuildings.BLOCKS) ? renamedBlocks(file.getValue(), names) : file.getValue());
+                    old.ending().equals(DungeonBuildings.BLOCKS) ? renamedBlocks(file.getValue(), names)
+                            : WorldCopy.currentEntities(file.getValue(), versionOf(old.dungeon())));
         }
         return new ZoneContents(newDefinitions, newSkins, newBuildings, newPeople, newEntities);
+    }
+
+    private int versionOf(NamespacedId dungeon) throws IOException {
+        byte[] blocks = buildings.get(new BuildingFile(dungeon, DungeonBuildings.BLOCKS));
+        try {
+            return blocks == null ? 0 : SchematicReader.read(dungeon.toString(), blocks).dataVersion();
+        } catch (SchematicParseException e) {
+            throw new IOException(e.getMessage(), e);
+        }
     }
 
     /** The building of a dungeon, whose blocks can name an NPC or a quest as those of the zone do. */
