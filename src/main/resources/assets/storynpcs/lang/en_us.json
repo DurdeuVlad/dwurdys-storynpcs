@@ -1583,7 +1583,7 @@
   "gui.storynpcs.npc_form.role.auction_sale_fee.hint": "What the auctioneer keeps of the price. Empty is the setting of the server.",
   "gui.storynpcs.npc_form.role.auction_listing_fee": "Fee to offer",
   "gui.storynpcs.npc_form.role.auction_listing_fee.hint": "What a player pays to put something up for sale. Nobody gets it back. Empty is the setting of the server.",
-  "gui.storynpcs.npc_form.role.auction_fee.empty": "as the server",
+  "gui.storynpcs.npc_form.role.auction_fee.empty": "server",
   "gui.storynpcs.npc_form.role.lesson": "Lesson %s",
   "gui.storynpcs.npc_form.role.lesson_add": "+ Add a lesson",
   "gui.storynpcs.npc_form.role.lesson_nothing": "No mod here teaches anything.",

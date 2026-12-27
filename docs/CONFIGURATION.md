@@ -166,7 +166,7 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
 | `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
 | `coins.wallet` | `true` | true or false | Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again. |
-| `coins.name` | empty | up to 32 characters | What your server calls coins, such as Gold or Crowns. Empty is the usual word. Players who are online see it on the item when they join again. |
+| `coins.name` | empty | up to 32 characters | What your server calls coins, such as Gold or Crowns. Empty is the usual word. |
 | `coins.nameOne` | empty | up to 32 characters | The same word for a single one, such as Crown. Empty is the same as coins.name. |
 | `coins.starting` | `0` | 0 to 1000000000 | How many coins every player finds in the wallet on the first visit. |
 | `coins.mostInWallet` | `1000000000` | 1 to 1000000000 | The most coins a wallet holds. What is more comes as items. |

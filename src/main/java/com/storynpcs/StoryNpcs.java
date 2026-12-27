@@ -705,6 +705,7 @@ public class StoryNpcs {
             server.execute(() -> {
                 if (lost) com.storynpcs.config.ServerSettings.save();
                 settings.apply();
+                server.getPlayerList().getPlayers().forEach(com.storynpcs.item.Coins::tell);
                 var scripts = scriptRuntime;
                 if (scripts != null) scripts.followSetting(registry.getAllScripts());
             });

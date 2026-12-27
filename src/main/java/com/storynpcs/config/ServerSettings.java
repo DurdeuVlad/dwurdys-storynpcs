@@ -12,6 +12,7 @@ import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.time.DateTimeException;
 import java.time.DayOfWeek;
@@ -435,7 +436,7 @@ public final class ServerSettings {
         COINS_WALLET = toggle("coins.wallet", true,
                 "Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again.");
         COINS_NAME = words("coins.name",
-                "What your server calls coins, such as Gold or Crowns. Empty is the usual word. Players who are online see it on the item when they join again.");
+                "What your server calls coins, such as Gold or Crowns. Empty is the usual word.");
         COINS_NAME_ONE = words("coins.nameOne",
                 "The same word for a single one, such as Crown. Empty is the same as coins.name.");
         COINS_STARTING = whole("coins.starting", 0, 0, ItemKind.MOST_COINS,
@@ -751,6 +752,14 @@ public final class ServerSettings {
         boolean lost = false;
         for (Setting<?> setting : ALL.values()) lost |= setting.keepRecentChange(nanoTime);
         return lost;
+    }
+
+    /**
+     * In the game of a player: takes over what the server changed since they joined. Nothing is written to a file.
+     * In single player both share the same settings already.
+     */
+    public static <T> void followServer(Setting<T> setting, T value) {
+        if (isLoaded() && ServerLifecycleHooks.getCurrentServer() == null && !setting.get().equals(value)) setting.put(value);
     }
 
     /** Writes the file. The game then reports a changed config, as after a change on the disk. */
