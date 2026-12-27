@@ -140,6 +140,7 @@ public final class Rankings {
         PlayerProgression progress = progressions.getOrCreate(player.getUUID());
         progress.setLastName(player.getScoreboardName());
         progress.setLastLevel(mod.getPlayerLevels().of(player));
+        progress.setLastCoins(com.storynpcs.item.Coins.inWallet(player));
         players.put(player.getUUID(), RankedPlayer.of(progress, progress.getLastLevel()));
     }
 

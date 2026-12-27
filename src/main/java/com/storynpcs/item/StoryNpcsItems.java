@@ -51,6 +51,12 @@ public final class StoryNpcsItems {
     public static final DeferredItem<RegionWandItem> REGION_WAND =
             ITEMS.registerItem("region_wand", RegionWandItem::new, properties -> properties.stacksTo(1).rarity(Rarity.UNCOMMON));
 
+    public static final DeferredItem<CoinItem> COIN =
+            ITEMS.registerItem("coin", properties -> new CoinItem(properties, false));
+
+    public static final DeferredItem<CoinItem> COIN_POUCH =
+            ITEMS.registerItem("coin_pouch", properties -> new CoinItem(properties, true), properties -> properties.stacksTo(1));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> STORYNPCS_TAB =
             CREATIVE_MODE_TABS.register("storynpcs_tab", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.storynpcs"))
@@ -66,6 +72,8 @@ public final class StoryNpcsItems {
                         output.accept(NPC_REMOVER.get());
                         output.accept(NPC_SOULSTONE.get());
                         output.accept(REGION_WAND.get());
+                        output.accept(COIN.get());
+                        output.accept(Coins.pouch(100));
                         com.storynpcs.block.StoryBlocks.items().forEach(output::accept);
                     })
                     .build());

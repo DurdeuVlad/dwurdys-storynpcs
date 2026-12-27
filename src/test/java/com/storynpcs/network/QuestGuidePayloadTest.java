@@ -36,7 +36,7 @@ class QuestGuidePayloadTest {
                 List.of(new PlayerPanels.PlaceRow("a:mill", "Mill", true, SPOT)),
                 List.of(new PlayerPanels.TitleRow("a:hero", "Hero", 0xFFD37F, "Be one", true, true, false)),
                 List.of(new PlayerPanels.EventRow("a:raid", "Raid", "\"in 5 min\"", false, PlayerPanels.QuestDetails.EMPTY)),
-                "quest:a:b");
+                List.of(new PlayerPanels.DungeonRow("a:crypt", "Crypt", 5, 312, true, details)), "quest:a:b");
         assertThat(RoleSerde.fromJson(RoleSerde.toJson(view), PlayerPanels.QuestLogView.class)).contains(view);
     }
 

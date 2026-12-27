@@ -23,11 +23,13 @@ public class DialogueAction {
         /** The player earns the title named by target. */
         GIVE_TITLE,
         /** Opens the quest board named by target instead of going on with the conversation. */
-        OPEN_BOARD;
+        OPEN_BOARD,
+        /** Opens the window of the dungeon named by target, or of a random one for {@code random}. */
+        OPEN_DUNGEON;
 
         /** Whether a line can do this by itself: it must not lead away from the line that is being said. */
         public boolean worksOnLine() {
-            return this != OPEN_ROLE && this != OPEN_BOARD && this != OPEN_DIALOGUE && this != CLOSE_DIALOGUE;
+            return this != OPEN_ROLE && this != OPEN_BOARD && this != OPEN_DUNGEON && this != OPEN_DIALOGUE && this != CLOSE_DIALOGUE;
         }
     }
 

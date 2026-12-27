@@ -176,6 +176,9 @@ public class PlayerMailScreen extends UiScreen {
     }
 
     @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
+    @Override
     protected void initContent() {
         int cw = contentWidth();
         if (composing) {

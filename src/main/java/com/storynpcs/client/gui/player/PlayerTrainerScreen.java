@@ -41,6 +41,9 @@ public class PlayerTrainerScreen extends UiScreen {
     }
 
     @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
+    @Override
     protected void initContent() {
         list = new SelectableList<>(contentLeft(), contentTop(), contentWidth(), contentBottom() - contentTop(), ROW_H,
                 LessonRow::id, this::label, selection, scroll);

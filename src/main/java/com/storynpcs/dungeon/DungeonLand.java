@@ -1,0 +1,58 @@
+package com.storynpcs.dungeon;
+
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.domain.dungeon.Dungeon;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The two empty dimensions of the dungeons, one always at night and one always by day. The copies stand
+ * in a grid, so far apart that nobody sees another one. Each has land of its own, and the places in a
+ * dungeon count from its corner.
+ */
+public final class DungeonLand {
+
+    public static final ResourceKey<Level> NIGHT = key("dungeons");
+    public static final ResourceKey<Level> DAY = key("dungeons_day");
+
+    /** From one corner to the next. */
+    public static final int SPACING = 1024;
+    /** What can be built on: beyond it the land is left empty. */
+    public static final int SIZE = 512;
+    /** A new building begins here. Lower down the game draws darkness around everything. */
+    public static final int FLOOR = 64;
+    private static final int IN_A_ROW = 64;
+    /** Somebody a few steps off the land still belongs to it. */
+    private static final int BORDER = (SPACING - SIZE) / 2;
+
+    private DungeonLand() {}
+
+    private static ResourceKey<Level> key(String name) {
+        return ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, name));
+    }
+
+    public static boolean isDungeon(Level level) {
+        return level.dimension().equals(NIGHT) || level.dimension().equals(DAY);
+    }
+
+    /** Null when somebody took the dimension away with a data pack. */
+    static @Nullable ServerLevel level(MinecraftServer server, Dungeon.Sky sky) {
+        return server.getLevel(sky == Dungeon.Sky.DAY ? DAY : NIGHT);
+    }
+
+    static BlockPos corner(int number) {
+        return new BlockPos(number % IN_A_ROW * SPACING, 0, number / IN_A_ROW * SPACING);
+    }
+
+    /** The corner of the land that a place in a dungeon dimension belongs to. */
+    public static BlockPos cornerNear(double x, double z) {
+        return new BlockPos((int) Math.floor((x + BORDER) / SPACING) * SPACING, 0,
+                (int) Math.floor((z + BORDER) / SPACING) * SPACING);
+    }
+}

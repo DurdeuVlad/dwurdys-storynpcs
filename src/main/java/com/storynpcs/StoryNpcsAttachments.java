@@ -33,6 +33,14 @@ public final class StoryNpcsAttachments {
                                 "StoryNpcs mod handle is installed by the level-load lifecycle");
                     }).build());
 
+    /**
+     * The coins of a player. They are saved with the player, so a crash can't separate them from
+     * the inventory that they were spent for. Use {@link com.storynpcs.item.Coins}.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> WALLET =
+            ATTACHMENT_TYPES.register("wallet", () -> AttachmentType.builder(() -> 0)
+                    .serialize(com.mojang.serialization.Codec.INT.fieldOf("coins")).copyOnDeath().build());
+
     private StoryNpcsAttachments() {}
 
     public static void register(IEventBus modEventBus) {

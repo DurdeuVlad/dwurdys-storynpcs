@@ -1,15 +1,16 @@
 package com.storynpcs.client.gui;
 
-import static com.storynpcs.client.ui.UiText.tr;
-
+import com.storynpcs.client.gui.player.PriceText;
 import com.storynpcs.client.ui.AttemptIds;
 import com.storynpcs.client.ui.PendingAck;
 import com.storynpcs.client.ui.RowKeys;
 import com.storynpcs.client.ui.UiScreen;
 import com.storynpcs.client.ui.UiTheme;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.role.trader.TradeListing;
-import com.storynpcs.domain.role.trader.TradeSummaries;
 import com.storynpcs.domain.role.trader.TraderRole;
+import com.storynpcs.domain.role.trader.TradeSummaries;
+import com.storynpcs.item.Coins;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.network.ServerboundTradeExecutePayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+
+import static com.storynpcs.client.ui.UiText.tr;
 
 /**
  * Player-facing trade screen for a trader-role NPC. Opened server-side via
@@ -116,6 +119,16 @@ public class NpcTradeScreen extends UiScreen {
                 + l.getPriceItemId() + "x" + l.getPriceCount()
                 + "+" + l.getSecondaryPriceItemId() + "x" + l.getSecondaryPriceCount()
                 + "|u" + l.getMaxUses() + "|f" + faction + ":" + l.getRequiredFactionPoints();
+    }
+
+    @Override
+    protected Component headerNote() {
+        return listings().stream().anyMatch(NpcTradeScreen::usesCoins) ? PriceText.coins() : PriceText.coinsIfAny();
+    }
+
+    private static boolean usesCoins(TradeListing listing) {
+        return ItemKind.isCoins(listing.getOfferItemId()) || ItemKind.isCoins(listing.getPriceItemId())
+                || ItemKind.isCoins(listing.getSecondaryPriceItemId());
     }
 
     // ---- geometry (content band) ----
@@ -250,7 +263,7 @@ public class NpcTradeScreen extends UiScreen {
                 graphics.item(offerStack, sx, y + 1);
                 sx += 18;
             }
-            String offerLabel = Math.max(1, listing.getOfferCount()) + "x " + itemName(listing.getOfferItemId(), listing.getOfferItemData());
+            String offerLabel = amountOf(listing.getOfferItemId(), listing.getOfferItemData(), Math.max(1, listing.getOfferCount()));
             if (listing.getMaxUses() > 0) {
                 int usesLeft = Math.max(0, listing.getMaxUses() - listing.getUses());
                 // getUses() counts purchases made; show what is still for sale.
@@ -361,10 +374,14 @@ public class NpcTradeScreen extends UiScreen {
             graphics.item(stack, x, y + 1);
             used += 18;
         }
-        String label = this.font.plainSubstrByWidth(count + "x " + itemName(itemId, data),
+        String label = this.font.plainSubstrByWidth(amountOf(itemId, data, count),
                 Math.max(0, maxW - used));
         graphics.text(this.font, label, x + used, y + 5, UiTheme.TEXT);
         return used + this.font.width(label);
+    }
+
+    private static String amountOf(String itemId, String data, int count) {
+        return ItemKind.isCoins(itemId) ? Coins.amount(count).getString() : count + "x " + itemName(itemId, data);
     }
 
     private static String itemName(String itemId, String data) {

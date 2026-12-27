@@ -3,6 +3,7 @@ package com.storynpcs.domain.progression;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storynpcs.domain.board.BoardRecord;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.DungeonRecord;
 
 import java.util.*;
 
@@ -124,6 +125,15 @@ public class PlayerProgression {
     /** What this player has from each quest board. */
     @JsonProperty
     private Map<NamespacedId, BoardRecord> boards = new HashMap<>();
+
+    /** What this player has done in each dungeon. */
+    @JsonProperty
+    private Map<NamespacedId, DungeonRecord> dungeons = new HashMap<>();
+
+    /** The day or week in which this player last got the bonus of a random dungeon, in seconds since 1970. */
+    @JsonProperty
+    private long lastRandomDungeon;
+
     /** How often this player beat each NPC, alone or with others. */
     @JsonProperty
     private Map<NamespacedId, Integer> npcDefeats = new HashMap<>();
@@ -147,6 +157,14 @@ public class PlayerProgression {
     /** Whether no ranking shows this player. */
     @JsonProperty
     private boolean hiddenFromRankings;
+
+    /** The coins this player had when last seen, for rankings; the real ones are saved with the player. */
+    @JsonProperty
+    private int lastCoins;
+
+    /** Coins earned while away, which go into the wallet at the next visit. */
+    @JsonProperty
+    private long waitingCoins;
 
     public PlayerProgression() {}
 
@@ -252,6 +270,12 @@ public class PlayerProgression {
     public int getLastLevel() { return lastLevel; }
     public void setLastLevel(int lastLevel) { this.lastLevel = Math.max(0, lastLevel); }
 
+    public int getLastCoins() { return lastCoins; }
+    public void setLastCoins(int coins) { this.lastCoins = Math.max(0, coins); }
+
+    public long getWaitingCoins() { return waitingCoins; }
+    public void setWaitingCoins(long coins) { this.waitingCoins = Math.max(0, coins); }
+
     public boolean isHiddenFromRankings() { return hiddenFromRankings; }
     public void setHiddenFromRankings(boolean hidden) { this.hiddenFromRankings = hidden; }
 
@@ -267,6 +291,19 @@ public class PlayerProgression {
         boards.forEach((id, record) -> copy.put(id, record.copy()));
         return copy;
     }
+
+    public Map<NamespacedId, DungeonRecord> getDungeons() { return dungeons; }
+    public void setDungeons(Map<NamespacedId, DungeonRecord> dungeons) {
+        this.dungeons = dungeons == null ? new HashMap<>() : new HashMap<>(dungeons);
+    }
+    private static Map<NamespacedId, DungeonRecord> copyOfDungeons(Map<NamespacedId, DungeonRecord> dungeons) {
+        Map<NamespacedId, DungeonRecord> copy = new HashMap<>();
+        dungeons.forEach((id, record) -> copy.put(id, record.copy()));
+        return copy;
+    }
+
+    public long getLastRandomDungeon() { return lastRandomDungeon; }
+    public void setLastRandomDungeon(long start) { this.lastRandomDungeon = start; }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -448,11 +485,15 @@ public class PlayerProgression {
         copy.earnedTitles = new java.util.LinkedHashSet<>(earnedTitles);
         copy.wornTitle = wornTitle;
         copy.boards = copyOfBoards(boards);
+        copy.dungeons = copyOfDungeons(dungeons);
+        copy.lastRandomDungeon = lastRandomDungeon;
         copy.npcDefeats = new HashMap<>(npcDefeats);
         copy.bossDrops = copyOfDrops(bossDrops);
         copy.lastName = lastName;
         copy.pastBoardTasks = pastBoardTasks;
         copy.lastLevel = lastLevel;
+        copy.lastCoins = lastCoins;
+        copy.waitingCoins = waitingCoins;
         copy.hiddenFromRankings = hiddenFromRankings;
         return copy;
     }
@@ -485,11 +526,15 @@ public class PlayerProgression {
         earnedTitles = new java.util.LinkedHashSet<>(snapshot.earnedTitles);
         wornTitle = snapshot.wornTitle;
         boards = copyOfBoards(snapshot.boards);
+        dungeons = copyOfDungeons(snapshot.dungeons);
+        lastRandomDungeon = snapshot.lastRandomDungeon;
         npcDefeats = new HashMap<>(snapshot.npcDefeats);
         bossDrops = copyOfDrops(snapshot.bossDrops);
         lastName = snapshot.lastName;
         pastBoardTasks = snapshot.pastBoardTasks;
         lastLevel = snapshot.lastLevel;
+        lastCoins = snapshot.lastCoins;
+        waitingCoins = snapshot.waitingCoins;
         hiddenFromRankings = snapshot.hiddenFromRankings;
     }
 

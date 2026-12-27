@@ -4,6 +4,57 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.9.0+mc26.1.2] - Unreleased
+
+For Minecraft 26.1.2. Everything of 1.9.0 for Minecraft 1.21.1. The server and all players need this version.
+
+### Added
+
+- **Coins with a wallet.** Shops, banks, travel, wages, lessons, postage and quest boards can ask for coins, and quests,
+  chests, events, conversations and defeated NPCs can give them. They go into the wallet by themselves and take no space
+  in the inventory. The coin is the first item in every list of items. Prices that you have made stay as they are. See the
+  [guide to coins](docs/creator/COINS.md).
+- `/storynpcs coins` shows what you have, sends coins to another player and takes them out as an item: loose coins, or a
+  pouch for many. For the staff there are `of`, `give`, `take` and `set`, with the permission `storynpcs.coins`.
+- A price in a shop can be up to 1,000,000,000 coins. Other items still end at 64.
+- Settings for coins: what they are called on your server, how many new players get, the most a wallet holds, what the
+  dead lose, and whether players can send them or take them out. See the section `coins` of the
+  [settings](docs/CONFIGURATION.md).
+- Ranking boards can list the richest players.
+- **Blacksmiths.** An NPC upgrades weapons, tools and armor from +1 to +9 for a price and materials, and each level
+  makes them 5 percent stronger. For every level you choose the price, the chance and what a failed try does: nothing,
+  one level lost, or the item breaks. If you change nothing, no item is ever harmed. Each failed try makes the next one
+  likelier, and you can name an item that protects the gear.
+  - Set one up in the NPC editor under **Role & job**, with the new start **Blacksmith**, or with `/storynpcs npc smith`.
+  - What a level is worth is in the section `blacksmiths` of the [settings](docs/CONFIGURATION.md). Bows, tools and
+    items of other mods count too.
+  - New quest step **Upgrade items**, new condition **Gear level**, and `/storynpcs gear` to look at a level or give one.
+  - The [guide](docs/creator/BLACKSMITH.md) has a blacksmith to copy.
+- **Auctioneers.** An NPC where players sell to each other: they choose a price and how long, and the auctioneer keeps a
+  part of what is paid. A search finds names, enchantments and sellers. Coins go to the seller by themselves, also to
+  somebody who is away, and what nobody bought can be collected at every auctioneer. Turn it on in the editor under
+  **Role**. See the [guide to auctioneers](docs/creator/AUCTIONS.md).
+- An auctioneer can take only some items, have a market and fees of its own, and use another item as money.
+- Settings for auctions: the fees, how many things a player can offer, the hours, the lowest and highest price, and items
+  that nobody can sell. `/storynpcs auction` shows the staff what is on sale and takes things off, with the permission
+  `storynpcs.auctions`.
+- **Party dungeons.** You build a dungeon once, and every party that goes in gets its own copy of it. See the
+  [guide to dungeons](docs/creator/DUNGEONS.md).
+  - **Build it in the game**, starting from a small hall that can be played at once, or from a building that stands in
+    your world already. Place NPCs, monsters, chests and redstone as you like.
+  - **Rooms** with a goal: defeat everybody, get somewhere, use a lever or a key, hold out, or hold a place. They bring
+    enemies, open gates and set checkpoints.
+  - **Difficulties** with their own strength, time limit, number of lives and rewards. A harder one can ask for the one
+    before.
+  - **A chest at the end** with rewards for each player, as often a day or week as you choose.
+  - **Your party says whether it comes along.** You set how many copies there can be; other parties wait in line. Who
+    loses the connection can go back in.
+  - **A random dungeon**, with a bonus once a day.
+  - Quests, quest boards, conditions, conversations and ranking boards know dungeons, the journal has a page with
+    everybody's own best times, and a zone brings its dungeons along.
+  - The commands `/storynpcs dungeon`, the permission `storynpcs.dungeons`, and the section `dungeons` of the
+    [settings](docs/CONFIGURATION.md).
+
 ## [1.8.0+mc26.1.2] - Unreleased
 
 For Minecraft 26.1.2. Everything of 1.8.0 for Minecraft 1.21.1. The connections to Lifepath, Iron's Spells 'n Spellbooks

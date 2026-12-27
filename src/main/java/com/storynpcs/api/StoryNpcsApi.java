@@ -238,6 +238,14 @@ public final class StoryNpcsApi {
                 service::saveBoard, service::deleteBoard);
     }
 
+    public DefinitionDomain<com.storynpcs.domain.dungeon.Dungeon> dungeons() {
+        return new DefinitionDomain<>(this, "dungeon",
+                registry::getAllDungeons,
+                com.storynpcs.domain.dungeon.Dungeon::getId,
+                com.storynpcs.domain.dungeon.Dungeon::getSchemaVersion,
+                service::saveDungeon, service::deleteDungeon);
+    }
+
     public DefinitionDomain<com.storynpcs.domain.worldevent.WorldEvent> events() {
         return new DefinitionDomain<>(this, "event",
                 registry::getAllEvents,

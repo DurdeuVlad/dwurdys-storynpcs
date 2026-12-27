@@ -75,4 +75,10 @@ public final class StoryNpcsClient {
     public static void showBoard(Object... payload) {}
 
     public static void offerRewards(Object... payload) {}
+
+    public static void updateUpgradeRules(Object... payload) {}
+
+    public static void showDungeon(Object... payload) {}
+
+    public static void showAuction(Object... payload) {}
 }

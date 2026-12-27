@@ -22,8 +22,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
@@ -149,12 +151,18 @@ public class RankingGameTests {
         return mod.getRankings().ask(server, question).places().stream().map(Ranking.Place::name).toList();
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+    static ServerPlayer player(GameTestHelper helper, String name) { return player(helper, name, UUID.randomUUID()); }
+
+    /** Joins like a real player, with everything that is saved about them. */
+    static ServerPlayer player(GameTestHelper helper, String name, UUID id) {
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
+        // the game reads what is saved about a player before it lets them in
+        server.getPlayerList().loadPlayerData(player.nameAndId()).ifPresent(saved -> player.load(
+                TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), saved)));
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         return player;
     }

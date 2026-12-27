@@ -7,6 +7,7 @@ import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.region.Region;
 import com.storynpcs.domain.worldevent.WorldEvent;
@@ -126,6 +127,7 @@ final class WorldEntries {
             case WILD -> wild();
             case SCENES -> scenes();
             case EVENTS -> events();
+            case DUNGEONS -> dungeons();
             case RECIPES -> recipes();
             default -> null;
         };
@@ -176,6 +178,17 @@ final class WorldEntries {
                         board.getConditions().isEmpty() ? null : text("detail.conditions")),
                 board -> null, board -> null, board -> false,
                 service::saveBoard, service::deleteBoard, id -> {});
+    }
+
+    private Family<Dungeon> dungeons() {
+        var service = mod.getApplicationService();
+        return new Family<>("dungeon", Dungeon.class, mod.getRegistry().getAllDungeons(),
+                Dungeon::getId, Dungeon::setId, Dungeon::getName, dungeon -> Component.literal(dungeon.getName()),
+                dungeon -> joined(dungeon.isEnabled() ? null : text("detail.off"),
+                        mod.getDungeons().hasBuilding(dungeon.getId()) ? null : text("detail.no_building"),
+                        text("detail.dungeon", dungeon.getRooms().size(), dungeon.getDifficulties().size())),
+                dungeon -> null, dungeon -> null, dungeon -> false,
+                service::saveDungeon, service::deleteDungeon, id -> {});
     }
 
     private Family<com.storynpcs.domain.title.Title> titles() {

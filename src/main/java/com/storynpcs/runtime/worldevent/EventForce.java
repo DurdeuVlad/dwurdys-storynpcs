@@ -36,13 +36,13 @@ import java.util.UUID;
 import java.util.function.IntPredicate;
 
 /**
- * The enemies of one event that are in the world right now. How many there should be stands in
- * the state of the event; whoever got lost with an unloaded chunk or a server stop comes back here.
+ * The enemies of one event, or of one room of a dungeon, that are in the world right now. How many there
+ * should be stands in the state of the event; whoever got lost with an unloaded chunk or a server stop comes back here.
  */
-final class EventForce {
+public final class EventForce {
 
     /** Marks everybody who came with an event. They never come back from the disk. */
-    static final String EVENT_KEY = "storynpcs:world_event";
+    public static final String EVENT_KEY = "storynpcs:world_event";
     private static final Identifier HEALTH = Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "event_health");
 
     /** So many appear at once, so that a big wave is no lag spike. */
@@ -71,22 +71,22 @@ final class EventForce {
     private final Map<UUID, Soldier> soldiers = new HashMap<>();
     private int noRoom;
 
-    EventForce(StoryNpcs mod, NamespacedId event) {
+    public EventForce(StoryNpcs mod, NamespacedId event) {
         this.mod = mod;
         this.event = event;
     }
 
-    int alive() { return soldiers.size(); }
+    public int alive() { return soldiers.size(); }
 
-    boolean has(UUID entity) { return soldiers.containsKey(entity); }
+    public boolean has(UUID entity) { return soldiers.containsKey(entity); }
 
     /** @return the squad of the one who was beaten, or -1 when it was none of them */
-    int beaten(UUID entity) {
+    public int beaten(UUID entity) {
         Soldier gone = soldiers.remove(entity);
         return gone == null ? -1 : gone.squad;
     }
 
-    List<Mob> present(ServerLevel level) {
+    public List<Mob> present(ServerLevel level) {
         List<Mob> there = new ArrayList<>();
         for (UUID id : soldiers.keySet()) {
             if (level.getEntity(id) instanceof Mob mob && mob.isAlive()) there.add(mob);
@@ -95,7 +95,7 @@ final class EventForce {
     }
 
     /** Forgets those who are no longer in the world. @return squads of those whom a player has taken over */
-    List<Integer> takeStock(ServerLevel level) {
+    public List<Integer> takeStock(ServerLevel level) {
         List<Integer> tamed = new ArrayList<>();
         soldiers.entrySet().removeIf(entry -> {
             if (!(level.getEntity(entry.getKey()) instanceof Mob mob) || mob.isRemoved()) return true;
@@ -108,13 +108,13 @@ final class EventForce {
     }
 
     /** Hired or tamed. A name tag is not enough, or every raid could be ended with a few of them. */
-    static boolean belongsToPlayer(Mob mob) {
+    public static boolean belongsToPlayer(Mob mob) {
         return mob instanceof StoryNpcEntity npc ? npc.isHired()
                 : mob instanceof OwnableEntity pet && pet.getOwnerReference() != null;
     }
 
     /** It disappears, unless a player has taken it over. */
-    static void sendAway(Mob mob, ServerLevel level) {
+    public static void sendAway(Mob mob, ServerLevel level) {
         if (belongsToPlayer(mob)) return;
         level.sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
         mob.discard();
@@ -128,27 +128,28 @@ final class EventForce {
      * @param left   how many of each squad are not beaten yet
      * @param isDue  whether the time of a squad has come
      * @param middle where they appear around
+     * @param health how much more they can take than they otherwise could
      */
-    void refill(ServerLevel level, List<EventSquad> squads, List<Integer> left, IntPredicate isDue, EventPoint middle,
-                int distance, int maxAlive, EventGrowth growth, int players) {
+    public void refill(ServerLevel level, List<EventSquad> squads, List<Integer> left, IntPredicate isDue, EventPoint middle,
+                int distance, int maxAlive, double health) {
         int room = Math.min(maxAlive - soldiers.size(), AT_ONCE);
         for (int i = 0; i < squads.size() && room > 0; i++) {
             if (!isDue.test(i)) continue;
             int squad = i;
             int missing = left.get(i) - (int) soldiers.values().stream().filter(one -> one.squad == squad).count();
             for (; missing > 0 && room > 0; missing--, room--) {
-                if (!bring(level, squads.get(i), i, middle, distance, growth, players)) break;
+                if (!bring(level, squads.get(i), i, middle, distance, health)) break;
             }
         }
     }
 
     /** Whether the file names somebody who exists here. */
-    static boolean isKnown(StoryNpcs mod, NamespacedId id) {
+    public static boolean isKnown(StoryNpcs mod, NamespacedId id) {
         return mod.getRegistry().getNpc(id).isPresent() || BuiltInRegistries.ENTITY_TYPE.containsKey(resource(id));
     }
 
     /** Whether a peaceful world has no place for it. */
-    static boolean isMonster(StoryNpcs mod, NamespacedId id) {
+    public static boolean isMonster(StoryNpcs mod, NamespacedId id) {
         return mod.getRegistry().getNpc(id).isEmpty() && BuiltInRegistries.ENTITY_TYPE.getOptional(resource(id))
                 .filter(type -> !type.getCategory().isFriendly()).isPresent();
     }
@@ -157,7 +158,7 @@ final class EventForce {
         return Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath());
     }
 
-    static @Nullable Mob create(StoryNpcs mod, ServerLevel level, NamespacedId id) {
+    public static @Nullable Mob create(StoryNpcs mod, ServerLevel level, NamespacedId id) {
         if (mod.getRegistry().getNpc(id).isPresent()) {
             StoryNpcEntity npc = StoryNpcRegistry.STORY_NPC.get().create(level, EntitySpawnReason.EVENT);
             if (npc != null) npc.setDefinitionId(id.toString());
@@ -170,7 +171,7 @@ final class EventForce {
     }
 
     private boolean bring(ServerLevel level, EventSquad squad, int number, EventPoint middle, int distance,
-                          EventGrowth growth, int players) {
+                          double health) {
         Mob mob = create(mod, level, squad.getId());
         if (mob == null) return false;
         // It would be gone at once.
@@ -183,7 +184,7 @@ final class EventForce {
         if (place == null) return false;
         noRoom = 0;
         if (!add(level, mob, place, event)) return false;
-        if (!isGrowingBoss(mob)) strengthen(mob, health(growth, players));
+        if (!isGrowingBoss(mob)) strengthen(mob, health);
         soldiers.put(mob.getUUID(), new Soldier(number, place));
         level.sendParticles(ParticleTypes.POOF, place.x, place.y + mob.getBbHeight() / 2, place.z, 8, 0.3, 0.5, 0.3, 0.02);
         return true;
@@ -204,17 +205,17 @@ final class EventForce {
         return level.tryAddFreshEntityWithPassengers(mob);
     }
 
-    private static double health(EventGrowth growth, int players) {
+    static double health(EventGrowth growth, int players) {
         return ServerSettings.EVENTS_HEALTH_PERCENT.get() / 100.0
                 * (ServerSettings.EVENTS_GROW.get() ? growth.health(players) : 1);
     }
 
     /** Its own file says how a boss grows with the players. */
-    static boolean isGrowingBoss(Entity entity) {
+    public static boolean isGrowingBoss(Entity entity) {
         return entity instanceof StoryNpcEntity npc && npc.bossBattle().boss() != null;
     }
 
-    private static void strengthen(Mob mob, double factor) {
+    public static void strengthen(Mob mob, double factor) {
         var health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health == null || factor == 1) return;
         health.addOrUpdateTransientModifier(new AttributeModifier(HEALTH, factor - 1,
@@ -231,7 +232,7 @@ final class EventForce {
      * @param goal    where they go when they see none of them
      * @param near    how near to it is near enough
      */
-    void drive(ServerLevel level, Collection<? extends LivingEntity> targets, EventPoint goal, double near, double farthest) {
+    public void drive(ServerLevel level, Collection<? extends LivingEntity> targets, EventPoint goal, double near, double farthest) {
         List<UUID> lost = new ArrayList<>();
         Vec3 there = EventGround.vec(goal);
         soldiers.forEach((id, soldier) -> {
@@ -298,7 +299,7 @@ final class EventForce {
     }
 
     /** The last ones shine through walls, so that nobody searches for them. */
-    void glow(ServerLevel level, int left) {
+    public void glow(ServerLevel level, int left) {
         boolean shines = left <= ServerSettings.EVENTS_GLOW_LAST.get();
         for (Mob mob : present(level)) if (mob.hasGlowingTag() != shines) mob.setGlowingTag(shines);
     }
@@ -325,7 +326,7 @@ final class EventForce {
         for (Mob mob : there) if (!kept.containsKey(mob.getUUID())) sendAway(mob, level);
     }
 
-    void leave(ServerLevel level) {
+    public void leave(ServerLevel level) {
         List<Mob> there = present(level);
         soldiers.clear();
         there.forEach(mob -> sendAway(mob, level));

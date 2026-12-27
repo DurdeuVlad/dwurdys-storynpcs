@@ -37,6 +37,10 @@ public record ServerboundPanelActionPayload(
     public static final String ACTION_WEAR = "wear";
     /** From a trainer: the lesson with this id. */
     public static final String ACTION_LEARN = "learn";
+    /** To a blacksmith: the offer to take, see {@link com.storynpcs.domain.panel.PlayerPanels.GearRow#offer}. */
+    public static final String ACTION_UPGRADE = "upgrade";
+    /** The same, with the item that keeps the gear from harm. */
+    public static final String ACTION_UPGRADE_PROTECTED = "upgrade_protected";
     /** Party verbs; the target is the other player. */
     public static final String ACTION_INVITE = "invite";
     public static final String ACTION_ACCEPT = "accept";
