@@ -1,5 +1,6 @@
 package com.storynpcs.zone;
 
+import com.storynpcs.migration.MinecraftUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
@@ -103,6 +104,7 @@ final class BlockChanges {
             entities.add(entry);
         });
         CompoundTag root = new CompoundTag();
+        root.putInt(MinecraftUpgrade.DATA_VERSION, MinecraftUpgrade.currentVersion());
         root.put("Palette", palette);
         root.putLongArray("Places", places);
         root.putIntArray("Blocks", blocks);
@@ -113,7 +115,7 @@ final class BlockChanges {
     }
 
     static BlockChanges fromBytes(byte[] bytes, HolderLookup.Provider registries) throws IOException {
-        CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(bytes));
+        CompoundTag root = current(NbtIo.readCompressed(new ByteArrayInputStream(bytes)));
         HolderGetter<Block> known = registries.lookupOrThrow(Registries.BLOCK);
         BlockState[] palette = root.getList("Palette", Tag.TAG_COMPOUND).stream()
                 .map(one -> NbtUtils.readBlockState(known, (CompoundTag) one)).toArray(BlockState[]::new);
@@ -130,5 +132,24 @@ final class BlockChanges {
             changes.contents.put(entry.getLong("Pos"), entry.getCompound("Data"));
         }
         return changes;
+    }
+
+    /**
+     * The file in the format of this Minecraft. Before StoryNPCs 1.9.0 it did not say which Minecraft wrote it.
+     * A block that got a new name since 1.20.1 is found all the same, and what a block holds shows its age by its items.
+     */
+    static CompoundTag current(CompoundTag root) {
+        int version = root.getInt(MinecraftUpgrade.DATA_VERSION);
+        ListTag palette = root.getList("Palette", Tag.TAG_COMPOUND);
+        for (int i = 0; i < palette.size(); i++) {
+            palette.set(i, MinecraftUpgrade.blockState(palette.getCompound(i),
+                    version > 0 ? version : MinecraftUpgrade.MINECRAFT_1_20_1));
+        }
+        for (Tag one : root.getList("Contents", Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) one, data = entry.getCompound("Data");
+            entry.put("Data", MinecraftUpgrade.blockEntity(data.getString("id"), data, version > 0 ? version
+                    : MinecraftUpgrade.holdsOldItems(data) ? MinecraftUpgrade.MINECRAFT_1_20_1 : 0));
+        }
+        return root;
     }
 }

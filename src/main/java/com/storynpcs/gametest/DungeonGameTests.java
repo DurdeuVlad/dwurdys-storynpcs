@@ -40,6 +40,8 @@ import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.Level;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.InteractionHand;
@@ -64,6 +66,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
 
 /** Whole dungeons with players in them. Each is a batch of its own, because the land for copies is shared.
  *  They have much time: the server of the tests runs its ticks as fast as it can, files and chunks take as long as ever. */
@@ -358,27 +361,28 @@ public class DungeonGameTests {
     }
 
     /** The server for game tests has only the dimensions of Minecraft; a real one reads ours from the data of the mod. */
-    private static void addDimension(MinecraftServer server) {
-        if (server.getLevel(DungeonLand.Keys.NIGHT) != null) return;
-        var file = new ResourceLocation(StoryNpcs.MOD_ID, "dimension/dungeons.json");
+    static void addDimension(MinecraftServer server, ResourceKey<Level> dimension) {
+        if (server.getLevel(dimension) != null) return;
+        var file = dimension.location().withPath(path -> "dimension/" + path + ".json");
         try (var in = server.getResourceManager().getResourceOrThrow(file).openAsReader()) {
             LevelStem stem = LevelStem.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()),
                     JsonParser.parseReader(in)).getOrThrow(false, problem -> { });
             var storage = MinecraftServer.class.getDeclaredField("storageSource");
             storage.setAccessible(true);
             var data = server.getWorldData();
-            server.forgeGetWorldMap().put(DungeonLand.Keys.NIGHT, new ServerLevel(server, Util.backgroundExecutor(),
+            server.forgeGetWorldMap().put(dimension, new ServerLevel(server, Util.backgroundExecutor(),
                     (LevelStorageSource.LevelStorageAccess) storage.get(server), new DerivedLevelData(data, data.overworldData()),
-                    DungeonLand.Keys.NIGHT, stem, new LoggerChunkProgressListener(0), false, 0, List.of(), false, null));
+                    dimension, stem, new LoggerChunkProgressListener(0), false, 0, List.of(), false, null));
             server.markWorldsDirty();
-            MinecraftForge.EVENT_BUS.post(new LevelEvent.Load(server.getLevel(DungeonLand.Keys.NIGHT)));
+            MinecraftForge.EVENT_BUS.post(new LevelEvent.Load(server.getLevel(dimension)));
         } catch (IOException | ReflectiveOperationException e) {
-            throw new IllegalStateException("the dimension of the dungeons could not be made", e);
+            throw new IllegalStateException("the dimension " + dimension.location() + " could not be made", e);
         }
     }
 
     private static void save(GameTestHelper helper, Dungeon dungeon, Building building) {
-        addDimension(helper.getLevel().getServer());
+        addDimension(helper.getLevel().getServer(), DungeonLand.Keys.NIGHT);
+        helper.onEachTick(() -> LockSupport.parkNanos(2_000_000)); // else 6000 ticks can pass before a copy is loaded
         WorkGameTests.ground(helper);
         helper.assertTrue(dungeon.validate().isValid(), dungeon.validate().formatReport());
         helper.assertTrue(dungeons(helper).workshop().write(dungeon, building, saver(helper)).isEmpty(), "written");

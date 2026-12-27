@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: "sorrelwick:elsie"
+title: "Elsie"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "There are so MANY! I wanted to count them, but they make new ones while I count!"
+    options:
+      - text: "Sunniva says you have something for me."
+        targetNodeId: "gift"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w9_an_evening_out", value: "IN_PROGRESS" }
+      - text: "Do you miss the snow?"
+        targetNodeId: "snow"
+      - text: "Where is Mister Coldnose?"
+        targetNodeId: "cold"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  gift:
+    id: "gift"
+    text: "I have made a picture! That is you, and that is me, and that is the bell. The yellow is spring. I had to use a lot of yellow. You get it when we are at the inn, because Sunniva says that presents need an occasion."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  snow:
+    id: "snow"
+    text: "Only the eating. Mud is better for everything, but not for eating."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  cold:
+    id: "cold"
+    text: "He went home. Harl says up to the ring, where it is cold. I have left his carrot at the edge, in case he comes to fetch it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "I have to go! There is a frog!"

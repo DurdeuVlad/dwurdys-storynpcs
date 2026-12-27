@@ -10,7 +10,13 @@ import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.schematic.SchematicParseException;
 import com.storynpcs.domain.schematic.SchematicReader;
 import com.storynpcs.domain.schematic.SchematicWriter;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.storynpcs.domain.schematic.BuildPlan;
 import com.storynpcs.dungeon.DungeonBuildings;
+import com.storynpcs.runtime.site.SiteFiles;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -33,12 +39,16 @@ import java.util.stream.Stream;
  * What a zone brings along besides its plain blocks, ready to be renamed and moved.
  *
  * @param buildings those of its dungeons
+ * @param looks     the blocks of its sites
  */
 public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[]> skins, Map<BuildingFile, byte[]> buildings,
+                           Map<LookFile, byte[]> looks,
                            List<ZoneManifest.Person> people, List<Schematic.BlockEntityRecord> blockEntities) {
 
     /** @param ending which of its two files, see {@link DungeonBuildings} */
     public record BuildingFile(NamespacedId dungeon, String ending) {}
+
+    public record LookFile(NamespacedId site, String look) {}
 
     /** @param type the folder it belongs to, such as npcs */
     public record Definition(String type, NamespacedId id, String text) {}
@@ -52,6 +62,7 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
         List<Definition> definitions = new ArrayList<>();
         Map<NamespacedId, byte[]> skins = new TreeMap<>();
         Map<BuildingFile, byte[]> buildings = new LinkedHashMap<>();
+        Map<LookFile, byte[]> looks = new LinkedHashMap<>();
         for (var file : zone.files().entrySet()) {
             String path = file.getKey();
             try {
@@ -66,6 +77,13 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
                             path.length() - ending.length())), ending), file.getValue());
                     continue;
                 }
+                if (ZoneFile.Parts.isLook(path)) {
+                    SchematicReader.read(path, file.getValue());
+                    int name = path.lastIndexOf('/');
+                    looks.put(new LookFile(idOf(path.substring(ZoneFile.SITES.length(), name)),
+                            path.substring(name + 1, path.length() - SiteFiles.ENDING.length())), file.getValue());
+                    continue;
+                }
                 int slash = path.indexOf('/', ZoneFile.DEFINITIONS.length());
                 if (slash < 0) throw new IOException("it has to be in a folder such as definitions/npcs");
                 String text = new String(file.getValue(), StandardCharsets.UTF_8);
@@ -77,7 +95,7 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
                 throw new IOException(path + ": " + ZoneFile.firstLine(e), e);
             }
         }
-        return new ZoneContents(List.copyOf(definitions), skins, buildings, zone.manifest().people(), zone.blocks().blockEntities());
+        return new ZoneContents(List.copyOf(definitions), skins, buildings, looks, zone.manifest().people(), zone.blocks().blockEntities());
     }
 
     /** What the dungeons are built of. */
@@ -133,9 +151,25 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
             BuildingFile old = file.getKey();
             NamespacedId dungeon = NamespacedId.of(names.getOrDefault(old.dungeon().toString(), newName(namespace, old.dungeon(), taken)));
             newBuildings.put(new BuildingFile(dungeon, old.ending()),
-                    old.ending().equals(DungeonBuildings.BLOCKS) ? renamedBlocks(file.getValue(), names) : file.getValue());
+                    old.ending().equals(DungeonBuildings.BLOCKS) ? renamedBlocks(file.getValue(), names)
+                            : WorldCopy.currentEntities(file.getValue(), versionOf(old.dungeon())));
         }
-        return new ZoneContents(newDefinitions, newSkins, newBuildings, newPeople, newEntities);
+        Map<LookFile, byte[]> newLooks = new LinkedHashMap<>();
+        for (var file : looks.entrySet()) {
+            LookFile old = file.getKey();
+            newLooks.put(new LookFile(NamespacedId.of(names.getOrDefault(old.site().toString(), newName(namespace, old.site(), taken))),
+                    old.look()), renamedBlocks(file.getValue(), names));
+        }
+        return new ZoneContents(newDefinitions, newSkins, newBuildings, newLooks, newPeople, newEntities);
+    }
+
+    private int versionOf(NamespacedId dungeon) throws IOException {
+        byte[] blocks = buildings.get(new BuildingFile(dungeon, DungeonBuildings.BLOCKS));
+        try {
+            return blocks == null ? 0 : SchematicReader.read(dungeon.toString(), blocks).dataVersion();
+        } catch (SchematicParseException e) {
+            throw new IOException(e.getMessage(), e);
+        }
     }
 
     /** The building of a dungeon, whose blocks can name an NPC or a quest as those of the zone do. */
@@ -214,7 +248,53 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
         }
         List<Schematic.BlockEntityRecord> turned = blockEntities.stream()
                 .map(one -> turned(one, frame.turns(), sizes)).toList();
-        return new ZoneContents(List.copyOf(newDefinitions), skins, buildings, people, turned);
+        Map<LookFile, byte[]> newLooks = new LinkedHashMap<>();
+        for (var file : looks.entrySet()) newLooks.put(file.getKey(), turnedBlocks(file.getValue(), frame.turns()));
+        return new ZoneContents(List.copyOf(newDefinitions), skins, buildings, newLooks, people, turned);
+    }
+
+    /** What the building does with the blocks of the zone when it puts them into the world has to be done here. */
+    private static byte[] turnedBlocks(byte[] file, int turns) throws IOException {
+        if (turns == 0) return file;
+        try {
+            Schematic blocks = SchematicReader.read("look", file);
+            int width = turns % 2 == 0 ? blocks.width() : blocks.length(), length = turns % 2 == 0 ? blocks.length() : blocks.width();
+            int[] cells = turnedCells(blocks, turns);
+            Rotation rotation = Rotation.values()[turns];
+            List<String> palette = blocks.palette().stream().map(name -> turned(name, rotation)).toList();
+            List<Schematic.BlockEntityRecord> contents = blocks.blockEntities().stream().map(one -> {
+                int[] there = BuildPlan.rotateOffset(one.x(), one.z(), blocks.width(), blocks.length(), turns);
+                return new Schematic.BlockEntityRecord(there[0], one.y(), there[1], one.id(), one.data());
+            }).toList();
+            return SchematicWriter.toBytes(new Schematic(blocks.name(), width, blocks.height(), length, palette, cells, contents,
+                    blocks.diagnostics()), SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        } catch (SchematicParseException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    static int[] turnedCells(Schematic blocks, int turns) {
+        int width = turns % 2 == 0 ? blocks.width() : blocks.length(), length = turns % 2 == 0 ? blocks.length() : blocks.width();
+        int[] before = blocks.blocks(), cells = new int[before.length]; // blocks() copies all of them, so ask only once
+        int at = 0;
+        for (int y = 0; y < blocks.height(); y++) {
+            for (int z = 0; z < blocks.length(); z++) {
+                for (int x = 0; x < blocks.width(); x++, at++) {
+                    int[] there = BuildPlan.rotateOffset(x, z, blocks.width(), blocks.length(), turns);
+                    cells[(y * length + there[1]) * width + there[0]] = before[at];
+                }
+            }
+        }
+        return cells;
+    }
+
+    private static String turned(String block, Rotation rotation) {
+        try {
+            return BlockStateParser.serialize(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), block, false)
+                    .blockState().rotate(rotation));
+        } catch (CommandSyntaxException unknown) {
+            return block;
+        }
     }
 
     /** Knows how large the buildings are that Building Sites put up: from west to east, from north to south; null if unknown. */

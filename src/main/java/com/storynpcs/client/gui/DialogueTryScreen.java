@@ -3,7 +3,6 @@ package com.storynpcs.client.gui;
 import com.storynpcs.client.ui.UiCompat;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiTheme;
-import com.storynpcs.editor.VisualEdge;
 import com.storynpcs.editor.VisualNode;
 import com.storynpcs.editor.dialogue.DialogueForm;
 import com.storynpcs.editor.dialogue.DialogueTryout;
@@ -38,9 +37,9 @@ final class DialogueTryScreen extends DialogueScreen implements ChildScreen {
         }
         List<String> options = new ArrayList<>();
         List<String> notes = new ArrayList<>();
-        for (VisualEdge answer : tryout.answers()) {
-            FormText note = tryout.note(answer);
-            options.add(answer.getText());
+        for (DialogueTryout.Choice choice : tryout.choices()) {
+            FormText note = tryout.note(choice);
+            options.add(choice.answer().getText());
             notes.add(note == null ? "" : PickLists.text(note).getString());
         }
         DialogueScreenModel model = new DialogueScreenModel(form.model().getDialogueId().toString(), line.getId(),

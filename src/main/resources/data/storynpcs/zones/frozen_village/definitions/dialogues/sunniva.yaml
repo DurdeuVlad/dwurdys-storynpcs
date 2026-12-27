@@ -1,0 +1,77 @@
+# The same woman as sunniva_in_winter. Only players for whom the winter has ended see her, see npcs/sunniva.yaml.
+schemaVersion: 1
+id: "sorrelwick:sunniva"
+title: "Sunniva Hale"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "There you are! I have taken my coat off three times today, only because I can. What does our @player need?"
+    options:
+      - text: "Is there anything left to do?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w9_an_evening_out", value: "NOT_STARTED" }
+      - text: "When do we meet at the inn?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w9_an_evening_out", value: "IN_PROGRESS" }
+      - text: "How is everybody?"
+        targetNodeId: "home"
+        conditions:
+          - { type: "SITE_LOOK", target: "sorrelwick:village", value: "world" }
+      - text: "How is everybody?"
+        targetNodeId: "parting"
+        conditions:
+          - { type: "SITE_LOOK", target: "sorrelwick:village", value: "parting" }
+      - text: "There is still snow on the rise."
+        targetNodeId: "rise"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Yes. Sit down. I mean it. Tonight we are all at the inn, from six to ten, as people are in a village that has evenings. Come and sit with us. That is the job."
+    options:
+      - text: "That I can do."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w9_an_evening_out" }
+      - text: "I have to go on."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Say hello to Elsie before that, she has something for you. And do not come too early, Dorrit still has to find the good cups."
+  remind:
+    id: "remind"
+    text: "From six to ten, Dorrit's inn, the biggest roof on the square. I will keep a chair free. Until then: Elsie is looking for you."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  home:
+    id: "home"
+    text: "Linnea has slept for seven years, and now she does not want to go to bed. Ansgar follows her around with a blanket. He told the whole village what he did, on the square, without a hat. We were angry for two days. Then the plums came out."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  parting:
+    id: "parting"
+    text: "Ansgar has put a stone at the pond, and he has told everybody what he did, on the square, without a hat. We were angry. But somebody leaves flowers there each morning, and it is not always he. He has started to hum again. Badly."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  rise:
+    id: "rise"
+    text: "Yes. He comes back, up there. A winter always does. But he sits in his ring, and we have a bell. If you go up now and then and remind him of it, nobody here will mind."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Go in the sun side of the street!"

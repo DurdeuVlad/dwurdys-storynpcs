@@ -143,6 +143,7 @@ public class RegionWandItem extends CreatorTool {
             text.append(" ").append(button("add", "/storynpcs region area " + here.get(0).getId() + " add",
                     here.get(0).getName()));
         }
+        if (Right.SITES.has(player)) text.append(" ").append(button("site", "/storynpcs site new"));
         text.append(" ").append(mark.wholeHeight() ? button("exact", "/storynpcs region wand height exact")
                 : button("whole", "/storynpcs region wand height whole"));
         player.sendSystemMessage(text);

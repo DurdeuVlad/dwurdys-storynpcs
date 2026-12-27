@@ -12,6 +12,8 @@ For players of level 10 and up, type `/storynpcs zone find market_town` for **Me
 
 For players of level 16 and up, type `/storynpcs zone find mining_town` for **Karrowmoor**: a mining town that pays in coins. Two dungeons lie under its hill, and every party gets its own copy of them: a short one with a boss in the webs, and one with seven rooms, a lake of fire, the last smith of the mine and three difficulties. Two blacksmiths make gear better from +1 to +9, and in the auction hall players sell to each other.
 
+For players of level 20 and up, type `/storynpcs zone find frozen_village` for **Sorrelwick**: a village where winter has stayed for seven years. End it, and it is spring for you, while the player beside you still walks through snow. It has 9 quests, a boss on a frozen hill, answers that need a roll of the dice, two endings, and villagers who work by day and meet at the inn in the evening.
+
 Built something yourself? `/storynpcs zone save` turns your own town into one file, with its NPCs, quests, shops and skins, ready for another world or your modpack.
 
 Villagers trade and stand around. StoryNPCs is for the guard captain who hands out bounties, the farmer who needs wheat for the garrison and the banker who keeps your valuables. Players walk up, talk, pick an answer, get a quest, and the world remembers what they did.

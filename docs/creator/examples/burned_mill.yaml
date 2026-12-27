@@ -1,0 +1,11 @@
+id: "storynpcs:burned_mill"
+name: "The Old Mill"
+dimension: "minecraft:overworld"
+area: {x1: 100, y1: 60, z1: 200, x2: 131, y2: 85, z2: 231}
+looks:
+  - key: rebuilt
+    name: "Rebuilt mill"
+    conditions:
+      - {type: QUEST_STATUS, target: "storynpcs:help_the_miller", operator: "==", value: COMPLETED}
+    message: "The wheel turns again."
+    sound: "minecraft:block.bell.use"

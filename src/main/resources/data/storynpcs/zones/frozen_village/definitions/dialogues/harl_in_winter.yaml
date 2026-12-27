@@ -1,0 +1,85 @@
+schemaVersion: 1
+id: "sorrelwick:harl_in_winter"
+title: "Harl"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Not so loud. They hear better than they see."
+    options:
+      - text: "Who does?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w6_the_ones_who_walked_out", value: "NOT_STARTED" }
+      - text: "How many are left?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w6_the_ones_who_walked_out", value: "IN_PROGRESS" }
+      - text: "They have found rest."
+        targetNodeId: "rest"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w6_the_ones_who_walked_out", value: "COMPLETED" }
+      - text: "You do not scare me."
+        targetNodeId: "arrows"
+        check: { id: "sorrelwick:nerve", difficulty: 12, failNodeId: "stare", afterFail: "WAIT", afterPass: "HIDE", waitMinutes: 5 }
+        actions:
+          - { type: "GIVE_ITEM", target: "minecraft:arrow", value: "24" }
+      - text: "What is up there?"
+        targetNodeId: "acre"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "In the first winter eleven people walked out to look for the spring. They took the wrong way, through the Cold Acre. They still walk. We call them the Stilled. One of them has my brother's coat on. Put them to rest. I cannot, I have tried."
+    options:
+      - text: "I will do it for you."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w6_the_ones_who_walked_out" }
+      - text: "I am sorry. I need time."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Up this way and between the trees. Some of them still have their bows. And there are wolves, but those are only hungry. Those I understand."
+  remind:
+    id: "remind"
+    text: "Six would be enough for me to sleep. If you see a gray coat with a torn sleeve, do it quickly."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  rest:
+    id: "rest"
+    text: "I went up afterwards, and closed their eyes. When the ground is soft I will dig. That is something to look forward to, funny as it sounds. Tell Sunniva that the way up is open."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  arrows:
+    id: "arrows"
+    text: "Hm. No. I see that. Here, take these. Whoever does not blink should at least have arrows."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  stare:
+    id: "stare"
+    text: "You blinked."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  acre:
+    id: "acre"
+    text: "The Cold Acre. It was cold there before, too. My grandfather would not hunt there in July. At the top is the ring, and in the ring is somebody. I have seen him once. He nodded at me."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Go round the drifts. They are deeper than they look."

@@ -50,8 +50,14 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
                 ? new RecipeScreen(session, parent) : new WorldFormScreen(session, payload.name(), parent));
     }
 
-    private static final WorldForm.Whereabouts HERE = new WorldForm.Whereabouts() {
+    static final WorldForm.Whereabouts HERE = new WorldForm.Whereabouts() {
         @Override public Spot now() { return here(); }
+
+        @Override public com.storynpcs.creator.scene.CameraPath.Pose view() {
+            var player = Minecraft.getInstance().player;
+            return new com.storynpcs.creator.scene.CameraPath.Pose(player.getX(), player.getEyeY(), player.getZ(),
+                    net.minecraft.util.Mth.wrapDegrees(player.getYRot()), player.getXRot());
+        }
 
         @Override public String block() { return QuestPartScreen.AIM.block(); }
     };
@@ -116,6 +122,8 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
         if (session.section() == WorldSection.DUNGEONS) focusText("world.dungeon.name");
         if (session.section() == WorldSection.BOARDS) focusText("world.board.name");
         if (session.section() == WorldSection.TITLES) focusText("world.title.name");
+        if (session.section() == WorldSection.SITES) focusText("world.site.name");
+        if (session.section() == WorldSection.CHECKS) focusText("world.check.name");
     }
 
     // ---- input ----

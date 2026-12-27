@@ -1,0 +1,8 @@
+schemaVersion: 1
+id: "storynpcs:old_runes"
+name: "Old runes"
+color: 9425919
+about: "Read what nobody has read for a hundred years."
+bonuses:
+  - {from: CUSTOM, customType: "lifepath:skill_level", target: "lifepath:scholarship", per: 10, most: 5}
+  - {name: "Finished the library", amount: 3, conditions: [{type: QUEST_STATUS, target: "storynpcs:firewood", value: COMPLETED}]}

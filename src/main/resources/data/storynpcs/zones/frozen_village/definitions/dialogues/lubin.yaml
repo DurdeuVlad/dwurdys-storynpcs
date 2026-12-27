@@ -1,0 +1,51 @@
+# He comes only when it is spring. The skill check pays once: afterPass HIDE takes the answer away after a success.
+schemaVersion: 1
+id: "sorrelwick:lubin"
+title: "Lubin"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Ribbons, needles, news! I have passed this place for years, and there was only fog and a man at a gate who said halt. And now look at it. You would not have something to do with that?"
+    options:
+      - text: "Show me your wares."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "I had everything to do with it."
+        targetNodeId: "discount"
+        check: { id: "sorrelwick:persuasion", difficulty: 14, failNodeId: "no_discount", afterFail: "WAIT", afterPass: "HIDE" }
+        actions:
+          - { type: "GIVE_ITEM", target: "storynpcs:coin", value: "20" }
+          - { type: "GIVE_ITEM", target: "minecraft:spyglass", value: "1" }
+      - text: "What news?"
+        targetNodeId: "news"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  discount:
+    id: "discount"
+    text: "Then I owe you a road! Three days shorter, straight through the village. Here, twenty coins, and this, so that you see the next fog from farther away."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  no_discount:
+    id: "no_discount"
+    text: "Of course, of course. And I am the King of Karrowmoor. Nice try, friend. Buy something, it makes stories more believable."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  news:
+    id: "news"
+    text: "Everywhere else they say that it is far too warm. People never know what they have."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Until the next road!"

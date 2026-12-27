@@ -1,0 +1,25 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:bettany_in_winter"
+display:
+  name: "Bettany"
+  title: "Farmer"
+  skinPainted: "sorrelwick:bettany_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:bettany_in_winter"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+voice:
+  lines:
+    idle:
+      - "Here the wheat. There the beets."
+      - "If I only had a roof. And a barn below it."
+  idleSeconds: 45

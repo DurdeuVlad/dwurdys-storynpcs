@@ -25,7 +25,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.9.0";
+    public static final String VERSION = "1.10.0";
 
     public static void register() {
         PayloadChannel.open(StoryNpcsNetwork::registerPackets);
@@ -59,6 +59,10 @@ public class StoryNpcsNetwork {
                     context.enqueueWork(com.storynpcs.client.StoryNpcsClient::closeDialogue);
                 }
         );
+
+        registrar.playToClient(ClientboundCheckRollPayload.TYPE, ClientboundCheckRollPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showCheckRoll(payload.roll())));
 
         // VULN-49: register editor-open payload so /storynpcs dialogue edit actually opens the GUI
         registrar.playToClient(
@@ -315,6 +319,23 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
+        registrar.playToClient(ClientboundFadePayload.TYPE, ClientboundFadePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.hud.FadeLayer.start(payload)));
+        registrar.playToClient(ClientboundCutscenePayload.TYPE, ClientboundCutscenePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.cutscene.CutsceneView.receive(payload)));
+        registrar.playToClient(ClientboundCutsceneLinePayload.TYPE, ClientboundCutsceneLinePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.cutscene.CutsceneView.receive(payload)));
+        registrar.playToClient(ClientboundSiteLightPayload.TYPE, ClientboundSiteLightPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.site.SiteLight.receive(payload)));
+        registrar.playToServer(ServerboundSkipCutscenePayload.TYPE, ServerboundSkipCutscenePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                        com.storynpcs.StoryNpcsAccess.require(player.serverLevel()).getSceneRuntime().cutscenes()
+                                .skip(player, payload.showsNone());
+                    }
+                }));
         registrar.playToClient(ClientboundTitlePayload.TYPE, ClientboundTitlePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.title.TitlePlates.set(payload)));
@@ -1779,8 +1800,14 @@ public class StoryNpcsNetwork {
                     }
                 }
 
+                // Before the choice, or it would seem to have come after an order that the answer gives.
+                sessionOpt.map(com.storynpcs.domain.dialogue.DialogueSession::getNpcEntityUuid).map(player.serverLevel()::getEntity)
+                        .filter(com.storynpcs.entity.StoryNpcEntity.class::isInstance)
+                        .ifPresent(npc -> ((com.storynpcs.entity.StoryNpcEntity) npc).hear(player));
+
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
+                service.consumeCheckRoll(player.getUUID()).ifPresent(roll -> sendCheckRoll(player, roll));
                 var boardRequest = service.consumeBoardOpenRequest(player.getUUID());
                 if (boardRequest.isPresent()) {
                     service.closeDialogue(player.getUUID());
@@ -1864,9 +1891,16 @@ public class StoryNpcsNetwork {
                         StoryNpcsAccess.require(player).getApplicationService().getActiveSession(player.getUUID())
                                 .map(com.storynpcs.domain.dialogue.DialogueSession::getSessionId)
                                 .orElse(new java.util.UUID(0L, 0L)),
-                        view.optionTokens() != null ? view.optionTokens() : java.util.List.of()
+                        view.optionTokens() != null ? view.optionTokens() : java.util.List.of(),
+                        view.optionChecks()
                 )
         );
+    }
+
+    /** Shows the player their dice. A stand-in for a player has nobody to see them. */
+    public static void sendCheckRoll(ServerPlayer player, com.storynpcs.service.CheckRoll roll) {
+        if (!PacketDistributor.canReceive(player)) return;
+        PacketDistributor.sendToPlayer(player, new ClientboundCheckRollPayload(roll));
     }
 
     public static void sendCloseDialogue(ServerPlayer player) {

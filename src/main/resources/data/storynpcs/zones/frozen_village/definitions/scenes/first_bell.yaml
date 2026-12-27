@@ -1,0 +1,34 @@
+# Starts as a reward of the quest "First Bell". The quest has given the player the look "winter" once more; after five seconds the scene
+# lets the conditions decide again, and the snow is gone in front of their eyes.
+# Everybody is put where the camera looks for them, and RESET sends them back to their day.
+schemaVersion: 1
+id: "sorrelwick:first_bell"
+name: "First Bell"
+maxDurationTicks: 700
+steps:
+  - { atSeconds: 0, npc: "sorrelwick:ansgar", do: TELEPORT, value: "32.5 4 28.5" }
+  - { atSeconds: 0, npc: "sorrelwick:linnea", do: TELEPORT, value: "32.5 4 29.8" }
+  - { atSeconds: 0, npc: "sorrelwick:elsie", do: TELEPORT, value: "56.5 4 89.5" }
+  - { atSeconds: 1, npc: "sorrelwick:odalric_in_winter", do: SAY, value: "Silver! Do you hear that? That is SILVER!" }
+  # The spring.
+  - { atSeconds: 5.5, npc: "sorrelwick:ansgar", do: COMMAND, value: "storynpcs site show %player% sorrelwick:village auto" }
+  - { atSeconds: 9, npc: "sorrelwick:sunniva", do: SAY, value: "Water. That is water, running off my roof." }
+  - { atSeconds: 12.5, npc: "sorrelwick:elsie", do: ANIMATE, value: "cheer 5" }
+  - { atSeconds: 13, npc: "sorrelwick:elsie", do: SAY, value: "Mother! The snow turns into FLOWERS!" }
+  - { atSeconds: 16, npc: "sorrelwick:ansgar", do: LOOK, value: "90" }
+  - { atSeconds: 16, npc: "sorrelwick:linnea", do: LOOK, value: "90" }
+  - { atSeconds: 19, npc: "sorrelwick:ansgar", do: SAY, value: "It is warm, Linnea." }
+  - { atSeconds: 20, npc: "sorrelwick:linnea", do: LOOK, value: "sorrelwick:ansgar" }
+  - { atSeconds: 25, npc: "sorrelwick:ansgar", do: RESET }
+  - { atSeconds: 25, npc: "sorrelwick:linnea", do: RESET }
+  - { atSeconds: 25, npc: "sorrelwick:elsie", do: RESET }
+camera:
+  watchers: STARTER
+  seconds: 24
+  shots:
+    - { atSeconds: 0, x: 74.5, y: 23, z: 60.5, yaw: 139, pitch: 8, move: CUT, text: "The first bell in seven years." }
+    - { atSeconds: 4, x: 64.5, y: 31, z: 110.5, yaw: 180, pitch: 26, move: CUT, text: "-" }
+    - { atSeconds: 11.5, x: 64.5, y: 20, z: 92.5, yaw: 180, pitch: 18, move: SMOOTH }
+    - { atSeconds: 12, x: 60.5, y: 5.6, z: 92.5, lookAt: "sorrelwick:elsie", move: CUT }
+    - { atSeconds: 16, x: 25.5, y: 7, z: 30, lookAt: "sorrelwick:ansgar", move: CUT, text: "Spring. Seven years late." }
+    - { atSeconds: 22, x: 28, y: 5.9, z: 29.6, lookAt: "sorrelwick:ansgar", move: SMOOTH }

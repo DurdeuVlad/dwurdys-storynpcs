@@ -1,0 +1,8 @@
+# Earned by itself, as soon as the condition is met.
+schemaVersion: 1
+id: "sorrelwick:friend"
+name: "Friend of Sorrelwick"
+color: 8446553
+about: "Help the village five times: finish its quests or the work on its board."
+conditions:
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", operator: ">=", value: "250" }

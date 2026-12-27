@@ -1,9 +1,12 @@
 package com.storynpcs.domain.dialogue;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.check.DialogueCheck;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * A directed edge / choice leading from one dialogue node to another.
@@ -27,6 +30,11 @@ public class DialogueEdge {
 
     @JsonProperty
     private List<DialogueAction> actions = new ArrayList<>();
+
+    /** What the player has to be good at for this answer to work; null when it always works. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private DialogueCheck check;
 
     public DialogueEdge() {}
 
@@ -52,4 +60,13 @@ public class DialogueEdge {
 
     public List<DialogueAction> getActions() { return actions; }
     public void setActions(List<DialogueAction> actions) { this.actions = actions; }
+
+    public DialogueCheck getCheck() { return check; }
+    public void setCheck(DialogueCheck check) { this.check = check; }
+
+    /** Every line that can follow this answer: the usual one, and the one after a failed skill check. */
+    public List<String> nextLines() {
+        return Stream.of(targetNodeId, check == null ? null : check.getFailNodeId())
+                .filter(id -> id != null && !id.isBlank()).distinct().toList();
+    }
 }

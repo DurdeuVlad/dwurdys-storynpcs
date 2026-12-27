@@ -1,0 +1,28 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:odalric_in_winter"
+display:
+  name: "Odalric"
+  title: "Bell Ringer"
+  skinPainted: "sorrelwick:odalric_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:odalric_in_winter"
+factionId: "sorrelwick:villagers"
+marks:
+  - { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w2_the_silent_bell" }
+  - { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w8_first_bell" }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+voice:
+  lines:
+    idle:
+      - "Clank. Two thousand five hundred and one. Clank."
+      - "It was a good bell."
+  idleSeconds: 45

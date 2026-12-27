@@ -174,11 +174,11 @@ public final class WorldScreen extends UiScreen {
             case NPCS -> List.of(createHere, edit, goThere, new Command("more", true, this::moreForNpc),
                     new Command("remove", true, this::delete));
             case PLAYERS, HISTORY -> List.of(new Command("open", true, this::openSelected));
-            case REGIONS, TRAVEL, SPAWNERS -> List.of(createHere, edit, goThere, versions, delete);
+            case REGIONS, TRAVEL, SPAWNERS, SITES -> List.of(createHere, edit, goThere, versions, delete);
             case SCENES -> List.of(create, edit, new Command("play", true, this::playOrStop), versions, delete);
             case EVENTS -> List.of(createHere, edit, new Command("start", true, this::playOrStop), goThere, versions, delete);
             case DUNGEONS -> List.of(create, edit, new Command("build", true, () -> send(Action.GO_THERE, selectedId())), versions, delete);
-            case WILD, RECIPES, BOARDS, TITLES -> List.of(create, edit, versions, delete);
+            case WILD, RECIPES, BOARDS, CHECKS, TITLES -> List.of(create, edit, versions, delete);
             case DIALOGUES, QUESTS, FACTIONS -> List.of(create, edit, versions);
         };
     }

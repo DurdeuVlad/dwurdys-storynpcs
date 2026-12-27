@@ -1,0 +1,49 @@
+# What he says depends on how the story ended: SITE_LOOK asks which village the player sees.
+schemaVersion: 1
+id: "sorrelwick:ansgar"
+title: "Ansgar Vell"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "One moment. There. Do you hear that? It ticks. They all tick again, and every one of them is wrong. It is wonderful."
+    options:
+      - text: "How is Linnea?"
+        targetNodeId: "home"
+        conditions:
+          - { type: "SITE_LOOK", target: "sorrelwick:village", value: "world" }
+      - text: "How are you?"
+        targetNodeId: "parting"
+        conditions:
+          - { type: "SITE_LOOK", target: "sorrelwick:village", value: "parting" }
+      - text: "Have the others forgiven you?"
+        targetNodeId: "forgiven"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  home:
+    id: "home"
+    text: "Awake. Loud. She wants to know everything that she has missed, and I have to say: nothing. We waited for you. She did not speak to me for a week, because of the bell. I knew it. I had it written down."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  parting:
+    id: "parting"
+    text: "I walk to the pond at noon now, not at night. It is another pond by day. I tell her what time it is. She always wanted to know, and never wore a watch."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  forgiven:
+    id: "forgiven"
+    text: "Harl has not said a word to me yet. But he has brought a clock. It was not even broken."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "It is... let me look... yes. A good day."

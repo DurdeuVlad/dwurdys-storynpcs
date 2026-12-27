@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.migration.MinecraftUpgrade;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -116,9 +117,45 @@ public final class WorldCopy {
         if (list.isEmpty()) return new byte[0];
         CompoundTag root = new CompoundTag();
         root.put("entities", list);
+        return entityFile(root);
+    }
+
+    private static byte[] entityFile(CompoundTag root) throws IOException {
+        root.putInt(MinecraftUpgrade.DATA_VERSION, MinecraftUpgrade.currentVersion());
         var out = new ByteArrayOutputStream();
         NbtIo.writeCompressed(root, out);
         return out.toByteArray();
+    }
+
+    /**
+     * A file that {@link #entities} made, in the format of this Minecraft.
+     *
+     * @param dataVersion the Minecraft that wrote the blocks beside it; files before StoryNPCs 1.9.0 do not say it themselves
+     * @return the same file if it is damaged, which {@link #readEntities} reports
+     */
+    public static byte[] currentEntities(byte[] file, int dataVersion) throws IOException {
+        if (file.length == 0) return file;
+        CompoundTag root;
+        try {
+            root = readEntityFile(file);
+        } catch (IOException damaged) {
+            return file;
+        }
+        ListTag entities = root.getList("entities", Tag.TAG_COMPOUND);
+        int version = root.contains(MinecraftUpgrade.DATA_VERSION, Tag.TAG_ANY_NUMERIC) ? root.getInt(MinecraftUpgrade.DATA_VERSION)
+                : MinecraftUpgrade.holdsOldItems(entities) ? MinecraftUpgrade.MINECRAFT_1_20_1 : dataVersion;
+        if (!MinecraftUpgrade.isOld(version)) return file;
+        for (Tag one : entities) {
+            CompoundTag entry = (CompoundTag) one;
+            entry.put("nbt", MinecraftUpgrade.entity(entry.getCompound("nbt"), version));
+        }
+        return entityFile(root);
+    }
+
+    private static CompoundTag readEntityFile(byte[] file) throws IOException {
+        try (var in = new DataInputStream(new GZIPInputStream(new ByteArrayInputStream(file)))) {
+            return NbtIo.read(in, new NbtAccounter(MAX_ENTITY_BYTES));
+        }
     }
 
     /** Not players, their pets, monsters of the night, dropped items or arrows. */
@@ -194,9 +231,7 @@ public final class WorldCopy {
     /** The entries of a file that {@link #entities} made; change them before they go to {@link #placeEntities}. */
     public static ListTag readEntities(byte[] file) throws IOException {
         if (file.length == 0) return new ListTag();
-        try (var in = new DataInputStream(new GZIPInputStream(new ByteArrayInputStream(file)))) {
-            return NbtIo.read(in, new NbtAccounter(MAX_ENTITY_BYTES)).getList("entities", Tag.TAG_COMPOUND);
-        }
+        return readEntityFile(file).getList("entities", Tag.TAG_COMPOUND);
     }
 
     /** The game knows best how to turn pictures and item frames, so it does it as for its own structures. */

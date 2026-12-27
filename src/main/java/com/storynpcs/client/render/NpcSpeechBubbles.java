@@ -100,6 +100,7 @@ public final class NpcSpeechBubbles {
             BUBBLES.clear();
             return;
         }
+        if (com.storynpcs.client.cutscene.CutsceneView.isPlaying()) return; // the subtitles say the same
         float partial = event.getPartialTick();
         double time = mc.level.getGameTime() + partial;
         Vec3 camera = event.getCamera().getPosition();

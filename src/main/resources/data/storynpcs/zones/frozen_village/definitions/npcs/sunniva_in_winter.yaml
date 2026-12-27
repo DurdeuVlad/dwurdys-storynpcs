@@ -1,0 +1,29 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+# She leads the story.
+schemaVersion: 1
+id: "sorrelwick:sunniva_in_winter"
+display:
+  name: "Sunniva Hale"
+  title: "Reeve"
+  skinPainted: "sorrelwick:sunniva_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:sunniva_in_winter"
+factionId: "sorrelwick:villagers"
+marks:
+  - { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w1_the_longest_winter" }
+  - { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w7_the_winter_that_stayed" }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+voice:
+  lines:
+    idle:
+      - "Salt on the steps. Who has the salt?"
+      - "Two hundred and nine days to First Bell. Give or take seven years."
+  idleSeconds: 45

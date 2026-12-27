@@ -10,6 +10,7 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.skin.SkinPng;
 import com.storynpcs.domain.skin.SkinStore;
 import com.storynpcs.dungeon.DungeonBuildings;
+import com.storynpcs.runtime.site.SiteFiles;
 import com.storynpcs.history.FileHistory;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.DefinitionSchema;
@@ -64,6 +65,10 @@ final class ZoneDefinitions {
             Path file = fileOf(building.getKey());
             if (!Files.exists(file) && building.getValue().length > 0) files.put(file, building.getValue());
         }
+        for (var look : contents.looks().entrySet()) {
+            Path file = fileOf(look.getKey());
+            if (!Files.exists(file)) files.put(file, look.getValue());
+        }
         for (Path file : files.keySet()) {
             if (!file.normalize().startsWith(root.normalize())) throw new IOException("not a file name: " + file);
         }
@@ -73,6 +78,8 @@ final class ZoneDefinitions {
     private Path fileOf(ZoneContents.BuildingFile building) {
         return new DungeonBuildings(root, null).file(building.dungeon(), building.ending());
     }
+
+    private Path fileOf(ZoneContents.LookFile look) { return new SiteFiles(root, null).file(look.site(), look.look()); }
 
     /** Whether the world has something else under one of the names in the zone. */
     boolean clashes(ZoneContents contents) {
@@ -90,6 +97,9 @@ final class ZoneDefinitions {
         }
         for (var building : contents.buildings().entrySet()) {
             if (isAnother(fileOf(building.getKey()), building.getValue())) return true;
+        }
+        for (var look : contents.looks().entrySet()) {
+            if (isAnother(fileOf(look.getKey()), look.getValue())) return true;
         }
         return false;
     }

@@ -4,6 +4,80 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.10.0+mc1.20.1] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **Changing places: a world that remembers.** After a quest, one player sees the burned village rebuilt with other
+  people in it, while a new player beside them still sees the ruins. The blocks are real for whoever sees them: they
+  walk on the floors, open the doors, and arrows stick in the walls. Players always see each other. Any condition can
+  decide who sees what, and conversations and commands can change it. See the
+  [guide to changing places](docs/creator/SITES.md).
+- NPCs can belong to one version of a place. They come and go with its walls, and find their way through doors and over
+  floors that do not exist in the world.
+- Looks are built in a place of their own, a copy at the same coordinates, so nothing in the world is touched. Every
+  saved version can be brought back.
+- `/storynpcs site`, a page **Changing places** in `/storynpcs hub`, a button for the region wand, the permission
+  `storynpcs.sites`, and the section `sites` of the [settings](docs/CONFIGURATION.md).
+- **Cutscenes.** A scene can have a camera: players see it from here and there, with black bars and subtitles, instead of
+  from where they stand. Stand where the camera should be, look, and press one button for each shot; the camera flies
+  between them, or follows an NPC. You choose who sees it: everybody near, one player, or their party. Players can hold
+  a key to skip, take no damage meanwhile, and can turn cutscenes off for themselves. See the
+  [guide to scenes](docs/creator/SCENES.md).
+- `/storynpcs scene camera` and `/storynpcs scene skip`, and `/storynpcs scene start <scene> for <players>`. The
+  settings of the server are in the section `scenes`.
+- **Daily routines.** An NPC can do different things at different times of the day: open the shop at 8, sit in the tavern at
+  18, sleep at 22. Players see it walk there, take a free chair and lie down in a bed. NPCs that you have made stay as
+  they are until you give them a routine.
+  - Set one up in the NPC editor under **Daily routine**, with `/storynpcs npc routine`, or in the file. One click gives
+    a usual day.
+  - Chairs, sofas and benches of Create, Another Furniture, Handcrafted and Macaw's Furniture work without setup.
+  - A shop, a bank and other services can be closed out of hours, and players read when to come back.
+  - Parts of the day can be for rain or for some days of the week, and have their own small talk, conversation,
+    animation, skin and item in the hand.
+  - NPCs walk while a player is near. Otherwise they are there at once, also from parts of the world that are not loaded.
+  - The section `routines` of the [settings](docs/CONFIGURATION.md) turns routines off for the whole server and says how
+    near a player must be to see an NPC walk.
+  - The [guide](docs/creator/ROUTINES.md) has a grocer to copy.
+- The condition **Time of day** takes times of the clock, such as `18:00..22:00`.
+- **Skill checks.** An answer in a conversation can need a roll of the dice, helped by what the player is good at, with
+  one line for success and one for failure. The answer shows the chance, such as `[Persuasion 60%]`, and what helps. The
+  dice roll on the screen, and a click skips that.
+  - You make the skills in the hub under **Skill checks**: what they are called, and what helps, such as +1 for every 5
+    levels, +2 for friends of the guard, or +1 for every 10 levels of Scholarship in Lifepath.
+  - For each answer you choose the difficulty and when somebody who failed may try again: after some time, when they got
+    better, never, or at once.
+  - Without the editor: `/storynpcs check`, with the permission `storynpcs.checks`. `roll` makes a player roll outside
+    of a conversation, for traps and locked chests.
+  - Settings for the dice, what players see, and the wait. See the section `checks` of the
+    [settings](docs/CONFIGURATION.md). Off, these answers always work.
+  - New condition **Skill in talks**, and `DialogueCheckEvent` for other mods. The [guide](docs/creator/CHECKS.md)
+    explains all of it.
+- **Sorrelwick, a fourth place that is ready to play.** `/storynpcs zone find frozen_village` builds a village for players
+  from about level 20 where winter has stayed for seven years: 9 quests, a boss, two endings, and a full inn in the
+  evening. When a player ends the winter, it is spring for them, while the next player beside them still walks through
+  snow. It shows changing places, cutscenes, daily routines and skill checks at work. See the
+  [guide to zones](docs/creator/ZONES.md#sorrelwick-a-frozen-village-for-level-20-and-up).
+
+### Changed
+
+- `%player%` in a command of a scene is now always the player for whom the scene was started, also far away from the NPC.
+- `@player` in what NPCs say in a scene, and "the player" in its other steps, is now the player who started the scene
+  while they are within 64 blocks. It was always the player nearest to the NPC.
+- When a scene is started for several players, a command with `%player%` runs once for each of them, also for those who
+  come while it plays. Whoever leaves the game before it ends gets the rest of these commands at once.
+- Where a region forbids that players fight, this now counts for operators too. A swing of their sword at a monster hurt
+  the friends beside them.
+
+### Fixed
+
+- Whoever edited an NPC while it acted in a scene or was in a phase of a boss fight, and saved, wrote that look and pose
+  into its file for good. The editor now always opens the NPC as it was made.
+- NPCs stay with a player who reads the last line of a conversation, instead of walking off in the middle of it.
+- The picture of an NPC stays in the conversation when an answer sends the NPC away.
+
 ## [1.9.0+mc1.20.1] - Unreleased
 
 The server and all players need this version.

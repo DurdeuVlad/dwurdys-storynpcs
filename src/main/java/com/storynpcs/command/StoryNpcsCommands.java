@@ -258,7 +258,11 @@ public final class StoryNpcsCommands {
                                         .executes(StoryNpcsCommands::sceneInfo)))
                         .then(Commands.literal("start")
                                 .then(Commands.argument("scene_id", ResourceLocationArgument.id())
-                                        .executes(StoryNpcsCommands::startScene)))
+                                        .executes(StoryNpcsCommands::startScene)
+                                        .then(Commands.literal("for").then(Commands.argument("players", EntityArgument.players())
+                                                .executes(ctx -> startScene(ctx, EntityArgument.getPlayers(ctx, "players")))))))
+                        .then(SceneCameraCommands.create())
+                        .then(SceneCameraCommands.skip())
                         .then(Commands.literal("cancel")
                                 .then(Commands.argument("scene_id", ResourceLocationArgument.id())
                                         .executes(StoryNpcsCommands::cancelScene)))
@@ -288,7 +292,9 @@ public final class StoryNpcsCommands {
                 .then(LevelCommands.create(NPC_IDS))
                 .then(BoardCommands.create())
                 .then(DungeonCommands.create())
+                .then(SiteCommands.create())
                 .then(TitleCommands.create())
+                .then(CheckCommands.create(DIALOGUE_IDS))
                 .then(SmithCommands.gear())
                 .then(CoinCommands.create())
                 .then(AuctionCommands.create())
@@ -446,6 +452,7 @@ public final class StoryNpcsCommands {
                         .then(Commands.literal("list").executes(StoryNpcsCommands::listNpcs))
                         .then(LessonCommands.create(NPC_IDS))
                         .then(SmithCommands.create(NPC_IDS))
+                        .then(RoutineCommands.create(NPC_IDS))
                         .then(AuctionCommands.npc(NPC_IDS))
                         .then(Commands.literal("gift")
                                 .requires(Right.NPCS::has)
@@ -2089,7 +2096,7 @@ public final class StoryNpcsCommands {
     }
 
     /** Every loaded NPC of one definition, as a snapshot that is safe to edit while iterating. */
-    private static List<StoryNpcEntity> loadedNpcs(ServerLevel level, NamespacedId npcId) {
+    static List<StoryNpcEntity> loadedNpcs(ServerLevel level, NamespacedId npcId) {
         List<StoryNpcEntity> found = new java.util.ArrayList<>();
         for (var entity : level.getAllEntities()) {
             if (entity instanceof StoryNpcEntity npc && npcId.toString().equals(npc.getDefinitionId())) {
@@ -2438,7 +2445,7 @@ public final class StoryNpcsCommands {
             return 0;
         }
         var defId = fresh.getDefinitionId();
-        var start = fresh.getStartPosition();
+        var start = fresh.homePosition();
         auditRemote(ctx, "remote.reset", fresh, "respawned at start");
         ctx.getSource().sendSuccess(() -> Component.translatable("command.storynpcs.reset_remote_npc_to", defId, start.toShortString()), true);
         return 1;
@@ -2992,7 +2999,7 @@ public final class StoryNpcsCommands {
         // 1. Definitions come from the bundled YAML only. A world that already had
         // its own content gets the missing starter files added next to it.
         if (QUICKSTART_CAST.stream().anyMatch(id -> !isTalkableDemo(reg, id))
-                || reg.getNpc(QUICKSTART_ENEMY).isEmpty()) {
+                || reg.getNpc(QUICKSTART_ENEMY).isEmpty() || reg.getAllChecks().isEmpty()) {
             Path definitionsDir = definitionsDir(source.getServer());
             if (mod.getLifecycleHandler().installMissingStarterDefinitions(definitionsDir) > 0) {
                 try {
@@ -5587,8 +5594,10 @@ public final class StoryNpcsCommands {
             counts.put("transport_locations", reg.getAllTransportLocations().size());
             counts.put("regions", reg.getAllRegions().size());
             counts.put("titles", reg.getAllTitles().size());
+            counts.put("checks", reg.getAllChecks().size());
             counts.put("boards", reg.getAllBoards().size());
             counts.put("dungeons", reg.getAllDungeons().size());
+            counts.put("sites", reg.getAllSites().size());
             counts.put("templates", reg.getAllTemplates().size());
             counts.put("spawner_rules", reg.getAllSpawnerRules().size());
             counts.put("world_tools", reg.getAllWorldTools().size());
@@ -6214,7 +6223,10 @@ public final class StoryNpcsCommands {
         return scene.getStages().size() + scene.getSteps().size();
     }
 
-    private static int startScene(CommandContext<CommandSourceStack> ctx) {
+    private static int startScene(CommandContext<CommandSourceStack> ctx) { return startScene(ctx, null); }
+
+    /** @param watchers who sees it through its camera; null for those whom the scene itself names */
+    private static int startScene(CommandContext<CommandSourceStack> ctx, java.util.Collection<ServerPlayer> watchers) {
         var mod = modOrNull(ctx);
         if (mod == null) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.service_unavailable"));
@@ -6228,11 +6240,14 @@ public final class StoryNpcsCommands {
         }
         var result = mod.getSceneRuntime().start(scene, ctx.getSource().getLevel(),
                 net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()),
-                ctx.getSource().getLevel().getGameTime());
+                ctx.getSource().getLevel().getGameTime(), ctx.getSource().getPlayer(), watchers);
         if (result.outcome() == com.storynpcs.runtime.orchestration.SceneRuntime.StartOutcome.NOBODY_THERE) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.scene_nobody_there", id));
             return 0;
         }
+        // It plays already, and these players see the rest of it.
+        if (result.outcome() == com.storynpcs.runtime.orchestration.SceneRuntime.StartOutcome.ALREADY_RUNNING
+                && watchers != null && watchers.stream().anyMatch(mod.getSceneRuntime().cutscenes()::isWatching)) return 1;
         if (!result.started()) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.scene_did_not_start",
                     id, result.outcome(), (result.missingTemplate() != null
@@ -6893,8 +6908,10 @@ public final class StoryNpcsCommands {
                     case "recipes", "recipe" -> "recipe";
                     case "regions", "region" -> "region";
                     case "titles", "title" -> "title";
+                    case "checks", "check" -> "check";
                     case "boards", "board" -> "board";
                     case "dungeons", "dungeon" -> "dungeon";
+                    case "sites", "site" -> "site";
                     case "scenes", "scene" -> "scene";
                     case "scripts", "script" -> "script";
                     default -> parent; // forwarded so the importer can quarantine it

@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: "sorrelwick:harl"
+title: "Harl"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Dug eleven graves last week. The ground was soft. Good ground. Sorry. What do you want?"
+    options:
+      - text: "Your brother?"
+        targetNodeId: "brother"
+      - text: "Is the Cold Acre safe now?"
+        targetNodeId: "acre"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  brother:
+    id: "brother"
+    text: "Under the cherry tree by the gate. Everybody who comes in walks past him. He always had to know who was coming."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  acre:
+    id: "acre"
+    text: "No. Whoever dies in the cold and has nobody to bury them, goes there. From everywhere, not only from here. There is a board on the square, if you want to help. It pays, and I sleep better."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Shut the gate. No, leave it. Force of habit."

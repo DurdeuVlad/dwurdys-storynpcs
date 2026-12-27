@@ -16,6 +16,8 @@ public class NpcAttendGoal extends Goal {
 
     /** How long the NPC stays turned to the player after a click that opened nothing. */
     private static final int MOMENT = 60;
+    /** How long it stays after an answer that ends the talk: the dice roll, and the player reads the last line. */
+    private static final int LAST_LINE = 120;
     /** Nobody is held up for longer than this, even by a player who left a screen open. */
     private static final int LONGEST = 2_400;
     private static final double NEAR = 8.0;
@@ -23,6 +25,7 @@ public class NpcAttendGoal extends Goal {
     private final StoryNpcEntity npc;
     private ServerPlayer player;
     private long since;
+    private int moment = MOMENT;
 
     public NpcAttendGoal(StoryNpcEntity npc) {
         this.npc = npc;
@@ -33,6 +36,14 @@ public class NpcAttendGoal extends Goal {
     public void attendTo(ServerPlayer player) {
         this.player = player;
         this.since = npc.level().getGameTime();
+        this.moment = MOMENT;
+    }
+
+    /** A player gives an answer to the NPC. */
+    public void hear(ServerPlayer player) {
+        if (this.player != player) return;
+        this.since = npc.level().getGameTime();
+        this.moment = LAST_LINE;
     }
 
     @Override
@@ -44,7 +55,7 @@ public class NpcAttendGoal extends Goal {
         boolean attends = !player.isRemoved() && player.isAlive() && player.level() == npc.level()
                 && player.closerThan(npc, NEAR) && !npc.isHired()
                 && npc.getThreatManager().getCurrentTarget().isEmpty()
-                && passed < (hasScreenOpen() ? LONGEST : npc.getErrand().isOrderedSince(since) ? 0 : MOMENT);
+                && passed < (hasScreenOpen() ? LONGEST : npc.getErrand().isOrderedSince(since) ? 0 : moment);
         if (!attends) {
             player = null;
         }

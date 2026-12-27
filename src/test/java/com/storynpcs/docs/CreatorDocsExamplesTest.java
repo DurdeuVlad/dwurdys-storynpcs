@@ -110,6 +110,18 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void siteExampleIsValidAndTheSameAsInTheGuide() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        ValidationResult result = new ValidationResult();
+        var mill = new YamlDefinitionLoader(registry).loadSite(read("burned_mill.yaml"), "burned_mill.yaml", result);
+        registry.registerSite(mill);
+        assertThat(result.getDiagnostics()).isEmpty();
+        assertThat(mill.validate().getDiagnostics()).isEmpty();
+        assertThat(mill.look("rebuilt")).isPresent();
+        assertThat(java.nio.file.Files.readString(java.nio.file.Path.of("docs/creator/SITES.md"))).contains(read("burned_mill.yaml").trim());
+    }
+
+    @Test
     void dailyQuestExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();

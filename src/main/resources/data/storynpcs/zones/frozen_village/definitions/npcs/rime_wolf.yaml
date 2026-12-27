@@ -1,0 +1,30 @@
+# Fast and weak. "modelId" gives it the body of a wolf, "tint" the color of frost.
+schemaVersion: 1
+id: "sorrelwick:rime_wolf"
+display:
+  name: "Rime Wolf"
+  modelId: "minecraft:wolf"
+  mobData: "{AngerTime:1000}"
+  modelSize: 6
+  tint: 0xA8D8FF
+level: { from: "REGION", min: 20, max: 24, statsFor: 21 }
+stats:
+  maxHealth: 20
+  attackDamage: 5
+  melee:
+    attackDelayTicks: 20
+  movementSpeed: 0.36
+  aggroRange: 8
+  respawnTimeSeconds: 150
+  xpReward: 2
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole wood.
+  defendAllies: false
+factionId: "sorrelwick:stilled"
+inventory:
+  lootFor: "FIGHTERS"
+  minCoins: 0
+  maxCoins: 2

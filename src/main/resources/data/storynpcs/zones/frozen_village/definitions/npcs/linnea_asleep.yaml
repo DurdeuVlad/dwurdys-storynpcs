@@ -1,0 +1,22 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+# She lies in the ice below the jetty, and nobody can talk to her.
+schemaVersion: 1
+id: "sorrelwick:linnea_asleep"
+display:
+  name: "Linnea"
+  title: ""
+  skinPainted: "sorrelwick:linnea_asleep"
+  showName: false
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+  animationStance: "LYING"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+    - { type: "TITLE", target: "sorrelwick:warm_hands", operator: "!=" }

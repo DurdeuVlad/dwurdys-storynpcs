@@ -1,0 +1,18 @@
+# The evening: Sunniva has the conversation with the last answer only while she sits at the inn.
+schemaVersion: 1
+id: "sorrelwick:w9_an_evening_out"
+title: "An Evening Out"
+description: "The work is done. Say hello to Elsie, and then come to Dorrit's inn between six and ten in the evening. Everybody will be there. You only have to sit down."
+completionText: "A chair with your name on it. Almost your name."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w8_first_bell"
+objectives:
+  - { id: "elsie", type: "TALK_TO_NPC", target: "sorrelwick:elsie", description: "Say hello to Elsie" }
+  - { id: "toast", type: "CUSTOM", target: "evening", guide: "npc:sorrelwick:sunniva", description: "Sit with Sunniva at the inn, between 18:00 and 22:00" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 16 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 30 }
+  - { type: "ITEM", target: "minecraft:paper", amount: 1, itemData: '{"minecraft:custom_name":"{\"color\":\"yellow\",\"text\":\"Elsie''s Picture\"}","minecraft:lore":["\"You, me and the bell. A lot of yellow.\""]}' }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

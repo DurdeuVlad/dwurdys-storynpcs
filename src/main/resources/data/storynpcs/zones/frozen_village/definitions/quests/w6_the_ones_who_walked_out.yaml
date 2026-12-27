@@ -1,0 +1,18 @@
+# A whole faction as the target: every NPC of it counts, so the wolves do too.
+schemaVersion: 1
+id: "sorrelwick:w6_the_ones_who_walked_out"
+title: "The Ones Who Walked Out"
+description: "In the first winter eleven people went out to look for the spring, straight through the Cold Acre. They still walk there. Harl cannot do it himself: one of them wears his brother's coat."
+completionText: "Harl will bury them as soon as the ground is soft."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w1_the_longest_winter"
+objectives:
+  - { id: "stilled", type: "KILL_ENTITY", target: "faction:sorrelwick:stilled", requiredCount: 6, guide: "region:sorrelwick:cold_acre", description: "Put 6 of the Stilled in the Cold Acre to rest" }
+  - { id: "harl", type: "TALK_TO_NPC", target: "sorrelwick:harl_in_winter", description: "Tell Harl" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 26 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 35 }
+  - { type: "ITEM", target: "minecraft:iron_ingot", amount: 8 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

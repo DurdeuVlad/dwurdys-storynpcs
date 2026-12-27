@@ -1,5 +1,6 @@
 package com.storynpcs.domain.schematic;
 
+import com.storynpcs.migration.MinecraftUpgrade;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -175,8 +176,26 @@ public final class SchematicReader {
                     + "(schematic builds place blocks and block entities only)");
         }
 
+        int dataVersion = body.getInt(MinecraftUpgrade.DATA_VERSION);
+        if (MinecraftUpgrade.isOld(dataVersion)) {
+            blockEntities = blockEntities.stream().map(one -> new Schematic.BlockEntityRecord(one.x(), one.y(), one.z(),
+                    one.id(), MinecraftUpgrade.blockEntity(one.id(), one.data(), dataVersion))).toList();
+            palette = currentNames(palette, blocks, dataVersion);
+        }
         return new Schematic(source, width, height, length,
-                List.of(palette), blocks, blockEntities, diagnostics);
+                List.of(palette), blocks, blockEntities, diagnostics, dataVersion);
+    }
+
+    /** Two blocks of an older Minecraft can be one today, and the palette of a file has every name only once. */
+    private static String[] currentNames(String[] old, int[] blocks, int dataVersion) {
+        Map<String, Integer> names = new LinkedHashMap<>();
+        int[] moved = new int[old.length];
+        for (int i = 0; i < old.length; i++) {
+            Integer known = names.putIfAbsent(MinecraftUpgrade.blockState(old[i], dataVersion), names.size());
+            moved[i] = known == null ? names.size() - 1 : known;
+        }
+        for (int i = 0; i < blocks.length; i++) blocks[i] = moved[blocks[i]];
+        return names.keySet().toArray(String[]::new);
     }
 
     /** BlockData stores palette indices as little-endian varints. */
