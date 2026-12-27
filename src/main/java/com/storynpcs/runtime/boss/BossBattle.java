@@ -44,6 +44,8 @@ public final class BossBattle {
     private static final int CENSUS_TICKS = 10;
     /** Enough for the boss to go on with somebody who only hides. */
     private static final int THREAT_OF_PRESENCE = 50;
+    /** How far a boss looks for somebody to fight when a command begins the fight. */
+    private static final double CALL_BLOCKS = 32;
     /** The boss stands still for the beginning of a phase, but not for the whole of a long shield. */
     private static final int MAX_STAGGER_TICKS = 60;
     private static final double MAX_WAY_HOME = 3.0;
@@ -60,6 +62,8 @@ public final class BossBattle {
     private final Set<UUID> fought = new HashSet<>();
     private List<ServerPlayer> fighters = List.of();
     private long emptySince = -1;
+    /** A command began the fight, and nobody has joined it yet. */
+    private boolean awaitsFighter;
     private final Set<UUID> helpers = new HashSet<>();
 
     private long shieldUntil;
@@ -116,7 +120,7 @@ public final class BossBattle {
         long now = now();
         if (!running) {
             if ((now + npc.getId()) % 5 != 0) return;
-            if (target() == null && !noticeSomebody(boss)) return;
+            if (target() == null && !noticeSomebody(boss.startsWithin())) return;
             begin(boss, now);
         }
         if ((now + npc.getId()) % CENSUS_TICKS == 0 && !census(boss, now)) return;
@@ -127,23 +131,28 @@ public final class BossBattle {
         else moves.tick(boss, now);
     }
 
-    /** Whoever comes too near begins the fight, when the boss is set up that way. */
-    private boolean noticeSomebody(BossFight boss) {
-        if (boss.startsWithin() == 0 || !npc.isAlive() || npc.isHiddenDefeat()) return false;
+    /** Whoever comes too near is taken on. */
+    private boolean noticeSomebody(double blocks) {
+        if (blocks <= 0 || !npc.isAlive() || npc.isHiddenDefeat()) return false;
         ServerPlayer near = level().players().stream()
-                .filter(player -> canFight(player) && npc.distanceToSqr(player) <= boss.startsWithin() * boss.startsWithin())
+                .filter(player -> canFight(player) && npc.distanceToSqr(player) <= blocks * blocks)
                 .min(Comparator.comparingDouble(npc::distanceToSqr)).filter(npc::hasLineOfSight).orElse(null);
         if (near == null) return false;
         npc.getThreatManager().addThreat(near.getUUID(), THREAT_OF_PRESENCE);
         return target() != null;
     }
 
-    /** Starts the fight without waiting for a blow. */
+    /** Starts the fight without waiting for a blow. The boss takes on the nearest player it sees. */
     public boolean begin() {
         BossFight boss = boss();
         if (boss == null || running || !npc.isAlive() || npc.isHiddenDefeat()) return false;
-        begin(boss, now());
+        beginByCommand(boss);
         return true;
+    }
+
+    private void beginByCommand(BossFight boss) {
+        awaitsFighter = true;
+        begin(boss, now());
     }
 
     private void begin(BossFight boss, long now) {
@@ -192,7 +201,7 @@ public final class BossBattle {
     public boolean goTo(int number) {
         BossFight boss = boss();
         if (boss == null || number < 1 || number > boss.getPhases().size()) return false;
-        if (!running) begin(boss, now());
+        if (!running) beginByCommand(boss);
         // Otherwise the next tick would go on to where the health says it is.
         BossPhase chosen = boss.phase(number - 1);
         BossPhase after = number < boss.getPhases().size() ? boss.phase(number) : null;
@@ -208,7 +217,7 @@ public final class BossBattle {
     public boolean show(int number) {
         BossFight boss = boss();
         if (boss == null) return false;
-        if (!running) begin(boss, now());
+        if (!running) beginByCommand(boss);
         List<BossAttack> attacks = boss.attacksIn(phase);
         if (number < 1 || number > attacks.size()) return false;
         moves.cancel();
@@ -223,6 +232,7 @@ public final class BossBattle {
         ServerLevel level = level();
         double range = arena(boss);
         List<ServerPlayer> there = new ArrayList<>();
+        if (awaitsFighter && target() == null) noticeSomebody(Math.min(range, CALL_BLOCKS));
         Set<UUID> known = new HashSet<>(npc.getFightLog().everybody());
         known.addAll(npc.getThreatManager().getThreatTable().keySet());
         for (UUID id : known) {
@@ -237,6 +247,7 @@ public final class BossBattle {
         fighters = there;
         int before = fought.size();
         there.forEach(player -> fought.add(player.getUUID()));
+        if (!there.isEmpty()) awaitsFighter = false;
         if (before != 0 && fought.size() > before) grow(boss);
 
         LivingEntity target = target();
@@ -465,6 +476,7 @@ public final class BossBattle {
         music.stop();
         if (!running) return;
         running = false;
+        awaitsFighter = false;
         shieldUntil = 0;
         npc.setShowsShield(false);
         staggerUntil = 0;
