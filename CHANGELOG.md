@@ -12,6 +12,10 @@ The server and all players need this version.
 
 - **New quest steps**: make an item, fish, and use a block. These and the step to defeat something can count in one
   region only.
+- **Escort and defend.** An NPC walks along with the player who comes to them, and enemies lie in wait on the way. Or
+  waves of enemies come for an NPC or a place, and everybody near can help. You choose who attacks, how many and how
+  often. Whoever is overwhelmed does not die, and players can try again. Times and distances are in the section `escort`
+  of the [settings](docs/CONFIGURATION.md).
 - **Quests against the clock.** A quest can have a time limit. The tracker shows the time that is left, and a quest that
   is not done in time fails and can be started again.
 - **Rewards by chance, and rewards to pick from.** Each reward can have a chance in percent, and players can pick one of

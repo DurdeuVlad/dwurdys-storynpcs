@@ -3,6 +3,8 @@ package com.storynpcs.domain.quest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.List;
+
 public class QuestObjective {
     public enum Type {
         KILL_ENTITY,
@@ -15,7 +17,14 @@ public class QuestObjective {
         /** Fish an item out of the water; {@code *} is any catch. */
         FISH_ITEM,
         /** Use a block, or the block at a place. The same block counts once each time the quest runs. */
-        USE_BLOCK;
+        USE_BLOCK,
+        /** Bring an NPC to {@link QuestObjective#getDestination}. A copy of it walks with the player. */
+        ESCORT_NPC,
+        /** Keep an NPC alive, or hold a place, against as many waves of enemies as the count says. */
+        DEFEND;
+
+        /** Whether enemies can attack during a step, see {@link QuestObjective#getEnemies}. */
+        public boolean hasEnemies() { return this == ESCORT_NPC || this == DEFEND; }
 
         /** Whether a step can be limited to a region, see {@link QuestObjective#getRegion}. */
         public boolean canBeInRegion() {
@@ -77,6 +86,44 @@ public class QuestObjective {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private String region = "";
 
+    /** Where an escort ends, written like the target of a VISIT_LOCATION step. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String destination = "";
+
+    /** Who attacks: NPCs and kinds of mobs, each of them by chance. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<String> enemies = List.of();
+
+    /** How many of them come at once. */
+    @JsonProperty
+    @JsonInclude(value = JsonInclude.Include.CUSTOM, valueFilter = UsualEnemies.class)
+    private int enemyCount = USUAL_ENEMIES;
+
+    /** How often an escort is attacked on its way. */
+    @JsonProperty
+    @JsonInclude(value = JsonInclude.Include.CUSTOM, valueFilter = Once.class)
+    private int ambushes = 1;
+
+    public static final int USUAL_ENEMIES = 3;
+    public static final int MAX_ENEMIES = 32;
+    public static final int MAX_AMBUSHES = 10;
+
+    /** Leaves the usual number of enemies out of files. */
+    static final class UsualEnemies {
+        @Override public boolean equals(Object other) { return other instanceof Integer count && count == USUAL_ENEMIES; }
+
+        @Override public int hashCode() { return USUAL_ENEMIES; }
+    }
+
+    /** Leaves a single ambush out of files. */
+    static final class Once {
+        @Override public boolean equals(Object other) { return other instanceof Integer count && count == 1; }
+
+        @Override public int hashCode() { return 1; }
+    }
+
     public QuestObjective() {}
 
     /** The same step, to change without touching this one. */
@@ -88,6 +135,10 @@ public class QuestObjective {
         copy.itemData = itemData;
         copy.guide = guide;
         copy.region = region;
+        copy.destination = destination;
+        copy.enemies = enemies;
+        copy.enemyCount = enemyCount;
+        copy.ambushes = ambushes;
         return copy;
     }
 
@@ -124,6 +175,18 @@ public class QuestObjective {
 
     public String getRegion() { return region; }
     public void setRegion(String region) { this.region = region == null ? "" : region.trim(); }
+
+    public String getDestination() { return destination; }
+    public void setDestination(String destination) { this.destination = destination == null ? "" : destination.trim(); }
+
+    public List<String> getEnemies() { return enemies; }
+    public void setEnemies(List<String> enemies) { this.enemies = enemies == null ? List.of() : List.copyOf(enemies); }
+
+    public int getEnemyCount() { return enemyCount; }
+    public void setEnemyCount(int enemyCount) { this.enemyCount = enemyCount; }
+
+    public int getAmbushes() { return ambushes; }
+    public void setAmbushes(int ambushes) { this.ambushes = ambushes; }
 
     public String getCustomType() { return customType; }
     public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }

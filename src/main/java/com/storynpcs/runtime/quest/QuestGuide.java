@@ -108,11 +108,17 @@ public final class QuestGuide {
             case VISIT_LOCATION -> placeSpot(player, target);
             case KILL_ENTITY -> preySpot(player, target, objective.getRegion());
             case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? placeSpot(player, target) : Optional.empty();
+            case ESCORT_NPC -> mod.getQuestWorldTracker().encounters().destination(player, objective)
+                    .map(place -> placeSpot(player, place)).orElseGet(() -> npcSpot(player, target));
+            case DEFEND -> isNpc(target) ? npcSpot(player, target) : placeSpot(player, target);
             case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM -> Optional.empty();
         };
     }
 
-    private Optional<GuideSpot> npcSpot(ServerPlayer player, String npcId) {
+    /** Whether this is the id of an NPC of this server. */
+    boolean isNpc(String id) { return definition(id).isPresent(); }
+
+    Optional<GuideSpot> npcSpot(ServerPlayer player, String npcId) {
         return isThereFor(player, npcId) ? nearest(player, known(player, npcId)).map(Whereabouts.Known::spot)
                 : Optional.empty();
     }
@@ -135,7 +141,7 @@ public final class QuestGuide {
         return nearest(player, prey).map(Whereabouts.Known::spot);
     }
 
-    private Optional<GuideSpot> placeSpot(ServerPlayer player, String target) {
+    Optional<GuideSpot> placeSpot(ServerPlayer player, String target) {
         var place = QuestTargets.parsePlace(target).orElse(null);
         if (place == null) return Optional.empty();
         return switch (place.kind()) {

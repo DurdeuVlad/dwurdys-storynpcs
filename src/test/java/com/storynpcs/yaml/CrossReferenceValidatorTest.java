@@ -337,6 +337,33 @@ class CrossReferenceValidatorTest {
     }
 
     @Test
+    void escortsAndDefencesNeedSomebodyAndAPlace() {
+        Quest quest = new Quest(NamespacedId.of("storynpcs:road"), "Road");
+        var type = com.storynpcs.domain.quest.QuestObjective.Type.class;
+        var escort = new com.storynpcs.domain.quest.QuestObjective("way",
+                Enum.valueOf(type, "ESCORT_NPC"), "storynpcs:nobody", 1);
+        escort.setEnemies(List.of("#minecraft:raiders"));
+        escort.setAmbushes(11);
+        var defend = new com.storynpcs.domain.quest.QuestObjective("gate",
+                Enum.valueOf(type, "DEFEND"), "the old gate", 3);
+        quest.setObjectives(List.of(escort, defend));
+        registry.registerQuest(quest);
+        assertThat(CrossReferenceValidator.validate(registry).getDiagnostics()).extracting(e -> e.code())
+                .containsExactlyInAnyOrder("QUEST_ESCORT_NPC_NOT_FOUND", "QUEST_ESCORT_DESTINATION_INVALID",
+                        "QUEST_ENEMY_INVALID", "QUEST_ENEMY_COUNT_INVALID", "QUEST_DEFEND_TARGET_INVALID",
+                        "QUEST_DEFEND_NO_ENEMIES");
+
+        escort.setTarget("storynpcs:mira");
+        escort.setDestination("structure:#minecraft:village");
+        escort.setEnemies(List.of("minecraft:wolf"));
+        escort.setAmbushes(2);
+        defend.setTarget("10,64,-20,12");
+        defend.setEnemies(List.of("storynpcs:mira", "minecraft:husk"));
+        registry.registerNpc(new com.storynpcs.domain.npc.NpcDefinition(NamespacedId.of("storynpcs:mira"), "Mira"));
+        assertThat(CrossReferenceValidator.validate(registry).getErrors()).isEmpty();
+    }
+
+    @Test
     void aGuideThatLeadsNowhereIsNamedButKeepsNothingFromLoading() {
         Quest quest = new Quest(NamespacedId.of("storynpcs:mine"), "Mine");
         var objective = new com.storynpcs.domain.quest.QuestObjective("ore",

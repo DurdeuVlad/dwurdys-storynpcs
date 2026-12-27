@@ -81,6 +81,10 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
 | `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
 | `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
+| `escort.keepUpBlocks` | `32` | 8 to 128 | How far players can walk ahead of somebody they escort before that one stops and waits. |
+| `escort.waitSeconds` | `60` | 5 to 3600 | How long somebody waits for the players who escort them. Then the step begins anew. |
+| `escort.readySeconds` | `10` | 0 to 300 | How long players have to get ready before the first wave comes. |
+| `escort.breakSeconds` | `5` | 0 to 300 | The pause between two waves. |
 | `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
 | `party.rangeBlocks` | `64` | 8 to 512 | How near members share kills, visits and talks. |
 | `party.maxMembers` | `8` | 2 to 40 | The largest party made in StoryNPCs. |

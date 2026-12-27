@@ -1081,10 +1081,14 @@ public final class StoryNpcsCommands {
                         .suggests(QUEST_IDS)
                         .then(IntegrationCommands.kindOf(OutsideKind.Use.STEP, "requiredCount", (ctx, kind, target, count) ->
                                 addQuestObjective(ctx, QuestObjective.Type.CUSTOM, kind.id(), target, count)))
+                        .then(Commands.literal("ESCORT_NPC").then(Commands.argument("target", ResourceLocationArgument.id())
+                                .suggests(NPC_IDS)
+                                .then(Commands.argument("destination", StringArgumentType.greedyString())
+                                        .executes(StoryNpcsCommands::addEscort))))
                         .then(Commands.argument("type", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                         List.of("KILL_ENTITY", "COLLECT_ITEM", "VISIT_LOCATION", "TALK_TO_NPC", "CRAFT_ITEM",
-                                                "FISH_ITEM", "USE_BLOCK", "CUSTOM"), b))
+                                                "FISH_ITEM", "USE_BLOCK", "DEFEND", "CUSTOM"), b))
                                 .then(Commands.argument("target", TargetArgument.target())
                                         .then(Commands.argument("requiredCount", IntegerArgumentType.integer(1, 100000))
                                                 .executes(StoryNpcsCommands::addQuestObjective)))));
@@ -1093,8 +1097,15 @@ public final class StoryNpcsCommands {
                         .suggests(QUEST_IDS)
                         .then(Commands.argument("objective_id", StringArgumentType.word())
                                 .executes(StoryNpcsCommands::removeQuestObjective)));
+        var objectiveSet = Commands.argument("objective_id", StringArgumentType.word());
+        for (String field : List.of("destination", "enemies", "enemyCount", "ambushes")) {
+            objectiveSet.then(Commands.literal(field).then(Commands.argument("value", StringArgumentType.greedyString())
+                    .executes(ctx -> setQuestObjective(ctx, field))));
+        }
         quest.then(Commands.literal("objective").requires(Right.QUESTS::has)
-                .then(objectiveAdd).then(objectiveRemove));
+                .then(objectiveAdd).then(objectiveRemove)
+                .then(Commands.literal("set").then(Commands.argument("quest_id", ResourceLocationArgument.id())
+                        .suggests(QUEST_IDS).then(objectiveSet))));
 
         var rewardAdd = Commands.literal("add")
                 .then(Commands.argument("quest_id", ResourceLocationArgument.id())
@@ -3357,7 +3368,12 @@ public final class StoryNpcsCommands {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.target_required",
                     kindOr(obj.getCustomType(), obj.getType()), obj.getId(), obj.getTarget(), obj.getRequiredCount())
                     .append(obj.getRegion().isBlank() ? Component.empty()
-                            : Component.translatableEscape("command.storynpcs.quest.info.region", obj.getRegion())), false);
+                            : Component.translatableEscape("command.storynpcs.quest.info.region", obj.getRegion()))
+                    .append(obj.getDestination().isBlank() ? Component.empty()
+                            : Component.translatableEscape("command.storynpcs.quest.info.destination", obj.getDestination()))
+                    .append(obj.getEnemies().isEmpty() ? Component.empty()
+                            : Component.translatableEscape("command.storynpcs.quest.info.enemies", obj.getEnemyCount(),
+                                    String.join(", ", obj.getEnemies()))), false);
         }
         if (q.getRewards() != null && !q.getRewards().isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.rewards", q.getRewards().size()), false);
@@ -3808,11 +3824,55 @@ public final class StoryNpcsCommands {
                 IntegerArgumentType.getInteger(ctx, "requiredCount"));
     }
 
+    private static int addEscort(CommandContext<CommandSourceStack> ctx) {
+        QuestObjective escort = new QuestObjective("", QuestObjective.Type.ESCORT_NPC,
+                getNamespacedId(ctx, "target").toString(), 1);
+        escort.setDestination(StringArgumentType.getString(ctx, "destination"));
+        return addQuestObjective(ctx, escort);
+    }
+
+    /** Who attacks during a step, how many and how often, and where an escort goes. */
+    private static int setQuestObjective(CommandContext<CommandSourceStack> ctx, String field) {
+        NamespacedId id = getNamespacedId(ctx, "quest_id");
+        String step = StringArgumentType.getString(ctx, "objective_id");
+        String value = StringArgumentType.getString(ctx, "value").trim();
+        var quest = mod(ctx).getRegistry().getQuest(id).orElse(null);
+        if (quest == null || quest.getObjectives().stream().noneMatch(o -> step.equals(o.getId()))) {
+            ctx.getSource().sendFailure(quest == null
+                    ? Component.translatableEscape("command.storynpcs.quest_not_found_2", id)
+                    : Component.translatableEscape("command.storynpcs.quest_has_no_objective", id, step));
+            return 0;
+        }
+        int number = value.matches("[0-9]{1,4}") ? Integer.parseInt(value) : -1;
+        var result = mutateQuest(ctx, mod(ctx).getApplicationService(), id, changed -> changed.getObjectives().stream()
+                .filter(o -> step.equals(o.getId())).forEach(o -> {
+                    switch (field) {
+                        case "destination" -> o.setDestination(value);
+                        case "enemies" -> o.setEnemies(List.of(value.split("[,\\s]+")));
+                        case "enemyCount" -> o.setEnemyCount(number);
+                        default -> o.setAmbushes(number);
+                    }
+                }));
+        if (result.hasErrors()) {
+            ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.set_of_to_persisted_to_yaml",
+                field, id + " " + step, value), true);
+        return 1;
+    }
+
     private static int addQuestObjective(CommandContext<CommandSourceStack> ctx, QuestObjective.Type type,
                                          String customType, String target, int count) {
+        QuestObjective added = new QuestObjective("", type, target, count);
+        added.setCustomType(customType);
+        return addQuestObjective(ctx, added);
+    }
+
+    private static int addQuestObjective(CommandContext<CommandSourceStack> ctx, QuestObjective added) {
         NamespacedId id = getNamespacedId(ctx, "quest_id");
         StoryNpcs mod = mod(ctx);
-        if (target.isEmpty()) {
+        if (added.getTarget().isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("command.storynpcs.objective_target_must_not_be_blank"));
             return 0;
         }
@@ -3822,15 +3882,14 @@ public final class StoryNpcsCommands {
             return 0;
         }
         String objId = nextObjectiveId(questOpt.get());
-        QuestObjective added = new QuestObjective(objId, type, target, count);
-        added.setCustomType(customType);
+        added.setId(objId);
         var result = mutateQuest(ctx, mod.getApplicationService(), id, quest -> quest.getObjectives().add(added));
         if (result.hasErrors()) {
             ctx.getSource().sendFailure(Component.translatableEscape("command.storynpcs.validation_failed", result.formatReport(5)));
             return 0;
         }
         ctx.getSource().sendSuccess(() -> Component.translatableEscape("command.storynpcs.added_objective_x_to_quest_persisted", objId,
-                customType.isEmpty() ? type : customType, target, count, id), true);
+                kindOr(added.getCustomType(), added.getType()), added.getTarget(), added.getRequiredCount(), id), true);
         return 1;
     }
 
