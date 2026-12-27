@@ -107,6 +107,10 @@ public final class StoryNpcsClient {
         if (mod != null) mod.getLevelHud().set(payload.level());
     }
 
+    public static void showRanking(com.storynpcs.network.ClientboundRankingPayload payload) {
+        Minecraft.getInstance().setScreen(new com.storynpcs.client.gui.player.RankingScreen(payload));
+    }
+
     public static void updateParty(com.storynpcs.network.ClientboundPartyPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);

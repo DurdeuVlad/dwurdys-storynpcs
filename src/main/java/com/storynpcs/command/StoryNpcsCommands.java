@@ -284,6 +284,7 @@ public final class StoryNpcsCommands {
                 .then(RegionCommands.create())
                 .then(LevelCommands.create(NPC_IDS))
                 .then(TitleCommands.create())
+                .then(RankingCommands.create())
                 .then(ConfigCommands.create())
                 .then(IntegrationCommands.create())
                 // P9-4 remote admin ops (target SPacketRemote*) — entity-uuid

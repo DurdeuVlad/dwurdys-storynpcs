@@ -7011,6 +7011,16 @@ public class StoryNpcsApplicationService {
         saveProgression(playerUuid, progression);
     }
 
+    /** Whether ranking boards leave this player out. Scoreboards know them only by their name. */
+    public void hideFromRankings(UUID playerUuid, String name, boolean hidden) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setHiddenFromRankings(hidden);
+            if (progression.getLastName().isBlank()) progression.setLastName(name);
+        }
+        saveProgression(playerUuid, progression);
+    }
+
     // ---- titles ----
 
     private static TitleEvent titleEvent(UUID playerUuid, NamespacedId titleId, TitleEvent.Kind kind) {

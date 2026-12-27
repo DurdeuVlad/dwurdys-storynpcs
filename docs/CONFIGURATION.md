@@ -129,6 +129,11 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `titles.inTabList` | `true` | true or false | Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay. |
 | `titles.inChat` | `false` | true or false | Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay. |
 | `titles.announce` | `PLAYER` | NOBODY, PLAYER, EVERYBODY | Who reads in the chat that a player earned a title. |
+| `rankings.enabled` | `true` | true or false | Whether ranking boards show anybody. When it is off, everything is still counted. |
+| `rankings.refreshSeconds` | `60` | 5 to 3600 | How often boards bring their numbers up to date. |
+| `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |
+| `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
+| `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

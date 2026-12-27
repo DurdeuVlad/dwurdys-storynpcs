@@ -867,6 +867,7 @@ public class WorldLifecycleHandler {
             MinecraftServer server = event.getEntity() instanceof ServerPlayer serverPlayer
                     ? serverPlayer.getServer()
                     : null;
+            if (event.getEntity() instanceof ServerPlayer leaving) mod.getRankings().remember(leaving);
             handlePlayerLogout(server, event.getEntity().getUUID());
         }
     }
