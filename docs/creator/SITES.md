@@ -86,11 +86,11 @@ Every version you saved can be brought back, see **Earlier versions** in `/story
 
 ## What works in a look, and what does not
 
-Works for whoever sees the look: walls, floors, stairs, ladders, water to swim in, wooden doors, trapdoors and gates, crafting tables and other work tables without storage, signs and banners, light and shade, arrows, NPCs who walk there.
+Works for whoever sees the look: walls, floors, stairs, ladders, water to swim in, wooden doors, trapdoors and gates, crafting tables and other work tables without storage, signs and banners, light and shade, arrows, NPCs who walk there. NPCs of a look with a [daily routine](ROUTINES.md) also sit on its chairs and sleep in its beds.
 
 Does not work in a look:
 
-- **Chests, furnaces, beds, buttons, levers, redstone and the blocks of StoryNPCs.** They can be seen, but do nothing. Where the look has the same block as the world, the block of the world shows through and works.
+- **Chests, furnaces, beds, buttons, levers, redstone and the blocks of StoryNPCs.** They can be seen, but do nothing for players. Where the look has the same block as the world, the block of the world shows through and works.
 - **Item frames, paintings, armor stands and animals** of the building place are not saved.
 - **Animals, monsters and pets** walk in the world as it is. So do NPCs without the condition above. To players who see another look they may seem to walk through a wall or in the air. Keep wild monsters away with a [region](REGIONS.md).
 - **Breaking and placing blocks** inside the box, for players who see a look. In the world as it stands, everything is as usual.

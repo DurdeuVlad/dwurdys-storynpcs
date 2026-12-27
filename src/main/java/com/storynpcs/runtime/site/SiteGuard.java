@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -38,6 +39,7 @@ public final class SiteGuard {
         bus.addListener(this::onChangedDimension);
         bus.addListener(this::onRespawn);
         bus.addListener(this::onLogout);
+        bus.addListener(SiteGuard::onSleep);
         bus.addListener(EventPriority.HIGHEST, this::onUse);
         bus.addListener(EventPriority.HIGHEST, this::onHit);
         bus.addListener(EventPriority.HIGHEST, this::onBreak);
@@ -61,6 +63,13 @@ public final class SiteGuard {
     }
 
     private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { sites.forget(event.getEntity().getUUID()); }
+
+    /** An NPC sleeps on in a bed that is only in its look. */
+    private static void onSleep(CanContinueSleepingEvent event) {
+        SiteView view = SiteSight.of(event.getEntity());
+        BlockPos bed = view == null ? null : event.getEntity().getSleepingPos().orElse(null);
+        if (bed != null && view.at(bed) != null) event.setContinueSleeping(view.at(bed).is(BlockTags.BEDS));
+    }
 
     // ---- clicks ----
 

@@ -7,6 +7,8 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.npc.NpcAvailability;
 import com.storynpcs.domain.region.RegionArea;
+import com.storynpcs.domain.routine.Activity;
+import com.storynpcs.domain.routine.RoutineStep;
 import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.site.Look;
 import com.storynpcs.domain.site.Site;
@@ -111,7 +113,7 @@ public final class SiteGameTests {
         return player;
     }
 
-    private static boolean isSolid(ServerPlayer player, BlockPos pos) {
+    private static boolean isSolid(net.minecraft.world.entity.LivingEntity player, BlockPos pos) {
         return player.level().getBlockCollisions(player, new AABB(pos).deflate(0.2)).iterator().hasNext();
     }
 
@@ -320,6 +322,45 @@ public final class SiteGameTests {
                 .thenExecute(() -> {
                     WorkGameTests.set(helper, pillar, Blocks.AIR);
                     finish(helper, site, author);
+                })
+                .thenSucceed();
+    }
+
+    /** The bed is only in the look: whoever lives there sleeps in it all night, and gets out of it in the morning. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 700, batch = "site_bed")
+    public static void anNpcOfALookSleepsInItsBed(GameTestHelper helper) {
+        WorkGameTests.ground(helper);
+        RoutineGameTests.clock(helper, "12:00");
+        ServerPlayer witness = player(helper, new BlockPos(12, 1, 3));
+        BlockPos from = new BlockPos(0, 1, 5), to = new BlockPos(6, 4, 11), head = new BlockPos(3, 1, 9);
+        Site site = site(helper, "bed", from, to, "rebuilt");
+        save(helper, site);
+        write(helper, site, "rebuilt", look(from, to, pos -> pos.equals(head) ? "minecraft:red_bed[facing=south,occupied=false,part=head]"
+                : pos.equals(head.north()) ? "minecraft:red_bed[facing=south,occupied=false,part=foot]" : null));
+        RoutineStep sleep = new RoutineStep("22:00", Activity.SLEEP);
+        sleep.setPlace(RoutineGameTests.place(helper, head));
+        StoryNpcEntity npc = WorkGameTests.npc(helper, "site_sleeper", new BlockPos(3, 1, 2), def -> {
+            NpcAvailability seen = new NpcAvailability();
+            seen.setConditions(List.of(new DialogueCondition(DialogueCondition.Type.SITE_LOOK, site.getId().toString(), "==", "rebuilt")));
+            def.setAvailability(seen);
+            def.setRoutine(RoutineGameTests.day(RoutineGameTests.work(), sleep));
+        });
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> RoutineGameTests.clock(helper, "23:00"))
+                .thenWaitUntil(() -> helper.assertTrue(npc.isSleeping(), "it lies in bed, is at " + npc.position()))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    helper.assertTrue(npc.getSleepingPos().filter(at(helper, head)::equals).isPresent(), "and stays there");
+                    RoutineGameTests.clock(helper, "08:30");
+                })
+                .thenWaitUntil(() -> helper.assertFalse(npc.isSleeping(), "it is up in the morning"))
+                .thenExecute(() -> {
+                    helper.assertTrue(isSolid(npc, at(helper, head)), "the bed is still there");
+                    helper.assertFalse(npc.level().getBlockCollisions(npc, npc.getBoundingBox().deflate(0.01)).iterator().hasNext(),
+                            "it stands beside the bed, not in it, at " + npc.position());
+                    RoutineGameTests.clock(helper, "12:00");
+                    finish(helper, site, witness);
                 })
                 .thenSucceed();
     }

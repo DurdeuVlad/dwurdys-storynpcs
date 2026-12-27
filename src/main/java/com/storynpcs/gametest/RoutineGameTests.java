@@ -293,7 +293,7 @@ public final class RoutineGameTests {
 
     // ---- the set ----
 
-    private static void clock(GameTestHelper helper, String time) {
+    static void clock(GameTestHelper helper, String time) {
         helper.getLevel().setDayTime(GameClock.tick(GameClock.parse(time).orElseThrow()));
     }
 
@@ -302,13 +302,13 @@ public final class RoutineGameTests {
         WorkGameTests.leave(player);
     }
 
-    private static Routine day(RoutineStep... steps) {
+    static Routine day(RoutineStep... steps) {
         Routine day = new Routine();
         day.setSteps(Arrays.asList(steps));
         return day;
     }
 
-    private static RoutineStep work() { return new RoutineStep("08:00", Activity.WORK); }
+    static RoutineStep work() { return new RoutineStep("08:00", Activity.WORK); }
 
     private static RoutineStep sit(GameTestHelper helper) {
         RoutineStep sit = new RoutineStep("18:00", Activity.SIT);
@@ -316,7 +316,7 @@ public final class RoutineGameTests {
         return sit;
     }
 
-    private static RoutinePlace place(GameTestHelper helper, BlockPos pos) {
+    static RoutinePlace place(GameTestHelper helper, BlockPos pos) {
         Vec3 at = Vec3.atBottomCenterOf(at(helper, pos));
         return new RoutinePlace(at.x, at.y, at.z, null);
     }
