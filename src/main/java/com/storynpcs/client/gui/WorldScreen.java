@@ -85,6 +85,8 @@ public final class WorldScreen extends UiScreen {
             WorldSection one = sections.get(i);
             FlatButton button = FlatButton.of(PickLists.text(one.label()), contentLeft(), contentTop() + i * pitch,
                     SIDEBAR_W, () -> openSection(one)).leftAligned().chosen(one == section);
+            // Small windows have less room than all sections need.
+            button.setHeight(Math.min(UiTheme.BUTTON_H, pitch - 1));
             button.setTooltip(Tooltip.create(about(one)));
             addRenderableWidget(button);
         }
