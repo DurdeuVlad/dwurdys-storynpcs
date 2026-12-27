@@ -46,6 +46,16 @@ public class CoinGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TEMPLATE, batch = "coin_saved")
+    public static void theWalletIsSavedInTheFormThatNewerVersionsRead(GameTestHelper helper) {
+        ServerPlayer player = RankingGameTests.player(helper, "CoinSaver");
+        Coins.setWallet(player, 40);
+        var saved = player.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound("neoforge:attachments");
+        equal(helper, saved.getCompound("storynpcs:wallet").getInt("coins"), 40, "saved as " + saved);
+        PartyGameTests.leave(player);
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE, batch = "coins")
     public static void whatDoesNotFitComesAsItems(GameTestHelper helper) {
         ServerPlayer player = RankingGameTests.player(helper, "CoinRich");

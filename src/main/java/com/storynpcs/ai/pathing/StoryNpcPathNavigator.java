@@ -272,6 +272,12 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         return Math.max(0.85D, (double) this.mob.getBbWidth() * 1.25D);
     }
 
+    /** From so near the middle of a block, the way to the next one is free; the game counts with the same distance. */
+    private double middle() {
+        double width = this.mob.getBbWidth();
+        return width > 0.75 ? width / 2 : 0.75 - width / 2;
+    }
+
     @Override
     public boolean isDone() {
         // A queued request is in-progress navigation: report not-done so
@@ -376,6 +382,12 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
                     reachedWaypoint = true;
                 }
             }
+        }
+
+        // The end of a thin wall lies between this block and the next: go round it, not into it.
+        if (reachedWaypoint && currentIndex + 1 < nodeCount && Math.max(dx, dz) > middle()) {
+            reachedWaypoint = PathClearanceValidator.isPathClear(this.level, mobPos,
+                    this.path.getEntityPosAtNode(this.mob, currentIndex + 1), this.mob.getBbWidth(), this.mob.getBbHeight());
         }
 
         // A doorway is narrow: line up with it first, then walk through its middle.

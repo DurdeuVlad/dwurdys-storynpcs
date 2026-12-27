@@ -3,6 +3,7 @@ package com.storynpcs.gametest;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.ai.NpcPatrolGoal;
+import com.storynpcs.ai.pathing.StoryNpcPathNavigator;
 import com.storynpcs.domain.ai.Waypoint;
 import com.storynpcs.domain.ai.WaypointPath;
 import com.storynpcs.domain.common.NamespacedId;
@@ -77,6 +78,24 @@ public final class PatrolGameTests {
                 set(helper, pos, Blocks.STONE));
         laps(helper, onlooker, npc(helper, "blocked", new BlockPos(2, 1, 2), patrol(helper, WaypointPath.PatrolMode.LOOP,
                 new BlockPos(2, 1, 12), new BlockPos(11, 1, 7), new BlockPos(2, 1, 2))), 3, 2);
+    }
+
+    /** The way turns back on the other side of a wall that is one block thick. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "patrol_thin_walls")
+    public static void nobodyGetsStuckAtTheEndOfAThinWall(GameTestHelper helper) {
+        ServerPlayer onlooker = ground(helper);
+        // The way round a wall must not lead into the next chunk, where nothing may be running.
+        for (int side : new int[]{0, 15}) {
+            BlockPos.betweenClosed(new BlockPos(0, 1, side), new BlockPos(15, 3, side)).forEach(pos -> set(helper, pos, Blocks.STONE));
+        }
+        BlockPos.betweenClosed(new BlockPos(5, 1, 3), new BlockPos(5, 3, 15)).forEach(pos -> set(helper, pos, Blocks.STONE));
+        BlockPos.betweenClosed(new BlockPos(8, 1, 0), new BlockPos(8, 3, 12)).forEach(pos -> set(helper, pos, Blocks.STONE));
+        BlockPos.betweenClosed(new BlockPos(11, 1, 3), new BlockPos(11, 3, 15)).forEach(pos -> set(helper, pos, Blocks.STONE));
+        var npc = npc(helper, "thin", new BlockPos(3, 1, 7), patrol(helper, WaypointPath.PatrolMode.PING_PONG,
+                new BlockPos(3, 1, 7), new BlockPos(13, 1, 7)));
+        helper.onEachTick(() -> helper.assertFalse(npc.getNavigation() instanceof StoryNpcPathNavigator navigator
+                && navigator.getStuckDetector().isStuck(), "it does not get on, is at " + where(helper, npc)));
+        laps(helper, onlooker, npc, 2, 2);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "patrol_shorter")
