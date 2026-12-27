@@ -1,0 +1,17 @@
+# Teaches: daily routines. Ansgar goes from his shop to the inn at 18:00 and to the pond at 22:00.
+schemaVersion: 1
+id: "sorrelwick:w3_after_closing_time"
+title: "After Closing Time"
+description: "Ansgar Vell, the clockmaker, leaves the inn when Dorrit closes at ten in the evening. He does not go home. Follow his lantern, or find the right words for him in his shop by day."
+completionText: "He gave the voice of the bell away, so that his wife could go on sleeping."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w2_the_silent_bell"
+objectives:
+  - { id: "pond", type: "CUSTOM", target: "ansgar", guide: "npc:sorrelwick:ansgar_in_winter", description: "Find out where Ansgar goes after 22:00, and talk to him there" }
+  - { id: "sunniva", type: "TALK_TO_NPC", target: "sorrelwick:sunniva_in_winter", description: "Tell Sunniva what he did" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 24 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 30 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

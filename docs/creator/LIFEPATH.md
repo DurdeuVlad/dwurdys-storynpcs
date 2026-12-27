@@ -56,6 +56,17 @@ options:
       - { type: "CUSTOM", customType: "lifepath:skill_xp", target: "lifepath:mining", value: "50" }
 ```
 
+## Skill checks
+
+A skill of Lifepath can help with the dice of an answer: +1 for every 10 levels of Scholarship on "Read the runes aloud". Make it under **Skill checks** in the hub, or with a command:
+
+```
+/storynpcs check create Old runes
+/storynpcs check add storynpcs:old_runes bonuses 1 per 10 lifepath:skill_level lifepath:scholarship
+```
+
+The [guide to skill checks](CHECKS.md) has a conversation to copy.
+
 ## Trainers
 
 A trainer sells lessons. Players see each lesson with its price, or with the reason why they can't have it yet. A right click opens the lessons when the NPC has no conversation. With a conversation, add an answer that opens the service **Lessons** (in files `{ type: "OPEN_ROLE", target: "trainer" }`).

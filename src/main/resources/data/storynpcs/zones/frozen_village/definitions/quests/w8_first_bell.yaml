@@ -1,0 +1,24 @@
+# The end of the winter, in this order: a choice in the conversation of Ansgar, a talk, and a real bell that is rung.
+# When this quest is finished, the look "winter" has no players left whose conditions it meets: see sites/village.yaml.
+schemaVersion: 1
+id: "sorrelwick:w8_first_bell"
+title: "First Bell"
+description: "Odalric has the silver again. But when the bell rings, the ice on the pond goes, and Ansgar knows what lies below it. Talk to him first. Then let Odalric hang the tongue, climb the tower and ring the first bell in seven years."
+completionText: "It rang, and everything that had waited for seven years began at once."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w7_the_winter_that_stayed"
+objectives:
+  - { id: "ansgar", type: "CUSTOM", target: "choice", guide: "npc:sorrelwick:ansgar_waits", description: "Talk to Ansgar at the pond, and decide what happens to Linnea" }
+  - { id: "odalric", type: "TALK_TO_NPC", target: "sorrelwick:odalric_in_winter", description: "Let Odalric hang the silver tongue" }
+  - { id: "bell", type: "USE_BLOCK", target: "minecraft:bell", region: "sorrelwick:village", requiredCount: 1, description: "Climb the bell tower and ring the bell" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 30 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 60 }
+  - { type: "TITLE", target: "sorrelwick:first_bell" }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }
+  - { type: "ITEM", target: "minecraft:clock", amount: 1, itemData: '{"minecraft:custom_name":"\"The Clock That Goes Again\"","minecraft:lore":["\"To the minute. A. Vell\""]}' }
+  # The player keeps the winter for five seconds more, so that they see it go: the scene gives them back what their conditions say.
+  - { type: "COMMAND", target: "storynpcs site show %player% sorrelwick:village winter", amount: 1 }
+  - { type: "COMMAND", target: "storynpcs scene start sorrelwick:first_bell for %player%", amount: 1 }

@@ -47,8 +47,13 @@ public final class EditorOpener {
 
     private EditorOpener() {}
 
-    /** The caller has checked that the player may edit NPCs. */
-    public static void openNpc(ServerPlayer player, StoryNpcs mod, NpcDefinition npc, boolean created) {
+    /**
+     * Always opens what is in the file: an NPC in the world may be sitting in the tavern, act in a scene or be in
+     * a phase of a fight, and saving that would make it stay so for good. The caller has checked that the player
+     * may edit NPCs.
+     */
+    public static void openNpc(ServerPlayer player, StoryNpcs mod, NpcDefinition any, boolean created) {
+        NpcDefinition npc = mod.getRegistry().getNpc(any.getId()).orElse(any);
         PacketDistributor.sendToPlayer(player, new ClientboundNpcEditorOpenPayload(
                 npc.getId().toString(), NpcDefinitionSerde.toJson(npc),
                 mod.getApplicationService().currentRevision("npc", npc.getId()),
@@ -145,8 +150,10 @@ public final class EditorOpener {
         entries.put(Source.EVENT, entries(registry.getAllEvents(), limit, e -> e.getId(), e -> e.getName()));
         entries.put(Source.REGION, entries(registry.getAllRegions(), limit, r -> r.getId(), r -> r.getName()));
         entries.put(Source.BOARD, entries(registry.getAllBoards(), limit, b -> b.getId(), b -> b.getName()));
+        entries.put(Source.SITE, entries(registry.getAllSites(), limit, s -> s.getId(), s -> s.getName()));
         entries.put(Source.DUNGEON, entries(registry.getAllDungeons(), limit, d -> d.getId(), d -> d.getName()));
         entries.put(Source.TITLE, entries(registry.getAllTitles(), limit, t -> t.getId(), t -> t.getName()));
+        entries.put(Source.CHECK, entries(registry.getAllChecks(), limit, t -> t.getId(), t -> t.label()));
         List<NpcAnimation> animations = new ArrayList<>(ReadyAnimations.list());
         animations.removeIf(ready -> registry.getAnimation(ready.getId()).isPresent());
         animations.addAll(registry.getAllAnimations());

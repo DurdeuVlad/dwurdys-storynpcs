@@ -1,5 +1,9 @@
 package com.storynpcs.ai.pathing;
 
+import com.storynpcs.runtime.site.SiteSight;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +29,11 @@ public final class PathClearanceValidator {
      * @return true if the full swept box volume is unobstructed
      */
     public static boolean isPathClear(Level level, Vec3 start, Vec3 target, float width, float height) {
+        return isPathClear(level, null, start, target, width, height);
+    }
+
+    /** The same among the blocks that {@code walker} sees, if a place looks different to it. */
+    public static boolean isPathClear(Level level, @Nullable Entity walker, Vec3 start, Vec3 target, float width, float height) {
         if (level == null || start == null || target == null) {
             return false;
         }
@@ -37,6 +46,9 @@ public final class PathClearanceValidator {
         if (dist < 0.25) {
             return true;
         }
+
+        BlockGetter blocks = SiteSight.of(walker) == null ? level : SiteSight.blocks(walker);
+        Entity body = blocks == level ? null : walker;
 
         // Check step height delta (cannot step up more than 1.1 blocks in a single direct segment)
         if (dy > 1.15) {
@@ -59,14 +71,14 @@ public final class PathClearanceValidator {
             );
 
             // 1. Collision check
-            if (!level.noCollision(sampleBox)) {
+            if (!level.noCollision(body, sampleBox)) {
                 return false;
             }
 
             // 2. Ground check (ensure there is solid footing beneath within 1.25 blocks)
             BlockPos groundPos = BlockPos.containing(cx, cy - 0.2, cz);
-            BlockState groundState = level.getBlockState(groundPos);
-            BlockState deeperState = level.getBlockState(groundPos.below());
+            BlockState groundState = blocks.getBlockState(groundPos);
+            BlockState deeperState = blocks.getBlockState(groundPos.below());
 
             boolean hasFooting = groundState.isSolid() || deeperState.isSolid();
             if (!hasFooting) {

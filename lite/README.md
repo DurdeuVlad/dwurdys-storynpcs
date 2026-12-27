@@ -7,11 +7,11 @@ It is a smaller product beside the mod. It runs the mod's own server code, so NP
 conversations follow the same rules, and both read the same files. What needs the mod in the player's
 game is left out, and the lists below say what that is.
 
-**State: 0.7.0, a beta.** For Paper 1.21.11 with Java 21.
+**State: 0.8.0, a beta.** For Paper 1.21.11 with Java 21.
 
 ## Start
 
-1. Put `storynpcs-lite-0.7.0.jar` in `plugins/` and restart the server.
+1. Put `storynpcs-lite-0.8.0.jar` in `plugins/` and restart the server.
 2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
    bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
    For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`. For a town with
@@ -22,6 +22,7 @@ game is left out, and the lists below say what that is.
 ## What works as in the mod
 
 - **Conversations** with branches, conditions, and answers that start quests, open the shop, give items or run commands.
+- **[Skill checks](../docs/creator/CHECKS.md)**: answers that roll dice, with a bonus from what the player has done and wears.
 - **[Quests](../docs/creator/QUESTS.md)**: kill, gather, deliver, visit, talk, make, fish, use a block, escort and defend,
   with item, experience, faction, title, command and mail rewards, by chance or for the player to pick; one-time,
   repeatable, daily or weekly, with a time limit if you like.
@@ -36,6 +37,7 @@ game is left out, and the lists below say what that is.
 - **Shops** with stock and restocking, **banks** with fees, **travel places**, **mail**, gifts and healers.
 - **Companions** for hire, who follow and fight for their player.
 - **Factions** with standing for each player.
+- **[Daily routines](../docs/creator/ROUTINES.md)**: NPCs work by day, sit in the tavern in the evening and sleep in a bed at night.
 - **Jobs**: guard, farmer, builder with the mod's 28 buildings, bard, healer and more.
 - **Fights**: respawning, and fair loot for everybody who fought.
 - **[Boss fights](../docs/creator/BOSSES.md)**: attacks with a warning mark, phases, helpers, shields and a health bar.
@@ -63,6 +65,8 @@ game is left out, and the lists below say what that is.
 | Quest Board and Ranking Board, two blocks | Boards of wood that stand in the world without a block. Place them with `/storynpcs tool quest_board` and `ranking_board`, change them or take them down with the NPC Wand. Those of a zone from the mod come along, and go along when you save it again |
 | Title above the name of a player | Floating text with the title, the name and the score that your server shows there. Hidden when the name is hidden, such as by sneaking. With a plugin that hides the names to draw its own, turn on `titles.inChat` instead |
 | Title in chat and in the player list | Behind the name, as your other plugins write it |
+| Dice that roll on the screen | The result above the next line and in the chat, with a sound |
+| Answer that cannot be chosen after a failed check | A gray answer. It says how long to wait, and does nothing when clicked |
 | Conversation map | An outline of the conversation |
 | Skins | A small resource pack that the server offers when players join, see below |
 | Marks of boss attacks | An edge of colored dust. Inside it, sparks run from the middle to the edge and reach it when the blow lands |
@@ -80,6 +84,8 @@ game is left out, and the lists below say what that is.
 
 These need the mod in the player's game:
 
+- places that look different for each player, and with them the story of Sorrelwick
+- the camera, black bars and fades of cutscenes. The scene itself plays, and everybody near sees it from where they stand
 - the animator, and animations made with it
 - painting skins in the game (skins painted with the mod are shown)
 - the mod's own blocks, except the two boards
@@ -157,7 +163,7 @@ import from CustomNPCs.
 
 ```bash
 ./gradlew -p lite build                                            # the plugin, in lite/build/libs
-.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.7.0.jar   # on a real server
+.github/scripts/lite-boot.sh 1.21.11 lite/build/libs/storynpcs-lite-0.8.0.jar   # on a real server
 ```
 
 The code of the mod in `../src/main/java` is compiled against Paper, which has the same Minecraft

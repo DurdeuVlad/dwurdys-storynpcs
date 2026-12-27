@@ -1,0 +1,19 @@
+# Starts with the answer "Show me." of Sunniva, for one player. The camera stays within 60 blocks of them: the game shows only what is
+# around a player.
+schemaVersion: 1
+id: "sorrelwick:the_longest_winter"
+name: "The longest winter"
+maxDurationTicks: 600
+steps:
+  - { atSeconds: 18, npc: "sorrelwick:sunniva_in_winter", do: SAY, value: "And that is all that I know for certain, @player." }
+camera:
+  watchers: STARTER
+  seconds: 20
+  shots:
+    - { atSeconds: 0, x: 64.5, y: 31, z: 112.5, yaw: 180, pitch: 26, move: CUT, text: "Seven years ago the bell of Sorrelwick rang for the spring." }
+    - { atSeconds: 5, x: 64.5, y: 22, z: 90.5, yaw: 180, pitch: 14, move: SMOOTH, text: "Nothing happened." }
+    - { atSeconds: 7, x: 32.5, y: 14, z: 44.5, yaw: 153, pitch: 32, move: CUT, text: "The pond has been frozen since." }
+    - { atSeconds: 11, x: 29.5, y: 9, z: 38.5, yaw: 153, pitch: 32, move: LINEAR }
+    - { atSeconds: 11.5, x: 89.5, y: 17, z: 43.5, yaw: -151, pitch: 14, move: CUT, text: "And up in the old ring, somebody has sat down and stayed." }
+    - { atSeconds: 16.5, x: 95.5, y: 13, z: 33.5, yaw: -151, pitch: 10, move: SMOOTH }
+    - { atSeconds: 17, x: 63.5, y: 6, z: 65.5, lookAt: "sorrelwick:sunniva_in_winter", move: CUT, text: "-" }

@@ -1,0 +1,56 @@
+# Lives only in the village as it stands in the world: value "world". Players who let her go see the look "parting" and not her.
+schemaVersion: 1
+id: "sorrelwick:linnea"
+display:
+  name: "Linnea"
+  title: ""
+  skinPainted: "sorrelwick:linnea"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:linnea"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "world" }
+routine:
+  steps:
+    - at: "08:00"
+      do: "WANDER"
+      place: { x: 41.5, y: 4, z: 29.5 }
+      radius: 5
+    - at: "10:00"
+      do: "WANDER"
+      place: { x: 58.5, y: 4, z: 78.5 }
+      radius: 5
+      lines:
+        - "Everything is so loud! Do not stop."
+        - "Seven years. You have painted that door, have you not?"
+    - at: "12:00"
+      do: "STAND"
+      place: { x: 35.5, y: 4, z: 29.5, yaw: 90 }
+      lines:
+        - "Come here. Your feet have to touch the water, or it does not count."
+    - at: "14:00"
+      do: "WANDER"
+      place: { x: 41.5, y: 4, z: 29.5 }
+      radius: 5
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 35.5, y: 5.0, z: 66.5 }
+      radius: 1
+      lines:
+        - "And then somebody has to SING. Ansgar?"
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 23.5, y: 10, z: 52.5 }
+voice:
+  lines:
+    idle:
+      - "Was that tree always there? It was? Good for it."
+      - "I will have one of everything."
+  idleSeconds: 45

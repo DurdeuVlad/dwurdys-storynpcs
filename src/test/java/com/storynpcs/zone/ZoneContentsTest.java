@@ -83,6 +83,23 @@ class ZoneContentsTest {
     }
 
     @Test
+    void looksOfASiteGetTheNewNameToo() throws Exception {
+        String path = "definitions/sites/mill/square/ruins.schem";
+        assertThat(ZoneFile.Parts.isWanted(path)).isTrue();
+        assertThat(ZoneFile.Parts.isWanted("definitions/sites/mill/square/world.schem")).isFalse();
+        var parts = new ZoneFile.Parts();
+        parts.add(ZoneFile.MANIFEST, ZoneFileTest.MANIFEST.getBytes(UTF_8));
+        parts.add(ZoneFile.BLOCKS, ZoneFixtures.blocks(4, 2, 3, List.of()));
+        parts.add("definitions/sites/square.yaml",
+                "id: \"mill:square\"\nname: Square\narea: {x1: 0, y1: 0, z1: 0, x2: 1, y2: 0, z2: 0}\n".getBytes(UTF_8));
+        parts.add(path, com.storynpcs.domain.schematic.SchematicWriter.toBytes(new Schematic("ruins", 2, 1, 1,
+                List.of("minecraft:structure_void", "minecraft:furnace[facing=north,lit=false]"), new int[] {0, 1}, List.of(), List.of()), 3955));
+        ZoneContents contents = ZoneContents.of(ZoneFile.of("mill", parts)).renamed("second");
+        var look = new ZoneContents.LookFile(NamespacedId.of("second:square"), "ruins");
+        assertThat(contents.looks()).containsOnlyKeys(look);
+    }
+
+    @Test
     void npcAndConversationOfTheSameNameStillFindEachOther() throws IOException {
         ZoneContents copy = contents(Map.of(
                 "definitions/npcs/wat.yaml", "id: \"mill:wat\"\ndialogueId: \"mill:wat\"\n",
@@ -121,5 +138,21 @@ class ZoneContentsTest {
             }
             assertThat(covered).as("%d turns", turns).containsExactlyInAnyOrderElementsOf(wanted);
         }
+    }
+
+    /** A place of a million blocks once kept the server busy for so long that it stopped itself. */
+    @Test
+    void aLargePlaceIsTurnedAtOnce() {
+        int width = 128, height = 60, length = 120;
+        int[] cells = new int[width * height * length];
+        java.util.Arrays.setAll(cells, i -> i);
+        var blocks = new Schematic("large", width, height, length, List.of("minecraft:stone"), cells, List.of(), List.of());
+        int[] turned = org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(10),
+                () -> ZoneContents.turnedCells(blocks, 1));
+        // The north-west corner goes to the north-east, where one row is as long as the place was from north to south.
+        assertThat(turned[length - 1]).isZero();
+        assertThat(turned[0]).isEqualTo((length - 1) * width);
+        assertThat(ZoneContents.turnedCells(new Schematic("back", length, height, width, List.of("minecraft:stone"), turned,
+                List.of(), List.of()), 3)).isEqualTo(cells);
     }
 }

@@ -84,7 +84,7 @@ public final class EncounterGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(copies(mira).size() == 1, "she comes along"))
                 // Not yet at the goal, but more than half of the way.
-                .thenExecute(() -> put(helper, player, new BlockPos(10, 1, 5)))
+                .thenExecute(() -> put(helper, player, new BlockPos(11, 1, 4)))
                 .thenWaitUntil(() -> helper.assertTrue(called(helper, EntityType.PANDA).size() == 2, "two attack"))
                 .thenExecute(() -> {
                     StoryNpcEntity copy = copies(mira).getFirst();

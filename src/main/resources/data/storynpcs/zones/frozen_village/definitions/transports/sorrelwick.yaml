@@ -1,0 +1,9 @@
+# A place that is listed in the journal (key K), so that nobody loses the village.
+schemaVersion: 1
+id: "sorrelwick:sorrelwick"
+name: "Sorrelwick"
+dimensionId: "minecraft:overworld"
+x: 64.5
+y: 4
+z: 98.5
+yaw: 180

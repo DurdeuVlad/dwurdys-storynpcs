@@ -1,0 +1,46 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+schemaVersion: 1
+id: "sorrelwick:ansgar"
+display:
+  name: "Ansgar Vell"
+  title: "Clockmaker"
+  skinPainted: "sorrelwick:ansgar"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:ansgar"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+routine:
+  steps:
+    - at: "08:00"
+      do: "WORK"
+    # At noon to the pond: with Linnea, or to her stone.
+    - at: "12:00"
+      do: "STAND"
+      place: { x: 36.5, y: 4, z: 28.5, yaw: 90 }
+      lines:
+        - "It is twelve o'clock, Linnea."
+    - at: "14:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 38.5, y: 5.0, z: 66.5 }
+      radius: 1
+      lines:
+        - "No, no. I only move my mouth."
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 23.5, y: 10, z: 50.5 }
+voice:
+  lines:
+    idle:
+      - "Tick. Tock. There it is."
+      - "Wrong by four minutes. Marvelous."
+  idleSeconds: 45

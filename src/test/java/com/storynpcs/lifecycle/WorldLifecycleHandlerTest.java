@@ -6,6 +6,8 @@ import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.runtime.actor.ActorProjectionRegistry;
 import com.storynpcs.runtime.actor.ActorRegistrySnapshot;
 import com.storynpcs.runtime.actor.ActorStateRepository;
+import net.neoforged.fml.loading.FMLPaths;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,12 @@ class WorldLifecycleHandlerTest {
 
     private StoryNpcs mod;
     private WorldLifecycleHandler handler;
+
+    /** Like the game does at its start, so that this class also passes when it is the first one to run. */
+    @BeforeAll
+    static void gameFolder() {
+        if (FMLPaths.GAMEDIR.get() == null) FMLPaths.loadAbsolutePaths(Path.of("build/test-game").toAbsolutePath());
+    }
 
     @BeforeEach
     void setUp() {
@@ -483,7 +491,7 @@ class WorldLifecycleHandlerTest {
         WorldLifecycleHandler handler = new WorldLifecycleHandler(mod);
         handler.initializeWorld(worldDir);
 
-        assertEquals(12, handler.installMissingStarterDefinitions(definitions));
+        assertEquals(16, handler.installMissingStarterDefinitions(definitions));
         assertEquals(mine, Files.readString(captain), "an existing file is never replaced");
         assertEquals(0, handler.installMissingStarterDefinitions(definitions));
 

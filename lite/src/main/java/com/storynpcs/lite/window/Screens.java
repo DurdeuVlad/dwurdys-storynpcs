@@ -20,10 +20,12 @@ public final class Screens {
     /** Pictures and movements that a client without the mod cannot show. */
     private static final Set<CustomPacketPayload.Type<?>> NOT_SHOWN =
             Set.of(ClientboundAnimationsPayload.TYPE, ClientboundSkinPayload.TYPE,
-                    ClientboundPlayerLevelPayload.TYPE, ClientboundWalletPayload.TYPE, ClientboundUpgradeRulesPayload.TYPE);
+                    ClientboundPlayerLevelPayload.TYPE, ClientboundWalletPayload.TYPE, ClientboundUpgradeRulesPayload.TYPE,
+                    ClientboundCutscenePayload.TYPE, ClientboundCutsceneLinePayload.TYPE, ClientboundFadePayload.TYPE);
 
     private final JavaPlugin plugin;
     private final Answers answers;
+    private final Rolls rolls = new Rolls();
     private final Tracker tracker = new Tracker();
     private final Overheads overheads = new Overheads();
     private final Surroundings surroundings = new Surroundings();
@@ -57,6 +59,7 @@ public final class Screens {
 
     public void left(ServerPlayer player) {
         editors.forget(player.getUUID());
+        rolls.forget(player);
         AuctionHouse.forget(player);
     }
 
@@ -74,7 +77,8 @@ public final class Screens {
 
     private void open(ServerPlayer player, CustomPacketPayload payload) {
         switch (payload) {
-            case ClientboundDialogueOpenPayload talk -> Talk.show(player, answers, talk);
+            case ClientboundDialogueOpenPayload talk -> Talk.show(player, answers, talk, rolls.take(player));
+            case ClientboundCheckRollPayload check -> rolls.show(player, check.roll());
             case ClientboundDialogueClosePayload end -> Window.close(player);
             case ClientboundTradeOpenPayload shop -> Shop.show(player, answers, shop);
             case ClientboundBankOpenPayload bank -> Bank.show(player, answers, bank);

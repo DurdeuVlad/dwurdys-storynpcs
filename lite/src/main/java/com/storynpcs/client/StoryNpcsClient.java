@@ -81,4 +81,6 @@ public final class StoryNpcsClient {
     public static void showDungeon(Object... payload) {}
 
     public static void showAuction(Object... payload) {}
+
+    public static void showCheckRoll(Object... payload) {}
 }

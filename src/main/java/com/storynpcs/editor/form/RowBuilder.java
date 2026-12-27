@@ -7,10 +7,14 @@ import com.storynpcs.domain.dungeon.DungeonAim;
 import com.storynpcs.domain.faction.FactionStanding;
 import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.domain.site.Look;
 import com.storynpcs.editor.form.FormField.FormException;
 import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
+import com.storynpcs.domain.routine.GameClock;
+import com.storynpcs.editor.world.Spot;
+import com.storynpcs.editor.world.WorldForm;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 
@@ -116,6 +120,35 @@ public abstract class RowBuilder {
                 value -> write.accept(1 + value / 100.0)).unit("percent");
     }
 
+    private static final double WORLD_EDGE = 29_999_984;
+
+    /** Three numbers in one row, and a button that takes the place where the author stands, if that is known. */
+    protected FormField place(String id, Supplier<Spot> read, Consumer<Spot> write, WorldForm.Whereabouts here) {
+        FormField row = text(id, 64, () -> written(read.get()), value -> write.accept(parsePlace(value, read.get())))
+                .required().hint(FormText.of("world.place.hint"));
+        return here == null ? row : row.side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> {
+            write.accept(here.now());
+            input.forget(id);
+        });
+    }
+
+    protected static String written(Spot spot) {
+        return spot == null ? "" : plain(spot.x()) + " " + plain(spot.y()) + " " + plain(spot.z());
+    }
+
+    protected static Spot parsePlace(String value, Spot before) {
+        String[] parts = value.trim().split("[\\s,;]+");
+        if (parts.length != 3) throw new FormException(FormText.of("world.error.place"));
+        for (String part : parts) {
+            if (!part.matches("-?\\d+(\\.\\d*)?")) throw new FormException(FormText.of("world.error.place"));
+        }
+        return new Spot(before == null ? "minecraft:overworld" : before.dimension(),
+                number(parts[0], -WORLD_EDGE, WORLD_EDGE, false).doubleValue(),
+                number(parts[1], -2032, 2031, false).doubleValue(),
+                number(parts[2], -WORLD_EDGE, WORLD_EDGE, false).doubleValue(),
+                before == null ? 0 : before.yaw());
+    }
+
     protected FormField color(String id, IntSupplier read, IntConsumer write) {
         return add(id, Kind.COLOR).required().maxLength(7)
                 .bind(() -> String.format(Locale.ROOT, "#%06X", read.getAsInt()), value -> {
@@ -199,10 +232,12 @@ public abstract class RowBuilder {
             case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
             case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
             case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
+            case SITE_LOOK -> new DialogueCondition(type, "", "==", Look.WORLD);
             case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
             case DUNGEON -> new DialogueCondition(type, DungeonAim.ANY, ">=", "1");
             case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
             case GEAR_LEVEL -> new DialogueCondition(type, QuestTargets.ANY, ">=", "1");
+            case CHECK -> new DialogueCondition(type, "", ">=", "5");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
     }
@@ -285,9 +320,20 @@ public abstract class RowBuilder {
                         () -> "false".equalsIgnoreCase(condition.getValue()) ? "false" : "true",
                         condition::setValue).label(FormText.of("seen.dialogue_state"));
             }
-            case TIME_OF_DAY -> choice(id + ".target", List.of("DAY", "NIGHT"), "time",
-                    () -> condition.getTarget().trim().toUpperCase(Locale.ROOT), setTarget)
-                    .label(FormText.of("seen.time"));
+            case TIME_OF_DAY -> {
+                boolean isSpan = GameClock.Span.parse(target.get()).isPresent();
+                choice(id + ".target", List.of("DAY", "NIGHT", "SPAN"), "time",
+                        () -> isSpan ? "SPAN" : target.get().trim().toUpperCase(Locale.ROOT), value -> {
+                            if (!value.equals("SPAN")) setTarget.accept(value);
+                            else if (!isSpan) setTarget.accept("18:00..22:00");
+                        }).label(FormText.of("seen.time"));
+                if (isSpan) {
+                    text(id + ".span", 16, target, value -> {
+                        if (GameClock.Span.parse(value).isEmpty()) throw new FormException(FormText.of("error.span"));
+                        setTarget.accept(value.trim());
+                    }).required().label(FormText.of("seen.span")).hint(FormText.of("seen.span.hint"));
+                }
+            }
             case CUSTOM -> {
                 OutsideKind kind = OutsideMod.kind(condition.getCustomType()).orElse(null);
                 if (kind == null) return;
@@ -319,6 +365,12 @@ public abstract class RowBuilder {
                 pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
                 operator(id, condition, "==", "!=");
             }
+            case SITE_LOOK -> {
+                pick(id + ".target", Source.SITE, target, setTarget).required().label(FormText.of("seen.site"));
+                operator(id, condition, "==", "!=");
+                text(id + ".value", 32, condition::getValue, value -> condition.setValue(value.trim())).required()
+                        .label(FormText.of("seen.look")).hint(FormText.of("seen.look.hint"));
+            }
             case DUNGEON -> {
                 pick(id + ".target", Source.DUNGEON, () -> target.get().equals(DungeonAim.ANY) ? "" : target.get(),
                         value -> setTarget.accept(value.isBlank() ? DungeonAim.ANY : value))
@@ -342,6 +394,11 @@ public abstract class RowBuilder {
                 operator(id, condition, ">=", "<=", ">", "<", "==");
                 amount(id, condition, 0, 1_000_000).label(FormText.of(
                         condition.getType() == DialogueCondition.Type.NPC_DEFEATS ? "seen.defeats" : "seen.drops"));
+            }
+            case CHECK -> {
+                pick(id + ".target", Source.CHECK, target, setTarget).required().label(FormText.of("seen.check"));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, -100_000, 100_000).label(FormText.of("seen.bonus"));
             }
             case LEVEL -> {
                 operator(id, condition, ">=", "<=", ">", "<", "==");

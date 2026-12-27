@@ -1,0 +1,35 @@
+# Her routine puts this conversation first from 18:00 to 22:00, while she sits at the inn. So the last quest can only end in the evening.
+schemaVersion: 1
+id: "sorrelwick:sunniva_in_the_evening"
+title: "An Evening Out"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Shh. Listen. No, not to me. To that. Chairs, cups, Harl who tells the story with the bear again. Seven years nobody stayed longer than it takes to eat."
+    options:
+      - text: "To Sorrelwick."
+        targetNodeId: "toast"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w9_an_evening_out", value: "IN_PROGRESS" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w9_an_evening_out", value: "toast" }
+      - text: "It is good to be here."
+        targetNodeId: "good"
+      - text: "Good evening."
+        targetNodeId: "bye"
+  toast:
+    id: "toast"
+    text: "To Sorrelwick. And to whoever came in through a gate that everybody else walked past. You have a chair here now. I mean that one. Dorrit has carved your name into it. She has spelled it wrong, please say nothing."
+    options:
+      - text: "I will say nothing."
+        targetNodeId: "bye"
+  good:
+    id: "good"
+    text: "Yes. That is the whole secret. You sit down, and it is good."
+    options:
+      - text: "Good evening."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Good evening, dear."

@@ -1,0 +1,91 @@
+# The choice of the story. Both ways end the winter, and players see another village after each of them: the title they earn here
+# decides, see sites/village.yaml.
+# Whoever has done "Three Stones" can bring Linnea home without dice. For the others it is a skill check that can be tried again when they are better.
+schemaVersion: 1
+id: "sorrelwick:ansgar_waits"
+title: "The Last Night"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "You have it. I can see it in how you walk. When it rings, the ice goes, and she lies in black water, asleep. I have done the sum all day. It always comes out the same."
+    options:
+      - text: "Warm hands may take her, before the bell."
+        targetNodeId: "home"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "IN_PROGRESS" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", value: "COMPLETED" }
+          - { type: "TITLE", target: "sorrelwick:warm_hands", operator: "!=" }
+          - { type: "TITLE", target: "sorrelwick:gentle_hand", operator: "!=" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w8_first_bell", value: "ansgar" }
+          - { type: "GIVE_TITLE", target: "sorrelwick:warm_hands" }
+      - text: "Then we break the ice now, before the bell."
+        targetNodeId: "home"
+        check: { id: "sorrelwick:persuasion", difficulty: 16, failNodeId: "afraid", afterFail: "BETTER" }
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "IN_PROGRESS" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", operator: "!=", value: "COMPLETED" }
+          - { type: "TITLE", target: "sorrelwick:warm_hands", operator: "!=" }
+          - { type: "TITLE", target: "sorrelwick:gentle_hand", operator: "!=" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w8_first_bell", value: "ansgar" }
+          - { type: "GIVE_TITLE", target: "sorrelwick:warm_hands" }
+      - text: "Seven years is long enough. Let her go, Ansgar."
+        targetNodeId: "sure"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "IN_PROGRESS" }
+          - { type: "TITLE", target: "sorrelwick:warm_hands", operator: "!=" }
+          - { type: "TITLE", target: "sorrelwick:gentle_hand", operator: "!=" }
+      - text: "Is there nobody who knows about such things?"
+        targetNodeId: "yrsa"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "IN_PROGRESS" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", operator: "!=", value: "COMPLETED" }
+          - { type: "TITLE", target: "sorrelwick:gentle_hand", operator: "!=" }
+      - text: "It is time."
+        targetNodeId: "time_parting"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "IN_PROGRESS" }
+          - { type: "TITLE", target: "sorrelwick:gentle_hand", operator: "==" }
+      - text: "I will come back."
+        targetNodeId: "bye"
+  yrsa:
+    id: "yrsa"
+    text: "Yrsa reads the old stones around the village. She asked me once whether I believed in them. I said that I believe in clocks. That was before I met a winter with manners."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "I will come back."
+        targetNodeId: "bye"
+  afraid:
+    id: "afraid"
+    text: "And if she does not wake? Then I have broken it myself, with my own hands. No. Not like this. Find me a better reason than hope."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "I will come back."
+        targetNodeId: "bye"
+  sure:
+    id: "sure"
+    text: "Say that again. No, do not. I heard it. If you say it, and I say it, then it is so."
+    options:
+      - text: "Say goodbye to her. I will wait with you."
+        targetNodeId: "parting"
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w8_first_bell", value: "ansgar" }
+          - { type: "GIVE_TITLE", target: "sorrelwick:gentle_hand" }
+      - text: "No. There has to be another way."
+        targetNodeId: "greeting"
+  home:
+    id: "home"
+    text: "Before the bell. Before. I have only ever thought about after. My hands are the only warm thing I own. Hold the lantern. No, higher. I can see her sleeve... I have her. I have her! She is cold, but she breathes. I carry her home. And you: go and wake the spring, before I lose my nerve."
+  parting:
+    id: "parting"
+    text: "Good night, Linnea. I am sorry about the bell. You would have hated the quiet. There. It was easier to say than to think. I will put a stone here, with flowers. There will be flowers, yes? Then go, and make them grow."
+  time_parting:
+    id: "time_parting"
+    text: "I am all right. I will stay until the ice sings. It does that, just before."
+  bye:
+    id: "bye"
+    text: "I am here."

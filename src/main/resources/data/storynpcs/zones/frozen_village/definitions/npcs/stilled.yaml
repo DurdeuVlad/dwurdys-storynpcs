@@ -1,0 +1,39 @@
+# One of the eleven who walked out. They stand in the Cold Acre, which looks the same for everybody: so friends can fight side by
+# side, whichever village each of them sees. A weapon in the hand adds its own damage to attackDamage; a stone hoe adds none.
+schemaVersion: 1
+id: "sorrelwick:stilled"
+display:
+  name: "Stilled"
+  skinPainted: "sorrelwick:stilled"
+level: { from: "REGION", min: 20, max: 24, statsFor: 21 }
+stats:
+  maxHealth: 30
+  attackDamage: 8
+  melee:
+    attackDelayTicks: 26
+  movementSpeed: 0.25
+  aggroRange: 8
+  respawnTimeSeconds: 150
+  xpReward: 3
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole wood.
+  defendAllies: false
+factionId: "sorrelwick:stilled"
+inventory:
+  lootFor: "FIGHTERS"
+  minCoins: 1
+  maxCoins: 4
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:stone_hoe", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:snowball", count: 4 }, chancePercent: 50 }
+voice:
+  lines:
+    attack:
+      - "Is it... spring?"
+      - "This way... it was this way..."
+    death:
+      - "Warm..."

@@ -204,8 +204,9 @@ public final class Whereabouts {
     private static void remember(StoryNpcEntity npc) {
         MinecraftServer server = npc.level().getServer();
         if (server == null || npc.getDefinitionId() == null) return;
-        RememberedPlaces.of(server).remember(npc.getUUID(), new RememberedPlaces.NpcPlace(
-                npc.getDefinitionId(), dimension(npc.level()), npc.blockPosition().immutable()));
+        BlockPos home = npc.homePosition();
+        RememberedPlaces.of(server).remember(npc.getUUID(), new RememberedPlaces.NpcPlace(npc.getDefinitionId(),
+                dimension(npc.level()), npc.blockPosition().immutable(), home == null ? npc.blockPosition() : home));
     }
 
     // ---- helpers ----

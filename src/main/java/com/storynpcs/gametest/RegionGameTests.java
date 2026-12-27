@@ -102,6 +102,12 @@ public class RegionGameTests {
             float before = victim.getHealth();
             victim.hurt(attacker.damageSources().playerAttack(attacker), 4);
             helper.assertTrue(victim.getHealth() == before, "no fights in this region");
+            // The server of the tests gives its operators no level by itself.
+            server.getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(attacker.nameAndId(), net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER, true));
+            helper.assertTrue(com.storynpcs.permission.Right.REGIONS.has(attacker), "an operator now");
+            victim.hurt(attacker.damageSources().playerAttack(attacker), 4);
+            server.getPlayerList().getOps().remove(attacker.nameAndId());
+            helper.assertTrue(victim.getHealth() == before, "not even with an operator");
             victim.hurt(attacker.damageSources().fall(), 1);
             helper.assertTrue(victim.getHealth() < before, "but falling hurts");
             victim.setHealth(before);
@@ -347,7 +353,8 @@ public class RegionGameTests {
         player.setYRot(0);
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
+    /** A player with a name of their own: commands find players by it. */
+    static ServerPlayer player(GameTestHelper helper, String name) {
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         var server = helper.getLevel().getServer();
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());

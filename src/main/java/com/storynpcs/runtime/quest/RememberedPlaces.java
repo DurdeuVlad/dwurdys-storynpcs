@@ -24,7 +24,9 @@ public final class RememberedPlaces extends SavedData {
             WorldTags.type("places", RememberedPlaces::load, RememberedPlaces::save);
 
     /** An NPC, by its definition. */
-    public record NpcPlace(String npcId, String dimension, BlockPos pos) {}
+    public record NpcPlace(String npcId, String dimension, BlockPos pos, BlockPos home) {
+        public NpcPlace(String npcId, String dimension, BlockPos pos) { this(npcId, dimension, pos, pos); }
+    }
 
     /** Where a quest location block stands. */
     public record BlockPlace(String dimension, BlockPos pos) {}
@@ -74,6 +76,7 @@ public final class RememberedPlaces extends SavedData {
             CompoundTag entry = position(place.dimension(), place.pos());
             entry.store("Uuid", UUIDUtil.CODEC, uuid);
             entry.putString("Npc", place.npcId());
+            entry.putLong("Home", place.home().asLong());
             npcList.add(entry);
         });
         tag.put("Npcs", npcList);
@@ -101,8 +104,9 @@ public final class RememberedPlaces extends SavedData {
             CompoundTag entry = (CompoundTag) one;
             UUID uuid = entry.read("Uuid", UUIDUtil.CODEC).orElse(null);
             if (uuid == null) continue;
-            places.npcs.put(uuid, new NpcPlace(entry.getStringOr("Npc", ""),
-                    entry.getStringOr("Dimension", ""), BlockPos.of(entry.getLongOr("Pos", 0L))));
+            long pos = entry.getLongOr("Pos", 0L);
+            places.npcs.put(uuid, new NpcPlace(entry.getStringOr("Npc", ""), entry.getStringOr("Dimension", ""),
+                    BlockPos.of(pos), BlockPos.of(entry.getLongOr("Home", pos))));
         }
         for (Tag one : tag.getListOrEmpty("Locations")) {
             CompoundTag entry = (CompoundTag) one;

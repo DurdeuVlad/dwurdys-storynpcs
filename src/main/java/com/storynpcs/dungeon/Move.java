@@ -7,11 +7,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Set;
 
 /** Brings a player somewhere, safe and standing still. */
-final class Move {
+public final class Move {
 
     private Move() {}
 
-    static void to(ServerPlayer player, ServerLevel level, Vec3 place, float yaw, float pitch) {
+    public static void to(ServerPlayer player, ServerLevel level, Vec3 place, float yaw, float pitch) {
         player.stopRiding();
         player.stopUsingItem();
         player.setPortalCooldown();

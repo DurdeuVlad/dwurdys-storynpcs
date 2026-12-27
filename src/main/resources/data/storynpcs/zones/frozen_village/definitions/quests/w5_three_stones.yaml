@@ -1,0 +1,20 @@
+# The three places are quest_location blocks beside the stones. What the stones say opens an answer in the last quest.
+schemaVersion: 1
+id: "sorrelwick:w5_three_stones"
+title: "Three Stones"
+description: "Three stones stand around Sorrelwick, older than the bell. Yrsa cannot get to them through the snow. Read them for her: behind her garden, past the house by the pond, and at the end of the lane."
+completionText: "What winter holds, warm hands may take, before the bell."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w1_the_longest_winter"
+objectives:
+  - { id: "garden", type: "VISIT_LOCATION", target: "place:sorrelwick_stone_garden", description: "Read the stone behind the garden of Yrsa: What winter holds" }
+  - { id: "pond", type: "VISIT_LOCATION", target: "place:sorrelwick_stone_pond", description: "Read the stone past the house by the pond: warm hands may take" }
+  - { id: "lane", type: "VISIT_LOCATION", target: "place:sorrelwick_stone_lane", description: "Read the stone at the end of the lane: before the bell" }
+  - { id: "yrsa", type: "TALK_TO_NPC", target: "sorrelwick:yrsa_in_winter", description: "Tell Yrsa what they say" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 20 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 25 }
+  - { type: "ITEM", target: "minecraft:golden_carrot", amount: 6 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

@@ -1,0 +1,61 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+# The only one who works at night.
+schemaVersion: 1
+id: "sorrelwick:kester"
+display:
+  name: "Kester"
+  title: "Night Watchman"
+  skinPainted: "sorrelwick:kester"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+  waypointPath:
+    mode: "LOOP"
+    waypoints:
+      - { x: 64.5, y: 4, z: 106.5, waitTicks: 60 }
+      - { x: 64.5, y: 4, z: 90.5, waitTicks: 0 }
+      - { x: 55.5, y: 4, z: 70.5, waitTicks: 60 }
+      - { x: 49.5, y: 4, z: 54.5, waitTicks: 0 }
+      - { x: 64.5, y: 4, z: 58.5, waitTicks: 80 }
+      - { x: 80.5, y: 4, z: 56.5, waitTicks: 0 }
+      - { x: 104.5, y: 4, z: 56.5, waitTicks: 60 }
+      - { x: 77.5, y: 4, z: 58.5, waitTicks: 0 }
+      - { x: 66.5, y: 4, z: 84.5, waitTicks: 0 }
+dialogueId: "sorrelwick:kester"
+factionId: "sorrelwick:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:lantern", count: 1 }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+routine:
+  steps:
+    - at: "06:00"
+      do: "SLEEP"
+      place: { x: 34.5, y: 11, z: 60.5 }
+      refusal: "Sshh. He has shouted all night."
+    - at: "15:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 38.5, y: 5.0, z: 72.5 }
+      radius: 1
+      lines:
+        - "One. I am on duty from ten."
+    # His round through the village, until the sun comes up.
+    - at: "22:00"
+      do: "PATROL"
+      lines:
+        - "Ten o'clock, and all is well!"
+        - "All is well!"
+voice:
+  lines:
+    idle:
+      - "All is well!"
+      - "Nobody comes, nobody goes. But now they COULD."
+  idleSeconds: 45

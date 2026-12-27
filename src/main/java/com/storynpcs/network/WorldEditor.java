@@ -5,6 +5,7 @@ import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dungeon.Dungeon;
+import com.storynpcs.domain.site.Site;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
 import com.storynpcs.editor.world.PlayerForm;
@@ -303,6 +304,7 @@ public final class WorldEditor {
             }
             case PLAYERS, HISTORY -> throw new IllegalArgumentException("cannot be made: " + section);
             case REGIONS -> openNewRegion();
+            case SITES -> openNewSite();
             default -> send(section, "", "", "", 0);
         }
         return null;
@@ -323,10 +325,24 @@ public final class WorldEditor {
     }
 
     /** @param id null for a new one */
+    public static void openCheck(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.CHECKS, "", "", "", 0);
+        else editor.open(WorldSection.CHECKS, id.toString());
+    }
+
+    /** @param id null for a new one */
     public static void openEvent(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
         WorldEditor editor = byItself(player, mod);
         if (id == null) editor.send(WorldSection.EVENTS, "", "", "", 0);
         else editor.open(WorldSection.EVENTS, id.toString());
+    }
+
+    /** @param id null for a new one */
+    public static void openSite(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.openNewSite();
+        else editor.open(WorldSection.SITES, id.toString());
     }
 
     /** @param id null for a new one */
@@ -353,6 +369,16 @@ public final class WorldEditor {
     /** Brings the player there; false when it is nowhere. */
     public static boolean goToRegion(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
         return new WorldEditor(player, mod).goThere(WorldSection.REGIONS, id.toString()).success();
+    }
+
+    /** Brings the player there; false when its dimension is missing. */
+    public static boolean goToSite(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        return new WorldEditor(player, mod).goThere(WorldSection.SITES, id.toString()).success();
+    }
+
+    /** It starts with what is marked with the wand, or around the player. */
+    private void openNewSite() {
+        send(WorldSection.SITES, "", "", com.storynpcs.command.SiteCommands.marked(player).map(DefinitionForm::write).orElse(""), 0);
     }
 
     private void openNewRegion() {
@@ -390,7 +416,9 @@ public final class WorldEditor {
         if (!saved.result().applied()) {
             return new Outcome(false, refusal(saved.result()).message(), payload.id(), saved.result().revision());
         }
-        if (payload.section() == WorldSection.REGIONS && payload.id().isEmpty()) RegionWandItem.done(player);
+        boolean isMarked = payload.section() == WorldSection.REGIONS || payload.section() == WorldSection.SITES;
+        if (isMarked && payload.id().isEmpty()) RegionWandItem.done(player);
+        if (payload.section() == WorldSection.SITES) com.storynpcs.command.SiteCommands.offer(player, mod, saved.id());
         if (payload.section() == WorldSection.DUNGEONS) mod.getDungeons().workshop().buildFirst(saved.id());
         return new Outcome(true, WorldEntries.text("done.saved"), saved.id().toString(), saved.result().revision());
     }
@@ -536,6 +564,7 @@ public final class WorldEditor {
         for (ServerLevel level : player.level().getServer().getAllLevels()) {
             if (level.dimension().identifier().toString().equals(spot.dimension())) {
                 if (entry instanceof Region region) spot = WorldEntries.standingSpot(level, region);
+                if (entry instanceof Site site) spot = WorldEntries.standingSpot(level, site.getArea());
                 if (entry instanceof WorldEvent event) spot = entries.standingSpot(level, event, spot);
                 player.teleportTo(level, spot.x(), spot.y(), spot.z(), Set.of(), spot.yaw(), player.getXRot(), true);
                 return Outcome.done(WorldEntries.text("done.arrived", family.label().apply(entry)));
@@ -626,7 +655,7 @@ public final class WorldEditor {
         runtime.reset(scene, player.level().getServer());
         runtime.dismiss(id, player.level().getServer());
         var result = runtime.start(scene, player.level(), stage(),
-                player.level().getGameTime());
+                player.level().getGameTime(), player, null);
         return switch (result.outcome()) {
             case STARTED -> Outcome.done(WorldEntries.text("done.playing"));
             case ALREADY_RUNNING -> Outcome.refused("error.already_playing");

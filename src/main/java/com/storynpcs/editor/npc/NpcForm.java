@@ -11,6 +11,7 @@ import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormInput;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.editor.world.WorldForm;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -80,7 +81,21 @@ public final class NpcForm extends FormInput {
         }
     }
 
+    /** Null where nobody stands anywhere, such as in a test. */
+    private WorldForm.Whereabouts here;
+
+    public void setHere(WorldForm.Whereabouts here) { this.here = here; }
+
+    WorldForm.Whereabouts here() { return here; }
+
     // ---- for the rows ----
+
+    /** The part of the day that is open on its page, the object itself. */
+    private Object openInDay;
+
+    boolean isOpenInDay(Object step) { return openInDay == step; }
+
+    void toggleInDay(Object step) { openInDay = openInDay == step ? null : step; }
 
     /** The phases and attacks that are open on the boss page, each the object itself: numbers change when one goes. */
     private final java.util.Set<Object> openInBoss = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());

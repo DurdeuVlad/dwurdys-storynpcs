@@ -41,6 +41,10 @@ public class WorldLifecycleHandler {
 
     /** Starter definitions shipped inside the mod jar at data/storynpcs/definitions/. */
     private static final List<String> STARTER_DEFINITIONS = List.of(
+            "checks/deception.yaml",
+            "checks/intimidation.yaml",
+            "checks/knowledge.yaml",
+            "checks/persuasion.yaml",
             "dialogues/captain_dialogue.yaml",
             "dialogues/mercenary_dialogue.yaml",
             "dialogues/merchant_dialogue.yaml",
@@ -455,6 +459,7 @@ public class WorldLifecycleHandler {
         appService.setSkinStore(skinStore);
         mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
         mod.getDungeons().openBuildings(definitionsDir, history);
+        mod.getSites().openFiles(definitionsDir, history);
 
         // Load definitions
         try {
@@ -493,6 +498,7 @@ public class WorldLifecycleHandler {
     public static List<Path> filesOfWorld(StoryNpcs mod) {
         List<Path> files = new java.util.ArrayList<>(mod.getLoader().filesSeen());
         if (mod.getSkinSync() != null) files.addAll(mod.getSkinSync().store().files());
+        if (mod.getSites().files() != null) files.addAll(mod.getSites().files().files());
         if (mod.getDungeons().buildings() != null) files.addAll(mod.getDungeons().buildings().files());
         return files;
     }
@@ -538,6 +544,7 @@ public class WorldLifecycleHandler {
             boolean loaded = switch (kindAndName[0]) {
                 case "npcs" -> registry.getNpc(id).isPresent();
                 case "dialogues" -> registry.getDialogue(id).isPresent();
+                case "checks" -> registry.getCheck(id).isPresent();
                 case "factions" -> registry.getFaction(id).isPresent();
                 default -> registry.getQuest(id).isPresent();
             };

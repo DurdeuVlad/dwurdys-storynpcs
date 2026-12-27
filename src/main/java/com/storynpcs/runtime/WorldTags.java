@@ -6,6 +6,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
@@ -21,7 +22,7 @@ public final class WorldTags {
 
     private WorldTags() {}
 
-    /** @param name of the file; Minecraft 1.21.1 kept it as {@code data/storynpcs_<name>.dat} */
+    /** @param name of the file; Minecraft 1.21.1 kept it as {@code data/storynpcs_<name>.dat} in the folder of the dimension */
     public static <T extends SavedData> SavedDataType<T> type(String name, Function<CompoundTag, T> load,
                                                        Function<T, CompoundTag> save) {
         return new SavedDataType<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, name),
@@ -36,7 +37,10 @@ public final class WorldTags {
      */
     private static CompoundTag fromOlderVersion(@Nullable ServerLevel level, String name) {
         if (level == null) return new CompoundTag();
-        Path file = level.getServer().getWorldPath(LevelResource.ROOT).resolve("data")
+        Identifier dimension = level.dimension().identifier();
+        Path world = level.getServer().getWorldPath(LevelResource.ROOT);
+        Path file = (level.dimension() == Level.OVERWORLD ? world
+                : world.resolve("dimensions").resolve(dimension.getNamespace()).resolve(dimension.getPath())).resolve("data")
                 .resolve(StoryNpcs.MOD_ID + "_" + name + ".dat");
         if (!Files.isRegularFile(file)) return new CompoundTag();
         try {

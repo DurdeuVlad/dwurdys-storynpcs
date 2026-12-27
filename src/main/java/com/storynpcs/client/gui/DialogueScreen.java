@@ -1,5 +1,8 @@
 package com.storynpcs.client.gui;
 
+import com.storynpcs.client.ui.widgets.FlatButton;
+import com.storynpcs.client.check.CheckRollView;
+import com.storynpcs.client.check.CheckText;
 import com.storynpcs.client.gui.model.PortraitFit;
 import com.storynpcs.client.model.DialogueScreenModel;
 import com.storynpcs.client.ui.UiScreen;
@@ -9,9 +12,14 @@ import com.storynpcs.entity.FakeLivingEntity;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ServerboundDialogueChoosePayload;
 import com.storynpcs.network.ServerboundToolSessionClosePayload;
+import com.storynpcs.service.CheckTag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -23,7 +31,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static com.storynpcs.client.ui.UiText.tr;
@@ -58,6 +68,9 @@ public class DialogueScreen extends UiScreen {
         return drawingPortrait;
     }
     private boolean soundPlayed = false;
+    /** The dice that decided on this line, or null. The line waits until they lie still. */
+    private CheckRollView roll;
+    private final List<Button> answers = new ArrayList<>();
 
     public DialogueScreen(DialogueScreenModel model, UUID sessionId, LivingEntity portrait) {
         super(Component.literal(
@@ -77,10 +90,15 @@ public class DialogueScreen extends UiScreen {
             String npcName,
             List<String> optionHints,
             UUID sessionId,
-            List<String> optionTokens
+            List<String> optionTokens,
+            List<Optional<CheckTag>> optionChecks,
+            CheckRollView roll
     ) {
-        return create(dialogueId, nodeId, text, sound, options, isTerminal, npcName,
+        DialogueScreen screen = create(dialogueId, nodeId, text, sound, options, isTerminal, npcName,
                 optionHints, sessionId, optionTokens, resolvePortrait(npcName, sessionId));
+        screen.model.withChecks(optionChecks, System::currentTimeMillis);
+        screen.roll = roll;
+        return screen;
     }
 
     public static DialogueScreen create(
@@ -188,7 +206,18 @@ public class DialogueScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        // Play the node's configured voice line — the field previously arrived but was never used.
+        if (!isWaitingForDice()) playVoice();
+        addAnswers();
+
+        // Esc always closes; the footer keeps the affordance visible on every
+        // node (terminal nodes included) rather than only at the end.
+        addFooterAction(Component.literal(model.isTerminal() ? tr("gui.storynpcs.dialogue.close_esc") : tr("gui.storynpcs.dialogue.close")),
+                b -> { model.close(); onClose(); });
+    }
+
+    private boolean isWaitingForDice() { return roll != null && roll.isCovering(); }
+
+    private void playVoice() {
         // init() also fires on window resize, so guard against replaying the same line.
         String soundId = model.getSound();
         if (!soundPlayed && soundId != null && !soundId.isBlank()) {
@@ -200,30 +229,59 @@ public class DialogueScreen extends UiScreen {
                         SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true));
             }
         }
+    }
 
+    private void addAnswers() {
+        answers.clear();
         // Clamp the option stack to the band: a long dialogue keeps digit
         // shortcuts for every option, but only the ones that fit render.
         int count = Math.min(model.getOptionCount(), maxVisibleOptions());
         int optionsTop = optionsTop();
         for (int i = 0; i < count; i++) {
             final int optionIndex = i;
-            String hint = model.getOptionHint(i);
-            // Consequence hints render dimmed so choices are informed without visual noise
-            Component label = hint.isEmpty()
-                    ? Component.literal(String.format("%d. %s", i + 1, model.getOptions().get(i)))
-                    : Component.literal(String.format("%d. %s", i + 1, model.getOptions().get(i)))
-                            .append(Component.literal(" §e[" + hint + "]"));
-
-            addRenderableWidget(FlatButton.builder(label, b -> model.chooseOption(optionIndex))
+            answers.add(addRenderableWidget(FlatButton.builder(Component.empty(), b -> model.chooseOption(optionIndex))
                     .bounds(contentLeft(), optionsTop + i * (OPTION_H + OPTION_GAP),
                             contentWidth(), OPTION_H)
-                    .build());
+                    .build()));
         }
+        updateAnswers();
+    }
 
-        // Esc always closes; the footer keeps the affordance visible on every
-        // node (terminal nodes included) rather than only at the end.
-        addFooterAction(Component.literal(model.isTerminal() ? tr("gui.storynpcs.dialogue.close_esc") : tr("gui.storynpcs.dialogue.close")),
-                b -> { model.close(); onClose(); });
+    /** What the answers say, and whether they can be chosen: a locked one tells how long it takes. */
+    private void updateAnswers() {
+        for (int i = 0; i < answers.size(); i++) {
+            Button answer = answers.get(i);
+            CheckTag check = model.getCheck(i);
+            var label = Component.literal((i + 1) + ". ");
+            if (check != null) label.append(CheckText.tag(check, model.getWaitSeconds(i))).append(" ");
+            label.append(model.getOptions().get(i));
+            // Consequence hints render dimmed so choices are informed without visual noise
+            String hint = model.getOptionHint(i);
+            if (!hint.isEmpty()) label.append(Component.literal(" [" + hint + "]").withStyle(
+                    model.isLocked(i) ? ChatFormatting.DARK_GRAY : ChatFormatting.YELLOW));
+            boolean isNew = !label.equals(answer.getMessage());
+            answer.active = !model.isLocked(i);
+            answer.visible = !isWaitingForDice();
+            if (!isNew) continue;
+            answer.setMessage(label);
+            if (check != null) answer.setTooltip(Tooltip.create(CheckText.details(check, model.getWaitSeconds(i))));
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        updateAnswers();
+        if (!isWaitingForDice()) playVoice();
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (isWaitingForDice()) {
+            roll.skip();
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     /** Options that fit the band while leaving room for at least a line of text. */
@@ -241,9 +299,9 @@ public class DialogueScreen extends UiScreen {
     protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int textLeft = contentLeft();
         int textWidth = contentWidth();
-        // The rail only exists while the entity is present and the band is
-        // wide enough to still hold text beside it.
-        if (portrait != null && !portrait.isRemoved()
+        // The rail only exists while the band is wide enough to still hold text
+        // beside it. An NPC whom an answer has sent away is still the one who speaks.
+        if (portrait != null
                 && contentWidth() >= PORTRAIT_W + MIN_TEXT_W) {
             int railBottom = Math.max(contentTop() + 1, optionsTop() - UiTheme.PAD_S);
             int railRight = contentLeft() + PORTRAIT_W;
@@ -269,13 +327,28 @@ public class DialogueScreen extends UiScreen {
             textLeft = railRight + UiTheme.PAD_M;
             textWidth = Math.max(1, contentRight() - textLeft);
         }
-        graphics.textWithWordWrap(this.font, Component.literal(model.getText()),
-                textLeft, contentTop() + UiTheme.PAD_S, textWidth, UiTheme.TEXT);
+        if (isWaitingForDice()) {
+            roll.drawCentered(graphics, textLeft, contentTop(), textLeft + textWidth, contentBottom());
+            return;
+        }
+        int textTop = contentTop() + UiTheme.PAD_S;
+        if (roll != null) {
+            for (var line : this.font.split(CheckText.result(roll.roll()), textWidth)) {
+                graphics.text(this.font, line, textLeft, textTop, UiTheme.TEXT);
+                textTop += this.font.lineHeight + 1;
+            }
+            textTop += UiTheme.PAD_S;
+        }
+        graphics.textWithWordWrap(this.font, Component.literal(model.getText()), textLeft, textTop, textWidth, UiTheme.TEXT);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
         int keyCode = event.key();
+        if (isWaitingForDice() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+            roll.skip();
+            return true;
+        }
         // A focused widget owns Enter/Space (footer Close, option buttons);
         // otherwise they fall through to the model's hovered-option path.
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER

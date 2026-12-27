@@ -99,7 +99,7 @@ public class DialogueGraph {
                 DialogueNode node = nodes.get(current);
                 if (node != null && node.getOptions() != null) {
                     for (DialogueEdge edge : node.getOptions()) {
-                        queue.add(edge.getTargetNodeId());
+                        queue.addAll(edge.nextLines());
                     }
                 }
             }

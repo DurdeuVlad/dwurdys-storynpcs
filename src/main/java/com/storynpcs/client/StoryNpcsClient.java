@@ -4,6 +4,7 @@ import com.storynpcs.client.gui.animation.AnimationsScreen;
 import com.storynpcs.client.gui.animation.AnimatorScreen;
 import com.storynpcs.client.gui.ChildScreen;
 import com.storynpcs.client.gui.DialogueEditorScreen;
+import com.storynpcs.client.cutscene.CutsceneView;
 import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.gui.NpcEditorScreen;
 import com.storynpcs.client.gui.WorldFormScreen;
@@ -58,6 +59,26 @@ public final class StoryNpcsClient {
                         net.minecraft.resources.Identifier.fromNamespaceAndPath(
                                 com.storynpcs.StoryNpcs.MOD_ID, "region_name"),
                         new com.storynpcs.client.hud.RegionNameLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                        com.storynpcs.StoryNpcs.MOD_ID, "fade"), new com.storynpcs.client.hud.FadeLayer()));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerBelow(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "fade"),
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "cutscene"),
+                        new com.storynpcs.client.cutscene.CutsceneLayer()));
+        com.storynpcs.client.cutscene.CutsceneView.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+        com.storynpcs.client.site.SiteLight.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "check_roll"),
+                        (graphics, delta) -> {
+                            if (Minecraft.getInstance().screen == null) com.storynpcs.client.check.CheckRollView.drawAlone(graphics);
+                        }));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) ->
+                        com.storynpcs.client.check.CheckRollView.drawAlone(event.getGuiGraphics()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.region.RegionOutlines::onSubmitGeometry);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
@@ -80,6 +101,8 @@ public final class StoryNpcsClient {
                     com.storynpcs.client.hud.RegionNameLayer.clear();
                     com.storynpcs.client.region.RegionOutlines.clear();
                     com.storynpcs.client.title.TitlePlates.clear();
+                    com.storynpcs.client.hud.FadeLayer.clear();
+                    com.storynpcs.client.cutscene.CutsceneView.clear();
                     com.storynpcs.client.render.NpcSkins.clear();
                     com.storynpcs.client.render.PaintedSkins.clear();
                     com.storynpcs.client.render.NpcSpeechBubbles.clear();
@@ -264,6 +287,11 @@ public final class StoryNpcsClient {
         });
     }
 
+    /** Goes through the same queue as the line that comes after it, so that this one finds the dice. */
+    public static void showCheckRoll(com.storynpcs.service.CheckRoll roll) {
+        Minecraft.getInstance().execute(() -> com.storynpcs.client.check.CheckRollView.start(roll));
+    }
+
     public static void openDialogue(ClientboundDialogueOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
@@ -277,9 +305,11 @@ public final class StoryNpcsClient {
                     payload.npcName(),
                     payload.optionHints(),
                     payload.sessionId(),
-                    payload.optionTokens()
+                    payload.optionTokens(),
+                    payload.optionChecks(),
+                    com.storynpcs.client.check.CheckRollView.take()
             );
-            mc.setScreen(screen);
+            if (!CutsceneView.keepForLater(screen)) mc.setScreen(screen);
         });
     }
 
@@ -685,6 +715,7 @@ public final class StoryNpcsClient {
     public static void closeDialogue() {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
+            CutsceneView.forgetTalk();
             if (mc.screen instanceof DialogueScreen) {
                 mc.setScreen(null);
             }

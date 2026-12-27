@@ -1,0 +1,91 @@
+# By day, in his shop. The hard check is a way to finish "After Closing Time" without waiting for the night.
+# What he says at the pond is in ansgar_at_the_pond.yaml: his daily routine changes his conversation at 22:00.
+schemaVersion: 1
+id: "sorrelwick:ansgar_in_winter"
+title: "Ansgar Vell"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "We are closed. We are open. I am sorry, I do not hear the door any more. Can I help you?"
+    options:
+      - text: "Do you repair clocks?"
+        targetNodeId: "clocks"
+      - text: "What is that iron on your bench?"
+        targetNodeId: "bench"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "NOT_STARTED" }
+      - text: "Your hands shake. What did you do with the silver?"
+        targetNodeId: "truth"
+        check: { id: "sorrelwick:nerve", difficulty: 18, failNodeId: "silence", afterFail: "WAIT", waitMinutes: 10 }
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "IN_PROGRESS" }
+        actions:
+          - { type: "ADVANCE_QUEST", target: "sorrelwick:w3_after_closing_time", value: "pond" }
+      - text: "I know, Ansgar."
+        targetNodeId: "known"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "COMPLETED" }
+      - text: "Dorrit says that you used to sing."
+        targetNodeId: "sing"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  clocks:
+    id: "clocks"
+    text: "I do. They all stand at the same time, have you seen it? The one on the tower too. I can make them go again. I do not see what for."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bench:
+    id: "bench"
+    text: "That? A tongue for a cow bell. I mean a hinge. It is a hinge."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  silence:
+    id: "silence"
+    text: "It is cold. Hands shake. If you have no clock with you, then please close the door from the outside."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  truth:
+    id: "truth"
+    text: "Not here. Dorrit hears through walls. He has it. Up in the ring. I gave it to him, and he gave me... he lets the ice stay. That was the trade. As long as it is winter, Linnea sleeps. Down there, under the jetty. Go and look, and then tell me that you would have done something else."
+    options:
+      - text: "Who is he?"
+        targetNodeId: "he"
+      - text: "I have to tell Sunniva."
+        targetNodeId: "tell"
+  he:
+    id: "he"
+    text: "Isbrand. The winter that stayed. He is very polite. That is the terrible thing about him."
+    options:
+      - text: "I have to tell Sunniva."
+        targetNodeId: "tell"
+  tell:
+    id: "tell"
+    text: "Yes. I think I have waited for seven years for somebody to say that."
+  known:
+    id: "known"
+    text: "You do. And you still buy your bread here and nod at me. I do not understand people. Clocks, I understand."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  sing:
+    id: "sing"
+    text: "Linnea sang. I moved my mouth."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Good night. Good day. Whatever it is."

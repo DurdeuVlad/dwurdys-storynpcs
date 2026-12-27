@@ -1,0 +1,32 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+# He stands at the pond, day and night, once the player has beaten Isbrand: a second NPC for a part of the story is simpler than
+# a routine with conditions. When he has carried Linnea home, both are gone from the pond.
+schemaVersion: 1
+id: "sorrelwick:ansgar_waits"
+display:
+  name: "Ansgar Vell"
+  title: "Clockmaker"
+  skinPainted: "sorrelwick:ansgar_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:ansgar_waits"
+factionId: "sorrelwick:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:lantern", count: 1 }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+    - { type: "QUEST_STATUS", target: "sorrelwick:w7_the_winter_that_stayed", value: "COMPLETED" }
+    - { type: "TITLE", target: "sorrelwick:warm_hands", operator: "!=" }
+voice:
+  lines:
+    idle:
+      - "I have done the sum again."
+      - "The ice is thinner over here. I never told anybody."
+  idleSeconds: 45

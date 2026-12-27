@@ -1,0 +1,27 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:elsie_in_winter"
+display:
+  name: "Elsie"
+  title: ""
+  skinPainted: "sorrelwick:elsie_in_winter"
+  modelSize: 3
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:elsie_in_winter"
+factionId: "sorrelwick:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w4_something_green" }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+voice:
+  lines:
+    idle:
+      - "Mister Coldnose says hello."
+      - "I can write my name in the snow! It is gone tomorrow."
+  idleSeconds: 45

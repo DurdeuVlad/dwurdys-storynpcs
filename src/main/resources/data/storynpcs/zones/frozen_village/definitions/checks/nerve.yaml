@@ -1,0 +1,9 @@
+schemaVersion: 1
+id: "sorrelwick:nerve"
+name: "Nerve"
+color: 16747109
+about: "Do not look away first."
+bonuses:
+  - { from: "LEVEL", per: 4, most: 6 }
+  - { name: "Walked the Cold Acre", from: "NPC_DEFEATS", target: "sorrelwick:stilled", per: 3, most: 3 }
+  - { name: "Stood before Isbrand", amount: 3, conditions: [ { type: "NPC_DEFEATS", target: "sorrelwick:isbrand", operator: ">=", value: "1" } ] }

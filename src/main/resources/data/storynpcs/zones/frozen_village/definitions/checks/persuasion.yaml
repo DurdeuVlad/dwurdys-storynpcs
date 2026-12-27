@@ -1,0 +1,10 @@
+# A skill is a list of what helps. Everybody can look up their own with /storynpcs check.
+schemaVersion: 1
+id: "sorrelwick:persuasion"
+name: "Persuasion"
+color: 9429896
+about: "Say it so that they want to hear it."
+bonuses:
+  - { from: "LEVEL", per: 5, most: 5 }
+  - { name: "Known in Sorrelwick", from: "FACTION_POINTS", target: "sorrelwick:villagers", per: 100, most: 3 }
+  - { name: "Brought Elsie a flower", amount: 2, conditions: [ { type: "QUEST_STATUS", target: "sorrelwick:w4_something_green", value: "COMPLETED" } ] }

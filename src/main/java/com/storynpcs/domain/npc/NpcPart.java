@@ -47,6 +47,7 @@ public final class NpcPart {
     }
 
     public void setPose(NpcAi.AnimationStance pose) { this.pose = pose; made = null; }
+    public boolean hasPose() { return pose != null; }
     public void setFaction(NamespacedId faction) { this.faction = faction; made = null; }
     public void setSpeed(double speed) { this.speed = speed; made = null; }
     public void setSize(int size) { this.size = size; made = null; }
