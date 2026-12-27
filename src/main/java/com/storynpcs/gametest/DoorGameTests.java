@@ -7,6 +7,7 @@ import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.Footway;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -14,6 +15,10 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -136,6 +141,60 @@ public final class DoorGameTests {
             helper.assertTrue(door.isAir() || !door.getValue(DoorBlock.OPEN), "it never opens the door");
             helper.assertTrue(door.isAir(), "it breaks the door, is at " + where(helper, npc));
         });
+    }
+
+    /** An enemy of a quest that comes up in a closed room sees less far than the way round to the players is long. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "doors_attacker")
+    public static void anAttackerFindsTheWayOutOfAHouse(GameTestHelper helper) {
+        house(helper, false);
+        StoryNpcEntity npc = npc(helper, "attacker", INSIDE, ai -> {});
+        BlockPos players = at(helper, new BlockPos(0, 1, 10));
+        npc.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(6);
+        npc.setOnGround(true);
+        helper.assertFalse(finds(npc, players), "it finds no way by itself");
+        helper.assertTrue(Footway.leads(npc, players), "but there is one, through the door");
+        helper.assertTrue(npc.getAttributeValue(Attributes.FOLLOW_RANGE) == 6, "it still sees no farther");
+        walk(helper, npc, new BlockPos(0, 1, 10));
+        helper.succeedWhen(() -> helper.assertTrue(npc.blockPosition().closerThan(players, 2.5),
+                "it comes out and round the house, is at " + where(helper, npc)));
+    }
+
+    /** It follows its enemy much farther than it sees one: whoever sees little would run against the wall for good. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "doors_fight")
+    public static void fighterWhoSeesLittleFindsTheDoor(GameTestHelper helper) {
+        house(helper, false);
+        StoryNpcEntity npc = npc(helper, "short_sighted", new BlockPos(3, 1, 7), ai -> {});
+        npc.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(3);
+        LivingEntity enemy = helper.spawn(EntityType.ARMOR_STAND, BlockPos.ZERO);
+        enemy.moveTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(3, 1, 10))));
+        npc.getThreatManager().addThreat(enemy.getUUID(), 1000);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(npc.distanceTo(enemy) < 2 || !enemy.isAlive(), "it comes round the house, is at " + where(helper, npc));
+            helper.assertFalse(isInside(helper, npc), "through the door");
+            helper.assertTrue(npc.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue() == 3, "and still sees as little");
+            enemy.discard();
+        });
+    }
+
+    /** Creatures of the game look for a way only as far as they see. */
+    @GameTest(template = TEMPLATE, batch = "doors_attacker_mob")
+    public static void anAttackingMobFindsTheWayOutOfAHouse(GameTestHelper helper) {
+        house(helper, true);
+        BlockPos players = at(helper, new BlockPos(0, 1, 10)), inside = at(helper, INSIDE);
+        Mob husk = EntityType.HUSK.create(helper.getLevel());
+        husk.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(6);
+        husk.moveTo(Vec3.atBottomCenterOf(inside));
+        husk.setOnGround(true);
+        helper.assertFalse(finds(husk, players), "it finds no way by itself");
+        helper.assertTrue(Footway.leads(husk, players), "but there is one, through the door");
+        helper.assertTrue(finds(husk, players), "now it finds it");
+        helper.assertTrue(husk.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue() == 6, "nothing is saved with it");
+        helper.succeed();
+    }
+
+    private static boolean finds(Mob mob, BlockPos to) {
+        var path = mob.getNavigation().createPath(to, 1);
+        return path != null && path.canReach();
     }
 
     // ---- fixtures ----
