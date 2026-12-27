@@ -84,7 +84,8 @@ class StoryNpcsCommandsTest {
             } catch (NullPointerException asksForARight) { }
         }
         assertEquals(java.util.Set.of("beta", "feedback", "follower", "help", "level", "mail", "me", "panel",
-                "party", "playerdata", "report", "team", "title", "transport"), forEverybody);
+                "party", "playerdata", "report", "rewards", "team",
+                "title", "transport"), forEverybody);
 
         // The pre-1.0 spelling — player-facing (no permission gate), so a
         // non-op tester can run /storynpcs beta report and beta feedback.

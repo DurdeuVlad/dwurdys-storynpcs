@@ -9,7 +9,18 @@ public class QuestObjective {
         COLLECT_ITEM,
         VISIT_LOCATION,
         TALK_TO_NPC,
-        CUSTOM
+        CUSTOM,
+        /** Make an item, by crafting, smelting or any other work of the game. */
+        CRAFT_ITEM,
+        /** Fish an item out of the water; {@code *} is any catch. */
+        FISH_ITEM,
+        /** Use a block, or the block at a place. The same block counts once each time the quest runs. */
+        USE_BLOCK;
+
+        /** Whether a step can be limited to a region, see {@link QuestObjective#getRegion}. */
+        public boolean canBeInRegion() {
+            return this == KILL_ENTITY || this == CRAFT_ITEM || this == FISH_ITEM || this == USE_BLOCK;
+        }
     }
 
     @JsonProperty(required = true)
@@ -61,7 +72,24 @@ public class QuestObjective {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private String guide = "";
 
+    /** Only what happens in this region counts; blank is anywhere. See {@link Type#canBeInRegion}. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String region = "";
+
     public QuestObjective() {}
+
+    /** The same step, to change without touching this one. */
+    public QuestObjective copy() {
+        QuestObjective copy = new QuestObjective(id, type, target, requiredCount);
+        copy.customType = customType;
+        copy.description = description;
+        copy.consume = consume;
+        copy.itemData = itemData;
+        copy.guide = guide;
+        copy.region = region;
+        return copy;
+    }
 
     public QuestObjective(String id, Type type, String target, int requiredCount) {
         this.id = id;
@@ -93,6 +121,9 @@ public class QuestObjective {
 
     public String getGuide() { return guide; }
     public void setGuide(String guide) { this.guide = guide == null ? "" : guide.trim(); }
+
+    public String getRegion() { return region; }
+    public void setRegion(String region) { this.region = region == null ? "" : region.trim(); }
 
     public String getCustomType() { return customType; }
     public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }

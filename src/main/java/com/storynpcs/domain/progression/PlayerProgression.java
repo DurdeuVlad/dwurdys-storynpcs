@@ -99,6 +99,13 @@ public class PlayerProgression {
     @JsonProperty
     private Set<NamespacedId> foundRegions = new HashSet<>();
 
+    /** Rewards that wait for this player to pick one, the oldest first. */
+    @JsonProperty
+    private List<RewardChoice> rewardChoices = new ArrayList<>();
+
+    /** More than this only gather when somebody never picks; then the oldest goes. */
+    public static final int MAX_REWARD_CHOICES = 100;
+
     /** All experience this player ever earned, or {@link #EARNED_UNKNOWN} before it was first counted. */
     @JsonProperty
     private long earnedExperience = EARNED_UNKNOWN;
@@ -178,6 +185,15 @@ public class PlayerProgression {
     public Set<NamespacedId> getFoundRegions() { return foundRegions; }
     public void setFoundRegions(Set<NamespacedId> found) {
         this.foundRegions = found == null ? new HashSet<>() : new HashSet<>(found);
+    }
+
+    public List<RewardChoice> getRewardChoices() { return rewardChoices; }
+    public void setRewardChoices(List<RewardChoice> choices) {
+        this.rewardChoices = choices == null ? new ArrayList<>() : new ArrayList<>(choices);
+    }
+    public void addRewardChoice(RewardChoice choice) {
+        rewardChoices.add(choice);
+        while (rewardChoices.size() > MAX_REWARD_CHOICES) rewardChoices.removeFirst();
     }
 
     public long getEarnedExperience() { return earnedExperience; }
@@ -407,6 +423,7 @@ public class PlayerProgression {
         copy.teamId = teamId;
         copy.earnedExperience = earnedExperience;
         copy.foundRegions = new HashSet<>(foundRegions);
+        copy.rewardChoices = new ArrayList<>(rewardChoices);
         copy.earnedTitles = new java.util.LinkedHashSet<>(earnedTitles);
         copy.wornTitle = wornTitle;
         copy.npcDefeats = new HashMap<>(npcDefeats);
@@ -441,6 +458,7 @@ public class PlayerProgression {
         teamId = snapshot.teamId;
         earnedExperience = snapshot.earnedExperience;
         foundRegions = new HashSet<>(snapshot.foundRegions);
+        rewardChoices = new ArrayList<>(snapshot.rewardChoices);
         earnedTitles = new java.util.LinkedHashSet<>(snapshot.earnedTitles);
         wornTitle = snapshot.wornTitle;
         npcDefeats = new HashMap<>(snapshot.npcDefeats);

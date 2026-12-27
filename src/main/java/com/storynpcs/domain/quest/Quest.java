@@ -74,6 +74,13 @@ public class Quest {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
     private boolean secret = false;
 
+    /** How long a player has to finish the quest, counted while they are on the server; 0 is as long as they like. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+    private int timeLimitSeconds = 0;
+
+    public static final int MAX_TIME_LIMIT_SECONDS = 86_400;
+
     public Quest() {}
 
     public Quest(NamespacedId id, String title) {
@@ -97,6 +104,9 @@ public class Quest {
 
     public boolean isSecret() { return secret; }
     public void setSecret(boolean secret) { this.secret = secret; }
+
+    public int getTimeLimitSeconds() { return timeLimitSeconds; }
+    public void setTimeLimitSeconds(int seconds) { this.timeLimitSeconds = seconds; }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }

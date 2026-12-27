@@ -133,7 +133,7 @@ public final class SummonerWork {
     }
 
     /** Hired, tamed or named: a player has taken it over, so it stays. */
-    private static boolean belongsToPlayer(Mob mob) {
+    public static boolean belongsToPlayer(Mob mob) {
         if (mob instanceof StoryNpcEntity npc) return npc.isHired();
         return mob.hasCustomName() || mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null;
     }

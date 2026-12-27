@@ -11,6 +11,8 @@ import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.time.DateTimeException;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -99,6 +101,23 @@ public final class ServerSettings {
     public static final Setting<Boolean> REGIONS_RULES;
     public static final Setting<Boolean> REGIONS_STAFF_BYPASS;
 
+    public static final Setting<Boolean> EVENTS_ENABLED;
+    public static final Setting<Boolean> EVENTS_BY_THEMSELVES;
+    public static final Setting<Long> EVENTS_MAX_RUNNING;
+    public static final Setting<Long> EVENTS_MAX_ENEMIES;
+    public static final Setting<Boolean> EVENTS_GROW;
+    public static final Setting<Long> EVENTS_HEALTH_PERCENT;
+    public static final Setting<Long> EVENTS_DAMAGE_PERCENT;
+    public static final Setting<Boolean> EVENTS_REWARDS;
+    public static final Setting<Boolean> EVENTS_OCCUPATION;
+    public static final Setting<Boolean> EVENTS_ANNOUNCE;
+    public static final Setting<Boolean> EVENTS_SHOW_BAR;
+    public static final Setting<Boolean> EVENTS_SHOW_TITLES;
+    public static final Setting<Long> EVENTS_GLOW_LAST;
+    public static final Setting<Boolean> EVENTS_PAUSE_WHEN_EMPTY;
+    public static final Setting<String> EVENTS_TIME_ZONE;
+    /** Means the clock of the machine that the server runs on. */
+    private static final String SERVER_ZONE = "server";
     public static final Setting<Boolean> TITLES_ENABLED;
     public static final Setting<Boolean> TITLES_OVER_HEAD;
     public static final Setting<Boolean> TITLES_IN_TAB_LIST;
@@ -288,6 +307,37 @@ public final class ServerSettings {
         REGIONS_STAFF_BYPASS = toggle("regions.staffBypass", true,
                 "Whether players with the permission storynpcs.regions may enter every region and do everything there.");
 
+        section("events", "Raids, caravans, world bosses and holidays. Without event files nothing here does anything.");
+        EVENTS_ENABLED = toggle("events.enabled", true,
+                "Whether there are world events. Turning them off ends those that run, without a result, and frees occupied places.");
+        EVENTS_BY_THEMSELVES = toggle("events.startByThemselves", true,
+                "Whether events begin at the times of their files and when players come near. Otherwise only commands begin them.");
+        EVENTS_MAX_RUNNING = whole("events.maxRunning", 5, 1, 100,
+                "The most events at the same time. Occupied places do not count.");
+        EVENTS_MAX_ENEMIES = whole("events.maxEnemies", 100, 1, 1000,
+                "The most enemies of all events in the world at the same time. The others wait until there is room.");
+        EVENTS_GROW = toggle("events.growWithPlayers", true,
+                "Whether events get stronger with each player who takes part, as their files say.");
+        EVENTS_HEALTH_PERCENT = whole("events.healthPercent", 100, 10, 1000,
+                "Health of the enemies in events, in percent. NPCs with a boss fight go by bosses.healthPercent.");
+        EVENTS_DAMAGE_PERCENT = whole("events.damagePercent", 100, 0, 1000,
+                "Damage that the enemies in events do, in percent. NPCs with a boss fight go by bosses.damagePercent.");
+        EVENTS_REWARDS = toggle("events.rewards", true,
+                "Whether events give the rewards of their files. Those already earned are still given.");
+        EVENTS_OCCUPATION = toggle("events.occupation", true,
+                "Whether the enemies hold the place after a lost event, as its file says. Off, they leave every place they hold.");
+        EVENTS_ANNOUNCE = toggle("events.announce", true,
+                "Whether the chat tells players who are not there that an event begins and how it ends.");
+        EVENTS_SHOW_BAR = toggle("events.showBar", true,
+                "Whether those who take part see a bar with the goal at the top of the screen.");
+        EVENTS_SHOW_TITLES = toggle("events.showTitles", true,
+                "Whether those who take part see the start of each stage and the result in the middle of the screen.");
+        EVENTS_GLOW_LAST = whole("events.glowLastEnemies", 3, 0, 100,
+                "When only so many enemies are left, they can be seen through walls. 0 is never.");
+        EVENTS_PAUSE_WHEN_EMPTY = toggle("events.pauseWhenNobodyIsOnline", true,
+                "Whether running events wait while no player is on the server, so that nobody loses a village overnight.");
+        EVENTS_TIME_ZONE = zone("events.timeZone",
+                "The clock for the times and days of events, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
         section("titles", "Titles that players earn and wear. Without title files nothing here does anything.");
         TITLES_ENABLED = toggle("titles.enabled", true,
                 "Whether players earn and wear titles. When it is off, nobody loses what they have.");
@@ -473,6 +523,26 @@ public final class ServerSettings {
                 file(name, about, " Default: " + normally).define(name, normally,
                         value -> value instanceof String text && word.matcher(text).matches()),
                 text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
+    }
+
+    private static Setting<String> zone(String name, String about) {
+        return add(name, about, "server, or a time zone such as Europe/Bucharest", List.of(SERVER_ZONE),
+                file(name, about, " Default: " + SERVER_ZONE).define(name, SERVER_ZONE,
+                        value -> value instanceof String text && zone(text).isPresent()),
+                text -> zone(text).map(known -> text));
+    }
+
+    private static Optional<ZoneId> zone(String text) {
+        try {
+            return Optional.of(text.equals(SERVER_ZONE) ? ZoneId.systemDefault() : ZoneId.of(text));
+        } catch (DateTimeException unknown) {
+            return Optional.empty();
+        }
+    }
+
+    /** The clock for the times and days of world events. */
+    public static ZoneId eventsZone() {
+        return isLoaded() ? zone(EVENTS_TIME_ZONE.get()).orElseGet(ZoneId::systemDefault) : ZoneId.systemDefault();
     }
 
     /** One of some words; {@code normally} is among them. */
