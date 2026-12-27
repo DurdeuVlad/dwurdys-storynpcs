@@ -6,7 +6,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.9.0+mc26.1.2] - Unreleased
 
-For Minecraft 26.1.2. Everything of 1.9.0 for Minecraft 1.21.1. The server and all players need this version.
+For Minecraft 26.1.2. Everything of 1.9.0 for Minecraft 1.21.1. The connections to Lifepath, Iron's Spells 'n Spellbooks
+and Farmer's Delight still do nothing here, because none of the three has a version for 26.1.2 yet. The server and all
+players need this version. Worlds from 1.8.0 open as they are.
 
 ### Added
 
