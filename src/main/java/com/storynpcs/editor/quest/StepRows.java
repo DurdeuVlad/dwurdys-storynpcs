@@ -1,6 +1,7 @@
 package com.storynpcs.editor.quest;
 
 import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -14,14 +15,18 @@ import com.storynpcs.editor.form.RowBuilder;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** The rows of one step of a quest. */
 public final class StepRows extends RowBuilder {
 
     public static final int MAX_WORDING = 256;
+    private static final int MAX_KINDS = 16;
 
     private final FormInput form;
     private final String id;
@@ -47,9 +52,10 @@ public final class StepRows extends RowBuilder {
         target();
         OutsideKind outside = OutsideMod.kind(step.getCustomType()).filter(kind -> step.getType() == QuestObjective.Type.CUSTOM)
                 .orElse(null);
-        if (outside == null || outside.hasAmount()) {
+        if ((outside == null || outside.hasAmount()) && step.getType() != QuestObjective.Type.ESCORT_NPC) {
             FormField count = whole(id + ".count", 1, QuestProgressState.MAX_OBJECTIVE_COUNT,
-                    step::getRequiredCount, step::setRequiredCount).label(FormText.of("step.count"));
+                    step::getRequiredCount, step::setRequiredCount)
+                    .label(FormText.of(step.getType() == QuestObjective.Type.DEFEND ? "step.waves" : "step.count"));
             if (outside != null && outside.measure() != OutsideKind.Measure.EVENTS) {
                 count.label(FormText.of(outside.formText() + ".value"));
             }
@@ -58,6 +64,7 @@ public final class StepRows extends RowBuilder {
             toggle(id + ".consume", step::isConsume, step::setConsume).label(FormText.of("step.consume"))
                     .hint(FormText.of("step.consume.hint"));
         }
+        if (step.getType().hasEnemies()) enemies();
         if (step.getType().canBeInRegion()) {
             pick(id + ".region", Source.REGION, step::getRegion, step::setRegion).label(FormText.of("step.region"))
                     .hint(FormText.of("step.region.hint")).whenEmpty(FormText.of("step.region.empty"));
@@ -72,6 +79,33 @@ public final class StepRows extends RowBuilder {
         }).label(FormText.of("step.guide")).hint(FormText.of("step.guide.hint"))
                 .whenEmpty(FormText.of("step.guide.empty"));
         return rows();
+    }
+
+    private void enemies() {
+        FormField first = idList(id + ".enemies", Source.HELPER, MAX_KINDS, ids(step.getEnemies()),
+                chosen -> step.setEnemies(chosen.stream().map(NamespacedId::toString).toList()))
+                .label(FormText.of("step.enemies")).hint(FormText.of("step.enemies.hint"));
+        if (step.getType() == QuestObjective.Type.DEFEND) first.whenEmpty(FormText.of("step.enemies.choose"));
+        else first.whenEmpty(FormText.of("step.enemies.none"));
+        if (step.getEnemies().isEmpty()) return;
+        whole(id + ".enemy_count", 1, QuestObjective.MAX_ENEMIES, step::getEnemyCount, step::setEnemyCount)
+                .label(FormText.of("step.enemy_count"));
+        if (step.getType() == QuestObjective.Type.ESCORT_NPC) {
+            whole(id + ".ambushes", 1, QuestObjective.MAX_AMBUSHES, step::getAmbushes, step::setAmbushes)
+                    .label(FormText.of("step.ambushes")).hint(FormText.of("step.ambushes.hint"));
+        }
+    }
+
+    private static List<NamespacedId> ids(List<String> written) {
+        List<NamespacedId> ids = new ArrayList<>();
+        for (String id : written) {
+            try {
+                ids.add(NamespacedId.of(id));
+            } catch (IllegalArgumentException malformed) {
+                // The check of the file names it; here it can only be left out.
+            }
+        }
+        return ids;
     }
 
     private String typeNow() {
@@ -92,6 +126,9 @@ public final class StepRows extends RowBuilder {
                     choose(targets.getOrDefault(value, canBeAny() ? QuestTargets.ANY : ""));
                     if (!step.getType().canBeInRegion()) step.setRegion("");
                     if (step.getType() != QuestObjective.Type.COLLECT_ITEM) step.setConsume(false);
+                    if (step.getType() == QuestObjective.Type.ESCORT_NPC) step.setRequiredCount(1);
+                    else step.setDestination("");
+                    if (!step.getType().hasEnemies()) step.setEnemies(List.of());
                     form.forget(id + ".target");
                 }).label(FormText.of("step.type"));
     }
@@ -113,10 +150,16 @@ public final class StepRows extends RowBuilder {
                     .label(FormText.of(name)).hint(FormText.of("step.tag.hint"))
                     .accepts(typed -> typed.startsWith("#") && QuestTargets.isThing(typed));
             case TALK_TO_NPC -> pick(row, Source.NPC, step::getTarget, this::choose).required().label(FormText.of(name));
-            case VISIT_LOCATION -> pick(row, Source.PLACE, step::getTarget, this::choose).required()
-                    .label(FormText.of(name)).hint(FormText.of("step.place.hint"))
-                    .accepts(typed -> QuestTargets.parsePlace(typed).isPresent())
-                    .side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> aimed(aim.place()));
+            case VISIT_LOCATION -> place(row, step::getTarget, this::choose).label(FormText.of(name));
+            case ESCORT_NPC -> {
+                pick(row, Source.NPC, step::getTarget, this::choose).required().label(FormText.of(name))
+                        .hint(FormText.of("step.escort.hint"));
+                place(id + ".destination", step::getDestination, step::setDestination)
+                        .label(FormText.of("step.destination"));
+            }
+            case DEFEND -> pick(row, Source.NPC, step::getTarget, this::choose).required().label(FormText.of(name))
+                    .hint(FormText.of("step.defend.hint")).accepts(QuestTargets::isSpot)
+                    .side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> aimed(row, aim.place(), this::choose));
             case COLLECT_ITEM -> pick(row, Source.ITEM, this::chosen, this::choose).required().itemData()
                     .maxLength(ItemKind.MAX_LENGTH).label(FormText.of(name)).hint(FormText.of("step.tag.hint"))
                     .accepts(typed -> typed.startsWith("#") && QuestTargets.isThing(typed));
@@ -124,12 +167,18 @@ public final class StepRows extends RowBuilder {
                     .whenEmpty(FormText.of("step.any_item"));
             case USE_BLOCK -> any(row, Source.ANY_BLOCK).label(FormText.of(name)).whenEmpty(FormText.of("step.any_block"))
                     .accepts(QuestTargets::isBlock).hint(FormText.of("step.block.hint"))
-                    .side(FormText.of("step.this_block"), FormText.of("step.this_block.hint"), () -> aimed(aim.block()));
+                    .side(FormText.of("step.this_block"), FormText.of("step.this_block.hint"), () -> aimed(row, aim.block(), this::choose));
             case CUSTOM -> OutsideMod.kind(step.getCustomType()).ifPresentOrElse(
                     kind -> outsideTarget(row, kind, step::getTarget, this::choose),
                     () -> text(row, 128, step::getTarget, this::choose).required()
                             .label(FormText.of(name)).hint(FormText.of("step.target.custom.hint")));
         }
+    }
+
+    private FormField place(String row, Supplier<String> read, Consumer<String> write) {
+        return pick(row, Source.PLACE, read, write).required().hint(FormText.of("step.place.hint"))
+                .accepts(typed -> QuestTargets.parsePlace(typed).isPresent())
+                .side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> aimed(row, aim.place(), write));
     }
 
     private boolean canBeAny() {
@@ -145,9 +194,9 @@ public final class StepRows extends RowBuilder {
                 .accepts(typed -> typed.startsWith("#") && QuestTargets.isThing(typed));
     }
 
-    private void aimed(String at) {
+    private void aimed(String row, String at, Consumer<String> write) {
         if (at.isEmpty()) return;
-        choose(at);
-        form.forget(id + ".target");
+        write.accept(at);
+        form.forget(row);
     }
 }

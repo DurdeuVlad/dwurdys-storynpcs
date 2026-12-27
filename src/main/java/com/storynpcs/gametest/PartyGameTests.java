@@ -263,7 +263,7 @@ public class PartyGameTests {
 
     // ---- fixtures ----
 
-    private static void party(GameTestHelper helper, StoryNpcs mod, ServerPlayer leader, ServerPlayer... others) {
+    static void party(GameTestHelper helper, StoryNpcs mod, ServerPlayer leader, ServerPlayer... others) {
         for (ServerPlayer other : others) {
             helper.assertTrue(mod.getPartyActions().invite(leader, other)
                     && mod.getPartyActions().accept(other, leader.getUUID()), other.getScoreboardName() + " should join");

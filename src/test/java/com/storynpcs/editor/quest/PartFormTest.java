@@ -111,6 +111,43 @@ class PartFormTest {
     }
 
     @Test
+    @DisplayName("An escort needs somebody and a place, and leaves nothing behind for other types")
+    void escort() {
+        var form = step(null);
+        set(form, "step.count", "7");
+        set(form, "step.type", "ESCORT_NPC");
+        assertThat(has(form, "step.count")).isFalse();
+        assertThat(has(form, "step.ambushes")).as("nobody attacks yet").isFalse();
+        set(form, "step.target", "storynpcs:mira");
+        assertThat(problem(form)).isEqualTo("step.destination");
+        row(form, "step.destination").sides().getFirst().run().run();
+        assertThat(problem(form)).isNull();
+        set(form, "step.enemies.0", "minecraft:wolf");
+        set(form, "step.enemies.1", "storynpcs:bandit");
+        set(form, "step.enemy_count", "5");
+        set(form, "step.ambushes", "2");
+        QuestObjective escort = form.result();
+        assertThat(escort.getRequiredCount()).isEqualTo(1);
+        assertThat(escort.getDestination()).isEqualTo("minecraft:overworld@1,64,2");
+        assertThat(escort.getEnemies()).containsExactly("minecraft:wolf", "storynpcs:bandit");
+        assertThat(escort.getEnemyCount()).isEqualTo(5);
+        assertThat(escort.getAmbushes()).isEqualTo(2);
+
+        Map<String, Object> plain = new ObjectMapper().convertValue(
+                new QuestObjective("a", QuestObjective.Type.KILL_ENTITY, "minecraft:husk", 1), new TypeReference<>() {});
+        assertThat(plain).as("files of other steps say nothing about it")
+                .doesNotContainKeys("enemies", "enemyCount", "ambushes", "destination");
+
+        set(form, "step.type", "DEFEND");
+        assertThat(form.result().getDestination()).isEmpty();
+        assertThat(form.result().getEnemies()).hasSize(2);
+        assertThat(row(form, "step.target").accepts().test("10,64,-20")).isTrue();
+        assertThat(row(form, "step.target").accepts().test("biome:desert")).as("no place to stand and wait").isFalse();
+        set(form, "step.type", "TALK_TO_NPC");
+        assertThat(form.result().getEnemies()).isEmpty();
+    }
+
+    @Test
     @DisplayName("A reward keeps its chance and choice, and a sure one leaves them out")
     void reward() {
         var form = PartForm.of((QuestReward) null, EditorCatalog.EMPTY);

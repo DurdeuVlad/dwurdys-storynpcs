@@ -51,6 +51,11 @@ public final class ServerSettings {
     public static final Setting<Long> GUIDE_TRACKER_QUESTS;
     public static final Setting<Long> GUIDE_TRACKER_STEPS;
 
+    public static final Setting<Long> ESCORT_KEEP_UP_BLOCKS;
+    public static final Setting<Long> ESCORT_WAIT_SECONDS;
+    public static final Setting<Long> ESCORT_READY_SECONDS;
+    public static final Setting<Long> ESCORT_BREAK_SECONDS;
+
     public static final Setting<Boolean> PARTY_ENABLED;
     public static final Setting<Long> PARTY_RANGE_BLOCKS;
     public static final Setting<Long> PARTY_MAX_MEMBERS;
@@ -195,6 +200,15 @@ public final class ServerSettings {
                 "The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves.");
         GUIDE_TRACKER_STEPS = whole("guide.trackerSteps", 5, 1, 16,
                 "How many steps of each quest are shown there. Open steps come first.");
+
+        section("escort", "Quest steps in which players escort or defend somebody.");
+        ESCORT_KEEP_UP_BLOCKS = whole("escort.keepUpBlocks", 32, 8, 128,
+                "How far players can walk ahead of somebody they escort before that one stops and waits.");
+        ESCORT_WAIT_SECONDS = whole("escort.waitSeconds", 60, 5, 3600,
+                "How long somebody waits for the players who escort them. Then the step begins anew.");
+        ESCORT_READY_SECONDS = whole("escort.readySeconds", 10, 0, 300,
+                "How long players have to get ready before the first wave comes.");
+        ESCORT_BREAK_SECONDS = whole("escort.breakSeconds", 5, 0, 300, "The pause between two waves.");
 
         section("party", "Players who do quests together.");
         PARTY_ENABLED = toggle("party.enabled", true,

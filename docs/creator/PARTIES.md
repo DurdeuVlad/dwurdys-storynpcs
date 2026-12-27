@@ -16,6 +16,7 @@ What counts for all members within 64 blocks who have the quest:
 | Talk to an NPC | yes, for members who are done with the steps before it |
 | Visit a place | yes |
 | Use a block | yes |
+| Escort or defend somebody | yes. A party has one NPC to escort, and anybody near can help to defend |
 | Collect, hand over, make or fish items | no, everyone brings their own |
 | Steps of other mods, such as cast a spell, cook a meal or reach a level | no, everyone does their own |
 
