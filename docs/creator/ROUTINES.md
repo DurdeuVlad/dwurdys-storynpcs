@@ -46,7 +46,7 @@ You name a place, and the NPC looks for a free seat or bed around it, usually wi
 - **Chairs** are stairs with room above them. Stairs that go on up or down are a staircase and stay free. A slab counts when you name exactly its place.
 - Chairs of other mods count with the block tag `storynpcs:seats`, which a data pack can fill.
 - **Beds** are all beds. While an NPC sleeps in one, players cannot, and the other way round.
-- Without a free one the NPC sits or lies down on the ground at the place.
+- Without a free one the NPC sits or lies down on the ground at the place, or right beside it. It takes a chair or a bed as soon as one is free.
 
 ## Opening hours
 

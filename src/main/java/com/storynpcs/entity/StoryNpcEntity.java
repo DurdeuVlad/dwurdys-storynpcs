@@ -2269,6 +2269,7 @@ public class StoryNpcEntity extends PathfinderMob {
             bossBattle.won();
             // One that comes back starts afresh: what it was in the middle of is over.
             scriptMemory.clear();
+            routine.interrupt(); // its chair is free for others
             var mod = StoryNpcsAccess.mod(this);
             if (mod != null && mod.getRegistry() != null) {
                 // Resolve unconditionally — authored defeat semantics are not

@@ -10,6 +10,8 @@ import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.dialogue.DialogueGraphValidator;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.npc.NpcInventory;
+import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.yaml.CrossReferenceValidator;
 import com.storynpcs.yaml.DefinitionRegistry;
@@ -127,6 +129,7 @@ class RoutineTest {
         npc.setDialogueId(NamespacedId.of("storynpcs:usual"));
         npc.getAi().setMovementType(NpcAi.MovementType.WANDERING);
         npc.getAi().setAttackOnSight(true);
+        npc.getInventory().equip(NpcInventory.ItemSlot.RIGHT_HAND, NpcItemStack.single(NamespacedId.of("minecraft:iron_sword")));
         npc.setVoice(new NpcVoice());
         npc.getVoice().setLinesFor(NpcVoice.Moment.IDLE, List.of("Fresh bread!"));
         RoutineStep evening = step("18:00", Activity.SIT, step -> {
@@ -151,6 +154,8 @@ class RoutineTest {
         assertThat(npc.getDialogues()).containsExactly(NamespacedId.of("storynpcs:usual"));
 
         NpcDefinition asleep = new RoutineStep("22:00", Activity.SLEEP).playedBy(npc, true);
+        assertThat(asleep.getInventory().getEquipment()).as("nobody takes a sword to bed").isEmpty();
+        assertThat(npc.getInventory().getEquipment()).hasSize(1);
         assertThat(asleep.getAi().isAttackOnSight()).as("it sees nobody").isFalse();
         assertThat(asleep.getVoice().linesFor(NpcVoice.Moment.IDLE)).isEmpty();
         assertThat(new RoutineStep("08:00", Activity.WORK).playedBy(npc, true).getAi().getMovementType())

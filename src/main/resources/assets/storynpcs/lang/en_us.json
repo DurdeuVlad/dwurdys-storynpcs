@@ -1733,7 +1733,7 @@
   "gui.storynpcs.npc_form.move.shelter": "Avoids rain",
   "gui.storynpcs.npc_form.day.enabled": "Daily routine",
   "gui.storynpcs.npc_form.day.enabled.hint": "It opens the shop at 8, sits in the tavern at 18 and sleeps at 22, for example. Without a routine it does the same all day.",
-  "gui.storynpcs.npc_form.day.about": "A shop by day, a bed at night, for example.",
+  "gui.storynpcs.npc_form.day.about": "A shop by day, a bed at night.",
   "gui.storynpcs.npc_form.day.usual": "Fill in a usual day",
   "gui.storynpcs.npc_form.day.add": "+ Part of the day",
   "gui.storynpcs.npc_form.day.line": "%s  %s",

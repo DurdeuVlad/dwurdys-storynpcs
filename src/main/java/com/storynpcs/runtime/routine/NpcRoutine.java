@@ -50,8 +50,10 @@ public final class NpcRoutine {
     private static final int WIDE_AWAKE = 400;
     private static final int CALM_DOWN = 60;
     /** Ways that lead nowhere, then it appears there. */
-    private static final int MAX_WAYS = 4;
-    private static final int RETRY = 100;
+    private static final int MAX_WAYS = 3;
+    private static final int RETRY = 40;
+    /** How often whoever sits on the ground looks for a chair again. */
+    private static final int LOOK_FOR_SEAT = 300;
     private static final double AT_SPOT = 0.6;
     private static final double BESIDE = 1.3;
     /** Whoever was brought farther away than this has left its place. */
@@ -71,6 +73,7 @@ public final class NpcRoutine {
     private @Nullable RestingPlace spot;
     private int ways;
     private long pauseUntil;
+    private long nextLookForSeat;
 
     public NpcRoutine(StoryNpcEntity npc) {
         this.npc = npc;
@@ -95,7 +98,7 @@ public final class NpcRoutine {
     /** Where it belongs now; null for where it was set down. */
     public @Nullable BlockPos place() { return step == null || spot == null ? null : BlockPos.containing(spot.at()); }
 
-    boolean hasSpotAt(BlockPos pos) { return spot != null && pos.equals(spot.block()); }
+    boolean hasSpotAt(BlockPos pos) { return spot != null && pos.equals(spot.pos()); }
 
     /** Builders, farmers and cooks work only while they are at work; everybody else rests only while asleep. */
     public boolean mayWork(JobInstance job) {
@@ -231,6 +234,9 @@ public final class NpcRoutine {
         npc.refreshRoutine();
     }
 
+    /** Begins this part of the day anew, for example after it was defeated and came back. */
+    public void interrupt() { stop(); }
+
     /** Lives by its file alone from now on, from wherever it is. */
     private void stop() {
         if (step == null && spot == null) return;
@@ -307,25 +313,29 @@ public final class NpcRoutine {
 
     private void leaveSpot() {
         var mod = StoryNpcsAccess.mod(npc);
-        if (mod != null && spot != null && spot.block() != null) mod.getRoutines().giveBack(npc, spot.block());
+        if (mod != null && spot != null) mod.getRoutines().giveBack(npc, spot.pos());
         spot = null;
     }
 
     private boolean findSpot(ServerLevel level) {
         RestingPlace wanted = wanted();
         if (!Routines.load(level, BlockPos.containing(wanted.at()))) return false;
-        var mod = StoryNpcsAccess.mod(npc);
         spot = wanted;
-        if (step.getActivity().rests() && mod != null) {
-            RestingPlace found = RestingPlace.find(npc, step.getActivity(), wanted.at(),
-                    step.getPlace() == null ? null : step.getPlace().yaw(), step.search(),
-                    pos -> mod.getRoutines().isTaken(npc, pos));
-            if (found != null) {
-                spot = found;
-                mod.getRoutines().take(npc, found.block());
-            }
+        var mod = StoryNpcsAccess.mod(npc);
+        if (mod != null && step.getActivity().rests()) {
+            RestingPlace seat = freeSeat(wanted);
+            spot = seat != null ? seat : RestingPlace.onGround(npc, wanted, pos -> mod.getRoutines().isTaken(npc, pos));
+            mod.getRoutines().take(npc, spot.pos());
         }
         return true;
+    }
+
+    /** The nearest free seat or bed, or null when there is none or it does not rest. */
+    private @Nullable RestingPlace freeSeat(RestingPlace wanted) {
+        var mod = StoryNpcsAccess.mod(npc);
+        if (mod == null || !step.getActivity().rests()) return null;
+        return RestingPlace.find(npc, step.getActivity(), wanted.at(), step.getPlace() == null ? null : step.getPlace().yaw(),
+                step.search(), pos -> mod.getRoutines().isTaken(npc, pos));
     }
 
     // ---- going there ----
@@ -473,6 +483,13 @@ public final class NpcRoutine {
         }
         if (step.getActivity() == Activity.WORK && (isWorking(now) || NpcAuthoredBehaviorGoals.wantsShelter(npc)
                 || npc.getDefinition().map(def -> def.getAi().isSeekShade()).orElse(false))) return;
+        if (step.getActivity().rests() && spot.block() == null && now >= nextLookForSeat) {
+            nextLookForSeat = now + LOOK_FOR_SEAT;
+            if (freeSeat(wanted()) != null) { // somebody has left
+                setOutAgain();
+                return;
+            }
+        }
         boolean gotUp = step.getActivity() == Activity.SLEEP && spot.block() != null && !npc.isSleeping();
         if (away > AWAY || gotUp || !spot.isStillThere(npc, step.getActivity())) {
             if (gotUp) pauseUntil = now + WIDE_AWAKE;

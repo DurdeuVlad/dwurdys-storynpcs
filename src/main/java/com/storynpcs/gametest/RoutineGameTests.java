@@ -202,6 +202,28 @@ public final class RoutineGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "routine_one_chair")
+    public static void aDefeatedGuestLeavesItsChairToTheNext(GameTestHelper helper) {
+        ground(helper);
+        clock(helper, "19:00");
+        ServerPlayer player = onlooker(helper);
+        chair(helper, TAVERN, Direction.NORTH);
+        StoryNpcEntity first = npc(helper, "first", HOME, def -> def.setRoutine(day(work(), sit(helper))));
+        StoryNpcEntity[] second = {null};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(first.blockPosition().equals(at(helper, TAVERN)), "the first sits on the chair"))
+                .thenExecute(() -> second[0] = npc(helper, "second", HOME, def -> def.setRoutine(day(work(), sit(helper)))))
+                .thenWaitUntil(() -> helper.assertTrue(second[0].getRoutine().isResting(), "the second sits on the ground"))
+                .thenExecute(() -> {
+                    helper.assertFalse(second[0].blockPosition().equals(at(helper, TAVERN)), "not on top of the first");
+                    first.kill();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(second[0].getRoutine().isResting()
+                        && second[0].getY() > at(helper, TAVERN).getY() + 0.4, "the second has the chair now"))
+                .thenExecute(() -> leave(helper, player))
+                .thenSucceed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 500, batch = "routine_lone_chair")
     public static void staircasesAreNoChairs(GameTestHelper helper) {
         ground(helper);

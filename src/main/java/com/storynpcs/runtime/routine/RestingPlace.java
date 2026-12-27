@@ -42,6 +42,7 @@ record RestingPlace(Vec3 at, float yaw, @Nullable BlockPos block) {
     /** Whoever sits on a stair keeps off its back. */
     private static final double OFF_THE_BACK = 0.15;
     private static final int HEIGHT = 2;
+    private static final int GROUND = 3;
 
     /** Free seats or beds near a place, the nearest first. */
     static @Nullable RestingPlace find(StoryNpcEntity npc, Activity activity, Vec3 place, @Nullable Float yaw, int radius,
@@ -63,6 +64,26 @@ record RestingPlace(Vec3 at, float yaw, @Nullable BlockPos block) {
         }
         return null;
     }
+
+    /** Room on the ground near a place, for whoever finds no seat; the place itself when nothing is better. */
+    static RestingPlace onGround(StoryNpcEntity npc, RestingPlace wanted, Predicate<BlockPos> isTaken) {
+        BlockPos middle = wanted.pos();
+        if (!isTaken.test(middle) && nobodyAt(npc, middle) && hasRoom(npc, wanted.at())) return wanted;
+        List<BlockPos> near = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-GROUND, -1, -GROUND), middle.offset(GROUND, 1, GROUND))) {
+            near.add(pos.immutable());
+        }
+        near.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(wanted.at())));
+        for (BlockPos pos : near) {
+            if (!isTaken.test(pos) && canStand(npc, pos) && nobodyAt(npc, pos)) {
+                return new RestingPlace(Vec3.atBottomCenterOf(pos), wanted.yaw(), null);
+            }
+        }
+        return wanted;
+    }
+
+    /** The block it takes, on the ground too. */
+    BlockPos pos() { return block != null ? block : BlockPos.containing(at); }
 
     static RestingPlace at(StoryNpcEntity npc, Activity activity, BlockPos pos, @Nullable Float yaw) {
         BlockState state = npc.level().getBlockState(pos);
@@ -135,7 +156,11 @@ record RestingPlace(Vec3 at, float yaw, @Nullable BlockPos block) {
         if (isBed(state) && state.getValue(BedBlock.OCCUPIED)
                 && !npc.getSleepingPos().filter(pos::equals).isPresent()) return false;
         if (!level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) return false;
-        return level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(-0.2, 0.3, -0.2),
+        return nobodyAt(npc, pos);
+    }
+
+    private static boolean nobodyAt(StoryNpcEntity npc, BlockPos pos) {
+        return npc.level().getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(-0.2, 0.3, -0.2),
                 one -> one != npc && one.isAlive() && !one.isSpectator()).isEmpty();
     }
 
@@ -170,10 +195,13 @@ record RestingPlace(Vec3 at, float yaw, @Nullable BlockPos block) {
     static boolean canStand(StoryNpcEntity npc, BlockPos pos) {
         var level = npc.level();
         var ground = level.getBlockState(pos.below()).getCollisionShape(level, pos.below());
-        double half = Math.min(0.45, npc.getBbWidth() / 2);
-        Vec3 at = Vec3.atBottomCenterOf(pos);
         return !ground.isEmpty() && ground.max(Direction.Axis.Y) <= 1 && level.getFluidState(pos).isEmpty()
-                && level.noBlockCollision(npc, new AABB(at.x - half, at.y + 0.01, at.z - half, at.x + half,
+                && hasRoom(npc, Vec3.atBottomCenterOf(pos));
+    }
+
+    private static boolean hasRoom(StoryNpcEntity npc, Vec3 at) {
+        double half = Math.min(0.45, npc.getBbWidth() / 2);
+        return npc.level().noBlockCollision(npc, new AABB(at.x - half, at.y + 0.01, at.z - half, at.x + half,
                         at.y + Math.max(0.5, npc.getBbHeight()), at.z + half));
     }
 }

@@ -9,10 +9,14 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.npc.NpcDefinitionSerde;
+import com.storynpcs.domain.npc.NpcInventory.ItemSlot;
+import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.domain.npc.NpcVoice;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One part of the day of an NPC. It lasts until the next one begins. Whatever is not named stays as
@@ -146,6 +150,13 @@ public class RoutineStep {
     public NpcDefinition playedBy(NpcDefinition npc, boolean there) {
         NpcDefinition played = NpcDefinitionSerde.fromJson(NpcDefinitionSerde.toJson(npc)).orElse(npc);
         if (played == npc) return npc;
+        if (activity == Activity.SLEEP && there && played.getInventory() != null) { // nobody takes a sword to bed
+            Map<ItemSlot, NpcItemStack> worn = new EnumMap<>(ItemSlot.class);
+            worn.putAll(played.getInventory().getEquipment());
+            worn.remove(ItemSlot.RIGHT_HAND);
+            worn.remove(ItemSlot.LEFT_HAND);
+            played.getInventory().setEquipment(worn);
+        }
         if (look != null) played = look.wornBy(played);
         if (played.getAi() == null) played.setAi(new NpcAi());
         NpcAi ai = played.getAi();
