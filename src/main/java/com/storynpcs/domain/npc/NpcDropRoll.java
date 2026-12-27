@@ -27,9 +27,9 @@ public final class NpcDropRoll {
     /** One rolled drop: the authored slot index and its stack. */
     public record RolledDrop(int index, NpcItemStack item) {}
 
-    /** The roll outcome: every dropped stack plus the experience amount. */
-    public record Result(List<RolledDrop> drops, int experience) {
-        public static final Result EMPTY = new Result(List.of(), 0);
+    /** The roll outcome: every dropped stack plus the experience and coins. */
+    public record Result(List<RolledDrop> drops, int experience, int coins) {
+        public static final Result EMPTY = new Result(List.of(), 0, 0);
     }
 
     /** What an NPC without a level drops: everything on its list counts. */
@@ -51,7 +51,13 @@ public final class NpcDropRoll {
             }
             index++;
         }
-        return new Result(List.copyOf(drops), rollExperience(inventory, rng));
+        return new Result(List.copyOf(drops), rollExperience(inventory, rng), rollCoins(inventory, rng));
+    }
+
+    /** Both ends can come up. */
+    private static int rollCoins(NpcInventory inventory, RandomGenerator rng) {
+        int min = inventory.getMinCoins();
+        return inventory.getMaxCoins() > min ? rng.nextInt(min, inventory.getMaxCoins() + 1) : min;
     }
 
     private static int rollExperience(NpcInventory inventory, RandomGenerator rng) {

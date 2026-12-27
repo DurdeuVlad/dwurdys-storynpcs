@@ -304,7 +304,7 @@ public class EventGameTests {
         return npc;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name, int aside) {
+    static ServerPlayer player(GameTestHelper helper, String name, int aside) {
         ServerPlayer player = MockPlayers.join(helper, false, name);
         player.setGameMode(GameType.SURVIVAL);
         player.setInvulnerable(true);

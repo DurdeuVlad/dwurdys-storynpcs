@@ -60,8 +60,11 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
+| `storynpcs.dungeons` | Dungeons: to build and change them, to open them for players, and to end them by hand. Everybody can go into one that is opened for them without it. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
-| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, and to leave players out of ranking boards. This includes the lists of all quests, conversations and factions. |
+| `storynpcs.coins` | Giving, taking and setting coins of players, and seeing how many somebody has. Everybody can see and send their own without it. |
+| `storynpcs.auctions` | Seeing what everybody sells at auctioneers, taking it off the market, and opening the auctions for players anywhere. Everybody can buy and sell at an auctioneer without it. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, to leave players out of ranking boards, and to give the item in a player's hand a level (`gear`). This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
 | `storynpcs.bosses` | To run boss fights by hand with `/storynpcs boss`: start one, choose the phase or the attack, make the boss start over. To change a fight they also need `storynpcs.npcs`. |
@@ -69,7 +72,7 @@ somebody only a part of it, or take a part away from an operator:
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
 
-The server runs the commands inside quests, conversations, scenes and world events with rights of its own. Only
+The server runs the commands inside quests, conversations, scenes, world events and dungeons with rights of its own. Only
 `storynpcs.admin` can add such commands, so that nobody makes themselves an operator with a quest.
 
 ## All settings
@@ -83,6 +86,7 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
 | `guide.journalEvents` | `true` | true or false | Whether the journal lists the world events that go on and when the next ones come. |
+| `guide.journalDungeons` | `true` | true or false | Whether the journal of players lists the dungeons of this world, with their times. |
 | `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
 | `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
 | `escort.keepUpBlocks` | `32` | 8 to 128 | How far players can walk ahead of somebody they escort before that one stops and waits. |
@@ -157,6 +161,17 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `boards.swaps` | `true` | true or false | Whether players can swap a task for another one, as the files of the boards say. |
 | `boards.chests` | `true` | true or false | Whether players can open the chest of a board. Those they have earned wait until it is on again. |
 | `boards.sharing` | `true` | true or false | Whether a player can share a task from a board with the members of their party who are near. |
+| `dungeons.enabled` | `true` | true or false | Whether players can go into dungeons. Turning them off ends those that run and brings everybody back. |
+| `dungeons.maxCopies` | `10` | 1 to 1000 | How many copies of dungeons there can be at the same time. Other parties wait in line. Each file can set a lower number for its dungeon. |
+| `dungeons.openAnywhere` | `false` | true or false | Whether players can go into every dungeon from their journal, wherever they are. Otherwise somebody has to open it for them, such as an NPC or a command block. |
+| `dungeons.random` | `true` | true or false | Whether players can let the server choose a dungeon, for a bonus once a day. |
+| `dungeons.readySeconds` | `45` | 10 to 600 | How long the members of a party have to say that they come along. Who does not answer stays where they are. |
+| `dungeons.safeSeconds` | `4` | 0 to 60 | How long nobody can hurt players after they went into a dungeon or came back to a checkpoint. Slow computers still load the place then. |
+| `dungeons.leaveSeconds` | `60` | 5 to 3600 | How long players can stay in a dungeon after they have won, to open the chest and look around. |
+| `dungeons.emptySeconds` | `300` | 10 to 7200 | How long a dungeon waits for players who left or lost their connection when nobody is in it any more. |
+| `dungeons.showBar` | `true` | true or false | Whether players see a bar with the goal, the time and the lives at the top of the screen. |
+| `dungeons.showTitles` | `true` | true or false | Whether players see the start of each room and the result in the middle of the screen. |
+| `dungeons.buildMilliseconds` | `8` | 1 to 40 | How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down. |
 | `days.timeZone` | `UTC` | server, or a time zone such as Europe/Bucharest | The clock that days go by, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
 | `days.startHour` | `0` | 0 to 23 | The hour at which a new day begins. With 4, players who are up late still finish the day before. |
 | `days.weekStart` | `MONDAY` | MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY | The day on which a new week begins. |
@@ -165,6 +180,14 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |
 | `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
 | `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
+| `coins.wallet` | `true` | true or false | Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again. |
+| `coins.name` | empty | up to 32 characters | What your server calls coins, such as Gold or Crowns. Empty is the usual word. |
+| `coins.nameOne` | empty | up to 32 characters | The same word for a single one, such as Crown. Empty is the same as coins.name. |
+| `coins.starting` | `0` | 0 to 1000000000 | How many coins every player finds in the wallet on the first visit. |
+| `coins.mostInWallet` | `1000000000` | 1 to 1000000000 | The most coins a wallet holds. What is more comes as items. |
+| `coins.paying` | `true` | true or false | Whether players can send each other coins with /storynpcs coins pay. |
+| `coins.withdrawing` | `true` | true or false | Whether players can take coins out of the wallet as an item with /storynpcs coins withdraw. |
+| `coins.deathLossPercent` | `0` | 0 to 100 | How much of the wallet a player drops when they die, in percent. Nothing with the game rule keepInventory. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |
@@ -172,6 +195,22 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
 | `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
 | `trainers.enabled` | `true` | true or false | Whether players can take lessons from trainers. |
+| `blacksmiths.enabled` | `true` | true or false | Whether players can have gear upgraded. The levels that gear already has stay and keep working. |
+| `blacksmiths.percentPerLevel` | `5` | 0 to 100 | How much stronger each level makes an item: 5 means that a sword +4 deals 20 percent more damage. 0 turns the effect off. |
+| `blacksmiths.attributes` | `[minecraft:generic.attack_damage, minecraft:generic.armor, minecraft:generic.armor_toughness]` | ids, or modid:* for all of a mod | Which numbers of weapons, armor and other worn items grow with the level. Attributes of other mods work too, such as irons_spellbooks:spell_power. |
+| `blacksmiths.rangedDamage` | `true` | true or false | Whether shots from upgraded bows, crossbows and tridents deal more damage. |
+| `blacksmiths.miningSpeed` | `true` | true or false | Whether upgraded tools dig faster. |
+| `blacksmiths.announceFrom` | `9` | 0 to 99 | The whole server is told when a player gets an item to this level or a higher one. 0 = never. |
+| `auctions.enabled` | `true` | true or false | Whether players can buy and sell at auctioneers. Without it they can still collect what is theirs. |
+| `auctions.saleFeePercent` | `5` | 0 to 100 | How much of the price the auctioneer keeps when something is sold, in percent. An NPC can have a fee of its own. |
+| `auctions.listingFeePercent` | `0` | 0 to 100 | What a player pays to offer something, in percent of the price. Nobody gets it back. An NPC can have a fee of its own. |
+| `auctions.listingsPerPlayer` | `10` | 1 to 200 | How many things a player can offer at the same time. Things that came back count until they are collected. |
+| `auctions.mostListings` | `2000` | 10 to 10000 | The most things on sale on the whole server. |
+| `auctions.defaultHours` | `24` | 1 to 720 | How many hours something is on sale when the player does not choose. The time also passes while the server is off. |
+| `auctions.maxHours` | `72` | 1 to 720 | The most hours that a player can choose. |
+| `auctions.minPrice` | `1` | 1 to 1000000000 | The lowest price. |
+| `auctions.maxPrice` | `1000000000` | 1 to 1000000000 | The highest price. |
+| `auctions.blockedItems` | `[]` | ids, #tags, or modid:* for all of a mod | Items that nobody can sell to other players, also not inside of a box. |
 | `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
 | `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
 | `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |

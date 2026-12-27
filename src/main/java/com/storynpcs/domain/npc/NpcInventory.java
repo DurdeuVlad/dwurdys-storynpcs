@@ -3,6 +3,7 @@ package com.storynpcs.domain.npc;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 
 import java.util.ArrayList;
@@ -165,6 +166,15 @@ public class NpcInventory {
     @JsonProperty
     private int maxExp = 0;
 
+    /** Coins for whoever gets the loot: any number between these two. They grow with the level like the XP. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+    private int minCoins;
+
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+    private int maxCoins;
+
     public NpcInventory() {}
 
     private static List<DropEntry> freshDropList() {
@@ -222,6 +232,19 @@ public class NpcInventory {
     public void setMaxExp(int maxExp) {
         if (maxExp < 0) throw new IllegalArgumentException("maxExp cannot be negative");
         this.maxExp = maxExp;
+    }
+
+    public int getMinCoins() { return minCoins; }
+    public void setMinCoins(int minCoins) { this.minCoins = coins(minCoins); }
+
+    public int getMaxCoins() { return maxCoins; }
+    public void setMaxCoins(int maxCoins) { this.maxCoins = coins(maxCoins); }
+
+    private static int coins(int amount) {
+        if (amount < 0 || amount > ItemKind.MOST_COINS) {
+            throw new IllegalArgumentException("coins must be between 0 and " + ItemKind.MOST_COINS);
+        }
+        return amount;
     }
 
     /** Equips a stack into a slot, returning the displaced stack when any. */
@@ -312,7 +335,8 @@ public class NpcInventory {
                 String key = it.next();
                 if (!key.equals("equipment") && !key.equals("drops") && !key.equals("lootMode")
                         && !key.equals("lootFor")
-                        && !key.equals("minExp") && !key.equals("maxExp")) {
+                        && !key.equals("minExp") && !key.equals("maxExp")
+                        && !key.equals("minCoins") && !key.equals("maxCoins")) {
                     throw new IllegalArgumentException("inventory." + key + ": unknown field");
                 }
             }
@@ -396,6 +420,10 @@ public class NpcInventory {
                     "inventory.minExp", 0, Integer.MAX_VALUE, 0));
             inventory.setMaxExp(requireBoundedInt(node.get("maxExp"),
                     "inventory.maxExp", 0, Integer.MAX_VALUE, 0));
+            inventory.setMinCoins(requireBoundedInt(node.get("minCoins"),
+                    "inventory.minCoins", 0, ItemKind.MOST_COINS, 0));
+            inventory.setMaxCoins(requireBoundedInt(node.get("maxCoins"),
+                    "inventory.maxCoins", 0, ItemKind.MOST_COINS, 0));
             return inventory;
         }
         throw new IllegalArgumentException("inventory must be an object or legacy item-id array");

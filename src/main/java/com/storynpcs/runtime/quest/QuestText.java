@@ -1,6 +1,8 @@
 package com.storynpcs.runtime.quest;
 
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.DungeonAim;
+import com.storynpcs.domain.dungeon.DungeonDifficulty;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
@@ -57,17 +59,31 @@ public final class QuestText {
             case CRAFT_ITEM -> Component.translatable(KEY + "craft", thing(target));
             case FISH_ITEM -> target.equals(QuestTargets.ANY) ? Component.translatable(KEY + "fish.any")
                     : Component.translatable(KEY + "fish", item(target));
+            case UPGRADE_ITEM -> Component.translatable(KEY + "upgrade", thing(target));
             case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? Component.translatable(KEY + "use.place")
                     : Component.translatable(KEY + "use", block(target));
             case ESCORT_NPC -> Component.translatable(KEY + "escort", npc(target, registry),
                     place(objective.getDestination(), registry));
             case DEFEND -> Component.translatable(KEY + "defend", id(target).flatMap(registry::getNpc).isPresent()
                     ? npc(target, registry) : place(target, registry));
+            case FINISH_DUNGEON -> target.equals(DungeonAim.ANY) ? Component.translatable(KEY + "dungeon.any")
+                    : Component.translatable(KEY + "dungeon", dungeon(target, registry));
             case CUSTOM -> OutsideMod.kind(objective.getCustomType(), OutsideKind.Use.STEP)
                     .map(kind -> Component.translatable(kind.stepText(), name(kind, target, names),
                             objective.getRequiredCount()))
                     .orElseGet(() -> Component.literal(pretty(target)));
         };
+    }
+
+    /** The name of a dungeon, with the difficulty when one is asked for. */
+    public static MutableComponent dungeon(String target, DefinitionRegistry registry) {
+        DungeonAim aim = DungeonAim.parse(target).orElse(null);
+        if (aim == null || aim.dungeon() == null) return Component.translatable(KEY + "dungeon.some");
+        var dungeon = registry.getDungeon(aim.dungeon()).orElse(null);
+        if (dungeon == null) return Component.literal(pretty(aim.dungeon().toString()));
+        return aim.difficulty().isBlank() ? Component.literal(dungeon.getName())
+                : Component.literal(dungeon.getName() + " (" + dungeon.difficulty(aim.difficulty())
+                        .map(DungeonDifficulty::shownName).orElse(aim.difficulty()) + ")");
     }
 
     /** What a quest promises: rewards worth telling about, then those to pick one of. */

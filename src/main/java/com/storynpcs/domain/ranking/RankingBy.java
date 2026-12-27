@@ -9,9 +9,13 @@ public enum RankingBy {
     /** Different drops found of a boss, or of all of them. */
     BOSS_DROPS(Target.NPC),
     TITLES(Target.NONE),
+    /** Dungeons finished, each time counted. */
+    DUNGEONS(Target.NONE),
     /** Different regions entered. */
     REGIONS(Target.NONE),
     LEVEL(Target.NONE),
+    /** Coins in the wallet. */
+    COINS(Target.NONE),
     /** Reputation with a faction. */
     FACTION(Target.FACTION),
     /** Any scoreboard objective, so everything that the game, commands and other mods count. */

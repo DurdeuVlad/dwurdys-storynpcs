@@ -28,8 +28,6 @@ import java.util.Map;
  */
 final class BlockChanges {
 
-    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-
     private final Map<Long, BlockState> states = new LinkedHashMap<>();
     private final Map<Long, CompoundTag> contents = new HashMap<>();
 
@@ -74,22 +72,7 @@ final class BlockChanges {
             for (int i = 0; i < blocks && left.hasNext(); i++, done++) {
                 var next = left.next();
                 BlockPos at = pos.set(next.getKey()).immutable();
-                BlockState old = level.getBlockState(at);
-                // Without its contents a chest that goes away has nothing to throw on the ground.
-                if (old.hasBlockEntity()) level.removeBlockEntity(at);
-                if (old != next.getValue() || old.hasBlockEntity()) level.setBlock(at, next.getValue(), FLAGS);
-                CompoundTag data = contents.get(next.getKey());
-                BlockEntity entity = next.getValue().hasBlockEntity() ? level.getBlockEntity(at) : null;
-                if (data != null && entity != null) {
-                    try {
-                        entity.load(data);
-                        entity.setChanged();
-                        level.sendBlockUpdated(at, next.getValue(), next.getValue(), Block.UPDATE_CLIENTS);
-                    } catch (RuntimeException e) {
-                        com.storynpcs.StoryNpcs.LOGGER.warn("What was in the {} at {} could not be put back: {}",
-                                next.getValue().getBlock(), at.toShortString(), e.toString());
-                    }
-                }
+                WorldCopy.put(level, at, next.getValue(), contents.get(next.getKey()));
             }
             return !left.hasNext();
         }

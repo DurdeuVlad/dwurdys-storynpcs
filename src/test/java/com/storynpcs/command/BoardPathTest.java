@@ -27,6 +27,15 @@ class BoardPathTest {
     }
 
     @Test
+    @DisplayName("A task can be a dungeon; ours need no namespace")
+    void dungeonTask() {
+        QuestBoard board = BoardPath.add(new QuestBoard(NamespacedId.of("storynpcs:town"), "Town"), "tasks", "dungeon crypt#hard,* 1-2");
+        assertThat(board.getTasks().get(0).getStep().getTarget()).isEqualTo("storynpcs:crypt#hard");
+        assertThat(board.getTasks().get(0).getOtherTargets()).containsExactly("*");
+        assertThat(board.validate().hasErrors()).isFalse();
+    }
+
+    @Test
     @DisplayName("A whole board can be made with commands alone, in short words")
     void fromNothing() {
         QuestBoard board = change("add tasks defeat zombie,minecraft:husk 5-10", "add tasks quest lost_ring",

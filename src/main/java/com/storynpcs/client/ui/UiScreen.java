@@ -251,6 +251,9 @@ public abstract class UiScreen extends Screen {
     /** Whether the title is drawn; not when a screen has something of its own in that place. */
     protected boolean showsTitle() { return true; }
 
+    /** Something small at the right end of the header, or null. */
+    protected Component headerNote() { return null; }
+
     /** Width of the centered title; less when a screen has buttons in its header. */
     protected int titleRoom() { return contentWidth(); }
 
@@ -276,8 +279,16 @@ public abstract class UiScreen extends Screen {
         graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH, UiTheme.SURFACE_BG);
         graphics.fill(panelX, panelY, panelX + panelW, panelY + UiTheme.HEADER_H, UiTheme.SURFACE_HEADER);
         String title = showsTitle() ? getTitle().getString() : "";
-        if (this.font.width(title) > titleRoom()) {
-            title = this.font.plainSubstrByWidth(title, titleRoom() - this.font.width("…")) + "…";
+        Component note = headerNote();
+        int room = titleRoom();
+        if (note != null) {
+            int width = this.font.width(note);
+            room -= 2 * (width + UiTheme.PAD_S);
+            graphics.drawString(this.font, note, panelX + panelW - UiTheme.PAD_S - width,
+                    panelY + (UiTheme.HEADER_H - 8) / 2, UiTheme.ACCENT);
+        }
+        if (this.font.width(title) > room) {
+            title = this.font.plainSubstrByWidth(title, room - this.font.width("…")) + "…";
         }
         graphics.drawCenteredString(this.font, title,
                 panelX + panelW / 2, panelY + (UiTheme.HEADER_H - 8) / 2, UiTheme.TEXT);

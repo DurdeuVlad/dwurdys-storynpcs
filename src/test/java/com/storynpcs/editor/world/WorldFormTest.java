@@ -10,6 +10,11 @@ import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.board.BoardTask;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.Dungeon;
+import com.storynpcs.domain.dungeon.DungeonDifficulty;
+import com.storynpcs.domain.dungeon.DungeonPerson;
+import com.storynpcs.domain.dungeon.DungeonRoom;
+import com.storynpcs.domain.dungeon.DungeonSpot;
 import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.progression.PlayerDataRecord;
 import com.storynpcs.domain.progression.PlayerDataRecord.Change;
@@ -628,6 +633,94 @@ class WorldFormTest {
         return all;
     }
 
+    // ---- dungeons ----
+
+    /** The author stands in a building and looks at a block of it. */
+    private final WorldForm.Whereabouts inBuilding = new WorldForm.Whereabouts() {
+        @Override public Spot now() { return new Spot("storynpcs:dungeons", 256.5, 65, 250.5, 90); }
+        @Override public String block() { return "storynpcs:dungeons@256,66,264"; }
+    };
+
+    private Dungeon savedDungeon(DungeonForm form) {
+        assertEquals(List.of(), form.problems().stream().map(WorldForm.Problem::text).toList());
+        Dungeon dungeon = DefinitionForm.read(Dungeon.class, form.toJson()).orElseThrow();
+        dungeon.setId(NamespacedId.of("storynpcs", "crypt"));
+        assertFalse(dungeon.validate().hasErrors(), () -> dungeon.validate().formatReport(5));
+        return dungeon;
+    }
+
+    @Test
+    @DisplayName("A new dungeon only lacks a name, and harder difficulties come after the first")
+    void newDungeon() {
+        DungeonForm form = new DungeonForm("", CATALOG, () -> here);
+        assertEquals(List.of("world.dungeon.name"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, "world.dungeon.name", "Crypt");
+        form.run(row(form, "world.dungeon.difficulty.add").run());
+        form.run(row(form, "world.dungeon.difficulty.add").run());
+        Dungeon dungeon = savedDungeon(form);
+        assertEquals(List.of("normal", "hard", "level_3"), dungeon.getDifficulties().stream().map(DungeonDifficulty::getKey).toList());
+        assertEquals(List.of(100, 150, 225), dungeon.getDifficulties().stream().map(DungeonDifficulty::getHealthPercent).toList());
+        assertTrue(dungeon.getDifficulties().get(2).isAfterPrevious());
+        form.run(row(form, "world.dungeon.difficulty.0").remove());
+        assertFalse(savedDungeon(form).getDifficulties().get(0).isAfterPrevious(), "nothing comes before the first");
+    }
+
+    @Test
+    @DisplayName("Places are taken in the building, and nowhere else")
+    void dungeonPlaces() {
+        DungeonForm outside = new DungeonForm("", CATALOG, () -> here);
+        var button = row(outside, "world.dungeon.arrival").sides().get(0);
+        assertThrows(FormField.FormException.class, () -> button.run().run());
+
+        DungeonForm form = new DungeonForm("", CATALOG, inBuilding);
+        set(form, "world.dungeon.name", "Crypt");
+        row(form, "world.dungeon.arrival").sides().get(0).run().run();
+        form.run(row(form, "world.dungeon.room.add").run());
+        set(form, "world.dungeon.room.1.goal", "USE");
+        assertFalse(form.problems().isEmpty(), "it needs a block");
+        var sides = row(form, "world.dungeon.room.1.block").sides();
+        sides.get(sides.size() - 1).run().run();
+        set(form, "world.dungeon.room.1.item", "minecraft:tripwire_hook");
+        form.run(row(form, "world.dungeon.room.1.opens.add").run());
+        Dungeon dungeon = savedDungeon(form);
+        assertEquals(new DungeonSpot(256.5, 65, 250.5, 90), dungeon.getArrival());
+        DungeonRoom gate = dungeon.getRooms().get(1);
+        assertEquals(new EventPoint(256, 66, 264), gate.getBlock());
+        assertEquals(List.of(new RegionArea(256, 66, 264, 256, 66, 264)), gate.getOpens());
+        assertTrue(gate.getArea().contains(256, 65, 250));
+        assertEquals(form.toJson(), new DungeonForm(form.toJson(), CATALOG, inBuilding).toJson());
+    }
+
+    /** One form with everything open that can be open, for each goal and each reward. */
+    private List<WorldForm> openDungeons() {
+        List<WorldForm> all = new ArrayList<>();
+        for (int i = 0; i < QuestReward.Type.values().length; i++) {
+            DungeonForm form = new DungeonForm("", CATALOG, inBuilding);
+            form.definition().setPeople(List.of(new DungeonPerson(NamespacedId.of("storynpcs", "goblin"), new DungeonSpot(1, 2, 3, 0))));
+            set(form, "world.dungeon.price", "5");
+            set(form, "world.dungeon.chests", "3");
+            switch (i % 3) {
+                case 0 -> form.run(row(form, "world.dungeon.person.0").run());
+                case 1 -> {
+                    form.run(row(form, "world.dungeon.difficulty.add").run());
+                }
+                default -> form.run(row(form, "world.dungeon.condition.add").run());
+            }
+            if (i % 3 != 1) form.run(row(form, "world.dungeon.room.add").run());
+            if (i % 3 != 1) {
+                set(form, "world.dungeon.room.1.goal", DungeonRoom.Goal.values()[i % DungeonRoom.Goal.values().length].name());
+                form.run(row(form, "world.dungeon.room.1.opens.add").run());
+                if (i % 2 == 0) set(form, "world.dungeon.room.1.area.whole", "true");
+                else form.run(row(form, "world.dungeon.room.1.area.from").remove());
+            }
+            form.run(row(form, "world.dungeon.random_rewards.add").run());
+            QuestReward.Type type = QuestReward.Type.values()[i];
+            if (type != QuestReward.Type.CUSTOM) set(form, "world.dungeon.random_rewards.0.type", type.name());
+            all.add(form);
+        }
+        return all;
+    }
+
     // ---- sessions and ids ----
 
     @Test
@@ -694,6 +787,10 @@ class WorldFormTest {
         forms.addAll(scenes);
         forms.addAll(openEvents());
         forms.addAll(openBoards());
+        forms.addAll(openDungeons());
+        for (String error : List.of("enemies", "defeat", "reach", "use", "hold", "no_difficulty", "same_key", "players", "key",
+                "not_in_building", "no_block")) texts.exists(FormText.of("world.dungeon.error." + error));
+        for (String line : List.of("room.line", "room.line.enemies", "no_room")) texts.exists(FormText.of("world.dungeon." + line));
         for (String error : List.of("no_stage", "defeat", "survive", "gather", "escort", "enemies", "start", "escort_anywhere",
                 "occupation", "time", "no_day", "days")) texts.exists(FormText.of("world.event.error." + error));
         for (String line : List.of("start.line.real_time_day", "start.line.real_time_days", "start.line.chance",

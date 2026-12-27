@@ -43,6 +43,12 @@ final class QuestPartChecks {
                     + " location block, npc: with an NPC id, or none", where, step.getGuide()));
         }
         region(where, step, registry, result);
+        if (step.getType() == QuestObjective.Type.FINISH_DUNGEON) {
+            com.storynpcs.domain.dungeon.DungeonAim.parse(step.getTarget())
+                    .filter(aim -> aim.dungeon() != null && registry.getDungeon(aim.dungeon()).isEmpty())
+                    .ifPresent(aim -> result.addWarning("QUEST_DUNGEON_NOT_FOUND",
+                            String.format("%s asks for the unknown dungeon '%s'", where, aim.dungeon())));
+        }
     }
 
     private static void target(String where, QuestObjective step, ValidationResult result) {
@@ -56,7 +62,7 @@ final class QuestPartChecks {
                                     + " with the name of a quest location block to track it", where, target));
                 }
             }
-            case CRAFT_ITEM, FISH_ITEM -> {
+            case CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM -> {
                 if (!QuestTargets.isThing(target)) {
                     result.addError("QUEST_OBJ_ITEM_INVALID", String.format(
                             "%s target '%s' must be an item id, a tag such as #minecraft:fishes, or * for any item",
@@ -68,6 +74,13 @@ final class QuestPartChecks {
                     result.addError("QUEST_OBJ_BLOCK_INVALID", String.format(
                             "%s target '%s' must be a block id, a tag such as #minecraft:beds, x,y,z of one block,"
                                     + " or * for any block", where, target));
+                }
+            }
+            case FINISH_DUNGEON -> {
+                if (com.storynpcs.domain.dungeon.DungeonAim.parse(target).isEmpty()) {
+                    result.addError("QUEST_OBJ_DUNGEON_INVALID", String.format(
+                            "%s target '%s' must be a dungeon id, one with #difficulty behind it, or * for any dungeon",
+                            where, target));
                 }
             }
             default -> { }

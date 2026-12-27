@@ -1,6 +1,7 @@
 package com.storynpcs.command;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.storynpcs.domain.quest.QuestReward;
 
@@ -50,5 +51,15 @@ final class PathWords {
                 .orElseThrow(() -> new IllegalArgumentException("'" + word + "' is none of "
                         + String.join(", ", Arrays.stream(type.getEnumConstants())
                                 .map(one -> one.name().toLowerCase(Locale.ROOT)).toList())));
+    }
+
+    /** Ids, each with a number after it if there is more than one. */
+    static ArrayNode squads(String[] words, int first) {
+        var squads = ValuePath.object().putArray("squads");
+        for (int i = first; i < words.length; i++) {
+            ObjectNode squad = squads.addObject().put("id", namespaced(words[i]));
+            if (i + 1 < words.length && words[i + 1].matches("[0-9]+")) squad.put("count", number(words[++i]));
+        }
+        return squads;
     }
 }

@@ -21,6 +21,7 @@ import static com.storynpcs.command.PathWords.namespaced;
 import static com.storynpcs.command.PathWords.number;
 import static com.storynpcs.command.PathWords.rest;
 import static com.storynpcs.command.PathWords.reward;
+import static com.storynpcs.command.PathWords.squads;
 import static com.storynpcs.command.PathWords.word;
 
 /**
@@ -131,15 +132,5 @@ final class EventPath {
         }
         if (words.length > next) stage.set("enemies", squads(words, next));
         return stage;
-    }
-
-    /** Ids, each with a number after it if there is more than one. */
-    private static com.fasterxml.jackson.databind.node.ArrayNode squads(String[] words, int first) {
-        var squads = ValuePath.object().putArray("squads");
-        for (int i = first; i < words.length; i++) {
-            ObjectNode squad = squads.addObject().put("id", namespaced(words[i]));
-            if (i + 1 < words.length && words[i + 1].matches("[0-9]+")) squad.put("count", number(words[++i]));
-        }
-        return squads;
     }
 }

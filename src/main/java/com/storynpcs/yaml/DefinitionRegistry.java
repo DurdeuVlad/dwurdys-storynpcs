@@ -37,6 +37,7 @@ public class DefinitionRegistry {
             new java.util.concurrent.atomic.AtomicLong();
     private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentHashMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.board.QuestBoard> boards = new ConcurrentHashMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.dungeon.Dungeon> dungeons = new ConcurrentHashMap<>();
     /** Tasks of boards that were asked for, until any file changes. */
     private volatile BoardQuests boardQuests = new BoardQuests(-1, Map.of());
 
@@ -821,6 +822,47 @@ public class DefinitionRegistry {
         }
     }
 
+    public void registerDungeon(com.storynpcs.domain.dungeon.Dungeon dungeon) {
+        if (dungeon == null || dungeon.getId() == null) return;
+        rwLock.writeLock().lock();
+        try {
+            if (dungeons.put(dungeon.getId(), dungeon) != dungeon) revision.incrementAndGet();
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    public Optional<com.storynpcs.domain.dungeon.Dungeon> getDungeon(NamespacedId id) {
+        rwLock.readLock().lock();
+        try {
+            return Optional.ofNullable(dungeons.get(id));
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public java.util.List<com.storynpcs.domain.dungeon.Dungeon> getAllDungeons() {
+        rwLock.readLock().lock();
+        try {
+            return dungeons.values().stream()
+                    .sorted(java.util.Comparator.comparing(one -> one.getId().toString()))
+                    .toList();
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public boolean removeDungeon(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (dungeons.remove(id) == null) return false;
+            revision.incrementAndGet();
+            return true;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
     public void registerGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
         if (layout != null && layout.getId() != null) {
             rwLock.writeLock().lock();
@@ -1071,6 +1113,8 @@ public class DefinitionRegistry {
             titles.putAll(other.titles);
             boards.clear();
             boards.putAll(other.boards);
+            dungeons.clear();
+            dungeons.putAll(other.dungeons);
             events.clear();
             events.putAll(other.events);
             guiLayouts.clear();
@@ -1112,6 +1156,7 @@ public class DefinitionRegistry {
             regionChanges.incrementAndGet();
             titles.clear();
             boards.clear();
+            dungeons.clear();
             events.clear();
             naturalSpawns.clear();
             guiLayouts.clear();

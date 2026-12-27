@@ -1,5 +1,6 @@
 package com.storynpcs.editor.dialogue;
 
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.role.NpcRoleKind;
@@ -188,7 +189,8 @@ final class DialogueRows extends RowBuilder {
         List<DialogueAction.Type> types = Arrays.stream(DialogueAction.Type.values())
                 .filter(type -> type != DialogueAction.Type.CUSTOM)
                 .filter(type -> type.worksOnLine() || !onLine
-                        && (type == DialogueAction.Type.OPEN_ROLE || type == DialogueAction.Type.OPEN_BOARD)).toList();
+                        && (type == DialogueAction.Type.OPEN_ROLE || type == DialogueAction.Type.OPEN_BOARD
+                        || type == DialogueAction.Type.OPEN_DUNGEON)).toList();
         withOutside(choice(id + ".type", "dialog_action", types.toArray(DialogueAction.Type[]::new),
                 action::getType, type -> { }), OutsideKind.Use.REWARD, action.getCustomType()).bind(
                 () -> action.getType() == DialogueAction.Type.CUSTOM ? action.getCustomType()
@@ -222,7 +224,7 @@ final class DialogueRows extends RowBuilder {
             }
             case GIVE_ITEM -> {
                 pick(id + ".target", Source.ITEM, target, setTarget).required().label(FormText.of("seen.item"));
-                amount(id + ".value", 1, 6400, "1", action::getValue, action::setValue)
+                amount(id + ".value", 1, ItemKind.isCoins(action.getTarget()) ? ItemKind.MOST_COINS : 6400, "1", action::getValue, action::setValue)
                         .label(FormText.of("seen.amount"));
             }
             case EXECUTE_COMMAND -> text(id + ".target", 512, target, setTarget).required()
@@ -233,6 +235,9 @@ final class DialogueRows extends RowBuilder {
                     .label(FormText.of("seen.title"));
             case OPEN_BOARD -> pick(id + ".target", Source.BOARD, target, setTarget).required()
                     .label(FormText.of("seen.board"));
+            case OPEN_DUNGEON -> pick(id + ".target", Source.DUNGEON, () -> target.get().equals("random") ? "" : target.get(),
+                    value -> setTarget.accept(value.isBlank() ? "random" : value))
+                    .label(FormText.of("seen.dungeon")).whenEmpty(FormText.of("dialog.random_dungeon"));
             case OPEN_ROLE -> add(id + ".target", Kind.CHOICE).label(FormText.of("dialog.service"))
                     .options(Arrays.stream(NpcRoleKind.values()).map(DialogueRows::service).toList())
                     .bind(() -> NpcRoleKind.parse(target.get()).orElse(NpcRoleKind.AUTO).name(),

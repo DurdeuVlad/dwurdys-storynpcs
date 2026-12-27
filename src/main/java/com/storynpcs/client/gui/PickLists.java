@@ -115,7 +115,8 @@ final class PickLists {
         if (ids == null) return catalog.of(source);
         return ids.map(ResourceLocation::toString)
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
-                .sorted(Comparator.comparing((EditorCatalog.Entry entry) -> !entry.id().startsWith("storynpcs:"))
+                .sorted(Comparator.comparing((EditorCatalog.Entry entry) -> !ItemKind.isCoins(entry.id()))
+                        .thenComparing(entry -> !entry.id().startsWith("storynpcs:"))
                         .thenComparing(EditorCatalog.Entry::label, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }

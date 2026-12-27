@@ -149,8 +149,11 @@ public class RankingGameTests {
         return mod.getRankings().ask(server, question).places().stream().map(Ranking.Place::name).toList();
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
-        ServerPlayer player = MockPlayers.join(helper, false, name);
+    static ServerPlayer player(GameTestHelper helper, String name) { return player(helper, name, UUID.randomUUID()); }
+
+    /** Joins like a real player, with everything that is saved about them. */
+    static ServerPlayer player(GameTestHelper helper, String name, UUID id) {
+        ServerPlayer player = MockPlayers.join(helper, false, name, id);
         return player;
     }
 }

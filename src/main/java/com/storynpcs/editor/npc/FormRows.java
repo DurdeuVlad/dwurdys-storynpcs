@@ -1,5 +1,6 @@
 package com.storynpcs.editor.npc;
 
+import com.storynpcs.domain.auction.ItemFilter;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.ability.AbilityTrigger;
@@ -30,7 +31,12 @@ import com.storynpcs.domain.npc.TacticalStance;
 import com.storynpcs.domain.role.social.BardRole;
 import com.storynpcs.domain.role.social.HealerRole;
 import com.storynpcs.domain.role.social.PostmanRole;
+import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.domain.role.smith.BlacksmithRole;
+import com.storynpcs.domain.role.smith.UpgradeCost;
+import com.storynpcs.domain.role.smith.UpgradeStep;
 import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.auction.AuctioneerRole;
 import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
@@ -652,6 +658,8 @@ final class FormRows extends RowBuilder {
         hire();
         mail();
         train();
+        smith();
+        auction();
         header("role.header.job");
         job();
         advanced = true;
@@ -730,6 +738,34 @@ final class FormRows extends RowBuilder {
         }
     }
 
+    private void auction() {
+        AuctioneerRole auction = npc.getAuctioneer();
+        hinted(toggle("role.auction", () -> auction != null, on -> {
+            if (on != (auction != null)) npc.setAuctioneer(on ? new AuctioneerRole() : null);
+        }));
+        if (auction == null) return;
+        hinted(item("role.auction_item", auction::getPriceItem, auction::setPriceItem)).required();
+        hinted(text("role.auction_accepts", 2_048, () -> String.join(", ", auction.getAccepts()), value -> {
+            var entries = ItemFilter.parse(value).filter(all -> all.size() <= AuctioneerRole.MAX_ACCEPTS);
+            auction.setAccepts(entries.orElseThrow(() -> new FormException(FormText.of("error.item_list"))));
+        })).whenEmpty(FormText.of("role.auction_accepts.empty"));
+        advanced = true;
+        hinted(text("role.auction_market", AuctioneerRole.MAX_MARKET, auction::getMarket, value -> {
+            if (!value.isBlank() && !AuctioneerRole.isMarket(value.trim())) throw new FormException(FormText.of("error.market"));
+            auction.setMarket(value.trim());
+        }));
+        auctionFee("role.auction_sale_fee", auction::getSaleFeePercent, auction::setSaleFeePercent);
+        auctionFee("role.auction_listing_fee", auction::getListingFeePercent, auction::setListingFeePercent);
+        advanced = false;
+    }
+
+    /** Empty is what the settings of the server say. */
+    private void auctionFee(String id, IntSupplier read, IntConsumer write) {
+        hinted(add(id, Kind.NUMBER)).unit("percent").whenEmpty(FormText.of("role.auction_fee.empty"))
+                .bind(() -> read.getAsInt() == AuctioneerRole.SERVER_FEE ? "" : String.valueOf(read.getAsInt()),
+                        value -> write.accept(value.isBlank() ? AuctioneerRole.SERVER_FEE : number(value, 0, 100, true).intValue()));
+    }
+
     private void lesson(String id, TrainerRole trainer, int at) {
         Lesson lesson = trainer.getLessons().get(at);
         withOutside(add(id + ".type", Kind.CHOICE), OutsideKind.Use.REWARD, lesson.getCustomType())
@@ -768,6 +804,91 @@ final class FormRows extends RowBuilder {
 
     private static void lessonRow(FormField row, String name) {
         row.label(FormText.of("role.lesson_" + name)).hint(FormText.of("role.lesson_" + name + ".hint"));
+    }
+
+    private void smith() {
+        BlacksmithRole smith = npc.getBlacksmith();
+        hinted(toggle("role.smith", () -> smith != null, on -> {
+            if (on != (smith != null)) npc.setBlacksmith(on ? new BlacksmithRole() : null);
+        }));
+        if (smith == null) return;
+        hinted(choice("role.smith_takes", "smith_takes", BlacksmithRole.Takes.values(), smith::getTakes, smith::setTakes));
+        if (smith.getTakes() == BlacksmithRole.Takes.CHOSEN) smithItems(smith);
+        hinted(whole("role.smith_max", 1, BlacksmithRole.MAX_LEVEL, smith::getMaxLevel, smith::setMaxLevel));
+        for (int i = 0; i < smith.getSteps().size(); i++) smithStep("role.smith_step." + i, smith, i);
+        if (smith.getSteps().size() < BlacksmithRole.MAX_STEPS) {
+            hinted(add("role.smith_step_add", Kind.ACTION)).run(() -> smith.getSteps().add(new UpgradeStep(
+                    Math.min(smith.getSteps().stream().mapToInt(UpgradeStep::getFrom).max().orElse(0) + 1,
+                            BlacksmithRole.MAX_LEVEL), 100, 1)));
+        }
+        hinted(whole("role.smith_bonus", 0, 100, smith::getFailBonus, smith::setFailBonus)).unit("percent");
+        hinted(item("role.smith_protection", () -> smith.getProtection() == null ? null : smith.getProtection().item(),
+                kind -> smith.setProtection(kind == null ? null : new UpgradeCost(kind,
+                        smith.getProtection() == null ? 1 : smith.getProtection().count()))));
+        if (smith.getProtection() != null) {
+            whole("role.smith_protection_count", 1, UpgradeCost.MAX_COUNT, () -> smith.getProtection().count(),
+                    count -> smith.setProtection(new UpgradeCost(smith.getProtection().item(), count)));
+        }
+    }
+
+    /** One row for each item or tag, and an empty one to add the next. */
+    private void smithItems(BlacksmithRole smith) {
+        for (int i = 0; i <= smith.getItems().size() && i < BlacksmithRole.MAX_ITEMS; i++) {
+            int at = i;
+            boolean isNew = i == smith.getItems().size();
+            FormField row = pick("role.smith_item." + i, Source.ITEM,
+                    () -> at < smith.getItems().size() ? smith.getItems().get(at) : "",
+                    value -> smith.setItems(replaced(smith.getItems(), at, value.isBlank() ? null : value)))
+                    .label(i == 0 ? FormText.of("role.smith_item") : FormText.literal(""))
+                    .hint(FormText.of("step.tag.hint"))
+                    .accepts(typed -> typed.startsWith("#") && QuestTargets.isThing(typed));
+            if (smith.getItems().isEmpty()) row.required();
+            if (!isNew) {
+                row.remove(() -> {
+                    smith.setItems(replaced(smith.getItems(), at, null));
+                    form.forget("role.smith_item.");
+                });
+            }
+        }
+    }
+
+    private void smithStep(String id, BlacksmithRole smith, int at) {
+        UpgradeStep step = smith.getSteps().get(at);
+        whole(id + ".from", 1, BlacksmithRole.MAX_LEVEL, step::getFrom, step::setFrom)
+                .label(FormText.of("role.smith_from", at + 1)).hint(FormText.of("role.smith_from.hint")).remove(() -> {
+                    smith.getSteps().remove(step);
+                    form.forget("role.smith_step.");
+                });
+        smithRow(whole(id + ".chance", 1, 100, step::getChance, step::setChance), "chance").unit("percent");
+        if (step.getChance() < 100) {
+            smithRow(choice(id + ".fail", "smith_fail", UpgradeStep.OnFail.values(), step::getOnFail, step::setOnFail), "fail");
+        }
+        smithRow(whole(id + ".price", 0, UpgradeCost.MAX_COUNT, step::getPrice, step::setPrice), "price");
+        smithRow(item(id + ".item", step::getPriceItem, step::setPriceItem).required(), "paid_in");
+        for (int i = 0; i < step.getMaterials().size(); i++) {
+            int number = i;
+            String row = id + ".material." + i;
+            smithRow(item(row, () -> step.getMaterials().get(number).item(), kind -> step.getMaterials().set(number,
+                    new UpgradeCost(kind, step.getMaterials().get(number).count()))).required(), "material").remove(() -> {
+                step.getMaterials().remove(number);
+                form.forget(id + ".material.");
+            });
+            smithRow(whole(row + ".count", 1, UpgradeCost.MAX_COUNT, () -> step.getMaterials().get(number).count(),
+                    count -> step.getMaterials().set(number,
+                            new UpgradeCost(step.getMaterials().get(number).item(), count))), "count");
+        }
+        if (step.getMaterials().size() < UpgradeStep.MAX_MATERIALS) {
+            add(id + ".material_add", Kind.ACTION).label(FormText.of("role.smith_material_add"))
+                    .run(() -> step.getMaterials().add(UpgradeCost.of("minecraft:iron_ingot", 1)));
+        }
+        advanced = step.getConditions().isEmpty();
+        add(id + ".who", Kind.NOTE).label(FormText.of(advanced ? "role.smith_everyone" : "role.smith_only"));
+        conditions(id + ".if", step.getConditions(), UpgradeStep.MAX_CONDITIONS, step::setConditions);
+        advanced = false;
+    }
+
+    private static FormField smithRow(FormField row, String name) {
+        return row.label(FormText.of("role.smith_" + name)).hint(FormText.of("role.smith_" + name + ".hint"));
     }
 
     private void job() {
@@ -1026,6 +1147,8 @@ final class FormRows extends RowBuilder {
                 inventory::getLootFor, inventory::setLootFor));
         whole("items.min_xp", 0, 100_000, inventory::getMinExp, inventory::setMinExp);
         whole("items.max_xp", 0, 100_000, inventory::getMaxExp, inventory::setMaxExp);
+        whole("items.min_coins", 0, ItemKind.MOST_COINS, inventory::getMinCoins, inventory::setMinCoins);
+        whole("items.max_coins", 0, ItemKind.MOST_COINS, inventory::getMaxCoins, inventory::setMaxCoins);
         include(new LevelRows(form).drops());
     }
 
