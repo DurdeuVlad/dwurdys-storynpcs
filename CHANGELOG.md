@@ -4,7 +4,13 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.7.0] - Unreleased
+## [1.8.0] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+## [1.7.0] - 2026-12-27
 
 The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
 optional, alone or together.
