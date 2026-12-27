@@ -2405,6 +2405,7 @@ public class StoryNpcEntity extends PathfinderMob {
                         level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(),
                         this.getZ(), stack);
                 entity.setPickUpDelay(2);
+                mod.getBossLog().mark(entity, this, rolled.item());
                 level.addFreshEntity(entity);
                 net.minecraft.world.item.Item pickedItem = stack.getItem();
                 int before = stack.getCount();
@@ -2414,6 +2415,7 @@ public class StoryNpcEntity extends PathfinderMob {
                     player.take(entity, absorbed);
                     player.awardStat(net.minecraft.stats.Stats.ITEM_PICKED_UP.get(pickedItem), absorbed);
                     player.onItemPickup(entity);
+                    if (player instanceof ServerPlayer winner) mod.getBossLog().pickedUp(winner, entity, absorbed);
                     level.playSound(null, player.getX(), player.getY(), player.getZ(),
                             net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
                             net.minecraft.sounds.SoundSource.PLAYERS, 0.2F,
@@ -2426,7 +2428,7 @@ public class StoryNpcEntity extends PathfinderMob {
                         rolled.item().itemId(), rolledCount, rolled.item().components()));
                 continue;
             }
-            spawnWorldDrop(stack);
+            spawnWorldDrop(stack, mod, rolled.item());
             dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
                     rolled.item().itemId(), rolledCount, rolled.item().components()));
         }
@@ -2472,11 +2474,14 @@ public class StoryNpcEntity extends PathfinderMob {
                 var item = new OwnedLoot(level, owner.getX(), owner.getY() + 0.3, owner.getZ(), stack, owner.getUUID());
                 item.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 item.setPickUpDelay(pickUp ? 0 : 10);
+                mod.getBossLog().mark(item, this, rolled.item());
                 level.addFreshEntity(item);
                 if (pickUp) item.playerTouch(owner); // what does not fit stays there
             } else {
-                scatter(new OwnedLoot(level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(),
-                        stack, owner.getUUID()));
+                var item = new OwnedLoot(level, this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(),
+                        stack, owner.getUUID());
+                mod.getBossLog().mark(item, this, rolled.item());
+                scatter(item);
             }
         }
         int experience = experienceFor((int) Math.round(roll.experience() * leveling.experienceFactor()), owner);
@@ -2497,9 +2502,12 @@ public class StoryNpcEntity extends PathfinderMob {
     }
 
     /** World-drop spawn — VERIFIED_TARGET_SOURCE geometry: eye-level, 40-tick delay, random scatter. */
-    private void spawnWorldDrop(net.minecraft.world.item.ItemStack stack) {
-        scatter(new net.minecraft.world.entity.item.ItemEntity(
-                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack));
+    private void spawnWorldDrop(net.minecraft.world.item.ItemStack stack, StoryNpcs mod,
+                                com.storynpcs.domain.npc.NpcItemStack drop) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(
+                this.level(), this.getX(), this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), stack);
+        mod.getBossLog().mark(item, this, drop);
+        scatter(item);
     }
 
     private void scatter(net.minecraft.world.entity.item.ItemEntity entity) {

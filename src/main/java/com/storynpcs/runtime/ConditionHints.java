@@ -38,6 +38,12 @@ public final class ConditionHints {
             case TITLE -> operator.equals("!=") ? null
                     : NamespacedId.parse(target).flatMap(mod.getRegistry()::getTitle)
                             .map(title -> PlayerText.of(KEY + "needs_title", title.getName())).orElse(null);
+            case NPC_DEFEATS, BOSS_DROPS -> operator.equals(">=")
+                    ? NamespacedId.parse(target).flatMap(mod.getRegistry()::getNpc)
+                            .map(npc -> PlayerText.of(KEY + (condition.getType() == DialogueCondition.Type.NPC_DEFEATS
+                                    ? "needs_defeats" : "needs_drops"), npc.getDisplay().getName(), condition.getValue()))
+                            .orElse(null)
+                    : null;
             case QUEST_STATUS -> "COMPLETED".equalsIgnoreCase(condition.getValue()) && !operator.equals("!=")
                     ? NamespacedId.parse(target).flatMap(mod.getRegistry()::getQuest)
                             .map(quest -> PlayerText.of(KEY + "needs_quest", QuestText.title(quest))).orElse(null)

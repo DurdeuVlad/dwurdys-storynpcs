@@ -297,6 +297,7 @@ public class CrossReferenceValidator {
             case FACTION_STANDING, FACTION_POINTS -> registry.getFaction(id).isPresent();
             case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
             case TITLE -> registry.getTitle(id).isPresent();
+            case NPC_DEFEATS, BOSS_DROPS -> registry.getNpc(id).isPresent();
             default -> true;
         };
     }

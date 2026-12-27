@@ -24,7 +24,7 @@ You need operator level 2, or the permission `storynpcs.titles`.
 
 There are four ways, and one title can use all of them:
 
-- **By itself.** Under **Earned by players who**, add conditions: a finished quest, a level, a region they found, their standing with a faction, a score, an item. Whoever meets all of them earns the title within two seconds. Players who met them before you made the title earn it too, as soon as they are online.
+- **By itself.** Under **Earned by players who**, add conditions: a finished quest, a level, a region they found, their standing with a faction, a score, an item, how often they beat an NPC ("Goblinbane" for 100 goblins), or how many [drops of a boss](BOSSES.md#the-log-of-drops) they have. Whoever meets all of them earns the title within two seconds. Players who met them before you made the title earn it too, as soon as they are online.
 - **As a quest reward.** Choose the reward **Title**.
 - **In a conversation.** An answer or a line can do **Gives a title**.
 - **By command.** `/storynpcs title give <players> <title>`, also from the console, command blocks and other mods.

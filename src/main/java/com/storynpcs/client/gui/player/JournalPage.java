@@ -66,9 +66,9 @@ public enum JournalPage {
                         .map(JournalPage::own).toList());
             }
             case BOSSES -> view.bosses().forEach(b -> rows.add(new Row(QuestGuide.NPC + b.npcId(), b.name(),
-                    b.present() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, b.present() ? null : "beaten", null,
+                    b.present() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, b.present() ? null : b.gone() ? "gone" : "beaten", null,
                     b.title() == null || b.title().isBlank() ? null : Component.literal(b.title()),
-                    null, b.where(), b.where() != null)));
+                    null, b.where(), b.where() != null && !b.gone())));
             case PLACES -> view.places().forEach(p -> rows.add(new Row(QuestGuide.PLACE + p.locationId(), p.name(),
                     p.open() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, p.open() ? null : "not_found", null,
                     Component.translatable("gui.storynpcs.quest_log.place." + (p.open() ? "open" : "closed")),

@@ -4203,6 +4203,16 @@ public class StoryNpcsApplicationService {
                     boolean earned = progression.getEarnedTitles().contains(NamespacedId.of(cond.getTarget()));
                     return earned != "!=".equals(cond.getOperator());
                 }
+                case NPC_DEFEATS -> {
+                    return DialogueCondition.compare(progression.getNpcDefeats(NamespacedId.of(cond.getTarget())),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
+                case BOSS_DROPS -> {
+                    NamespacedId boss = NamespacedId.of(cond.getTarget());
+                    int found = registry.getNpc(boss).map(npc -> com.storynpcs.domain.npc.DropLog.found(
+                            com.storynpcs.domain.npc.DropLog.of(npc.getInventory()), progression.getBossDrops(boss))).orElse(0);
+                    return DialogueCondition.compare(found, cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
@@ -7165,6 +7175,40 @@ public class StoryNpcsApplicationService {
             if (forgotten > 0) saveProgression(playerUuid, progression);
             return forgotten;
         }
+    }
+
+    // ---- the log of defeats and boss drops ----
+
+    /**
+     * Like experience, this is saved with the world, together with the inventories that go with it.
+     */
+    public void addNpcDefeats(UUID playerUuid, NamespacedId npcId, int times) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setNpcDefeats(npcId, (int) Math.min(Integer.MAX_VALUE,
+                    (long) progression.getNpcDefeats(npcId) + times));
+        }
+    }
+
+    /** @return whether it is new in the log of the player */
+    public boolean addBossDrop(UUID playerUuid, NamespacedId npcId, String item, int amount) {
+        return progressionRepository.getOrCreate(playerUuid).addBossDrop(npcId, item, amount);
+    }
+
+    public void setNpcDefeats(UUID playerUuid, NamespacedId npcId, int times) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        progression.setNpcDefeats(npcId, times);
+        saveProgression(playerUuid, progression);
+    }
+
+    /** Forgets how often the player beat an NPC and what they got from it. */
+    public void clearBossLog(UUID playerUuid, NamespacedId npcId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setNpcDefeats(npcId, 0);
+            progression.clearBossDrops(npcId);
+        }
+        saveProgression(playerUuid, progression);
     }
 
     // ---- titles ----
