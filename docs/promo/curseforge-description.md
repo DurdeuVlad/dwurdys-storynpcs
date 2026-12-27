@@ -2,7 +2,7 @@
 
 **StoryNPCs lets you put real characters in your world: NPCs with a name, a title, a skin, branching conversations, quests, factions and jobs.** You build them in game with editors and creator tools, or write them as plain YAML files that live in the world folder. Either way the result is the same files, so a whole town of characters can ship with your modpack or server.
 
-**1.7.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It brings levels, regions, boss fights and connections to three other mods. The server and all players need the same version.
+**1.7.0 is out for Minecraft 1.20.1, 1.21.1 and 26.1.2.** It brings levels, regions and boss fights, and connections to other mods where those exist. The server and all players need the same version.
 
 ## A whole village in one command
 
