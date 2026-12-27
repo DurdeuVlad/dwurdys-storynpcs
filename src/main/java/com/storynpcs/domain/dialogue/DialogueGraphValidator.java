@@ -12,6 +12,7 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.domain.site.Look;
+import com.storynpcs.domain.routine.GameClock;
 
 /**
  * Static diagnostics for dialogue graphs: entry existence, node reachability,
@@ -186,8 +187,8 @@ public final class DialogueGraphValidator {
             }
             case TIME_OF_DAY -> {
                 String time = condition.getTarget().trim();
-                if (!time.equalsIgnoreCase("DAY") && !time.equalsIgnoreCase("NIGHT")) {
-                    result.addError(code, where + " has time '" + time + "', use DAY or NIGHT");
+                if (!time.equalsIgnoreCase("DAY") && !time.equalsIgnoreCase("NIGHT") && GameClock.Span.parse(time).isEmpty()) {
+                    result.addError(code, where + " has time '" + time + "', use DAY, NIGHT or times such as 18:00..22:00");
                 }
             }
             case CUSTOM -> {

@@ -161,7 +161,7 @@ final class ZoneSaving implements ZoneJob {
         for (Entity entity : level.getAllEntities()) {
             if (!(entity instanceof StoryNpcEntity npc) || npc.isHired() || !npc.shouldBeSaved()) continue;
             var marks = npc.getPersistentData();
-            BlockPos home = npc.getStartPosition();
+            BlockPos home = npc.homePosition();
             if (home == null || !isInside(home) || marks.contains(NpcSpawnerRuntime.OWNER_KEY)
                     || marks.getBoolean(StoryNpcEntity.NATURAL_KEY)) continue;
             NamespacedId id = NamespacedId.parse(npc.getDefinitionId()).orElse(null);

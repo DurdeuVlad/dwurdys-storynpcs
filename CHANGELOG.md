@@ -28,6 +28,19 @@ The server and all players need this version.
   [guide to scenes](docs/creator/SCENES.md).
 - `/storynpcs scene camera` and `/storynpcs scene skip`, and `/storynpcs scene start <scene> for <players>`. The
   settings of the server are in the section `scenes`.
+- **Daily routines.** An NPC can do different things at different times of the day: open the shop at 8, sit in the tavern at
+  18, sleep at 22. Players see it walk there, take a free chair and lie down in a bed. NPCs that you have made stay as
+  they are until you give them a routine.
+  - Set one up in the NPC editor under **Daily routine**, with `/storynpcs npc routine`, or in the file. One click gives
+    a usual day.
+  - A shop, a bank and other services can be closed out of hours, and players read when to come back.
+  - Parts of the day can be for rain or for some days of the week, and have their own small talk, conversation,
+    animation, skin and item in the hand.
+  - NPCs walk while a player is near. Otherwise they are there at once, also from parts of the world that are not loaded.
+  - The section `routines` of the [settings](docs/CONFIGURATION.md) turns routines off for the whole server and says how
+    near a player must be to see an NPC walk.
+  - The [guide](docs/creator/ROUTINES.md) has a grocer to copy.
+- The condition **Time of day** takes times of the clock, such as `18:00..22:00`.
 
 ### Changed
 

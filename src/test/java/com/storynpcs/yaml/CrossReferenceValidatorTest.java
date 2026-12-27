@@ -38,6 +38,19 @@ class CrossReferenceValidatorTest {
     }
 
     @Test
+    void whatADailyRoutineNamesIsChecked() {
+        NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:baker"), "Baker");
+        var evening = new com.storynpcs.domain.routine.RoutineStep("18:00", com.storynpcs.domain.routine.Activity.PATROL);
+        evening.setDialogueId(NamespacedId.of("storynpcs:gone"));
+        evening.setAnimation(NamespacedId.of("storynpcs:gone"));
+        npc.setRoutine(new com.storynpcs.domain.routine.Routine());
+        npc.getRoutine().setSteps(List.of(evening));
+        registry.registerNpc(npc);
+        assertThat(CrossReferenceValidator.validate(registry).getDiagnostics()).extracting(found -> found.code())
+                .containsExactlyInAnyOrder("REF_NPC_DIALOGUE_MISSING", "REF_NPC_ANIMATION_MISSING", "NPC_IDLE_ROUTINE");
+    }
+
+    @Test
     void availabilityConditionsAreChecked() {
         NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs:hermit"), "Hermit");
         var availability = new com.storynpcs.domain.npc.NpcAvailability();

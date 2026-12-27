@@ -463,6 +463,14 @@ public class StoryNpcsApplicationService {
                 return result;
             }
         }
+        if (definition.getRoutine() != null) {
+            try {
+                definition.getRoutine().validate();
+            } catch (RuntimeException routineFailure) {
+                result.addError("ROUTINE_INVALID", "Invalid daily routine: " + routineFailure.getMessage());
+                return result;
+            }
+        }
         if (definition.getBoss() != null) {
             try {
                 definition.getBoss().validate();
@@ -4250,6 +4258,8 @@ public class StoryNpcsApplicationService {
                 case TIME_OF_DAY -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
+                    var span = com.storynpcs.domain.routine.GameClock.Span.parse(cond.getTarget());
+                    if (span.isPresent()) return span.get().contains(player.level().getDayTime());
                     // Same split as beds: 12542..23459 is the time players can sleep.
                     long time = Math.floorMod(player.level().getDayTime(), 24_000L);
                     boolean night = time >= 12_542L && time <= 23_459L;

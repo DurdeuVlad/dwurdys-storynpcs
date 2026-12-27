@@ -13,6 +13,9 @@ import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 
 import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.domain.routine.GameClock;
+import com.storynpcs.editor.world.Spot;
+import com.storynpcs.editor.world.WorldForm;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 
@@ -116,6 +119,35 @@ public abstract class RowBuilder {
     protected void percent(String id, DoubleSupplier read, DoubleConsumer write) {
         whole(id, -100, 100, () -> (int) Math.round((read.getAsDouble() - 1) * 100),
                 value -> write.accept(1 + value / 100.0)).unit("percent");
+    }
+
+    private static final double WORLD_EDGE = 29_999_984;
+
+    /** Three numbers in one row, and a button that takes the place where the author stands, if that is known. */
+    protected FormField place(String id, Supplier<Spot> read, Consumer<Spot> write, WorldForm.Whereabouts here) {
+        FormField row = text(id, 64, () -> written(read.get()), value -> write.accept(parsePlace(value, read.get())))
+                .required().hint(FormText.of("world.place.hint"));
+        return here == null ? row : row.side(FormText.of("world.here"), FormText.of("world.here.hint"), () -> {
+            write.accept(here.now());
+            input.forget(id);
+        });
+    }
+
+    protected static String written(Spot spot) {
+        return spot == null ? "" : plain(spot.x()) + " " + plain(spot.y()) + " " + plain(spot.z());
+    }
+
+    protected static Spot parsePlace(String value, Spot before) {
+        String[] parts = value.trim().split("[\\s,;]+");
+        if (parts.length != 3) throw new FormException(FormText.of("world.error.place"));
+        for (String part : parts) {
+            if (!part.matches("-?\\d+(\\.\\d*)?")) throw new FormException(FormText.of("world.error.place"));
+        }
+        return new Spot(before == null ? "minecraft:overworld" : before.dimension(),
+                number(parts[0], -WORLD_EDGE, WORLD_EDGE, false).doubleValue(),
+                number(parts[1], -2032, 2031, false).doubleValue(),
+                number(parts[2], -WORLD_EDGE, WORLD_EDGE, false).doubleValue(),
+                before == null ? 0 : before.yaw());
     }
 
     protected FormField color(String id, IntSupplier read, IntConsumer write) {
@@ -288,9 +320,20 @@ public abstract class RowBuilder {
                         () -> "false".equalsIgnoreCase(condition.getValue()) ? "false" : "true",
                         condition::setValue).label(FormText.of("seen.dialogue_state"));
             }
-            case TIME_OF_DAY -> choice(id + ".target", List.of("DAY", "NIGHT"), "time",
-                    () -> condition.getTarget().trim().toUpperCase(Locale.ROOT), setTarget)
-                    .label(FormText.of("seen.time"));
+            case TIME_OF_DAY -> {
+                boolean isSpan = GameClock.Span.parse(target.get()).isPresent();
+                choice(id + ".target", List.of("DAY", "NIGHT", "SPAN"), "time",
+                        () -> isSpan ? "SPAN" : target.get().trim().toUpperCase(Locale.ROOT), value -> {
+                            if (!value.equals("SPAN")) setTarget.accept(value);
+                            else if (!isSpan) setTarget.accept("18:00..22:00");
+                        }).label(FormText.of("seen.time"));
+                if (isSpan) {
+                    text(id + ".span", 16, target, value -> {
+                        if (GameClock.Span.parse(value).isEmpty()) throw new FormException(FormText.of("error.span"));
+                        setTarget.accept(value.trim());
+                    }).required().label(FormText.of("seen.span")).hint(FormText.of("seen.span.hint"));
+                }
+            }
             case CUSTOM -> {
                 OutsideKind kind = OutsideMod.kind(condition.getCustomType()).orElse(null);
                 if (kind == null) return;

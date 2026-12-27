@@ -311,6 +311,18 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
 
     private float farthestWay;
 
+    /** On an errand the way out of the house and round the next one counts as well. */
+    private static final float ERRAND_RANGE = 64.0F;
+    private static final float ERRAND_EFFORT = 4.0F;
+
+    private boolean onErrand;
+
+    /** Looks farther and longer for ways, for somebody who has to be somewhere else. */
+    public void setOnErrand(boolean onErrand) {
+        this.onErrand = onErrand;
+        this.setMaxVisitedNodesMultiplier(onErrand ? ERRAND_EFFORT : 1);
+    }
+
     /** From now on ways are looked for at least this far, however little the NPC notices of enemies. */
     public void lookAsFarAs(float blocks) {
         this.farthestWay = Math.max(this.farthestWay, blocks);
@@ -328,7 +340,7 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
             return super.createPath(targets, range, above, accuracy, maxDistance);
         }
         float chase = npc.getThreatManager().getCurrentTarget().isPresent() ? CHASE_RANGE : 0;
-        float distance = Math.max(maxDistance, Math.max(chase, this.farthestWay));
+        float distance = Math.max(maxDistance, Math.max(this.onErrand ? ERRAND_RANGE : chase, this.farthestWay));
         return npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, distance));
     }
 

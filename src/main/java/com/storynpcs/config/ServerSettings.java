@@ -199,6 +199,11 @@ public final class ServerSettings {
     public static final Setting<Long> AUCTIONS_MAX_PRICE;
     public static final IdListSetting AUCTIONS_BLOCKED_ITEMS;
 
+    public static final Setting<Boolean> ROUTINES_ENABLED;
+    public static final Setting<Long> ROUTINES_SPREAD_MINUTES;
+    public static final Setting<Long> ROUTINES_CATCH_UP_BLOCKS;
+    public static final Setting<Boolean> ROUTINES_FETCH;
+
     public static final Setting<Boolean> COINS_WALLET;
     public static final Setting<String> COINS_NAME;
     public static final Setting<String> COINS_NAME_ONE;
@@ -579,6 +584,16 @@ public final class ServerSettings {
                 "The highest price.");
         AUCTIONS_BLOCKED_ITEMS = items("auctions.blockedItems",
                 "Items that nobody can sell to other players, also not inside of a box.", "minecraft:elytra", "#minecraft:swords", "othermod:*");
+
+        section("routines", "What NPCs do at which time of the day. NPCs without a routine in their file never change.");
+        ROUTINES_ENABLED = toggle("routines.enabled", true,
+                "Whether NPCs live by the daily routines in their files. Off, they go home and do the same all day.");
+        ROUTINES_SPREAD_MINUTES = whole("routines.spreadMinutes", 10, 0, 60,
+                "Each NPC sets out up to so many minutes of the game later than its file says, so that a village does not move all at once. 0 is on the minute.");
+        ROUTINES_CATCH_UP_BLOCKS = whole("routines.catchUpBlocks", 48, 16, 128,
+                "When no player is this near to an NPC and to where it goes, it is there at once instead of walking.");
+        ROUTINES_FETCH = toggle("routines.fetchFarNpcs", true,
+                "Whether NPCs also come to players from parts of the world that are not loaded, such as a home far from the tavern. Loads their chunks for ten seconds.");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,

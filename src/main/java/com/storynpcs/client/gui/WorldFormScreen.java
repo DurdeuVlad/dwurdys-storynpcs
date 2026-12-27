@@ -49,7 +49,7 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
                 ? new RecipeScreen(session, parent) : new WorldFormScreen(session, payload.name(), parent));
     }
 
-    private static final WorldForm.Whereabouts HERE = new WorldForm.Whereabouts() {
+    static final WorldForm.Whereabouts HERE = new WorldForm.Whereabouts() {
         @Override public Spot now() { return here(); }
 
         @Override public com.storynpcs.creator.scene.CameraPath.Pose view() {
