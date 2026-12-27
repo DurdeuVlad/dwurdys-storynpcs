@@ -1,11 +1,13 @@
 package com.storynpcs.item;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -13,12 +15,15 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -32,6 +37,9 @@ import java.util.Optional;
 public final class SavedItemData {
 
     private static final int DATA_VERSION_1_20_1 = 3465;
+    /** What an anvil writes comes before what a datapack calls the item. */
+    private static final List<String> NAMES = List.of("minecraft:custom_name", "custom_name",
+            "minecraft:item_name", "item_name");
 
     private SavedItemData() {}
 
@@ -65,6 +73,23 @@ public final class SavedItemData {
             apply(registries, stack, data);
         }
         return stack;
+    }
+
+    /** The name that the data gives an item, for a line of text; empty when it keeps its own. */
+    public static Optional<Component> name(String data) {
+        if (data == null || data.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            String name = looksLikeOldTag(data)
+                    ? TagParser.parseTag(data).getCompound("display").getString("Name")
+                    : NAMES.stream().map(JsonParser.parseString(data).getAsJsonObject()::get).filter(Objects::nonNull)
+                            .map(JsonElement::getAsString).findFirst().orElse("");
+            return name.isBlank() ? Optional.empty()
+                    : Optional.ofNullable(Component.Serializer.fromJson(name, RegistryAccess.EMPTY));
+        } catch (CommandSyntaxException | RuntimeException unreadable) {
+            return Optional.empty();
+        }
     }
 
     /** Whether {@code stack} is the item, with exactly this data unless it is blank. */

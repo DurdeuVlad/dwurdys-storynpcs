@@ -3,6 +3,7 @@ package com.storynpcs.zone;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import org.junit.jupiter.api.Test;
 
 /** Blocks, people and the ground around them have to be turned in the same way. */
@@ -51,5 +52,13 @@ class ZoneFrameTest {
         assertThat(frame.overlaps(new ZoneFrame(new BlockPos(4, 0, 8), 0, 5, 4, 9))).isTrue();
         assertThat(frame.overlaps(new ZoneFrame(new BlockPos(5, 0, 0), 0, 5, 4, 9))).isFalse();
         assertThat(frame.overlaps(new ZoneFrame(new BlockPos(0, 4, 0), 0, 5, 4, 9))).isFalse();
+    }
+
+    @Test
+    void aDeepZoneInAFlatWorldStandsOnTheBedrock() {
+        ZoneFrame frame = new ZoneFrame(new BlockPos(0, 100, 0), 0, 5, 40, 9);
+        LevelHeightAccessor world = LevelHeightAccessor.create(-64, 384);
+        assertThat(frame.onGround(world, 70, 6).block(0, 6, 0).getY()).as("level with the land").isEqualTo(70);
+        assertThat(frame.onGround(world, -60, 6).block(0, 0, 0).getY()).as("four blocks of land").isEqualTo(-63);
     }
 }

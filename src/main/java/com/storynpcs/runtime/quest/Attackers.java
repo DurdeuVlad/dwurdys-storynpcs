@@ -1,6 +1,7 @@
 package com.storynpcs.runtime.quest;
 
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.runtime.Footway;
 import com.storynpcs.runtime.job.SummonerWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -69,13 +70,18 @@ final class Attackers {
         for (int i = 0; i < mobs.size(); i++) {
             Mob mob = mobs.get(i);
             if (since >= GLOW_AFTER_TICKS) mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-            if (since >= RETURN_AFTER_TICKS && mob.blockPosition().distSqr(middle) > FAR * FAR) {
+            if (since >= RETURN_AFTER_TICKS && isOutOfReach(mob, middle)) {
                 BlockPos place = SummonerWork.findPlace(level, middle, mob, NEAR, FAR);
                 if (place != null) mob.teleportTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5);
             }
             if (!targets.isEmpty()) SummonerWork.sendAt(mob, targets.get(i % targets.size()));
         }
         if (since >= RETURN_AFTER_TICKS) lastChange = now - GLOW_AFTER_TICKS;
+    }
+
+    /** Too far away, or on a roof or a ledge that has no way down. */
+    private static boolean isOutOfReach(Mob mob, BlockPos middle) {
+        return mob.blockPosition().distSqr(middle) > FAR * FAR || !Footway.leads(mob, middle);
     }
 
     private void callMissing(ServerLevel level, BlockPos middle, int now) {

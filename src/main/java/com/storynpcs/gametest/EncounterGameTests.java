@@ -5,6 +5,7 @@ import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.runtime.Footway;
 import com.storynpcs.runtime.job.NpcJobRuntime;
 import com.storynpcs.runtime.job.SummonerWork;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -172,6 +174,35 @@ public final class EncounterGameTests {
                     helper.assertTrue(guard.getQuestPart() == null, "the guard lives on as before");
                     end(helper, player, stranger);
                 });
+    }
+
+    /** Who stands on a roof without stairs can neither attack nor be beaten, and the wave would never end. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "enemies_on_roofs")
+    public static void enemiesComeWhereAWayLeadsToThePlayers(GameTestHelper helper) {
+        ServerPlayer player = begin(helper, "Keeper");
+        for (int x = 0; x < 15; x += 4) {
+            for (int z = 0; z < 15; z += 2) {
+                for (int y = 1; y <= 4; y++) WorkGameTests.set(helper, new BlockPos(x, y, z), Blocks.STONE);
+            }
+        }
+        BlockPos middle = WorkGameTests.at(helper, new BlockPos(9, 1, 9));
+        Mob husk = EntityType.HUSK.create(helper.getLevel());
+        BlockPos roof = WorkGameTests.at(helper, new BlockPos(8, 5, 8));
+        helper.assertFalse(Footway.leads(husk, roof, middle), "no way down from a pillar");
+        helper.assertTrue(Footway.leads(husk, WorkGameTests.at(helper, new BlockPos(2, 1, 2)), middle), "a way between them");
+        BlockPos far = middle.offset(40, 0, 0);
+        helper.getLevel().getChunk(far); // a path is looked for only to ground that is loaded
+        helper.assertFalse(Footway.setsOut(husk, roof, far), "nor to a place far away");
+        helper.assertTrue(Footway.setsOut(husk, WorkGameTests.at(helper, new BlockPos(2, 1, 2)), far), "but from the ground");
+        var sight = husk.getAttribute(Attributes.FOLLOW_RANGE);
+        sight.setBaseValue(3);
+        helper.assertTrue(Footway.leads(husk, WorkGameTests.at(helper, new BlockPos(2, 1, 2)), middle)
+                && sight.getBaseValue() == 3, "also for one who sees only three blocks");
+        for (int i = 0; i < 60; i++) {
+            BlockPos place = SummonerWork.findPlace(helper.getLevel(), middle, husk, 2, 5);
+            helper.assertTrue(place != null && place.getY() == middle.getY(), "on the ground, not at " + place);
+        }
+        end(helper, player);
     }
 
     private static NamespacedId escort(GameTestHelper helper, String name, StoryNpcEntity npc, String enemy) {
