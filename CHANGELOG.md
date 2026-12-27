@@ -54,6 +54,10 @@ The server and all players need this version.
     everybody's own best times, and a zone brings its dungeons along.
   - The commands `/storynpcs dungeon`, the permission `storynpcs.dungeons`, and the section `dungeons` of the
     [settings](docs/CONFIGURATION.md).
+- **Karrowmoor, a third place that is ready to play.** `/storynpcs zone find mining_town` builds a mining town for players
+  of about level 16. It has two party dungeons, one of them with three difficulties, two blacksmiths, an auction hall, a
+  bank and shops that take coins, 8 quests, a quest board with daily work, five titles, three ranking boards and 18
+  painted skins. See the [guide to zones](docs/creator/ZONES.md#karrowmoor-a-mining-town-for-level-16-and-up).
 
 ## [1.8.0] - Unreleased
 

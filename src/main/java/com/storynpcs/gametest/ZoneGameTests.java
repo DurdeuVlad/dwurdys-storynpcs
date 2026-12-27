@@ -171,6 +171,7 @@ public final class ZoneGameTests {
     public static void thePlacesOfTheModAreThereForEverybody(GameTestHelper helper) {
         assertCanBeRead(helper, "starter_village", "Larkhill");
         assertCanBeRead(helper, "market_town", "Merrowhaven");
+        assertCanBeRead(helper, "mining_town", "Karrowmoor");
         helper.succeed();
     }
 
