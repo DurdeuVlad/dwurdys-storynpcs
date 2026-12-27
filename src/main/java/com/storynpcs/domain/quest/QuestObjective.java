@@ -21,7 +21,9 @@ public class QuestObjective {
         /** Bring an NPC to {@link QuestObjective#getDestination}. A copy of it walks with the player. */
         ESCORT_NPC,
         /** Keep an NPC alive, or hold a place, against as many waves of enemies as the count says. */
-        DEFEND;
+        DEFEND,
+        /** Finish a dungeon, see {@link com.storynpcs.domain.dungeon.DungeonAim}. */
+        FINISH_DUNGEON;
 
         /** Whether enemies can attack during a step, see {@link QuestObjective#getEnemies}. */
         public boolean hasEnemies() { return this == ESCORT_NPC || this == DEFEND; }

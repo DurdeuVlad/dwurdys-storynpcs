@@ -158,6 +158,7 @@ public final class QuestBoards {
             case USE_BLOCK -> Items.LEVER;
             case ESCORT_NPC -> Items.LEAD;
             case DEFEND -> Items.SHIELD;
+            case FINISH_DUNGEON -> Items.IRON_DOOR;
             case CUSTOM -> Items.WRITABLE_BOOK;
         });
     }

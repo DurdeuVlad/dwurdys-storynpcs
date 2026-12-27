@@ -306,7 +306,7 @@ public class NpcAttackOnSightGoal extends Goal {
     }
 
     /** Whether this NPC attacks the other NPC on sight because of its faction. */
-    static boolean isEnemy(StoryNpcEntity npc, StoryNpcEntity other) {
+    public static boolean isEnemy(StoryNpcEntity npc, StoryNpcEntity other) {
         var mod = StoryNpcsAccess.mod(npc);
         var registry = mod != null ? mod.getRegistry() : null;
         NpcAi ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);
@@ -328,7 +328,7 @@ public class NpcAttackOnSightGoal extends Goal {
     }
 
     /** Whether this NPC attacks the player on sight because of faction standing. */
-    static boolean isEnemy(StoryNpcEntity npc, Player player) {
+    public static boolean isEnemy(StoryNpcEntity npc, Player player) {
         var mod = StoryNpcsAccess.mod(npc);
         var registry = mod != null ? mod.getRegistry() : null;
         NpcAi ai = npc.getDefinition().map(d -> d.getAi()).orElse(null);

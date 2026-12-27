@@ -136,6 +136,16 @@ public final class StoryNpcsClient {
         else if (payload.opens()) mc.setScreen(new com.storynpcs.client.gui.player.BoardScreen(view));
     }
 
+    public static void showDungeon(com.storynpcs.network.ClientboundDungeonPayload payload) {
+        var view = payload.view();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof com.storynpcs.client.gui.player.DungeonScreen open && open.shows(view.id())) open.update(view);
+        else if (payload.opens()) {
+            var opened = new com.storynpcs.client.gui.player.DungeonScreen(view);
+            mc.setScreen(mc.screen instanceof com.storynpcs.client.gui.player.PlayerQuestLogScreen log ? opened.openedFrom(log) : opened);
+        }
+    }
+
     /** A choice that came while another window was open waits until that one is closed. */
     private static void openRewardChoice() {
         Minecraft mc = Minecraft.getInstance();

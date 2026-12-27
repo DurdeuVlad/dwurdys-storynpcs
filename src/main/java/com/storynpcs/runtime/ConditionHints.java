@@ -38,6 +38,9 @@ public final class ConditionHints {
             case TITLE -> operator.equals("!=") ? null
                     : NamespacedId.parse(target).flatMap(mod.getRegistry()::getTitle)
                             .map(title -> PlayerText.of(KEY + "needs_title", title.getName())).orElse(null);
+            case DUNGEON -> operator.equals(">=")
+                    ? PlayerText.of(KEY + "needs_dungeon", QuestText.dungeon(target, mod.getRegistry()), condition.getValue())
+                    : null;
             case NPC_DEFEATS, BOSS_DROPS -> operator.equals(">=")
                     ? NamespacedId.parse(target).flatMap(mod.getRegistry()::getNpc)
                             .map(npc -> PlayerText.of(KEY + (condition.getType() == DialogueCondition.Type.NPC_DEFEATS

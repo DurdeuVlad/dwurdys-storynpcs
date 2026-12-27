@@ -132,6 +132,7 @@ public class StoryNpcs {
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
     private final com.storynpcs.runtime.board.QuestBoards questBoards =
             new com.storynpcs.runtime.board.QuestBoards(this);
+    private final com.storynpcs.dungeon.Dungeons dungeons = new com.storynpcs.dungeon.Dungeons(this);
     private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
             new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
@@ -292,6 +293,7 @@ public class StoryNpcs {
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
         worldEvents.register(NeoForge.EVENT_BUS);
+        dungeons.register(NeoForge.EVENT_BUS);
     }
 
     /**
@@ -330,6 +332,7 @@ public class StoryNpcs {
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
+        dungeons.onServerTick(server);
         playerTitles.onServerTick(server);
         rankings.onServerTick(server);
         partyFrames.onServerTick(server);
@@ -452,6 +455,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
 
     public com.storynpcs.runtime.board.QuestBoards getQuestBoards() { return questBoards; }
+
+    public com.storynpcs.dungeon.Dungeons getDungeons() { return dungeons; }
     public com.storynpcs.runtime.ranking.Rankings getRankings() { return rankings; }
 
     public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
@@ -664,6 +669,7 @@ public class StoryNpcs {
         regionVisits.clear();
         regionShapes.clear();
         worldEvents.clear();
+        dungeons.clear();
         questBoards.clear();
         playerTitles.clear();
         rankings.clear();

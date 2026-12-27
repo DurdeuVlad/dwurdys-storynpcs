@@ -54,6 +54,7 @@ public final class ServerSettings {
     public static final Setting<Boolean> GUIDE_JOURNAL_BOSSES;
     public static final Setting<Boolean> GUIDE_JOURNAL_PLACES;
     public static final Setting<Boolean> GUIDE_JOURNAL_EVENTS;
+    public static final Setting<Boolean> GUIDE_JOURNAL_DUNGEONS;
     public static final Setting<Long> GUIDE_TRACKER_QUESTS;
     public static final Setting<Long> GUIDE_TRACKER_STEPS;
 
@@ -139,6 +140,16 @@ public final class ServerSettings {
     public static final Setting<Boolean> BOARDS_CHESTS;
     public static final Setting<Boolean> BOARDS_SHARING;
 
+    public static final Setting<Boolean> DUNGEONS_ENABLED;
+    public static final Setting<Long> DUNGEONS_MAX_COPIES;
+    public static final Setting<Boolean> DUNGEONS_OPEN_ANYWHERE;
+    public static final Setting<Boolean> DUNGEONS_RANDOM;
+    public static final Setting<Long> DUNGEONS_READY_SECONDS;
+    public static final Setting<Long> DUNGEONS_LEAVE_SECONDS;
+    public static final Setting<Long> DUNGEONS_EMPTY_SECONDS;
+    public static final Setting<Boolean> DUNGEONS_SHOW_BAR;
+    public static final Setting<Boolean> DUNGEONS_SHOW_TITLES;
+    public static final Setting<Long> DUNGEONS_BUILD_MILLISECONDS;
     public static final Setting<String> DAYS_TIME_ZONE;
     public static final Setting<Long> DAYS_START_HOUR;
     public static final Setting<DayOfWeek> DAYS_WEEK_START;
@@ -222,6 +233,8 @@ public final class ServerSettings {
                 "Whether the journal lists travel places.");
         GUIDE_JOURNAL_EVENTS = toggle("guide.journalEvents", true,
                 "Whether the journal lists the world events that go on and when the next ones come.");
+        GUIDE_JOURNAL_DUNGEONS = toggle("guide.journalDungeons", true,
+                "Whether the journal of players lists the dungeons of this world, with their times.");
         GUIDE_TRACKER_QUESTS = whole("guide.trackerQuests", 3, 0, 10,
                 "The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves.");
         GUIDE_TRACKER_STEPS = whole("guide.trackerSteps", 5, 1, 16,
@@ -389,7 +402,29 @@ public final class ServerSettings {
         BOARDS_SHARING = toggle("boards.sharing", true,
                 "Whether a player can share a task from a board with the members of their party who are near.");
 
-        section("days", "When a new day begins for daily and weekly quests, quest boards and ranking boards.");
+        section("dungeons", "Dungeons that every party gets its own copy of. Without dungeon files nothing here does anything.");
+        DUNGEONS_ENABLED = toggle("dungeons.enabled", true,
+                "Whether players can go into dungeons. Turning them off ends those that run and brings everybody back.");
+        DUNGEONS_MAX_COPIES = whole("dungeons.maxCopies", 10, 1, 1000,
+                "How many copies of dungeons there can be at the same time. Other parties wait in line. Each file can set a lower number for its dungeon.");
+        DUNGEONS_OPEN_ANYWHERE = toggle("dungeons.openAnywhere", false,
+                "Whether players can go into every dungeon from their journal, wherever they are. Otherwise somebody has to open it for them, such as an NPC or a command block.");
+        DUNGEONS_RANDOM = toggle("dungeons.random", true,
+                "Whether players can let the server choose a dungeon, for a bonus once a day.");
+        DUNGEONS_READY_SECONDS = whole("dungeons.readySeconds", 45, 10, 600,
+                "How long the members of a party have to say that they come along. Who does not answer stays where they are.");
+        DUNGEONS_LEAVE_SECONDS = whole("dungeons.leaveSeconds", 60, 5, 3600,
+                "How long players can stay in a dungeon after they have won, to open the chest and look around.");
+        DUNGEONS_EMPTY_SECONDS = whole("dungeons.emptySeconds", 300, 10, 7200,
+                "How long a dungeon waits for players who left or lost their connection when nobody is in it any more.");
+        DUNGEONS_SHOW_BAR = toggle("dungeons.showBar", true,
+                "Whether players see a bar with the goal, the time and the lives at the top of the screen.");
+        DUNGEONS_SHOW_TITLES = toggle("dungeons.showTitles", true,
+                "Whether players see the start of each room and the result in the middle of the screen.");
+        DUNGEONS_BUILD_MILLISECONDS = whole("dungeons.buildMilliseconds", 8, 1, 40,
+                "How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down.");
+
+        section("days", "When a new day begins for daily and weekly quests, quest boards, dungeons and ranking boards.");
         DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
                 "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
         DAYS_START_HOUR = whole("days.startHour", 0, 0, 23,
@@ -591,7 +626,7 @@ public final class ServerSettings {
         return isLoaded() ? zone(EVENTS_TIME_ZONE.get()).orElseGet(ZoneId::systemDefault) : ZoneId.systemDefault();
     }
 
-    /** When days and weeks begin for quests, quest boards and ranking boards. */
+    /** When days and weeks begin for quests, quest boards, dungeons and ranking boards. */
     public static RepeatSchedule daySchedule() {
         if (!isLoaded()) return RepeatSchedule.utcDefault();
         return new RepeatSchedule(zone(DAYS_TIME_ZONE.get()).orElse(ZoneOffset.UTC),

@@ -64,7 +64,7 @@ class JournalPageTest {
     void nobodyIsLedWhereTheServerDoesNotTell() {
         var silent = new QuestLogView(List.of(quest("a:wolves", "IN_PROGRESS")), List.of(), 1,
                 List.of(new OfferRow("a:new", "New", "Bram", QuestDetails.EMPTY)),
-                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), List.of(), List.of(), "");
+                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), List.of(), List.of(), List.of(), "");
         assertThat(JournalPage.QUESTS.rows(silent)).filteredOn(JournalPage.Row::canFollow)
                 .extracting(JournalPage.Row::key).containsExactly("quest:a:wolves");
         assertThat(JournalPage.BOSSES.rows(silent)).noneMatch(JournalPage.Row::canFollow);
@@ -88,7 +88,7 @@ class JournalPageTest {
     @Test
     void aBossThatIsNowhereIsStillInTheLog() {
         var beaten = BossRow.gone("a:dragon", "Dragon", "").withLog(2, List.of(new DropRow("minecraft:egg", 1, 0)));
-        var old = new QuestLogView(List.of(), List.of(), 1, List.of(), List.of(beaten), List.of(), List.of(), List.of(), "");
+        var old = new QuestLogView(List.of(), List.of(), 1, List.of(), List.of(beaten), List.of(), List.of(), List.of(), List.of(), "");
         assertThat(JournalPage.of(old)).contains(JournalPage.BOSSES);
         assertThat(JournalPage.BOSSES.rows(old)).singleElement().satisfies(row -> {
             assertThat(row.note()).isEqualTo("gone");
@@ -110,7 +110,7 @@ class JournalPageTest {
     @Test
     void aPageOfTitlesThatNobodyHasYetIsStillThere() {
         var none = new QuestLogView(List.of(), List.of(), 1, null, null, null,
-                List.of(new TitleRow("a:miner", "Miner", 0, "", false, false, false)), null, "");
+                List.of(new TitleRow("a:miner", "Miner", 0, "", false, false, false)), null, null, "");
         assertThat(JournalPage.of(none)).containsExactly(JournalPage.QUESTS, JournalPage.TITLES);
     }
 }

@@ -1106,6 +1106,7 @@ public class StoryNpcsApplicationService {
         activeSessions.put(playerUuid, session);
         roleOpenRequests.remove(playerUuid);
         boardOpenRequests.remove(playerUuid);
+        dungeonOpenRequests.remove(playerUuid);
 
         // Self-scoped "dialogue" request is always allowed; the visit record is
         // session bookkeeping and its result is intentionally not consulted.
@@ -1164,6 +1165,13 @@ public class StoryNpcsApplicationService {
 
     /** Takes the pending service request left by the player's last choice. */
     private final Map<UUID, NamespacedId> boardOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private final Map<UUID, String> dungeonOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The dungeon that an answer of the player opens, or {@code random}; asking for it uses it up. */
+    public Optional<String> consumeDungeonOpenRequest(UUID playerUuid) {
+        return Optional.ofNullable(dungeonOpenRequests.remove(playerUuid));
+    }
 
     /** The quest board that an answer of the player opens; asking for it uses it up. */
     public Optional<NamespacedId> consumeBoardOpenRequest(UUID playerUuid) {
@@ -2761,6 +2769,19 @@ public class StoryNpcsApplicationService {
                 registry::getBoard, registry::removeBoard, List.of());
     }
 
+    public ValidationResult saveDungeon(com.storynpcs.domain.dungeon.Dungeon dungeon) {
+        return saveDefinitionFamily(dungeon, "dungeon", "dungeons", com.storynpcs.domain.dungeon.DungeonSerde.copy(dungeon));
+    }
+
+    public CanonicalMutationResult saveDungeon(MutationRequest request, com.storynpcs.domain.dungeon.Dungeon dungeon) {
+        return mutateDefinitionFamily(request, dungeon, "dungeon", "dungeons", com.storynpcs.domain.dungeon.DungeonSerde.copy(dungeon));
+    }
+
+    public CanonicalMutationResult deleteDungeon(MutationRequest request) {
+        return deleteDefinitionFamily(request, "dungeon", "dungeons",
+                registry::getDungeon, registry::removeDungeon, List.of());
+    }
+
     public ValidationResult saveEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
         return saveDefinitionFamily(event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
     }
@@ -2949,6 +2970,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
         if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getId();
+        if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) return d.getId();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
@@ -2965,6 +2987,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) return d.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
@@ -2982,6 +3005,7 @@ public class StoryNpcsApplicationService {
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
             case "board" -> com.storynpcs.domain.board.QuestBoard.SCHEMA_VERSION;
+            case "dungeon" -> com.storynpcs.domain.dungeon.Dungeon.SCHEMA_VERSION;
             case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
@@ -3020,6 +3044,8 @@ public class StoryNpcsApplicationService {
             result.merge(t.validate());
         } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
             result.merge(b.validate());
+        } else if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) {
+            result.merge(d.validate());
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             result.merge(e.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
@@ -3077,6 +3103,7 @@ public class StoryNpcsApplicationService {
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
             case "board" -> registry.registerBoard((com.storynpcs.domain.board.QuestBoard) payload);
+            case "dungeon" -> registry.registerDungeon((com.storynpcs.domain.dungeon.Dungeon) payload);
             case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
@@ -3121,6 +3148,8 @@ public class StoryNpcsApplicationService {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
         } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(b));
+        } else if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(d));
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(e));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
@@ -4000,6 +4029,8 @@ public class StoryNpcsApplicationService {
                 };
                 case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
                         .map(com.storynpcs.domain.board.QuestBoard::getName).orElse(null);
+                case OPEN_DUNGEON -> NamespacedId.parse(action.getTarget()).flatMap(registry::getDungeon)
+                        .map(com.storynpcs.domain.dungeon.Dungeon::getName).orElse(null);
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
                 case CUSTOM -> outsideHint(action);
             };
@@ -4239,6 +4270,13 @@ public class StoryNpcsApplicationService {
                     return DialogueCondition.compare(progression.getNpcDefeats(NamespacedId.of(cond.getTarget())),
                             cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
                 }
+                case DUNGEON -> {
+                    var aim = com.storynpcs.domain.dungeon.DungeonAim.parse(cond.getTarget()).orElse(null);
+                    var dungeon = aim == null || aim.dungeon() == null ? null
+                            : registry.getDungeon(aim.dungeon()).orElse(null);
+                    return aim != null && DialogueCondition.compare(aim.times(progression, dungeon),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
                 case BOSS_DROPS -> {
                     NamespacedId boss = NamespacedId.of(cond.getTarget());
                     int found = registry.getNpc(boss).map(npc -> com.storynpcs.domain.npc.DropLog.found(
@@ -4438,6 +4476,7 @@ public class StoryNpcsApplicationService {
                     );
                 }
                 case OPEN_BOARD -> boardOpenRequests.put(playerUuid, NamespacedId.of(action.getTarget()));
+                case OPEN_DUNGEON -> dungeonOpenRequests.put(playerUuid, action.getTarget().trim());
                 case OPEN_ROLE -> {
                     DialogueSession open = activeSessions.get(playerUuid);
                     if (open != null) {
@@ -6702,6 +6741,32 @@ public class StoryNpcsApplicationService {
             return answer.changed;
         });
         return saved || !answer.changed ? Optional.ofNullable(answer.given) : Optional.empty();
+    }
+
+    // ---- dungeons ----
+
+    /**
+     * Lets {@code use} look at, and change, what a player has done in a dungeon.
+     *
+     * @param now the day or week that is on, see {@link com.storynpcs.domain.dungeon.Dungeon#getReset}
+     * @return what {@code use} answered; empty when the player's data is damaged, or could not be saved
+     */
+    public <T> Optional<T> useDungeon(UUID playerUuid, com.storynpcs.domain.dungeon.Dungeon dungeon,
+                                      com.storynpcs.domain.board.BoardReset.Period now,
+                                      java.util.function.Function<com.storynpcs.domain.dungeon.DungeonBook, T> use) {
+        if (progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) return Optional.empty();
+        var answer = new Object() { T given; };
+        boolean saved = changeProgression(playerUuid, progression -> {
+            answer.given = use.apply(new com.storynpcs.domain.dungeon.DungeonBook(progression, dungeon, now));
+            return true;
+        });
+        return saved ? Optional.ofNullable(answer.given) : Optional.empty();
+    }
+
+    /** Takes away what a player has done in a dungeon: the chests of today, the times and the difficulties. */
+    public boolean forgetDungeon(UUID playerUuid, NamespacedId dungeon) {
+        return progressionRepository != null && !progressionRepository.isUnavailable(playerUuid)
+                && changeProgression(playerUuid, progression -> progression.getDungeons().remove(dungeon) != null);
     }
 
     /** The player gets new tasks from this board the next time; what they have begun of it is gone. */

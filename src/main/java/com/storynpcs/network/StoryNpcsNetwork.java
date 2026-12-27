@@ -354,6 +354,17 @@ public class StoryNpcsNetwork {
                     }
                 }));
 
+        registrar.playToClient(ClientboundDungeonPayload.TYPE, ClientboundDungeonPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showDungeon(payload)));
+        registrar.playToServer(ServerboundDungeonPayload.TYPE, ServerboundDungeonPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    var mod = StoryNpcsAccess.mod(context.player());
+                    if (mod != null && mod.getApplicationService() != null && context.player() instanceof ServerPlayer player) {
+                        mod.getDungeons().act(player, payload.action(), payload.dungeon(), payload.difficulty());
+                    }
+                }));
+
         // The StoryNPCs screen, with the lists that the player may use.
         registrar.playToClient(
                 ClientboundHubOpenPayload.TYPE,
@@ -1712,6 +1723,13 @@ public class StoryNpcsNetwork {
                     service.closeDialogue(player.getUUID());
                     sendCloseDialogue(player);
                     StoryNpcsAccess.require(player.serverLevel()).getQuestBoards().open(player, boardRequest.get());
+                    return;
+                }
+                var dungeonRequest = service.consumeDungeonOpenRequest(player.getUUID());
+                if (dungeonRequest.isPresent()) {
+                    service.closeDialogue(player.getUUID());
+                    sendCloseDialogue(player);
+                    StoryNpcsAccess.require(player.serverLevel()).getDungeons().open(player, dungeonRequest.get());
                     return;
                 }
                 var roleRequest = service.consumeRoleOpenRequest(player.getUUID());

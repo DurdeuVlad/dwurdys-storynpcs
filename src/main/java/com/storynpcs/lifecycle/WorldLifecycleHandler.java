@@ -453,6 +453,7 @@ public class WorldLifecycleHandler {
         var skinStore = new com.storynpcs.domain.skin.SkinStore(definitionsDir, history);
         appService.setSkinStore(skinStore);
         mod.setSkinSync(new com.storynpcs.network.SkinSync(skinStore));
+        mod.getDungeons().openBuildings(definitionsDir, history);
 
         // Load definitions
         try {
@@ -480,13 +481,17 @@ public class WorldLifecycleHandler {
         } catch (Exception e) {
             LOGGER.error("Error loading definitions from {}: {}", definitionsDir, e.getMessage(), e);
         }
-        if (server != null) mod.getWorldEvents().open(storyNpcsDir.resolve("world_events"));
+        if (server != null) {
+            mod.getWorldEvents().open(storyNpcsDir.resolve("world_events"));
+            mod.getDungeons().open(storyNpcsDir.resolve("dungeon_copies"));
+        }
     }
 
     /** Every file that the history of the world watches for changes made by hand. */
     public static List<Path> filesOfWorld(StoryNpcs mod) {
         List<Path> files = new java.util.ArrayList<>(mod.getLoader().filesSeen());
         if (mod.getSkinSync() != null) files.addAll(mod.getSkinSync().store().files());
+        if (mod.getDungeons().buildings() != null) files.addAll(mod.getDungeons().buildings().files());
         return files;
     }
 
@@ -661,6 +666,7 @@ public class WorldLifecycleHandler {
         ActorLifecycleService stoppingActorService = mod.getActorLifecycleService(stoppingServer);
         ActorStateRepository stoppingActorRepository = mod.getActorStateRepository(stoppingServer);
         mod.getWorldEvents().close();
+        mod.getDungeons().close();
         if (mod.getProgressionRepository() != null) {
             try {
                 mod.getProgressionRepository().saveAll();

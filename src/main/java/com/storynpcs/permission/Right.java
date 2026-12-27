@@ -37,6 +37,8 @@ public enum Right {
     EVENTS("events"),
     /** To make quest boards, to open them for players and to bring new tasks. */
     BOARDS("boards"),
+    /** To make dungeons, to build in them, and to open and end them for players. */
+    DUNGEONS("dungeons"),
     /** To make titles, and to give and take them. */
     TITLES("titles"),
     /** To see and change the progress, mail and vaults of other players. */
@@ -98,6 +100,7 @@ public enum Right {
             case TRAVEL -> TRAVEL;
             case REGIONS -> REGIONS;
             case BOARDS -> BOARDS;
+            case DUNGEONS -> DUNGEONS;
             case TITLES -> TITLES;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;

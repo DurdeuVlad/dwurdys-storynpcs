@@ -15,17 +15,17 @@ import java.util.Locale;
 
 /** A page of the journal, and what is written on it. */
 public enum JournalPage {
-    QUESTS, EVENTS, BOSSES, PLACES, TITLES;
+    QUESTS, EVENTS, DUNGEONS, BOSSES, PLACES, TITLES;
 
     /**
      * One line of a page.
      *
-     * @param key       what it is, as {@link QuestGuide} names it, or the id of a title; null for the headline of a group
+     * @param key       what it is, as {@link QuestGuide} names it, or the id of a title or dungeon; null for the headline of a group
      * @param title     the name, or which group begins here
      * @param note      a word about its state, or null
      * @param when      when it comes, as a serialized component, or null
      * @param giver     who gives the quest, or null
-     * @param canFollow whether the player can be led there
+     * @param canFollow whether the player can be led there, or into the dungeon
      */
     public record Row(String key, String title, int color, String note, String when, String giver,
                       Component about, QuestDetails details, GuideSpot where, boolean canFollow) {
@@ -47,6 +47,7 @@ public enum JournalPage {
         return switch (this) {
             case QUESTS -> (int) quests(view).stream().filter(JournalPage::isRunning).count() + view.offers().size();
             case EVENTS -> view.events().size();
+            case DUNGEONS -> view.dungeons().size();
             case BOSSES -> view.bosses().size();
             case PLACES -> view.places().size();
             case TITLES -> (int) view.titles().stream().filter(TitleRow::earned).count();
@@ -71,6 +72,10 @@ public enum JournalPage {
                 addGroup(rows, "now", events(view, true));
                 addGroup(rows, "coming", events(view, false));
             }
+            case DUNGEONS -> view.dungeons().forEach(d -> rows.add(new Row(d.dungeonId(), d.name(),
+                    d.best() > 0 ? UiTheme.SUCCESS : UiTheme.TEXT, null, null, null,
+                    d.players() == 0 ? null : Component.translatable("gui.storynpcs.quest_log.dungeon.players", d.players()),
+                    d.details(), null, d.canOpen())));
             case BOSSES -> view.bosses().forEach(b -> rows.add(new Row(QuestGuide.NPC + b.npcId(), b.name(),
                     b.present() ? UiTheme.TEXT : UiTheme.TEXT_MUTED, b.present() ? null : b.gone() ? "gone" : "beaten", null, null,
                     b.title() == null || b.title().isBlank() ? null : Component.literal(b.title()),

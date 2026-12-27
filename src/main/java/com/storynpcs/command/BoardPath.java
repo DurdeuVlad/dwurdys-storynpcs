@@ -32,7 +32,7 @@ final class BoardPath {
         /** Collected and handed over. */
         BRING(QuestObjective.Type.COLLECT_ITEM),
         CRAFT(QuestObjective.Type.CRAFT_ITEM), FISH(QuestObjective.Type.FISH_ITEM),
-        USE(QuestObjective.Type.USE_BLOCK), TALK(QuestObjective.Type.TALK_TO_NPC);
+        USE(QuestObjective.Type.USE_BLOCK), DUNGEON(QuestObjective.Type.FINISH_DUNGEON), TALK(QuestObjective.Type.TALK_TO_NPC);
 
         private final QuestObjective.Type type;
 

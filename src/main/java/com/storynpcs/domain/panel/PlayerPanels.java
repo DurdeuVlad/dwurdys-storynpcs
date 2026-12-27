@@ -86,6 +86,15 @@ public final class PlayerPanels {
      */
     public record EventRow(String eventId, String name, String when, boolean now, QuestDetails details) {}
 
+    /**
+     * A dungeon that the player has heard of.
+     *
+     * @param best      the shortest time in seconds; 0 when they never finished it
+     * @param canOpen   whether its window opens from the journal
+     * @param details   what it is about, one line for each difficulty, and what is in the chest
+     */
+    public record DungeonRow(String dungeonId, String name, int players, int best, boolean canOpen, QuestDetails details) {}
+
     /** Pending-completion intent row (P5-5 recovered outcome surfacing). */
     public record PendingQuestRow(String questId, long stateRevision) {}
 
@@ -96,7 +105,8 @@ public final class PlayerPanels {
      */
     public record QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision,
                                List<OfferRow> offers, List<BossRow> bosses, List<PlaceRow> places,
-                               List<TitleRow> titles, List<EventRow> events, String following) {
+                               List<TitleRow> titles, List<EventRow> events,
+                               List<DungeonRow> dungeons, String following) {
 
         public QuestLogView {
             offers = offers == null ? List.of() : offers;
@@ -104,11 +114,12 @@ public final class PlayerPanels {
             places = places == null ? List.of() : places;
             titles = titles == null ? List.of() : titles;
             events = events == null ? List.of() : events;
+            dungeons = dungeons == null ? List.of() : dungeons;
             following = following == null ? "" : following;
         }
 
         public QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision) {
-            this(quests, pending, revision, null, null, null, null, null, null);
+            this(quests, pending, revision, null, null, null, null, null, null, null);
         }
     }
 

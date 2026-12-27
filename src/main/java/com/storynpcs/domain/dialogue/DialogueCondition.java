@@ -22,6 +22,7 @@ public class DialogueCondition {
         CUSTOM,           // customType: what another mod knows, the rest depends on it
         TITLE,            // target: title id, operator: == (the player has earned it) or !=
         NPC_DEFEATS,      // target: NPC id, operator: >=, <=, >, <, ==, value: how often the player beat it
+        DUNGEON,          // target: dungeon id, or with #difficulty for that one or harder, or *; operator, value: how often finished
         BOSS_DROPS        // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
     }
 

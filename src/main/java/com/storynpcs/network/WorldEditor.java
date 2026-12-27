@@ -7,6 +7,7 @@ import com.storynpcs.api.event.RemoteAdminAuditEvent;
 import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
 import com.storynpcs.editor.world.PlayerForm;
@@ -330,6 +331,13 @@ public final class WorldEditor {
     }
 
     /** @param id null for a new one */
+    public static void openDungeon(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.DUNGEONS, "", "", "", 0);
+        else editor.open(WorldSection.DUNGEONS, id.toString());
+    }
+
+    /** @param id null for a new one */
     public static void openBoard(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
         WorldEditor editor = byItself(player, mod);
         if (id == null) editor.send(WorldSection.BOARDS, "", "", "", 0);
@@ -372,6 +380,7 @@ public final class WorldEditor {
             case SCENES -> adds(payload, SceneDefinition.class, registry::getScene, ContentCommands::addsAny);
             case EVENTS -> adds(payload, WorldEvent.class, registry::getEvent, ContentCommands::addsAny);
             case BOARDS -> adds(payload, QuestBoard.class, registry::getBoard, ContentCommands::addsAny);
+            case DUNGEONS -> adds(payload, Dungeon.class, registry::getDungeon, ContentCommands::addsAny);
             default -> false;
         };
         if (addsCommands && !Right.ADMIN.has(player)) return Outcome.refused("error.permission", Right.ADMIN.nodeName());
@@ -383,6 +392,7 @@ public final class WorldEditor {
             return new Outcome(false, refusal(saved.result()).message(), payload.id(), saved.result().revision());
         }
         if (payload.section() == WorldSection.REGIONS && payload.id().isEmpty()) RegionWandItem.done(player);
+        if (payload.section() == WorldSection.DUNGEONS) mod.getDungeons().workshop().buildFirst(saved.id());
         return new Outcome(true, WorldEntries.text("done.saved"), saved.id().toString(), saved.result().revision());
     }
 
@@ -424,7 +434,9 @@ public final class WorldEditor {
             case DIALOGUES, QUESTS, FACTIONS, HISTORY -> throw new IllegalArgumentException("deleted in their own editor");
             default -> {
                 var result = entries.of(section).delete(mod, player.getUUID(), NamespacedId.of(id), requestId);
-                return result.applied() ? Outcome.done(WorldEntries.text("done.deleted")) : refusal(result);
+                if (!result.applied()) return refusal(result);
+                if (section == WorldSection.DUNGEONS) mod.getDungeons().forget(player.getServer(), NamespacedId.of(id));
+                return Outcome.done(WorldEntries.text("done.deleted"));
             }
         }
     }

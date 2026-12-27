@@ -127,7 +127,21 @@ public final class QuestWorldTracker {
             countKill(player, victim);
         }
         mod.getWorldEvents().onDefeated(victim, credited);
+        mod.getDungeons().onDefeated(victim);
         encounters.onDefeated(victim);
+    }
+
+    /** @param difficulty the key of the one that was played */
+    public void onDungeonFinished(ServerPlayer player, com.storynpcs.domain.dungeon.Dungeon dungeon, String difficulty) {
+        for (Active active : activeQuests(player)) {
+            for (QuestObjective o : active.quest().getObjectives()) {
+                if (o.getType() == QuestObjective.Type.FINISH_DUNGEON && !active.done(o)
+                        && com.storynpcs.domain.dungeon.DungeonAim.parse(o.getTarget())
+                                .filter(aim -> aim.means(dungeon.getId(), dungeon, difficulty)).isPresent()) {
+                    advance(player, active.quest(), o, 1);
+                }
+            }
+        }
     }
 
     private void countKill(ServerPlayer player, LivingEntity victim) {

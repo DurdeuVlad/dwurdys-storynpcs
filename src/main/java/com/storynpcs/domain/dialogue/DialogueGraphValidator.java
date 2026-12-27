@@ -220,7 +220,12 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
                 }
             }
-            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> {
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, DUNGEON -> {
+                if (condition.getType() == DialogueCondition.Type.DUNGEON
+                        && com.storynpcs.domain.dungeon.DungeonAim.parse(condition.getTarget()).isEmpty()) {
+                    result.addError(code, where + " has the target '" + condition.getTarget()
+                            + "', use a dungeon id, one with #difficulty behind it, or *");
+                }
                 if (condition.getType() == DialogueCondition.Type.NPC_DEFEATS
                         || condition.getType() == DialogueCondition.Type.BOSS_DROPS) {
                     requireNamespacedTarget(result, where, code, condition.getTarget(), "NPC");
@@ -279,6 +284,11 @@ public final class DialogueGraphValidator {
                     target, "title");
             case OPEN_BOARD -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "board");
+            case OPEN_DUNGEON -> {
+                if (!target.trim().equals("random")) {
+                    requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION", target, "dungeon");
+                }
+            }
             case PLAY_ANIMATION -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "animation");
             case OPEN_ROLE -> {

@@ -264,7 +264,7 @@ final class EventRun {
                 around.x(), around.y(), around.z(), WITNESS_BLOCKS))) {
             int most = Math.min(event.getMaxAlive(), force.alive() + events.roomForEnemies());
             force.refill(level, squads, state.left, isDue, around, place.getEnemyDistance(), most,
-                    event.getGrowth(), state.players);
+                    EventForce.health(event.getGrowth(), state.players));
         }
         if (!second) return;
         List<LivingEntity> targets = new ArrayList<>();
