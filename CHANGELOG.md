@@ -39,6 +39,10 @@ The server and all players need this version.
   The journal has a new page with the titles that a player has and those they can still earn. Titles also stand behind
   the name in the player list and, if you turn it on, in the chat, always beside the prefixes and colors of LuckPerms,
   teams and other mods. The [guide](docs/creator/TITLES.md) explains the rest. Conditions everywhere can ask for a title.
+- **A log of boss drops.** The page Bosses of the journal shows how often a player beat each boss, and a slot for
+  everything it drops, empty until they have it. Conditions can ask how often a player beat an NPC (`NPC_DEFEATS`) and
+  how many drops of a boss they have (`BOSS_DROPS`), so a title can need 100 goblins. Owners can hide what is not found
+  yet, show the chances, or turn the log off, and change it with `/storynpcs boss log`.
 - The command `/storynpcs title`, the permission `storynpcs.titles`, the section `titles` in the
   [settings](docs/CONFIGURATION.md), and a setting for each player.
 

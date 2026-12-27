@@ -199,7 +199,7 @@ public abstract class RowBuilder {
             case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
             case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
             case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
-            case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
+            case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
     }
@@ -315,6 +315,12 @@ public abstract class RowBuilder {
             case TITLE -> {
                 pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
                 operator(id, condition, "==", "!=");
+            }
+            case NPC_DEFEATS, BOSS_DROPS -> {
+                pick(id + ".target", Source.NPC, target, setTarget).required().label(FormText.of("seen.npc"));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, 0, 1_000_000).label(FormText.of(
+                        condition.getType() == DialogueCondition.Type.NPC_DEFEATS ? "seen.defeats" : "seen.drops"));
             }
             case LEVEL -> {
                 operator(id, condition, ">=", "<=", ">", "<", "==");

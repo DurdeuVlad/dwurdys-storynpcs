@@ -180,11 +180,12 @@ public final class WorldScreen extends UiScreen {
         }
         needSelection.clear();
         freezeOrPlay = null;
-        int each = Math.min(80, (width - UiTheme.PAD_S * (commands.size() - 1)) / commands.size());
+        int gap = commands.size() > 5 ? UiTheme.PAD_XS : UiTheme.PAD_S;
+        int each = Math.min(80, (width - gap * (commands.size() - 1)) / commands.size());
         for (int i = 0; i < commands.size(); i++) {
             Command command = commands.get(i);
             FlatButton button = FlatButton.of(Component.translatable("gui.storynpcs.world." + command.label()),
-                    left + i * (each + UiTheme.PAD_S), buttonsY(), each, command.run());
+                    left + i * (each + gap), buttonsY(), each, command.run());
             if (command.onSelected()) needSelection.add(button);
             if (command.label().equals("play") || command.label().equals("start")) freezeOrPlay = button;
             addRenderableWidget(button);

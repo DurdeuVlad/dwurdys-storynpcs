@@ -220,7 +220,11 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
                 }
             }
-            case PLAYER_LEVEL, LEVEL, SCOREBOARD -> {
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> {
+                if (condition.getType() == DialogueCondition.Type.NPC_DEFEATS
+                        || condition.getType() == DialogueCondition.Type.BOSS_DROPS) {
+                    requireNamespacedTarget(result, where, code, condition.getTarget(), "NPC");
+                }
                 if (!Set.of(">=", "<=", ">", "<", "==").contains(condition.getOperator())) {
                     result.addError(code, where + " has unsupported operator '"
                             + condition.getOperator() + "'");

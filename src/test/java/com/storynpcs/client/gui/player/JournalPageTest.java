@@ -2,6 +2,7 @@ package com.storynpcs.client.gui.player;
 
 import com.storynpcs.domain.panel.PlayerPanels.BossRow;
 import com.storynpcs.domain.panel.PlayerPanels.EventRow;
+import com.storynpcs.domain.panel.PlayerPanels.DropRow;
 import com.storynpcs.domain.panel.PlayerPanels.OfferRow;
 import com.storynpcs.domain.panel.PlayerPanels.PlaceRow;
 import com.storynpcs.domain.panel.PlayerPanels.QuestDetails;
@@ -82,6 +83,17 @@ class JournalPageTest {
         assertThat(rows).extracting(JournalPage.Row::title).containsExactly("now", "Raid", "coming", "Feast");
         assertThat(rows).filteredOn(JournalPage.Row::canFollow).as("nobody knows where the feast is")
                 .extracting(JournalPage.Row::title).containsExactly("Raid");
+    }
+
+    @Test
+    void aBossThatIsNowhereIsStillInTheLog() {
+        var beaten = BossRow.gone("a:dragon", "Dragon", "").withLog(2, List.of(new DropRow("minecraft:egg", 1, 0)));
+        var old = new QuestLogView(List.of(), List.of(), 1, List.of(), List.of(beaten), List.of(), List.of(), List.of(), "");
+        assertThat(JournalPage.of(old)).contains(JournalPage.BOSSES);
+        assertThat(JournalPage.BOSSES.rows(old)).singleElement().satisfies(row -> {
+            assertThat(row.note()).isEqualTo("gone");
+            assertThat(row.canFollow()).isFalse();
+        });
     }
 
     @Test
