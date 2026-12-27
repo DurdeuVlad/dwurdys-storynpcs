@@ -347,7 +347,32 @@ public class StoryNpcsApplicationService {
                 progressionRepository.storageDirectory().resolve("trade-operations"));
         this.transportOperationJournal = new com.storynpcs.persistence.DurableOperationJournal(
                 progressionRepository.storageDirectory().resolve("transport-operations"));
+        this.numbers = new PlayerNumbers(registry, () -> integrations, this::onlinePlayer);
+        this.skillChecks = new SkillChecks(registry, new SkillChecks.Facts() {
+            @Override
+            public java.util.OptionalInt number(DialogueCondition.Type type, String target, String customType, PlayerProgression player) {
+                return numbers.of(type, target, customType, player);
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component name(DialogueCondition.Type type, String target, String customType) {
+                return numbers.name(type, target, customType);
+            }
+
+            @Override
+            public boolean meets(List<DialogueCondition> conditions, PlayerProgression player) {
+                return evalConditions(conditions, player, null);
+            }
+
+            @Override
+            public void save(PlayerProgression player) { saveProgression(player.getPlayerUuid(), player); }
+        }, eventPublisher);
     }
+
+    private final PlayerNumbers numbers;
+    private final SkillChecks skillChecks;
+
+    public SkillChecks getSkillChecks() { return skillChecks; }
 
     // ==========================================
     // 1. NPC Lifecycle Operations
@@ -461,6 +486,14 @@ public class StoryNpcsApplicationService {
                 }
             }
             if (result.hasErrors()) {
+                return result;
+            }
+        }
+        if (definition.getRoutine() != null) {
+            try {
+                definition.getRoutine().validate();
+            } catch (RuntimeException routineFailure) {
+                result.addError("ROUTINE_INVALID", "Invalid daily routine: " + routineFailure.getMessage());
                 return result;
             }
         }
@@ -1169,6 +1202,13 @@ public class StoryNpcsApplicationService {
 
     private final Map<UUID, String> dungeonOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private final Map<UUID, CheckRoll> checkRolls = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** What the player rolled for their last answer; asking for it uses it up. */
+    public Optional<CheckRoll> consumeCheckRoll(UUID playerUuid) {
+        return Optional.ofNullable(checkRolls.remove(playerUuid));
+    }
+
     /** The dungeon that an answer of the player opens, or {@code random}; asking for it uses it up. */
     public Optional<String> consumeDungeonOpenRequest(UUID playerUuid) {
         return Optional.ofNullable(dungeonOpenRequests.remove(playerUuid));
@@ -1196,6 +1236,7 @@ public class StoryNpcsApplicationService {
      */
     public DialogueView chooseDialogueOption(UUID playerUuid, String choiceTokenText) {
         DialogueSession session = activeSessions.get(playerUuid);
+        checkRolls.remove(playerUuid);
         if (session == null || !session.isActive()) {
             return DialogueView.closed(session != null ? session.getDialogueId() : null);
         }
@@ -1233,7 +1274,12 @@ public class StoryNpcsApplicationService {
             rejectChoice(playerUuid, session, currentNode.getId(), "CHOICE_UNAVAILABLE");
             return DialogueView.closed(session.getDialogueId());
         }
-        return advanceAlongEdge(session, currentNode, availableEdges.get(index), progression, index);
+        DialogueEdge chosen = availableEdges.get(index);
+        SkillChecks.Outcome outcomeOfCheck = skillChecks.choose(playerUuid, progression, session.getDialogueId(), currentNode, chosen);
+        if (outcomeOfCheck.locked()) return buildDialogueView(session, progression);
+        if (outcomeOfCheck.roll() != null) checkRolls.put(playerUuid, outcomeOfCheck.roll());
+        return outcomeOfCheck.passed() ? advanceAlongEdge(session, currentNode, chosen, progression, index)
+                : advanceAfterFail(session, currentNode, chosen, progression, index);
     }
 
     /**
@@ -1289,6 +1335,19 @@ public class StoryNpcsApplicationService {
         if (!session.isActive()) {
             return DialogueView.closed(session.getDialogueId());
         }
+        return advanceToLine(session, fromNodeId, toNodeId, progression, optionIndex);
+    }
+
+    /** The skill check of the answer failed: nothing that the answer does happens, and another line follows. */
+    private DialogueView advanceAfterFail(DialogueSession session, DialogueNode currentNode, DialogueEdge chosen,
+                                          PlayerProgression progression, int optionIndex) {
+        if (chosen.isOnceOnly()) session.recordOptionSelection(onceOnlyKey(currentNode, chosen));
+        return advanceToLine(session, currentNode.getId(), chosen.getCheck().getFailNodeId(), progression, optionIndex);
+    }
+
+    private DialogueView advanceToLine(DialogueSession session, String fromNodeId, String toNodeId,
+                                       PlayerProgression progression, int optionIndex) {
+        UUID playerUuid = session.getPlayerUuid();
         eventPublisher.publish(new DialogueOptionSelectEvent(playerUuid, session.getDialogueId(),
                 fromNodeId, toNodeId, optionIndex));
         session.advanceTo(toNodeId);
@@ -2757,6 +2816,19 @@ public class StoryNpcsApplicationService {
                 registry::getTitle, registry::removeTitle, List.of());
     }
 
+    public ValidationResult saveCheck(com.storynpcs.domain.check.SkillCheck check) {
+        return saveDefinitionFamily(check, "check", "checks", check.copy());
+    }
+
+    public CanonicalMutationResult saveCheck(MutationRequest request, com.storynpcs.domain.check.SkillCheck check) {
+        return mutateDefinitionFamily(request, check, "check", "checks", check.copy());
+    }
+
+    public CanonicalMutationResult deleteCheck(MutationRequest request) {
+        return deleteDefinitionFamily(request, "check", "checks",
+                registry::getCheck, registry::removeCheck, List.of());
+    }
+
     public ValidationResult saveBoard(com.storynpcs.domain.board.QuestBoard board) {
         return saveDefinitionFamily(board, "board", "boards", board.copy());
     }
@@ -2768,6 +2840,18 @@ public class StoryNpcsApplicationService {
     public CanonicalMutationResult deleteBoard(MutationRequest request) {
         return deleteDefinitionFamily(request, "board", "boards",
                 registry::getBoard, registry::removeBoard, List.of());
+    }
+
+    public ValidationResult saveSite(com.storynpcs.domain.site.Site site) {
+        return saveDefinitionFamily(site, "site", "sites", com.storynpcs.domain.site.SiteSerde.copy(site));
+    }
+
+    public CanonicalMutationResult saveSite(MutationRequest request, com.storynpcs.domain.site.Site site) {
+        return mutateDefinitionFamily(request, site, "site", "sites", com.storynpcs.domain.site.SiteSerde.copy(site));
+    }
+
+    public CanonicalMutationResult deleteSite(MutationRequest request) {
+        return deleteDefinitionFamily(request, "site", "sites", registry::getSite, registry::removeSite, List.of());
     }
 
     public ValidationResult saveDungeon(com.storynpcs.domain.dungeon.Dungeon dungeon) {
@@ -2970,8 +3054,10 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
+        if (payload instanceof com.storynpcs.domain.check.SkillCheck t) return t.getId();
         if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getId();
         if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) return d.getId();
+        if (payload instanceof com.storynpcs.domain.site.Site s) return s.getId();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
@@ -2987,8 +3073,10 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.check.SkillCheck t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) return d.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.site.Site s) return s.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
@@ -3005,8 +3093,10 @@ public class StoryNpcsApplicationService {
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
+            case "check" -> com.storynpcs.domain.check.SkillCheck.SCHEMA_VERSION;
             case "board" -> com.storynpcs.domain.board.QuestBoard.SCHEMA_VERSION;
             case "dungeon" -> com.storynpcs.domain.dungeon.Dungeon.SCHEMA_VERSION;
+            case "site" -> com.storynpcs.domain.site.Site.SCHEMA_VERSION;
             case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
@@ -3043,8 +3133,12 @@ public class StoryNpcsApplicationService {
             result.merge(r.validate());
         } else if (payload instanceof com.storynpcs.domain.title.Title t) {
             result.merge(t.validate());
+        } else if (payload instanceof com.storynpcs.domain.check.SkillCheck c) {
+            result.merge(c.validate());
         } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
             result.merge(b.validate());
+        } else if (payload instanceof com.storynpcs.domain.site.Site s) {
+            result.merge(s.validate());
         } else if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) {
             result.merge(d.validate());
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
@@ -3103,8 +3197,10 @@ public class StoryNpcsApplicationService {
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
+            case "check" -> registry.registerCheck((com.storynpcs.domain.check.SkillCheck) payload);
             case "board" -> registry.registerBoard((com.storynpcs.domain.board.QuestBoard) payload);
             case "dungeon" -> registry.registerDungeon((com.storynpcs.domain.dungeon.Dungeon) payload);
+            case "site" -> registry.registerSite((com.storynpcs.domain.site.Site) payload);
             case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
@@ -3126,6 +3222,7 @@ public class StoryNpcsApplicationService {
             fields.add(Integer.toString(s.getMaxDurationTicks()));
             s.getStages().forEach(st -> fields.add(st.name() + ":" + st.durationTicks() + ":" + st.cueText()));
             s.getSteps().forEach(step -> fields.add(step.toString()));
+            fields.add(s.getCamera().toString());
             fields.add(s.getCancelRecovery().name());
         } else if (payload instanceof com.storynpcs.creator.transform.TransformRule t) {
             fields.add(String.valueOf(t.getTargetTemplateId()));
@@ -3147,8 +3244,12 @@ public class StoryNpcsApplicationService {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
         } else if (payload instanceof com.storynpcs.domain.title.Title t) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
+        } else if (payload instanceof com.storynpcs.domain.check.SkillCheck c) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(c));
         } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(b));
+        } else if (payload instanceof com.storynpcs.domain.site.Site s) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(s));
         } else if (payload instanceof com.storynpcs.domain.dungeon.Dungeon d) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(d));
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
@@ -3202,6 +3303,7 @@ public class StoryNpcsApplicationService {
         copy.setMaxDurationTicks(source.getMaxDurationTicks());
         copy.setStages(new java.util.ArrayList<>(source.getStages()));
         copy.setSteps(source.getSteps());
+        copy.setCamera(new com.storynpcs.creator.scene.SceneCamera(source.getCamera()));
         copy.setCancelRecovery(source.getCancelRecovery());
         return copy;
     }
@@ -4030,6 +4132,7 @@ public class StoryNpcsApplicationService {
                     case AUCTIONEER -> "Auctions";
                     default -> null;
                 };
+                case SHOW_LOOK -> null; // the change of the place speaks for itself
                 case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
                         .map(com.storynpcs.domain.board.QuestBoard::getName).orElse(null);
                 case OPEN_DUNGEON -> NamespacedId.parse(action.getTarget()).flatMap(registry::getDungeon)
@@ -4136,7 +4239,9 @@ public class StoryNpcsApplicationService {
         session.setIssuedTokens(tokens);
 
         return new DialogueView(session.getDialogueId(), node.getId(), personal(node.getText(), session), node.getSound(),
-                optionTexts, false, speaker, optionHints, tokenTexts);
+                optionTexts, false, speaker, optionHints, tokenTexts,
+                availableEdges.stream().map(edge -> java.util.Optional.ofNullable(
+                        skillChecks.tagOf(progression, session.getDialogueId(), node, edge))).toList());
     }
 
     private List<DialogueEdge> getAvailableEdges(DialogueNode node, PlayerProgression progression, DialogueSession session) {
@@ -4150,6 +4255,7 @@ public class StoryNpcsApplicationService {
             }
             // An answer that goes on with another conversation is only there while that one can be had.
             if (evalConditions(edge.getConditions(), progression, session)
+                    && (session == null || skillChecks.isOffered(progression, session.getDialogueId(), node, edge))
                     && openedDialogue(edge).map(id -> isAvailable(id, progression)).orElse(true)) {
                 result.add(edge);
             }
@@ -4228,27 +4334,22 @@ public class StoryNpcsApplicationService {
                 case TIME_OF_DAY -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
+                    var span = com.storynpcs.domain.routine.GameClock.Span.parse(cond.getTarget());
+                    if (span.isPresent()) return span.get().contains(player.level().getOverworldClockTime());
                     // Same split as beds: 12542..23459 is the time players can sleep.
                     long time = Math.floorMod(player.level().getOverworldClockTime(), 24_000L);
                     boolean night = time >= 12_542L && time <= 23_459L;
                     return night == cond.getTarget().trim().equalsIgnoreCase("NIGHT");
                 }
-                case PLAYER_LEVEL -> {
-                    var player = onlinePlayer(progression);
-                    return player != null && DialogueCondition.compare(player.experienceLevel, cond.getOperator(),
+                case PLAYER_LEVEL, LEVEL, GEAR_LEVEL, NPC_DEFEATS, DUNGEON, BOSS_DROPS, SCOREBOARD -> {
+                    var number = numbers.of(cond.getType(), cond.getTarget(), "", progression);
+                    return number.isPresent() && DialogueCondition.compare(number.getAsInt(), cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
                 }
-                case LEVEL -> {
-                    var player = onlinePlayer(progression);
-                    var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
-                    return mod != null && DialogueCondition.compare(mod.getPlayerLevels().of(player),
-                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
-                }
-                case GEAR_LEVEL -> {
-                    var player = onlinePlayer(progression);
-                    return player != null && DialogueCondition.compare(
-                            com.storynpcs.runtime.smith.Smithy.highestLevel(player, cond.getTarget()),
-                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                case CHECK -> {
+                    var bonus = skillChecks.bonusOf(progression, NamespacedId.of(cond.getTarget()));
+                    return bonus.isPresent() && DialogueCondition.compare(bonus.getAsInt(), cond.getOperator(),
+                            Integer.parseInt(cond.getValue().trim()));
                 }
                 case REGION -> {
                     var player = onlinePlayer(progression);
@@ -4275,31 +4376,13 @@ public class StoryNpcsApplicationService {
                     boolean earned = progression.getEarnedTitles().contains(NamespacedId.of(cond.getTarget()));
                     return earned != "!=".equals(cond.getOperator());
                 }
-                case NPC_DEFEATS -> {
-                    return DialogueCondition.compare(progression.getNpcDefeats(NamespacedId.of(cond.getTarget())),
-                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
-                }
-                case DUNGEON -> {
-                    var aim = com.storynpcs.domain.dungeon.DungeonAim.parse(cond.getTarget()).orElse(null);
-                    var dungeon = aim == null || aim.dungeon() == null ? null
-                            : registry.getDungeon(aim.dungeon()).orElse(null);
-                    return aim != null && DialogueCondition.compare(aim.times(progression, dungeon),
-                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
-                }
-                case BOSS_DROPS -> {
-                    NamespacedId boss = NamespacedId.of(cond.getTarget());
-                    int found = registry.getNpc(boss).map(npc -> com.storynpcs.domain.npc.DropLog.found(
-                            com.storynpcs.domain.npc.DropLog.of(npc.getInventory()), progression.getBossDrops(boss))).orElse(0);
-                    return DialogueCondition.compare(found, cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
-                }
-                case SCOREBOARD -> {
-                    var player = onlinePlayer(progression);
-                    if (player == null) return false;
-                    var objective = player.level().getScoreboard().getObjective(cond.getTarget().trim());
-                    if (objective == null) return false;
-                    var score = player.level().getScoreboard().getPlayerScoreInfo(player, objective);
-                    return DialogueCondition.compare(score == null ? 0 : score.value(), cond.getOperator(),
-                            Integer.parseInt(cond.getValue().trim()));
+                case SITE_LOOK -> {
+                    var mod = minecraftServer == null ? null
+                            : com.storynpcs.StoryNpcsAccess.mod(minecraftServer.overworld());
+                    NamespacedId site = NamespacedId.of(cond.getTarget());
+                    String seen = mod == null ? lookOf(progression.getPlayerUuid(), site)
+                            : mod.getSites().lookOf(progression.getPlayerUuid(), site);
+                    return cond.getValue().trim().equals(seen) != "!=".equals(cond.getOperator());
                 }
                 case CUSTOM -> {
                     var player = onlinePlayer(progression);
@@ -4489,6 +4572,7 @@ public class StoryNpcsApplicationService {
                             cmd
                     );
                 }
+                case SHOW_LOOK -> giveLook(playerUuid, NamespacedId.of(action.getTarget()), action.getValue().trim());
                 case OPEN_BOARD -> boardOpenRequests.put(playerUuid, NamespacedId.of(action.getTarget()));
                 case OPEN_DUNGEON -> dungeonOpenRequests.put(playerUuid, action.getTarget().trim());
                 case OPEN_ROLE -> {
@@ -7347,6 +7431,41 @@ public class StoryNpcsApplicationService {
             if (progression.getLastName().isBlank()) progression.setLastName(name);
         }
         saveProgression(playerUuid, progression);
+    }
+
+    // ---- places that look different ----
+
+    /**
+     * How a player sees a site by what they did, or by what they were given: the key of a look, or
+     * {@link com.storynpcs.domain.site.Look#WORLD}, also for a site that is gone or switched off.
+     */
+    public String lookOf(UUID playerUuid, NamespacedId siteId) {
+        var site = registry.getSite(siteId).filter(com.storynpcs.domain.site.Site::isEnabled).orElse(null);
+        if (site == null) return com.storynpcs.domain.site.Look.WORLD;
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        String given = progression.getGivenLooks().get(siteId);
+        if (given != null && site.knows(given)) return given;
+        for (var look : site.getLooks()) {
+            if (!look.getConditions().isEmpty() && evalConditions(look.getConditions(), progression, null)) return look.getKey();
+        }
+        return com.storynpcs.domain.site.Look.WORLD;
+    }
+
+    /**
+     * Lets a player see a site in one look, whatever they did.
+     *
+     * @param look {@link com.storynpcs.domain.site.Look#AUTO} lets their deeds decide again
+     * @return false when it was like that already
+     */
+    public boolean giveLook(UUID playerUuid, NamespacedId siteId, String look) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            String before = com.storynpcs.domain.site.Look.AUTO.equals(look) ? progression.getGivenLooks().remove(siteId)
+                    : progression.getGivenLooks().put(siteId, look);
+            if (com.storynpcs.domain.site.Look.AUTO.equals(look) ? before == null : look.equals(before)) return false;
+            saveProgression(playerUuid, progression);
+        }
+        return true;
     }
 
     // ---- titles ----

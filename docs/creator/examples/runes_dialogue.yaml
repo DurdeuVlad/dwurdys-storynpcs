@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: "storynpcs:rune_door"
+title: "The door of runes"
+entryNodeId: "door"
+nodes:
+  door:
+    id: "door"
+    text: "The runes on the door glow. Something behind it is waiting."
+    options:
+      - text: "Read the runes aloud."
+        targetNodeId: "open"
+        check:
+          id: "storynpcs:old_runes"
+          difficulty: 14
+          failNodeId: "shut"
+          afterFail: BETTER
+        actions:
+          - {type: GIVE_ITEM, target: "minecraft:amethyst_shard", value: "1"}
+      - text: "Leave it alone."
+        targetNodeId: "left"
+  left:
+    id: "left"
+    text: "You feel watched until you are around the corner."
+  open:
+    id: "open"
+    text: "The door swings open without a sound."
+  shut:
+    id: "shut"
+    text: "The glow dies. You will need to learn more before it listens to you again."

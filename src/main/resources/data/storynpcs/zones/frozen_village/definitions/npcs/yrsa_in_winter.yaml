@@ -1,0 +1,36 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:yrsa_in_winter"
+display:
+  name: "Yrsa"
+  title: "Herbalist"
+  skinPainted: "sorrelwick:yrsa_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:yrsa_in_winter"
+factionId: "sorrelwick:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w5_three_stones" }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+trader:
+  marketName: "Seven Dried Summers"
+  listings:
+    - { listingId: "cornflower", offerItemId: "minecraft:cornflower", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 1 }
+    - { listingId: "daisy", offerItemId: "minecraft:oxeye_daisy", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 1 }
+    - { listingId: "tulip", offerItemId: "minecraft:red_tulip", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 1 }
+    - { listingId: "gapple", offerItemId: "minecraft:golden_apple", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 28 }
+    - { listingId: "carrot", offerItemId: "minecraft:golden_carrot", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 8 }
+    - { listingId: "milk", offerItemId: "minecraft:milk_bucket", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 3 }
+    - { listingId: "bottle", offerItemId: "minecraft:experience_bottle", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 12 }
+voice:
+  lines:
+    idle:
+      - "Thyme. Sage. More thyme. No time."
+      - "It snows upwards today. That is new."
+  idleSeconds: 45

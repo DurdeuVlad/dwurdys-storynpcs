@@ -1,6 +1,7 @@
 package com.storynpcs.lite.editor;
 
 import com.storynpcs.lite.window.Answers;
+import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.network.*;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,7 +44,9 @@ public final class Editors {
             case ClientboundHubOpenPayload hub -> {
                 desk.entry = null;
                 desk.history = null;
-                desk.hub = new WorldHub(desk, hub.sections());
+                desk.hub = new WorldHub(desk, hub.sections().stream()
+                        // Places that look different for each player need the mod.
+                        .filter(section -> section != WorldSection.SITES).toList());
                 desk.hub.sections();
             }
             case ClientboundWorldListPayload list -> {

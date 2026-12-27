@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
+import com.storynpcs.domain.check.DialogueCheck;
+import com.storynpcs.domain.site.Look;
+import com.storynpcs.domain.routine.GameClock;
 /**
  * Static diagnostics for dialogue graphs: entry existence, node reachability,
  * dangling edge targets, and cycle detection. Cycles are diagnosed per node —
@@ -83,6 +86,7 @@ public final class DialogueGraphValidator {
                 } else if (!graph.getNodes().containsKey(target)) {
                     result.addError("DIALOGUE_DANGLING_EDGE", where + " leads to the missing node '" + target + "'");
                 }
+                if (edge.getCheck() != null) checkSkillCheck(result, where, edge, graph);
                 if (edge.getConditions() != null) {
                     for (DialogueCondition condition : edge.getConditions()) {
                         checkCondition(result, where + " condition", condition,
@@ -185,8 +189,8 @@ public final class DialogueGraphValidator {
             }
             case TIME_OF_DAY -> {
                 String time = condition.getTarget().trim();
-                if (!time.equalsIgnoreCase("DAY") && !time.equalsIgnoreCase("NIGHT")) {
-                    result.addError(code, where + " has time '" + time + "', use DAY or NIGHT");
+                if (!time.equalsIgnoreCase("DAY") && !time.equalsIgnoreCase("NIGHT") && GameClock.Span.parse(time).isEmpty()) {
+                    result.addError(code, where + " has time '" + time + "', use DAY, NIGHT or times such as 18:00..22:00");
                 }
             }
             case CUSTOM -> {
@@ -207,6 +211,13 @@ public final class DialogueGraphValidator {
                         condition.getType() == DialogueCondition.Type.TITLE ? "title" : "region");
                 requireSameOrNot(result, where, code, condition);
             }
+            case SITE_LOOK -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(), "site");
+                requireSameOrNot(result, where, code, condition);
+                if (!Look.WORLD.equals(value) && !Look.isKey(value)) {
+                    result.addError(code, where + " has the value '" + value + "', use the key of a look, or world");
+                }
+            }
             case WORLD_EVENT -> {
                 requireNamespacedTarget(result, where, code, condition.getTarget(), "event");
                 requireSameOrNot(result, where, code, condition);
@@ -220,7 +231,10 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
                 }
             }
-            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, GEAR_LEVEL, DUNGEON -> {
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, GEAR_LEVEL, DUNGEON, CHECK -> {
+                if (condition.getType() == DialogueCondition.Type.CHECK) {
+                    requireNamespacedTarget(result, where, code, condition.getTarget(), "skill check");
+                }
                 if (condition.getType() == DialogueCondition.Type.DUNGEON
                         && com.storynpcs.domain.dungeon.DungeonAim.parse(condition.getTarget()).isEmpty()) {
                     result.addError(code, where + " has the target '" + condition.getTarget()
@@ -243,6 +257,30 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
+        }
+    }
+
+    /** What an answer gives away that a player could come back for again and again. */
+    private static final Set<DialogueAction.Type> GIFTS = java.util.EnumSet.of(DialogueAction.Type.GIVE_ITEM,
+            DialogueAction.Type.ADJUST_FACTION, DialogueAction.Type.CUSTOM);
+
+    private static void checkSkillCheck(ValidationResult result, String where, DialogueEdge edge, DialogueGraph graph) {
+        DialogueCheck check = edge.getCheck();
+        String code = "DIALOGUE_BAD_CHECK";
+        if (check.getId() == null) result.addError(code, where + " has a skill check without id");
+        String fail = check.getFailNodeId();
+        if (fail == null || fail.isBlank()) {
+            result.addError(code, where + " has a skill check without failNodeId, the line that follows when it fails");
+        } else if (!graph.getNodes().containsKey(fail)) {
+            result.addError("DIALOGUE_DANGLING_EDGE", where + " leads to the missing node '" + fail + "' when its check fails");
+        }
+        if (check.getWaitMinutes() != null && check.getAfterFail() != DialogueCheck.AfterFail.WAIT) {
+            result.addWarning(code, where + " has waitMinutes, which only count with afterFail WAIT");
+        }
+        if (check.getAfterPass() != DialogueCheck.AfterPass.HIDE && !edge.isOnceOnly() && edge.getConditions().isEmpty()
+                && edge.getActions().stream().anyMatch(action -> action != null && GIFTS.contains(action.getType()))) {
+            result.addWarning(code, where + " gives something each time that a player comes back after a passed check;"
+                    + " afterPass HIDE gives it once");
         }
     }
 
@@ -287,6 +325,13 @@ public final class DialogueGraphValidator {
             }
             case GIVE_TITLE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "title");
+            case SHOW_LOOK -> {
+                requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION", target, "site");
+                if (!Look.WORLD.equals(value) && !Look.AUTO.equals(value) && !Look.isKey(value)) {
+                    result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " has the look '" + value
+                            + "', use the key of a look, world or auto");
+                }
+            }
             case OPEN_BOARD -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "board");
             case OPEN_DUNGEON -> {
@@ -372,9 +417,7 @@ public final class DialogueGraphValidator {
                 DialogueNode node = graph.getNodes().get(id);
                 if (node != null && node.getOptions() != null) {
                     for (DialogueEdge edge : node.getOptions()) {
-                        if (edge.getTargetNodeId() != null && graph.getNodes().containsKey(edge.getTargetNodeId())) {
-                            queue.add(edge.getTargetNodeId());
-                        }
+                        edge.nextLines().stream().filter(graph.getNodes()::containsKey).forEach(queue::add);
                     }
                 }
             }
@@ -405,16 +448,18 @@ public final class DialogueGraphValidator {
             DialogueNode node = graph.getNodes().get(current);
             if (node != null && node.getOptions() != null) {
                 for (DialogueEdge edge : node.getOptions()) {
-                    String next = edge.getTargetNodeId();
-                    if (next == null || !graph.getNodes().containsKey(next) || closes(edge)) {
-                        continue;
-                    }
-                    if (grey.contains(next)) {
-                        cycleNodes.add(next);
-                        cycleNodes.add(current);
-                    } else if (white.contains(next)) {
-                        stack.push(next);
-                        pushedChild = true;
+                    for (String next : edge.nextLines()) {
+                        if (!graph.getNodes().containsKey(next)
+                                || closes(edge) && next.equals(edge.getTargetNodeId())) {
+                            continue;
+                        }
+                        if (grey.contains(next)) {
+                            cycleNodes.add(next);
+                            cycleNodes.add(current);
+                        } else if (white.contains(next)) {
+                            stack.push(next);
+                            pushedChild = true;
+                        }
                     }
                 }
             }

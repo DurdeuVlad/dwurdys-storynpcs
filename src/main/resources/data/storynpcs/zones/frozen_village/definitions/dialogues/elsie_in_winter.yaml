@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: "sorrelwick:elsie_in_winter"
+title: "Elsie"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "That is Mister Coldnose. He is older than me. Are you from outside? Is it true that outside the ground is green?"
+    options:
+      - text: "It is true."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w4_something_green", value: "NOT_STARTED" }
+      - text: "I am still looking for a flower."
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w4_something_green", value: "IN_PROGRESS" }
+      - text: "How is your flower?"
+        targetNodeId: "flower"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w4_something_green", value: "COMPLETED" }
+      - text: "How old are you?"
+        targetNodeId: "age"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "All of it? Who paints it? Mother says there are things called flowers, and they come out of the ground by themselves, and nobody eats them. I think that she made that up. Can you bring me one?"
+    options:
+      - text: "I will bring you a flower."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w4_something_green" }
+      - text: "Ask me again later."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "A small one! So that nobody misses it."
+  remind:
+    id: "remind"
+    text: "Mother says that they grow outside the gate. Or Yrsa sells some, but hers are flat. I want one that is not flat."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  flower:
+    id: "flower"
+    text: "I have put it in a cup, and it does not melt! I check every hour. I showed it to Kester and he had something in his eye."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  age:
+    id: "age"
+    text: "Six and three quarters. I was born in the snow. Mother says that I was the only warm thing in the whole house."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Say goodbye to Mister Coldnose too! He notices."

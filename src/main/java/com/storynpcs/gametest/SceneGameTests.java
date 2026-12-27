@@ -142,4 +142,100 @@ public final class SceneGameTests {
                 })
                 .thenSucceed();
     }
+
+    // ---- the camera ----
+
+    /** A scene is about whoever started it, also when somebody else stands closer to the NPC. */
+    @GameTest(template = TEMPLATE, batch = "scene_guest")
+    public static void theStarterIsThePlayerOfAScene(GameTestHelper helper) {
+        ServerPlayer starter = stage(helper), closer = helper.makeMockServerPlayerInLevel();
+        StoryNpcEntity npc = npc(helper, ACTOR, 2, 2);
+        closer.snapTo(at(helper, 3, 1, 2).getBottomCenter());
+        var level = helper.getLevel();
+        var runtime = StoryNpcsAccess.mod(level).getSceneRuntime();
+        helper.runAfterDelay(2, () -> {
+            runtime.start(scene("guest", step(0, ACTOR, Action.LOOK, "player")), level, at(helper, 8, 1, 8),
+                    level.getGameTime(), starter, null);
+            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(npc.getYRot() + 45)) < 10, "looks to the starter, not to " + npc.getYRot());
+            // A command of the scene finds them wherever they are.
+            level.getServer().getPlayerList().remove(closer);
+            starter.snapTo(at(helper, 150, 1, 8).getBottomCenter());
+            runtime.start(scene("guest_far", step(0, ACTOR, Action.COMMAND, "tag %player% add scene_far")), level, at(helper, 8, 1, 8),
+                    level.getGameTime(), starter, null);
+            helper.assertTrue(starter.entityTags().contains("scene_far"), "the command is for the starter, however far away");
+            npc.discard();
+            level.getServer().getPlayerList().remove(starter);
+            helper.succeed();
+        });
+    }
+
+    private static SceneDefinition film(String name, com.storynpcs.creator.scene.SceneCamera.Watchers watchers, BlockPos at) {
+        SceneDefinition scene = scene(name);
+        scene.getCamera().setWatchers(watchers);
+        scene.getCamera().setRadius(20);
+        scene.getCamera().setSeconds(2);
+        scene.getCamera().setShots(List.of(new com.storynpcs.creator.scene.CameraShot(0, at.getX(), at.getY() + 5, at.getZ(), 0, 40,
+                "player", com.storynpcs.creator.scene.CameraShot.Move.CUT, "Long ago")));
+        return scene;
+    }
+
+    /** Whoever sees a cutscene is safe until it ends, and only those see it whom the scene names. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "scene_camera")
+    public static void cutscenesHaveTheRightPlayersAndKeepThemSafe(GameTestHelper helper) {
+        stage(helper).discard();
+        // The game's own mock player says it is creative whatever its mode, and no monster looks at those.
+        ServerPlayer near = EventGameTests.player(helper, "watcher", 0);
+        near.setInvulnerable(false);
+        near.snapTo(at(helper, 14, 1, 14).getBottomCenter());
+        ServerPlayer starter = helper.makeMockServerPlayerInLevel(), away = helper.makeMockServerPlayerInLevel();
+        starter.snapTo(at(helper, 12, 1, 14).getBottomCenter());
+        away.snapTo(at(helper, 100, 1, 14).getBottomCenter());
+        var level = helper.getLevel();
+        var runtime = StoryNpcsAccess.mod(level).getSceneRuntime();
+        var cutscenes = runtime.cutscenes();
+        BlockPos middle = at(helper, 8, 1, 8);
+        SceneDefinition all = film("film_near", com.storynpcs.creator.scene.SceneCamera.Watchers.NEAR, middle);
+        SceneDefinition one = film("film_starter", com.storynpcs.creator.scene.SceneCamera.Watchers.STARTER, middle);
+        one.getCamera().setSkippable(false);
+        helper.assertFalse(all.validate().hasErrors(), all.validate().toString());
+        helper.startSequence()
+                .thenIdle(65) // players cannot be hurt right after they join
+                .thenExecute(() -> {
+                    helper.assertValueEqual(runtime.start(all, level, middle, level.getGameTime(), starter, null).outcome(),
+                            StartOutcome.STARTED, "a scene that is only a camera");
+                    helper.assertTrue(cutscenes.isWatching(near) && cutscenes.isWatching(starter), "everybody near sees it");
+                    helper.assertFalse(cutscenes.isWatching(away), "whoever is far away does not");
+                    float health = near.getHealth();
+                    near.hurt(level.damageSources().magic(), 3);
+                    helper.assertTrue(near.getHealth() == health, "nothing hurts them");
+                    var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                    zombie.snapTo(middle.getBottomCenter());
+                    zombie.setTarget(near);
+                    helper.assertTrue(zombie.getTarget() == null, "and nobody goes after them");
+                    cutscenes.skip(near, false);
+                    helper.assertFalse(cutscenes.isWatching(near), "one of them has seen enough");
+                    helper.assertTrue(cutscenes.isWatching(starter) && runtime.isRunning(all.getId()), "it goes on for the other");
+                    near.hurt(level.damageSources().magic(), 3);
+                    helper.assertTrue(near.getHealth() < health, "who does not look can be hurt again");
+                    zombie.setTarget(near);
+                    helper.assertTrue(zombie.getTarget() == near, "and hunted");
+                    zombie.discard();
+                })
+                .thenWaitUntil(() -> helper.assertFalse(runtime.isRunning(all.getId()), "it ends with its camera"))
+                .thenWaitUntil(() -> helper.assertFalse(cutscenes.isWatching(starter), "and lets everybody go"))
+                .thenExecute(() -> {
+                    runtime.start(one, level, middle, level.getGameTime(), starter, null);
+                    helper.assertTrue(cutscenes.isWatching(starter) && !cutscenes.isWatching(near), "only the starter sees this one");
+                    cutscenes.skip(starter, false);
+                    helper.assertTrue(cutscenes.isWatching(starter), "which cannot be skipped");
+                    runtime.start(one, level, middle, level.getGameTime(), near, List.of(near));
+                    helper.assertTrue(cutscenes.isWatching(near), "a second player comes in while it plays");
+                    cutscenes.skip(near, true);
+                    helper.assertFalse(cutscenes.isWatching(near), "a game without cutscenes never holds its player");
+                    runtime.cancel(one.getId(), "test");
+                    helper.assertFalse(cutscenes.isWatching(starter), "a stopped scene lets go at once");
+                    for (ServerPlayer player : List.of(near, starter, away)) level.getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
 }

@@ -201,11 +201,17 @@ final class DialogueEditor extends FormWindow {
         Window window = new Window(desk.player, Component.literal(line.getSpeaker().isBlank() ? model.getTitle() : line.getSpeaker()))
                 .say(Component.translatable(TEXT + "trying").withStyle(ChatFormatting.YELLOW))
                 .say(Component.literal(line.getText()));
-        List<VisualEdge> answers = tryout.answers();
+        List<DialogueTryout.Choice> answers = tryout.choices();
         for (int i = 0; i < answers.size(); i++) {
             int index = i;
             FormText note = tryout.note(answers.get(i));
-            window.button(Component.literal(answers.get(i).getText()), note == null ? null : Lists.text(note), answer -> {
+            Component label = Component.literal(answers.get(i).answer().getText());
+            // An answer with a skill check is there twice, and buttons have to tell at first sight which is which.
+            if (answers.get(i).answer().getCheck() != null) {
+                label = Component.empty().append(label).append(Component.literal(answers.get(i).fails() ? " ✘" : " ✔")
+                        .withStyle(answers.get(i).fails() ? ChatFormatting.RED : ChatFormatting.GREEN));
+            }
+            window.button(label, note == null ? null : Lists.text(note), answer -> {
                 tryout.choose(index);
                 tryOn(tryout);
             });

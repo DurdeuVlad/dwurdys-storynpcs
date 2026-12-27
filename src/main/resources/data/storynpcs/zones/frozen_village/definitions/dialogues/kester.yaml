@@ -1,0 +1,35 @@
+# He is awake when the others sleep: from 22:00 he walks his round, see npcs/kester.yaml.
+schemaVersion: 1
+id: "sorrelwick:kester"
+title: "Kester"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "All is well! I say that every hour now. For seven years I just said the time."
+    options:
+      - text: "When do you sleep?"
+        targetNodeId: "sleep"
+      - text: "Has anybody complained?"
+        targetNodeId: "complain"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  sleep:
+    id: "sleep"
+    text: "From six in the morning until three, in a room over the inn. It would be quiet there, if Odalric did not ring at noon."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  complain:
+    id: "complain"
+    text: "About me? Everybody. I shout at night, that is the job. Linnea shouts back, if she is there to shout. I think that is allowed."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "All is well!"

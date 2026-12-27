@@ -1,5 +1,10 @@
 package com.storynpcs.zone;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.domain.block.BlockKind;
 import com.storynpcs.domain.block.RankingSettings;
 import com.storynpcs.domain.common.NamespacedId;
@@ -9,10 +14,15 @@ import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.dungeon.DungeonPerson;
 import com.storynpcs.domain.dungeon.DungeonRoom;
 import com.storynpcs.domain.dungeon.DungeonSpot;
-import com.storynpcs.domain.worldevent.EventPoint;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.Quest;
+import com.storynpcs.domain.routine.RoutineStep;
 import com.storynpcs.domain.schematic.Schematic;
+import com.storynpcs.domain.schematic.SchematicParseException;
 import com.storynpcs.domain.schematic.SchematicReader;
+import com.storynpcs.domain.site.Look;
+import com.storynpcs.domain.site.Site;
+import com.storynpcs.domain.worldevent.EventPoint;
 import com.storynpcs.dungeon.DungeonBuildings;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
@@ -26,6 +36,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +55,10 @@ abstract class BundledZoneTest {
 
     /** What somebody can stand in. */
     private static final List<String> FREE = List.of("air", "light", "short_grass", "fern", "poppy", "dandelion", "cornflower",
-            "oxeye_daisy", "carpet", "wheat", "ladder", "_sign", "torch", "rail", "quest_location");
+            "oxeye_daisy", "azure_bluet", "pink_petals", "_tulip", "carpet", "wheat", ":snow", "ladder", "_sign", "torch", "rail",
+            "quest_location");
+    /** The head of a bed is found this far from the place that a routine names. */
+    private static final int BED_NEAR = 4;
 
     private final String name;
     private final Path folder;
@@ -53,6 +67,7 @@ abstract class BundledZoneTest {
     protected ZoneFile zone;
     protected ZoneContents contents;
     protected DefinitionRegistry registry;
+    private final Map<String, Schematic> seen = new HashMap<>();
 
     BundledZoneTest(String name, String namespace) {
         this.name = name;
@@ -96,15 +111,111 @@ abstract class BundledZoneTest {
     void everybodyStandsOnSomethingAndNotInAWall() {
         var arrival = zone.manifest().arrival();
         standsWell("arrival", arrival.x(), arrival.y(), arrival.z());
-        for (ZoneManifest.Person one : zone.manifest().people()) standsWell(one.npc() + "", one.x(), one.y(), one.z());
+        for (ZoneManifest.Person one : zone.manifest().people()) {
+            standsWell(seenBy(registry.getNpc(one.npc()).orElseThrow()), one.npc() + "", one.x(), one.y(), one.z());
+        }
         for (var npc : registry.getAllNpcs()) {
             if (npc.getAi() == null || npc.getAi().getWaypointPath() == null) continue;
             for (var point : npc.getAi().getWaypointPath().getWaypoints()) {
-                standsWell(npc.getId() + " on the way", point.x(), point.y(), point.z());
+                standsWell(seenBy(npc), npc.getId() + " on the way", point.x(), point.y(), point.z());
             }
         }
         registry.getAllTransportLocations()
                 .forEach(one -> standsWell(one.getId() + "", one.getX(), one.getY(), one.getZ()));
+    }
+
+    /** Chairs are where a daily routine sends somebody to sit, beds are near where it sends them to sleep. */
+    @Test
+    void daysLeadToChairsAndBeds() {
+        for (NpcDefinition npc : registry.getAllNpcs()) {
+            if (npc.getRoutine() == null) continue;
+            Schematic seen = seenBy(npc);
+            for (RoutineStep step : npc.getRoutine().getSteps()) {
+                if (step.getPlace() == null) continue;
+                var place = step.getPlace();
+                int x = (int) Math.floor(place.x()), y = (int) Math.floor(place.y()), z = (int) Math.floor(place.z());
+                String who = npc.getId() + " at " + step.getAt() + ", " + x + " " + y + " " + z;
+                switch (step.getActivity()) {
+                    case SIT -> {
+                        assertThat(state(seen, x, y, z)).as(who).contains("_stairs", "half=bottom");
+                        assertThat(isFree(seen, x, y + 1, z)).as(who + " has room").isTrue();
+                    }
+                    case SLEEP -> {
+                        List<String> near = new ArrayList<>();
+                        for (int dx = -BED_NEAR; dx <= BED_NEAR; dx++) {
+                            for (int dz = -BED_NEAR; dz <= BED_NEAR; dz++) near.add(state(seen, x + dx, y, z + dz));
+                        }
+                        assertThat(near).as(who).anyMatch(one -> one.contains("_bed[") && one.contains("part=head"));
+                    }
+                    default -> standsWell(seen, who, place.x(), place.y(), place.z());
+                }
+            }
+        }
+    }
+
+    /** Nobody walks into a wall in a scene, and no camera is inside of one, whatever look the players see. */
+    @Test
+    void scenesPlayInTheOpen() {
+        List<Schematic> all = new ArrayList<>(List.of(zone.blocks()));
+        for (Site site : registry.getAllSites()) site.getLooks().forEach(look -> all.add(seen(site, look.getKey())));
+        for (var scene : registry.getAllScenes()) {
+            for (var step : scene.getSteps()) {
+                String[] at = step.value() == null ? new String[0] : step.value().split(" ");
+                if (step.action() != SceneStep.Action.TELEPORT && step.action() != SceneStep.Action.WALK) continue;
+                standsWell(seenBy(registry.getNpc(step.npc()).orElseThrow()), scene.getId() + ": " + step.npc(),
+                        Double.parseDouble(at[0]), Double.parseDouble(at[1]), Double.parseDouble(at[2]));
+            }
+            for (var shot : scene.getCamera().getShots()) {
+                for (Schematic blocks : all) {
+                    assertThat(isFree(blocks, (int) shot.x(), (int) shot.y(), (int) shot.z()))
+                            .as(scene.getId() + ": camera at " + shot.atSeconds() + " in " + blocks.name()).isTrue();
+                }
+            }
+        }
+    }
+
+    /** The blocks around an NPC: those of the look that it belongs to, or of the world. */
+    private Schematic seenBy(NpcDefinition npc) {
+        if (npc.getAvailability() == null) return zone.blocks();
+        for (DialogueCondition one : npc.getAvailability().getConditions()) {
+            if (one.getType() != DialogueCondition.Type.SITE_LOOK || !"==".equals(one.getOperator())
+                    || Look.WORLD.equals(one.getValue())) continue;
+            return seen(registry.getSite(NamespacedId.of(one.getTarget())).orElseThrow(), one.getValue());
+        }
+        return zone.blocks();
+    }
+
+    /** The zone as it is seen in a look of a site. */
+    protected Schematic seen(Site site, String key) {
+        return seen.computeIfAbsent(site.getId() + " " + key, any -> laidOver(site, key));
+    }
+
+    private Schematic laidOver(Site site, String key) {
+        Schematic world = zone.blocks();
+        Schematic look;
+        try {
+            look = SchematicReader.read(key, contents.looks().get(new ZoneContents.LookFile(site.getId(), key)));
+        } catch (SchematicParseException e) {
+            throw new AssertionError(key, e);
+        }
+        var area = site.getArea();
+        assertThat(List.of(look.width(), look.height(), look.length())).as("size of " + key)
+                .containsExactly(area.x2() - area.x1() + 1, area.y2() - area.y1() + 1, area.z2() - area.z1() + 1);
+        List<String> palette = new ArrayList<>(world.palette());
+        int first = palette.size();
+        palette.addAll(look.palette());
+        // Each call of blocks() is a copy.
+        int[] cells = world.blocks(), shown = look.blocks();
+        for (int y = 0; y < look.height(); y++) {
+            for (int z = 0; z < look.length(); z++) {
+                for (int x = 0; x < look.width(); x++) {
+                    int cell = shown[(y * look.length() + z) * look.width() + x];
+                    if (look.palette().get(cell).equals("minecraft:structure_void")) continue;
+                    cells[((y + area.y1()) * world.length() + z + area.z1()) * world.width() + x + area.x1()] = first + cell;
+                }
+            }
+        }
+        return new Schematic(key, world.width(), world.height(), world.length(), palette, cells, world.blockEntities(), List.of());
     }
 
     /** The same for the dungeons, whose places count from the corner of the land and not from that of the building. */
@@ -245,8 +356,11 @@ abstract class BundledZoneTest {
         Set<NamespacedId> worn = registry.getAllNpcs().stream().map(one -> one.getDisplay().getSkinPainted())
                 .filter(one -> one != null && !one.isEmpty()).map(NamespacedId::of).collect(Collectors.toSet());
         assertThat(worn).isEqualTo(contents.skins().keySet());
-        Set<NamespacedId> spoken = registry.getAllNpcs().stream().map(one -> one.getDialogueId())
-                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Set<NamespacedId> spoken = registry.getAllNpcs().stream().flatMap(npc -> Stream.concat(
+                        Stream.ofNullable(npc.getDialogueId()),
+                        npc.getRoutine() == null ? Stream.empty() : npc.getRoutine().getSteps().stream()
+                                .map(RoutineStep::getDialogueId).filter(java.util.Objects::nonNull)))
+                .collect(Collectors.toSet());
         assertThat(spoken).isEqualTo(registry.getAllDialogues().stream().map(one -> one.getId()).collect(Collectors.toSet()));
         for (var skin : contents.skins().values()) {
             assertThat(com.storynpcs.domain.skin.SkinPng.problem(skin)).isEmpty();
@@ -262,6 +376,25 @@ abstract class BundledZoneTest {
                 contents.blockEntities().stream().map(one -> one.data().getStringOr("Settings", "")));
         assertThat(texts.flatMap(text -> Pattern.compile(namespace + ":[a-z0-9_./-]+").matcher(text).results())
                 .map(MatchResult::group)).isNotEmpty().allMatch(ids::contains);
+    }
+
+    /** The game only says so in its log when it cannot read what makes an item special, and gives a plain one. */
+    @Test
+    void whatIsSpecialAboutItemsCanBeRead() throws IOException {
+        ObjectMapper json = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        for (var definition : contents.definitions()) {
+            List<JsonNode> items = new ArrayList<>();
+            for (String field : List.of("itemData", "components")) {
+                items.addAll(new ObjectMapper(new YAMLFactory()).readTree(definition.text()).findValues(field));
+            }
+            for (JsonNode item : items) {
+                if (!item.isTextual() || item.textValue().isBlank()) continue;
+                JsonNode parts = json.readTree(item.textValue());
+                List<JsonNode> texts = new ArrayList<>(parts.findValues("minecraft:custom_name"));
+                parts.findValues("minecraft:lore").forEach(lines -> lines.forEach(texts::add));
+                for (JsonNode text : texts) json.readTree(text.textValue());
+            }
+        }
     }
 
     /** The settings of all blocks of this kind, by where they are. */

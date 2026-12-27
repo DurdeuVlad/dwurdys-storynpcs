@@ -1,0 +1,45 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+schemaVersion: 1
+id: "sorrelwick:dorrit"
+display:
+  name: "Dorrit"
+  title: "Innkeeper"
+  skinPainted: "sorrelwick:dorrit"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:dorrit"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+trader:
+  marketName: "The Open Door"
+  listings:
+    - { listingId: "stew", offerItemId: "minecraft:rabbit_stew", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 3 }
+    - { listingId: "bread", offerItemId: "minecraft:bread", offerCount: 6, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "beef", offerItemId: "minecraft:cooked_beef", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 5 }
+    - { listingId: "honey", offerItemId: "minecraft:honey_bottle", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 2 }
+    - { listingId: "pie", offerItemId: "minecraft:pumpkin_pie", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 5 }
+    - { listingId: "arrows", offerItemId: "minecraft:arrow", offerCount: 16, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "salad", offerItemId: "minecraft:beetroot_soup", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 2 }
+    - { listingId: "gapple", offerItemId: "minecraft:golden_apple", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 30 }
+routine:
+  steps:
+    - at: "06:00"
+      do: "WORK"
+    # She closes at ten: a trader who sleeps does not trade.
+    - at: "22:30"
+      do: "SLEEP"
+      place: { x: 40.5, y: 11, z: 60.5 }
+      refusal: "The inn is closed. Even I sleep, now that there are mornings."
+voice:
+  lines:
+    idle:
+      - "Leave it open, leave it open!"
+      - "Radishes! Fresh radishes! I could kiss them."
+  idleSeconds: 45

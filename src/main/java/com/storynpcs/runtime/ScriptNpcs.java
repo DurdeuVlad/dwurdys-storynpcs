@@ -174,7 +174,7 @@ public final class ScriptNpcs implements ScriptHostApi.NpcSink {
     @Override
     public boolean walkHome(String scriptId, ScriptContext context, String name, double speed) {
         StoryNpcEntity npc = npc(context);
-        BlockPos home = npc == null ? null : npc.getStartPosition();
+        BlockPos home = npc == null ? null : npc.homePosition();
         return home != null && walkTo(scriptId, context, home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
                 name, speed);
     }

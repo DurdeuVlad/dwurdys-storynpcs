@@ -1,0 +1,37 @@
+# Went out to look for the others.
+schemaVersion: 1
+id: "sorrelwick:stilled_archer"
+display:
+  name: "Stilled Hunter"
+  skinPainted: "sorrelwick:stilled_archer"
+level: { from: "REGION", min: 20, max: 24, statsFor: 21 }
+stats:
+  maxHealth: 24
+  attackDamage: 2
+  melee:
+    attackDelayTicks: 26
+  movementSpeed: 0.27
+  aggroRange: 14
+  respawnTimeSeconds: 150
+  xpReward: 3
+  ranged:
+    enabled: true
+    damage: 4
+    range: 14
+    fireRateTicks: 55
+    accuracyPercent: 60
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole wood.
+  defendAllies: false
+factionId: "sorrelwick:stilled"
+inventory:
+  lootFor: "FIGHTERS"
+  minCoins: 1
+  maxCoins: 4
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bow", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:arrow", count: 6 }, chancePercent: 60 }

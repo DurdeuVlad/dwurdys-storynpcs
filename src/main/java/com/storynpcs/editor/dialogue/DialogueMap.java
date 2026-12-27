@@ -61,8 +61,9 @@ public final class DialogueMap {
         while (!queue.isEmpty()) {
             String from = queue.poll();
             for (VisualEdge answer : layout.edgesFrom(from)) {
-                String to = answer.getTargetNodeId();
-                if (to != null && columns.putIfAbsent(to, columns.get(from) + 1) == null) queue.add(to);
+                for (String to : answer.nextLines()) {
+                    if (columns.putIfAbsent(to, columns.get(from) + 1) == null) queue.add(to);
+                }
             }
         }
         return columns;

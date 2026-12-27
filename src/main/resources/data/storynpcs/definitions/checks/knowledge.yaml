@@ -1,0 +1,10 @@
+schemaVersion: 1
+id: "storynpcs:knowledge"
+name: "Knowledge"
+color: 9425919
+about: "Know what others do not."
+bonuses:
+  - amount: 1
+    from: "PLAYER_LEVEL"
+    per: 10
+    most: 5

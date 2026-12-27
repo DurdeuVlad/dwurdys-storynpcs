@@ -1,0 +1,46 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+# A farmer who works: she cuts the ripe crops around her and sows them again, but only while her routine says WORK.
+schemaVersion: 1
+id: "sorrelwick:bettany"
+display:
+  name: "Bettany"
+  title: "Farmer"
+  skinPainted: "sorrelwick:bettany"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:bettany"
+factionId: "sorrelwick:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_hoe", count: 1 }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+job:
+  type: "FARMER"
+  workRadiusBlocks: 10
+  farmHarvest: true
+routine:
+  steps:
+    - at: "06:30"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 38.5, y: 5.0, z: 69.5 }
+      radius: 1
+      lines:
+        - "Elsie, that is not a hat. Elsie, that is SOUP."
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 84.5, y: 10, z: 90.5 }
+voice:
+  lines:
+    idle:
+      - "Grow! Grow! Not so fast!"
+      - "Who has let the sheep in? ELSIE!"
+  idleSeconds: 45

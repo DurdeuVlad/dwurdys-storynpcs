@@ -1,0 +1,18 @@
+# The answer that starts it also starts the cutscene scenes/the_longest_winter.yaml.
+schemaVersion: 1
+id: "sorrelwick:w1_the_longest_winter"
+title: "The Longest Winter"
+description: "In Sorrelwick it has been winter for seven years, and it ends at the last fence. Reeve Sunniva Hale wants you to get warm first, and to ask Dorrit what she thinks."
+completionText: "Somebody here knows more than they say. Somebody always does."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+objectives:
+  - { id: "dorrit", type: "TALK_TO_NPC", target: "sorrelwick:dorrit_in_winter", description: "Talk to Dorrit in the inn, the biggest house on the square" }
+  - { id: "sunniva", type: "TALK_TO_NPC", target: "sorrelwick:sunniva_in_winter", description: "Go back to Sunniva" }
+rewards:
+  # All nine quests together lead from level 20 to level 24.
+  - { type: "EXPERIENCE", target: "xp", amount: 14 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 20 }
+  # Useful for the next quest, for whoever has no luck with dice.
+  - { type: "ITEM", target: "minecraft:honey_bottle", amount: 2 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

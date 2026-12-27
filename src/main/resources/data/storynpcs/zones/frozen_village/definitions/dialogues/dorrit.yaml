@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: "sorrelwick:dorrit"
+title: "Dorrit"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Leave the door open! I never thought that I would say that. Sit, @player. What will it be?"
+    options:
+      - text: "Show me the menu."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "When is it full here?"
+        targetNodeId: "full"
+      - text: "Any news?"
+        targetNodeId: "news"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  full:
+    id: "full"
+    text: "From six in the evening, all of them, until I throw them out at ten. Elsie has to go at eight and tells everybody that it is unfair."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  news:
+    id: "news"
+    text: "A peddler has come! A real one, with a feather! He says that we were not on his map. I said that I would like to see that map. He has drawn us in with a flower."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Come back hungry."

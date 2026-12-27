@@ -18,6 +18,7 @@ Authoring is YAML-first. Each definition is one YAML document with a
 | `regions/` | `Region`: named areas with levels, music and rules, see [regions](REGIONS.md) |
 | `boards/` | `QuestBoard`: new tasks for each player every day, see [quest boards](BOARDS.md) |
 | `dungeons/` | `Dungeon`: a copy for every party, see [party dungeons](DUNGEONS.md) |
+| `checks/` | `SkillCheck`: what players can be good at in a conversation, see [skill checks](CHECKS.md) |
 | `events/` | `WorldEvent`: raids, caravans and holidays, see [world events](EVENTS.md) |
 | `animations/` | `NpcAnimation`: poses an NPC moves through |
 

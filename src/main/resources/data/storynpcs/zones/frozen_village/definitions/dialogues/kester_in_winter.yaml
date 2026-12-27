@@ -1,0 +1,64 @@
+# The first one whom players meet. He sends them to the square.
+schemaVersion: 1
+id: "sorrelwick:kester_in_winter"
+title: "Kester"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Halt! I mean, welcome. Nobody comes here any more, so I am out of practice."
+    options:
+      - text: "Is it not spring?"
+        targetNodeId: "spring"
+      - text: "Who is in charge?"
+        targetNodeId: "reeve"
+      - text: "You look cold."
+        targetNodeId: "cold"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  spring:
+    id: "spring"
+    text: "Behind you it is. Look, there is a flower. In front of you it is the first day of February, and it has been for seven years. The snow begins at this gate and ends at the last fence."
+    options:
+      - text: "Who is in charge?"
+        targetNodeId: "reeve"
+      - text: "Something else."
+        targetNodeId: "greeting"
+  reeve:
+    id: "reeve"
+    text: "Sunniva Hale. On the square, straight ahead, in front of the bell tower. The coat is red, you cannot miss it. Everything else is white."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  cold:
+    id: "cold"
+    text: "I am the night watchman, and I stand here by day too, because this is the warmest place in the village. Four steps further and I could take my hood off. But then I would not be on duty."
+    options:
+      - text: "Take it off. I will keep watch."
+        targetNodeId: "hood"
+        check: { id: "sorrelwick:persuasion", difficulty: 11, failNodeId: "proud", afterPass: "KEEP" }
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  hood:
+    id: "hood"
+    text: "Just for a moment. Oh. Oh, that is what it feels like. Do not tell anybody that a grown man cried because of the sun."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  proud:
+    id: "proud"
+    text: "No. If I start with that, I will never go back in."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind the ice by the sundial."

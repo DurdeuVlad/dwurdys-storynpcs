@@ -39,6 +39,8 @@ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.Level;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.InteractionHand;
@@ -355,27 +357,27 @@ public class DungeonGameTests {
     }
 
     /** The server for game tests has only the dimensions of Minecraft; a real one reads ours from the data of the mod. */
-    private static void addDimension(MinecraftServer server) {
-        if (server.getLevel(DungeonLand.NIGHT) != null) return;
-        var file = Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "dimension/dungeons.json");
+    static void addDimension(MinecraftServer server, ResourceKey<Level> dimension) {
+        if (server.getLevel(dimension) != null) return;
+        var file = dimension.identifier().withPath(path -> "dimension/" + path + ".json");
         try (var in = server.getResourceManager().getResourceOrThrow(file).openAsReader()) {
             LevelStem stem = LevelStem.CODEC.parse(server.registryAccess().createSerializationContext(JsonOps.INSTANCE),
                     JsonParser.parseReader(in)).getOrThrow();
             var storage = MinecraftServer.class.getDeclaredField("storageSource");
             storage.setAccessible(true);
             var data = server.getWorldData();
-            server.forgeGetWorldMap().put(DungeonLand.NIGHT, new ServerLevel(server, Util.backgroundExecutor(),
+            server.forgeGetWorldMap().put(dimension, new ServerLevel(server, Util.backgroundExecutor(),
                     (LevelStorageSource.LevelStorageAccess) storage.get(server), new DerivedLevelData(data, data.overworldData()),
-                    DungeonLand.NIGHT, stem, false, 0, List.of(), false));
+                    dimension, stem, false, 0, List.of(), false));
             server.markWorldsDirty();
-            NeoForge.EVENT_BUS.post(new LevelEvent.Load(server.getLevel(DungeonLand.NIGHT)));
+            NeoForge.EVENT_BUS.post(new LevelEvent.Load(server.getLevel(dimension)));
         } catch (IOException | ReflectiveOperationException e) {
-            throw new IllegalStateException("the dimension of the dungeons could not be made", e);
+            throw new IllegalStateException("the dimension " + dimension.identifier() + " could not be made", e);
         }
     }
 
     private static void save(GameTestHelper helper, Dungeon dungeon, Building building) {
-        addDimension(helper.getLevel().getServer());
+        addDimension(helper.getLevel().getServer(), DungeonLand.NIGHT);
         helper.onEachTick(() -> LockSupport.parkNanos(2_000_000)); // else 6000 ticks can pass before a copy is loaded
         WorkGameTests.ground(helper);
         helper.assertTrue(dungeon.validate().isValid(), dungeon.validate().formatReport());

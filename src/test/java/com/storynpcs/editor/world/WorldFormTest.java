@@ -7,9 +7,11 @@ import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
+import com.storynpcs.domain.check.SkillCheck;
 import com.storynpcs.domain.board.BoardTask;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.dungeon.DungeonDifficulty;
 import com.storynpcs.domain.dungeon.DungeonPerson;
@@ -158,6 +160,57 @@ class WorldFormTest {
         place.setDimensionPolicy(place.getDimensionPolicy());
         String json = DefinitionForm.write(place);
         assertEquals(json, new TravelForm(json, CATALOG, () -> here).toJson());
+    }
+
+    // ---- changing places ----
+
+    @Test
+    @DisplayName("A new changing place is a box around the author, and only lacks a name")
+    void newSite() {
+        SiteForm form = new SiteForm("", CATALOG, () -> here);
+        assertEquals(List.of("world.site.name"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, "world.site.name", " Old Mill ");
+        assertTrue(form.problems().isEmpty());
+        var site = DefinitionForm.read(com.storynpcs.domain.site.Site.class, form.toJson()).orElseThrow();
+        assertEquals("Old Mill", site.getName());
+        assertEquals("minecraft:the_nether", site.getDimension().toString());
+        assertTrue(site.getArea().contains(10, 63, -4));
+        assertFalse(site.getArea().isWholeHeight());
+    }
+
+    @Test
+    @DisplayName("The word of a new look follows its name, until somebody writes one")
+    void wordOfALook() {
+        SiteForm form = new SiteForm("", CATALOG, () -> here);
+        form.run(row(form, "world.site.look.add").run());
+        set(form, "world.site.look.0.name", "The Rebuilt Mühle!");
+        assertEquals("the_rebuilt_muhle", form.definition().getLooks().getFirst().getKey());
+        set(form, "world.site.look.0.key", "rebuilt");
+        set(form, "world.site.look.0.name", "New mill");
+        assertEquals("rebuilt", form.definition().getLooks().getFirst().getKey());
+        assertFalse(form.set(row(form, "world.site.look.0.key"), "world"));
+        SiteForm later = new SiteForm(form.toJson(), CATALOG, () -> here);
+        form.definition().getLooks().getFirst().setName("x");
+        assertEquals("rebuilt", later.definition().getLooks().getFirst().getKey());
+    }
+
+    @Test
+    @DisplayName("The first look that fits is seen, so their order can be changed")
+    void orderOfLooks() {
+        SiteForm form = new SiteForm("", CATALOG, () -> here);
+        form.run(row(form, "world.site.look.add").run());
+        form.run(row(form, "world.site.look.add").run());
+        form.run(row(form, "world.site.look.1.earlier").run());
+        assertEquals(List.of("look_2", "look_1"), form.definition().getLooks().stream().map(one -> one.getKey()).toList());
+    }
+
+    @Test
+    @DisplayName("A box that is too large says so before it is saved")
+    void largeSite() {
+        SiteForm form = new SiteForm("", CATALOG, () -> here);
+        set(form, "world.site.name", "Mill");
+        set(form, "world.site.to", "2000 80 0");
+        assertFalse(form.problems().isEmpty());
     }
 
     // ---- spawners and wild NPCs ----
@@ -313,6 +366,40 @@ class WorldFormTest {
         form.run(row(form, "world.scene.step.0").run());
         form.run(row(form, "world.scene.step.0").remove());
         assertTrue(form.problems().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Shots are taken from where the author stands, sort themselves, and stay open while they are edited")
+    void shotsOfTheCamera() {
+        SceneForm form = new SceneForm("", CATALOG, () -> here);
+        set(form, "world.scene.name", "Arrival");
+        assertTrue(form.fields(true).stream().noneMatch(field -> field.id().startsWith("world.scene.camera.")));
+        form.run(row(form, "world.scene.shot.add").run());
+        assertEquals("10.5 65.62 -3.5", form.value(row(form, "world.scene.shot.0.place")), "at the eyes of the author");
+        assertEquals("90 0", form.value(row(form, "world.scene.shot.0.direction")));
+        here = new Spot("minecraft:the_nether", 20.5, 64, -3.5, 0);
+        form.run(row(form, "world.scene.shot.add").run());
+        set(form, "world.scene.shot.1.look", "storynpcs:goblin");
+        set(form, "world.scene.shot.1.text", "Long ago");
+        assertFalse(form.set(row(form, "world.scene.shot.1.direction"), "north"));
+        set(form, "world.scene.shot.1.direction", "-90 12.5");
+        set(form, "world.scene.camera.watchers", "PARTY");
+        form.run(row(form, "world.scene.shot.add").run());
+        set(form, "world.scene.shot.2.time", "2");
+        set(form, "world.scene.shot.1.move", "LINEAR");
+        assertTrue(form.problems().isEmpty(), () -> form.problems().toString());
+        var camera = DefinitionForm.read(SceneDefinition.class, form.toJson()).orElseThrow().getCamera();
+        assertEquals(List.of(0.0, 2.0, 4.0), camera.getShots().stream().map(com.storynpcs.creator.scene.CameraShot::atSeconds).toList());
+        assertEquals("Long ago", camera.getShots().get(2).text());
+        assertEquals(-90, camera.getShots().get(2).yaw());
+        assertEquals(com.storynpcs.creator.scene.SceneCamera.Watchers.PARTY, camera.getWatchers());
+        assertFalse(form.definition().validate().hasErrors());
+        set(form, "world.scene.shot.1.time", "4");
+        assertFalse(form.problems().isEmpty(), "two shots at once");
+        form.run(row(form, "world.scene.shot.1").remove());
+        assertTrue(form.problems().isEmpty());
+        set(form, "world.scene.camera.seconds", "3");
+        assertFalse(form.problems().isEmpty(), "the last shot comes after the end");
     }
 
     @Test
@@ -690,6 +777,48 @@ class WorldFormTest {
         assertEquals(form.toJson(), new DungeonForm(form.toJson(), CATALOG, inBuilding).toJson());
     }
 
+    /** One for each thing that a bonus can grow with. */
+    private List<WorldForm> openChecks() {
+        List<WorldForm> all = new ArrayList<>();
+        CheckForm first = new CheckForm("", CATALOG);
+        row(first, "world.check.bonus.add").run().run();
+        for (FormField.Option from : row(first, "world.check.bonus.0.from").options()) {
+            CheckForm form = new CheckForm("", CATALOG);
+            row(form, "world.check.bonus.add").run().run();
+            set(form, "world.check.bonus.0.from", from.value());
+            row(form, "world.check.bonus.0.condition.add").run().run();
+            all.add(form);
+        }
+        return all;
+    }
+
+    @Test
+    @DisplayName("A skill only needs a name, and its bonuses are made in the form")
+    void newCheck() {
+        CheckForm form = new CheckForm("", CATALOG);
+        assertEquals(List.of("world.check.name"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, "world.check.name", "Charm");
+        set(form, "world.check.dice", "2d6");
+        row(form, "world.check.bonus.add").run().run();
+        set(form, "world.check.bonus.0.from", "FACTION_POINTS");
+        assertFalse(form.problems().isEmpty(), "it needs a faction");
+        set(form, "world.check.bonus.0.target", GUILD.toString());
+        set(form, "world.check.bonus.0.per", "500");
+        row(form, "world.check.bonus.add").run().run();
+        set(form, "world.check.bonus.1.from", "FIXED");
+        set(form, "world.check.bonus.1.amount", "-2");
+        assertEquals(List.of(), form.problems().stream().map(WorldForm.Problem::text).toList());
+        SkillCheck saved = DefinitionForm.read(SkillCheck.class, form.toJson()).orElseThrow();
+        assertFalse(saved.validate().hasErrors(), () -> saved.validate().formatReport(5));
+        assertEquals("2d6", saved.getDice());
+        assertEquals(DialogueCondition.Type.FACTION_POINTS, saved.getBonuses().get(0).getFrom());
+        assertNull(saved.getBonuses().get(1).getFrom());
+        assertEquals(-2, saved.getBonuses().get(1).getAmount());
+        assertEquals(form.toJson(), new CheckForm(form.toJson(), CATALOG).toJson());
+        form.run(row(form, "world.check.bonus.0").remove());
+        assertEquals(1, form.definition().getBonuses().size());
+    }
+
     /** One form with everything open that can be open, for each goal and each reward. */
     private List<WorldForm> openDungeons() {
         List<WorldForm> all = new ArrayList<>();
@@ -767,6 +896,13 @@ class WorldFormTest {
             if (action != SceneStep.Action.SAY) set(scene, "world.scene.step.0.does", action.name());
             scenes.add(scene);
         }
+        for (var move : com.storynpcs.creator.scene.CameraShot.Move.values()) {
+            SceneForm filmed = new SceneForm("", CATALOG, () -> here);
+            filmed.run(row(filmed, "world.scene.shot.add").run());
+            set(filmed, "world.scene.shot.0.move", move.name());
+            scenes.add(filmed);
+        }
+        for (String error : List.of("shots_same", "shot_late", "direction")) texts.exists(FormText.of("world.scene.error." + error));
         texts.exists(FormText.of("world.scene.line.follow.stop"));
         texts.exists(FormText.of("world.scene.line.attack.stop"));
         texts.exists(FormText.of("world.scene.error.step"));
@@ -780,13 +916,21 @@ class WorldFormTest {
         set(closed, "world.region.enter_level", "5");
         TitleForm title = new TitleForm("", CATALOG);
         row(title, "world.title.condition.add").run().run();
-        List<WorldForm> forms = new ArrayList<>(List.of(title, closed, new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
+        SiteForm site = new SiteForm("", CATALOG, () -> here);
+        row(site, "world.site.look.add").run().run();
+        row(site, "world.site.look.add").run().run();
+        row(site, "world.site.look.1.condition.add").run().run();
+        for (String text : List.of("look.line.given", "error.key", "error.twice", "error.large")) texts.exists(FormText.of("world.site." + text));
+        List<WorldForm> forms = new ArrayList<>(List.of(title, site, closed, new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
                 new WildForm("", CATALOG, () -> here), new RecipeForm("", CATALOG), large,
                 new PlayerForm(PlayerForm.write(record()), CATALOG)));
         forms.addAll(scenes);
         forms.addAll(openEvents());
         forms.addAll(openBoards());
         forms.addAll(openDungeons());
+        forms.addAll(openChecks());
+        texts.exists(FormText.of("world.check.error.target"));
+        texts.exists(FormText.of("world.check.line.of"));
         for (String error : List.of("enemies", "defeat", "reach", "use", "hold", "no_difficulty", "same_key", "players", "key",
                 "not_in_building", "no_block")) texts.exists(FormText.of("world.dungeon.error." + error));
         for (String line : List.of("room.line", "room.line.enemies", "no_room")) texts.exists(FormText.of("world.dungeon." + line));

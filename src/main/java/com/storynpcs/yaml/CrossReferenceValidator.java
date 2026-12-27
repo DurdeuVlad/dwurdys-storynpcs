@@ -14,6 +14,8 @@ import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.role.smith.BlacksmithRole;
 import com.storynpcs.domain.role.smith.UpgradeStep;
 import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.routine.Activity;
+import com.storynpcs.domain.routine.RoutineStep;
 import com.storynpcs.integration.OutsideKind;
 
 import java.util.ArrayList;
@@ -121,6 +123,7 @@ public class CrossReferenceValidator {
                 });
             }
             if (npc.getBoss() != null) checkBoss(npc, registry, result);
+            if (npc.getRoutine() != null) checkRoutine(npc, registry, result);
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
                     result.addWarning("REF_NPC_MARK_QUEST_MISSING",
@@ -180,6 +183,20 @@ public class CrossReferenceValidator {
                                             graph.getId(), node.getId(), targetId));
                         }
 
+                        if (edge.getCheck() != null) {
+                            String failId = edge.getCheck().getFailNodeId();
+                            if (failId == null || !graph.getNodes().containsKey(failId)) {
+                                result.addError("GRAPH_DANGLING_EDGE",
+                                        String.format("Dialogue '%s' node '%s' option points to non-existent node '%s' for a failed check",
+                                                graph.getId(), node.getId(), failId));
+                            }
+                            if (edge.getCheck().getId() != null && registry.getCheck(edge.getCheck().getId()).isEmpty()) {
+                                result.addWarning("GRAPH_CHECK_NOT_FOUND",
+                                        String.format("Dialogue '%s' node '%s' asks for the unknown skill check '%s', which nobody has a bonus for",
+                                                graph.getId(), node.getId(), edge.getCheck().getId()));
+                            }
+                        }
+
                         // Validate conditions
                         if (edge.getConditions() != null) {
                             for (DialogueCondition cond : edge.getConditions()) {
@@ -227,6 +244,21 @@ public class CrossReferenceValidator {
             // Validate rewards (VULN-35)
             QuestPartChecks.rewards(owner, quest.getRewards(), registry, result);
             QuestPartChecks.timeLimit(owner, quest.getTimeLimitSeconds(), result);
+        }
+
+        for (var check : registry.getAllChecks()) {
+            for (int i = 0; i < check.getBonuses().size(); i++) {
+                var bonus = check.getBonuses().get(i);
+                String where = "Skill check '" + check.getId() + "' bonus " + (i + 1);
+                var asked = new java.util.ArrayList<>(bonus.getConditions());
+                if (bonus.getFrom() != null) asked.add(new DialogueCondition(bonus.getFrom(), bonus.getTarget(), ">=", "1"));
+                for (DialogueCondition condition : asked) {
+                    if (!conditionTargetExists(condition, registry)) {
+                        result.addWarning("REF_CHECK_BONUS_MISSING", where + " asks for unknown '" + condition.getTarget()
+                                + "', so nobody gets it");
+                    }
+                }
+            }
         }
 
         for (var board : registry.getAllBoards()) checkBoard(board, registry, result);
@@ -351,8 +383,10 @@ public class CrossReferenceValidator {
             case FACTION_STANDING, FACTION_POINTS -> registry.getFaction(id).isPresent();
             case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
             case TITLE -> registry.getTitle(id).isPresent();
+            case CHECK -> registry.getCheck(id).isPresent();
             case NPC_DEFEATS, BOSS_DROPS -> registry.getNpc(id).isPresent();
             case DUNGEON -> registry.getDungeon(id).isPresent();
+            case SITE_LOOK -> registry.getSite(id).filter(site -> site.knows(condition.getValue().trim())).isPresent();
             default -> true;
         };
     }
@@ -451,6 +485,13 @@ public class CrossReferenceValidator {
                 result.addWarning("GRAPH_ACTION_TITLE_NOT_FOUND",
                         String.format("Dialogue '%s' gives unknown title '%s'", graphId, action.getTarget()));
             }
+        } else if (action.getType() == DialogueAction.Type.SHOW_LOOK) {
+            String look = action.getValue() == null ? "" : action.getValue().trim();
+            if (NamespacedId.parse(action.getTarget()).flatMap(registry::getSite)
+                    .filter(site -> look.equals(com.storynpcs.domain.site.Look.AUTO) || site.knows(look)).isEmpty()) {
+                result.addWarning("GRAPH_ACTION_LOOK_NOT_FOUND", String.format(
+                        "Dialogue '%s' shows the unknown look '%s' of the site '%s'", graphId, look, action.getTarget()));
+            }
         } else if (action.getType() == DialogueAction.Type.OPEN_BOARD) {
             if (NamespacedId.parse(action.getTarget()).flatMap(registry::getBoard).isEmpty()) {
                 result.addWarning("GRAPH_ACTION_BOARD_NOT_FOUND",
@@ -533,6 +574,23 @@ public class CrossReferenceValidator {
     }
 
     /** Warnings only: the fight goes on without what is missing. */
+    private static void checkRoutine(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        for (RoutineStep step : npc.getRoutine().getSteps()) {
+            String where = "NPC '" + npc.getId() + "' at " + step.getAt();
+            if (step.getDialogueId() != null && registry.getDialogue(step.getDialogueId()).isEmpty()) {
+                result.addError("REF_NPC_DIALOGUE_MISSING", where + " references unknown dialogue '" + step.getDialogueId() + "'");
+            }
+            if (step.getAnimation() != null && registry.findAnimation(step.getAnimation()) == null) {
+                result.addWarning("REF_NPC_ANIMATION_MISSING", where + " has unknown animation '" + step.getAnimation()
+                        + "', so it moves as usual");
+            }
+            boolean hasOwnPath = npc.getAi() != null && npc.getAi().getWaypointPath().size() > 0;
+            if (step.getActivity() == Activity.PATROL && !hasOwnPath && (step.getPath() == null || step.getPath().size() == 0)) {
+                result.addWarning("NPC_IDLE_ROUTINE", where + " walks from point to point, but there are no points, so it stands still");
+            }
+        }
+    }
+
     private static void checkBoss(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
         List<BossAttack> attacks = new ArrayList<>(npc.getBoss().getAttacks());
         for (BossPhase phase : npc.getBoss().getPhases()) {

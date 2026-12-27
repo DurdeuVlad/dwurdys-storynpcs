@@ -42,6 +42,20 @@ public class SceneDefinition {
     @JsonProperty
     private List<SceneStep> steps = new java.util.ArrayList<>();
 
+    /** Lets players see the scene through a camera. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(value = com.fasterxml.jackson.annotation.JsonInclude.Include.CUSTOM, valueFilter = NoCamera.class)
+    private SceneCamera camera = new SceneCamera();
+
+    /** Keeps a scene without a camera as short in its file as it was before there were cameras. */
+    static final class NoCamera {
+        @Override
+        public boolean equals(Object value) { return value == null || value instanceof SceneCamera camera && !camera.isUsed(); }
+
+        @Override
+        public int hashCode() { return 0; }
+    }
+
     public static final int MAX_STEPS = 512;
 
     /** Recovery behavior when the scene is cancelled mid-play. */
@@ -114,6 +128,10 @@ public class SceneDefinition {
         this.steps = steps == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(steps);
     }
 
+    /** Never null; see {@link SceneCamera#isUsed()}. */
+    public SceneCamera getCamera() { return camera; }
+    public void setCamera(SceneCamera camera) { this.camera = camera == null ? new SceneCamera() : camera; }
+
     public CancelRecovery getCancelRecovery() { return cancelRecovery; }
     public void setCancelRecovery(CancelRecovery cancelRecovery) {
         this.cancelRecovery = cancelRecovery == null ? CancelRecovery.RESTORE_POSITIONS : cancelRecovery;
@@ -126,9 +144,10 @@ public class SceneDefinition {
             result.addError("SCENE_OVER_BUDGET",
                     participantTemplateIds.size() + " participants exceed maxEntities " + maxEntities);
         }
-        if (stages.isEmpty() && steps.isEmpty()) {
+        if (stages.isEmpty() && steps.isEmpty() && !camera.isUsed()) {
             result.addWarning("SCENE_EMPTY", "scene has no stages and no steps");
         }
+        camera.validate(result);
         if (steps.size() > MAX_STEPS) {
             result.addError("SCENE_OVER_BUDGET", steps.size() + " steps exceed " + MAX_STEPS);
         }

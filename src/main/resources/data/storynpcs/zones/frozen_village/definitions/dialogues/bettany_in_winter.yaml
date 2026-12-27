@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: "sorrelwick:bettany_in_winter"
+title: "Bettany"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "If you are looking for the barn, that was it. The roof came down in the third winter. Nobody was in it, thank heaven, only the hay."
+    options:
+      - text: "What do you farm here?"
+        targetNodeId: "farm"
+      - text: "Is Elsie your daughter?"
+        targetNodeId: "elsie"
+      - text: "Why do you stay?"
+        targetNodeId: "why"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  farm:
+    id: "farm"
+    text: "Hope, mostly. Every March I walk along the fence and look where the first row would go. I could sow it with my eyes closed."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  elsie:
+    id: "elsie"
+    text: "She is. She talks to a snowman, and she has never had wet feet from grass. If you have a minute for her, she will remember it for a year."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  why:
+    id: "why"
+    text: "You cannot carry a field away on your back."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Watch your head. There is still a beam up there that has not decided."

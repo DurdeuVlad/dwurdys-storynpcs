@@ -1,0 +1,71 @@
+# The board on the square: everybody gets 3 of these tasks, and others the next day. It hangs in the winter and in the spring.
+schemaVersion: 1
+id: "sorrelwick:village_work"
+name: "Village Work"
+about: "Snow or no snow, somebody has to do it."
+tasksPerPlayer: 3
+reset: "DAILY"
+swap: { most: 3, free: 1, priceItem: { itemId: "storynpcs:coin" }, price: 5, rise: 5 }
+# After all three. Everybody gets the coins and picks one of the others.
+chest:
+  - { type: "ITEM", target: "storynpcs:coin", amount: 35 }
+  - { type: "ITEM", target: "minecraft:golden_apple", amount: 2, pick: true }
+  - { type: "ITEM", target: "minecraft:experience_bottle", amount: 12, pick: true }
+  - { type: "ITEM", target: "minecraft:diamond", amount: 2, pick: true }
+tasks:
+  - key: "stilled"
+    title: "Rest for the Stilled"
+    description: "More of them have come to the Cold Acre. Put @count to rest."
+    step: { id: "task", type: "KILL_ENTITY", target: "faction:sorrelwick:stilled", requiredCount: 5 }
+    mostCount: 9
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 10 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 16 }
+      - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 10 }
+  - key: "isbrand"
+    title: "Remind him of the bell"
+    description: "He sits in his ring again and hums. Defeat Isbrand."
+    step: { id: "task", type: "KILL_ENTITY", target: "sorrelwick:isbrand", requiredCount: 1 }
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 14 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 35 }
+      - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 10 }
+  - key: "stones"
+    title: "Look after a stone"
+    description: "Yrsa wants to know whether it still stands."
+    step: { id: "task", type: "VISIT_LOCATION", target: "place:sorrelwick_stone_garden", requiredCount: 1 }
+    otherTargets: ["place:sorrelwick_stone_pond", "place:sorrelwick_stone_lane"]
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 5 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 8 }
+      - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 10 }
+  - key: "wood"
+    title: "For the fire: @target"
+    description: "Dorrit's fire does not go out, in no season. Bring @count."
+    step: { id: "task", type: "COLLECT_ITEM", target: "minecraft:charcoal", requiredCount: 12, consume: true }
+    otherTargets: ["minecraft:coal", "#minecraft:logs"]
+    mostCount: 24
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 6 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 12 }
+      - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 10 }
+  - key: "flowers"
+    title: "Flowers for the pond"
+    description: "Somebody puts them there every morning. Today it is your turn. Bring @count small flowers."
+    step: { id: "task", type: "COLLECT_ITEM", target: "#minecraft:small_flowers", requiredCount: 5, consume: true }
+    mostCount: 10
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 5 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 10 }
+      - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 10 }
+  - key: "bread"
+    title: "Bread for the inn"
+    description: "Everybody eats in the evening. Bake @count."
+    step: { id: "task", type: "CRAFT_ITEM", target: "minecraft:bread", requiredCount: 6 }
+    mostCount: 12
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 5 }
+      - { type: "ITEM", target: "storynpcs:coin", amount: 9 }
+      - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 10 }

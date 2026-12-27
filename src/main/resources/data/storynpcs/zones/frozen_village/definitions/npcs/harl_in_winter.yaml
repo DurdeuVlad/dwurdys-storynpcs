@@ -1,0 +1,29 @@
+# The winter set of the village: SITE_LOOK shows this NPC only to players who see the look "winter".
+schemaVersion: 1
+id: "sorrelwick:harl_in_winter"
+display:
+  name: "Harl"
+  title: "Hunter"
+  skinPainted: "sorrelwick:harl_in_winter"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:harl_in_winter"
+factionId: "sorrelwick:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w6_the_ones_who_walked_out" }
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bow", count: 1 }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "==", value: "winter" }
+voice:
+  lines:
+    idle:
+      - "Quiet."
+      - "There. Between the birches. No. Snow."
+  idleSeconds: 45

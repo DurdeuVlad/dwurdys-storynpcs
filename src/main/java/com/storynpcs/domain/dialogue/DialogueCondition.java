@@ -11,7 +11,7 @@ public class DialogueCondition {
         HAS_ITEM,         // target: itemId, value: count
         HAS_PERMISSION,   // target: permission node
         DIALOGUE_SEEN,    // target: dialogueId, value: true (default) or false
-        TIME_OF_DAY,      // target: DAY or NIGHT
+        TIME_OF_DAY,      // target: DAY, NIGHT or a span such as 18:00..22:00
         PLAYER_LEVEL,     // target: LEVEL, operator: >=, <=, >, <, ==, value: experience level
         LEVEL,            // operator: >=, <=, >, <, ==, value: the level that NPCs are compared with, see levels.playerLevelFrom
         REGION,           // target: region id, operator: == (the player is there) or !=
@@ -24,7 +24,9 @@ public class DialogueCondition {
         NPC_DEFEATS,      // target: NPC id, operator: >=, <=, >, <, ==, value: how often the player beat it
         GEAR_LEVEL,       // target: item id, #tag or *, operator: >=, <=, >, <, ==, value: the highest level among what the player carries and wears
         DUNGEON,          // target: dungeon id, or with #difficulty for that one or harder, or *; operator, value: how often finished
-        BOSS_DROPS        // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
+        BOSS_DROPS,       // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
+        SITE_LOOK,        // target: site id, operator: == or !=, value: the look that the player sees there, or world
+        CHECK             // target: skill check id, operator: >=, <=, >, <, ==, value: the bonus of the player
     }
 
     @JsonProperty(required = true)

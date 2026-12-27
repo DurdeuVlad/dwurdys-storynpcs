@@ -1,0 +1,86 @@
+# The winter that stayed. He sits in his ring in every look of the village, so whoever has ended the winter can go up again.
+# Rank BOSS makes four times the health and one and a half times the damage of the numbers below. The diamond sword adds 7.
+schemaVersion: 1
+id: "sorrelwick:isbrand"
+display:
+  name: "Isbrand"
+  title: "The Winter That Stayed"
+  skinPainted: "sorrelwick:isbrand"
+  modelSize: 7
+  bossBarMode: 2
+  bossBarColor: "BLUE"
+level: { from: "RANGE", min: 23, max: 23, rank: "BOSS", statsFor: 23 }
+stats:
+  maxHealth: 56
+  attackDamage: 0
+  melee:
+    attackDelayTicks: 38
+  movementSpeed: 0.27
+  aggroRange: 11
+  respawnTimeSeconds: 300
+  xpReward: 14
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  defendAllies: false
+  returnToStart: true
+factionId: "sorrelwick:stilled"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 30
+  maxCoins: 45
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:diamond_sword", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:diamond", count: 2 }, chancePercent: 100 }
+    - { item: { itemId: "minecraft:blue_ice", count: 8 }, chancePercent: 60 }
+    - item: { itemId: "minecraft:diamond_sword", count: 1, components: '{"minecraft:custom_name":"\"Last of February\"","minecraft:enchantments":{"minecraft:sharpness":4,"minecraft:unbreaking":3}}' }
+      chancePercent: 20
+    - item: { itemId: "minecraft:diamond_boots", count: 1, components: '{"minecraft:custom_name":"\"Boots of the Dancer\"","minecraft:enchantments":{"minecraft:frost_walker":2,"minecraft:feather_falling":4}}' }
+      chancePercent: 20
+    - item: { itemId: "minecraft:bow", count: 1, components: '{"minecraft:custom_name":"\"North Wind\"","minecraft:enchantments":{"minecraft:power":4,"minecraft:punch":2}}' }
+      chancePercent: 20
+boss:
+  # The ring. Who leaves it is out of the fight.
+  arenaRadius: 19
+  startRadius: 9
+  resetSeconds: 10
+  healthPerPlayerPercent: 60
+  damagePerPlayerPercent: 5
+  startLine: "A guest. How rare. Do sit down. You will not get up again."
+  resetLine: "Leaving so early? The winter is long."
+  attacks:
+    - { type: "CIRCLE", damage: 6, radius: 5, warningTicks: 26, effect: "minecraft:slowness", effectTicks: 40 }
+  phases:
+    - name: "Frost"
+      attacks:
+        - { type: "CONE", damage: 6, radius: 9, effect: "minecraft:slowness", effectTicks: 60, line: "Breathe with me." }
+    - name: "Snow"
+      belowHealthPercent: 65
+      line: "Eleven came to look for the spring. They are still here. Say hello."
+      helper: "sorrelwick:rime_wolf"
+      helperCount: 2
+      attacks:
+        - { type: "CONE", damage: 6, radius: 9, effect: "minecraft:slowness", effectTicks: 60 }
+        - { type: "ROCKS", damage: 6, block: "minecraft:packed_ice" }
+        - { type: "SHIELD", durationTicks: 80, shieldHealth: 25, line: "Knock, knock." }
+    - name: "The last night of February"
+      belowHealthPercent: 30
+      line: "I gave him my WORD! What have you people ever given me?"
+      damagePercent: 115
+      pauseTicks: 28
+      look:
+        modelSize: 8
+        tint: 0x9FD0FF
+        movementSpeed: 0.3
+      attacks:
+        - { type: "ROCKS", damage: 6, count: 10, block: "minecraft:blue_ice" }
+        - { type: "CHARGE", damage: 8, aim: "FARTHEST" }
+voice:
+  lines:
+    kill:
+      - "Sleep. It is what one does here."
+    death:
+      - "Take it, then. It was always... too warm..."

@@ -1,0 +1,19 @@
+# Winter stays here in every look of the village. A region with a higher priority wins where two lie over each other.
+schemaVersion: 1
+id: "sorrelwick:cold_acre"
+name: "The Cold Acre"
+subtitle: "Winter never left"
+color: 10476799
+dimension: "minecraft:overworld"
+priority: 1
+minLevel: 20
+maxLevel: 23
+areas:
+  - { x1: 80, y1: -2032, z1: 2, x2: 123, y2: 2031, z2: 41 }
+foundXp: 5
+rules:
+  BUILD: DENY
+  PVP: DENY
+  EXPLOSIONS: DENY
+  MOB_GRIEFING: DENY
+  MONSTERS: DENY

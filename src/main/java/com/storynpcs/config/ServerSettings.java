@@ -1,6 +1,8 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.check.CheckShow;
+import com.storynpcs.domain.check.Dice;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.level.LevelGrowth;
 import com.storynpcs.domain.level.LevelRange;
@@ -11,6 +13,7 @@ import com.storynpcs.domain.npc.MissingDrops;
 import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
+import com.storynpcs.runtime.orchestration.SkipRule;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -144,6 +147,10 @@ public final class ServerSettings {
     public static final Setting<Boolean> BOARDS_CHESTS;
     public static final Setting<Boolean> BOARDS_SHARING;
 
+    public static final Setting<Boolean> SITES_ENABLED;
+    public static final Setting<Boolean> SITES_FADE;
+    public static final Setting<Boolean> SITES_MESSAGES;
+
     public static final Setting<Boolean> DUNGEONS_ENABLED;
     public static final Setting<Long> DUNGEONS_MAX_COPIES;
     public static final Setting<Boolean> DUNGEONS_OPEN_ANYWHERE;
@@ -155,6 +162,13 @@ public final class ServerSettings {
     public static final Setting<Boolean> DUNGEONS_SHOW_BAR;
     public static final Setting<Boolean> DUNGEONS_SHOW_TITLES;
     public static final Setting<Long> DUNGEONS_BUILD_MILLISECONDS;
+
+    public static final Setting<Boolean> CHECKS_ENABLED;
+    public static final Setting<String> CHECKS_DICE;
+    public static final Setting<Boolean> CHECKS_EXTREMES_DECIDE;
+    public static final Setting<CheckShow> CHECKS_SHOW;
+    public static final Setting<Boolean> CHECKS_SHOW_LOCKED;
+    public static final Setting<Long> CHECKS_RETRY_MINUTES;
     public static final Setting<String> DAYS_TIME_ZONE;
     public static final Setting<Long> DAYS_START_HOUR;
     public static final Setting<DayOfWeek> DAYS_WEEK_START;
@@ -194,10 +208,19 @@ public final class ServerSettings {
     public static final Setting<Long> AUCTIONS_MAX_PRICE;
     public static final IdListSetting AUCTIONS_BLOCKED_ITEMS;
 
+    public static final Setting<Boolean> ROUTINES_ENABLED;
+    public static final Setting<Long> ROUTINES_SPREAD_MINUTES;
+    public static final Setting<Long> ROUTINES_CATCH_UP_BLOCKS;
+    public static final Setting<Boolean> ROUTINES_FETCH;
+
     public static final Setting<Boolean> COINS_WALLET;
     public static final Setting<String> COINS_NAME;
     public static final Setting<String> COINS_NAME_ONE;
     public static final Setting<Long> COINS_STARTING;
+
+    public static final Setting<Boolean> SCENES_CAMERA;
+    public static final Setting<SkipRule> SCENES_SKIP;
+    public static final Setting<Boolean> SCENES_PROTECT;
     public static final Setting<Long> COINS_MOST;
     public static final Setting<Boolean> COINS_PAYING;
     public static final Setting<Boolean> COINS_WITHDRAWING;
@@ -458,6 +481,27 @@ public final class ServerSettings {
         DUNGEONS_BUILD_MILLISECONDS = whole("dungeons.buildMilliseconds", 8, 1, 40,
                 "How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down.");
 
+        section("sites", "Places that do not look the same to everybody, such as a village that is only rebuilt for those who saved it. Without site files nothing here does anything.");
+        SITES_ENABLED = toggle("sites.enabled", true,
+                "Whether players see the looks of sites. When it is off, everybody sees the world as it is.");
+        SITES_FADE = toggle("sites.fade", true,
+                "Whether the screen goes black for a moment when a place changes around a player. Each site can turn it off for itself.");
+        SITES_MESSAGES = toggle("sites.messages", true,
+                "Whether players read and hear what a look says when a place changes to it.");
+        section("checks", "Skill checks in conversations: a roll of the dice, helped by what the player is good at. Without answers that have one nothing here does anything.");
+        CHECKS_ENABLED = toggle("checks.enabled", true,
+                "Whether answers with a skill check are rolled. Off, they all work without a roll, as if the player had succeeded.");
+        CHECKS_DICE = dice("checks.dice", Dice.D20,
+                "What is rolled, unless the file of a skill check names its own dice. With none there is no luck: the bonus of the player has to reach the difficulty.");
+        CHECKS_EXTREMES_DECIDE = toggle("checks.extremesDecide", true,
+                "Whether the best roll always succeeds and the worst one always fails, such as a 20 and a 1 on 1d20.");
+        CHECKS_SHOW = choice("checks.show", CheckShow.CHANCE,
+                "What players see on an answer before they choose it. CHANCE: how likely it works, with what helps them. DIFFICULTY: the number they need, with what helps them. NOTHING: only the name of the skill.", CheckShow.values());
+        CHECKS_SHOW_LOCKED = toggle("checks.showLocked", true,
+                "Whether players still see an answer that they can't try again yet, in gray and with the reason. Off, it is gone until then.");
+        CHECKS_RETRY_MINUTES = whole("checks.retryMinutes", 20, 0, 525_600,
+                "How many minutes of real time players wait before they can try a failed check again, unless the answer says something else.");
+
         section("days", "When a new day begins for daily and weekly quests, quest boards, dungeons and ranking boards.");
         DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
                 "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
@@ -476,6 +520,14 @@ public final class ServerSettings {
                 "Whether banned players are left out.");
         RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
                 "How many players the list has that opens with a click on a board.");
+
+        section("scenes", "Scenes that players see through a camera. Without a camera in the file of a scene nothing here does anything.");
+        SCENES_CAMERA = toggle("scenes.camera", true,
+                "Whether scenes with a camera are cutscenes. Without it players see them with their own eyes, like any other scene.");
+        SCENES_SKIP = choice("scenes.skip", SkipRule.AS_MADE,
+                "Whether players can skip cutscenes. AS_MADE is what the file of each scene says.", SkipRule.values());
+        SCENES_PROTECT = toggle("scenes.protect", true,
+                "Whether players take no damage while they see a cutscene, and no monster goes after them.");
 
         section("coins", "Coins, which anything can cost and any quest, chest or NPC can give.");
         COINS_WALLET = toggle("coins.wallet", true,
@@ -554,6 +606,16 @@ public final class ServerSettings {
                 "The highest price.");
         AUCTIONS_BLOCKED_ITEMS = items("auctions.blockedItems",
                 "Items that nobody can sell to other players, also not inside of a box.", "minecraft:elytra", "#minecraft:swords", "othermod:*");
+
+        section("routines", "What NPCs do at which time of the day. NPCs without a routine in their file never change.");
+        ROUTINES_ENABLED = toggle("routines.enabled", true,
+                "Whether NPCs live by the daily routines in their files. Off, they go home and do the same all day.");
+        ROUTINES_SPREAD_MINUTES = whole("routines.spreadMinutes", 10, 0, 60,
+                "Each NPC sets out up to so many minutes of the game later than its file says, so that a village does not move all at once. 0 is on the minute.");
+        ROUTINES_CATCH_UP_BLOCKS = whole("routines.catchUpBlocks", 48, 16, 128,
+                "When no player is this near to an NPC and to where it goes, it is there at once instead of walking.");
+        ROUTINES_FETCH = toggle("routines.fetchFarNpcs", true,
+                "Whether NPCs also come to players from parts of the world that are not loaded, such as a home far from the tavern. Loads their chunks for ten seconds.");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
@@ -686,6 +748,14 @@ public final class ServerSettings {
                 });
     }
 
+    /** See {@link Dice}. */
+    private static Setting<String> dice(String name, Dice normally, String about) {
+        return add(name, about, Dice.ALLOWED, List.of("1d20", "2d6", "1d100", Dice.NONE_WORD),
+                file(name, about, " For example: 1d20, 2d6, 1d100 or none. Default: " + normally).define(name, normally.toString(),
+                        value -> value instanceof String text && Dice.parse(text).isPresent()),
+                text -> Dice.parse(text).map(Dice::toString));
+    }
+
     /** One word, such as the name of an objective. */
     private static Setting<String> word(String name, String normally, String about) {
         java.util.regex.Pattern word = java.util.regex.Pattern.compile("[A-Za-z0-9_.+-]{1,64}");
@@ -721,6 +791,9 @@ public final class ServerSettings {
             return Optional.empty();
         }
     }
+
+    /** What a skill check rolls that names no dice of its own. */
+    public static Dice checkDice() { return Dice.parse(CHECKS_DICE.get()).orElse(Dice.D20); }
 
     /** The clock for the times and days of world events. */
     public static ZoneId eventsZone() {
