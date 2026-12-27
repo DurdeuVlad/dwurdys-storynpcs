@@ -1,0 +1,51 @@
+# The board at the gate changes once a week and is the same for everybody, so that friends can hunt together.
+schemaVersion: 1
+id: "merrowhaven:bounties"
+name: "Bounties"
+about: "Sergeant Corin pays for quiet roads. The same work for everybody, new every week."
+tasksPerPlayer: 3
+reset: "WEEKLY"
+sameForEveryone: true
+swap: { most: 0 }
+tasksForChest: 3
+chest:
+  - { type: "ITEM", target: "minecraft:diamond", amount: 2 }
+  - { type: "ITEM", target: "minecraft:name_tag", amount: 1, chance: 50 }
+tasks:
+  - key: "tollmen"
+    title: "Wanted: tollmen"
+    description: "They stand in the court of the toll house and along the southern trail."
+    step: { id: "task", type: "KILL_ENTITY", target: "merrowhaven:tollman", requiredCount: 10 }
+    mostCount: 15
+    rewardsGrow: true
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 15 }
+      - { type: "ITEM", target: "minecraft:emerald", amount: 4 }
+      - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 20 }
+  - key: "archers"
+    title: "Wanted: archers"
+    step: { id: "task", type: "KILL_ENTITY", target: "merrowhaven:toll_archer", requiredCount: 6 }
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 15 }
+      - { type: "ITEM", target: "minecraft:spectral_arrow", amount: 16 }
+      - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 20 }
+  - key: "brutes"
+    title: "Wanted: cart breakers"
+    description: "Bring a friend. Bring two."
+    step: { id: "task", type: "KILL_ENTITY", target: "merrowhaven:toll_brute", requiredCount: 3 }
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 18 }
+      - { type: "ITEM", target: "minecraft:emerald", amount: 5 }
+      - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 20 }
+  - key: "king"
+    title: "Wanted: Vask"
+    description: "A king with no road is a man in a big chair. Remind him, again."
+    step: { id: "task", type: "KILL_ENTITY", target: "merrowhaven:vask", requiredCount: 1 }
+    mostCount: 3
+    rewardsGrow: true
+    conditions:
+      - { type: "LEVEL", target: "PLAYER", operator: ">=", value: "10" }
+    rewards:
+      - { type: "EXPERIENCE", target: "xp", amount: 20 }
+      - { type: "ITEM", target: "minecraft:emerald", amount: 4 }
+      - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 20 }

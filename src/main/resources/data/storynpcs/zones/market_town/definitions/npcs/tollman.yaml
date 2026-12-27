@@ -1,0 +1,41 @@
+# The level comes from the region where a tollman lives. Outside of one with levels, such as on the road, it is 11 to 13.
+# The numbers in this file are those of level 12.
+schemaVersion: 1
+id: "merrowhaven:tollman"
+display:
+  name: "Tollman"
+  skinPainted: "merrowhaven:tollman"
+level: { from: "REGION", min: 11, max: 13, statsFor: 12 }
+stats:
+  maxHealth: 28
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 0
+  melee:
+    attackDelayTicks: 25
+  movementSpeed: 0.28
+  aggroRange: 8
+  # Long enough for the fight with Vask, so that nobody comes back into it.
+  respawnTimeSeconds: 240
+  xpReward: 3
+ai:
+  movementType: "WANDERING"
+  walkingRange: 3
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole court.
+  defendAllies: false
+factionId: "merrowhaven:toll_gang"
+inventory:
+  lootFor: "FIGHTERS"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:emerald", count: 1 }, chancePercent: 30 }
+    - { item: { itemId: "minecraft:gold_nugget", count: 5 }, chancePercent: 50 }
+voice:
+  lines:
+    attack:
+      - "Toll! Everything you have!"
+      - "The road is not free!"
+    death:
+      - "Tell Vask... I was paid too little..."

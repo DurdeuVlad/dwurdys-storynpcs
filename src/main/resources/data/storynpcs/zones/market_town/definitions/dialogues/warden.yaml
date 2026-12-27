@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: "merrowhaven:warden"
+title: "Father Rime"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Welcome to the Winter Fair! Every morning until the sixth of January we feed the Winter Fire."
+    options:
+      - text: "What can I do?"
+        targetNodeId: "what"
+      - text: "The fire burned well."
+        targetNodeId: "won"
+        conditions:
+          - { type: "WORLD_EVENT", target: "merrowhaven:winter_fire", operator: "==", value: "WON" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  what:
+    id: "what"
+    text: "Bring coal and throw it into the basin behind me when the bell line appears on your screen. Then stay: the cold sends its strays. Whoever helps is called Winterheart, all year long."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  won:
+    id: "won"
+    text: "It did! And tomorrow it wants breakfast again."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Keep your feet dry."

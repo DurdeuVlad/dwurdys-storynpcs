@@ -1,0 +1,32 @@
+# Sells what somebody needs who goes to the toll house.
+schemaVersion: 1
+id: "merrowhaven:runa"
+display:
+  name: "Runa"
+  title: "Smith"
+  skinPainted: "merrowhaven:runa"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:runa"
+factionId: "merrowhaven:townsfolk"
+trader:
+  marketName: "Runa's Forge"
+  listings:
+    - { listingId: "sword", offerItemId: "minecraft:iron_sword", priceItemId: "minecraft:emerald", priceCount: 4 }
+    - { listingId: "helmet", offerItemId: "minecraft:iron_helmet", priceItemId: "minecraft:emerald", priceCount: 4 }
+    - { listingId: "chestplate", offerItemId: "minecraft:iron_chestplate", priceItemId: "minecraft:emerald", priceCount: 7 }
+    - { listingId: "leggings", offerItemId: "minecraft:iron_leggings", priceItemId: "minecraft:emerald", priceCount: 6 }
+    - { listingId: "boots", offerItemId: "minecraft:iron_boots", priceItemId: "minecraft:emerald", priceCount: 4 }
+    - { listingId: "shield", offerItemId: "minecraft:shield", priceItemId: "minecraft:emerald", priceCount: 2 }
+    - { listingId: "bow", offerItemId: "minecraft:bow", priceItemId: "minecraft:emerald", priceCount: 3 }
+    - { listingId: "arrows", offerItemId: "minecraft:arrow", offerCount: 24, priceItemId: "minecraft:emerald", priceCount: 1 }
+voice:
+  lines:
+    idle:
+      - "Hot. That is hot. That is also hot."
+      - "If it squeaks, bring it back."
+  idleSeconds: 45

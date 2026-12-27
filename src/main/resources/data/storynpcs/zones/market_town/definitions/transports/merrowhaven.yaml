@@ -1,0 +1,9 @@
+# A place that is listed in the journal (key K), so that nobody loses the town.
+schemaVersion: 1
+id: "merrowhaven:merrowhaven"
+name: "Merrowhaven"
+dimensionId: "minecraft:overworld"
+x: 80.5
+y: 7
+z: 74.5
+yaw: 180

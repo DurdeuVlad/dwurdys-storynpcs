@@ -1,0 +1,23 @@
+# Teaches fishing. The pier is hers, and there is room for one more.
+schemaVersion: 1
+id: "merrowhaven:nessa"
+display:
+  name: "Nessa"
+  title: "Fisher"
+  skinPainted: "merrowhaven:nessa"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:nessa"
+factionId: "merrowhaven:townsfolk"
+mark: { type: 1, color: 16776960, text: "!", quest: "merrowhaven:m2_something_for_the_pan" }
+voice:
+  lines:
+    idle:
+      - "Shh. They can hear you."
+      - "I had one this big. It had me, more like."
+      - "Fog tonight."
+  idleSeconds: 45

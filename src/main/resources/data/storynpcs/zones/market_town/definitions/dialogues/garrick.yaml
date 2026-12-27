@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: "merrowhaven:garrick"
+title: "Garrick"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "If it holds water, I made it. If it does not, my nephew did."
+    options:
+      - text: "Need a hand?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m3_barrels_for_the_boats", value: "NOT_STARTED" }
+      - text: "How do I make one again?"
+        targetNodeId: "check"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m3_barrels_for_the_boats", value: "IN_PROGRESS" }
+      - text: "Which ship is that?"
+        targetNodeId: "ship"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "I need two more barrels before the ship sails, and my nephew has gone fishing. Six planks and two wooden slabs make one. My workbench is over there. Two barrels, and there may be something at the bottom of an old one for you."
+    options:
+      - text: "Two barrels, coming up."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m3_barrels_for_the_boats" }
+      - text: "I have two left hands."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Planks up the sides, slabs across the top and the bottom. And make them yourself: I know my own barrels when I see them."
+  check:
+    id: "check"
+    text: "Three planks up the left side, three up the right, a slab at the top and one at the bottom. The middle stays empty, that is where the herring goes."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  ship:
+    id: "ship"
+    text: "The Patient Heron. She has been leaving tomorrow for eleven days. Maud and the captain are not on speaking terms."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind the shavings."

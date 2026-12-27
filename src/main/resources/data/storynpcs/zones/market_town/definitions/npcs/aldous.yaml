@@ -1,0 +1,25 @@
+# Heals players who come near him.
+schemaVersion: 1
+id: "merrowhaven:aldous"
+display:
+  name: "Brother Aldous"
+  title: "Healer"
+  skinPainted: "merrowhaven:aldous"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:aldous"
+factionId: "merrowhaven:townsfolk"
+job:
+  type: "HEALER"
+  effectRadiusBlocks: 10
+  healAmount: 2
+voice:
+  lines:
+    idle:
+      - "Sit. Breathe. Bleed less."
+      - "Peppermint. It is always peppermint."
+  idleSeconds: 45

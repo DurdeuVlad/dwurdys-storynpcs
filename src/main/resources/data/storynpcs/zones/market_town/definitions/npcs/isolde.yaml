@@ -1,0 +1,23 @@
+# Gives the first quest and the title for the last fight. On Toll Day she is the one to protect.
+schemaVersion: 1
+id: "merrowhaven:isolde"
+display:
+  name: "Isolde Marr"
+  title: "Reeve of Merrowhaven"
+  skinPainted: "merrowhaven:isolde"
+stats:
+  maxHealth: 80
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "merrowhaven:isolde"
+factionId: "merrowhaven:townsfolk"
+mark: { type: 1, color: 16776960, text: "!", quest: "merrowhaven:m1_market_day" }
+voice:
+  lines:
+    idle:
+      - "Mind the goats. They have read the rules and do not care."
+      - "Two ships, one wagon, no wagon. Lovely."
+      - "The town hall is open. The town hall is always open."
+  idleSeconds: 45

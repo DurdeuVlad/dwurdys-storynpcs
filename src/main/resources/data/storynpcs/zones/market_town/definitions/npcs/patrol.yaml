@@ -1,0 +1,50 @@
+# Walks from the square to the harbour, back over the square to the gate, and again.
+schemaVersion: 1
+id: "merrowhaven:patrol"
+display:
+  name: "Watch"
+  title: "Merrowhaven"
+  skinPainted: "merrowhaven:guard"
+stats:
+  maxHealth: 70
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 3
+  aggroRange: 12
+  healthRegenPerSecond: 0.5
+  respawnTimeSeconds: 60
+ai:
+  movementType: "PATHING"
+  waypointPath:
+    mode: "LOOP"
+    waypoints:
+      - { x: 85.5, y: 7, z: 60.5, waitTicks: 80 }
+      - { x: 68.5, y: 7, z: 53.5, waitTicks: 0 }
+      - { x: 52.5, y: 7, z: 52.5, waitTicks: 0 }
+      - { x: 50.5, y: 7, z: 66.5, waitTicks: 100 }
+      - { x: 50.5, y: 7, z: 78.5, waitTicks: 80 }
+      - { x: 50.5, y: 7, z: 57.5, waitTicks: 0 }
+      - { x: 56.5, y: 7, z: 52.5, waitTicks: 0 }
+      - { x: 70.5, y: 7, z: 50.5, waitTicks: 0 }
+      - { x: 78.5, y: 7, z: 42.5, waitTicks: 60 }
+      - { x: 93.5, y: 7, z: 52.5, waitTicks: 0 }
+      - { x: 104.5, y: 7, z: 52.5, waitTicks: 100 }
+      - { x: 93.5, y: 7, z: 54.5, waitTicks: 0 }
+  tacticalStance: "GUARD"
+  attackOnSight: true
+factionId: "merrowhaven:townsfolk"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    interact:
+      - "New here? Reeve Isolde is in front of the town hall."
+      - "Bounties hang inside the gate. Town work hangs beside the hall."
+      - "The toll house is north of the eastern road. Do not go alone."
+    attack:
+      - "To arms!"
+  idleSeconds: 60
