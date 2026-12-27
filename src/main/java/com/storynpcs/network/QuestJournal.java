@@ -54,7 +54,7 @@ final class QuestJournal {
                         arrows ? QuestGuide.spotOf(p) : null))
                 .toList();
         return new QuestLogView(own.quests(), own.pending(), own.revision(), offers, bosses, places,
-                guide.followed(player));
+                mod.getPlayerTitles().rowsFor(player), guide.followed(player));
     }
 
     /** Readable objective and reward lines; sent as components so clients translate them. */

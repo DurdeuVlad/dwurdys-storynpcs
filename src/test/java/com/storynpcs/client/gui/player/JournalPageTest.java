@@ -6,6 +6,7 @@ import com.storynpcs.domain.panel.PlayerPanels.PlaceRow;
 import com.storynpcs.domain.panel.PlayerPanels.QuestDetails;
 import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
 import com.storynpcs.domain.panel.PlayerPanels.QuestRow;
+import com.storynpcs.domain.panel.PlayerPanels.TitleRow;
 import com.storynpcs.domain.quest.GuideSpot;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,9 @@ class JournalPageTest {
             List.of(quest("a:wolves", "IN_PROGRESS"), quest("a:daily", "COMPLETED"), quest("a:old", "COMPLETED")),
             List.of(), 1, List.of(offer("a:daily"), offer("a:new")),
             List.of(new BossRow("a:ogre", "Ogre", "", false, HERE)),
-            List.of(new PlaceRow("a:mill", "Mill", false, HERE), new PlaceRow("a:inn", "Inn", true, HERE)), "");
+            List.of(new PlaceRow("a:mill", "Mill", false, HERE), new PlaceRow("a:inn", "Inn", true, HERE)),
+            List.of(new TitleRow("a:hero", "Hero", 0x123456, "", true, true, false),
+                    new TitleRow("a:miner", "Miner", 0x654321, "Dig", false, false, false)), "");
 
     @Test
     void questsAreGroupedAndEachIsListedOnce() {
@@ -57,7 +60,7 @@ class JournalPageTest {
     void nobodyIsLedWhereTheServerDoesNotTell() {
         var silent = new QuestLogView(List.of(quest("a:wolves", "IN_PROGRESS")), List.of(), 1,
                 List.of(new OfferRow("a:new", "New", "Bram", QuestDetails.EMPTY)),
-                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), "");
+                List.of(new BossRow("a:ogre", "Ogre", "", true, null)), List.of(), List.of(), "");
         assertThat(JournalPage.QUESTS.rows(silent)).filteredOn(JournalPage.Row::canFollow)
                 .extracting(JournalPage.Row::key).containsExactly("quest:a:wolves");
         assertThat(JournalPage.BOSSES.rows(silent)).noneMatch(JournalPage.Row::canFollow);
@@ -67,5 +70,23 @@ class JournalPageTest {
     void bossesAndPlacesSayWhatIsNotThereYet() {
         assertThat(JournalPage.BOSSES.rows(view)).extracting(JournalPage.Row::note).containsExactly("beaten");
         assertThat(JournalPage.PLACES.rows(view)).extracting(JournalPage.Row::note).containsExactly("not_found", null);
+    }
+
+    @Test
+    void titlesAreThoseThePlayerHasAndThoseLeftToEarn() {
+        var rows = JournalPage.TITLES.rows(view);
+        assertThat(rows).extracting(JournalPage.Row::title).containsExactly("earned", "Hero", "to_earn", "Miner");
+        assertThat(rows).extracting(JournalPage.Row::note).containsExactly(null, "worn", null, null);
+        assertThat(rows.get(1).color()).isEqualTo(0x123456);
+        assertThat(rows.get(3).about().getString()).isEqualTo("Dig");
+        assertThat(rows).noneMatch(JournalPage.Row::canFollow);
+        assertThat(JournalPage.TITLES.count(view)).as("those that are earned").isEqualTo(1);
+    }
+
+    @Test
+    void aPageOfTitlesThatNobodyHasYetIsStillThere() {
+        var none = new QuestLogView(List.of(), List.of(), 1, null, null, null,
+                List.of(new TitleRow("a:miner", "Miner", 0, "", false, false, false)), "");
+        assertThat(JournalPage.of(none)).containsExactly(JournalPage.QUESTS, JournalPage.TITLES);
     }
 }

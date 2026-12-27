@@ -2720,6 +2720,19 @@ public class StoryNpcsApplicationService {
                 registry::getRegion, registry::removeRegion, List.of());
     }
 
+    public ValidationResult saveTitle(com.storynpcs.domain.title.Title title) {
+        return saveDefinitionFamily(title, "title", "titles", title.copy());
+    }
+
+    public CanonicalMutationResult saveTitle(MutationRequest request, com.storynpcs.domain.title.Title title) {
+        return mutateDefinitionFamily(request, title, "title", "titles", title.copy());
+    }
+
+    public CanonicalMutationResult deleteTitle(MutationRequest request) {
+        return deleteDefinitionFamily(request, "title", "titles",
+                registry::getTitle, registry::removeTitle, List.of());
+    }
+
     public ValidationResult saveEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
         return saveDefinitionFamily(event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
     }
@@ -2906,6 +2919,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getId();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
+        if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
@@ -2920,6 +2934,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
@@ -2935,6 +2950,7 @@ public class StoryNpcsApplicationService {
             case "transform" -> com.storynpcs.creator.transform.TransformRule.SCHEMA_VERSION;
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
+            case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
             case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
@@ -2969,6 +2985,8 @@ public class StoryNpcsApplicationService {
             t.validateDestinationContract().forEach(error -> result.addError("TRANSPORT_LOCATION_INVALID", error));
         } else if (payload instanceof com.storynpcs.domain.region.Region r) {
             result.merge(r.validate());
+        } else if (payload instanceof com.storynpcs.domain.title.Title t) {
+            result.merge(t.validate());
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             result.merge(e.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
@@ -3024,6 +3042,7 @@ public class StoryNpcsApplicationService {
             case "transform" -> registry.registerTransform((com.storynpcs.creator.transform.TransformRule) payload);
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
+            case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
             case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
@@ -3064,6 +3083,8 @@ public class StoryNpcsApplicationService {
             if (n.getRegionId() != null) fields.add(n.getRegionId().toString());
         } else if (payload instanceof com.storynpcs.domain.region.Region r) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
+        } else if (payload instanceof com.storynpcs.domain.title.Title t) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(e));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
@@ -3927,6 +3948,8 @@ public class StoryNpcsApplicationService {
                 case COMPLETE_QUEST -> "Complete quest";
                 case ADJUST_FACTION -> factionHint(action);
                 case GIVE_ITEM -> "Item: " + itemName(action.getTarget());
+                case GIVE_TITLE -> registry.getTitle(NamespacedId.of(action.getTarget()))
+                        .map(title -> "Title: " + title.getName()).orElse(null);
                 // what a command does is for the author to say in the answer itself
                 case EXECUTE_COMMAND, PLAY_ANIMATION -> null;
                 case OPEN_ROLE -> switch (com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
@@ -4159,6 +4182,10 @@ public class StoryNpcsApplicationService {
                     boolean found = progression.getFoundRegions().contains(NamespacedId.of(cond.getTarget()));
                     return found != "!=".equals(cond.getOperator());
                 }
+                case TITLE -> {
+                    boolean earned = progression.getEarnedTitles().contains(NamespacedId.of(cond.getTarget()));
+                    return earned != "!=".equals(cond.getOperator());
+                }
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
@@ -4319,6 +4346,7 @@ public class StoryNpcsApplicationService {
                         player.drop(stack, false);
                     }
                 }
+                case GIVE_TITLE -> earnTitle(playerUuid, NamespacedId.of(action.getTarget()));
                 case PLAY_ANIMATION -> {
                     if (minecraftServer == null || session.getNpcEntityUuid() == null) break;
                     for (var level : minecraftServer.getAllLevels()) {
@@ -6278,7 +6306,7 @@ public class StoryNpcsApplicationService {
                             + "|" + reward.getTarget() + "|" + reward.getAmount();
                     if (reward.getType() == QuestReward.Type.CUSTOM) rewardKey += "|" + reward.getCustomType();
                     switch (reward.getType()) {
-                        case EXPERIENCE, ITEM, COMMAND, CUSTOM -> {
+                        case EXPERIENCE, ITEM, COMMAND, CUSTOM, TITLE -> {
                             Set<String> delivered = progression.getDeliveredQuestRewards().get(questId);
                             if (delivered != null && delivered.contains(rewardKey)) {
                                 break; // granted before a failed commit — never deliver twice
@@ -6373,6 +6401,10 @@ public class StoryNpcsApplicationService {
         var override = rewardSideEffectOverride;
         if (override != null) {
             override.accept(playerUuid, reward);
+            return;
+        }
+        if (reward.getType() == QuestReward.Type.TITLE) {
+            earnTitle(playerUuid, NamespacedId.of(reward.getTarget()));
             return;
         }
         if (minecraftServer == null) return;
@@ -6750,6 +6782,12 @@ public class StoryNpcsApplicationService {
                             }
                         }
                     }
+                    case TITLE -> {
+                        // One that is gone now still counts, for when it comes back.
+                        if (NamespacedId.parse(reward.getTarget()).isEmpty()) {
+                            return QuestCompletionResult.rejected("INVALID_REWARD");
+                        }
+                    }
                     case CUSTOM -> {
                         if (reward.getCustomType().isBlank() || reward.getTarget() == null
                                 || reward.getTarget().isBlank() || reward.getAmount() <= 0) {
@@ -6927,6 +6965,59 @@ public class StoryNpcsApplicationService {
             if (forgotten > 0) saveProgression(playerUuid, progression);
             return forgotten;
         }
+    }
+
+    // ---- titles ----
+
+    private static TitleEvent titleEvent(UUID playerUuid, NamespacedId titleId, TitleEvent.Kind kind) {
+        return new TitleEvent(playerUuid, titleId, kind);
+    }
+
+    /** Gives a player a title for good; false when they had it. */
+    public boolean earnTitle(UUID playerUuid, NamespacedId titleId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (!progression.getEarnedTitles().add(titleId)) return false;
+            saveProgression(playerUuid, progression);
+        }
+        eventPublisher.publish(titleEvent(playerUuid, titleId, TitleEvent.Kind.EARNED));
+        return true;
+    }
+
+    /** Takes a title away, also when the player wears it; false when they did not have it. */
+    public boolean loseTitle(UUID playerUuid, NamespacedId titleId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (!progression.getEarnedTitles().remove(titleId)) return false;
+            if (titleId.equals(progression.getWornTitle())) progression.setWornTitle(null);
+            saveProgression(playerUuid, progression);
+        }
+        eventPublisher.publish(titleEvent(playerUuid, titleId, TitleEvent.Kind.LOST));
+        return true;
+    }
+
+    /**
+     * Puts a title on, in place of the one that is worn.
+     *
+     * @param titleId null to wear none
+     * @return false when the player has not earned it, or it is not in use
+     */
+    public boolean wearTitle(UUID playerUuid, NamespacedId titleId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        NamespacedId before;
+        synchronized (progression) {
+            if (titleId != null && (!progression.getEarnedTitles().contains(titleId)
+                    || registry.getTitle(titleId).filter(com.storynpcs.domain.title.Title::isEnabled).isEmpty())) {
+                return false;
+            }
+            before = progression.getWornTitle();
+            if (java.util.Objects.equals(before, titleId)) return true;
+            progression.setWornTitle(titleId);
+            saveProgression(playerUuid, progression);
+        }
+        if (before != null) eventPublisher.publish(titleEvent(playerUuid, before, TitleEvent.Kind.TAKEN_OFF));
+        if (titleId != null) eventPublisher.publish(titleEvent(playerUuid, titleId, TitleEvent.Kind.PUT_ON));
+        return true;
     }
 
     /** Lets the player have all lessons of this trainer again; false when there was none to forget. */

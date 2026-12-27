@@ -56,6 +56,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
+| `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
@@ -119,6 +120,11 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `regions.enterLimits` | `true` | true or false | Whether regions can turn away players who have too low a level or do not meet the conditions. |
 | `regions.rules` | `true` | true or false | Whether regions can forbid building, opening containers, fights between players and more. |
 | `regions.staffBypass` | `true` | true or false | Whether players with the permission storynpcs.regions may enter every region and do everything there. |
+| `titles.enabled` | `true` | true or false | Whether players earn and wear titles. When it is off, nobody loses what they have. |
+| `titles.overHead` | `true` | true or false | Whether the title is shown above the name over the head. |
+| `titles.inTabList` | `true` | true or false | Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay. |
+| `titles.inChat` | `false` | true or false | Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay. |
+| `titles.announce` | `PLAYER` | NOBODY, PLAYER, EVERYBODY | Who reads in the chat that a player earned a title. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

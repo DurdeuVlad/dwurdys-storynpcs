@@ -33,7 +33,8 @@ class QuestGuidePayloadTest {
         var view = new PlayerPanels.QuestLogView(List.of(), List.of(), 3,
                 List.of(new PlayerPanels.OfferRow("a:b", "Wolves", "Bram", details)),
                 List.of(new PlayerPanels.BossRow("a:ogre", "Ogre", "", false, SPOT)),
-                List.of(new PlayerPanels.PlaceRow("a:mill", "Mill", true, SPOT)), "quest:a:b");
+                List.of(new PlayerPanels.PlaceRow("a:mill", "Mill", true, SPOT)),
+                List.of(new PlayerPanels.TitleRow("a:hero", "Hero", 0xFFD37F, "Be one", true, true, false)), "quest:a:b");
         assertThat(RoleSerde.fromJson(RoleSerde.toJson(view), PlayerPanels.QuestLogView.class)).contains(view);
     }
 

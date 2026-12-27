@@ -117,6 +117,7 @@ final class WorldEntries {
         return switch (section) {
             case TRAVEL -> travel();
             case REGIONS -> regions();
+            case TITLES -> titles();
             case SPAWNERS -> spawners();
             case WILD -> wild();
             case SCENES -> scenes();
@@ -159,6 +160,18 @@ final class WorldEntries {
                         region.getRules().isEmpty() ? null : text("detail.rules", region.getRules().size())),
                 WorldEntries::spotOf, region -> null, region -> false,
                 service::saveRegion, service::deleteRegion, id -> {});
+    }
+
+    private Family<com.storynpcs.domain.title.Title> titles() {
+        var service = mod.getApplicationService();
+        return new Family<>("title", com.storynpcs.domain.title.Title.class, mod.getRegistry().getAllTitles(),
+                com.storynpcs.domain.title.Title::getId, com.storynpcs.domain.title.Title::setId, com.storynpcs.domain.title.Title::getName,
+                title -> Component.literal(title.getName()).withColor(title.getColor()),
+                title -> joined(title.isEnabled() ? null : text("detail.off"),
+                        text(title.getConditions().isEmpty() ? "detail.title_given" : "detail.title_earned"),
+                        title.isHidden() ? text("detail.title_hidden") : null),
+                title -> null, title -> null, title -> false,
+                service::saveTitle, service::deleteTitle, id -> {});
     }
 
     /** The middle of the floor of its first area. */
