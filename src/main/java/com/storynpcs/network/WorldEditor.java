@@ -307,6 +307,13 @@ public final class WorldEditor {
         byItself(player, mod).open(WorldSection.REGIONS, id.toString());
     }
 
+    /** @param id null for a new one */
+    public static void openTitle(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.TITLES, "", "", "", 0);
+        else editor.open(WorldSection.TITLES, id.toString());
+    }
+
     /** For commands: the form opens without the StoryNPCs screen behind it. */
     private static WorldEditor byItself(ServerPlayer player, StoryNpcs mod) {
         WorldEditor editor = new WorldEditor(player, mod);

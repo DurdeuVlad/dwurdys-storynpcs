@@ -202,8 +202,9 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
-            case REGION, REGION_FOUND -> {
-                requireNamespacedTarget(result, where, code, condition.getTarget(), "region");
+            case REGION, REGION_FOUND, TITLE -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(),
+                        condition.getType() == DialogueCondition.Type.TITLE ? "title" : "region");
                 requireSameOrNot(result, where, code, condition);
             }
             case WORLD_EVENT -> {
@@ -270,6 +271,8 @@ public final class DialogueGraphValidator {
                             where + " EXECUTE_COMMAND without command target");
                 }
             }
+            case GIVE_TITLE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "title");
             case PLAY_ANIMATION -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "animation");
             case OPEN_ROLE -> {

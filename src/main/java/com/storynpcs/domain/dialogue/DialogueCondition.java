@@ -19,7 +19,8 @@ public class DialogueCondition {
         WORLD_EVENT,      // target: event id, operator: == or !=, value: RUNNING, OCCUPIED, or WON or LOST for the last time
         DATE,             // target: days of the year such as 12-24 or 12-20..01-06, operator: == or !=
         SCOREBOARD,       // target: objective name, operator: >=, <=, >, <, ==, value: score
-        CUSTOM            // customType: what another mod knows, the rest depends on it
+        CUSTOM,           // customType: what another mod knows, the rest depends on it
+        TITLE             // target: title id, operator: == (the player has earned it) or !=
     }
 
     @JsonProperty(required = true)

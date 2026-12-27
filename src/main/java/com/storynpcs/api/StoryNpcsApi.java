@@ -224,6 +224,14 @@ public final class StoryNpcsApi {
                 service::saveRegion, service::deleteRegion);
     }
 
+    public DefinitionDomain<com.storynpcs.domain.title.Title> titles() {
+        return new DefinitionDomain<>(this, "title",
+                registry::getAllTitles,
+                com.storynpcs.domain.title.Title::getId,
+                com.storynpcs.domain.title.Title::getSchemaVersion,
+                service::saveTitle, service::deleteTitle);
+    }
+
     public DefinitionDomain<com.storynpcs.domain.worldevent.WorldEvent> events() {
         return new DefinitionDomain<>(this, "event",
                 registry::getAllEvents,

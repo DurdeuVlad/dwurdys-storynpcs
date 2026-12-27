@@ -430,7 +430,9 @@ class WorldFormTest {
         texts.exists(FormText.of("world.region.error.corner_flat"));
         RegionForm closed = new RegionForm("", CATALOG, () -> here);
         set(closed, "world.region.enter_level", "5");
-        List<WorldForm> forms = new ArrayList<>(List.of(closed, new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
+        TitleForm title = new TitleForm("", CATALOG);
+        row(title, "world.title.condition.add").run().run();
+        List<WorldForm> forms = new ArrayList<>(List.of(title, closed, new TravelForm("", CATALOG, () -> here), new SpawnerForm("", CATALOG, () -> here),
                 new WildForm("", CATALOG, () -> here), new RecipeForm("", CATALOG), large,
                 new PlayerForm(PlayerForm.write(record()), CATALOG)));
         forms.addAll(scenes);

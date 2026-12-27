@@ -6,6 +6,7 @@ import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.level.PartyLevel;
 import com.storynpcs.domain.level.PlayerLevelSource;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
+import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -112,6 +113,11 @@ public final class ServerSettings {
     public static final Setting<String> EVENTS_TIME_ZONE;
     /** Means the clock of the machine that the server runs on. */
     private static final String SERVER_ZONE = "server";
+    public static final Setting<Boolean> TITLES_ENABLED;
+    public static final Setting<Boolean> TITLES_OVER_HEAD;
+    public static final Setting<Boolean> TITLES_IN_TAB_LIST;
+    public static final Setting<Boolean> TITLES_IN_CHAT;
+    public static final Setting<TitleNews> TITLES_ANNOUNCE;
 
     public static final Setting<Boolean> SHOPS_ENABLED;
 
@@ -312,6 +318,17 @@ public final class ServerSettings {
                 "Whether running events wait while no player is on the server, so that nobody loses a village overnight.");
         EVENTS_TIME_ZONE = zone("events.timeZone",
                 "The clock for the times and days of events, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
+        section("titles", "Titles that players earn and wear. Without title files nothing here does anything.");
+        TITLES_ENABLED = toggle("titles.enabled", true,
+                "Whether players earn and wear titles. When it is off, nobody loses what they have.");
+        TITLES_OVER_HEAD = toggle("titles.overHead", true,
+                "Whether the title is shown above the name over the head.");
+        TITLES_IN_TAB_LIST = toggle("titles.inTabList", true,
+                "Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay.");
+        TITLES_IN_CHAT = toggle("titles.inChat", false,
+                "Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay.");
+        TITLES_ANNOUNCE = choice("titles.announce", TitleNews.PLAYER,
+                "Who reads in the chat that a player earned a title.", TitleNews.values());
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,

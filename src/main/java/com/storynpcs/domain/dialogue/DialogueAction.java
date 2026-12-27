@@ -19,7 +19,9 @@ public class DialogueAction {
         OPEN_DIALOGUE,
         CLOSE_DIALOGUE,
         /** Gives what another mod can give: customType names it, target which one, value how much. */
-        CUSTOM;
+        CUSTOM,
+        /** The player earns the title named by target. */
+        GIVE_TITLE;
 
         /** Whether a line can do this by itself: it must not lead away from the line that is being said. */
         public boolean worksOnLine() {

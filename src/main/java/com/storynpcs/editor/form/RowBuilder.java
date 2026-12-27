@@ -196,7 +196,7 @@ public abstract class RowBuilder {
             case TIME_OF_DAY -> new DialogueCondition(type, "DAY", "==", "");
             case PLAYER_LEVEL -> new DialogueCondition(type, "LEVEL", ">=", "10");
             case LEVEL -> new DialogueCondition(type, "PLAYER", ">=", "10");
-            case REGION, REGION_FOUND -> new DialogueCondition(type, "", "==", "");
+            case REGION, REGION_FOUND, TITLE -> new DialogueCondition(type, "", "==", "");
             case WORLD_EVENT -> new DialogueCondition(type, "", "==", "RUNNING");
             case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
             case SCOREBOARD -> new DialogueCondition(type, "", ">=", "1");
@@ -310,6 +310,10 @@ public abstract class RowBuilder {
             case DATE -> {
                 text(id + ".target", 16, target, value -> setTarget.accept(value.trim()))
                         .required().label(FormText.of("seen.days")).hint(FormText.of("seen.days.hint"));
+                operator(id, condition, "==", "!=");
+            }
+            case TITLE -> {
+                pick(id + ".target", Source.TITLE, target, setTarget).required().label(FormText.of("seen.title"));
                 operator(id, condition, "==", "!=");
             }
             case LEVEL -> {

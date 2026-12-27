@@ -10,7 +10,9 @@ public class QuestReward {
         FACTION_POINTS,
         COMMAND,
         /** What another mod gives, see {@link QuestReward#getCustomType}. */
-        CUSTOM
+        CUSTOM,
+        /** The title named by target; its amount does not matter. */
+        TITLE
     }
 
     @JsonProperty(required = true)

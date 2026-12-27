@@ -76,6 +76,9 @@ public final class QuestText {
             case FACTION_POINTS -> Component.translatable(KEY + "reward.faction",
                     faction(reward.getTarget(), registry),
                     (reward.getAmount() > 0 ? "+" : "") + reward.getAmount());
+            case TITLE -> Component.translatable(KEY + "reward.title", id(reward.getTarget())
+                    .flatMap(registry::getTitle).map(title -> Component.literal(title.getName()).withColor(title.getColor()))
+                    .orElseGet(() -> Component.literal(pretty(reward.getTarget()))));
             case COMMAND -> Component.literal("/" + reward.getTarget());
             case CUSTOM -> OutsideMod.kind(reward.getCustomType(), OutsideKind.Use.REWARD)
                     .map(kind -> outsideReward(kind, reward.getTarget(), reward.getAmount(), names))

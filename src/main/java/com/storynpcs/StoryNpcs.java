@@ -91,6 +91,8 @@ public class StoryNpcs {
             new com.storynpcs.runtime.region.RegionVisits(this, regions);
     private final com.storynpcs.runtime.region.RegionShapes regionShapes =
             new com.storynpcs.runtime.region.RegionShapes(this);
+    private final com.storynpcs.runtime.title.PlayerTitles playerTitles =
+            new com.storynpcs.runtime.title.PlayerTitles(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -274,6 +276,8 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(regionVisits::onRespawn);
         NeoForge.EVENT_BUS.addListener(regionVisits::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(regionShapes::onPlayerLogout);
+        playerTitles.register(NeoForge.EVENT_BUS);
+        eventPublisher.register(playerTitles::onStoryEvent);
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(NeoForge.EVENT_BUS);
         storyBlocks.register(NeoForge.EVENT_BUS);
@@ -316,6 +320,7 @@ public class StoryNpcs {
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
+        playerTitles.onServerTick(server);
         partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
@@ -430,6 +435,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.level.PlayerLevels getPlayerLevels() { return playerLevels; }
 
     public com.storynpcs.runtime.region.Regions getRegions() { return regions; }
+
+    public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
 
     public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
 
@@ -637,6 +644,7 @@ public class StoryNpcs {
         regionVisits.clear();
         regionShapes.clear();
         worldEvents.clear();
+        playerTitles.clear();
         squadCoordinators.clear();
         tunableSettings = null;
         runtimeTunables.resetToDefaults();
