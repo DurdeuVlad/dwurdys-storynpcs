@@ -58,7 +58,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
-| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, and to leave players out of ranking boards. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
 | `storynpcs.bosses` | To run boss fights by hand with `/storynpcs boss`: start one, choose the phase or the attack, make the boss start over. To change a fight they also need `storynpcs.npcs`. |
@@ -146,6 +146,11 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `titles.inTabList` | `true` | true or false | Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay. |
 | `titles.inChat` | `false` | true or false | Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay. |
 | `titles.announce` | `PLAYER` | NOBODY, PLAYER, EVERYBODY | Who reads in the chat that a player earned a title. |
+| `rankings.enabled` | `true` | true or false | Whether ranking boards show anybody. When it is off, everything is still counted. |
+| `rankings.refreshSeconds` | `60` | 5 to 3600 | How often boards bring their numbers up to date. |
+| `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |
+| `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
+| `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |

@@ -43,7 +43,11 @@ The server and all players need this version.
   everything it drops, empty until they have it. Conditions can ask how often a player beat an NPC (`NPC_DEFEATS`) and
   how many drops of a boss they have (`BOSS_DROPS`), so a title can need 100 goblins. Owners can hide what is not found
   yet, show the chances, or turn the log off, and change it with `/storynpcs boss log`.
-- The command `/storynpcs title`, the permission `storynpcs.titles`, the section `titles` in the
+- **Ranking boards.** A new block for the town square shows the best players: quests completed, victories over a boss
+  or any NPC, boss drops, titles, regions, level, reputation, or any scoreboard objective. It can count of all time or
+  only this month, week or day, comes in three sizes up to 5 x 5 blocks, and opens the whole list with a player's own
+  place on a click. The [guide](docs/creator/BLOCKS.md#ranking-board) has examples for time played and a race.
+- The commands `/storynpcs ranking` and `/storynpcs title`, the permission `storynpcs.titles`, the sections `titles` and `rankings` in the
   [settings](docs/CONFIGURATION.md), and a setting for each player.
 
 ### Fixed

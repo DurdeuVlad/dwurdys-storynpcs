@@ -20,6 +20,8 @@ final class EventCaravan {
 
     private static final double REACHED = 2.5;
     private static final double BEHIND = 2.5;
+    /** Animals are slower than people, so who falls behind hurries. */
+    private static final double MOST_HURRY = 3;
     /** After so long without a step, they are put at the next point: no wall may end an event. */
     private static final int STUCK_TICKS = 300;
 
@@ -111,7 +113,7 @@ final class EventCaravan {
                 mob.teleportTo(before.getX(), before.getY(), before.getZ());
             } else if (way > gap) {
                 Vec3 back = mob.position().subtract(before.position()).normalize().scale(gap - 0.5);
-                EventForce.go(mob, before.position().add(back.x, 0, back.z), way > gap + 4 ? speed * 1.4 : speed);
+                EventForce.go(mob, before.position().add(back.x, 0, back.z), speed * Math.clamp(way / gap, 1, MOST_HURRY));
             }
             before = mob;
         }

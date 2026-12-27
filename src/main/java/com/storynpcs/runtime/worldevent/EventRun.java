@@ -19,6 +19,7 @@ import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.item.SavedItemData;
 import com.storynpcs.runtime.boss.BossMusic;
 import com.storynpcs.runtime.party.KillCredit;
+import com.storynpcs.runtime.quest.QuestGuide;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -514,6 +515,11 @@ final class EventRun {
         state.left.clear();
         state.total.clear();
         state.helped.clear();
+        if (level != null) {
+            for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+                mod.getQuestWorldTracker().guide().stopFollowing(player, QuestGuide.EVENT + id);
+            }
+        }
         present = List.of();
         forgetScreens();
     }

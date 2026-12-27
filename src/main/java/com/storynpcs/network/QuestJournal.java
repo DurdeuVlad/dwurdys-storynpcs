@@ -73,7 +73,7 @@ final class QuestJournal {
         return new EventRow(event.getId().toString(), event.getName(), Component.Serializer.toJson(news.when(), registries),
                 news.isNow(), new QuestDetails(event.getAbout(),
                 news.task() == null ? List.of() : List.of(new QuestLine(Component.Serializer.toJson(news.task(), registries), 0, 1)),
-                QuestText.promised(event.getRewards(), mod.getRegistry(), mod.getIntegrations()).stream()
+                QuestText.promised(news.rewards(), mod.getRegistry(), mod.getIntegrations()).stream()
                         .map(reward -> Component.Serializer.toJson(reward, registries)).toList(),
                 arrows ? news.where() : null));
     }
