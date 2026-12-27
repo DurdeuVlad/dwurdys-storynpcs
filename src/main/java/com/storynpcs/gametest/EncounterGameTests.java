@@ -117,7 +117,10 @@ public final class EncounterGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(copies(mira).size() == 1, "she comes along"))
                 .thenExecute(() -> {
-                    helper.assertTrue(copies(mira).getFirst().teleport(new TeleportTransition(nether, arrival,
+                    StoryNpcEntity copy = copies(mira).getFirst();
+                    helper.assertTrue(copy.teleport(new TeleportTransition(helper.getLevel(), copy.position().add(0, 0.5, 0),
+                            Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)) != null, "a command can move her");
+                    helper.assertTrue(copy.teleport(new TeleportTransition(nether, arrival,
                             Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)) == null, "she does not walk into a portal alone");
                     player.teleport(new TeleportTransition(nether, arrival, Vec3.ZERO, 0, 0,
                             TeleportTransition.DO_NOTHING));

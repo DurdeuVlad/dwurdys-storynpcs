@@ -125,6 +125,8 @@ public class WorldLifecycleHandler {
 
     /** On the other side of a portal, whoever called or leads them would lose them. */
     public void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+        // The game also asks for a way within one dimension, such as the command tp.
+        if (event.getDimension().equals(event.getEntity().level().dimension())) return;
         if (com.storynpcs.runtime.job.SummonerWork.isCalled(event.getEntity())
                 || event.getEntity() instanceof com.storynpcs.entity.StoryNpcEntity npc && npc.getQuestPart() != null) {
             event.setCanceled(true);

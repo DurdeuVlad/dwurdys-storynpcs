@@ -619,6 +619,7 @@ public final class WorldEvents {
 
     /** On the other side of a portal nobody would count it, lead it or send it away. */
     private void onTravel(EntityTravelToDimensionEvent event) {
+        if (event.getDimension().equals(event.getEntity().level().dimension())) return; // the command tp asks too
         if (event.getEntity() instanceof Mob mob && mob.getPersistentData().contains(EventForce.EVENT_KEY)
                 && !EventForce.belongsToPlayer(mob)) event.setCanceled(true);
     }
