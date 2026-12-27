@@ -1,6 +1,8 @@
 package com.storynpcs.client.render;
 
+import com.storynpcs.client.ui.UiCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.storynpcs.client.boss.BossShield;
 import com.storynpcs.domain.animation.AnimatedPart;
 import com.storynpcs.domain.animation.AnimationFrame;
 import com.storynpcs.domain.animation.FigurePose;
@@ -104,6 +106,7 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         this.shadowRadius = mob != null ? entity.displayProjection().hitbox().width() * 0.6F : 0.5F;
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
         if (mob != null) MobBodyRenderer.render(mob, entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+        if (entity.showsShield()) BossShield.render(entity, partialTicks, poseStack, buffer);
     }
 
     @Override
@@ -320,6 +323,18 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
         return Optional.of(Component.literal(name).withStyle(s -> rgb == 0xFFFFFF ? s : s.withColor(rgb)));
     }
 
+    /** The level in front of the name, in the color that tells this player how hard the NPC is. */
+    private static Component withLevel(Component name, StoryNpcEntity entity) {
+        int level = entity.getNpcLevel();
+        if (level < 1) return name;
+        var mod = com.storynpcs.StoryNpcsAccess.mod(entity);
+        int own = mod == null ? 0 : mod.getLevelHud().level();
+        int color = own < 1 ? 0xFFFFFF : com.storynpcs.domain.level.LevelGap.of(level, own).color();
+        return Component.empty()
+                .append(com.storynpcs.entity.LevelText.of(level, entity.getNpcRank()).withStyle(UiCompat.color(color)))
+                .append(" ").append(name);
+    }
+
     /** The title, shown on its own smaller line below the name. */
     public static Optional<Component> formatTitle(Optional<NpcDefinition> defOpt) {
         return defOpt.map(NpcDefinition::getDisplay).map(NpcDisplay::getTitle)
@@ -376,7 +391,8 @@ public class StoryNpcRenderer extends LivingEntityRenderer<StoryNpcEntity, Entit
             }
             return;
         }
-        Component name = formatNameTag(definition, entity.isAggressive()).orElse(null);
+        Component name = formatNameTag(definition, entity.isAggressive())
+                .map(plain -> withLevel(plain, entity)).orElse(null);
         Component title = name == null ? null : formatTitle(definition).orElse(null);
         Component mark = formatMark(definition, playerMarks(entity)).orElse(null);
         if (!net.minecraftforge.client.ForgeHooksClient.isNameplateInRenderDistance(

@@ -83,7 +83,7 @@ class StoryNpcsCommandsTest {
                 if (child.getRequirement().test(null)) forEverybody.add(child.getName());
             } catch (NullPointerException asksForARight) { }
         }
-        assertEquals(java.util.Set.of("beta", "feedback", "follower", "help", "mail", "me", "panel",
+        assertEquals(java.util.Set.of("beta", "feedback", "follower", "help", "level", "mail", "me", "panel",
                 "party", "playerdata", "report", "team", "transport"), forEverybody);
 
         // The pre-1.0 spelling — player-facing (no permission gate), so a

@@ -33,6 +33,8 @@ public record ServerboundPanelActionPayload(
     public static final String ACTION_DISMISS = "dismiss";
     /** From the journal: lead me there. */
     public static final String ACTION_LEAD = "lead";
+    /** From a trainer: the lesson with this id. */
+    public static final String ACTION_LEARN = "learn";
     /** Party verbs; the target is the other player. */
     public static final String ACTION_INVITE = "invite";
     public static final String ACTION_ACCEPT = "accept";

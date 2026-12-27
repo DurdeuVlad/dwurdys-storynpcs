@@ -33,6 +33,7 @@ public record ClientboundPartyPayload(List<Member> members) implements CustomPac
         buf.writeUUID(member.id());
         buf.writeUtf(member.name());
         buf.writeBoolean(member.leader());
+        buf.writeVarInt(member.level());
         buf.writeVarInt(member.health());
         buf.writeVarInt(member.maxHealth());
         buf.writeEnum(member.reach());
@@ -47,7 +48,7 @@ public record ClientboundPartyPayload(List<Member> members) implements CustomPac
     private static Member read(ByteBuf raw) {
         var buf = new FriendlyByteBuf(raw);
         return new Member(buf.readUUID(), buf.readUtf(), buf.readBoolean(),
-                buf.readVarInt(), buf.readVarInt(), buf.readEnum(Reach.class),
+                buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readEnum(Reach.class),
                 buf.readBoolean() ? Optional.of(new QuestHudState.Line(
                         buf.readComponent(), buf.readVarInt(), buf.readVarInt()))
                         : Optional.empty());

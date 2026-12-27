@@ -31,11 +31,15 @@ public enum Right {
     SPAWNS("spawns"),
     RECIPES("recipes"),
     TRAVEL("travel"),
+    /** To make regions, and to do what they forbid to others. */
+    REGIONS("regions"),
     /** To see and change the progress, mail and vaults of other players. */
     PLAYERS("players"),
     BUILD("build"),
     /** A zone brings NPCs, quests and scripts along and changes the land, so this is a lot. */
-    ZONES("zones");
+    ZONES("zones"),
+    /** To run boss fights by hand: start one, choose the phase, let the boss begin again. */
+    BOSSES("bosses");
 
     private static final int OPERATOR = 2;
 
@@ -85,6 +89,7 @@ public enum Right {
             case SPAWNERS, WILD -> SPAWNS;
             case RECIPES -> RECIPES;
             case TRAVEL -> TRAVEL;
+            case REGIONS -> REGIONS;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;
         };

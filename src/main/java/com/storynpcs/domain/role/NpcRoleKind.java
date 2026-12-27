@@ -16,7 +16,8 @@ public enum NpcRoleKind {
     TRANSPORTER,
     COMPANION,
     ITEM_GIVER,
-    POSTMAN;
+    POSTMAN,
+    TRAINER;
 
     /** Blank parses as {@link #AUTO}; an unknown name is empty. */
     public static Optional<NpcRoleKind> parse(String raw) {

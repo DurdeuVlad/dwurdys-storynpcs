@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: "storynpcs:deep_vein"
+title: "The Deep Vein"
+description: "Brakka only shows the deep vein to miners who know their trade."
+category: "work"
+objectives:
+  - id: "practice"
+    type: "CUSTOM"
+    customType: "lifepath:skill_level"
+    target: "lifepath:mining"
+    requiredCount: 10
+  - id: "iron"
+    type: "COLLECT_ITEM"
+    target: "minecraft:raw_iron"
+    requiredCount: 16
+rewards:
+  - type: "CUSTOM"
+    customType: "lifepath:skill_xp"
+    target: "lifepath:mining"
+    amount: 250
+  - type: "ITEM"
+    target: "minecraft:iron_pickaxe"
+    amount: 1

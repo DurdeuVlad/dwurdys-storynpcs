@@ -101,6 +101,8 @@ public final class DiagnosticHints {
                     "A faction with this id already exists - pick another id or edit the existing faction."),
             Map.entry("FACTION_THRESHOLDS_INCONSISTENT",
                     "The faction's thresholds are out of order - the hostile cutoff must be lower than the friendly cutoff."),
+            Map.entry("DIALOGUE_DANGLING_EDGE",
+                    "Every answer needs a 'targetNodeId' with the id of a node of this dialogue, also one that says goodbye or opens a shop."),
             Map.entry("DIALOGUE_ALREADY_EXISTS",
                     "A dialogue with this id already exists - pick another id or edit the existing dialogue."),
             Map.entry("PERSIST_WRITE_FAILED",

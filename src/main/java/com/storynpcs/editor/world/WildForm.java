@@ -37,6 +37,9 @@ public final class WildForm extends DefinitionForm<NaturalSpawnRule> {
             hinted(pick("world.wild.biome", Source.BIOME, () -> text(definition.getBiomeId()),
                     value -> definition.setBiomeId(id(value))))
                     .whenEmpty(FormText.of("world.wild.biome.empty"));
+            hinted(pick("world.wild.region", Source.REGION, () -> text(definition.getRegionId()),
+                    value -> definition.setRegionId(id(value))))
+                    .whenEmpty(FormText.of("world.wild.region.empty"));
             hinted(whole("world.wild.weight", 0, 1000, definition::getWeight, definition::setWeight));
             hinted(whole("world.wild.max", 1, 128, definition::getMaxPerDimension, definition::setMaxPerDimension));
             hinted(toggle("world.enabled", definition::isEnabled, definition::setEnabled));

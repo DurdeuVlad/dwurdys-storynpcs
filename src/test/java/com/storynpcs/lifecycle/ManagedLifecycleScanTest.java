@@ -60,6 +60,10 @@ class ManagedLifecycleScanTest {
 
     @Test
     void testInstancesAreIndependentAndUnpublished() {
+        // The places of the game, which another test class may have set already.
+        if (net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get() == null) {
+            net.minecraftforge.fml.loading.FMLPaths.loadAbsolutePaths(Path.of("build/test-game").toAbsolutePath());
+        }
         // Each fixture construction is a self-contained instance — callers
         // hold the reference; nothing reaches a global channel.
         StoryNpcs first = StoryNpcs.createForTesting();

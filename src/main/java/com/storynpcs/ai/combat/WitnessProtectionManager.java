@@ -352,7 +352,8 @@ public class WitnessProtectionManager {
         // Default stance-based tolerance logic. An NPC that attacks this player on
         // sight takes no hit for an accident: it fights back at once, without a word.
         boolean enemy = NpcAttackOnSightGoal.isEnemy(npc, attacker);
-        int tolerance = enemy ? 0 : ai.getStrikeTolerance();
+        // The fight of a boss begins with the first blow.
+        int tolerance = enemy || npc.bossBattle().boss() != null ? 0 : ai.getStrikeTolerance();
         ThreatManager.CombatReaction reaction = npc.getThreatManager().evaluateHit(
                 attacker.getUUID(),
                 gameTime,
@@ -368,7 +369,8 @@ public class WitnessProtectionManager {
                 StoryNpcsAccess.mod(attacker).getEventPublisher().publish(new NpcToleranceWarnEvent(npcId, attacker.getUUID(), strikes, tolerance));
             }
         } else {
-            if (tolerance > 0) { // "That is enough" needs something that went before
+            // Said once: it needs something that went before, and in the middle of a fight it is only noise.
+            if (tolerance > 0 && npc.getThreatManager().getStrikes(attacker.getUUID()) == tolerance + 1) {
                 attacker.sendSystemMessage(Component.translatable("message.storynpcs.combat.retaliation", npc.getName()), true);
             }
             if (StoryNpcsAccess.mod(attacker) != null && npcId != null) {

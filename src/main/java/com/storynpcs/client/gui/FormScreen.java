@@ -372,7 +372,8 @@ abstract class FormScreen extends UiScreen {
             return;
         }
         PickerScreen picker = new PickerScreen(PickLists.text(titleOf(field)), this,
-                PickLists.entries(field.source(), catalog()), input().value(field), !field.isRequired(), true,
+                field.hasItemData() ? PickLists.itemsWithData(catalog()) : PickLists.entries(field.source(), catalog()),
+                input().value(field), !field.isRequired(), true,
                 field.source() == FormField.Source.SOUND, value -> change(field, value)).noneCalled(field.whenEmpty());
         minecraft.setScreen(field.source() == FormField.Source.MOB ? picker.withPreview(this::lookOf) : picker);
     }

@@ -46,6 +46,7 @@ public final class NpcRoleOpener {
             case BANKER -> !PlayerService.BANKS.enabled();
             case TRANSPORTER -> !PlayerService.TRAVEL.enabled();
             case COMPANION -> !PlayerService.HIRING.enabled();
+            case TRAINER -> !PlayerService.TRAINERS.enabled();
             case AUTO, ITEM_GIVER, POSTMAN -> false;
         };
     }
@@ -82,6 +83,11 @@ public final class NpcRoleOpener {
                 if (def.getPostman() == null) yield false;
                 npc.deliverMailTo(player, def, StoryNpcsAccess.mod(npc));
                 StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_MAIL, npc);
+                yield true;
+            }
+            case TRAINER -> {
+                if (def.getTrainer() == null) yield false;
+                StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_TRAINER, npc);
                 yield true;
             }
         };

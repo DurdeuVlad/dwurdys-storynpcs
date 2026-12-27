@@ -135,4 +135,31 @@ class NpcAbilityTest {
         assertThat(valid(AbilityType.TELEPORT, AbilityTrigger.UPDATE).effectiveRange()).isEqualTo(10.0);
         assertThat(valid(AbilityType.BLOCK, AbilityTrigger.DAMAGED).effectiveDamageMultiplier()).isEqualTo(0.5);
     }
+
+    @Test
+    void spellsNeedASpellAndALevelInRange() {
+        for (AbilityTrigger trigger : AbilityTrigger.values()) {
+            NpcAbility a = valid(AbilityType.SPELL, trigger);
+            assertThatThrownBy(a::validate).hasMessageContaining("spell");
+            a.setSpell("irons_spellbooks:fireball");
+            assertThatCode(a::validate).doesNotThrowAnyException();
+            assertThat(a.effectiveLevel()).isEqualTo(1);
+            a.setLevel(NpcAbility.MAX_SPELL_LEVEL + 1);
+            assertThatThrownBy(a::validate).hasMessageContaining("level");
+            a.setLevel(3);
+            a.setSpell("not a spell");
+            assertThatThrownBy(a::validate).hasMessageContaining("spell");
+        }
+    }
+
+    @Test
+    void anyAbilityCanWaitUntilTheNpcIsHurt() {
+        NpcAbility a = valid(AbilityType.PULL, AbilityTrigger.UPDATE);
+        assertThat(a.fitsHealth(20, 20)).isTrue();
+        a.setBelowHealthPercent(50);
+        assertThat(a.fitsHealth(10.5, 20)).isFalse();
+        assertThat(a.fitsHealth(10, 20)).isTrue();
+        a.setBelowHealthPercent(0);
+        assertThatThrownBy(a::validate).hasMessageContaining("belowHealthPercent");
+    }
 }

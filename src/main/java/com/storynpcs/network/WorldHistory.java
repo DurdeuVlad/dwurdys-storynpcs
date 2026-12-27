@@ -96,6 +96,7 @@ public final class WorldHistory {
         return switch (section) {
             case NPCS -> "npcs";
             case TRAVEL -> "transports";
+            case REGIONS -> "regions";
             case SPAWNERS -> "spawners";
             case WILD -> "naturalspawns";
             case SCENES -> "scenes";
@@ -140,6 +141,7 @@ public final class WorldHistory {
             case "quests" -> registry.getQuest(id).map(one -> one.getTitle()).orElse(null);
             case "factions" -> registry.getFaction(id).map(one -> one.getName()).orElse(null);
             case "transports" -> registry.getTransportLocation(id).map(one -> one.getName()).orElse(null);
+            case "regions" -> registry.getRegion(id).map(one -> one.getName()).orElse(null);
             default -> null;
         };
     }
@@ -173,7 +175,7 @@ public final class WorldHistory {
         return FOLDERS.contains(folder) ? text("kind." + folder) : text("kind.file");
     }
 
-    static final List<String> FOLDERS = List.of("npcs", "dialogues", "factions", "quests", "transports", "templates",
+    static final List<String> FOLDERS = List.of("npcs", "dialogues", "factions", "quests", "transports", "regions", "templates",
             "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "guilayouts", "presets",
             "scripts", "animations", "skins", FileRestorer.BUILDINGS);
 

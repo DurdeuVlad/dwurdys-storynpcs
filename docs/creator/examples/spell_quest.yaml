@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: "storynpcs:first_sparks"
+title: "First Sparks"
+description: "Sela wants to see fire before she parts with a better scroll."
+category: "magic"
+objectives:
+  - id: "ready"
+    type: "CUSTOM"
+    customType: "irons_spellbooks:spell_level"
+    target: "irons_spellbooks:firebolt"
+    requiredCount: 1
+  - id: "practice"
+    type: "CUSTOM"
+    customType: "irons_spellbooks:cast"
+    target: "#irons_spellbooks:fire"
+    requiredCount: 10
+rewards:
+  - type: "CUSTOM"
+    customType: "irons_spellbooks:scroll"
+    target: "irons_spellbooks:fireball"
+    amount: 2   # the level of the spell

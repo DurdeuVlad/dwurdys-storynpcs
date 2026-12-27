@@ -85,7 +85,7 @@ public final class PartyLayer implements IGuiOverlay {
         };
         int stateW = font.width(state);
         g.drawString(font, state, right - stateW, y + 3, away ? UiTheme.TEXT_MUTED : UiTheme.TEXT);
-        g.drawString(font, clip(font, member.name(), right - stateW - 4 - left), left, y + 3,
+        g.drawString(font, clip(font, member.level() > 0 ? member.level() + " " + member.name() : member.name(), right - stateW - 4 - left), left, y + 3,
                 away ? UiTheme.TEXT_MUTED : member.leader() ? LEADER_COLOR : UiTheme.TEXT);
         int bar = y + 14;
         int filled = Math.round((right - left) * Mth.clamp((float) member.health() / Math.max(1, member.maxHealth()), 0, 1));

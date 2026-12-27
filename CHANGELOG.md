@@ -4,6 +4,96 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.0+mc1.20.1] - Unreleased
+
+The server and all players need this version. Lifepath, Iron's Spells 'n Spellbooks and Farmer's Delight are all
+optional, alone or together.
+
+### Added
+
+- **Levels.** An NPC can have a level and a rank: normal, elite or boss. Its health, damage and experience grow with
+  the level, drops can depend on it, and players see it beside the name in a color that says how strong the NPC is for
+  them. The level can be the NPC's own, that of its region, that of the players nearby, or that of the summoner who
+  called it. What the level of a player is, is a setting: all experience ever earned, the experience level, the highest
+  Lifepath skill or a scoreboard. The [guide](docs/creator/LEVELS.md) has the numbers. NPCs without a level stay as they are.
+- **Regions.** Named parts of the world: players see the name when they come in, find each region once, and hear its
+  music. A region can have levels for its NPCs, a level or conditions to enter, and rules for building, chests, doors,
+  fights between players, explosions, mobs and monsters. The new Region Wand marks them in the world, and the
+  [guide](docs/creator/REGIONS.md) explains the rest. Quests, conversations and wild NPCs can ask for a region.
+- Party frames show the level of each member.
+- Commands `/storynpcs region` and `/storynpcs level`, the permission `storynpcs.regions`, and the sections `levels` and
+  `regions` in the [settings](docs/CONFIGURATION.md).
+- **Boss fights.** An NPC can fight as a real boss, set up on the new Boss page of the NPC editor, in its file or with
+  `/storynpcs boss`. The [guide](docs/creator/BOSSES.md) builds one step by step.
+  - **Attacks that players see coming.** A mark on the ground shows where the blow lands, the boss gets ready, and who
+    steps out is safe: a circle, a cone, a charge and falling rocks. A boss can also call helpers, raise a shield and,
+    with Iron's Spells on the server, cast its spells.
+  - **Phases** begin at a share of its health or after a time, with other attacks, another look, size and weapon, a line,
+    music and helpers.
+  - **A fair fight.** The boss grows with the number of fighters and starts over when all of them are gone or defeated.
+    Nobody can shoot it from outside its arena, and who only watches is spared.
+  - A new NPC can start as a **Boss** with three phases, and server owners get their own settings and the permission
+    `storynpcs.bosses`.
+- Eight animations for bosses, which every NPC can use: `slam_ready`, `slam`, `roar_ready`, `roar`, `charge_ready`,
+  `charge`, `call_down` and `guard_up`.
+- **Lifepath.** With [Lifepath](https://www.curseforge.com/minecraft/mc-mods/lifepath) 1.5.0 or newer on the
+  server, conversations, NPCs and quests can ask for a skill level, a species or a specialization, and quests and
+  answers can give skill XP and skill levels. All of it is in the in-game editors, in files and in commands.
+  The [guide](docs/creator/LIFEPATH.md) has examples. Lifepath stays optional: without it nothing changes.
+- **Farmer's Delight.** With [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) 1.2.4
+  or newer on the server:
+  - NPCs can have the job **Cook**. They add the ingredients to a hot cooking pot one by one, stir and serve. They cook
+    for show, or take ingredients and bowls out of chests nearby and put the meals back there. Meals can fill up what the
+    NPC's own shop has sold.
+  - A new NPC can start as an **Innkeeper**, who cooks and sells three meals.
+  - Quests can ask for a meal that the player cooks in a pot.
+  - Farmers grow and pick tomatoes on ropes and rice in water, and also use the cabinets of the mod.
+
+  The [guide](docs/creator/FARMERS_DELIGHT.md) has examples. Farmer's Delight stays optional: without it nothing changes.
+- Block tags for data packs, so that farmers can look after plants of more mods: `storynpcs:farmer_grows`,
+  `storynpcs:farmer_picks` and `storynpcs:worker_storage`.
+- **Trainers.** An NPC can sell lessons, such as Mining XP for 4 emeralds or a level for 3 gold ingots. Each lesson
+  has its own price in any item or in experience levels, conditions, a limit per player and a waiting time. Set them up
+  in the NPC editor, in files or with `/storynpcs npc lesson`. Setting: `trainers.enabled`.
+- **Iron's Spells 'n Spellbooks.** With [version 3.4.0 or newer](https://www.curseforge.com/minecraft/mc-mods/irons-spells-n-spellbooks)
+  on the server, NPCs cast its spells in a fight: choose spell, level, pause, range and how hurt the NPC has to be, in
+  the editor. They sell scrolls, and quests, conversations and conditions can ask for cast, carried and learned
+  spells and give scrolls or teach a spell. Trainers teach spells for a price. The [guide](docs/creator/IRONS_SPELLS.md) has examples. It stays
+  optional: without the mod nothing changes.
+- A new way to fight, "Staying back": the NPC keeps its distance. It suits mages.
+- Every special ability can wait until the NPC has lost health: `belowHealthPercent` in files, `below_health_percent`
+  in `/storynpcs npc ability set`.
+- Lists of items in the editors have potions, enchanted books and scrolls in all their versions, by name.
+- `/storynpcs integrations` shows which mods StoryNPCs works together with here, and everything that you can
+  choose from them.
+- A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
+- Settings `lifepath.enabled` and `lifepath.multiplyXp`, `farmersdelight.enabled` and `farmersdelight.cookRadiusBlocks`,
+  and four for `irons_spellbooks`.
+- One place for the next mods: [how to add one](docs/INTEGRATIONS.md).
+
+### Changed
+
+- In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+- The way to fight that was called "Keeping away" is now "Fleeing if hurt", because that is what it does.
+- The key for the party window is now **I**. It was **O**, which Lifepath uses for its character screen. Players who had
+  1.6.0 or 1.6.1 keep **O** until they change it under Options > Controls.
+- A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
+  took nothing back before.
+
+### Fixed
+
+- NPCs with more than 1024 health in their file have it now. The game cut everything above. One that was unhurt in an
+  older version is unhurt after the update.
+- An NPC that you attack says "That is enough!" once, and not again at every hit of the fight.
+- A travel place that is paid with an item kept that item only until it was saved in the editor.
+- `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
+- An unopened chest of a ruin no longer rules a place out for a zone.
+- Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
+- An NPC that circled its enemy slid on for up to 15 blocks when the fight was over. It now stands still.
+- The check of a conversation file says which answer has no `targetNodeId`, or leads to a missing node. It only
+  spoke of a formatting problem.
+- "You bought" names the potion, the enchanted book or the scroll, not only the kind of item.
+
 ## [1.6.1+mc1.20.1] - 2026-12-26
 
 The server and all players need this version.
