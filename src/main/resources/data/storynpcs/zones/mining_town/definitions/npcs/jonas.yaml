@@ -1,0 +1,39 @@
+# Sells what somebody needs below, and buys what the hill gives. He pays little: coins from goods that a machine can dig
+# would soon be worth nothing.
+schemaVersion: 1
+id: "karrowmoor:jonas"
+display:
+  name: "Jonas Pell"
+  title: "Outfitter"
+  skinPainted: "karrowmoor:jonas"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:jonas"
+factionId: "karrowmoor:miners"
+mark: { type: 1, color: 16776960, text: "!", quest: "karrowmoor:k4_lamps_for_the_deep" }
+trader:
+  marketName: "Pell's Outfitting"
+  listings:
+    - { listingId: "torches", offerItemId: "minecraft:torch", offerCount: 16, priceItemId: "storynpcs:coin", priceCount: 3 }
+    - { listingId: "pick", offerItemId: "minecraft:iron_pickaxe", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 18 }
+    - { listingId: "sword", offerItemId: "minecraft:iron_sword", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 16 }
+    - { listingId: "shield", offerItemId: "minecraft:shield", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 10 }
+    - { listingId: "bow", offerItemId: "minecraft:bow", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 12 }
+    - { listingId: "arrows", offerItemId: "minecraft:arrow", offerCount: 16, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "milk", offerItemId: "minecraft:milk_bucket", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "iron", offerItemId: "minecraft:iron_ingot", offerCount: 2, priceItemId: "storynpcs:coin", priceCount: 6 }
+    - { listingId: "buy_iron", offerItemId: "storynpcs:coin", offerCount: 6, priceItemId: "minecraft:raw_iron", priceCount: 8 }
+    - { listingId: "buy_copper", offerItemId: "storynpcs:coin", offerCount: 2, priceItemId: "minecraft:raw_copper", priceCount: 16 }
+    - { listingId: "buy_coal", offerItemId: "storynpcs:coin", offerCount: 3, priceItemId: "minecraft:coal", priceCount: 16 }
+    - { listingId: "buy_redstone", offerItemId: "storynpcs:coin", offerCount: 3, priceItemId: "minecraft:redstone", priceCount: 16 }
+    - { listingId: "buy_diamond", offerItemId: "storynpcs:coin", offerCount: 12, priceItemId: "minecraft:diamond", priceCount: 1 }
+voice:
+  lines:
+    idle:
+      - "Rope! You never have too much rope!"
+      - "I buy stone too. No, I do not. Everybody asks."
+  idleSeconds: 45

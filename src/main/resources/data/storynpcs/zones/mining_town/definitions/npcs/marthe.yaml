@@ -1,0 +1,29 @@
+# Sells food for coins.
+schemaVersion: 1
+id: "karrowmoor:marthe"
+display:
+  name: "Marthe"
+  title: "Innkeeper"
+  skinPainted: "karrowmoor:marthe"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:marthe"
+factionId: "karrowmoor:miners"
+trader:
+  marketName: "The Warm Lamp"
+  listings:
+    - { listingId: "stew", offerItemId: "minecraft:rabbit_stew", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 3 }
+    - { listingId: "bread", offerItemId: "minecraft:bread", offerCount: 6, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "beef", offerItemId: "minecraft:cooked_beef", offerCount: 4, priceItemId: "storynpcs:coin", priceCount: 5 }
+    - { listingId: "potato", offerItemId: "minecraft:baked_potato", offerCount: 8, priceItemId: "storynpcs:coin", priceCount: 4 }
+    - { listingId: "gapple", offerItemId: "minecraft:golden_apple", offerCount: 1, priceItemId: "storynpcs:coin", priceCount: 30 }
+voice:
+  lines:
+    idle:
+      - "Eat first, brag later."
+      - "Boots off. I mean it. BOOTS."
+  idleSeconds: 45

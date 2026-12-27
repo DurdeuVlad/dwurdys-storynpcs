@@ -1,0 +1,36 @@
+# Slower and tougher than a miner. The iron sword adds 5 to attackDamage.
+schemaVersion: 1
+id: "karrowmoor:hollow_guard"
+display:
+  name: "Hollow Guard"
+  skinPainted: "karrowmoor:hollow_guard"
+level: { from: "REGION", min: 16, max: 18, statsFor: 17 }
+stats:
+  maxHealth: 38
+  attackDamage: 1
+  melee:
+    attackDelayTicks: 30
+  movementSpeed: 0.27
+  aggroRange: 10
+  xpReward: 4
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 2
+  maxCoins: 4
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:iron_ingot", count: 1 }, chancePercent: 40 }
+voice:
+  lines:
+    attack:
+      - "The vault... is closed!"

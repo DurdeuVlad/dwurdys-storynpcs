@@ -1,0 +1,37 @@
+# Shoots from the ledges beside the bridge.
+schemaVersion: 1
+id: "karrowmoor:hollow_archer"
+display:
+  name: "Hollow Archer"
+  skinPainted: "karrowmoor:hollow_archer"
+level: { from: "REGION", min: 16, max: 18, statsFor: 17 }
+stats:
+  maxHealth: 22
+  attackDamage: 2
+  melee:
+    attackDelayTicks: 26
+  movementSpeed: 0.27
+  aggroRange: 18
+  xpReward: 3
+  ranged:
+    enabled: true
+    damage: 5
+    range: 18
+    fireRateTicks: 45
+    accuracyPercent: 70
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 1
+  maxCoins: 3
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bow", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:arrow", count: 6 }, chancePercent: 60 }

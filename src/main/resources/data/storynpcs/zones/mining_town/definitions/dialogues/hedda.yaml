@@ -1,0 +1,117 @@
+# Answers with a QUEST_STATUS condition appear only in that state of the quest. @player becomes the name of the player.
+schemaVersion: 1
+id: "karrowmoor:hedda"
+title: "Hedda Vane"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Karrowmoor, @player. Coal, iron, and a hole in the ground that pays for both. I am Hedda Vane, and I decide who goes in."
+    options:
+      - text: "Then put me on the list."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "NOT_STARTED" }
+      - text: "Who was I looking for?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "IN_PROGRESS" }
+      - text: "What is there to do?"
+        targetNodeId: "work"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "COMPLETED" }
+      - text: "Is somebody missing?"
+        targetNodeId: "shift"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", value: "NOT_STARTED" }
+      - text: "About Nils..."
+        targetNodeId: "shift_remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", value: "IN_PROGRESS" }
+      - text: "Nils is back."
+        targetNodeId: "shift_done"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "NOT_STARTED" }
+      - text: "The hammering has stopped."
+        targetNodeId: "quiet"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "COMPLETED" }
+      - text: "What is that hammering below?"
+        targetNodeId: "vault"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Coins first, coal later. Paymaster Quill sits in the counting house, just west of here. He writes you into his book, and from then on whatever you earn goes into your wallet."
+    options:
+      - text: "I will see him."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k1_paid_in_coin" }
+      - text: "Maybe later."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Follow the arrow on your screen, or ask for the door with the iron bars. And come back to me."
+  remind:
+    id: "remind"
+    text: "Tobias Quill. The counting house, west of the way to the mine. He looks as if you owe him something. Everybody does."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  work:
+    id: "work"
+    text: "Ulla at the forge makes your sword worth carrying. Silas in the green hall sells what you do not need. Jonas is short of lamps. And the board behind me has new notes every day."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  shift:
+    id: "shift"
+    text: "Nils. He went down the Old Shaft for a few lamps, three days ago. The others say there is a nest now. Ebba at the gate can let you in. It is a short way, and you can go alone if you must."
+    options:
+      - text: "I will find him."
+        targetNodeId: "shift_accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k5_the_missing_shift" }
+      - text: "I need a better sword first."
+        targetNodeId: "work"
+  shift_accept:
+    id: "shift_accept"
+    text: "Into the hill, straight on, until somebody with a lantern stops you. That is Captain Ebba."
+  shift_remind:
+    id: "shift_remind"
+    text: "The Old Shaft. Ebba opens it for you, at the end of the tunnel behind me."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  shift_done:
+    id: "shift_done"
+    text: "And he will not stop talking. Thank you, @player. If you mean to go deeper, go and see Haldor at the big fire. He knows what is down there. He helped to build it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  quiet:
+    id: "quiet"
+    text: "I keep waking up because of it. Thirty years, and now nothing. You did that. Wear the title, it is in your journal."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  vault:
+    id: "vault"
+    text: "Orrin Karrow. This town has his name. He built a vault to forge something that would never break, and then he closed the door from the inside. We do not talk about it at supper."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind the rails."

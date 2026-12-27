@@ -1,0 +1,8 @@
+# Counts every dungeon of the server, also yours.
+schemaVersion: 1
+id: "karrowmoor:deepwalker"
+name: "Deepwalker"
+color: 8376831
+about: "Finish ten dungeons, any of them."
+conditions:
+  - { type: "DUNGEON", target: "*", operator: ">=", value: "10" }

@@ -1,0 +1,39 @@
+# A miner who went too deep. In a dungeon the level comes from "level" of the chosen difficulty: an NPC takes it with
+# "from: REGION". Everywhere else it is 16 to 18. The numbers in this file are those of level 17.
+# The iron pickaxe adds 3 to attackDamage, as it does for a player.
+schemaVersion: 1
+id: "karrowmoor:hollow_miner"
+display:
+  name: "Hollow Miner"
+  skinPainted: "karrowmoor:hollow_miner"
+level: { from: "REGION", min: 16, max: 18, statsFor: 17 }
+stats:
+  maxHealth: 30
+  attackDamage: 2
+  melee:
+    attackDelayTicks: 26
+  movementSpeed: 0.27
+  aggroRange: 10
+  xpReward: 3
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 1
+  maxCoins: 3
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_pickaxe", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:raw_iron", count: 1 }, chancePercent: 30 }
+    - { item: { itemId: "minecraft:coal", count: 2 }, chancePercent: 40 }
+voice:
+  lines:
+    attack:
+      - "Shift... is not... over..."
+      - "Dig..."

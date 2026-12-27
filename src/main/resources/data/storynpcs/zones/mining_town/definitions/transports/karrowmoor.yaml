@@ -1,0 +1,9 @@
+# A place that is listed in the journal (key K), so that nobody loses the town.
+schemaVersion: 1
+id: "karrowmoor:karrowmoor"
+name: "Karrowmoor"
+dimensionId: "minecraft:overworld"
+x: 72.5
+y: 5
+z: 92.5
+yaw: 180

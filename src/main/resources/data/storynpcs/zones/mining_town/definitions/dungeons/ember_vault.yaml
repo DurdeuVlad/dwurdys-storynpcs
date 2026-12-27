@@ -1,0 +1,115 @@
+# The long one: seven rooms with every kind of goal, a boss, and three difficulties for the same building.
+# Its building is karrowmoor/ember_vault.schem beside this file.
+# To change it:  /storynpcs dungeon build karrowmoor:ember_vault
+schemaVersion: 1
+id: "karrowmoor:ember_vault"
+name: "The Ember Vault"
+about: "Orrin Karrow closed the door from the inside thirty years ago, and he has not stopped hammering since."
+color: "RED"
+minPlayers: 1
+maxPlayers: 5
+corner: { x: 200, y: 50, z: 200 }
+arrival: { x: 244.5, y: 62, z: 331.5, yaw: 180 }
+# For a fee at the door, such as for lamp oil:
+# price: 10
+# priceItem: "storynpcs:coin"
+rooms:
+  - name: "The hall of names"
+    goal: "DEFEAT"
+    area: { x1: 233, y1: 61, z1: 312, x2: 255, y2: 72, z2: 328 }
+  - name: "The watch"
+    text: "Defeat the Overseer and his watch"
+    goal: "DEFEAT"
+    area: { x1: 228, y1: 61, z1: 288, x2: 260, y2: 69, z2: 305 }
+    checkpoint: { x: 244.5, y: 62, z: 308.5, yaw: 180 }
+  # The key: the Overseer drops it, and a spare one lies in a barrel in the corner of his room.
+  - name: "The vault door"
+    text: "Use the key on the lock beside the door"
+    goal: "USE"
+    block: { x: 249, y: 63, z: 288 }
+    item: "minecraft:tripwire_hook"
+    opens:
+      - { x1: 241, y1: 62, z1: 286, x2: 247, y2: 67, z2: 286 }
+  - name: "The bellows"
+    text: "Stand between the bellows until the fire sinks"
+    goal: "HOLD"
+    seconds: 20
+    area: { x1: 239, y1: 61, z1: 269, x2: 249, y2: 68, z2: 279 }
+    checkpoint: { x: 244.5, y: 62, z: 282.5, yaw: 180 }
+    enemies:
+      - { id: "karrowmoor:hollow_miner", count: 3 }
+      - { id: "karrowmoor:hollow_guard", count: 1, afterSeconds: 10 }
+  # Two archers stand on the ledges. Whoever falls into the fire comes back at the last checkpoint.
+  - name: "The bridge"
+    text: "Cross the lake of fire"
+    goal: "REACH"
+    area: { x1: 235, y1: 61, z1: 233, x2: 253, y2: 70, z2: 239 }
+    checkpoint: { x: 244.5, y: 62, z: 236.5, yaw: 180 }
+  - name: "Before the forge"
+    text: "Hold out until the gate opens"
+    goal: "SURVIVE"
+    seconds: 30
+    area: { x1: 235, y1: 61, z1: 233, x2: 253, y2: 70, z2: 239 }
+    enemies:
+      - { id: "karrowmoor:cinder_hound", count: 3 }
+      - { id: "karrowmoor:hollow_miner", count: 2, afterSeconds: 14 }
+    opens:
+      - { x1: 241, y1: 62, z1: 232, x2: 247, y2: 68, z2: 232 }
+  - name: "The great forge"
+    text: "Defeat Orrin Karrow, the Last Smith"
+    goal: "DEFEAT"
+    area: { x1: 229, y1: 60, z1: 202, x2: 259, y2: 80, z2: 230 }
+people:
+  - { npc: "karrowmoor:hollow_guard", at: { x: 240.5, y: 62, z: 322.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_miner", at: { x: 248.5, y: 62, z: 321.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_miner", at: { x: 244.5, y: 62, z: 315.5, yaw: 0 } }
+  # Only from the second difficulty on.
+  - { npc: "karrowmoor:hollow_guard", at: { x: 247.5, y: 62, z: 315.5, yaw: 0 }, fromDifficulty: 2 }
+  - { npc: "karrowmoor:overseer", at: { x: 244.5, y: 62, z: 292.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_guard", at: { x: 238.5, y: 62, z: 297.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_miner", at: { x: 249.5, y: 62, z: 300.5, yaw: 0 } }
+  - { npc: "karrowmoor:hollow_archer", at: { x: 256.5, y: 62, z: 290.5, yaw: 45 }, fromDifficulty: 2 }
+  - { npc: "karrowmoor:hollow_archer", at: { x: 230.5, y: 63, z: 247.5, yaw: -45 } }
+  - { npc: "karrowmoor:hollow_archer", at: { x: 258.5, y: 63, z: 247.5, yaw: 45 } }
+  - { npc: "karrowmoor:last_smith", at: { x: 244.5, y: 62, z: 211.5, yaw: 0 } }
+difficulties:
+  - key: "normal"
+    name: "Normal"
+    level: 18
+    minutes: 30
+  - key: "hard"
+    name: "Hard"
+    level: 22
+    healthPercent: 125
+    damagePercent: 115
+    minutes: 25
+    lives: 8                        # for the whole party
+    afterPrevious: true             # only for who has finished Normal
+    rewards:                        # on top of the rewards below
+      - { type: "ITEM", target: "storynpcs:coin", amount: 60 }
+      - { type: "ITEM", target: "minecraft:magma_cream", amount: 1, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}' }
+  - key: "ember"
+    name: "Ember"
+    level: 26
+    healthPercent: 150
+    damagePercent: 130
+    countPercent: 130
+    minutes: 20
+    lives: 4
+    afterPrevious: true
+    rewards:
+      - { type: "ITEM", target: "storynpcs:coin", amount: 150 }
+      - { type: "ITEM", target: "minecraft:magma_cream", amount: 2, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}' }
+      - { type: "ITEM", target: "minecraft:diamond", amount: 2 }
+growth: { countPercent: 50, healthPercent: 15 }   # for each player after the first; the boss grows by his own rule
+chest: { x: 244.5, y: 62, z: 217.5, yaw: 0 }
+chests: 3
+rewards:                                          # everybody gets their own
+  - { type: "EXPERIENCE", target: "xp", amount: 30 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 80 }
+  - { type: "ITEM", target: "minecraft:gold_ingot", amount: 4 }
+  - { type: "ITEM", target: "minecraft:magma_cream", amount: 1, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}', chance: 25 }
+randomRewards:
+  - { type: "ITEM", target: "storynpcs:coin", amount: 60 }
+won: { text: "The hammer is silent." }
+lost: { text: "Far behind you, the hammering goes on." }

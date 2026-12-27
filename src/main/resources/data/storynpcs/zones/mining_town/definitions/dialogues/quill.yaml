@@ -1,0 +1,65 @@
+# The bank and the money changer are two services of one NPC. OPEN_ROLE says which one an answer opens.
+schemaVersion: 1
+id: "karrowmoor:quill"
+title: "Tobias Quill"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Name? @player. Purpose? Money. It is always money."
+    options:
+      - text: "Hedda sent me. What are these coins?"
+        targetNodeId: "coins"
+      - text: "Show me my vault."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "BANKER" }
+      - text: "Change money for me."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Who is the richest here?"
+        targetNodeId: "rich"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  coins:
+    id: "coins"
+    text: "They go into your wallet by themselves, and they take no place in your pack. They stay with you when you fall. Your journal shows how many you have, and if you want one to hold in your hand, type /storynpcs coins withdraw 1."
+    options:
+      - text: "Where do I get more?"
+        targetNodeId: "earn"
+      - text: "I have emeralds."
+        targetNodeId: "change"
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  earn:
+    id: "earn"
+    text: "Work. The board by the steward, the gates below, and the pockets of whoever attacks you down there. Or sell something to somebody, in the green hall."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  change:
+    id: "change"
+    text: "Five coins for one. If you want them back it is eight. No, that is not a mistake."
+    options:
+      - text: "Change money for me."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Something else."
+        targetNodeId: "greeting"
+  rich:
+    id: "rich"
+    text: "South of the square there is a board with the names. I do not say that I look at it every morning."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Mind the door. It is worth more than it looks."

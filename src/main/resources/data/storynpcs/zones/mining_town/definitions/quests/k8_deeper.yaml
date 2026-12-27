@@ -1,0 +1,18 @@
+# Teaches: difficulties. The part of the target behind # is one of them, and a harder one counts too.
+schemaVersion: 1
+id: "karrowmoor:k8_deeper"
+title: "Deeper"
+description: "What the Last Smith was burns on without him, and it burns hotter. Ebba opens the vault on Hard for those who have finished it once."
+completionText: "There is one more difficulty. Nobody has asked you to."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k7_the_last_smith"
+objectives:
+  - { id: "hard", type: "FINISH_DUNGEON", target: "karrowmoor:ember_vault#hard", guide: "npc:karrowmoor:ebba", description: "Finish the Ember Vault on Hard" }
+  - { id: "ebba", type: "TALK_TO_NPC", target: "karrowmoor:ebba", description: "Report to Captain Ebba" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 24 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 150 }
+  - { type: "ITEM", target: "minecraft:magma_cream", amount: 2, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}' }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

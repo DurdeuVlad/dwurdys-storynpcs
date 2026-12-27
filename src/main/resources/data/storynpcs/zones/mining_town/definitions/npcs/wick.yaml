@@ -1,0 +1,25 @@
+# Heals players who come near him.
+schemaVersion: 1
+id: "karrowmoor:wick"
+display:
+  name: "Brother Wick"
+  title: "Healer"
+  skinPainted: "karrowmoor:wick"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:wick"
+factionId: "karrowmoor:miners"
+job:
+  type: "HEALER"
+  effectRadiusBlocks: 10
+  healAmount: 2
+voice:
+  lines:
+    idle:
+      - "Breathe in. That was dust. Breathe out."
+      - "Burns on the left, bites on the right."
+  idleSeconds: 45
