@@ -65,7 +65,7 @@ public record ClientboundDialogueOpenPayload(
     public static final Type<ClientboundDialogueOpenPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "dialogue_open"));
 
-    // composite() maxes out at 6 fields — explicit codec for the 11-field payload
+    // composite() maxes out at 6 fields, so an explicit codec for the 11-field payload
     private static final StreamCodec<ByteBuf, List<String>> STRING_LIST = MutationProtocolCodecs.STRING_LIST_CODEC;
 
     public static final StreamCodec<ByteBuf, ClientboundDialogueOpenPayload> STREAM_CODEC =
