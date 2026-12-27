@@ -9,10 +9,12 @@ import com.storynpcs.domain.rule.condition.FactionStandingCondition;
 import com.storynpcs.domain.rule.condition.RuleCondition;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -47,13 +49,22 @@ public class NpcAbilityController {
         /** Multiply incoming damage by amount (block). */
         DAMAGE_MULTIPLIER,
         /** Deal amount extra damage to the victim (smash). */
-        BONUS_DAMAGE
+        BONUS_DAMAGE,
+        /** Cast the spell of the ability at the victim. */
+        CAST_SPELL
     }
 
     public record AbilityOutcome(OutcomeKind kind, double dx, double dy, double dz,
                                  double amount, int durationTicks, int amplifier,
-                                 AbilityType source) {
+                                 AbilityType source, NpcAbility spell) {
 
+        AbilityOutcome(OutcomeKind kind, double dx, double dy, double dz,
+                       double amount, int durationTicks, int amplifier, AbilityType source) {
+            this(kind, dx, dy, dz, amount, durationTicks, amplifier, source, null);
+        }
+        static AbilityOutcome spell(NpcAbility spell) {
+            return new AbilityOutcome(OutcomeKind.CAST_SPELL, 0, 0, 0, 0, 0, 0, AbilityType.SPELL, spell);
+        }
         static AbilityOutcome velocity(double dx, double dy, double dz, AbilityType src) {
             return new AbilityOutcome(OutcomeKind.TARGET_VELOCITY, dx, dy, dz, 0, 0, 0, src);
         }
@@ -98,13 +109,28 @@ public class NpcAbilityController {
         }
     }
 
+    /** After a spell that could not be cast, such as one without a clear line to the target. */
+    private static final int SPELL_RETRY_TICKS = 20;
+
     private final DoubleSupplier chanceRoll;
+    private final BooleanSupplier mayCast;
     private final Map<NpcAbility, Long> lastFiredTick = new IdentityHashMap<>();
     private long lastUpdateEvalTick = Long.MIN_VALUE;
 
     /** @param chanceRoll supplies [0,1) rolls — injected for deterministic tests. */
     public NpcAbilityController(DoubleSupplier chanceRoll) {
+        this(chanceRoll, () -> true);
+    }
+
+    /** @param mayCast whether the NPC is free to cast; while it is not, spells wait and keep their turn */
+    public NpcAbilityController(DoubleSupplier chanceRoll, BooleanSupplier mayCast) {
         this.chanceRoll = chanceRoll;
+        this.mayCast = mayCast;
+    }
+
+    /** The spell did not come about: its pause is short instead of the full one. */
+    public void spellFailed(NpcAbility ability, long gameTime) {
+        lastFiredTick.put(ability, gameTime - Math.max(0, ability.getCooldownTicks() - SPELL_RETRY_TICKS));
     }
 
     /** DAMAGED: block scales incoming damage; pull/push/snare/teleport react to the attacker. */
@@ -133,8 +159,13 @@ public class NpcAbilityController {
         }
         List<AbilityOutcome> outcomes = new ArrayList<>();
         RuleContext ctx = null;
-        for (NpcAbility ability : abilities) {
+        boolean castsNow = false;
+        for (NpcAbility ability : inTurn(abilities)) {
             if (ability == null || ability.getTrigger() != trigger) {
+                continue;
+            }
+            boolean isSpell = ability.getType() == AbilityType.SPELL;
+            if (isSpell && (castsNow || !mayCast.getAsBoolean())) {
                 continue;
             }
             // Fail-closed: definition entry paths validate, but the controller
@@ -143,6 +174,9 @@ public class NpcAbilityController {
             try {
                 ability.validate();
             } catch (RuntimeException invalid) {
+                continue;
+            }
+            if (!ability.fitsHealth(in.npcHealth(), in.npcMaxHealth())) {
                 continue;
             }
             Long last = lastFiredTick.get(ability);
@@ -167,9 +201,21 @@ public class NpcAbilityController {
             if (!fired.isEmpty()) {
                 lastFiredTick.put(ability, in.gameTime());
                 outcomes.addAll(fired);
+                castsNow |= isSpell;
             }
         }
         return outcomes;
+    }
+
+    /** Spells come last, and the one that was cast the longest ago comes first, so that none waits forever. */
+    private List<NpcAbility> inTurn(List<NpcAbility> abilities) {
+        if (abilities.stream().filter(NpcAbilityController::isSpell).limit(2).count() < 2) return abilities;
+        return abilities.stream().sorted(Comparator.comparingLong(ability ->
+                isSpell(ability) ? lastFiredTick.getOrDefault(ability, Long.MIN_VALUE + 1) : Long.MIN_VALUE)).toList();
+    }
+
+    private static boolean isSpell(NpcAbility ability) {
+        return ability != null && ability.getType() == AbilityType.SPELL;
     }
 
     private RuleContext buildContext(EventInput in) {
@@ -248,6 +294,10 @@ public class NpcAbilityController {
                 return List.of(AbilityOutcome.slowness(
                         ability.effectiveDurationTicks(), ability.effectiveAmplifier()));
             }
+
+            case SPELL:
+                return trigger == AbilityTrigger.UPDATE && dist > ability.effectiveRange() ? List.of()
+                        : List.of(AbilityOutcome.spell(ability));
 
             case TELEPORT: {
                 double range = ability.effectiveRange();

@@ -39,7 +39,7 @@ public final class NpcStarterScreen extends UiScreen {
         this.revision = revision;
         this.catalog = catalog;
         this.name = catalog.names().isEmpty() ? null : catalog.names().get(0);
-        this.selection.setItems(List.of(NpcStarter.values()));
+        this.selection.setItems(NpcStarter.offered(catalog));
         this.selection.select(chosen);
     }
 
@@ -51,7 +51,7 @@ public final class NpcStarterScreen extends UiScreen {
                 contentBottom() - contentTop(), ENTRY_H, starter -> starter,
                 starter -> PickLists.text(starter.label()), selection, scroll);
         list.setDetailRenderer(starter -> PickLists.text(starter.description()));
-        list.setRows(List.of(NpcStarter.values()));
+        list.setRows(NpcStarter.offered(catalog));
         list.setOnSelect(starter -> {
             chosen = starter;
             preview.show(started());

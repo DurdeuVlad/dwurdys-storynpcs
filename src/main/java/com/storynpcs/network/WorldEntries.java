@@ -7,6 +7,7 @@ import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
+import com.storynpcs.domain.region.Region;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -23,8 +24,11 @@ import com.storynpcs.service.MutationRequest;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -112,6 +116,7 @@ final class WorldEntries {
     Family<?> of(WorldSection section) {
         return switch (section) {
             case TRAVEL -> travel();
+            case REGIONS -> regions();
             case SPAWNERS -> spawners();
             case WILD -> wild();
             case SCENES -> scenes();
@@ -137,6 +142,60 @@ final class WorldEntries {
     private static Spot spotOf(TransportLocation place) {
         return new Spot(String.valueOf(place.getDimensionId()), place.getX(), place.getY(), place.getZ(),
                 place.getYaw());
+    }
+
+    private Family<Region> regions() {
+        var service = mod.getApplicationService();
+        return new Family<>("region", Region.class, mod.getRegistry().getAllRegions(),
+                Region::getId, Region::setId, Region::getName,
+                region -> Component.literal(region.getName()),
+                region -> joined(region.isEnabled() ? null : text("detail.off"),
+                        region.getLevels().<Component>map(levels -> levels.min() == levels.max()
+                                ? text("detail.level", levels.min())
+                                : text("detail.levels", levels.min(), levels.max())).orElse(null),
+                        region.isWholeDimension() ? WorldNames.dimension(region.getDimension().toString())
+                                : place(region),
+                        region.isRestricted() ? text("detail.closed") : null,
+                        region.getRules().isEmpty() ? null : text("detail.rules", region.getRules().size())),
+                WorldEntries::spotOf, region -> null, region -> false,
+                service::saveRegion, service::deleteRegion, id -> {});
+    }
+
+    /** The middle of the floor of its first area. */
+    private static Spot spotOf(Region region) {
+        if (region.isWholeDimension() || region.getAreas().isEmpty()) return null;
+        var area = region.getAreas().get(0);
+        return new Spot(region.getDimension().toString(), Math.floorDiv(area.x1() + area.x2(), 2) + 0.5, area.y1(),
+                Math.floorDiv(area.z1() + area.z2(), 2) + 0.5, 0);
+    }
+
+    /** Where somebody can stand in the middle of a region; loads that part of the world. */
+    static Spot standingSpot(ServerLevel level, Region region) {
+        Spot spot = spotOf(region);
+        if (spot == null) return null;
+        var area = region.getAreas().get(0);
+        int x = (int) Math.floor(spot.x());
+        int z = (int) Math.floor(spot.z());
+        int surface = level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
+        if (!level.dimensionType().hasCeiling() && surface >= area.y1() && surface <= area.y2()) {
+            return new Spot(spot.dimension(), spot.x(), surface, spot.z(), 0);
+        }
+        int bottom = Math.max(area.y1(), level.getMinBuildHeight() + 1);
+        int top = Math.min(area.y2(), level.getMaxBuildHeight() - 2);
+        for (int y = bottom; y <= top; y++) {
+            BlockPos feet = new BlockPos(x, y, z);
+            if (level.getBlockState(feet.below()).isSolid() && level.isEmptyBlock(feet) && level.isEmptyBlock(feet.above())) {
+                return new Spot(spot.dimension(), spot.x(), y, spot.z(), 0);
+            }
+        }
+        return new Spot(spot.dimension(), spot.x(), bottom, spot.z(), 0);
+    }
+
+    private static Component place(Region region) {
+        Spot spot = spotOf(region);
+        if (spot == null || !region.getAreas().get(0).isWholeHeight()) return at(spot);
+        return joined(WorldNames.dimension(spot.dimension()), Component.literal(
+                (int) Math.floor(spot.x()) + " " + (int) Math.floor(spot.z())));
     }
 
     private Family<SpawnerRule> spawners() {

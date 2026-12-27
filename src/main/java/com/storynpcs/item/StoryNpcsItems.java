@@ -48,6 +48,9 @@ public final class StoryNpcsItems {
     public static final RegistryObject<NpcSoulStoneItem> NPC_SOULSTONE =
             ITEMS.register("npc_soulstone", () -> new NpcSoulStoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
+    public static final RegistryObject<RegionWandItem> REGION_WAND =
+            ITEMS.register("region_wand", () -> new RegionWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     public static final RegistryObject<CreativeModeTab> STORYNPCS_TAB =
             CREATIVE_MODE_TABS.register("storynpcs_tab", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.storynpcs"))
@@ -62,6 +65,7 @@ public final class StoryNpcsItems {
                         output.accept(NPC_TELEPORTER.get());
                         output.accept(NPC_REMOVER.get());
                         output.accept(NPC_SOULSTONE.get());
+                        output.accept(REGION_WAND.get());
                         com.storynpcs.block.StoryBlocks.items().forEach(output::accept);
                     })
                     .build());

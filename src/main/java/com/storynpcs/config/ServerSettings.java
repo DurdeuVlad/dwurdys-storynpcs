@@ -1,6 +1,10 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.level.LevelGrowth;
+import com.storynpcs.domain.level.LevelRange;
+import com.storynpcs.domain.level.PartyLevel;
+import com.storynpcs.domain.level.PlayerLevelSource;
 import com.storynpcs.domain.npc.NpcInventory.LootFor;
 import com.storynpcs.history.FileHistory;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -52,6 +56,43 @@ public final class ServerSettings {
     public static final Setting<Long> LOOT_FIGHTER_SECONDS;
     public static final Setting<Long> LOOT_WALK_BLOCKS;
 
+    public static final Setting<Boolean> BOSSES_ENABLED;
+    public static final Setting<Boolean> BOSSES_GROW;
+    public static final Setting<Long> BOSSES_HEALTH_PERCENT;
+    public static final Setting<Long> BOSSES_DAMAGE_PERCENT;
+    public static final Setting<Long> BOSSES_WARNING_PERCENT;
+    public static final Setting<Boolean> BOSSES_RESET;
+    public static final Setting<Boolean> BOSSES_ONLY_FROM_ARENA;
+
+    public static final Setting<Boolean> LEVELS_ENABLED;
+    public static final Setting<Long> LEVELS_MAX_LEVEL;
+    public static final Setting<Boolean> LEVELS_SHOW_ON_NPCS;
+    public static final Setting<Boolean> LEVELS_ANNOUNCE;
+    public static final Setting<PlayerLevelSource> LEVELS_PLAYER_LEVEL_FROM;
+    public static final Setting<Long> LEVELS_XP_NEEDED_PERCENT;
+    public static final Setting<String> LEVELS_SCOREBOARD_OBJECTIVE;
+    public static final IdListSetting LEVELS_LIFEPATH_SKILLS;
+    public static final Setting<PartyLevel> LEVELS_PARTY_LEVEL;
+    public static final Setting<Long> LEVELS_HEALTH_PER_LEVEL;
+    public static final Setting<Long> LEVELS_DAMAGE_PER_LEVEL;
+    public static final Setting<Long> LEVELS_XP_PER_LEVEL;
+    public static final Setting<Long> LEVELS_ELITE_HEALTH;
+    public static final Setting<Long> LEVELS_ELITE_DAMAGE;
+    public static final Setting<Long> LEVELS_ELITE_XP;
+    public static final Setting<Long> LEVELS_BOSS_HEALTH;
+    public static final Setting<Long> LEVELS_BOSS_DAMAGE;
+    public static final Setting<Long> LEVELS_BOSS_XP;
+    public static final Setting<Long> LEVELS_FULL_XP_LEVELS_BELOW;
+
+    public static final Setting<Boolean> REGIONS_ENABLED;
+    public static final Setting<Boolean> REGIONS_SHOW_NAMES;
+    public static final Setting<Long> REGIONS_ANNOUNCE_AGAIN_SECONDS;
+    public static final Setting<Boolean> REGIONS_MUSIC;
+    public static final Setting<Boolean> REGIONS_DISCOVERY;
+    public static final Setting<Boolean> REGIONS_ENTER_LIMITS;
+    public static final Setting<Boolean> REGIONS_RULES;
+    public static final Setting<Boolean> REGIONS_STAFF_BYPASS;
+
     public static final Setting<Boolean> SHOPS_ENABLED;
 
     public static final Setting<Boolean> BANKS_ENABLED;
@@ -61,6 +102,8 @@ public final class ServerSettings {
     public static final Setting<Long> TRAVEL_NOTICE_BLOCKS;
 
     public static final Setting<Boolean> COMPANIONS_HIRING;
+
+    public static final Setting<Boolean> TRAINERS_ENABLED;
 
     public static final Setting<Boolean> MAIL_BETWEEN_PLAYERS;
     public static final Setting<Long> MAIL_MAX_LETTER_LENGTH;
@@ -94,6 +137,16 @@ public final class ServerSettings {
     public static final Setting<Boolean> SCRIPT_ENABLED;
     public static final Setting<Long> SCRIPT_COMMAND_PERMISSION;
     public static final Setting<Long> SCRIPT_STOP_AFTER_FAILURES;
+
+    public static final Setting<Boolean> LIFEPATH_ENABLED;
+    public static final Setting<Boolean> LIFEPATH_MULTIPLY_XP;
+
+    public static final Setting<Boolean> IRONS_SPELLS_ENABLED;
+    public static final Setting<Boolean> IRONS_SPELLS_NPCS_CAST;
+    public static final Setting<Long> IRONS_SPELLS_NPC_DAMAGE_PERCENT;
+    public static final IdListSetting IRONS_SPELLS_NOT_FOR_NPCS;
+    public static final Setting<Boolean> FARMERS_DELIGHT_ENABLED;
+    public static final Setting<Long> FARMERS_DELIGHT_COOK_RADIUS;
 
     public static final Setting<Boolean> BUILD_ENABLED;
     public static final Setting<Long> BUILD_MAX_ACTIVE;
@@ -133,6 +186,81 @@ public final class ServerSettings {
         LOOT_WALK_BLOCKS = whole("loot.walkBlocks", 16, 0, 64,
                 "Players farther from the body than this find their own drops at their feet.");
 
+        section("bosses", "NPCs with a boss fight in their file. All others fight as ever.");
+        BOSSES_ENABLED = toggle("bosses.enabled", true,
+                "Whether there are boss fights. Without them a boss fights like any other NPC, and running fights end.");
+        BOSSES_GROW = toggle("bosses.growWithPlayers", true,
+                "Whether bosses get stronger with each player who joins the fight, as their files say.");
+        BOSSES_HEALTH_PERCENT = whole("bosses.healthPercent", 100, 10, 1000,
+                "Health of every boss in a fight, in percent of what its file says. Counts from the next fight on.");
+        BOSSES_DAMAGE_PERCENT = whole("bosses.damagePercent", 100, 0, 1000,
+                "Damage that every boss does in a fight, in percent.");
+        BOSSES_WARNING_PERCENT = whole("bosses.warningPercent", 100, 50, 500,
+                "How long bosses warn before an attack lands, in percent of what their files say. More is easier.");
+        BOSSES_RESET = toggle("bosses.startOver", true,
+                "Whether a boss heals and starts over when no fighter is left, as its file says.");
+        BOSSES_ONLY_FROM_ARENA = toggle("bosses.hurtOnlyFromArena", true,
+                "Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them.");
+
+        section("levels", "Levels of NPCs and players. NPCs without a level in their file never change.");
+        LEVELS_ENABLED = toggle("levels.enabled", true,
+                "Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there.");
+        LEVELS_MAX_LEVEL = whole("levels.maxLevel", 100, 1, LevelRange.HIGHEST,
+                "The highest level of NPCs and players.");
+        LEVELS_SHOW_ON_NPCS = toggle("levels.showOnNpcs", true,
+                "Whether players see the level of an NPC next to its name.");
+        LEVELS_ANNOUNCE = toggle("levels.announce", true,
+                "Whether players are told when they reach a new level. Only in worlds where an NPC or a region has a level.");
+        LEVELS_PLAYER_LEVEL_FROM = choice("levels.playerLevelFrom", PlayerLevelSource.EARNED_XP,
+                "What the level of a player is. EARNED_XP: all experience ever earned, so that enchanting and dying cost no level. XP_LEVEL: the green number above the hotbar. LIFEPATH: the highest skill level in Lifepath. SCOREBOARD: the score in an objective, which commands and other mods can set.",
+                PlayerLevelSource.values());
+        LEVELS_XP_NEEDED_PERCENT = whole("levels.xpNeededPercent", 100, 1, 10_000,
+                "How much experience a level takes with EARNED_XP, in percent of what the game itself asks for.");
+        LEVELS_SCOREBOARD_OBJECTIVE = word("levels.scoreboardObjective", "level",
+                "The name of the objective for SCOREBOARD.");
+        LEVELS_LIFEPATH_SKILLS = ids("levels.lifepathSkills",
+                "The skills that count for LIFEPATH. An empty list is all of them.");
+        LEVELS_PARTY_LEVEL = choice("levels.partyLevel", PartyLevel.AVERAGE,
+                "The level that a party has for NPCs who follow the level of players: that of its members nearby on AVERAGE, or that of the HIGHEST.",
+                PartyLevel.values());
+        LEVELS_HEALTH_PER_LEVEL = whole("levels.healthPerLevelPercent", 10, 0, 1000,
+                "How much health an NPC gains with each level, in percent of its health at level 1.");
+        LEVELS_DAMAGE_PER_LEVEL = whole("levels.damagePerLevelPercent", 5, 0, 1000,
+                "How much damage an NPC gains with each level, in percent of its damage at level 1.");
+        LEVELS_XP_PER_LEVEL = whole("levels.xpPerLevelPercent", 10, 0, 1000,
+                "How much more experience an NPC gives with each level, in percent of its experience at level 1.");
+        LEVELS_ELITE_HEALTH = whole("levels.eliteHealthPercent", 200, 1, 10_000,
+                "The health of an elite, in percent of a normal NPC.");
+        LEVELS_ELITE_DAMAGE = whole("levels.eliteDamagePercent", 130, 1, 10_000,
+                "The damage of an elite, in percent of a normal NPC.");
+        LEVELS_ELITE_XP = whole("levels.eliteXpPercent", 200, 0, 10_000,
+                "The experience that an elite gives, in percent of a normal NPC.");
+        LEVELS_BOSS_HEALTH = whole("levels.bossHealthPercent", 400, 1, 10_000,
+                "The health of a boss, in percent of a normal NPC.");
+        LEVELS_BOSS_DAMAGE = whole("levels.bossDamagePercent", 150, 1, 10_000,
+                "The damage of a boss, in percent of a normal NPC.");
+        LEVELS_BOSS_XP = whole("levels.bossXpPercent", 500, 0, 10_000,
+                "The experience that a boss gives, in percent of a normal NPC.");
+        LEVELS_FULL_XP_LEVELS_BELOW = whole("levels.fullXpLevelsBelow", 0, 0, LevelRange.HIGHEST,
+                "An NPC that is more levels than this below a player gives them 20 percent less experience for each further level. 0 is always all of it.");
+
+        section("regions", "Named parts of the world. Without region files nothing here does anything.");
+        REGIONS_ENABLED = toggle("regions.enabled", true,
+                "Whether regions do anything. Off, the world is as if there were none; their files stay.");
+        REGIONS_SHOW_NAMES = toggle("regions.showNames", true,
+                "Whether players see the name of a region when they enter it.");
+        REGIONS_ANNOUNCE_AGAIN_SECONDS = whole("regions.announceAgainSeconds", 60, 0, 86_400,
+                "How long a player who comes back does not see the name, text and sound of the same region again.");
+        REGIONS_MUSIC = toggle("regions.music", true, "Whether players hear the music of a region.");
+        REGIONS_DISCOVERY = toggle("regions.discovery", true,
+                "Whether players find regions, with the experience for it, the first time they are there.");
+        REGIONS_ENTER_LIMITS = toggle("regions.enterLimits", true,
+                "Whether regions can turn away players who have too low a level or do not meet the conditions.");
+        REGIONS_RULES = toggle("regions.rules", true,
+                "Whether regions can forbid building, opening containers, fights between players and more.");
+        REGIONS_STAFF_BYPASS = toggle("regions.staffBypass", true,
+                "Whether players with the permission storynpcs.regions may enter every region and do everything there.");
+
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,
                 "Whether players can trade with NPCs. An NPC with another service offers that one instead.");
@@ -151,6 +279,10 @@ public final class ServerSettings {
         section("companions", "NPCs that players hire.");
         COMPANIONS_HIRING = toggle("companions.hiring", true,
                 "Whether players can hire companions. Those already hired stay with their player.");
+
+        section("trainers", "NPCs that give lessons.");
+        TRAINERS_ENABLED = toggle("trainers.enabled", true,
+                "Whether players can take lessons from trainers.");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
@@ -182,7 +314,7 @@ public final class ServerSettings {
         NATURAL_SPAWN_MAX_PER_DIMENSION = whole("naturalSpawn.maxPerDimension", 0, 0, 10_000,
                 "The most wild NPCs in one dimension, for all rules together. 0 is no limit besides those of the rules.");
         NATURAL_SPAWN_BLOCKED_DIMENSIONS = ids("naturalSpawn.blockedDimensions",
-                "Dimensions where no wild NPCs appear, whatever the rules say.");
+                "Dimensions where no wild NPCs appear, whatever the rules say.", "minecraft:the_nether", "othermod:*");
 
         section("chunkLoader", "NPCs with the job of keeping chunks loaded.");
         CHUNK_LOADER_ENABLED = toggle("chunkLoader.enabled", true,
@@ -209,6 +341,27 @@ public final class ServerSettings {
         SCRIPT_STOP_AFTER_FAILURES = whole("script.stopAfterFailures", 3, 1, 1000,
                 "A script that fails or is too slow this many times in a row is stopped.");
         tunables("script.");
+
+        section("lifepath", "Lifepath, when that mod is installed.");
+        LIFEPATH_ENABLED = toggle("lifepath.enabled", true,
+                "Whether conversations, quests and NPCs work together with Lifepath. Without it their conditions about skills, species and specializations are not met, and skill XP is left out.");
+        LIFEPATH_MULTIPLY_XP = toggle("lifepath.multiplyXp", false,
+                "Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown.");
+
+        section("irons_spellbooks", "Iron's Spells 'n Spellbooks, when that mod is installed.");
+        IRONS_SPELLS_ENABLED = toggle("irons_spellbooks.enabled", true,
+                "Whether conversations, quests and NPCs work together with Iron's Spells 'n Spellbooks. Without it NPCs cast none of its spells, conditions about spells are not met, and scrolls as a reward are left out. Shops sell scrolls either way.");
+        IRONS_SPELLS_NPCS_CAST = toggle("irons_spellbooks.npcsCast", true,
+                "Whether NPCs cast the spells that their authors gave them. Without it they fight with everything else they have.");
+        IRONS_SPELLS_NPC_DAMAGE_PERCENT = whole("irons_spellbooks.npcDamagePercent", 100, 0, 1000,
+                "Damage of the spells that NPCs cast, in percent of what the spell does by itself.");
+        IRONS_SPELLS_NOT_FOR_NPCS = ids("irons_spellbooks.notForNpcs",
+                "Spells that no NPC casts, whatever its author chose.", "irons_spellbooks:fireball", "othermod:*");
+        section("farmersdelight", "Farmer's Delight, when that mod is installed.");
+        FARMERS_DELIGHT_ENABLED = toggle("farmersdelight.enabled", true,
+                "Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone.");
+        FARMERS_DELIGHT_COOK_RADIUS = whole("farmersdelight.cookRadiusBlocks", 16, 1, 32,
+                "How far a cook looks for its cooking pot and its chests, in blocks. A larger radius in the file of an NPC counts as this.");
 
         section("schematic", "Buildings.");
         BUILD_ENABLED = toggle("schematic.build.enabled", true,
@@ -262,6 +415,15 @@ public final class ServerSettings {
                 });
     }
 
+    /** One word, such as the name of an objective. */
+    private static Setting<String> word(String name, String normally, String about) {
+        java.util.regex.Pattern word = java.util.regex.Pattern.compile("[A-Za-z0-9_.+-]{1,64}");
+        return add(name, about, "a word", List.of(),
+                file(name, about, " Default: " + normally).define(name, normally,
+                        value -> value instanceof String text && word.matcher(text).matches()),
+                text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
+    }
+
     /** One of some words; {@code normally} is among them. */
     @SafeVarargs
     private static <E extends Enum<E>> Setting<E> choice(String name, E normally, String about, E... words) {
@@ -273,9 +435,9 @@ public final class ServerSettings {
 
     /** A list that is empty at first. */
     @SuppressWarnings("unchecked") // the entries are checked to be strings
-    private static IdListSetting ids(String name, String about) {
+    private static IdListSetting ids(String name, String about, String... examples) {
         var value = (ForgeConfigSpec.ConfigValue<List<String>>) (ForgeConfigSpec.ConfigValue<?>)
-                file(name, about, " For example: [\"minecraft:the_nether\", \"othermod:*\"]")
+                file(name, about, " For example: [\"" + String.join("\", \"", examples) + "\"]")
                         .defineListAllowEmpty(List.of(name.split("\\.")), List::of,
                                 entry -> entry instanceof String id && IdListSetting.isEntry(id));
         IdListSetting setting = new IdListSetting(name, about, value);
@@ -304,6 +466,17 @@ public final class ServerSettings {
     public static List<String> sections() { return ALL.values().stream().map(Setting::section).distinct().toList(); }
 
     static Map<String, Setting<Long>> tunables() { return Collections.unmodifiableMap(TUNABLES); }
+
+    /** How the NPCs of this server grow with their level. */
+    public static LevelGrowth levelGrowth() {
+        return new LevelGrowth(curve(LEVELS_HEALTH_PER_LEVEL, LEVELS_ELITE_HEALTH, LEVELS_BOSS_HEALTH),
+                curve(LEVELS_DAMAGE_PER_LEVEL, LEVELS_ELITE_DAMAGE, LEVELS_BOSS_DAMAGE),
+                curve(LEVELS_XP_PER_LEVEL, LEVELS_ELITE_XP, LEVELS_BOSS_XP));
+    }
+
+    private static LevelGrowth.Curve curve(Setting<Long> perLevel, Setting<Long> elite, Setting<Long> boss) {
+        return new LevelGrowth.Curve(perLevel.get().intValue(), elite.get().intValue(), boss.get().intValue());
+    }
 
     /** Only while a world is open. */
     public static boolean isLoaded() { return SPEC.isLoaded(); }

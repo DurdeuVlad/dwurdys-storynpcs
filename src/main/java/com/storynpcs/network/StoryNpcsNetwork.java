@@ -25,7 +25,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.6.0";
+    public static final String VERSION = "1.7.0";
 
     public static void register() {
         PayloadChannel.open(StoryNpcsNetwork::registerPackets);
@@ -301,9 +301,28 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundPartyPayload.TYPE, ClientboundPartyPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.updateParty(payload)));
+        registrar.playToClient(ClientboundPlayerLevelPayload.TYPE, ClientboundPlayerLevelPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateLevel(payload)));
+        registrar.playToClient(ClientboundRegionNamePayload.TYPE, ClientboundRegionNamePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.hud.RegionNameLayer.show(payload)));
+        registrar.playToClient(ClientboundRegionMusicPayload.TYPE, ClientboundRegionMusicPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.NpcMusic.play(
+                        com.storynpcs.client.NpcMusic.Slot.REGION, payload.sound())));
+        registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
+        registrar.playToClient(ClientboundBossWarningPayload.TYPE, ClientboundBossWarningPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.boss.BossWarnings.show(payload)));
+        registrar.playToClient(ClientboundFightMusicPayload.TYPE, ClientboundFightMusicPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.NpcMusic.play(
+                                com.storynpcs.client.NpcMusic.Slot.FIGHT, payload.sound())));
         registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));
@@ -578,6 +597,7 @@ public class StoryNpcsNetwork {
         if (switch (panel) {
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> refusesTravel(player, npc != null);
             case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE -> PlayerService.HIRING.refused(player);
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> PlayerService.TRAINERS.refused(player);
             default -> false;
         }) return;
         String viewJson = switch (panel) {
@@ -626,6 +646,10 @@ public class StoryNpcsNetwork {
                             com.storynpcs.service.PlayerPanelViews.carpentry(
                                     mod.getRegistry() == null ? java.util.List.of()
                                             : mod.getRegistry().getAllRecipes()));
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> isTrainer(npc)
+                    ? com.storynpcs.domain.role.RoleSerde.toJson(
+                            new com.storynpcs.runtime.trainer.Lessons(mod, player, npc).view())
+                    : null;
             default -> null;
         };
         if (viewJson == null) {
@@ -635,6 +659,11 @@ public class StoryNpcsNetwork {
                 npc == null ? null : npc.getUUID());
         PacketDistributor.sendToPlayer(player,
                 new ClientboundPlayerPanelPayload(panel, viewJson, sessionId, requestId));
+    }
+
+    private static boolean isTrainer(@org.jetbrains.annotations.Nullable com.storynpcs.entity.StoryNpcEntity npc) {
+        return npc != null && npc.isAlive() && npc.getDefinition()
+                .map(com.storynpcs.domain.npc.NpcDefinition::getTrainer).isPresent();
     }
 
     /** Tells the player so when the server does not let them travel, or not without an NPC. */
@@ -883,8 +912,31 @@ public class StoryNpcsNetwork {
                 }
                 handleLead(player, mod, payload);
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> {
+                if (!ServerboundPanelActionPayload.ACTION_LEARN.equals(payload.action())) {
+                    return;
+                }
+                handleLesson(player, mod, sessions.panelNpc(player.getUUID()), payload.target());
+            }
             default -> { /* unknown panel verb — fail closed */ }
         }
+    }
+
+    /** The trainer that the window was opened at must still be there. */
+    private static void handleLesson(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                     @org.jetbrains.annotations.Nullable java.util.UUID trainer, String lessonId) {
+        if (trainer == null || PlayerService.TRAINERS.refused(player)) return;
+        if (!(player.serverLevel().getEntity(trainer) instanceof com.storynpcs.entity.StoryNpcEntity npc)
+                || !isTrainer(npc) || npc.distanceToSqr(player) > 12.0 * 12.0) {
+            player.sendSystemMessage(Component.translatable("message.storynpcs.npc_too_far")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return;
+        }
+        var lessons = new com.storynpcs.runtime.trainer.Lessons(mod, player, npc);
+        String panel = com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER;
+        String view = com.storynpcs.domain.role.RoleSerde.toJson(lessons.view(lessons.learn(lessonId)));
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(panel, view,
+                mod.getRuntimeSessions(player.getServer()).openPanelSession(player.getUUID(), panel, npc.getUUID())));
     }
 
     /** The player picked something in the journal to be led to; a blank target stops that. */
@@ -1876,7 +1928,7 @@ public class StoryNpcsNetwork {
                         .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr))
                         .ifPresent(seller -> seller.gesture(player));
                 player.sendSystemMessage(PlayerText.of("message.storynpcs.trade.done", Math.max(1, listing.getOfferCount()),
-                        QuestText.item(listing.getOfferItemId())).withStyle(ChatFormatting.GREEN), true);
+                        soldName(player, listing)).withStyle(ChatFormatting.GREEN), true);
             } else {
                 player.sendSystemMessage(whyNoTrade(player, mod, listing).withStyle(ChatFormatting.RED), true);
             }
@@ -1888,6 +1940,15 @@ public class StoryNpcsNetwork {
                     + ": " + failure.getMessage());
             player.sendSystemMessage(Component.translatable("message.storynpcs.trade_request_could_not_be_processed"), true);
         }
+    }
+
+    /** Scrolls and potions have a different name for each spell and brew. */
+    private static Component soldName(ServerPlayer player, com.storynpcs.domain.role.trader.TradeListing listing) {
+        var id = net.minecraft.resources.ResourceLocation.tryParse(listing.getOfferItemId());
+        var item = id == null ? null : com.storynpcs.item.SavedItemData.item(id).orElse(null);
+        return item == null ? QuestText.item(listing.getOfferItemId())
+                : com.storynpcs.item.SavedItemData.stack(player.level().registryAccess(), item, 1, listing.getOfferItemData())
+                        .getHoverName();
     }
 
     /** The first thing that stands in the way of a refused trade. */

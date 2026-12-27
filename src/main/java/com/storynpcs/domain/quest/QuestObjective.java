@@ -25,9 +25,9 @@ public class QuestObjective {
     private int requiredCount = 1;
 
     /**
-     * Namespaced handler id for {@link Type#CUSTOM} objectives — the typed
-     * extension contract for manual/custom progress sources. Required and
-     * ignored otherwise.
+     * CUSTOM only: what another mod counts, such as {@code lifepath:skill_level}; see
+     * {@link com.storynpcs.integration.OutsideKind}. Blank for a step that only conversations,
+     * scripts and commands move on.
      */
     @JsonProperty
     private String customType = "";
@@ -95,5 +95,5 @@ public class QuestObjective {
     public void setGuide(String guide) { this.guide = guide == null ? "" : guide.trim(); }
 
     public String getCustomType() { return customType; }
-    public void setCustomType(String customType) { this.customType = customType == null ? "" : customType; }
+    public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }
 }

@@ -11,7 +11,9 @@ import com.storynpcs.editor.world.EntryIds;
 import com.storynpcs.editor.world.PlayerForm;
 import com.storynpcs.editor.world.Spot;
 import com.storynpcs.editor.world.WorldSection;
+import com.storynpcs.domain.region.Region;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.item.RegionWandItem;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
 import com.storynpcs.network.ServerboundWorldPayload.Action;
 import com.storynpcs.permission.ContentCommands;
@@ -59,6 +61,7 @@ public final class WorldEditor {
 
     private final ServerPlayer player;
     private final StoryNpcs mod;
+    private boolean byItself;
     private final WorldEntries entries;
 
     private WorldEditor(ServerPlayer player, StoryNpcs mod) {
@@ -263,7 +266,7 @@ public final class WorldEditor {
 
     private void send(WorldSection section, String id, String name, String json, long revision) {
         PacketDistributor.sendToPlayer(player, new ClientboundWorldEntryPayload(
-                section, id, name, json, revision, EditorOpener.catalogJson(player, mod)));
+                section, id, name, json, revision, EditorOpener.catalogJson(player, mod), byItself));
     }
 
     /** Opens a new entry; only what has an editor of its own is made right away. */
@@ -291,9 +294,41 @@ public final class WorldEditor {
                 EditorOpener.openFactions(player, mod, id);
             }
             case PLAYERS, HISTORY -> throw new IllegalArgumentException("cannot be made: " + section);
+            case REGIONS -> openNewRegion();
             default -> send(section, "", "", "", 0);
         }
         return null;
+    }
+
+    /** A new region starts with what is marked with the wand. */
+    public static void openNewRegion(ServerPlayer player, StoryNpcs mod) { byItself(player, mod).openNewRegion(); }
+
+    public static void openRegion(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        byItself(player, mod).open(WorldSection.REGIONS, id.toString());
+    }
+
+    /** For commands: the form opens without the StoryNPCs screen behind it. */
+    private static WorldEditor byItself(ServerPlayer player, StoryNpcs mod) {
+        WorldEditor editor = new WorldEditor(player, mod);
+        editor.byItself = true;
+        return editor;
+    }
+
+    /** Brings the player there; false when it is nowhere. */
+    public static boolean goToRegion(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        return new WorldEditor(player, mod).goThere(WorldSection.REGIONS, id.toString()).success();
+    }
+
+    private void openNewRegion() {
+        var mark = RegionWandItem.mark(RegionWandItem.held(player)).orElse(null);
+        if (mark == null || mark.second() == null) {
+            send(WorldSection.REGIONS, "", "", "", 0);
+            return;
+        }
+        Region region = new Region();
+        region.setDimension(NamespacedId.of(mark.dimension()));
+        region.setAreas(List.of(mark.area().orElseThrow()));
+        send(WorldSection.REGIONS, "", "", DefinitionForm.write(region), 0);
     }
 
     private MutationRequest creation(String kind, NamespacedId id, UUID requestId) {
@@ -318,6 +353,7 @@ public final class WorldEditor {
         if (!saved.result().applied()) {
             return new Outcome(false, refusal(saved.result()).message(), payload.id(), saved.result().revision());
         }
+        if (payload.section() == WorldSection.REGIONS && payload.id().isEmpty()) RegionWandItem.done(player);
         return new Outcome(true, WorldEntries.text("done.saved"), saved.id().toString(), saved.result().revision());
     }
 
@@ -445,6 +481,7 @@ public final class WorldEditor {
         if (spot == null) return Outcome.refused("detail.nowhere");
         for (ServerLevel level : player.getServer().getAllLevels()) {
             if (level.dimension().location().toString().equals(spot.dimension())) {
+                if (entry instanceof Region region) spot = WorldEntries.standingSpot(level, region);
                 player.teleportTo(level, spot.x(), spot.y(), spot.z(), spot.yaw(), player.getXRot());
                 return Outcome.done(WorldEntries.text("done.arrived", family.label().apply(entry)));
             }

@@ -1,0 +1,49 @@
+package com.storynpcs.runtime.boss;
+
+import com.storynpcs.network.ClientboundFightMusicPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import com.storynpcs.compat.net.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/** The music of a boss fight, for everybody in the arena, also those who only watch. */
+final class BossMusic {
+
+    private String playing = "";
+    private final Set<ServerPlayer> listeners = new HashSet<>();
+
+    /** @param sound a sound of the game or of a resource pack; blank or {@code none} for silence */
+    void play(@Nullable String sound) {
+        String next = sound == null || sound.equals("none") ? "" : sound;
+        if (next.equals(playing)) return;
+        playing = next;
+        for (ServerPlayer listener : listeners) send(listener, playing);
+        if (playing.isEmpty()) listeners.clear();
+    }
+
+    void tick(ServerLevel level, Predicate<ServerPlayer> isThere) {
+        if (playing.isEmpty()) return;
+        for (ServerPlayer player : level.players()) {
+            if (isThere.test(player) && listeners.add(player)) send(player, playing);
+        }
+        listeners.removeIf(player -> {
+            // Whoever died is a new player object afterwards.
+            if (!player.isRemoved() && player.level() == level && isThere.test(player)) return false;
+            ServerPlayer now = level.getServer().getPlayerList().getPlayer(player.getUUID());
+            if (now != null) send(now, "");
+            return true;
+        });
+    }
+
+    void stop() { play(""); }
+
+    private static void send(ServerPlayer player, String sound) {
+        if (PacketDistributor.canReceive(player)) {
+            PacketDistributor.sendToPlayer(player, new ClientboundFightMusicPayload(sound));
+        }
+    }
+}

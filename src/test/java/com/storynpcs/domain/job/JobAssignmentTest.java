@@ -109,6 +109,6 @@ class JobAssignmentTest {
 
     @Test
     void allElevenTargetJobTypesAreDeclared() {
-        assertThat(JobType.values()).hasSize(11);
+        assertThat(JobType.values()).hasSize(12); // the 11 of the target, and COOK
     }
 }

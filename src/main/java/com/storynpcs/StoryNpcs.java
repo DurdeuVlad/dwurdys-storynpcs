@@ -70,6 +70,9 @@ public class StoryNpcs {
     /** Counts kills, items, places and talks towards quests. */
     private final com.storynpcs.runtime.quest.QuestWorldTracker questWorldTracker =
             new com.storynpcs.runtime.quest.QuestWorldTracker(this);
+    /** What other mods know about players and can give them. */
+    private final com.storynpcs.integration.Integrations integrations =
+            new com.storynpcs.integration.Integrations(this::getQuestWorldTracker);
     /** Who plays together, and who gets what for a kill. */
     private final com.storynpcs.runtime.party.Parties parties = new com.storynpcs.runtime.party.Parties(this);
     private final com.storynpcs.runtime.party.KillCredit killCredit =
@@ -80,6 +83,16 @@ public class StoryNpcs {
             new com.storynpcs.runtime.party.PartyWindow(this);
     private final com.storynpcs.runtime.party.PartyFrames partyFrames =
             new com.storynpcs.runtime.party.PartyFrames(this);
+    private final com.storynpcs.runtime.level.PlayerLevels playerLevels =
+            new com.storynpcs.runtime.level.PlayerLevels(this);
+    private final com.storynpcs.runtime.region.Regions regions = new com.storynpcs.runtime.region.Regions(this);
+    private final com.storynpcs.runtime.region.RegionVisits regionVisits =
+            new com.storynpcs.runtime.region.RegionVisits(this, regions);
+    private final com.storynpcs.runtime.region.RegionShapes regionShapes =
+            new com.storynpcs.runtime.region.RegionShapes(this);
+    /** Client side: the level of this player. */
+    private final com.storynpcs.runtime.level.LevelHudState levelHud =
+            new com.storynpcs.runtime.level.LevelHudState();
     /** The placed blocks that are loaded now. */
     private final com.storynpcs.runtime.block.StoryBlockRuntime storyBlocks =
             new com.storynpcs.runtime.block.StoryBlockRuntime();
@@ -211,6 +224,8 @@ public class StoryNpcs {
         StoryNpcsNetwork.register();
         this.settingsFile = com.storynpcs.config.SafeModConfig.register(
                 net.minecraftforge.fml.config.ModConfig.Type.SERVER, com.storynpcs.config.ServerSettings.SPEC);
+        modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+                event.enqueueWork(com.storynpcs.entity.HealthLimit::raise));
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
             com.storynpcs.client.StoryNpcsClient.init(modEventBus);
         }
@@ -247,10 +262,19 @@ public class StoryNpcs {
                 questWorldTracker::onLivingDeath);
         MinecraftForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, killCredit::onDamage);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onAttack);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onHurt);
+        MinecraftForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onDamage);
         MinecraftForge.EVENT_BUS.addListener(killCredit::onEffect);
         MinecraftForge.EVENT_BUS.addListener(killCredit::onPotionHit);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, partyActions::onPlayerClicked);
         MinecraftForge.EVENT_BUS.addListener(partyFrames::onPlayerLogout);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, playerLevels::onExperience);
+        MinecraftForge.EVENT_BUS.addListener(playerLevels::onPlayerLogout);
+        new com.storynpcs.runtime.region.RegionGuard(regions).register(MinecraftForge.EVENT_BUS);
+        MinecraftForge.EVENT_BUS.addListener(regionVisits::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(regionVisits::onPlayerLogout);
+        MinecraftForge.EVENT_BUS.addListener(regionShapes::onPlayerLogout);
         eventPublisher.register(questWorldTracker::onStoryEvent);
         questWorldTracker.guide().register(MinecraftForge.EVENT_BUS);
         storyBlocks.register(MinecraftForge.EVENT_BUS);
@@ -290,6 +314,9 @@ public class StoryNpcs {
         linkedNpcRuntime.tick(uuid -> actorView(server, uuid));
         drainPathRequests(server);
         questWorldTracker.onServerTick(server);
+        playerLevels.onServerTick(server);
+        regionVisits.onServerTick(server);
+        regionShapes.onServerTick(server);
         partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
@@ -387,9 +414,19 @@ public class StoryNpcs {
         return questWorldTracker;
     }
 
+    public com.storynpcs.integration.Integrations getIntegrations() {
+        return integrations;
+    }
+
     public com.storynpcs.runtime.party.PartyHudState getPartyHud() {
         return partyHud;
     }
+
+    public com.storynpcs.runtime.level.PlayerLevels getPlayerLevels() { return playerLevels; }
+
+    public com.storynpcs.runtime.region.Regions getRegions() { return regions; }
+
+    public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
 
     public com.storynpcs.runtime.party.Parties getParties() {
         return parties;
@@ -591,6 +628,9 @@ public class StoryNpcs {
         questWorldTracker.clear();
         partyActions.clear();
         partyFrames.clear();
+        playerLevels.clear();
+        regionVisits.clear();
+        regionShapes.clear();
         squadCoordinators.clear();
         tunableSettings = null;
         runtimeTunables.resetToDefaults();

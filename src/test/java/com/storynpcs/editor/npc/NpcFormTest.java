@@ -2,6 +2,7 @@ package com.storynpcs.editor.npc;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.storynpcs.domain.ability.AbilityTrigger;
 import com.storynpcs.domain.ability.AbilityType;
 import com.storynpcs.domain.ability.NpcAbility;
 import com.storynpcs.domain.common.NamespacedId;
@@ -19,6 +20,8 @@ import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
+import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.editor.form.FormTexts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,9 +32,11 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class NpcFormTest {
 
     private final NpcDefinition npc = new NpcDefinition(NamespacedId.of("storynpcs", "mira"), "Mira");
-    private final NpcForm form = new NpcForm(npc, EditorCatalog.EMPTY);
+    private NpcForm form = new NpcForm(npc, EditorCatalog.EMPTY);
 
     private FormField row(String id) { return row(form, id); }
 
@@ -63,6 +68,9 @@ class NpcFormTest {
         return form.set(field, value);
     }
 
+    /** The abilities that are switched on one by one; spells have a list. */
+    private static final Set<AbilityType> SWITCHES = EnumSet.complementOf(EnumSet.of(AbilityType.SPELL));
+
     /** An NPC with every optional block switched on, so that every row exists. */
     private static NpcDefinition everything() {
         var npc = new NpcDefinition(NamespacedId.of("storynpcs", "all"), "All");
@@ -76,11 +84,20 @@ class NpcFormTest {
         for (String switched : List.of("role.travel", "role.hire", "role.mail", "role.healer", "role.bard")) {
             form.set(row(form, switched), "true");
         }
-        for (AbilityType type : AbilityType.values()) {
+        for (AbilityType type : SWITCHES) {
             form.set(row(form, "fight.ability." + type.name().toLowerCase()), "true");
         }
+        var spell = new NpcAbility(AbilityType.SPELL, AbilityTrigger.UPDATE);
+        spell.setSpell("irons_spellbooks:fireball");
+        spell.setLevel(1);
+        spell.setRange(16.0);
+        npc.getAbilities().add(0, spell);
         form.set(row(form, "fight.melee_effect"), "minecraft:poison");
         form.set(row(form, "fight.ranged_effect"), "minecraft:poison");
+        var lesson = new Lesson("pick", "lifepath:skill_xp", "lifepath:mining", 100);
+        lesson.setConditions(List.of(DialogueCondition.outside("lifepath:skill_level", "lifepath:mining", ">=", "20")));
+        npc.setTrainer(new TrainerRole());
+        npc.getTrainer().setLessons(List.of(lesson));
         npc.setAvailability(new NpcAvailability());
         npc.getAvailability().setOtherwise(NpcAvailability.Otherwise.REFUSE);
         return npc;
@@ -98,6 +115,9 @@ class NpcFormTest {
         job.setSpawns(List.of(NamespacedId.of("storynpcs:a"), NamespacedId.of("storynpcs:b")));
         job.setSpawnMobs(List.of(NamespacedId.of("minecraft:zombie")));
         job.setSpawnWhen(JobConfig.SpawnWhen.FIGHTING);
+        job.setCookMeals(List.of(NamespacedId.of("farmersdelight:beef_stew")));
+        job.setCookSupplies(JobConfig.CookSupplies.CHEST);
+        job.setCookForShop(true);
         return job;
     }
 
@@ -355,19 +375,86 @@ class NpcFormTest {
     @Test
     @DisplayName("Every condition the form starts with is one the server accepts, once its target is chosen")
     void freshConditionsAreValid() {
-        for (var type : DialogueCondition.Type.values()) {
+        var types = java.util.stream.Stream.concat(
+                java.util.Arrays.stream(DialogueCondition.Type.values())
+                        .filter(type -> type != DialogueCondition.Type.CUSTOM).map(Enum::name),
+                java.util.stream.Stream.of("storynpcs:mod")).toList();
+        for (String type : types) {
             var one = new NpcDefinition(NamespacedId.of("storynpcs", "x"), "X");
             var rows = new NpcForm(one, EditorCatalog.EMPTY);
             row(rows, "seen.if.add").run().run();
-            rows.set(row(rows, "seen.if.0.type"), type.name());
+            rows.set(row(rows, "seen.if.0.type"), type);
             var target = row(rows, "seen.if.0.target");
             if (target != null && rows.value(target).isBlank()) rows.set(target, "storynpcs:thing");
             var result = new com.storynpcs.domain.common.ValidationResult();
-            com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result, type.name(),
+            com.storynpcs.domain.dialogue.DialogueGraphValidator.checkCondition(result, type,
                     one.getAvailability().getConditions().get(0), "CODE");
             assertTrue(result.isValid(), type + ": " + result.formatReport(3));
-            assertThat(rows.problems()).as(type.name()).isEmpty();
+            assertThat(rows.problems()).as(type).isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("A level brings its rows, and lets every drop have levels too")
+    void levels() {
+        var drop = new com.storynpcs.domain.npc.NpcInventory.DropEntry();
+        drop.setItem(new com.storynpcs.domain.npc.NpcItemStack(NamespacedId.of("minecraft:iron_ingot"), 3, ""));
+        npc.getInventory().setDrops(new ArrayList<>(Arrays.asList(null, drop)));
+        assertNull(row("level.min"));
+        assertNull(row("level.drop.0"), "an NPC without a level drops as before");
+
+        assertTrue(set("level.has", "true"));
+        set("level.min", "3");
+        set("level.max", "7");
+        set("level.rank", "ELITE");
+        assertEquals("3 7 ELITE", npc.getLevel().getMin() + " " + npc.getLevel().getMax() + " " + npc.getLevel().getRank());
+        assertEquals("3 x iron ingot", row("level.drop.0").label().literal());
+        for (var one : Map.of("5", "5 5", "5-10", "5 10", "5-", "5 0", "-10", "0 10", "", "0 0").entrySet()) {
+            assertTrue(set("level.drop.0", one.getKey()), one.getKey());
+            assertEquals(one.getValue(), drop.getMinLevel() + " " + drop.getMaxLevel(), one.getKey());
+            assertEquals(one.getKey(), form.value(row("level.drop.0")));
+        }
+        assertFalse(set("level.drop.0", "10-5"));
+        assertFalse(set("level.drop.0", "many"));
+
+        set("level.has", "false");
+        assertNull(npc.getLevel());
+    }
+
+    @Test
+    @DisplayName("A trainer gets its lessons from the mods that work here")
+    void lessons() {
+        assertTrue(set("role.train", "true"));
+        assertNotNull(row("role.lesson_nothing"), "without a mod there is nothing to teach");
+        assertNull(row("role.lesson_add"));
+
+        var skills = List.of(new EditorCatalog.Entry("lifepath:mining", "Mining"));
+        var form = new NpcForm(npc, new EditorCatalog(Map.of(), List.of(), Map.of("lifepath:skill_xp", skills,
+                "lifepath:skill_levels", skills, "lifepath:skill_level", skills)));
+        row(form, "role.lesson_add").run().run();
+        assertEquals("role.lesson.0.target", form.problems().get(0).field().id());
+        assertTrue(form.set(row(form, "role.lesson.0.target"), "lifepath:mining"));
+        assertTrue(form.problems().isEmpty());
+        form.set(row(form, "role.lesson.0.type"), "lifepath:skill_levels");
+        form.set(row(form, "role.lesson.0.amount"), "2");
+        form.set(row(form, "role.lesson.0.item"), "minecraft:diamond");
+        form.set(row(form, "role.lesson.0.price"), "5");
+        form.set(row(form, "role.lesson.0.wait"), "60");
+        assertNull(row(form, "role.lesson.0.hide"), "nothing to hide while everybody can have it");
+        row(form, "role.lesson.0.if.add").run().run();
+        form.set(row(form, "role.lesson.0.if.0.type"), "lifepath:skill_level");
+        assertTrue(form.set(row(form, "role.lesson.0.if.0.target"), "lifepath:mining"));
+        form.set(row(form, "role.lesson.0.hide"), "true");
+
+        Lesson lesson = npc.getTrainer().getLessons().get(0);
+        assertEquals("lifepath:skill_levels lifepath:mining 2 for 5 x minecraft:diamond", lesson.getCustomType() + " "
+                + lesson.getTarget() + " " + lesson.getAmount() + " for " + lesson.getPrice() + " x " + lesson.getPriceItem());
+        assertEquals(1200, lesson.getWaitTicks());
+        assertTrue(lesson.isHideLocked());
+        row(form, "role.lesson_add").run().run();
+        assertThat(npc.getTrainer().getLessons()).extracting(Lesson::getId).doesNotHaveDuplicates().hasSize(2);
+        row(form, "role.lesson.0.type").remove().run();
+        assertThat(npc.getTrainer().getLessons()).hasSize(1).doesNotContain(lesson);
     }
 
     @Test
@@ -462,15 +549,46 @@ class NpcFormTest {
     @Test
     @DisplayName("Every ability the form switches on is valid; several of one type are left alone")
     void abilities() {
-        for (AbilityType type : AbilityType.values()) set("fight.ability." + type.name().toLowerCase(), "true");
-        assertEquals(AbilityType.values().length, npc.getAbilities().size());
+        for (AbilityType type : SWITCHES) set("fight.ability." + type.name().toLowerCase(), "true");
+        assertEquals(SWITCHES.size(), npc.getAbilities().size());
         npc.getAbilities().forEach(NpcAbility::validate);
 
         List<NpcAbility> twice = new ArrayList<>(npc.getAbilities());
-        twice.add(new NpcAbility(AbilityType.SMASH, com.storynpcs.domain.ability.AbilityTrigger.ATTACK));
+        twice.add(new NpcAbility(AbilityType.SMASH, AbilityTrigger.ATTACK));
         npc.setAbilities(twice);
         assertNull(row("fight.ability.smash.chance"), "which of the two would it change?");
         assertEquals("gui.storynpcs.npc_form.fight.ability.several", row("fight.ability.smash").label().key());
+    }
+
+    @Test
+    @DisplayName("Spells are a list that is there only with the mod, and one that is there already is kept")
+    void spells() {
+        assertNull(row("fight.spell.add"), "without the mod there is nothing about spells");
+        form = new NpcForm(npc, new EditorCatalog(Map.of(), List.of(), Map.of("irons_spellbooks:npc_spell", List.of(
+                new EditorCatalog.Entry("irons_spellbooks:fireball", "Fireball"),
+                new EditorCatalog.Entry("irons_spellbooks:heal", "Heal")))));
+        form.run(row("fight.spell.add").run());
+        assertThat(form.problems()).as("a spell has to be chosen").isNotEmpty();
+        assertTrue(set("fight.spell.0.spell", "irons_spellbooks:fireball"));
+        assertTrue(set("fight.spell.0.level", "4"));
+        assertFalse(set("fight.spell.0.level", "0"));
+        form.run(row("fight.spell.add").run());
+        assertTrue(set("fight.spell.1.spell", "irons_spellbooks:heal"));
+        assertTrue(set("fight.spell.1.health", "40"));
+        npc.getAbilities().forEach(NpcAbility::validate);
+        assertEquals(List.of("irons_spellbooks:fireball", "irons_spellbooks:heal"),
+                npc.getAbilities().stream().map(NpcAbility::getSpell).toList());
+        assertEquals(4, npc.getAbilities().get(0).effectiveLevel());
+        assertEquals(40, npc.getAbilities().get(1).getBelowHealthPercent());
+        set("fight.spell.1.health", "100");
+        assertNull(npc.getAbilities().get(1).getBelowHealthPercent());
+        form.run(row("fight.spell.0.spell").remove());
+        assertEquals("irons_spellbooks:heal", npc.getAbilities().get(0).getSpell());
+
+        form = new NpcForm(npc, EditorCatalog.EMPTY);
+        assertNotNull(row("fight.spell.missing"));
+        assertNotNull(row("fight.spell.0.spell"));
+        assertNull(row("fight.spell.add"));
     }
 
     @Test
@@ -505,6 +623,26 @@ class NpcFormTest {
         assertEquals(starter == NpcStarter.BLANK ? "Mira" : "Elara", npc.getDisplay().getName());
         if (npc.getJob() != null) npc.getJob().validate();
         if (npc.getTrader() != null) npc.getTrader().getListings().forEach(l -> l.validate());
+    }
+
+    @Test
+    @DisplayName("Cooks and innkeepers are offered where there are pots, and an NPC that cooks stays one without them")
+    void cooks() {
+        assertThat(NpcStarter.offered(EditorCatalog.EMPTY)).doesNotContain(NpcStarter.INNKEEPER);
+        assertThat(row("role.job").options()).noneMatch(option -> option.value().equals("COOK"));
+        var catalog = new EditorCatalog(Map.of(), List.of(), Map.of("farmersdelight:cook", List.of(
+                new EditorCatalog.Entry("*", "any meal"),
+                new EditorCatalog.Entry("farmersdelight:beef_stew", "Beef Stew"))));
+        assertThat(NpcStarter.offered(catalog)).contains(NpcStarter.INNKEEPER);
+        var withPots = new NpcForm(npc, catalog);
+        withPots.set(row(withPots, "role.job"), "COOK");
+        assertThat(row(withPots, "role.job_meal.0").options()).extracting(FormField.Option::value)
+                .containsExactly("", "farmersdelight:beef_stew");
+        withPots.set(row(withPots, "role.job_meal.0"), "farmersdelight:beef_stew");
+        assertEquals(List.of(NamespacedId.of("farmersdelight:beef_stew")), npc.getJob().getCookMeals());
+        var without = new NpcForm(npc, EditorCatalog.EMPTY);
+        assertThat(row(without, "role.job").options()).anyMatch(option -> option.value().equals("COOK"));
+        assertEquals("farmersdelight:beef_stew", without.value(row(without, "role.job_meal.0")));
     }
 
     @Test

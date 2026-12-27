@@ -165,6 +165,10 @@ public final class NaturalSpawnRuntime {
                             .orElse(false)) {
                 continue;
             }
+            if (rule.getRegionId() != null
+                    && !com.storynpcs.StoryNpcsAccess.require(level).getRegions().isIn(level, ground, rule.getRegionId().toString())) {
+                continue;
+            }
             if (player.distanceToSqr(ground.getX(), ground.getY(), ground.getZ())
                     < minDist * minDist) {
                 continue;

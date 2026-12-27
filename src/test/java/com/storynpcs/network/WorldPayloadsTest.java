@@ -40,7 +40,7 @@ class WorldPayloadsTest {
     @DisplayName("An opened entry arrives")
     void entry() {
         travels(ClientboundWorldEntryPayload.STREAM_CODEC, new ClientboundWorldEntryPayload(
-                WorldSection.PLAYERS, UUID.randomUUID().toString(), "Dev", "{}", 3, "{\"entries\":{}}"));
+                WorldSection.PLAYERS, UUID.randomUUID().toString(), "Dev", "{}", 3, "{\"entries\":{}}", true));
     }
 
     @Test

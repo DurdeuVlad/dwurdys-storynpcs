@@ -8,6 +8,7 @@ import com.storynpcs.domain.dialogue.*;
 import com.storynpcs.domain.faction.Faction;
 import com.storynpcs.domain.npc.*;
 import com.storynpcs.domain.progression.PlayerDataRecord;
+import com.storynpcs.domain.progression.LessonRecord;
 import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.PendingQuestCompletion;
 import com.storynpcs.domain.progression.QuestProgressState;
@@ -16,8 +17,12 @@ import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
 import com.storynpcs.domain.quest.RepeatSchedule;
+import com.storynpcs.integration.Integrations;
+import com.storynpcs.integration.OutsideKind;
+import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.persistence.ProgressionRepository;
 import com.storynpcs.runtime.quest.KeptItems;
+import com.storynpcs.runtime.quest.QuestText;
 import com.storynpcs.yaml.CrossReferenceValidator;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.YamlDefinitionLoader;
@@ -309,6 +314,13 @@ public class StoryNpcsApplicationService {
         return teamProgressionStore;
     }
 
+    /** Null in tests without a game: then nothing of other mods works. */
+    private volatile Integrations integrations;
+
+    public void setIntegrations(Integrations integrations) {
+        this.integrations = integrations;
+    }
+
     public StoryNpcsApplicationService(DefinitionRegistry registry,
                                        ProgressionRepository progressionRepository,
                                        EventPublisher eventPublisher) {
@@ -441,6 +453,14 @@ public class StoryNpcsApplicationService {
                 }
             }
             if (result.hasErrors()) {
+                return result;
+            }
+        }
+        if (definition.getBoss() != null) {
+            try {
+                definition.getBoss().validate();
+            } catch (RuntimeException bossFailure) {
+                result.addError("BOSS_INVALID", "Invalid boss fight: " + bossFailure.getMessage());
                 return result;
             }
         }
@@ -2687,6 +2707,19 @@ public class StoryNpcsApplicationService {
                 registry::getNaturalSpawn, registry::removeNaturalSpawn, List.of());
     }
 
+    public ValidationResult saveRegion(com.storynpcs.domain.region.Region region) {
+        return saveDefinitionFamily(region, "region", "regions", regionCopy(region));
+    }
+
+    public CanonicalMutationResult saveRegion(MutationRequest request, com.storynpcs.domain.region.Region region) {
+        return mutateDefinitionFamily(request, region, "region", "regions", regionCopy(region));
+    }
+
+    public CanonicalMutationResult deleteRegion(MutationRequest request) {
+        return deleteDefinitionFamily(request, "region", "regions",
+                registry::getRegion, registry::removeRegion, List.of());
+    }
+
     // ── P8-6 definition families ────────────────────────────────────────────
 
     public ValidationResult saveGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
@@ -2859,6 +2892,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.scene.SceneDefinition s) return s.getId();
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getId();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
+        if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getId();
@@ -2871,6 +2905,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.scene.SceneDefinition s) return s.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getSchemaVersion();
@@ -2884,6 +2919,7 @@ public class StoryNpcsApplicationService {
             case "scene" -> com.storynpcs.creator.scene.SceneDefinition.SCHEMA_VERSION;
             case "transform" -> com.storynpcs.creator.transform.TransformRule.SCHEMA_VERSION;
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
+            case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
             case "script" -> com.storynpcs.domain.script.ScriptDefinition.SCHEMA_VERSION;
@@ -2915,6 +2951,8 @@ public class StoryNpcsApplicationService {
             result.merge(scriptValidation(s));
         } else if (payload instanceof com.storynpcs.domain.transport.TransportLocation t) {
             t.validateDestinationContract().forEach(error -> result.addError("TRANSPORT_LOCATION_INVALID", error));
+        } else if (payload instanceof com.storynpcs.domain.region.Region r) {
+            result.merge(r.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
             result.merge(a.validate());
         }
@@ -2967,6 +3005,7 @@ public class StoryNpcsApplicationService {
             case "scene" -> registry.registerScene((com.storynpcs.creator.scene.SceneDefinition) payload);
             case "transform" -> registry.registerTransform((com.storynpcs.creator.transform.TransformRule) payload);
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
+            case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
             case "script" -> registry.registerScript((com.storynpcs.domain.script.ScriptDefinition) payload);
@@ -3003,6 +3042,9 @@ public class StoryNpcsApplicationService {
             fields.add(Integer.toString(n.getMaxPerDimension()));
             fields.add(Double.toString(n.getMinPlayerDistanceBlocks()));
             fields.add(Boolean.toString(n.isEnabled()));
+            if (n.getRegionId() != null) fields.add(n.getRegionId().toString());
+        } else if (payload instanceof com.storynpcs.domain.region.Region r) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
             fields.addAll(canonicalGuiElementFields(g.getRoot(), "root"));
         } else if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) {
@@ -3069,6 +3111,7 @@ public class StoryNpcsApplicationService {
         copy.setUnlockConditions(source.getUnlockConditions());
         copy.setLockedUntilFound(source.isLockedUntilFound());
         copy.setFee(source.getFee());
+        copy.setFeeItem(source.getFeeItem());
         copy.setVisibleWhenLocked(source.isVisibleWhenLocked());
         copy.setDimensionPolicy(source.getDimensionPolicy());
         return copy;
@@ -3086,6 +3129,34 @@ public class StoryNpcsApplicationService {
         return copy;
     }
 
+    private static com.storynpcs.domain.region.Region regionCopy(com.storynpcs.domain.region.Region source) {
+        var copy = new com.storynpcs.domain.region.Region();
+        copy.setId(source.getId());
+        copy.setSchemaVersion(source.getSchemaVersion());
+        copy.setName(source.getName());
+        copy.setSubtitle(source.getSubtitle());
+        copy.setColor(source.getColor());
+        copy.setEnabled(source.isEnabled());
+        copy.setDimension(source.getDimension());
+        copy.setAreas(source.getAreas());
+        copy.setWholeDimension(source.isWholeDimension());
+        copy.setPriority(source.getPriority());
+        copy.setMinLevel(source.getMinLevel());
+        copy.setMaxLevel(source.getMaxLevel());
+        copy.setShowName(source.isShowName());
+        copy.setEnterMessage(source.getEnterMessage());
+        copy.setLeaveMessage(source.getLeaveMessage());
+        copy.setEnterSound(source.getEnterSound());
+        copy.setMusic(source.getMusic());
+        copy.setDiscoverable(source.isDiscoverable());
+        copy.setFoundXp(source.getFoundXp());
+        copy.setEnterLevel(source.getEnterLevel());
+        copy.setEnterConditions(source.getEnterConditions().stream().map(DialogueCondition::copy).toList());
+        copy.setClosedMessage(source.getClosedMessage());
+        copy.setRules(source.getRules());
+        return copy;
+    }
+
     private static com.storynpcs.creator.spawn.NaturalSpawnRule naturalSpawnCopy(
             com.storynpcs.creator.spawn.NaturalSpawnRule source) {
         var copy = new com.storynpcs.creator.spawn.NaturalSpawnRule();
@@ -3094,6 +3165,7 @@ public class StoryNpcsApplicationService {
         copy.setTemplateId(source.getTemplateId());
         copy.setDimensionId(source.getDimensionId());
         copy.setBiomeId(source.getBiomeId());
+        copy.setRegionId(source.getRegionId());
         copy.setWeight(source.getWeight());
         copy.setMaxPerDimension(source.getMaxPerDimension());
         copy.setMinPlayerDistanceBlocks(source.getMinPlayerDistanceBlocks());
@@ -3843,15 +3915,29 @@ public class StoryNpcsApplicationService {
                     case TRANSPORTER -> "Travel";
                     case COMPANION -> "Hire";
                     case POSTMAN -> "Mail";
+                    case TRAINER -> "Lessons";
                     default -> null;
                 };
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
+                case CUSTOM -> outsideHint(action);
             };
             if (label != null && !parts.contains(label)) {
                 parts.add(label);
             }
         }
         return String.join(", ", parts);
+    }
+
+    /** e.g. "+50 Mining XP"; nothing for a gift that would be left out. */
+    private String outsideHint(DialogueAction action) {
+        OutsideKind kind = OutsideMod.kind(action.getCustomType(), OutsideKind.Use.REWARD).orElse(null);
+        if (kind == null || integrations == null || !integrations.works(kind)) return null;
+        return QuestText.outsideReward(kind, action.getTarget(), amountOf(action), integrations).getString();
+    }
+
+    private static int amountOf(DialogueAction action) {
+        String value = action.getValue();
+        return value == null || value.isBlank() ? 1 : Integer.parseInt(value.trim());
     }
 
     /** e.g. "Kingdom +50" / "Kingdom -20" — players see reputation shifts before choosing. */
@@ -3994,16 +4080,6 @@ public class StoryNpcsApplicationService {
                 : minecraftServer.getPlayerList().getPlayer(progression.getPlayerUuid());
     }
 
-    private static boolean compare(int actual, String operator, int wanted) {
-        return switch (operator == null ? "==" : operator) {
-            case ">=" -> actual >= wanted;
-            case "<=" -> actual <= wanted;
-            case ">" -> actual > wanted;
-            case "<" -> actual < wanted;
-            default -> actual == wanted;
-        };
-    }
-
     private boolean evalCondition(DialogueCondition cond, PlayerProgression progression) {
         if (cond == null || cond.getType() == null) return true;
         try {
@@ -4027,7 +4103,7 @@ public class StoryNpcsApplicationService {
                     int defPts = faction != null ? faction.getDefaultPoints() : 1000;
                     int pts = progression.getFactionScore(fid, defPts);
                     int targetVal = Integer.parseInt(cond.getValue() != null ? cond.getValue().trim() : "0");
-                    return compare(pts, cond.getOperator(), targetVal);
+                    return DialogueCondition.compare(pts, cond.getOperator(), targetVal);
                 }
                 case DIALOGUE_SEEN -> {
                     boolean seen = progression.hasSeenDialogue(NamespacedId.of(cond.getTarget()));
@@ -4043,8 +4119,24 @@ public class StoryNpcsApplicationService {
                 }
                 case PLAYER_LEVEL -> {
                     var player = onlinePlayer(progression);
-                    return player != null && compare(player.experienceLevel, cond.getOperator(),
+                    return player != null && DialogueCondition.compare(player.experienceLevel, cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
+                }
+                case LEVEL -> {
+                    var player = onlinePlayer(progression);
+                    var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
+                    return mod != null && DialogueCondition.compare(mod.getPlayerLevels().of(player),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
+                case REGION -> {
+                    var player = onlinePlayer(progression);
+                    var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
+                    return mod != null && mod.getRegions().isIn(player, cond.getTarget().trim())
+                            != "!=".equals(cond.getOperator());
+                }
+                case REGION_FOUND -> {
+                    boolean found = progression.getFoundRegions().contains(NamespacedId.of(cond.getTarget()));
+                    return found != "!=".equals(cond.getOperator());
                 }
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
@@ -4053,9 +4145,13 @@ public class StoryNpcsApplicationService {
                     if (objective == null) return false;
                     var scores = player.getScoreboard();
                     String owner = player.getScoreboardName();
-                    return compare(scores.hasPlayerScore(owner, objective)
+                    return DialogueCondition.compare(scores.hasPlayerScore(owner, objective)
                                     ? scores.getOrCreatePlayerScore(owner, objective).getScore() : 0, cond.getOperator(),
                             Integer.parseInt(cond.getValue().trim()));
+                }
+                case CUSTOM -> {
+                    var player = onlinePlayer(progression);
+                    return player != null && integrations != null && integrations.meets(player, cond);
                 }
                 case HAS_ITEM -> {
                     // VULN-45: Check live player inventory for the required item and count
@@ -4241,6 +4337,12 @@ public class StoryNpcsApplicationService {
                         roleOpenRequests.put(playerUuid, new RoleOpenRequest(open.getNpcEntityUuid(),
                                 com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
                                         .orElse(com.storynpcs.domain.role.NpcRoleKind.AUTO)));
+                    }
+                }
+                case CUSTOM -> {
+                    var player = minecraftServer == null ? null : minecraftServer.getPlayerList().getPlayer(playerUuid);
+                    if (player != null && integrations != null) {
+                        integrations.give(player, action.getCustomType(), action.getTarget(), amountOf(action));
                     }
                 }
                 case CLOSE_DIALOGUE -> closeDialogue(playerUuid);
@@ -6155,8 +6257,9 @@ public class StoryNpcsApplicationService {
                 for (QuestReward reward : quest.getRewards()) {
                     String rewardKey = index++ + "|" + reward.getType()
                             + "|" + reward.getTarget() + "|" + reward.getAmount();
+                    if (reward.getType() == QuestReward.Type.CUSTOM) rewardKey += "|" + reward.getCustomType();
                     switch (reward.getType()) {
-                        case EXPERIENCE, ITEM, COMMAND -> {
+                        case EXPERIENCE, ITEM, COMMAND, CUSTOM -> {
                             Set<String> delivered = progression.getDeliveredQuestRewards().get(questId);
                             if (delivered != null && delivered.contains(rewardKey)) {
                                 break; // granted before a failed commit — never deliver twice
@@ -6258,6 +6361,12 @@ public class StoryNpcsApplicationService {
         if (player == null) throw new IllegalStateException("player is offline");
         switch (reward.getType()) {
             case EXPERIENCE -> player.giveExperiencePoints(reward.getAmount());
+            case CUSTOM -> {
+                // A mod that is missing now must not keep a finished quest open.
+                if (integrations != null) {
+                    integrations.give(player, reward.getCustomType(), reward.getTarget(), reward.getAmount());
+                }
+            }
             case COMMAND -> {
                 // Non-atomic reward: runs once under the durable delivered
                 // mark; %player% is sanitized exactly like the dialogue
@@ -6622,6 +6731,15 @@ public class StoryNpcsApplicationService {
                             }
                         }
                     }
+                    case CUSTOM -> {
+                        if (reward.getCustomType().isBlank() || reward.getTarget() == null
+                                || reward.getTarget().isBlank() || reward.getAmount() <= 0) {
+                            return QuestCompletionResult.rejected("INVALID_REWARD");
+                        }
+                        if (minecraftServer != null && minecraftServer.getPlayerList().getPlayer(playerUuid) == null) {
+                            return QuestCompletionResult.rejected("PLAYER_OFFLINE");
+                        }
+                    }
                     case COMMAND -> {
                         // Non-atomic by policy: validated up-front, executed
                         // once under a durable delivered mark, and a failure is
@@ -6658,6 +6776,52 @@ public class StoryNpcsApplicationService {
             owner = registry.getNpc(shared).orElse(null);
         }
         return Optional.empty();
+    }
+
+    /** The plain items this NPC sells, each with whether some of its stock is sold. */
+    public Map<String, Boolean> shopItems(NpcDefinition npc) {
+        Map<String, Boolean> items = new LinkedHashMap<>();
+        shopOf(npc).ifPresent(shop -> madeByHand(shop).forEach(offer ->
+                items.merge(offer.getOfferItemId(), usesOf(shop, offer) > 0, Boolean::logicalOr)));
+        return items;
+    }
+
+    /**
+     * Fills up what the shop of this NPC has sold of an item.
+     *
+     * @param count how many of it the NPC has made
+     * @return how many of them went to the shop
+     */
+    public int fillShop(NpcDefinition npc, String itemId, int count) {
+        Shop shop = shopOf(npc).orElse(null);
+        if (shop == null || tradeStateRepository == null) return 0;
+        int left = count;
+        for (var offer : madeByHand(shop)) {
+            int each = Math.max(1, offer.getOfferCount());
+            if (!offer.getOfferItemId().equals(itemId) || offer.getMaxUses() <= 0 || left < each) continue;
+            try {
+                left -= each * tradeStateRepository.giveBack(shop.ownerId().toString(), offer.ensureStableId(),
+                        left / each);
+            } catch (IOException | RuntimeException unavailable) {
+                com.storynpcs.StoryNpcs.LOGGER.warn("The shop of {} could not be filled up", shop.ownerId(), unavailable);
+            }
+        }
+        return count - left;
+    }
+
+    /** Offers of an item as it is made, without a name or other data of its own. */
+    private static List<com.storynpcs.domain.role.trader.TradeListing> madeByHand(Shop shop) {
+        return shop.trader().getListings().stream()
+                .filter(offer -> offer.getOfferItemId() != null && offer.getOfferItemData().isBlank()).toList();
+    }
+
+    private int usesOf(Shop shop, com.storynpcs.domain.role.trader.TradeListing offer) {
+        if (tradeStateRepository == null || offer.getMaxUses() <= 0) return 0;
+        try {
+            return tradeStateRepository.getUses(shop.ownerId().toString(), offer.ensureStableId());
+        } catch (IOException | RuntimeException unavailable) {
+            return 0;
+        }
     }
 
     /** Why a player gets no gift from an item giver now. */
@@ -6701,6 +6865,56 @@ public class StoryNpcsApplicationService {
         PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
         synchronized (progression) {
             if (progression.getGiftDays().remove(npcId) == null) return false;
+            saveProgression(playerUuid, progression);
+            return true;
+        }
+    }
+
+    /** How the player stands with a lesson of this trainer. */
+    public LessonRecord lessonRecord(UUID playerUuid, NamespacedId npcId, String lessonId) {
+        return progressionRepository.getOrCreate(playerUuid).getLessons()
+                .getOrDefault(npcId, Map.of()).getOrDefault(lessonId, LessonRecord.NONE);
+    }
+
+    /** Remembers a lesson for good. */
+    public void recordLesson(UUID playerUuid, NamespacedId npcId, String lessonId, LessonRecord record) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.getLessons().computeIfAbsent(npcId, id -> new HashMap<>()).put(lessonId, record);
+            saveProgression(playerUuid, progression);
+        }
+    }
+
+    /** Remembers that a player was in a region; false when that was known. */
+    public boolean findRegion(UUID playerUuid, NamespacedId regionId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (!progression.getFoundRegions().add(regionId)) return false;
+            saveProgression(playerUuid, progression);
+        }
+        eventPublisher.publish(new com.storynpcs.api.event.RegionEvent(playerUuid, regionId,
+                com.storynpcs.api.event.RegionEvent.Kind.FOUND));
+        return true;
+    }
+
+    /** Lets the player find a region again, or all of them; returns how many they had found. */
+    public int forgetRegions(UUID playerUuid, NamespacedId regionIdOrNull) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            int before = progression.getFoundRegions().size();
+            if (regionIdOrNull == null) progression.getFoundRegions().clear();
+            else progression.getFoundRegions().remove(regionIdOrNull);
+            int forgotten = before - progression.getFoundRegions().size();
+            if (forgotten > 0) saveProgression(playerUuid, progression);
+            return forgotten;
+        }
+    }
+
+    /** Lets the player have all lessons of this trainer again; false when there was none to forget. */
+    public boolean forgetLessons(UUID playerUuid, NamespacedId npcId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (progression.getLessons().remove(npcId) == null) return false;
             saveProgression(playerUuid, progression);
             return true;
         }

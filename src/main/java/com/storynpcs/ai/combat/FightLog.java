@@ -24,6 +24,11 @@ public final class FightLog {
         return List.copyOf(lastSeen.keySet());
     }
 
+    /** Everybody who took part, however long ago. */
+    public List<UUID> everybody() {
+        return List.copyOf(lastSeen.keySet());
+    }
+
     public void clear() {
         lastSeen.clear();
     }

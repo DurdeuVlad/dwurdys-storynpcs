@@ -105,6 +105,50 @@ class DialogueFormTest {
     }
 
     @Test
+    @DisplayName("What Lifepath knows is one more choice, and only where Lifepath works")
+    void conditionsAndGiftsOfOtherMods() {
+        var skills = List.of(new EditorCatalog.Entry("lifepath:mining", "Mining"));
+        var graph = fresh();
+        var with = new DialogueForm(new DialogueEditorScreenModel(graph, null), new EditorCatalog(Map.of(), List.of(),
+                Map.of("lifepath:skill_level", skills, "lifepath:skill_xp", skills)));
+        with.run(row(with, "dialog.add_answer").run());
+        with.set(row(with, "dialog.answer"), "Teach me");
+        with.run(row(with, "dialog.then").sides().get(1).run());
+        with.run(row(with, "seen.add").run());
+        FormField type = row(with, "seen.condition");
+        assertThat(type.options()).extracting(FormField.Option::value)
+                .contains("QUEST_STATUS", "lifepath:skill_level")
+                .doesNotContain("CUSTOM", "lifepath:species", "lifepath:skill_xp");
+        with.set(type, "lifepath:skill_level");
+        assertEquals("lifepath:skill_level", with.value(row(with, "seen.condition")));
+        assertTrue(with.set(row(with, "outside.lifepath.skill_level.target"), "lifepath:mining"));
+        assertTrue(with.set(row(with, "outside.lifepath.skill_level.value"), "20"));
+
+        with.run(row(with, "dialog.add_action").run());
+        assertThat(row(with, "dialog.does").options()).extracting(FormField.Option::value)
+                .contains("GIVE_ITEM", "lifepath:skill_xp").doesNotContain("CUSTOM", "lifepath:skill_level");
+        with.set(row(with, "dialog.does"), "lifepath:skill_xp");
+        with.set(row(with, "outside.lifepath.skill_xp.target"), "lifepath:mining");
+        with.set(row(with, "outside.lifepath.skill_xp.value"), "50");
+
+        DialogueGraph written = with.model().exportGraph();
+        DialogueEdge answer = written.getNode("start").orElseThrow().getOptions().get(0);
+        DialogueCondition condition = answer.getConditions().get(0);
+        assertEquals(DialogueCondition.Type.CUSTOM, condition.getType());
+        assertEquals("lifepath:skill_level lifepath:mining >= 20", condition.getCustomType() + " "
+                + condition.getTarget() + " " + condition.getOperator() + " " + condition.getValue());
+        assertEquals("lifepath:skill_xp", answer.getActions().get(0).getCustomType());
+        assertEquals("50", answer.getActions().get(0).getValue());
+
+        var without = form(written);
+        without.open(new Page(null, without.layout().edgesFrom("start").get(0)));
+        FormField missing = row(without, "seen.condition");
+        assertThat(missing.optionLabel("lifepath:skill_level").key()).endsWith("outside.missing");
+        assertEquals(FormField.Kind.TEXT, row(without, "outside.lifepath.skill_level.target").kind(),
+                "without the mod the id can still be typed");
+    }
+
+    @Test
     @DisplayName("An answer ends the conversation, leads to a line, or gets a new one")
     void whereAnAnswerLeads() {
         press("dialog.add_answer");
@@ -225,7 +269,12 @@ class DialogueFormTest {
         for (var type : DialogueAction.Type.values()) {
             if (type == DialogueAction.Type.CLOSE_DIALOGUE) continue;
             String value = type == DialogueAction.Type.GIVE_ITEM || type == DialogueAction.Type.ADJUST_FACTION ? "3" : "";
-            all.getActions().add(new DialogueAction(type, type == DialogueAction.Type.OPEN_ROLE ? "trader" : "a:b", value));
+            var action = new DialogueAction(type, type == DialogueAction.Type.OPEN_ROLE ? "trader" : "a:b", value);
+            if (type == DialogueAction.Type.CUSTOM) {
+                action.setCustomType("lifepath:skill_xp");
+                action.setValue("50");
+            }
+            all.getActions().add(action);
         }
         all.getConditions().addAll(conditions());
         all.setOnceOnly(true);
@@ -237,7 +286,8 @@ class DialogueFormTest {
     }
 
     private static List<DialogueCondition> conditions() {
-        return java.util.Arrays.stream(DialogueCondition.Type.values()).map(type -> new DialogueCondition(type,
+        return java.util.Arrays.stream(DialogueCondition.Type.values()).map(type -> type == DialogueCondition.Type.CUSTOM
+                ? DialogueCondition.outside("lifepath:skill_level", "a:b", ">=", "20") : new DialogueCondition(type,
                 type == DialogueCondition.Type.TIME_OF_DAY ? "NIGHT" : type == DialogueCondition.Type.PLAYER_LEVEL
                         ? "LEVEL" : "a:b", "==", switch (type) {
                     case QUEST_STATUS -> "COMPLETED";
@@ -280,8 +330,10 @@ class DialogueFormTest {
         Map<String, String> english = new ObjectMapper().readValue(
                 Path.of("src/main/resources/assets/storynpcs/lang/en_us.json").toFile(), new TypeReference<>() {});
         var texts = new FormTexts(english);
-        for (var graph : List.of(fresh(), everything())) {
-            var full = form(graph);
+        Map<String, List<EditorCatalog.Entry>> everyMod = com.storynpcs.integration.OutsideMod.allKinds()
+                .collect(Collectors.toMap(com.storynpcs.integration.OutsideKind::id, kind -> List.of()));
+        for (var full : List.of(form(fresh()), form(everything()), new DialogueForm(
+                new DialogueEditorScreenModel(everything(), null), new EditorCatalog(Map.of(), List.of(), everyMod)))) {
             for (Page page : pages(full)) {
                 boolean narrow = page.line() != null && page.answer() == null;
                 for (FormField field : full.fields(page, false)) texts.check(field, narrow ? 56 : 96);

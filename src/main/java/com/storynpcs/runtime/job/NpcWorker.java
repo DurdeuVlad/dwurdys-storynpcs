@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * A builder or farmer at work: walks to what needs doing, looks at it, swings
+ * A builder, farmer or cook at work: walks to what needs doing, looks at it, swings
  * its tool and does it, then goes back to where it stood. Driven by
  * {@link com.storynpcs.ai.NpcWorkGoal}. While the NPC can't walk, because no
  * player is near or because it was hired, the job goes on without walking.
@@ -69,7 +69,9 @@ public final class NpcWorker {
     private NpcWorker(StoryNpcEntity npc, JobInstance job, ServerLevel level, @Nullable NpcWork work) {
         this.npc = npc;
         this.job = job;
-        this.work = work == null ? new FarmerWork(npc, level, job.getConfig(), this::middleOfField) : work;
+        this.work = work != null ? work : job.getConfig().getType() == JobType.COOK
+                ? new CookWork(npc, level, job.getConfig(), this::middleOfField)
+                : new FarmerWork(npc, level, job.getConfig(), this::middleOfField);
         CompoundTag saved = npc.getPersistentData().getCompound(POST_KEY);
         if (saved.contains("pos")) {
             BlockPos pos = BlockPos.of(saved.getLong("pos"));
@@ -85,8 +87,8 @@ public final class NpcWorker {
     /** Whether this job is done by hand, unless the owner switched that off. */
     public static boolean isHandwork(JobInstance job) {
         var config = job.getConfig();
-        return config.isWalkToWork() && config.isEnabled()
-                && (config.getType() == JobType.FARMER || config.getType() == JobType.BUILDER);
+        return config.isEnabled() && (config.getType() == JobType.COOK || config.isWalkToWork()
+                && (config.getType() == JobType.FARMER || config.getType() == JobType.BUILDER));
     }
 
     /** @return {@code null} if the NPC can't do the work by hand, for example without its schematic */
@@ -95,7 +97,7 @@ public final class NpcWorker {
         if (!(npc.level() instanceof ServerLevel level) || !isHandwork(job)) {
             return null;
         }
-        if (job.getConfig().getType() == JobType.FARMER) {
+        if (job.getConfig().getType() == JobType.FARMER || job.getConfig().getType() == JobType.COOK) {
             return new NpcWorker(npc, job, level, null);
         }
         var mod = StoryNpcsAccess.mod(level);
@@ -126,7 +128,7 @@ public final class NpcWorker {
 
     /** Whether the NPC may go to its work, or has to do it from where it is. */
     public boolean canWalk() {
-        return !npc.isNoAi() && !npc.isHired() && !npc.isPassenger()
+        return job.getConfig().isWalkToWork() && !npc.isNoAi() && !npc.isHired() && !npc.isPassenger()
                 && npc.simulationCapabilityPeriod(SimulationScheduler.Capability.PATHING) >= 0
                 && isSeen();
     }
@@ -167,6 +169,8 @@ public final class NpcWorker {
     public void workInPlace(long now) {
         if (!isBusy() && mayWork()) {
             work.workInPlace(job.getConfig().getTickPeriod(), now);
+        } else {
+            work.pause();
         }
     }
 
@@ -247,7 +251,9 @@ public final class NpcWorker {
     }
 
     /** Standing mobs turn only their head; somebody who works faces the work. */
-    private void turnTo(Vec3 point) {
+    private void turnTo(Vec3 point) { turnTo(npc, point); }
+
+    static void turnTo(StoryNpcEntity npc, Vec3 point) {
         double dx = point.x - npc.getX();
         double dz = point.z - npc.getZ();
         if (dx * dx + dz * dz > 0.25) {
@@ -373,6 +379,7 @@ public final class NpcWorker {
         ways = 0;
         way = null;
         settled = false;
+        work.pause();
     }
 
     public void close() {

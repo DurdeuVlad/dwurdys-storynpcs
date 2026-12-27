@@ -57,9 +57,11 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.spawns` | Spawners and wild NPCs. |
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
+| `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
 | `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
+| `storynpcs.bosses` | To run boss fights by hand with `/storynpcs boss`: start one, choose the phase or the attack, make the boss start over. To change a fight they also need `storynpcs.npcs`. |
 
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
@@ -85,12 +87,47 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `loot.defaultRule` | `ANYONE` | ANYONE, LAST_HIT, PARTY, FIGHTERS | Who gets the drops of NPCs that do not say so themselves. |
 | `loot.fighterSeconds` | `300` | 10 to 3600 | How long a hit or a heal makes somebody a fighter. |
 | `loot.walkBlocks` | `16` | 0 to 64 | Players farther from the body than this find their own drops at their feet. |
+| `bosses.enabled` | `true` | true or false | Whether there are boss fights. Without them a boss fights like any other NPC, and running fights end. |
+| `bosses.growWithPlayers` | `true` | true or false | Whether bosses get stronger with each player who joins the fight, as their files say. |
+| `bosses.healthPercent` | `100` | 10 to 1000 | Health of every boss in a fight, in percent of what its file says. Counts from the next fight on. |
+| `bosses.damagePercent` | `100` | 0 to 1000 | Damage that every boss does in a fight, in percent. |
+| `bosses.warningPercent` | `100` | 50 to 500 | How long bosses warn before an attack lands, in percent of what their files say. More is easier. |
+| `bosses.startOver` | `true` | true or false | Whether a boss heals and starts over when no fighter is left, as its file says. |
+| `bosses.hurtOnlyFromArena` | `true` | true or false | Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them. |
+| `levels.enabled` | `true` | true or false | Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there. |
+| `levels.maxLevel` | `100` | 1 to 1000 | The highest level of NPCs and players. |
+| `levels.showOnNpcs` | `true` | true or false | Whether players see the level of an NPC next to its name. |
+| `levels.announce` | `true` | true or false | Whether players are told when they reach a new level. Only in worlds where an NPC or a region has a level. |
+| `levels.playerLevelFrom` | `EARNED_XP` | EARNED_XP, XP_LEVEL, LIFEPATH, SCOREBOARD | What the level of a player is. EARNED_XP: all experience ever earned, so that enchanting and dying cost no level. XP_LEVEL: the green number above the hotbar. LIFEPATH: the highest skill level in Lifepath. SCOREBOARD: the score in an objective, which commands and other mods can set. |
+| `levels.xpNeededPercent` | `100` | 1 to 10000 | How much experience a level takes with EARNED_XP, in percent of what the game itself asks for. |
+| `levels.scoreboardObjective` | `level` | a word | The name of the objective for SCOREBOARD. |
+| `levels.lifepathSkills` | `[]` | ids, or modid:* for all of a mod | The skills that count for LIFEPATH. An empty list is all of them. |
+| `levels.partyLevel` | `AVERAGE` | AVERAGE, HIGHEST | The level that a party has for NPCs who follow the level of players: that of its members nearby on AVERAGE, or that of the HIGHEST. |
+| `levels.healthPerLevelPercent` | `10` | 0 to 1000 | How much health an NPC gains with each level, in percent of its health at level 1. |
+| `levels.damagePerLevelPercent` | `5` | 0 to 1000 | How much damage an NPC gains with each level, in percent of its damage at level 1. |
+| `levels.xpPerLevelPercent` | `10` | 0 to 1000 | How much more experience an NPC gives with each level, in percent of its experience at level 1. |
+| `levels.eliteHealthPercent` | `200` | 1 to 10000 | The health of an elite, in percent of a normal NPC. |
+| `levels.eliteDamagePercent` | `130` | 1 to 10000 | The damage of an elite, in percent of a normal NPC. |
+| `levels.eliteXpPercent` | `200` | 0 to 10000 | The experience that an elite gives, in percent of a normal NPC. |
+| `levels.bossHealthPercent` | `400` | 1 to 10000 | The health of a boss, in percent of a normal NPC. |
+| `levels.bossDamagePercent` | `150` | 1 to 10000 | The damage of a boss, in percent of a normal NPC. |
+| `levels.bossXpPercent` | `500` | 0 to 10000 | The experience that a boss gives, in percent of a normal NPC. |
+| `levels.fullXpLevelsBelow` | `0` | 0 to 1000 | An NPC that is more levels than this below a player gives them 20 percent less experience for each further level. 0 is always all of it. |
+| `regions.enabled` | `true` | true or false | Whether regions do anything. Off, the world is as if there were none; their files stay. |
+| `regions.showNames` | `true` | true or false | Whether players see the name of a region when they enter it. |
+| `regions.announceAgainSeconds` | `60` | 0 to 86400 | How long a player who comes back does not see the name, text and sound of the same region again. |
+| `regions.music` | `true` | true or false | Whether players hear the music of a region. |
+| `regions.discovery` | `true` | true or false | Whether players find regions, with the experience for it, the first time they are there. |
+| `regions.enterLimits` | `true` | true or false | Whether regions can turn away players who have too low a level or do not meet the conditions. |
+| `regions.rules` | `true` | true or false | Whether regions can forbid building, opening containers, fights between players and more. |
+| `regions.staffBypass` | `true` | true or false | Whether players with the permission storynpcs.regions may enter every region and do everything there. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |
 | `travel.withoutNpc` | `true` | true or false | Whether players can also travel with a command, to places they have unlocked and no NPC sells. |
 | `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
 | `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
+| `trainers.enabled` | `true` | true or false | Whether players can take lessons from trainers. |
 | `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
 | `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
 | `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |
@@ -114,6 +151,14 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `script.tick.aggregate.nanos` | `4000000` | 500000 to 100000000 | Time for all scripts together in one tick, in nanoseconds (1000000 are a millisecond). |
 | `script.hook.tick.nanos` | `1000000` | 100000 to 50000000 | Time for one run of a script's tick hook, in nanoseconds. |
 | `script.hook.standard.nanos` | `5000000` | 100000 to 50000000 | Time for one run of any other hook, in nanoseconds. |
+| `lifepath.enabled` | `true` | true or false | Whether conversations, quests and NPCs work together with Lifepath. Without it their conditions about skills, species and specializations are not met, and skill XP is left out. |
+| `lifepath.multiplyXp` | `false` | true or false | Whether the XP multipliers of Lifepath count for skill XP that quests and NPCs give. Without them players get exactly the amount that is shown. |
+| `irons_spellbooks.enabled` | `true` | true or false | Whether conversations, quests and NPCs work together with Iron's Spells 'n Spellbooks. Without it NPCs cast none of its spells, conditions about spells are not met, and scrolls as a reward are left out. Shops sell scrolls either way. |
+| `irons_spellbooks.npcsCast` | `true` | true or false | Whether NPCs cast the spells that their authors gave them. Without it they fight with everything else they have. |
+| `irons_spellbooks.npcDamagePercent` | `100` | 0 to 1000 | Damage of the spells that NPCs cast, in percent of what the spell does by itself. |
+| `irons_spellbooks.notForNpcs` | `[]` | ids, or modid:* for all of a mod | Spells that no NPC casts, whatever its author chose. |
+| `farmersdelight.enabled` | `true` | true or false | Whether NPCs and quests work together with Farmer's Delight. Without it cooks rest, meals do not count for quests, and farmers leave its rice and young tomatoes alone. |
+| `farmersdelight.cookRadiusBlocks` | `16` | 1 to 32 | How far a cook looks for its cooking pot and its chests, in blocks. A larger radius in the file of an NPC counts as this. |
 | `schematic.build.enabled` | `true` | true or false | Whether anything is built, by commands, blocks, zones and NPCs. What is half done waits until you turn it on again. |
 | `schematic.build.maxActive` | `4` | 1 to 64 | The most buildings going up at the same time, besides those that NPCs build by hand. |
 | `schematic.build.blocks_per_tick` | `512` | 16 to 65536 | Blocks placed in one tick, for all buildings together that are not built by hand. |
