@@ -325,6 +325,17 @@ public class StoryNpcsNetwork {
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));
 
+        registrar.playToClient(ClientboundRewardChoicePayload.TYPE, ClientboundRewardChoicePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.offerRewards(payload)));
+        registrar.playToServer(ServerboundPickRewardPayload.TYPE, ServerboundPickRewardPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    var mod = StoryNpcsAccess.mod(context.player());
+                    if (mod != null && mod.getApplicationService() != null && context.player() instanceof ServerPlayer player) {
+                        mod.getQuestWorldTracker().rewardChoices().pick(player, payload.choice(), payload.index());
+                    }
+                }));
+
         // The StoryNPCs screen, with the lists that the player may use.
         registrar.playToClient(
                 ClientboundHubOpenPayload.TYPE,

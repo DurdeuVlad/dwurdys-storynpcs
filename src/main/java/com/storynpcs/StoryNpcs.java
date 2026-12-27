@@ -259,6 +259,9 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
                 questWorldTracker::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onStat);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onFished);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onUseBlock);
         NeoForge.EVENT_BUS.addListener(killCredit::onDamage);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onIncoming);
         NeoForge.EVENT_BUS.addListener(com.storynpcs.runtime.boss.BossDamage::onDamage);
@@ -573,6 +576,10 @@ public class StoryNpcs {
                                         subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
                                                 .withQuest(e.questId().toString()));
                             } else if (event instanceof com.storynpcs.api.event.QuestCompleteEvent e) {
+                                rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
+                                        subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
+                                                .withQuest(e.questId().toString()));
+                            } else if (event instanceof com.storynpcs.api.event.QuestFailedEvent e) {
                                 rt.dispatch(com.storynpcs.script.ScriptHook.QUEST,
                                         subjectContext(com.storynpcs.script.ScriptHook.QUEST, e.playerUuid())
                                                 .withQuest(e.questId().toString()));

@@ -19,7 +19,7 @@ public record QuestProgressionMutationRequest(
         UUID requestId,
         int permissionLevel) {
 
-    public enum Action { START, PROGRESS, RESET }
+    public enum Action { START, PROGRESS, RESET, FAIL }
 
     private static final Set<String> ACTORS = Set.of("command", "dialogue", "player", "script", "system");
 
@@ -33,7 +33,7 @@ public record QuestProgressionMutationRequest(
         Objects.requireNonNull(requestId, "requestId");
         if (expectedRevision < 0) throw new IllegalArgumentException("expectedRevision must be non-negative");
         if (permissionLevel < -1) throw new IllegalArgumentException("permissionLevel must be >= -1");
-        if (action == Action.START || action == Action.RESET) {
+        if (action != Action.PROGRESS) {
             if (objectiveId != null && !objectiveId.isBlank()) {
                 throw new IllegalArgumentException(action + " requests cannot name an objective");
             }
@@ -81,11 +81,20 @@ public record QuestProgressionMutationRequest(
                 Action.RESET, "", 0, expectedRevision, requestId, permissionLevel);
     }
 
+    /** Ends a running quest without success; it can be started again. */
+    public static QuestProgressionMutationRequest fail(
+            String actorType, UUID actorId, UUID playerUuid, NamespacedId questId,
+            long expectedRevision, UUID requestId) {
+        return new QuestProgressionMutationRequest(actorType, actorId, playerUuid, questId,
+                Action.FAIL, "", 0, expectedRevision, requestId, -1);
+    }
+
     public String operation() {
         return switch (action) {
             case START -> "quest.start";
             case PROGRESS -> "quest.progress";
             case RESET -> "quest.reset";
+            case FAIL -> "quest.fail";
         };
     }
 

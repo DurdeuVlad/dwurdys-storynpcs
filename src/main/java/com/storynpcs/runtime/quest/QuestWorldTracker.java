@@ -4,6 +4,7 @@ import com.storynpcs.config.ServerSettings;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.api.event.NpcDefeatedEvent;
 import com.storynpcs.api.event.QuestCompleteEvent;
+import com.storynpcs.api.event.QuestFailedEvent;
 import com.storynpcs.api.event.QuestObjectiveProgressEvent;
 import com.storynpcs.api.event.QuestStartEvent;
 import com.storynpcs.api.event.StoryNpcsEvent;
@@ -21,21 +22,33 @@ import com.storynpcs.network.ClientboundQuestToastPayload;
 import com.storynpcs.network.ClientboundQuestTrackerPayload;
 import com.storynpcs.service.QuestProgressionMutationRequest;
 import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.StatAwardEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -59,7 +72,6 @@ import java.util.function.Predicate;
 public final class QuestWorldTracker {
 
     private static final int SCAN_PERIOD_TICKS = 20;
-    /** Quests and lines the on-screen tracker shows at most. */
 
     private final StoryNpcs mod;
     private final Map<UUID, ClientboundQuestTrackerPayload> lastHud = new HashMap<>();
@@ -67,15 +79,19 @@ public final class QuestWorldTracker {
     private final Map<UUID, List<NamespacedId>> recent = new HashMap<>();
     private final Map<UUID, QuestHudState.Guide> lastGuide = new HashMap<>();
     private final QuestGuide guide;
+    private final RewardChoices rewardChoices;
 
     public QuestWorldTracker(StoryNpcs mod) {
         this.mod = mod;
+        this.rewardChoices = new RewardChoices(mod);
         this.guide = new QuestGuide(mod);
     }
 
     public QuestGuide guide() {
         return guide;
     }
+
+    public RewardChoices rewardChoices() { return rewardChoices; }
 
     /** One quest in progress, with a snapshot of its committed counts. */
     private record Active(Quest quest, Map<String, Integer> counts) {
@@ -114,11 +130,84 @@ public final class QuestWorldTracker {
             for (QuestObjective o : active.quest().getObjectives()) {
                 if (o.getType() == QuestObjective.Type.KILL_ENTITY && !active.done(o)
                         && QuestTargets.matchesKill(o.getTarget(), typeId, tag -> hasTag(victim, tag),
-                                npcId, factionId)) {
+                                npcId, factionId)
+                        && mod.getRegions().counts(victim.level(), victim.blockPosition(), o.getRegion())) {
                     advance(player, active.quest(), o, 1);
                 }
             }
         }
+    }
+
+    /** Everything a player makes: at a crafting table, a furnace, a loom or the workbench of any mod. */
+    public void onStat(StatAwardEvent event) {
+        // The game also calls it crafting when a villager hands over what was bought.
+        if (event.getStat().getType() != Stats.ITEM_CRAFTED || !(event.getStat().getValue() instanceof Item item)
+                || !isPlaying(event.getEntity()) || event.getEntity().containerMenu instanceof MerchantMenu) return;
+        ServerPlayer player = (ServerPlayer) event.getEntity();
+        // The event brings the new total and comes before it is written down.
+        int made = event.getValue() - player.getStats().getValue(event.getStat());
+        countItem(player, QuestObjective.Type.CRAFT_ITEM, item, made);
+    }
+
+    public void onFished(ItemFishedEvent event) {
+        if (event.isCanceled() || !isPlaying(event.getEntity())) return;
+        for (ItemStack fish : event.getDrops()) {
+            countItem((ServerPlayer) event.getEntity(), QuestObjective.Type.FISH_ITEM, fish.getItem(), fish.getCount());
+        }
+    }
+
+    private static boolean isPlaying(Player player) {
+        return player instanceof ServerPlayer && !(player instanceof FakePlayer);
+    }
+
+    private void countItem(ServerPlayer player, QuestObjective.Type type, Item item, int amount) {
+        for (Active active : activeQuests(player)) {
+            for (QuestObjective o : active.quest().getObjectives()) {
+                if (o.getType() == type && !active.done(o)
+                        && matches(o.getTarget(), item.builtInRegistryHolder(), Registries.ITEM)
+                        && mod.getRegions().counts(player.level(), player.blockPosition(), o.getRegion())) {
+                    advance(player, active.quest(), o, Math.min(amount, o.getRequiredCount() - active.count(o)));
+                }
+            }
+        }
+    }
+
+    /** A player used a block, and nothing else on the server had anything against it. */
+    public void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.isCanceled() || event.getUseBlock().isFalse() || event.getHand() != InteractionHand.MAIN_HAND
+                || !isPlaying(event.getEntity()) || event.getEntity().isSpectator()) return;
+        ServerPlayer player = (ServerPlayer) event.getEntity();
+        countUse(player, event.getPos());
+        for (ServerPlayer member : mod.getParties().near(player, player.level(), player.position())) {
+            countUse(member, event.getPos());
+        }
+    }
+
+    private void countUse(ServerPlayer player, BlockPos pos) {
+        var level = player.level();
+        for (Active active : activeQuests(player)) {
+            for (QuestObjective o : active.quest().getObjectives()) {
+                if (o.getType() == QuestObjective.Type.USE_BLOCK && !active.done(o) && isBlock(o.getTarget(), level, pos)
+                        && mod.getRegions().counts(level, pos, o.getRegion())
+                        // One lever used by name may be pulled as often as asked for; of a kind of block each counts once.
+                        && (QuestTargets.blockAt(o.getTarget()).isPresent()
+                                || QuestNotes.use(player, active.quest().getId(), o.getId(), level, pos))) {
+                    advance(player, active.quest(), o, 1);
+                }
+            }
+        }
+    }
+
+    private static boolean isBlock(String target, Level level, BlockPos pos) {
+        return QuestTargets.blockAt(target).map(place -> BlockPos.containing(place.x(), place.y(), place.z()).equals(pos)
+                        && (place.dimension() == null || place.dimension().equals(level.dimension().location().toString())))
+                .orElseGet(() -> matches(target, level.getBlockState(pos).getBlockHolder(), Registries.BLOCK));
+    }
+
+    private static <T> boolean matches(String target, Holder<T> thing, ResourceKey<Registry<T>> registry) {
+        return QuestTargets.matchesThing(target, thing.unwrapKey().map(key -> key.location().toString()).orElse(""),
+                tag -> ResourceLocation.tryParse(tag) != null
+                        && thing.is(TagKey.create(registry, ResourceLocation.parse(tag))));
     }
 
     /**
@@ -233,7 +322,42 @@ public final class QuestWorldTracker {
                 }
             }
         }
+        if (changed) quests = activeQuests(player);
+        changed = runTimers(player, quests);
         syncHud(player, changed ? activeQuests(player) : quests);
+    }
+
+    /** @return whether a quest failed */
+    private boolean runTimers(ServerPlayer player, List<Active> quests) {
+        QuestNotes.keepOnly(player, quests.stream().map(a -> a.quest().getId().toString())
+                .collect(java.util.stream.Collectors.toSet()));
+        boolean failed = false;
+        for (Active active : quests) {
+            int full = active.quest().getTimeLimitSeconds() * SharedConstants.TICKS_PER_SECOND;
+            if (full <= 0) continue;
+            NamespacedId id = active.quest().getId();
+            int left = QuestNotes.timeLeft(player, id, full) - SCAN_PERIOD_TICKS;
+            QuestNotes.setTimeLeft(player, id, left);
+            if (left < 0) failed |= fail(player, active.quest(), "time");
+        }
+        return failed;
+    }
+
+    /** Ends a running quest without success. {@code why} is the end of the text that says so. */
+    private boolean fail(ServerPlayer player, Quest quest, String why) {
+        var service = mod.getApplicationService();
+        UUID id = player.getUUID();
+        if (!service.mutateQuestProgression(QuestProgressionMutationRequest.fail("system", null, id, quest.getId(),
+                service.currentQuestProgressionRevision(id), UUID.randomUUID())).applied()) return false;
+        player.sendSystemMessage(Component.translatable("quest.storynpcs.failed." + why, QuestText.title(quest))
+                .withStyle(ChatFormatting.RED));
+        return true;
+    }
+
+    /** The game time at which a quest fails, or 0. */
+    private static long endOf(ServerPlayer player, Quest quest) {
+        int full = quest.getTimeLimitSeconds() * SharedConstants.TICKS_PER_SECOND;
+        return full <= 0 ? 0 : player.level().getGameTime() + Math.max(1, QuestNotes.timeLeft(player, quest.getId(), full));
     }
 
     // ---- matching ----
@@ -315,7 +439,7 @@ public final class QuestWorldTracker {
     }
 
     private static <T> boolean matches(Holder<T> holder, String idOrTag,
-                                       net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> registry) {
+                                       ResourceKey<Registry<T>> registry) {
         if (idOrTag.startsWith("#")) {
             return holder.is(TagKey.create(registry, ResourceLocation.parse(idOrTag.substring(1))));
         }
@@ -400,6 +524,9 @@ public final class QuestWorldTracker {
         } else if (event instanceof QuestCompleteEvent e) {
             playerId = e.playerUuid();
             questId = e.questId();
+        } else if (event instanceof QuestFailedEvent e) {
+            playerId = e.playerUuid();
+            questId = e.questId();
         } else {
             return;
         }
@@ -429,24 +556,27 @@ public final class QuestWorldTracker {
         var order = recent.computeIfAbsent(playerId, k -> new ArrayList<>());
         order.remove(questId);
         guide.forget(playerId); // what is on offer changes with every quest
-        if (event instanceof QuestCompleteEvent) {
+        if (!(event instanceof QuestObjectiveProgressEvent)) QuestNotes.forget(player, questId);
+        if (event instanceof QuestFailedEvent) {
             guide.stopFollowing(player, QuestGuide.QUEST + questId);
-            send(player, new ClientboundQuestToastPayload(true, QuestText.title(quest)));
-            List<Component> rewards = QuestText.rewards(quest, mod.getRegistry(), mod.getIntegrations());
+            send(player, new ClientboundQuestToastPayload(ClientboundQuestToastPayload.Kind.FAILED, QuestText.title(quest)));
+            return;
+        }
+        if (event instanceof QuestCompleteEvent done) {
+            guide.stopFollowing(player, QuestGuide.QUEST + questId);
+            send(player, new ClientboundQuestToastPayload(ClientboundQuestToastPayload.Kind.COMPLETED, QuestText.title(quest)));
             player.sendSystemMessage(Component.translatable("quest.storynpcs.completed", QuestText.title(quest))
                     .withStyle(ChatFormatting.GOLD));
             if (!quest.getCompletionText().isBlank()) {
                 player.sendSystemMessage(Component.literal(quest.getCompletionText()
                         .replace("@player", player.getName().getString())));
             }
-            for (Component reward : rewards) {
-                player.sendSystemMessage(Component.literal("  ").append(reward).withStyle(ChatFormatting.GREEN));
-            }
+            rewardChoices.tell(player, done.received(), done.choices());
             return;
         }
         order.add(questId);
         if (event instanceof QuestStartEvent) {
-            send(player, new ClientboundQuestToastPayload(false, QuestText.title(quest)));
+            send(player, new ClientboundQuestToastPayload(ClientboundQuestToastPayload.Kind.STARTED, QuestText.title(quest)));
         } else if (event instanceof QuestObjectiveProgressEvent p && p.requiredCount() > 0) {
             quest.getObjectives().stream().filter(o -> p.objectiveId().equals(o.getId())).findFirst()
                     .ifPresent(o -> player.sendSystemMessage(Component.translatable("quest.storynpcs.progress",
@@ -485,7 +615,8 @@ public final class QuestWorldTracker {
                             arrows.add(new QuestHudState.Arrow(entries.size(), line, step.spot().rounded()));
                         }
                     });
-                    entries.add(new QuestHudState.Entry(QuestText.title(a.quest()), lines(player, a, shown)));
+                    entries.add(new QuestHudState.Entry(QuestText.title(a.quest()), lines(player, a, shown),
+                            endOf(player, a.quest())));
                 });
         boolean suggestion = false;
         if (entries.isEmpty() && !player.isSpectator()) {

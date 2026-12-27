@@ -79,6 +79,7 @@ public final class CapabilityRegistry {
             Map.entry("quest.progress", Policy.PLAYER_SCOPED),
             Map.entry("quest.complete", Policy.PLAYER_SCOPED),
             Map.entry("quest.reset", Policy.PLAYER_SCOPED),
+            Map.entry("quest.fail", Policy.PLAYER_SCOPED),
             Map.entry("config.mutate", Policy.DEFINITION),
             Map.entry("faction.progress.set", Policy.PLAYER_SCOPED),
             Map.entry("faction.progress.adjust", Policy.PLAYER_SCOPED),

@@ -29,7 +29,7 @@ The same commands save a piece of your own world, with its NPCs, quests and buil
 ## What you can build
 
 - **Conversations** that branch, remember, and react to quests, faction standing and items. Options can start quests, open the shop, give items or run commands. Write them in game like a script, look at the whole talk on a map, and try it before you save.
-- **Quests**: kill, gather, deliver, visit and talk-to objectives, with item, XP, faction, command and mail rewards. One-time, repeatable, daily or weekly. A tracker on the player's screen follows progress and points an arrow at the next step, a journal lists every quest, boss and place that is open to the player, and the mark over an NPC's head shows each player their own next step.
+- **Quests**: kill, gather, deliver, craft, fish, visit, talk-to and use-a-block objectives, against the clock if you like, with item, XP, faction, command and mail rewards. Rewards can come by chance, or players pick one of several. One-time, repeatable, daily or weekly. See the [quest guide](docs/creator/QUESTS.md). A tracker on the player's screen follows progress and points an arrow at the next step, a journal lists every quest, boss and place that is open to the player, and the mark over an NPC's head shows each player their own next step.
 - **Shops, banks, travel points and mail**, opened by talking to an NPC.
 - **Scripts** in JavaScript that make an NPC talk, walk, fight and run commands. Start from the [scripting guide](docs/creator/SCRIPTING.md) and its example.
 - **Companions** that players hire for a daily wage. They follow, fight beside their owner and defend them.

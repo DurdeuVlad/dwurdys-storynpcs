@@ -49,7 +49,8 @@ One NPC = one file. No Java required.
 `examples/shopkeeper_quest.yaml` is a `repeatType: DAILY` quest with a
 `COLLECT_ITEM` + `KILL_ENTITY` objective mix and `EXPERIENCE` / `ITEM` /
 `FACTION_POINTS` rewards. Repeat modes: `normal`, `repeatable`, `daily`,
-`weekly`, `reset`, `instant` (`ONCE` loads as `NORMAL`).
+`weekly`, `reset`, `instant` (`ONCE` loads as `NORMAL`). All steps and rewards are
+in the [quest guide](QUESTS.md).
 
 To take the gathered items from the player on hand-in, put `consume: true` on
 the `COLLECT_ITEM` objective and end with a `TALK_TO_NPC` objective. A target
@@ -82,7 +83,7 @@ objectives:
 
 It takes a travel place id, `x,y,z`, `place:` with the name of a Quest Location block, `npc:` with an
 NPC id such as `npc:storynpcs:merchant`, or `none` when players should search on their own. In the
-quest editor it is the field "Arrow to" of an objective.
+quest editor it is the field "Arrow leads to" of a step; turn on **All** to see it.
 
 The journal (K) lists every quest that a player can start now, every boss and every travel place:
 

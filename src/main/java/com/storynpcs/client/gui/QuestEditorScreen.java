@@ -14,14 +14,12 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
-import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.domain.quest.QuestTime;
 import com.storynpcs.editor.PayloadBoundRequestId;
 import com.storynpcs.editor.QuestEditorScreenModel;
 import com.storynpcs.editor.QuestEditorScreenModel.Mode;
-import com.storynpcs.editor.QuestEditorScreenModel.RowKind;
 import com.storynpcs.editor.form.EditorCatalog;
-import com.storynpcs.editor.form.FormField;
-import com.storynpcs.editor.form.FormText;
+import com.storynpcs.editor.quest.PartForm;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.network.ServerboundQuestDeletePayload;
@@ -47,8 +45,8 @@ import java.util.UUID;
  * <p>Migrated onto the shared chrome (#208): the registry list and the
  * objectives/rewards region are {@link SelectableList}s (the latter a union
  * list with unselectable section headers and "+ add" sentinel rows), the edit
- * form uses {@link FormRow} with inline validation, and the row editor is a
- * content-mode swap rather than an overlay.
+ * form uses {@link FormRow} with inline validation, and each row opens a
+ * {@link QuestPartScreen}.
  */
 public class QuestEditorScreen extends UiScreen {
 
@@ -74,18 +72,6 @@ public class QuestEditorScreen extends UiScreen {
     private final ScrollState rowScroll = new ScrollState();
     /** Armed remove is bound to the selected row key. */
     private String armedRow;
-
-    // Row-editor (add/edit objective|reward) drafts — survive rebuilds.
-    private String rowType;
-    private String rowTarget = "";
-    /** What was typed for each type, so that looking through the types loses nothing. */
-    private final java.util.Map<String, String> rowTargets = new java.util.HashMap<>();
-    private String rowCount = "1";
-    private String rowDescription = "";
-    private boolean rowConsume;
-    private String rowGuide = "";
-    private int rowEditorFor = -2; // RowKind ordinal+index pair the drafts seed from
-    private int rowEditorIdx = -2;
 
     private final PayloadBoundRequestId saveRequestId = new PayloadBoundRequestId();
     private final PayloadBoundRequestId deleteRequestId = new PayloadBoundRequestId();
@@ -167,8 +153,6 @@ public class QuestEditorScreen extends UiScreen {
         fieldRows.clear();
         if (model.getMode() == Mode.LIST) {
             initListMode();
-        } else if (model.getRowKind() != RowKind.NONE) {
-            initRowEditor();
         } else {
             initEditMode();
         }
@@ -288,9 +272,15 @@ public class QuestEditorScreen extends UiScreen {
         secret.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.translatable("gui.storynpcs.quest_editor.secret.hint")));
         addRenderableWidget(secret);
-        y = row(contentLeft(), nextY, contentWidth() - repeatW - UiTheme.PAD_M, labelW,
+        int timeW = Math.min(110, contentWidth() / 4);
+        y = row(contentLeft(), nextY, contentWidth() - repeatW - timeW - 2 * UiTheme.PAD_M, labelW,
                 tr("gui.storynpcs.quest_editor.when_done"), tr("gui.storynpcs.quest_editor.when_done.hint"),
                 () -> shown(q.getCompletionText()), text -> model.setCompletionText(typed(text)), null);
+        row(contentRight() - repeatW - UiTheme.PAD_M - timeW, nextY, timeW, timeW / 2,
+                tr("gui.storynpcs.quest_editor.time_limit"), tr("gui.storynpcs.quest_editor.time_limit.hint"),
+                () -> q.getTimeLimitSeconds() > 0 ? QuestTime.text(q.getTimeLimitSeconds()) : "", model::setTimeLimit,
+                text -> text.isBlank() || QuestTime.parse(text).isPresent() ? null
+                        : tr("gui.storynpcs.quest_editor.time_limit.unknown"));
 
         // Union objectives+rewards list: headers unselectable, "+ add" rows
         // selectable-and-activatable, data rows activate into the row editor.
@@ -387,19 +377,23 @@ public class QuestEditorScreen extends UiScreen {
 
     private void activateRow(Row row) {
         String key = row.key();
-        if ("add-o".equals(key)) {
-            model.beginRowEdit(RowKind.OBJECTIVE, -1);
-        } else if ("add-r".equals(key)) {
-            model.beginRowEdit(RowKind.REWARD, -1);
-        } else if (key != null && key.startsWith("o")) {
-            model.beginRowEdit(RowKind.OBJECTIVE, Integer.parseInt(key.substring(1)));
-        } else if (key != null && key.startsWith("r")) {
-            model.beginRowEdit(RowKind.REWARD, Integer.parseInt(key.substring(1)));
-        } else {
-            return;
-        }
+        if (key == null) return;
         armedRow = null;
-        rebuildWidgets();
+        boolean isNew = !isDataKey(key);
+        int index = isNew ? -1 : Integer.parseInt(key.substring(1));
+        if (key.startsWith("o") || key.equals("add-o")) {
+            var step = isNew ? null : model.getEditing().getObjectives().get(index);
+            openPart("objective", isNew, PartForm.of(step, catalog, QuestPartScreen.AIM),
+                    changed -> model.putObjective(index, changed));
+        } else {
+            var reward = isNew ? null : model.getEditing().getRewards().get(index);
+            openPart("reward", isNew, PartForm.of(reward, catalog), changed -> model.putReward(index, changed));
+        }
+    }
+
+    private <T> void openPart(String kind, boolean isNew, PartForm<T> form, java.util.function.Consumer<T> onDone) {
+        this.minecraft.setScreen(new QuestPartScreen<>(Component.translatable(
+                "gui.storynpcs.quest_editor." + (isNew ? "new_" : "edit_") + kind), this, form, onDone));
     }
 
     private static final int MAX_TEXT = 4096;
@@ -429,197 +423,9 @@ public class QuestEditorScreen extends UiScreen {
         return nextY;
     }
 
-    // ── Row editor (add/edit objective|reward) ──────────────────────────────
-
-    private void initRowEditor() {
-        Quest q = model.getEditing();
-        seedRowEditor(q);
-
-        int w = Math.min(300, contentWidth());
-        int x = contentLeft() + (contentWidth() - w) / 2;
-        int labelW = Math.min(56, w / 4);
-        int y = contentTop() + 14; // room for the heading line
-
-        String kind = model.getRowKind() == RowKind.OBJECTIVE ? "objective" : "reward";
-        addRenderableWidget(FlatButton.builder(
-                Component.literal(tr("gui.storynpcs.quest_editor.type", name(kind, rowType))),
-                b -> this.minecraft.setScreen(new PickerScreen(
-                        Component.translatable("gui.storynpcs.quest_editor.choose_type"), this,
-                        types(model.getRowKind(), catalog).stream()
-                                .map(type -> new EditorCatalog.Entry(type, name(kind, type))).toList(),
-                        rowType, false, false, false, picked -> {
-                            rowTargets.put(rowType, rowTarget);
-                            rowType = picked;
-                            rowTarget = rowTargets.getOrDefault(rowType, "");
-                        })))
-                .bounds(x, y, w, UiTheme.BUTTON_H).build());
-        y += UiTheme.BUTTON_H + UiTheme.PAD_M;
-
-        if (QuestReward.Type.EXPERIENCE.name().equals(rowType)) {
-            if (rowTarget.isBlank()) rowTarget = "xp"; // the amount says it all
-        } else {
-            var choices = targetChoices(rowType);
-            int chooseW = choices == null ? 0 : 58;
-            int rowY = y;
-            y = row(x, y, w - chooseW - (chooseW > 0 ? UiTheme.PAD_S : 0), labelW,
-                    tr("gui.storynpcs.quest_editor.target"), targetHint(rowType),
-                    () -> rowTarget, v -> rowTarget = v,
-                    FieldValidator.required(tr("gui.storynpcs.quest_editor.target")));
-            if (choices != null) {
-                addRenderableWidget(FlatButton.builder(Component.translatable("gui.storynpcs.quest_editor.choose"),
-                        b -> this.minecraft.setScreen(new PickerScreen(
-                                Component.literal(name(kind, rowType)), this, choices.get(), rowTarget,
-                                false, true, false, picked -> rowTarget = picked)))
-                        .bounds(x + w - chooseW, rowY - 2, chooseW, UiTheme.BUTTON_H).build());
-            }
-        }
-        boolean isObjective = model.getRowKind() == RowKind.OBJECTIVE;
-        var outside = OutsideMod.kind(rowType);
-        if (outside.map(OutsideKind::hasAmount).orElse(true)) {
-            String label = outside.isEmpty() || isCounted(outside.get()) ? tr("gui.storynpcs.quest_editor.count")
-                    : tr(FormText.PREFIX + outside.get().formText() + ".value").trim();
-            y = row(x, y, w / 2, labelW, label, "1+",
-                    () -> rowCount, v -> rowCount = v,
-                    v2 -> {
-                        if (v2 == null || v2.isBlank()) return tr("gui.storynpcs.quest_editor.number_required");
-                        try {
-                            return Integer.parseInt(v2.trim()) < 1 ? tr("gui.storynpcs.quest_editor.must_be_1") : null;
-                        } catch (NumberFormatException e) {
-                            return tr("gui.storynpcs.quest_editor.not_a_whole_number");
-                        }
-                    });
-        } else {
-            rowCount = "1";
-        }
-
-        if (isObjective) {
-            y = row(x, y, w, labelW, tr("gui.storynpcs.quest_editor.wording"), tr("gui.storynpcs.quest_editor.optional_shown_instead_of_the_automatic"),
-                    () -> rowDescription, v -> rowDescription = v, v -> null);
-            y = row(x, y, w, labelW, tr("gui.storynpcs.quest_editor.guide"), tr("gui.storynpcs.quest_editor.guide.hint"),
-                    () -> rowGuide, v -> rowGuide = v, v -> QuestTargets.isGuide(v) ? null
-                            : tr("gui.storynpcs.quest_editor.guide.unknown"));
-            if (QuestObjective.Type.COLLECT_ITEM.name().equals(rowType)) {
-                addRenderableWidget(cycleBtn(() -> rowConsume
-                                ? tr("gui.storynpcs.quest_editor.items_taken_from_the_player") : tr("gui.storynpcs.quest_editor.items_player_keeps_them"),
-                        x, y, w, () -> rowConsume = !rowConsume));
-            }
-        }
-        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.ok"), b -> {
-            boolean invalid = false;
-            for (FormRow r : fieldRows) {
-                if (!r.validate()) invalid = true;
-            }
-            if (invalid) {
-                echo(Component.translatable("gui.storynpcs.quest_editor.fix_the_highlighted_field_s")
-                        .withColor(UiTheme.DANGER), 3000);
-                return;
-            }
-            int count;
-            try {
-                count = Math.max(1, Integer.parseInt(rowCount.trim()));
-            } catch (NumberFormatException e) {
-                count = 1;
-            }
-            // Leaving the row editor: drafts must reseed on the next entry,
-            // even for the same kind+index pair.
-            rowEditorFor = -2;
-            model.applyRowEdit(rowType, rowTarget, count, rowDescription, rowConsume, rowGuide);
-            rebuildWidgets();
-        });
-        addFooterAction(Component.translatable("gui.storynpcs.quest_editor.cancel"), b -> {
-            rowEditorFor = -2;
-            model.cancelRowEdit();
-            rebuildWidgets();
-        });
-        setStatus(Component.translatable("gui.storynpcs.quest_editor.click_the_type_to_change_it")
-                .withColor(UiTheme.TEXT_MUTED));
-        syncStatus();
-    }
-
-    /** What the author reads for a type, such as "Defeat a mob or NPC" for KILL_ENTITY. */
+    /** What the author reads for a type, such as "Can be done once" for NORMAL. */
     private static String name(String group, String type) {
-        var outside = OutsideMod.kind(type);
-        if (outside.isPresent()) return tr(FormText.PREFIX + outside.get().formText());
         return tr("gui.storynpcs.quest_editor." + group + "." + type.toLowerCase(java.util.Locale.ROOT));
-    }
-
-    /** A list to choose the target from, or null for types whose targets this client does not know. */
-    private java.util.function.Supplier<List<EditorCatalog.Entry>> targetChoices(String type) {
-        if (!catalog.outside(type).isEmpty()) return () -> catalog.outside(type);
-        return switch (type) {
-            case "COLLECT_ITEM", "ITEM" -> () -> PickLists.entries(FormField.Source.ITEM, EditorCatalog.EMPTY);
-            case "KILL_ENTITY" -> PickLists::mobs;
-            case "TALK_TO_NPC" -> () -> catalog.of(FormField.Source.NPC);
-            case "FACTION_POINTS" -> () -> catalog.of(FormField.Source.FACTION);
-            default -> null;
-        };
-    }
-
-    /** What the target field accepts for the selected type. */
-    private static String targetHint(String type) {
-        if (OutsideMod.kind(type).isPresent()) return tr("gui.storynpcs.quest_editor.target_hint.outside");
-        return switch (type) {
-            case "KILL_ENTITY" -> tr("gui.storynpcs.quest_editor.target_hint.kill_entity");
-            case "COLLECT_ITEM", "ITEM" -> "minecraft:apple" + ("ITEM".equals(type) ? "" : " or #tag");
-            case "VISIT_LOCATION" -> tr("gui.storynpcs.quest_editor.target_hint.visit_location");
-            case "TALK_TO_NPC" -> tr("gui.storynpcs.quest_editor.target_hint.talk_to_npc");
-            case "FACTION_POINTS" -> tr("gui.storynpcs.quest_editor.target_hint.faction_points");
-            case "EXPERIENCE" -> tr("gui.storynpcs.quest_editor.target_hint.experience");
-            case "COMMAND" -> tr("gui.storynpcs.quest_editor.target_hint.command");
-            default -> tr("gui.storynpcs.quest_editor.any_text_progress_comes_from_dialogues");
-        };
-    }
-
-    private void seedRowEditor(Quest q) {
-        int kindOrd = model.getRowKind().ordinal();
-        int idx = model.getRowIndex();
-        if (kindOrd == rowEditorFor && idx == rowEditorIdx) return;
-        rowEditorFor = kindOrd;
-        rowEditorIdx = idx;
-        rowTargets.clear();
-        rowTarget = "";
-        rowCount = "1";
-        rowDescription = "";
-        rowConsume = false;
-        rowGuide = "";
-        if (model.getRowKind() == RowKind.OBJECTIVE) {
-            if (idx >= 0 && idx < q.getObjectives().size()) {
-                QuestObjective o = q.getObjectives().get(idx);
-                rowType = typeOf(o.getType(), QuestObjective.Type.CUSTOM, o.getCustomType());
-                rowTarget = o.getTarget() != null ? o.getTarget() : "";
-                rowCount = String.valueOf(o.getRequiredCount());
-                rowDescription = o.getDescription() != null ? o.getDescription() : "";
-                rowConsume = o.isConsume();
-                rowGuide = o.getGuide();
-            } else {
-                rowType = QuestObjective.Type.KILL_ENTITY.name();
-            }
-        } else {
-            if (idx >= 0 && idx < q.getRewards().size()) {
-                QuestReward r = q.getRewards().get(idx);
-                rowType = typeOf(r.getType(), QuestReward.Type.CUSTOM, r.getCustomType());
-                rowTarget = r.getTarget() != null ? r.getTarget() : "";
-                rowCount = String.valueOf(r.getAmount());
-            } else {
-                rowType = QuestReward.Type.ITEM.name();
-            }
-        }
-    }
-
-    /** Rows of another mod go by the id of their kind, so that each kind reads like a type of its own. */
-    private static String typeOf(Enum<?> type, Enum<?> custom, String customType) {
-        return type == custom && OutsideMod.kind(customType).isPresent() ? customType : type.name();
-    }
-
-    private static List<String> types(RowKind kind, EditorCatalog catalog) {
-        boolean step = kind == RowKind.OBJECTIVE;
-        List<String> types = new ArrayList<>();
-        for (Enum<?> type : step ? QuestObjective.Type.values() : QuestReward.Type.values()) {
-            if (type != QuestReward.Type.CUSTOM) types.add(type.name());
-        }
-        OutsideMod.allKinds().filter(k -> k.canBe(step ? OutsideKind.Use.STEP : OutsideKind.Use.REWARD))
-                .map(OutsideKind::id).filter(catalog.outside()::containsKey).forEach(types::add);
-        return types;
     }
 
     private void save() {
@@ -666,10 +472,6 @@ public class QuestEditorScreen extends UiScreen {
                 g.drawString(this.font, quests.size() + " of " + model.questCount(),
                         contentLeft(), contentTop() + 3, UiTheme.TEXT_MUTED);
             }
-        } else if (model.getRowKind() != RowKind.NONE) {
-            g.drawString(this.font, model.getRowKind() == RowKind.OBJECTIVE
-                            ? tr("gui.storynpcs.quest_editor.edit_objective") : tr("gui.storynpcs.quest_editor.edit_reward"),
-                    contentLeft(), contentTop() + 2, UiTheme.ACCENT);
         }
     }
 
