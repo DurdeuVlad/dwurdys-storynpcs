@@ -27,7 +27,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -110,6 +112,8 @@ public final class CutsceneView {
             CutsceneView view = PLAYING.get();
             if (view != null) view.place(event.getPartialTick().getGameTimeDeltaPartialTick(true));
         });
+        // Who speaks is read below the picture; signs above the heads would only cover it.
+        bus.addListener((RenderNameTagEvent event) -> { if (isPlaying()) event.setCanRender(TriState.FALSE); });
         bus.addListener((RenderHandEvent event) -> { if (isPlaying()) event.setCanceled(true); });
         bus.addListener((RenderGuiLayerEvent.Pre event) -> {
             if (isPlaying() && !LAYERS.contains(event.getName())) event.setCanceled(true);

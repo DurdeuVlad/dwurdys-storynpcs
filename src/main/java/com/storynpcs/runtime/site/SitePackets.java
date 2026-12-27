@@ -2,6 +2,7 @@ package com.storynpcs.runtime.site;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.region.RegionArea;
+import com.storynpcs.network.ClientboundSiteLightPayload;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -33,6 +35,9 @@ import java.util.Set;
  * been changed one by one, so that every mod that draws the world shows them like all others.
  */
 public final class SitePackets {
+
+    /** As far as light reaches. */
+    private static final int LIGHT = 15;
 
     private SitePackets() {}
 
@@ -61,7 +66,17 @@ public final class SitePackets {
     static void chunk(ServerPlayer player, SiteView view, ChunkPos chunk) {
         for (LookBlocks look : view.looks()) {
             if (look.area().touchesChunk(chunk.x, chunk.z)) sections(player, look.area(), chunk.x, chunk.z, null, view);
+            light(player, look.area(), chunk);
         }
+    }
+
+    /** Also for a chunk beside a look: its light comes from the world, and the torches of the look shine into it. */
+    private static void light(ServerPlayer player, RegionArea area, ChunkPos chunk) {
+        int x1 = Math.max(area.x1(), chunk.getMinBlockX() - LIGHT), x2 = Math.min(area.x2(), chunk.getMaxBlockX() + LIGHT);
+        int z1 = Math.max(area.z1(), chunk.getMinBlockZ() - LIGHT), z2 = Math.min(area.z2(), chunk.getMaxBlockZ() + LIGHT);
+        if (x1 > x2 || z1 > z2) return;
+        ClientboundSiteLightPayload again = new ClientboundSiteLightPayload(new BlockPos(x1, area.y1(), z1), new BlockPos(x2, area.y2(), z2));
+        if (player.connection.hasChannel(again)) PacketDistributor.sendToPlayer(player, again);
     }
 
     private static void sections(ServerPlayer player, RegionArea area, int chunkX, int chunkZ, @Nullable SiteView before, @Nullable SiteView after) {

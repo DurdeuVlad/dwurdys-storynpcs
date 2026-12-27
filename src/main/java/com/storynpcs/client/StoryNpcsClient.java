@@ -60,6 +60,7 @@ public final class StoryNpcsClient {
                                 com.storynpcs.StoryNpcs.MOD_ID, "cutscene"),
                         new com.storynpcs.client.cutscene.CutsceneLayer()));
         com.storynpcs.client.cutscene.CutsceneView.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+        com.storynpcs.client.site.SiteLight.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.region.RegionOutlines::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);

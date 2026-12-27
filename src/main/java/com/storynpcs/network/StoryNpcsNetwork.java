@@ -321,6 +321,8 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundCutsceneLinePayload.TYPE, ClientboundCutsceneLinePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.cutscene.CutsceneView.receive(payload)));
+        registrar.playToClient(ClientboundSiteLightPayload.TYPE, ClientboundSiteLightPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.storynpcs.client.site.SiteLight.receive(payload)));
         registrar.playToServer(ServerboundSkipCutscenePayload.TYPE, ServerboundSkipCutscenePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
