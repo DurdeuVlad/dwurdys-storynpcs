@@ -4,12 +4,15 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.dungeon.Dungeon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * The two empty dimensions of the dungeons, one always at night and one always by day. The copies stand
@@ -48,6 +51,17 @@ public final class DungeonLand {
 
     public static boolean isDungeon(Level level) {
         return level.dimension().equals(Keys.NIGHT) || level.dimension().equals(Keys.DAY);
+    }
+
+    /**
+     * Takes our dimensions out of the data for level.dat. The game adds them from the data of the mod whenever a world
+     * is opened. But a world whose file names them can't be opened any more without the mod, or with an older one.
+     */
+    public static void leaveOutOf(CompoundTag levelData) {
+        CompoundTag dimensions = levelData.getCompound("WorldGenSettings").getCompound("dimensions");
+        for (String dimension : List.copyOf(dimensions.getAllKeys())) {
+            if (isDungeon(dimension)) dimensions.remove(dimension);
+        }
     }
 
     /** Null when somebody took the dimension away with a data pack. */

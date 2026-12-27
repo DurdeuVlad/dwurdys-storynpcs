@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.storynpcs.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["ServerPlayerMixin"],
+  "mixins": ["PrimaryLevelDataMixin", "ServerPlayerMixin"],
   "client": ["SituationalMusicMixin", "client.PlayerRendererMixin"],
   "injectors": { "defaultRequire": 0 }
 }
