@@ -185,7 +185,7 @@ For every player:
 | Command | What it does |
 |---|---|
 | `/storynpcs dungeon come`, `stay` | answers the party: I come along, or I stay here |
-| `/storynpcs dungeon leave` | goes home, out of a dungeon or out of the line |
+| `/storynpcs dungeon leave` | goes home, out of a dungeon or out of the line. Once more, at home: gives it up, to go into another one |
 | `/storynpcs dungeon return` | goes back into the dungeon where the party still is |
 
 For whoever builds and runs them:

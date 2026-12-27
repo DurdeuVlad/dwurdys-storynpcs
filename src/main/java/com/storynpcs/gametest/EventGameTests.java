@@ -307,7 +307,7 @@ public class EventGameTests {
         return npc;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name, int aside) {
+    static ServerPlayer player(GameTestHelper helper, String name, int aside) {
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
                 new com.mojang.authlib.GameProfile(UUID.randomUUID(), name), false);
         var server = helper.getLevel().getServer();

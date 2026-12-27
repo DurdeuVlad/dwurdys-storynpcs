@@ -344,7 +344,7 @@ public final class Dungeons {
     /** Out of a dungeon, out of the line or out of a building site. @return false when the player is in none */
     public boolean leave(ServerPlayer player) {
         if (lineup.answer(player, false)) return true;
-        if (!DungeonLand.isDungeon(player.level())) return false;
+        if (!DungeonLand.isDungeon(player.level())) return giveUp(player);
         DungeonRun run = runAt(player.level(), player.blockPosition());
         if (run != null) run.left(player);
         bringHome(player);
@@ -353,6 +353,17 @@ public final class Dungeons {
                     .withStyle(ChatFormatting.GRAY).withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent(
                             net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/storynpcs dungeon return"))));
         }
+        return true;
+    }
+
+    /** Somebody who went home before the end does not want to go back, and is free for another dungeon. */
+    private boolean giveUp(ServerPlayer player) {
+        DungeonRun run = runOf(player.getUUID());
+        if (run == null || run.phase() == DungeonRun.Phase.BUILDING) return false;
+        run.members.remove(player.getUUID());
+        player.sendSystemMessage(PlayerText.of(RunScreen.KEY + "given_up", run.file.getName()).withStyle(ChatFormatting.GRAY));
+        // Nobody is left who could come back, so the next party need not wait for it.
+        if (run.members.isEmpty()) run.end(com.storynpcs.api.event.DungeonEvent.What.CANCELLED);
         return true;
     }
 
