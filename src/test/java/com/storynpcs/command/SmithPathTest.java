@@ -34,6 +34,8 @@ class SmithPathTest {
                 + step.getPriceItem()).isEqualTo("10 25 BREAKS 12 minecraft:gold_ingot");
         assertThat(step.getMaterials()).containsExactly(UpgradeCost.of("minecraft:diamond", 3));
         assertThat(step.getConditions()).hasSize(1);
+        assertThat(SmithPath.set(smith, "protection", "storynpcs:coin 1000000000").getProtection().count())
+                .isEqualTo(1_000_000_000);
         assertThat(SmithPath.set(smith, "protection", "none").getProtection()).isNull();
     }
 

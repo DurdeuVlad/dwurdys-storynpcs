@@ -148,6 +148,13 @@ public final class SmithGameTests {
         helper.assertTrue(forge.row(1).costs().getFirst().held() == 100, "100 are left");
         forge.tryOnce(1, false, WORKS);
         forge.is(1, 1, 0, "too little for another one");
+        helper.assertTrue(forge.row(1).condition().isEmpty(), "money is all that is missing");
+        step.setConditions(List.of(new DialogueCondition(DialogueCondition.Type.GEAR_LEVEL, "*", ">=", "5")));
+        helper.assertFalse(forge.row(1).condition().isEmpty(), "what else is missing is said without the money too");
+        Payment.give(forge.player, ItemKind.COIN, 5_000);
+        forge.tryOnce(1, false, WORKS);
+        forge.is(1, 1, 0, "a condition is not met");
+        forge.has(Items.IRON_SWORD, 1, "nothing is taken");
         forge.close();
     }
 

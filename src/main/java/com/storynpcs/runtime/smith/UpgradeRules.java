@@ -5,12 +5,14 @@ import com.storynpcs.item.GearUpgrade;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.Tool;
 
 import java.util.List;
 
@@ -60,7 +62,11 @@ public record UpgradeRules(int percent, List<String> attributes, boolean ranged,
         return ranged && (stack.getItem() instanceof ProjectileWeaponItem || stack.getItem() instanceof TridentItem);
     }
 
-    boolean raisesMining(ItemStack stack) { return mining && stack.has(DataComponents.TOOL); }
+    /** Swords, maces and tridents count as tools for the game too, but nobody digs with them. */
+    boolean raisesMining(ItemStack stack) {
+        Tool tool = stack.get(DataComponents.TOOL);
+        return mining && tool != null && !tool.rules().isEmpty() && !stack.is(ItemTags.SWORDS);
+    }
 
     /** Whether a blacksmith can work on it at all. */
     public boolean isGear(ItemStack stack) {

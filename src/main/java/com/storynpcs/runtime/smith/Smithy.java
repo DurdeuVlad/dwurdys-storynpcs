@@ -110,7 +110,7 @@ public final class Smithy {
         UpgradeStep step = role.stepTo(upgrade.level() + 1).orElse(null);
         if (step == null) {
             return new GearRow(slot, "", upgrade.level(), 0, "", List.of(), null, false, List.of(),
-                    json(PlayerText.of(KEY + "no_better")));
+                    json(PlayerText.of(KEY + "no_better")), "");
         }
         int chance = role.chance(step, upgrade.failures());
         String risk = chance < 100 ? step.getOnFail().name() : "";
@@ -122,7 +122,7 @@ public final class Smithy {
         return aside(slot, guarded, () -> new GearRow(slot, offer, upgrade.level(), chance, risk,
                 costs.stream().map(this::cost).toList(), protectable ? cost(role.getProtection()) : null,
                 protectable && missing(guarded).isEmpty(), changes(stack),
-                refusal(step, costs).map(this::json).orElse("")));
+                refusal(step, costs).map(this::json).orElse(""), condition(step).map(this::json).orElse("")));
     }
 
     private CostRow cost(UpgradeCost cost) {
@@ -175,14 +175,15 @@ public final class Smithy {
     // ---- why not ----
 
     private Optional<Component> refusal(UpgradeStep step, List<UpgradeCost> costs) {
+        return condition(step).or(() -> missing(costs));
+    }
+
+    /** The first condition that the player does not meet. */
+    private Optional<Component> condition(UpgradeStep step) {
         var service = mod.getApplicationService();
-        if (!service.meetsConditions(player.getUUID(), step.getConditions())) {
-            return Optional.of(step.getConditions().stream()
-                    .filter(one -> !service.meetsConditions(player.getUUID(), List.of(one)))
-                    .findFirst().flatMap(one -> ConditionHints.of(mod, one))
-                    .orElseGet(() -> PlayerText.of(KEY + "locked")));
-        }
-        return missing(costs);
+        return step.getConditions().stream()
+                .filter(one -> !service.meetsConditions(player.getUUID(), List.of(one))).findFirst()
+                .map(one -> ConditionHints.of(mod, one).orElseGet(() -> PlayerText.of(KEY + "locked")));
     }
 
     private Optional<Component> missing(List<UpgradeCost> costs) {

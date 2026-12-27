@@ -88,7 +88,7 @@
   "gui.storynpcs.trainer.empty": "There is nothing to learn here for you now.",
   "gui.storynpcs.smith.title": "Blacksmith: %s",
   "gui.storynpcs.smith.upgrade": "Upgrade",
-  "gui.storynpcs.smith.sure": "It can break!",
+  "gui.storynpcs.smith.sure": "Risk it?",
   "gui.storynpcs.smith.empty": "You carry nothing that can be upgraded here.",
   "gui.storynpcs.smith.next": "From +%1$s to +%2$s",
   "gui.storynpcs.smith.change": "%1$s: %2$s > %3$s",

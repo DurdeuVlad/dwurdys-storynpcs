@@ -78,8 +78,9 @@ public class PlayerSmithScreen extends UiScreen {
             chosen();
         });
         list.setRows(view.gear());
-        if (selection.selected() == null && !view.gear().isEmpty() && !selection.select(wanted)) {
-            selection.select(view.gear().getFirst().slot());
+        if (selection.selected() == null && !view.gear().isEmpty()) {
+            // After an item broke nothing is chosen, so that a quick click does not pay for the next one.
+            selection.select(wanted != null ? wanted : view.gear().getFirst().slot());
         }
         addRenderableWidget(list);
         protect = FlatButton.builder(Component.empty(), b -> {
@@ -156,7 +157,8 @@ public class PlayerSmithScreen extends UiScreen {
         for (CostRow cost : row.costs()) lines.add(cost(cost));
         if (safe) lines.add(cost(row.protection()));
         // A missing item is red already; anything else has to be said.
-        if (!row.locked().isEmpty() && row.costs().stream().allMatch(cost -> cost.held() >= cost.count())) {
+        if (!row.condition().isEmpty()) lines.add(text(row.condition()).copy().withStyle(ChatFormatting.RED));
+        else if (!row.locked().isEmpty() && row.costs().stream().allMatch(cost -> cost.held() >= cost.count())) {
             lines.add(text(row.locked()).copy().withStyle(ChatFormatting.RED));
         }
         if (row.protection() != null) {
@@ -168,7 +170,7 @@ public class PlayerSmithScreen extends UiScreen {
     }
 
     private static Component cost(CostRow cost) {
-        return Component.translatable("gui.storynpcs.smith.cost", PriceText.of(cost.item(), cost.count()), cost.held())
+        return Component.translatable("gui.storynpcs.smith.cost", PriceText.of(cost.item(), cost.count()), String.format(Locale.ROOT, "%,d", cost.held()))
                 .withStyle(cost.held() >= cost.count() ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 

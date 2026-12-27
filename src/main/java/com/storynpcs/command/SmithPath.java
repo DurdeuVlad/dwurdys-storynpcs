@@ -45,9 +45,9 @@ final class SmithPath {
         }
         if (type == UpgradeCost.class) {
             int amount = text.lastIndexOf(' ');
-            boolean counted = amount > 0 && text.substring(amount + 1).matches("[0-9]{1,6}");
+            boolean counted = amount > 0 && text.substring(amount + 1).matches("[0-9]{1,10}");
             return ValuePath.object().put("item", PathWords.namespaced(counted ? text.substring(0, amount).trim() : text))
-                    .put("count", counted ? Integer.parseInt(text.substring(amount + 1)) : 1);
+                    .put("count", counted ? Long.parseLong(text.substring(amount + 1)) : 1);
         }
         return type == ItemKind.class ? ValuePath.object().textNode(PathWords.namespaced(text)) : null;
     }

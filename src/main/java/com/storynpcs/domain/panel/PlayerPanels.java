@@ -218,9 +218,10 @@ public final class PlayerPanels {
      * @param canProtect whether the player has that too, beside the price
      * @param changes    what the next level makes better
      * @param locked     why the player can't have it now; blank when they can
+     * @param condition  what they still have to do or be, whatever it costs; blank when nothing
      */
     public record GearRow(int slot, String offer, int level, int chance, String risk, List<CostRow> costs,
-                          CostRow protection, boolean canProtect, List<String> changes, String locked) {}
+                          CostRow protection, boolean canProtect, List<String> changes, String locked, String condition) {}
 
     /**
      * @param answer    as in {@link TrainerView}
