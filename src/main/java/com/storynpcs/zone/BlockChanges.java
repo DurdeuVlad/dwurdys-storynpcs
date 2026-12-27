@@ -116,10 +116,10 @@ final class BlockChanges {
 
     static BlockChanges fromBytes(byte[] bytes, HolderLookup.Provider registries) throws IOException {
         CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtAccounter.unlimitedHeap());
-        int version = SavedItemData.versionOf(root);
+        int version = SavedItemData.versionOf(root), blocksOf = SavedItemData.versionOfBlocks(root);
         HolderGetter<Block> known = registries.lookupOrThrow(Registries.BLOCK);
         BlockState[] palette = root.getListOrEmpty("Palette").stream()
-                .map(one -> NbtUtils.readBlockState(known, SavedItemData.blockState((CompoundTag) one, version))).toArray(BlockState[]::new);
+                .map(one -> NbtUtils.readBlockState(known, SavedItemData.blockState((CompoundTag) one, blocksOf))).toArray(BlockState[]::new);
         long[] places = root.getLongArray("Places").orElse(new long[0]);
         int[] blocks = root.getIntArray("Blocks").orElse(new int[0]);
         if (places.length != blocks.length) throw new IOException("the file is damaged");
