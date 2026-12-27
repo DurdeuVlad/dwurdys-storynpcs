@@ -4,7 +4,7 @@ package com.storynpcs.client;
 public final class NpcMusic {
     private NpcMusic() {}
 
-    public enum Slot { REGION, FIGHT }
+    public enum Slot { REGION, EVENT, FIGHT }
 
     public static void play(Object... payload) {}
 }

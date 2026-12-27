@@ -9,11 +9,11 @@ import com.storynpcs.domain.quest.QuestSerde;
 import com.storynpcs.editor.EditorRevisions;
 import com.storynpcs.editor.PayloadBoundRequestId;
 import com.storynpcs.editor.QuestEditorScreenModel;
-import com.storynpcs.editor.QuestEditorScreenModel.RowKind;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormInput;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.editor.quest.PartForm;
 import com.storynpcs.lite.window.Window;
 import com.storynpcs.network.ClientboundQuestEditorOpenPayload;
 import com.storynpcs.network.ClientboundQuestSaveResultPayload;
@@ -145,27 +145,40 @@ final class QuestEditor extends FormWindow {
         for (int i = 0; i < objectives.size(); i++) {
             int index = i;
             add.add(Component.translatable("gui.storynpcs.lite.objective", QuestText
-                    .objective(objectives.get(i), world, others), objectives.get(i).getRequiredCount()), null, () -> edit(RowKind.OBJECTIVE, index));
+                    .objective(objectives.get(i), world, others), objectives.get(i).getRequiredCount()), null, () -> editObjective(index));
         }
         add.add(Component.translatable("gui.storynpcs.lite.add_objective").withStyle(ChatFormatting.GREEN), null,
-                () -> edit(RowKind.OBJECTIVE, -1));
+                () -> editObjective(-1));
         List<QuestReward> rewards = quest.getRewards();
         for (int i = 0; i < rewards.size(); i++) {
             int index = i;
             add.add(Component.translatable("gui.storynpcs.lite.reward", QuestText
-                    .reward(rewards.get(i), world, others)), null, () -> edit(RowKind.REWARD, index));
+                    .reward(rewards.get(i), world, others)), null, () -> editReward(index));
         }
         add.add(Component.translatable("gui.storynpcs.lite.add_reward").withStyle(ChatFormatting.GREEN), null,
-                () -> edit(RowKind.REWARD, -1));
+                () -> editReward(-1));
         if (!model.isEditingNew()) {
             add.add(Component.translatable(TEXT + (model.isDeleteArmed() ? "sure" : "delete")).withStyle(ChatFormatting.RED),
                     null, this::delete);
         }
     }
 
-    private void edit(RowKind kind, int index) {
-        EditorCatalog catalog = EditorCatalog.fromJson(EditorOpener.catalogJson(desk.player, StoryNpcsAccess.require(desk.player)));
-        new QuestRowEditor(desk, model, kind, index, catalog, this::show).show();
+    private void editObjective(int index) {
+        QuestObjective step = index < 0 ? null : model.getEditing().getObjectives().get(index);
+        new QuestPartEditor<>(desk, "objective_title", PartForm.of(step, partCatalog(), new PlayerAim(desk.player)),
+                changed -> model.putObjective(index, changed),
+                index < 0 ? null : () -> model.removeObjectiveRow(index), this::show).show();
+    }
+
+    private void editReward(int index) {
+        QuestReward reward = index < 0 ? null : model.getEditing().getRewards().get(index);
+        new QuestPartEditor<>(desk, "reward_title", PartForm.of(reward, partCatalog()),
+                changed -> model.putReward(index, changed),
+                index < 0 ? null : () -> model.removeRewardRow(index), this::show).show();
+    }
+
+    private EditorCatalog partCatalog() {
+        return EditorCatalog.fromJson(EditorOpener.catalogJson(desk.player, StoryNpcsAccess.require(desk.player)));
     }
 
     @Override void save() {

@@ -69,4 +69,10 @@ public final class StoryNpcsClient {
     public static void updateParty(Object... payload) {}
 
     public static void updateLevel(Object... payload) {}
+
+    public static void showRanking(Object... payload) {}
+
+    public static void showBoard(Object... payload) {}
+
+    public static void offerRewards(Object... payload) {}
 }

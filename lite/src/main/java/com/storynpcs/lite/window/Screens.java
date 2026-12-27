@@ -12,6 +12,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Set;
+import java.util.Locale;
 import java.util.logging.Level;
 
 /** Shows with what Minecraft has what the mod would open in its own screens. */
@@ -82,7 +83,8 @@ public final class Screens {
             case ClientboundRegionShapesPayload regions -> surroundings.outline(player, regions.shapes());
             case ClientboundRegionNamePayload region -> Surroundings.enter(player, region);
             case ClientboundRegionMusicPayload music -> surroundings.music(player, NpcMusic.Slot.REGION, music.sound());
-            case ClientboundFightMusicPayload music -> surroundings.music(player, NpcMusic.Slot.FIGHT, music.sound());
+            case ClientboundFightMusicPayload music -> surroundings.music(player,
+                    music.event() ? NpcMusic.Slot.EVENT : NpcMusic.Slot.FIGHT, music.sound());
             case ClientboundNpcSpeechPayload line -> overheads.say(player, line);
             default -> {
                 if (!editors.show(player, payload)) plugin.getLogger().fine("Not shown: " + payload.type().id());
@@ -92,9 +94,10 @@ public final class Screens {
 
     private static void announce(ServerPlayer player, ClientboundQuestToastPayload news) {
         Component head = Texts.render(player, net.minecraft.network.chat.Component.translatable(
-                "quest.storynpcs.toast." + (news.completed() ? "completed" : "started")));
+                "quest.storynpcs.toast." + news.kind().name().toLowerCase(Locale.ROOT)));
         var bukkit = player.getBukkitEntity();
         bukkit.showTitle(Title.title(head, Texts.render(player, news.title())));
-        bukkit.playSound(bukkit, news.completed() ? "minecraft:ui.toast.challenge_complete" : "minecraft:ui.toast.in", 1, 1);
+        bukkit.playSound(bukkit, news.kind() == ClientboundQuestToastPayload.Kind.COMPLETED
+                ? "minecraft:ui.toast.challenge_complete" : "minecraft:ui.toast.in", 1, 1);
     }
 }

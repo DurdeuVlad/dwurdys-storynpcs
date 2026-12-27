@@ -24,10 +24,10 @@ def rules = [
         [/protected (net\.minecraft\.sounds\.SoundEvent get(?:Ambient|Hurt|Death)Sound)/, 'public $1'],
         [/output\.store\((compound|tag)\);/, 'SavedTags.write(output, $1);'],
         [/(\.add\(Attributes\.STEP_HEIGHT, 1\.0625D\))\s*\.add\([\w.]+SWIM_SPEED, SWIM_SPEED\)/, '$1.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0D)'],
-        [/new net\.minecraft\.server\.level\.ServerBossEvent\(java\.util\.UUID\.randomUUID\(\),/, 'new net.minecraft.server.level.ServerBossEvent('],
+        [/new ((?:net\.minecraft\.server\.level\.)?ServerBossEvent)\((?:java\.util\.)?UUID\.randomUUID\(\),/, 'new $1('],
 
         // The tools are vanilla items with a mark.
-        [/class (Npc\w+Item|NbtBookItem|RegionWandItem) extends Item implements/, 'class $1 extends com.storynpcs.lite.ToolItem implements'],
+        [/class CreatorTool extends Item implements/, 'class CreatorTool extends com.storynpcs.lite.ToolItem implements'],
         [/[\w.]*CreatorToolItem\.isCreatorTool\((player\.\w+\(\w*\))\.getItem\(\)\)/, 'com.storynpcs.lite.Tool.isTool($1)'],
         [/stack\.getItem\(\) instanceof NpcWandItem/, 'com.storynpcs.item.StoryNpcsItems.NPC_WAND.is(stack)'],
         [/([\w.]+(?:\(\))?)\.getItem\(\) instanceof RegionWandItem/, 'com.storynpcs.item.StoryNpcsItems.REGION_WAND.is($1)'],
@@ -41,7 +41,9 @@ def rules = [
         [/\.getOverworldClockTime\(\)/, '.getDayTime()'],
         [/net\.minecraft\.world\.item\.ItemStackTemplate\.fromNonEmptyStack\((\w+(?:\.get\(\w+\))?)\)/, '$1'],
         [/\.entityTags\(\)/, '.getTags()'],
-        [/victim\.is\(/, 'victim.getType().is('],
+        [/\b(victim|mob)\.is\(/, '$1.getType().is('],
+        [/\.typeHolder\(\)/, '.getBlockHolder()'],
+        [/flatMap\(SpawnEggItem::byId\)\.map\(Holder::value\)/, 'map(SpawnEggItem::byId)'],
         [/BlockTags\.SUBSTRATE_OVERWORLD/, 'BlockTags.DIRT'],
         [/getSoundType\(level, pos, npc\)/, 'getSoundType()'],
         [/(\w+(?:\.chunkPosition\(\))?)\.pack\(\)/, '$1.toLong()'],
@@ -105,7 +107,12 @@ $0'''],
 
         [/PlacedZones\.replace\(placed\.beforeOf\(name\), before\);/, '$0\n        com.storynpcs.lite.skin.Skins.zoneComes();'],
 
+        // Titles behind the name in the chat and the list of players: Lite does not show them yet.
+        [/if \((?:added|inChat) != null\) player\.getSuffixes\(\)[^;]*;/, ''],
+        [/if \(inTabList \|\| [^;]*player\.refreshTabListName\(\);/, ''],
+
         // Questions to NeoForge.
+        [/event\.getUseBlock\(\)\.isFalse\(\) \|\| /, ''],
         [/player\.isAddedToLevel\(\) && /, ''],
         [/net\.neoforged\.neoforge\.event\.EventHooks\.getExperienceDrop\(\s*this, owner, (experienceFor\(getExperienceReward\(level, killer\), owner\))\)/, '$1'],
         [/net\.neoforged\.neoforge\.common\.CommonHooks\.canEntityDestroy\(/, 'com.storynpcs.lite.Paper.mayBreak('],

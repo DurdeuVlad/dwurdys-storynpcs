@@ -1,5 +1,6 @@
 package net.neoforged.neoforge.event.entity.player;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -27,5 +28,24 @@ public abstract class PlayerInteractEvent extends Event {
 
         /** The hand swings on the client anyway. */
         public void setCancellationResult(InteractionResult result) {}
+    }
+
+    /** Nothing in Lite sends this yet, so what waits for it never happens. */
+    public static final class RightClickBlock extends PlayerInteractEvent {
+        private final Player player;
+        private final InteractionHand hand;
+        private final BlockPos pos;
+
+        public RightClickBlock(Player player, InteractionHand hand, BlockPos pos) {
+            this.player = player;
+            this.hand = hand;
+            this.pos = pos;
+        }
+
+        public Player getEntity() { return player; }
+
+        public InteractionHand getHand() { return hand; }
+
+        public BlockPos getPos() { return pos; }
     }
 }
