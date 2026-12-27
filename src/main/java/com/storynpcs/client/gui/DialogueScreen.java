@@ -299,9 +299,9 @@ public class DialogueScreen extends UiScreen {
     protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int textLeft = contentLeft();
         int textWidth = contentWidth();
-        // The rail only exists while the entity is present and the band is
-        // wide enough to still hold text beside it.
-        if (portrait != null && !portrait.isRemoved()
+        // The rail only exists while the band is wide enough to still hold text
+        // beside it. An NPC whom an answer has sent away is still the one who speaks.
+        if (portrait != null
                 && contentWidth() >= PORTRAIT_W + MIN_TEXT_W) {
             int railBottom = Math.max(contentTop() + 1, optionsTop() - UiTheme.PAD_S);
             int railRight = contentLeft() + PORTRAIT_W;

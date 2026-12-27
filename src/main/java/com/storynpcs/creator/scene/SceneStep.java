@@ -1,6 +1,7 @@
 package com.storynpcs.creator.scene;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.storynpcs.domain.common.NamespacedId;
@@ -61,7 +62,7 @@ public record SceneStep(
         FOLLOW,
         /** Id of an NPC, "player", or "none" to stop. */
         ATTACK,
-        /** A command, run by the NPC where it stands. {@code %player%} is the nearest player. */
+        /** A command, run by the NPC where it stands. {@code %player%} is whoever the scene is played for, each of them in turn. */
         COMMAND,
         /** Everything as it was before its first scene, the place included. */
         RESET;
@@ -74,6 +75,12 @@ public record SceneStep(
 
     public String text() {
         return value == null ? "" : value.trim();
+    }
+
+    /** Whether it is a command that runs once for each player for whom the scene is played. */
+    @JsonIgnore
+    public boolean isForEachPlayer() {
+        return action == Action.COMMAND && text().contains("%player%");
     }
 
     public long tick() {

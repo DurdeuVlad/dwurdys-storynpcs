@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -86,15 +87,17 @@ public final class SiteGuard {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.PASS);
-        // The game of the player has already taken the block they wanted to place out of their hand.
+        // The game of the player has already taken the block out of the hand.
         if (!event.getItemStack().isEmpty()) player.inventoryMenu.sendAllDataToRemote();
-        if (player.isSecondaryUseActive() && !event.getItemStack().isEmpty()) return;
-        if (opensByHand(seen)) {
+        boolean isBuilding = player.isSecondaryUseActive() && !event.getItemStack().isEmpty();
+        if (!isBuilding && opensByHand(seen)) {
             open(sites, player, view.around(pos), pos, seen, !seen.getValue(BlockStateProperties.OPEN));
             event.setCancellationResult(InteractionResult.SUCCESS);
-        } else if (!seen.hasBlockEntity() && seen.getMenuProvider(player.level(), pos) != null) {
+        } else if (!isBuilding && !seen.hasBlockEntity() && seen.getMenuProvider(player.level(), pos) != null) {
             player.openMenu(seen.getMenuProvider(player.level(), pos));
             event.setCancellationResult(InteractionResult.SUCCESS);
+        } else if (event.getItemStack().getItem() instanceof BlockItem) {
+            explain(player);
         }
     }
 
@@ -139,7 +142,7 @@ public final class SiteGuard {
     }
 
     private void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) 
+        if (!(event.getEntity() instanceof ServerPlayer player)
                 || !isOtherwise(player, event.getPos()) && !isScenery(player, event.getPos())) return;
         event.setCanceled(true);
         player.inventoryMenu.sendAllDataToRemote();

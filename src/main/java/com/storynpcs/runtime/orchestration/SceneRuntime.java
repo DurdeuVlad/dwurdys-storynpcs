@@ -65,8 +65,8 @@ public final class SceneRuntime {
         /** NPCs that something was asked of. */
         final java.util.Set<UUID> cast = new java.util.LinkedHashSet<>();
         final Map<UUID, UUID> followers = new LinkedHashMap<>();
-        /** Whom the scene is played for: "the player" of its steps. */
-        @Nullable UUID guest;
+        /** Whom the scene is played for, whoever came first at the front: "the player" of its steps. */
+        final java.util.Set<UUID> guests = new java.util.LinkedHashSet<>();
 
         Active(SceneDefinition def, ServerLevel level, long startTick) {
             this.def = def;
@@ -85,6 +85,13 @@ public final class SceneRuntime {
         this.service = service;
         this.events = events;
         this.cutscenes = cutscenes;
+    }
+
+    public void register(net.neoforged.bus.api.IEventBus bus) {
+        cutscenes.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) leave(player);
+        });
     }
 
     public enum StartOutcome {
@@ -112,9 +119,12 @@ public final class SceneRuntime {
         Active running = active.get(def.getId());
         if (running != null) {
             // Whoever comes to it a little later sees the rest of it.
-            var late = watchers != null ? watchers : starter != null ? List.of(starter) : List.<ServerPlayer>of();
+            var late = playedFor(starter, watchers);
             if (running.level == level) {
-                cutscenes.begin(running.def, level, center, starter, late, (int) (nowTick - running.startTick), target(running));
+                boolean fromTheStart = running.def.isOnlyTalk();
+                cutscenes.begin(running.def, level, center, starter, late, fromTheStart ? 0 : (int) (nowTick - running.startTick),
+                        fromTheStart ? player -> linesFor(running, player) : null, target(running));
+                late.forEach(player -> welcome(running, player));
             }
             return new StartResult(StartOutcome.ALREADY_RUNNING, null);
         }
@@ -126,8 +136,7 @@ public final class SceneRuntime {
             return new StartResult(StartOutcome.OVER_BUDGET, null);
         }
         var session = new Active(def, level, nowTick);
-        ServerPlayer guest = watchers != null && watchers.size() == 1 ? watchers.iterator().next() : starter;
-        session.guest = guest == null ? null : guest.getUUID();
+        playedFor(starter, watchers).forEach(player -> session.guests.add(player.getUUID()));
         if (!session.steps.isEmpty() && def.getParticipantTemplateIds().isEmpty()
                 && session.steps.stream().map(SceneStep::npc).distinct().allMatch(npc -> loaded(level, npc, 1).isEmpty())) {
             return new StartResult(StartOutcome.NOBODY_THERE, null);
@@ -159,9 +168,55 @@ public final class SceneRuntime {
         if (!def.getStages().isEmpty()) {
             advanceStage(session, nowTick);
         }
-        cutscenes.begin(def, level, center, starter, watchers, 0, target(session));
+        cutscenes.begin(def, level, center, starter, watchers, 0, null, target(session));
         playSteps(session, nowTick);
         return new StartResult(StartOutcome.STARTED, null);
+    }
+
+    private static java.util.Collection<ServerPlayer> playedFor(@Nullable ServerPlayer starter,
+                                                                @Nullable java.util.Collection<ServerPlayer> watchers) {
+        return watchers != null ? watchers : starter != null ? List.of(starter) : List.of();
+    }
+
+    /** The commands for each player have already run: they are made up for with whoever comes later. */
+    private static void welcome(Active session, ServerPlayer player) {
+        if (session.guests.add(player.getUUID())) {
+            runFor(session, player, session.steps.subList(0, session.stepCursor));
+        }
+    }
+
+    /** Whoever leaves gets at once what the scene still had for them, such as the look that they should see from now on. */
+    public void leave(ServerPlayer player) {
+        for (Active session : active.values()) {
+            if (session.guests.contains(player.getUUID())) {
+                runFor(session, player, session.steps.subList(session.stepCursor, session.steps.size()));
+                session.guests.remove(player.getUUID());
+            }
+        }
+    }
+
+    private static void runFor(Active session, ServerPlayer player, List<SceneStep> steps) {
+        for (SceneStep step : steps) {
+            if (step.isForEachPlayer()) actors(session, step.npc()).forEach(npc -> command(session, step, npc, player));
+        }
+    }
+
+    private static List<Cutscenes.Line> linesFor(Active session, ServerPlayer player) {
+        List<Cutscenes.Line> lines = new ArrayList<>();
+        for (SceneStep step : session.steps) {
+            actors(session, step.npc()).stream().findFirst().ifPresent(npc ->
+                    lines.add(new Cutscenes.Line(step.tick(), npc.getName().getString(), line(step, npc, player))));
+        }
+        return lines;
+    }
+
+    private static String line(SceneStep step, StoryNpcEntity npc, @Nullable ServerPlayer player) {
+        return step.text().replace("@npc", npc.getName().getString()).replace("@player", nameOf(player));
+    }
+
+    private static void command(Active session, SceneStep step, StoryNpcEntity npc, @Nullable ServerPlayer player) {
+        var result = ScriptNpcs.runCommand(session.level.getServer(), npc, player == null ? null : nameOf(player), step.text());
+        if (result.broken()) LOGGER.warn("Scene {}: \"{}\" does not work: {}", session.def.getId(), step.text(), result.output());
     }
 
     /** Whoever comes to it while the camera still flies can still see the rest. */
@@ -265,8 +320,9 @@ public final class SceneRuntime {
     public int cancelAll(ServerLevel level) {
         int cancelled = 0;
         for (var e : new ArrayList<>(active.entrySet())) {
-            if ((level == null || e.getValue().level.equals(level))
-                    && cancel(e.getKey(), "world unload")) {
+            if (level != null && !e.getValue().level.equals(level)) continue;
+            guests(e.getValue()).forEach(this::leave);
+            if (cancel(e.getKey(), "world unload")) {
                 cancelled++;
             }
         }
@@ -333,7 +389,7 @@ public final class SceneRuntime {
         Vec3 place = spot == null ? null : new Vec3(spot[0], spot[1], spot[2]);
         switch (step.action()) {
             case SAY -> {
-                String line = text.replace("@npc", npc.getName().getString()).replace("@player", nameOf(player(session, npc)));
+                String line = line(step, npc, player(session, npc));
                 npc.getSpeaker().announce(line);
                 cutscenes.say(session.def.getId(), level, npc.getName().getString(), line);
             }
@@ -390,9 +446,10 @@ public final class SceneRuntime {
                 else ScriptNpcs.attack(npc, enemy.getUUID());
             }
             case COMMAND -> {
-                ServerPlayer player = playedFor(session, npc);
-                var result = ScriptNpcs.runCommand(level.getServer(), npc, player == null ? null : nameOf(player), text);
-                if (result.broken()) LOGGER.warn("Scene {}: \"{}\" does not work: {}", session.def.getId(), text, result.output());
+                // Everybody for whom it plays, however far away, and never a bystander in their place.
+                if (session.guests.isEmpty()) command(session, step, npc, nearestPlayer(level, npc));
+                else if (!step.isForEachPlayer()) command(session, step, npc, null);
+                else guests(session).forEach(player -> command(session, step, npc, player));
             }
             case RESET -> {
                 session.followers.remove(npc.getUUID());
@@ -450,13 +507,15 @@ public final class SceneRuntime {
 
     /** Whoever the scene is played for, while they are there; otherwise the nearest. */
     private static @Nullable ServerPlayer player(Active session, StoryNpcEntity npc) {
-        return session.guest != null && session.level.getPlayerByUUID(session.guest) instanceof ServerPlayer guest && !guest.isSpectator()
-                && guest.distanceToSqr(npc) <= PLAYER_NEAR * PLAYER_NEAR ? guest : nearestPlayer(session.level, npc);
+        return guests(session).stream().filter(guest -> guest.level() == session.level && !guest.isSpectator()
+                        && guest.distanceToSqr(npc) <= PLAYER_NEAR * PLAYER_NEAR)
+                .findFirst().orElseGet(() -> nearestPlayer(session.level, npc));
     }
 
-    /** Whom a command is for: the player the scene is played for, however far away, and never a bystander in their place. */
-    private static @Nullable ServerPlayer playedFor(Active session, StoryNpcEntity npc) {
-        return session.guest == null ? nearestPlayer(session.level, npc) : session.level.getServer().getPlayerList().getPlayer(session.guest);
+    /** Those for whom the scene is played and who are still in the game. */
+    private static List<ServerPlayer> guests(Active session) {
+        var players = session.level.getServer().getPlayerList();
+        return session.guests.stream().map(players::getPlayer).filter(java.util.Objects::nonNull).toList();
     }
 
     private static ServerPlayer nearestPlayer(ServerLevel level, StoryNpcEntity npc) {

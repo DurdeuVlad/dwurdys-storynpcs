@@ -34,7 +34,7 @@ part of the world. A conversation can start a scene with the same command.
 | `SPEED` | Walking speed; 0.25 is normal |
 | `SIZE` | 1 to 30; 5 is normal |
 | `FOLLOW`, `ATTACK` | Id of an NPC, `player`, or `none` to stop |
-| `COMMAND` | A command that the NPC runs from where it stands. `%player%` is the player for whom the scene was started, however far away; without one, the nearest |
+| `COMMAND` | A command that the NPC runs from where it stands. `%player%` is the player for whom the scene was started, however far away; without one, the nearest. For several players it runs once for each |
 | `RESET` | Nothing. The NPC is as it was before the scene |
 
 - `player` is the player who started the scene, while they are within 64 blocks; otherwise the player nearest to the NPC.
@@ -90,7 +90,9 @@ You do not have to write numbers. Fly to where the camera should be, look the wa
 - **Keep the camera near the players.** The game only has the blocks and NPCs around a player, so a camera farther away
   than their view distance shows nothing.
 - To start it for one player, such as from an answer in a conversation:
-  `/storynpcs scene start mypack:rebuilt for %player%`. The conversation waits and goes on after the scene. Players who come to a scene that plays already see the rest of it.
+  `/storynpcs scene start mypack:rebuilt for %player%`. The conversation waits and goes on after the scene. Players for whom it is
+  started while it plays already, such as the friends of a party, see the rest of it, and the commands for `%player%` that they have missed run for them at once. If the
+  steps of the scene are all `SAY`, they see it from the start. Whoever leaves the game gets the remaining commands for `%player%` right away.
 - Combine it with a [changing place](SITES.md): let the answer change the place first, and start the scene after it.
 - A scene can have a camera and no steps at all, to show a place.
 
