@@ -1,0 +1,17 @@
+# Teaches: skill checks. The step moves on when an answer in the conversation of Odalric has the action ADVANCE_QUEST.
+schemaVersion: 1
+id: "sorrelwick:w2_the_silent_bell"
+title: "The Silent Bell"
+description: "Odalric rings the bell of Sorrelwick every morning, and it does not sound right. He will not say why. Win him over, press him, or show him that you know what you hear. Honey may help as well."
+completionText: "The tongue of the bell was silver. Now it is iron, and only one person could have made it."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w1_the_longest_winter"
+objectives:
+  - { id: "truth", type: "CUSTOM", target: "bell", guide: "npc:sorrelwick:odalric_in_winter", description: "Get Odalric at the bell tower to talk" }
+  - { id: "sunniva", type: "TALK_TO_NPC", target: "sorrelwick:sunniva_in_winter", description: "Tell Sunniva what is wrong with the bell" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 18 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 25 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

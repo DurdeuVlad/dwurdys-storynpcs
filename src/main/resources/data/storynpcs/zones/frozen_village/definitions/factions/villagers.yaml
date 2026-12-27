@@ -1,0 +1,9 @@
+# Every quest and every task on the board makes the village like the player a little more. It helps with Persuasion, too.
+schemaVersion: 1
+id: "sorrelwick:villagers"
+name: "Sorrelwick"
+defaultPoints: 0
+hostileThreshold: -500
+friendlyThreshold: 250
+# The Stilled only go for players. If the two were HOSTILE to each other, they would come down into the village for Harl.
+relationships: {}

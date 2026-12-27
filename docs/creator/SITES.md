@@ -4,6 +4,8 @@ A burned village that is rebuilt for the player who saved it, while a new player
 
 Both players stand in the same world and always see each other. What differs are the blocks, and the NPCs that belong to one look. The blocks are real for whoever sees them: players walk on the floors, bump into the walls, open the doors and shoot arrows against them.
 
+The village [Sorrelwick](ZONES.md#sorrelwick-a-frozen-village-for-level-20-and-up) has one to walk through and to copy from: winter for some players, spring for others.
+
 - [Make a changing place](#make-a-changing-place)
 - [Which version should stand in the world?](#which-version-should-stand-in-the-world)
 - [Who sees which look](#who-sees-which-look)

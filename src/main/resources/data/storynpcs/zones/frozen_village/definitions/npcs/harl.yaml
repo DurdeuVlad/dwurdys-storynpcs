@@ -1,0 +1,42 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+schemaVersion: 1
+id: "sorrelwick:harl"
+display:
+  name: "Harl"
+  title: "Hunter"
+  skinPainted: "sorrelwick:harl"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:harl"
+factionId: "sorrelwick:villagers"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:bow", count: 1 }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+routine:
+  steps:
+    - at: "06:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 35.5, y: 5.0, z: 75.5 }
+      radius: 1
+      lines:
+        - "So the bear stands up. No, higher."
+        - "And I say to the bear: after you."
+    - at: "23:00"
+      do: "SLEEP"
+      place: { x: 85.5, y: 5, z: 47.5 }
+voice:
+  lines:
+    idle:
+      - "Deer. On the road. As if nothing had ever happened."
+      - "Quiet. No. Do not be quiet. It is all right."
+  idleSeconds: 45

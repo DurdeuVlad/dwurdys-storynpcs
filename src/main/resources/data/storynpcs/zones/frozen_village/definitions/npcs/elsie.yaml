@@ -1,0 +1,57 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+# When it rains she sits in the inn and looks out of the window.
+schemaVersion: 1
+id: "sorrelwick:elsie"
+display:
+  name: "Elsie"
+  title: ""
+  skinPainted: "sorrelwick:elsie"
+  modelSize: 3
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:elsie"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+routine:
+  steps:
+    - at: "07:30"
+      do: "WANDER"
+      place: { x: 56.5, y: 4, z: 92.5 }
+      radius: 6
+    - at: "07:30"
+      do: "SIT"
+      place: { x: 38.5, y: 5.0, z: 75.5 }
+      radius: 1
+      weather: "RAIN"
+      lines:
+        - "It rains WARM water. From the SKY."
+    - at: "13:00"
+      do: "WANDER"
+      place: { x: 94.5, y: 4, z: 100.5 }
+      radius: 4
+      lines:
+        - "The sheep has said something to me!"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 38.5, y: 5.0, z: 75.5 }
+      radius: 1
+      lines:
+        - "I am not tired. I am not."
+    # Children go home earlier.
+    - at: "20:00"
+      do: "SLEEP"
+      place: { x: 86.5, y: 10, z: 90.5 }
+      refusal: "She sleeps. There is a dandelion in her fist."
+voice:
+  lines:
+    idle:
+      - "A yellow one! Another yellow one!"
+      - "I am not dirty. I am brown."
+  idleSeconds: 45

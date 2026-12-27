@@ -1,0 +1,18 @@
+# Every small flower counts, also those of other mods. Players who have finished it are better at Persuasion.
+schemaVersion: 1
+id: "sorrelwick:w4_something_green"
+title: "Something Green"
+description: "Elsie is six and three quarters, and she has never seen a flower. They grow right outside the gate. It does not have to be a big one."
+completionText: "It stands in a cup on the table. She checks every hour whether it melts."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w1_the_longest_winter"
+objectives:
+  - { id: "flower", type: "COLLECT_ITEM", target: "#minecraft:small_flowers", requiredCount: 1, consume: true, description: "Find a small flower outside the gate, or buy one from Yrsa" }
+  - { id: "elsie", type: "TALK_TO_NPC", target: "sorrelwick:elsie_in_winter", description: "Bring it to Elsie" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 16 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 15 }
+  - { type: "ITEM", target: "minecraft:writable_book", amount: 1 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }

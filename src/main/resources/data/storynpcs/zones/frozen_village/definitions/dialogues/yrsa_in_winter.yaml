@@ -1,0 +1,90 @@
+# The skill check gives something against the cold once: afterPass HIDE takes the answer away after a success.
+schemaVersion: 1
+id: "sorrelwick:yrsa_in_winter"
+title: "Yrsa"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Come in, or stay out, it is the same temperature. You smell of grass. Do you know how long it is since something here smelled of grass?"
+    options:
+      - text: "Can I help you with something?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", value: "NOT_STARTED" }
+      - text: "Where are the stones?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", value: "IN_PROGRESS" }
+      - text: "What do the stones mean?"
+        targetNodeId: "meaning"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w5_three_stones", value: "COMPLETED" }
+      - text: "How do I fight a winter?"
+        targetNodeId: "salve"
+        check: { id: "sorrelwick:winter_lore", difficulty: 12, failNodeId: "no_salve", afterFail: "WAIT", afterPass: "HIDE", waitMinutes: 5 }
+        actions:
+          - { type: "GIVE_ITEM", target: "minecraft:golden_apple", value: "2" }
+      - text: "Show me your herbs."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "What do you live on?"
+        targetNodeId: "live"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Three stones stand around Sorrelwick, older than the bell. My grandmother could read them, and I was too busy to listen. The snow is too deep for my knees now. Go and read them to me, and I tell you what they mean."
+    options:
+      - text: "I will find them."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w5_three_stones" }
+      - text: "Stones can wait."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "One behind my garden, one past the house by the pond, one at the end of the lane. Wipe the snow off with your sleeve, not with your glove."
+  remind:
+    id: "remind"
+    text: "Behind my garden. Past the house by the pond. Where the lane ends. The order does not matter. Stones are patient."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  meaning:
+    id: "meaning"
+    text: "The one at my garden: What winter holds. The one at the pond: warm hands may take. The one in the lane: before the bell. It is one sentence, and people built a village in the middle of it. I do not know yet what it is good for. But I have a feeling that somebody will need it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  salve:
+    id: "salve"
+    text: "You do know something. Not from the front, not standing still, and with something warm in the stomach. Here. Eat the apple when you stop feeling your fingers, not before."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  no_salve:
+    id: "no_salve"
+    text: "With a sword? That is what the others said. Ask me again when you have thought about it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  live:
+    id: "live"
+    text: "Dried things. I have hung up seven summers in here, and none of them was ours. In spring I will throw everything out and sit in the mud."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Close the... oh, leave it open."

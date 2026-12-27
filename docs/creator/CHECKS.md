@@ -2,6 +2,8 @@
 
 An answer in a conversation can need a skill check: the player rolls dice, what they are good at helps them, and the NPC says one thing when it works and another when it fails. You decide what the skills are called and what makes a player good at them: levels, the standing with a faction, a finished quest, or the skills of another mod such as [Lifepath](LIFEPATH.md).
 
+The village [Sorrelwick](ZONES.md#sorrelwick-a-frozen-village-for-level-20-and-up) has three skills and nine such answers to try and to copy from.
+
 - [Put a check on an answer](#put-a-check-on-an-answer)
 - [How the roll works](#how-the-roll-works)
 - [Make a skill](#make-a-skill)

@@ -4,6 +4,8 @@ An NPC with a daily routine does different things at different times of the day.
 
 NPCs without a routine do the same all day, as before.
 
+In the village [Sorrelwick](ZONES.md#sorrelwick-a-frozen-village-for-level-20-and-up) everybody has a routine: watch the inn fill up at 18:00.
+
 - [Make a routine](#make-a-routine)
 - [What an NPC can do](#what-an-npc-can-do)
 - [Chairs and beds](#chairs-and-beds)

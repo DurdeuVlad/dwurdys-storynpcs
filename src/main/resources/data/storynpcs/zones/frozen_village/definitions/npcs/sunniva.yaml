@@ -1,0 +1,50 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+# Her day: the square, a stroll at noon, the inn, her bed. Players who are "An Evening Out" find her at the inn.
+schemaVersion: 1
+id: "sorrelwick:sunniva"
+display:
+  name: "Sunniva Hale"
+  title: "Reeve"
+  skinPainted: "sorrelwick:sunniva"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:sunniva"
+factionId: "sorrelwick:villagers"
+mark: { type: 1, color: 16776960, text: "!", quest: "sorrelwick:w9_an_evening_out" }
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+routine:
+  steps:
+    - at: "07:00"
+      do: "WORK"
+    - at: "12:00"
+      do: "WANDER"
+      place: { x: 62.5, y: 4, z: 86.5 }
+      radius: 6
+      lines:
+        - "Good day! Good day! It IS a good day."
+        - "That is a bee. I had forgotten bees."
+    - at: "14:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 35.5, y: 5.0, z: 69.5 }
+      radius: 1
+      dialogueId: "sorrelwick:sunniva_in_the_evening"
+      lines:
+        - "Dorrit! One more for Odalric, he has earned it. Has he? Never mind."
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 53.5, y: 10, z: 44.5 }
+voice:
+  lines:
+    idle:
+      - "Somebody has left mud on the steps. How lovely."
+      - "I must have the sundial cleaned. We need it again!"
+  idleSeconds: 45

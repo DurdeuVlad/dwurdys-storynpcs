@@ -28,6 +28,8 @@ For players who are past that, `/storynpcs zone find market_town` builds **Merro
 
 And for those who want to earn something, `/storynpcs zone find mining_town` builds **Karrowmoor**: a mining town where work is paid in coins, with two party dungeons, two blacksmiths, an auction hall, and 8 quests that lead down to the last smith of the mine.
 
+The newest one is about choices: `/storynpcs zone find frozen_village` builds **Sorrelwick**, a village where winter has stayed for seven years. Nine quests, a boss and a decision later it is spring, for you alone, while the player beside you still walks through snow. The villagers have a day of their own, from the first bell to the evening at the inn.
+
 The same commands save a piece of your own world, with its NPCs, quests and buildings, as one file that you can share. See [zones](docs/creator/ZONES.md).
 
 ## What you can build

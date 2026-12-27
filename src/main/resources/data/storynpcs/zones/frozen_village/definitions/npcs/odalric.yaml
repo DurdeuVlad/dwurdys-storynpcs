@@ -1,0 +1,38 @@
+# The spring set of the village: SITE_LOOK shows this NPC to players who do not see the look "winter" any more.
+schemaVersion: 1
+id: "sorrelwick:odalric"
+display:
+  name: "Odalric"
+  title: "Bell Ringer"
+  skinPainted: "sorrelwick:odalric"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "sorrelwick:odalric"
+factionId: "sorrelwick:villagers"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "SITE_LOOK", target: "sorrelwick:village", operator: "!=", value: "winter" }
+routine:
+  steps:
+    - at: "06:00"
+      do: "WORK"
+    - at: "18:00"
+      do: "SIT"
+      place: { x: 35.5, y: 5.0, z: 72.5 }
+      radius: 1
+      lines:
+        - "WHAT did he say about the bear?"
+    - at: "22:00"
+      do: "SLEEP"
+      place: { x: 111.5, y: 10, z: 63.5 }
+voice:
+  lines:
+    idle:
+      - "Bong! Ha! BONG!"
+      - "Silver. You can taste it."
+  idleSeconds: 45

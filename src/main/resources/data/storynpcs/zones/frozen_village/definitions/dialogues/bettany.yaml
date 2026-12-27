@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: "sorrelwick:bettany"
+title: "Bettany"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Look at that wheat. Seven years of rest, and now it does not know when to stop. Neither do I."
+    options:
+      - text: "Is the barn new?"
+        targetNodeId: "barn"
+      - text: "How is Elsie?"
+        targetNodeId: "elsie"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  barn:
+    id: "barn"
+    text: "Everybody helped. Ansgar did the hinges. He did not say anything, and I did not say anything, and then we had a barn."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  elsie:
+    id: "elsie"
+    text: "Brown from head to foot. I wash one off, and there is another one below it."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Take a carrot. I have more than sense."

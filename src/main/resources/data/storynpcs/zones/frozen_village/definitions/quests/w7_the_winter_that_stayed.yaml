@@ -1,0 +1,22 @@
+# A boss with three phases, see npcs/isbrand.yaml.
+schemaVersion: 1
+id: "sorrelwick:w7_the_winter_that_stayed"
+title: "The Winter That Stayed"
+description: "Up on the rise, in a ring of stones, sits a winter that was asked to stay. Isbrand wears the silver tongue of the bell on his chest. Take it back. Bring friends if you have some."
+completionText: "It is small, and lighter than you thought, and it hums when you hold it."
+category: "Sorrelwick"
+repeatType: "NORMAL"
+prerequisites:
+  - "sorrelwick:w3_after_closing_time"
+  - "sorrelwick:w6_the_ones_who_walked_out"
+objectives:
+  - { id: "isbrand", type: "KILL_ENTITY", target: "sorrelwick:isbrand", requiredCount: 1, description: "Defeat Isbrand in the ring of stones, up behind the woods" }
+  - { id: "odalric", type: "TALK_TO_NPC", target: "sorrelwick:odalric_in_winter", description: "Bring the silver tongue to Odalric at the bell tower" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 36 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 80 }
+  - { type: "FACTION_POINTS", target: "sorrelwick:villagers", amount: 50 }
+  # The player gets one of these three, in a window.
+  - { type: "ITEM", target: "minecraft:diamond_sword", amount: 1, itemData: '{"minecraft:custom_name":"\"Thaw\"","minecraft:enchantments":{"minecraft:fire_aspect":1,"minecraft:sharpness":3,"minecraft:unbreaking":3}}', pick: true }
+  - { type: "ITEM", target: "minecraft:diamond_chestplate", amount: 1, itemData: '{"minecraft:custom_name":"\"Seven Winters\"","minecraft:enchantments":{"minecraft:protection":3,"minecraft:unbreaking":3}}', pick: true }
+  - { type: "ITEM", target: "minecraft:diamond", amount: 5, pick: true }

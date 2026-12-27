@@ -1,0 +1,45 @@
+# She is only there for players who see the village as it stands in the world: those who brought her home.
+schemaVersion: 1
+id: "sorrelwick:linnea"
+title: "Linnea"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "You are @player! I know your voice. I think that I heard you, down there. You sounded as if you were arguing."
+    options:
+      - text: "What do you remember?"
+        targetNodeId: "remember"
+      - text: "How is Ansgar?"
+        targetNodeId: "ansgar"
+      - text: "What do you do all day?"
+        targetNodeId: "day"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  remember:
+    id: "remember"
+    text: "We danced. Then it was quiet. Then I was at home, and it smelled of soup, and he was seven years older. I am ahead of him now. I intend to stay there."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  ansgar:
+    id: "ansgar"
+    text: "He says sorry in his sleep. I say: fix the kitchen clock, and we are even. He has not found out yet that I put it back every morning."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  day:
+    id: "day"
+    text: "Everything twice! I stand on the jetty until my feet are warm. I have eaten a radish and cried. Tonight we are at the inn, and somebody will have to sing."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Do not walk on ice, @player. Dance on it, or stay off."

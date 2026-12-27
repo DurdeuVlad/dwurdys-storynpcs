@@ -1,0 +1,6 @@
+# No conditions: the quest "First Bell" gives it as a reward.
+schemaVersion: 1
+id: "sorrelwick:first_bell"
+name: "Ringer of the First Bell"
+color: 16766720
+about: "Ring the bell of Sorrelwick when it matters."

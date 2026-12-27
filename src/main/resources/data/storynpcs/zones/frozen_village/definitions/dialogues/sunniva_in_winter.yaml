@@ -1,0 +1,178 @@
+# Leads the story. Answers with a QUEST_STATUS condition appear only in that state of the quest.
+# The answer that begins the first quest also starts a cutscene. CLOSE_DIALOGUE takes the window away, so that it can be seen.
+schemaVersion: 1
+id: "sorrelwick:sunniva_in_winter"
+title: "Sunniva Hale"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Mind your step, @player. It is all ice under there. I am Sunniva Hale, reeve of Sorrelwick, and before you ask: yes, it is always like this."
+    options:
+      - text: "What happened here?"
+        targetNodeId: "story"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "NOT_STARTED" }
+      - text: "Who was I looking for?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "IN_PROGRESS" }
+      - text: "How can I help?"
+        targetNodeId: "work"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", operator: "!=", value: "COMPLETED" }
+      - text: "About Odalric and the bell..."
+        targetNodeId: "bell_remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "IN_PROGRESS" }
+      - text: "The tongue of the bell is iron."
+        targetNodeId: "iron"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w2_the_silent_bell", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "NOT_STARTED" }
+      - text: "I know where Ansgar goes at night."
+        targetNodeId: "ansgar"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w6_the_ones_who_walked_out", operator: "!=", value: "COMPLETED" }
+      - text: "Then somebody has to talk to the winter."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w3_after_closing_time", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w6_the_ones_who_walked_out", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w7_the_winter_that_stayed", value: "NOT_STARTED" }
+      - text: "Where do I find Isbrand?"
+        targetNodeId: "isbrand"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w7_the_winter_that_stayed", value: "IN_PROGRESS" }
+      - text: "It is over up there."
+        targetNodeId: "after"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w7_the_winter_that_stayed", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", operator: "!=", value: "COMPLETED" }
+      - text: "I still see snow. The others say it is spring."
+        targetNodeId: "auto"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w8_first_bell", value: "COMPLETED" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  story:
+    id: "story"
+    text: "Every year on the first of March we ring the bell in the tower. First Bell. And on that day the winter goes. It has done so for four hundred years. Seven years ago we rang it, and nothing happened."
+    options:
+      - text: "And you stayed?"
+        targetNodeId: "stay"
+        conditions:
+          - { type: "QUEST_STATUS", target: "sorrelwick:w1_the_longest_winter", value: "NOT_STARTED" }
+      - text: "I am only passing through."
+        targetNodeId: "bye"
+  stay:
+    id: "stay"
+    text: "Some left. You can, you know. Ten steps past the gate it is spring. But my mother is buried here, and somebody has to be home when it ends. Will you look at it?"
+    options:
+      - text: "Show me."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w1_the_longest_winter" }
+          - { type: "EXECUTE_COMMAND", target: "storynpcs scene start sorrelwick:the_longest_winter for %player%" }
+          - { type: "CLOSE_DIALOGUE" }
+      - text: "I am only passing through."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Go to the inn and get warm. Dorrit knows more than she says. Then come back to me."
+  remind:
+    id: "remind"
+    text: "Dorrit. The inn, the biggest roof on the square. Eat something, that is an order. Then come back."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  work:
+    id: "work"
+    text: "Begin with the bell. Odalric rings it every morning, and every morning he comes down looking older. Something is wrong with it, and he will not tell me what. Yrsa and Harl can use a hand too. And if a small girl asks you what green is, be kind."
+    options:
+      - text: "Where are they all?"
+        targetNodeId: "where"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  where:
+    id: "where"
+    text: "Odalric is at the tower behind me. Yrsa lives behind the inn, on the way to the gate, Harl at the edge of the woods. Elsie is wherever the snow is deepest."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bell_remind:
+    id: "bell_remind"
+    text: "He is as stubborn as his bell. Talk him round, shout at him, or show him that you know your winters. I hear he has a sore throat, too. Dorrit gave you honey, did she not?"
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  iron:
+    id: "iron"
+    text: "Iron. So it was never the winter that did not listen. We were not calling. The tongue was silver, everybody knew that. But who would... No. I will not say a name before I am sure. Dorrit sees everybody in the evening. Ask her who has changed."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  ansgar:
+    id: "ansgar"
+    text: "Ansgar. He made my daughter a music box, the year she was born. Seven years he has let us freeze, and I would have done the same for mine. Do not tell the others yet. Harl knows the way up to the ring. Help him first, then we end this."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Up on the rise, behind the woods, there is a ring of stones. It is older than the village. He sits there and wears the silver on his chest: Isbrand, the winter that stayed. I cannot ask you to go. I am asking you anyway."
+    options:
+      - text: "I will bring the silver back."
+        targetNodeId: "go"
+        actions:
+          - { type: "START_QUEST", target: "sorrelwick:w7_the_winter_that_stayed" }
+      - text: "What do I have to know?"
+        targetNodeId: "tips"
+      - text: "Not yet."
+        targetNodeId: "bye"
+  tips:
+    id: "tips"
+    text: "When he breathes in, do not stand in front of him. When the ground turns white under your feet, move. And if he hides in ice, break it, he heals nothing but he laughs at you. Yrsa may have something against the cold."
+    options:
+      - text: "I have heard enough."
+        targetNodeId: "greeting"
+      - text: "Not yet."
+        targetNodeId: "bye"
+  go:
+    id: "go"
+    text: "Take the way past Harl's hut and up between the stones. When you have it, bring it to Odalric. Straight to him, before I start to hope."
+  isbrand:
+    id: "isbrand"
+    text: "Past Harl's hut and up the rise. You will feel it before you see it."
+    options:
+      - text: "What do I have to know?"
+        targetNodeId: "remember"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  remember:
+    id: "remember"
+    text: "Never in front of him when he breathes in. Never where the ground turns white. And break the ice when he hides in it."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  after:
+    id: "after"
+    text: "I saw you come down. I could not see your face, so I did not know. Go on, go on. Odalric is waiting, and I will stand here and look at the tower like an old fool."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  auto:
+    id: "auto"
+    text: "Then look again, dear. It is only the cold, it plays tricks on the eyes."
+    options:
+      - text: "I will look again."
+        targetNodeId: "bye"
+        actions:
+          - { type: "EXECUTE_COMMAND", target: "storynpcs site show %player% sorrelwick:village auto" }
+  bye:
+    id: "bye"
+    text: "Keep moving. It helps."
