@@ -77,11 +77,18 @@ record RestingPlace(Vec3 at, float yaw, @Nullable BlockPos block) {
         }
         near.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(wanted.at())));
         for (BlockPos pos : near) {
-            if (!isTaken.test(pos) && canStand(npc, pos) && nobodyAt(npc, pos)) {
+            if (!isTaken.test(pos) && canStand(npc, pos) && nobodyAt(npc, pos) && !isFurniture(npc, pos.below(), middle)) {
                 return new RestingPlace(Vec3.atBottomCenterOf(pos), wanted.yaw(), null);
             }
         }
         return wanted;
+    }
+
+    /** Nobody stands on a chair or a bed: somebody may be on the way to it. */
+    private static boolean isFurniture(StoryNpcEntity npc, BlockPos pos, BlockPos middle) {
+        BlockGetter level = SiteSight.blocks(npc);
+        BlockState state = level.getBlockState(pos);
+        return state.is(BlockTags.BEDS) || isSeat(level, pos, state) || pos.equals(middle) && isLowSlab(state);
     }
 
     /** The block it takes, on the ground too. */
