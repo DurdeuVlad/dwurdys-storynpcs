@@ -131,7 +131,7 @@ public final class Coins {
     /** Brings the game of the player up to date, whose screens show what they have. */
     public static void tell(ServerPlayer player) {
         if (player.connection != null && player.connection.hasChannel(ClientboundWalletPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new ClientboundWalletPayload(inWallet(player)));
+            PacketDistributor.sendToPlayer(player, ClientboundWalletPayload.of(inWallet(player)));
         }
     }
 

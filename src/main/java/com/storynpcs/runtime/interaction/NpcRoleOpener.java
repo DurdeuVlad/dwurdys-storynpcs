@@ -48,6 +48,7 @@ public final class NpcRoleOpener {
             case COMPANION -> !PlayerService.HIRING.enabled();
             case TRAINER -> !PlayerService.TRAINERS.enabled();
             case BLACKSMITH -> !PlayerService.BLACKSMITHS.enabled();
+            case AUCTIONEER -> !PlayerService.AUCTIONS.enabled();
             case AUTO, ITEM_GIVER, POSTMAN -> false;
         };
     }
@@ -94,6 +95,11 @@ public final class NpcRoleOpener {
             case BLACKSMITH -> {
                 if (def.getBlacksmith() == null) yield false;
                 StoryNpcsNetwork.sendNpcPanel(player, PlayerPanelViews.PANEL_BLACKSMITH, npc);
+                yield true;
+            }
+            case AUCTIONEER -> {
+                if (def.getAuctioneer() == null) yield false;
+                StoryNpcsAccess.mod(npc).getAuctions().open(player, npc.getName().getString(), def.getAuctioneer());
                 yield true;
             }
         };

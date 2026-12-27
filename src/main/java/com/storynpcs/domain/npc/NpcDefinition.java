@@ -90,6 +90,11 @@ public class NpcDefinition {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private com.storynpcs.domain.role.smith.BlacksmithRole blacksmith;
 
+    /** Where players sell to each other; null when it is no auctioneer. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.role.auction.AuctioneerRole auctioneer;
+
     /** Its level and rank; null when it has none. */
     @JsonProperty
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -235,6 +240,9 @@ public class NpcDefinition {
 
     public com.storynpcs.domain.role.smith.BlacksmithRole getBlacksmith() { return blacksmith; }
     public void setBlacksmith(com.storynpcs.domain.role.smith.BlacksmithRole blacksmith) { this.blacksmith = blacksmith; }
+
+    public com.storynpcs.domain.role.auction.AuctioneerRole getAuctioneer() { return auctioneer; }
+    public void setAuctioneer(com.storynpcs.domain.role.auction.AuctioneerRole auctioneer) { this.auctioneer = auctioneer; }
 
     public com.storynpcs.domain.level.NpcLevel getLevel() { return level; }
     public void setLevel(com.storynpcs.domain.level.NpcLevel level) { this.level = level; }

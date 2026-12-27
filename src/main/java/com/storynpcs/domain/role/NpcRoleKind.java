@@ -18,7 +18,8 @@ public enum NpcRoleKind {
     ITEM_GIVER,
     POSTMAN,
     TRAINER,
-    BLACKSMITH;
+    BLACKSMITH,
+    AUCTIONEER;
 
     /** Blank parses as {@link #AUTO}; an unknown name is empty. */
     public static Optional<NpcRoleKind> parse(String raw) {

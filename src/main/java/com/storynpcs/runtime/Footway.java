@@ -1,7 +1,11 @@
 package com.storynpcs.runtime;
 
+import com.storynpcs.StoryNpcs;
+import com.storynpcs.ai.pathing.StoryNpcPathNavigator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.pathfinder.Path;
 import org.jetbrains.annotations.Nullable;
@@ -12,7 +16,8 @@ public final class Footway {
     /** Close enough to strike, or to be struck. */
     private static final int REACH = 2;
     /** The ways that are asked for here are short, but some creatures see only a few blocks. */
-    private static final double SIGHT = 48;
+    private static final float SIGHT = 48;
+    private static final ResourceLocation LONG_WAY = ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "long_way");
 
     /** Farther than across a room. */
     private static final double FIRST_STEPS = 9;
@@ -48,14 +53,22 @@ public final class Footway {
         mob.setOnGround(true); // or it would not look for a way at all
     }
 
+    /**
+     * Creatures look for a way only as far as they see. Whoever is told here that there is one must find it later
+     * too, or it stands still in a room that has a door. So NPCs keep looking as far as this did, and so does a
+     * creature of the game when the way is longer than it sees.
+     */
     private static @Nullable Path find(Mob mob, BlockPos to) {
-        var sight = mob.getAttribute(Attributes.FOLLOW_RANGE); // no way is looked for beyond it
-        double before = sight == null ? 0 : sight.getBaseValue();
-        if (sight != null) sight.setBaseValue(Math.max(before, SIGHT));
-        try {
-            return mob.getNavigation().createPath(to, REACH);
-        } finally {
-            if (sight != null) sight.setBaseValue(before);
+        if (mob.getNavigation() instanceof StoryNpcPathNavigator navigator) {
+            navigator.lookAsFarAs(SIGHT);
+            return navigator.createPath(to, REACH);
         }
+        var sight = mob.getAttribute(Attributes.FOLLOW_RANGE);
+        double own = sight == null ? SIGHT : sight.getValue();
+        if (own >= SIGHT) return mob.getNavigation().createPath(to, REACH);
+        sight.addOrUpdateTransientModifier(new AttributeModifier(LONG_WAY, SIGHT - own, AttributeModifier.Operation.ADD_VALUE));
+        Path path = mob.getNavigation().createPath(to, REACH);
+        if (path == null || path.getEndNode() == null || path.getEndNode().walkedDistance < own) sight.removeModifier(LONG_WAY);
+        return path;
     }
 }

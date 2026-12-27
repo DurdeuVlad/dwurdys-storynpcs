@@ -30,6 +30,14 @@ The server and all players need this version.
     items of other mods count too.
   - New quest step **Upgrade items**, new condition **Gear level**, and `/storynpcs gear` to look at a level or give one.
   - The [guide](docs/creator/BLACKSMITH.md) has a blacksmith to copy.
+- **Auctioneers.** An NPC where players sell to each other: they choose a price and how long, and the auctioneer keeps a
+  part of what is paid. A search finds names, enchantments and sellers. Coins go to the seller by themselves, also to
+  somebody who is away, and what nobody bought can be collected at every auctioneer. Turn it on in the editor under
+  **Role**. See the [guide to auctioneers](docs/creator/AUCTIONS.md).
+- An auctioneer can take only some items, have a market and fees of its own, and use another item as money.
+- Settings for auctions: the fees, how many things a player can offer, the hours, the lowest and highest price, and items
+  that nobody can sell. `/storynpcs auction` shows the staff what is on sale and takes things off, with the permission
+  `storynpcs.auctions`.
 
 ## [1.8.0] - Unreleased
 
@@ -110,6 +118,8 @@ The server and all players need this version.
   lava.
 - Enemies of quests, events and bosses could appear on a roof or in a closed room, where nobody could reach them, and
   the fight never ended. They now come where a way leads to the players, and one that is stuck comes again elsewhere.
+- An NPC that notices enemies only from close by did not find the way out of a room or round a wall in a fight, and
+  stood still there. It now looks for a way as far as it follows its enemy.
 - A place with deep ground, such as a harbour, could not be built in a flat world.
 - A reward or an item to bring that has a name of its own was shown by its plain name, such as "Fishing Rod".
 - A click on "You can pick a reward" in the chat opened the window only after the chat was closed.

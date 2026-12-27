@@ -12,6 +12,7 @@ import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.time.DateTimeException;
 import java.time.DayOfWeek;
@@ -169,6 +170,17 @@ public final class ServerSettings {
     public static final Setting<Boolean> BLACKSMITHS_RANGED_DAMAGE;
     public static final Setting<Boolean> BLACKSMITHS_MINING_SPEED;
     public static final Setting<Long> BLACKSMITHS_ANNOUNCE_FROM;
+
+    public static final Setting<Boolean> AUCTIONS_ENABLED;
+    public static final Setting<Long> AUCTIONS_SALE_FEE_PERCENT;
+    public static final Setting<Long> AUCTIONS_LISTING_FEE_PERCENT;
+    public static final Setting<Long> AUCTIONS_LISTINGS_PER_PLAYER;
+    public static final Setting<Long> AUCTIONS_MOST_LISTINGS;
+    public static final Setting<Long> AUCTIONS_DEFAULT_HOURS;
+    public static final Setting<Long> AUCTIONS_MAX_HOURS;
+    public static final Setting<Long> AUCTIONS_MIN_PRICE;
+    public static final Setting<Long> AUCTIONS_MAX_PRICE;
+    public static final IdListSetting AUCTIONS_BLOCKED_ITEMS;
 
     public static final Setting<Boolean> COINS_WALLET;
     public static final Setting<String> COINS_NAME;
@@ -431,7 +443,7 @@ public final class ServerSettings {
         COINS_WALLET = toggle("coins.wallet", true,
                 "Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again.");
         COINS_NAME = words("coins.name",
-                "What your server calls coins, such as Gold or Crowns. Empty is the usual word. Players who are online see it on the item when they join again.");
+                "What your server calls coins, such as Gold or Crowns. Empty is the usual word.");
         COINS_NAME_ONE = words("coins.nameOne",
                 "The same word for a single one, such as Crown. Empty is the same as coins.name.");
         COINS_STARTING = whole("coins.starting", 0, 0, ItemKind.MOST_COINS,
@@ -482,6 +494,28 @@ public final class ServerSettings {
                 "Whether upgraded tools dig faster.");
         BLACKSMITHS_ANNOUNCE_FROM = whole("blacksmiths.announceFrom", 9, 0, 99,
                 "The whole server is told when a player gets an item to this level or a higher one. 0 = never.");
+
+        section("auctions", "NPCs where players sell to each other.");
+        AUCTIONS_ENABLED = toggle("auctions.enabled", true,
+                "Whether players can buy and sell at auctioneers. Without it they can still collect what is theirs.");
+        AUCTIONS_SALE_FEE_PERCENT = whole("auctions.saleFeePercent", 5, 0, 100,
+                "How much of the price the auctioneer keeps when something is sold, in percent. An NPC can have a fee of its own.");
+        AUCTIONS_LISTING_FEE_PERCENT = whole("auctions.listingFeePercent", 0, 0, 100,
+                "What a player pays to offer something, in percent of the price. Nobody gets it back. An NPC can have a fee of its own.");
+        AUCTIONS_LISTINGS_PER_PLAYER = whole("auctions.listingsPerPlayer", 10, 1, 200,
+                "How many things a player can offer at the same time. Things that came back count until they are collected.");
+        AUCTIONS_MOST_LISTINGS = whole("auctions.mostListings", 2_000, 10, 10_000,
+                "The most things on sale on the whole server.");
+        AUCTIONS_DEFAULT_HOURS = whole("auctions.defaultHours", 24, 1, 720,
+                "How many hours something is on sale when the player does not choose. The time also passes while the server is off.");
+        AUCTIONS_MAX_HOURS = whole("auctions.maxHours", 72, 1, 720,
+                "The most hours that a player can choose.");
+        AUCTIONS_MIN_PRICE = whole("auctions.minPrice", 1, 1, ItemKind.MOST_COINS,
+                "The lowest price.");
+        AUCTIONS_MAX_PRICE = whole("auctions.maxPrice", ItemKind.MOST_COINS, 1, ItemKind.MOST_COINS,
+                "The highest price.");
+        AUCTIONS_BLOCKED_ITEMS = items("auctions.blockedItems",
+                "Items that nobody can sell to other players, also not inside of a box.", "minecraft:elytra", "#minecraft:swords", "othermod:*");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
@@ -672,24 +706,28 @@ public final class ServerSettings {
     }
 
     /** A list that is empty at first. */
-    private static IdListSetting ids(String name, String about, String... examples) {
-        return ids(name, about, examples.length == 0 ? "" : " For example: " + inFile(List.of(examples)), List.of(),
-                examples.length == 0 ? "othermod:*" : examples[0]);
+    private static IdListSetting ids(String name, String about, String... examples) { return ids(name, about, false, examples); }
+
+    /** Ids and tags of items. */
+    private static IdListSetting items(String name, String about, String... examples) { return ids(name, about, true, examples); }
+
+    private static IdListSetting ids(String name, String about, boolean items, String... examples) {
+        return ids(name, about, items, " For example: " + inFile(List.of(examples)), List.of(), examples[0]);
     }
 
     private static IdListSetting ids(String name, String about, List<String> normally) {
-        return ids(name, about, " Default: " + inFile(normally), normally, normally.getFirst());
+        return ids(name, about, false, " Default: " + inFile(normally), normally, normally.getFirst());
     }
 
     private static String inFile(List<String> ids) { return "[\"" + String.join("\", \"", ids) + "\"]"; }
 
     @SuppressWarnings("unchecked") // the entries are checked to be strings
-    private static IdListSetting ids(String name, String about, String comment, List<String> normally, String example) {
+    private static IdListSetting ids(String name, String about, boolean items, String comment, List<String> normally, String example) {
         var value = (ModConfigSpec.ConfigValue<List<String>>) (ModConfigSpec.ConfigValue<?>)
                 file(name, about, comment)
                         .defineListAllowEmpty(name, normally, () -> example,
-                                entry -> entry instanceof String id && IdListSetting.isEntry(id));
-        IdListSetting setting = new IdListSetting(name, about, value);
+                                entry -> entry instanceof String id && IdListSetting.isEntry(id, items));
+        IdListSetting setting = new IdListSetting(name, about, items, value);
         ALL.put(name, setting);
         return setting;
     }
@@ -746,6 +784,14 @@ public final class ServerSettings {
         boolean lost = false;
         for (Setting<?> setting : ALL.values()) lost |= setting.keepRecentChange(nanoTime);
         return lost;
+    }
+
+    /**
+     * In the game of a player: takes over what the server changed since they joined. Nothing is written to a file.
+     * In single player both share the same settings already.
+     */
+    public static <T> void followServer(Setting<T> setting, T value) {
+        if (isLoaded() && ServerLifecycleHooks.getCurrentServer() == null && !setting.get().equals(value)) setting.put(value);
     }
 
     /** Writes the file. The game then reports a changed config, as after a change on the disk. */
