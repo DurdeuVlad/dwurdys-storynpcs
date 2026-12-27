@@ -306,7 +306,7 @@ public class StoryNpcs {
         questWorldTracker.guide().register(MinecraftForge.EVENT_BUS);
         storyBlocks.register(MinecraftForge.EVENT_BUS);
         worldEvents.register(MinecraftForge.EVENT_BUS);
-        sceneRuntime.cutscenes().register(MinecraftForge.EVENT_BUS);
+        sceneRuntime.register(MinecraftForge.EVENT_BUS);
         dungeons.register(MinecraftForge.EVENT_BUS);
         new com.storynpcs.runtime.site.SiteGuard(sites).register(MinecraftForge.EVENT_BUS);
         wallets.register(MinecraftForge.EVENT_BUS);

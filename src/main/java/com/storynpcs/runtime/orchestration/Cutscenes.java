@@ -24,12 +24,15 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import com.storynpcs.compat.net.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /** Who sees a scene through its camera right now. They cannot do anything meanwhile, so nothing happens to them. */
 public final class Cutscenes {
@@ -39,7 +42,11 @@ public final class Cutscenes {
     /** How far the nearest player may be when nobody started the scene. */
     private static final double STARTER_NEAR = 64;
 
-    private record Watching(NamespacedId scene, ServerLevel level, long until, boolean skippable) {}
+    /** What an NPC says so many ticks after the camera began. */
+    record Line(long tick, String name, String text) {}
+
+    /** @param own lines at their own time for whoever sees it from the start while it already plays; null to hear them with everybody */
+    private record Watching(NamespacedId scene, ServerLevel level, long since, long until, boolean skippable, @Nullable Deque<Line> own) {}
 
     private final Parties parties;
     private final Map<UUID, Watching> watching = new HashMap<>();
@@ -79,10 +86,12 @@ public final class Cutscenes {
      *
      * @param starter who started it; null for nobody in particular
      * @param chosen  exactly these players; null to go by what the scene says
+     * @param own     lines that a player hears at their own time, see {@link Watching}; null when they hear them with everybody
      * @param find    the entity that a shot follows, seen from a player; null when it is not there
      */
     void begin(SceneDefinition scene, ServerLevel level, BlockPos center, @Nullable ServerPlayer starter,
-               @Nullable Collection<ServerPlayer> chosen, int passed, BiFunction<ServerPlayer, String, Integer> find) {
+               @Nullable Collection<ServerPlayer> chosen, int passed,
+               @Nullable Function<ServerPlayer, List<Line>> own, BiFunction<ServerPlayer, String, Integer> find) {
         SceneCamera camera = scene.getCamera();
         int length = (int) Math.round(camera.length() * 20);
         if (!camera.isUsed() || !ServerSettings.SCENES_CAMERA.get() || passed >= length) return;
@@ -97,7 +106,8 @@ public final class Cutscenes {
                 Integer entity = who.isEmpty() ? null : who.equalsIgnoreCase(SceneStep.PLAYER) ? Integer.valueOf(player.getId()) : find.apply(player, who);
                 return entity == null ? -1 : entity;
             }).toList();
-            watching.put(player.getUUID(), new Watching(scene.getId(), level, level.getGameTime() + length - passed + TICKS_SPARE, skippable));
+            watching.put(player.getUUID(), new Watching(scene.getId(), level, level.getGameTime() - passed,
+                    level.getGameTime() + length - passed + TICKS_SPARE, skippable, own == null ? null : new ArrayDeque<>(own.apply(player))));
             send(player, new ClientboundCutscenePayload(camera.getShots(), targets, passed, length,
                     skippable, camera.isBars(), camera.isFade()));
         }
@@ -119,14 +129,14 @@ public final class Cutscenes {
 
     /** Shows only the camera of a scene to its author. */
     public void test(SceneDefinition scene, ServerPlayer player, BiFunction<ServerPlayer, String, Integer> find) {
-        begin(scene, player.serverLevel(), player.blockPosition(), player, List.of(player), 0, find);
+        begin(scene, player.serverLevel(), player.blockPosition(), player, List.of(player), 0, null, find);
     }
 
     /** What an NPC says is read below the picture too: the camera can be far away from it. */
     void say(NamespacedId scene, ServerLevel level, String name, String text) {
         for (ServerPlayer player : level.players()) {
             Watching one = watching.get(player.getUUID());
-            if (one != null && one.scene().equals(scene)) send(player, new ClientboundCutsceneLinePayload(name, text));
+            if (one != null && one.own() == null && one.scene().equals(scene)) send(player, new ClientboundCutsceneLinePayload(name, text));
         }
     }
 
@@ -154,7 +164,15 @@ public final class Cutscenes {
     }
 
     void tick(ServerLevel level) {
-        if (!watching.isEmpty()) watching.values().removeIf(one -> one.level() == level && level.getGameTime() >= one.until());
+        if (watching.isEmpty()) return;
+        watching.values().removeIf(one -> one.level() == level && level.getGameTime() >= one.until());
+        watching.forEach((player, one) -> {
+            if (one.own() == null || one.level() != level) return;
+            while (!one.own().isEmpty() && level.getGameTime() - one.since() >= one.own().peek().tick()) {
+                Line line = one.own().poll();
+                if (level.getPlayerByUUID(player) instanceof ServerPlayer there) send(there, new ClientboundCutsceneLinePayload(line.name(), line.text()));
+            }
+        });
     }
 
     public void clear() { watching.clear(); }
