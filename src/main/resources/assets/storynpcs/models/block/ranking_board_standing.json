@@ -1,0 +1,6 @@
+{
+  "parent": "storynpcs:block/board_standing",
+  "textures": {
+    "front": "storynpcs:block/ranking_board_front"
+  }
+}

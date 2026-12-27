@@ -202,14 +202,29 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
-            case REGION, REGION_FOUND -> {
-                requireNamespacedTarget(result, where, code, condition.getTarget(), "region");
-                if (!Set.of("==", "!=", "").contains(condition.getOperator() == null ? "" : condition.getOperator().trim())) {
-                    result.addError(code, where + " has unsupported operator '" + condition.getOperator()
-                            + "', use == or !=");
+            case REGION, REGION_FOUND, TITLE -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(),
+                        condition.getType() == DialogueCondition.Type.TITLE ? "title" : "region");
+                requireSameOrNot(result, where, code, condition);
+            }
+            case WORLD_EVENT -> {
+                requireNamespacedTarget(result, where, code, condition.getTarget(), "event");
+                requireSameOrNot(result, where, code, condition);
+                if (!Set.of("RUNNING", "OCCUPIED", "WON", "LOST").contains(value.toUpperCase(java.util.Locale.ROOT))) {
+                    result.addError(code, where + " has the value '" + value + "', use RUNNING, OCCUPIED, WON or LOST");
                 }
             }
-            case PLAYER_LEVEL, LEVEL, SCOREBOARD -> {
+            case DATE -> {
+                requireSameOrNot(result, where, code, condition);
+                if (com.storynpcs.domain.worldevent.CalendarDays.parse(condition.getTarget()).isEmpty()) {
+                    result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
+                }
+            }
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> {
+                if (condition.getType() == DialogueCondition.Type.NPC_DEFEATS
+                        || condition.getType() == DialogueCondition.Type.BOSS_DROPS) {
+                    requireNamespacedTarget(result, where, code, condition.getTarget(), "NPC");
+                }
                 if (!Set.of(">=", "<=", ">", "<", "==").contains(condition.getOperator())) {
                     result.addError(code, where + " has unsupported operator '"
                             + condition.getOperator() + "'");
@@ -218,6 +233,12 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
+        }
+    }
+
+    private static void requireSameOrNot(ValidationResult result, String where, String code, DialogueCondition condition) {
+        if (!Set.of("==", "!=", "").contains(condition.getOperator() == null ? "" : condition.getOperator().trim())) {
+            result.addError(code, where + " has unsupported operator '" + condition.getOperator() + "', use == or !=");
         }
     }
 
@@ -254,6 +275,10 @@ public final class DialogueGraphValidator {
                             where + " EXECUTE_COMMAND without command target");
                 }
             }
+            case GIVE_TITLE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "title");
+            case OPEN_BOARD -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "board");
             case PLAY_ANIMATION -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "animation");
             case OPEN_ROLE -> {

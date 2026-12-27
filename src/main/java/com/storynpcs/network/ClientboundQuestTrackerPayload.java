@@ -30,6 +30,7 @@ public record ClientboundQuestTrackerPayload(List<QuestHudState.Entry> entries, 
     private static final StreamCodec<RegistryFriendlyByteBuf, QuestHudState.Entry> ENTRY = StreamCodec.composite(
             ComponentSerialization.TRUSTED_STREAM_CODEC, QuestHudState.Entry::title,
             LINE.apply(ByteBufCodecs.list(MAX_ENTRIES)), QuestHudState.Entry::lines,
+            ByteBufCodecs.VAR_LONG, QuestHudState.Entry::endsAt,
             QuestHudState.Entry::new);
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<String>> IDS =

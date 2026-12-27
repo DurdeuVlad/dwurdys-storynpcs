@@ -1,0 +1,42 @@
+# A raid every Saturday evening, and now and then at dusk. Put it into world/storynpcs/definitions/events/
+schemaVersion: 1
+id: "storynpcs:village_raid"
+name: "Raid on the Village"
+about: "Raiders come out of the desert when the harvest is in. The elder must live."
+color: RED
+place:
+  at: {x: 120.5, y: 64, z: -35.5}   # the village square
+  radius: 48                        # who is this near takes part
+  enemyDistance: 28                 # raiders come from outside
+starts:
+  - {when: REAL_TIME, at: "20:00", days: [SATURDAY]}
+  - {when: GAME_TIME, at: "18:00", chancePercent: 10}
+cooldownMinutes: 60
+minutes: 15                         # after this it is lost
+stages:
+  - name: "The first wave"
+    enemies:
+      - {id: "minecraft:husk", count: 6}
+  - name: "Archers"
+    enemies:
+      - {id: "minecraft:husk", count: 4}
+      - {id: "minecraft:stray", count: 4, afterSeconds: 10}
+  - name: "Their leader"
+    text: "Defeat the leader and his guard"
+    enemies:
+      - {id: "minecraft:vindicator", count: 1, fixed: true}   # always one
+      - {id: "minecraft:pillager", count: 4}
+growth: {countPercent: 50, healthPercent: 10}   # for each player after the first
+rewards:                            # everybody who helped
+  - {type: EXPERIENCE, target: "", amount: 100}
+  - {type: ITEM, target: "minecraft:emerald", amount: 5}
+bestRewards:                        # on top, for the best three
+  - {type: ITEM, target: "minecraft:diamond", amount: 1}
+bestPlayers: 3
+occupation:                         # when it is lost
+  text: "Drive the raiders out of the village"
+  enemies:
+    - {id: "minecraft:pillager", count: 6}
+  minutes: 120                      # then they leave by themselves
+  rewards:
+    - {type: ITEM, target: "minecraft:emerald", amount: 2}

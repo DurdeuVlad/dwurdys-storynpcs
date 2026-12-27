@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: "merrowhaven:runa"
+title: "Runa"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Iron, steel, or advice?"
+    options:
+      - text: "Show me the iron."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Advice."
+        targetNodeId: "advice"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  advice:
+    id: "advice"
+    text: "Vask swings wide. When you see a mark on the ground, do not stand and admire it. And when his collectors come, take them first: he hides behind them, literally."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Do not touch that. It is hot."

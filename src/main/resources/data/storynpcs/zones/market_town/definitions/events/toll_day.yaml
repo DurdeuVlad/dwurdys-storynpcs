@@ -1,0 +1,54 @@
+# A raid. It begins at dusk of about every fourth day in the game, when somebody is near, or with
+#   /storynpcs event start merrowhaven:toll_day
+# The gang comes through the gate. When it wins, it holds the town until players drive it out.
+schemaVersion: 1
+id: "merrowhaven:toll_day"
+name: "Toll Day"
+about: "The gang of the toll house comes to collect. Hold the square, and keep Isolde alive."
+color: "RED"
+place:
+  at: { x: 80.5, y: 7, z: 57.5 }
+  radius: 64
+starts:
+  - { when: "GAME_TIME", at: "19:00", chancePercent: 25 }
+cooldownMinutes: 60
+minutes: 15
+# Nobody was near: then nothing happened.
+lostWhenNobodyCame: false
+protect: ["merrowhaven:isolde"]
+growth: { countPercent: 50, healthPercent: 10 }
+stages:
+  - name: "At the gate"
+    text: "Stop the tollmen at the gate"
+    enemies:
+      - { id: "merrowhaven:tollman", count: 4, at: { x: 132.5, y: 7, z: 52.5 } }
+  - name: "Axes and arrows"
+    text: "Hold the market square"
+    enemies:
+      - { id: "merrowhaven:tollman", count: 3, at: { x: 132.5, y: 7, z: 52.5 } }
+      - { id: "merrowhaven:toll_archer", count: 2, at: { x: 132.5, y: 7, z: 52.5 }, afterSeconds: 10 }
+  - name: "The collector"
+    text: "Defeat Captain Rusk"
+    enemies:
+      - { id: "merrowhaven:captain_rusk", count: 1, fixed: true, at: { x: 132.5, y: 7, z: 52.5 } }
+      - { id: "merrowhaven:tollman", count: 2, at: { x: 132.5, y: 7, z: 52.5 } }
+rewards:
+  - { type: "TITLE", target: "merrowhaven:shield" }
+  - { type: "EXPERIENCE", target: "xp", amount: 20 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 5 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 20 }
+bestRewards:
+  - { type: "ITEM", target: "minecraft:diamond", amount: 1 }
+bestPlayers: 3
+lostRewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 5 }
+won: { text: "Merrowhaven pays nobody. The gang is gone." }
+lost: { text: "The gang holds Merrowhaven. No shop opens until they are driven out." }
+occupation:
+  text: "Drive the gang out of Merrowhaven"
+  enemies:
+    - { id: "merrowhaven:tollman", count: 5 }
+  minutes: 20
+  rewards:
+    - { type: "EXPERIENCE", target: "xp", amount: 10 }
+    - { type: "ITEM", target: "minecraft:emerald", amount: 3 }

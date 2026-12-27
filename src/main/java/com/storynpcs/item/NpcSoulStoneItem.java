@@ -14,7 +14,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -25,7 +24,7 @@ import net.minecraft.world.level.Level;
  * stone redeploys the NPC there via the entity factory. The authored YAML
  * definition is only read, never mutated.
  */
-public class NpcSoulStoneItem extends Item implements CreatorToolItem {
+public class NpcSoulStoneItem extends CreatorTool {
 
     private static final long CONFIRM_TTL_MILLIS = 10_000;
     private static final String BOUND_NPC_KEY = "storynpcs_soulstone_npc";

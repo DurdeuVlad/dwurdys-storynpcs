@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: "merrowhaven:wenna"
+title: "Wenna"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "The Dry Anchor! Sit anywhere that is not wet."
+    options:
+      - text: "Nessa sends me."
+        targetNodeId: "fish"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m2_something_for_the_pan", value: "IN_PROGRESS" }
+      - text: "Show me what you have."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "Heard anything?"
+        targetNodeId: "news"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  fish:
+    id: "fish"
+    text: "Good! Three for the pan, and a boot does not count. Come back when they have bitten."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  news:
+    id: "news"
+    text: "Some evenings the gang comes through the gate to collect. Then I close, and if they win, I stay closed. And once an hour or so a caravan comes down the eastern road. If you want silk, help it to get here."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Boots!"

@@ -9,7 +9,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -18,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
  * second click (within the TTL) executes. The authored YAML definition is
  * untouched; only the live entity instance is removed.
  */
-public class NpcRemoverItem extends Item implements CreatorToolItem {
+public class NpcRemoverItem extends CreatorTool {
 
     private static final long CONFIRM_TTL_MILLIS = 10_000;
 

@@ -1,0 +1,8 @@
+# Earned by itself, as soon as the condition is met.
+schemaVersion: 1
+id: "merrowhaven:friend"
+name: "Friend of Merrowhaven"
+color: 8376831
+about: "Help the town five times: finish its quests or the work on its boards."
+conditions:
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", operator: ">=", value: "250" }

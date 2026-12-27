@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /** What the StoryNPCs screen lists, in the order of its side bar. */
 public enum WorldSection {
-    NPCS, PLAYERS, REGIONS, TRAVEL, SPAWNERS, WILD, SCENES, RECIPES, DIALOGUES, QUESTS, FACTIONS, HISTORY;
+    NPCS, PLAYERS, REGIONS, TRAVEL, SPAWNERS, WILD, SCENES, EVENTS, RECIPES, DIALOGUES, QUESTS, BOARDS, FACTIONS, TITLES, HISTORY;
 
     public FormText label() { return FormText.of("world.section." + key()); }
 
@@ -17,7 +17,7 @@ public enum WorldSection {
     /** Whether its entries open in a {@link WorldForm}; the others have an editor of their own. */
     public boolean hasForm() {
         return switch (this) {
-            case PLAYERS, REGIONS, TRAVEL, SPAWNERS, WILD, SCENES, RECIPES -> true;
+            case PLAYERS, REGIONS, TRAVEL, SPAWNERS, WILD, SCENES, EVENTS, RECIPES, BOARDS, TITLES -> true;
             default -> false;
         };
     }
@@ -31,10 +31,13 @@ public enum WorldSection {
     public WorldForm open(String json, EditorCatalog catalog, WorldForm.Whereabouts here) {
         return switch (this) {
             case REGIONS -> new RegionForm(json, catalog, here);
+            case BOARDS -> new BoardForm(json, catalog, here);
+            case TITLES -> new TitleForm(json, catalog);
             case TRAVEL -> new TravelForm(json, catalog, here);
             case SPAWNERS -> new SpawnerForm(json, catalog, here);
             case WILD -> new WildForm(json, catalog, here);
             case SCENES -> new SceneForm(json, catalog, here);
+            case EVENTS -> new EventForm(json, catalog, here);
             case RECIPES -> new RecipeForm(json, catalog);
             case PLAYERS -> new PlayerForm(json, catalog);
             default -> throw new IllegalArgumentException(this + " has no form");

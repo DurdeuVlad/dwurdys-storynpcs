@@ -1,0 +1,20 @@
+# Teaches: crafting, and a reward that comes by luck.
+schemaVersion: 1
+id: "merrowhaven:m3_barrels_for_the_boats"
+title: "Barrels for the Boats"
+description: "The ship at the pier sails with whatever Garrick can seal in time. Make two barrels: planks around the edge, a wooden slab above and below the middle."
+completionText: "They will not leak. Much."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m1_market_day"
+objectives:
+  - { id: "make", type: "CRAFT_ITEM", target: "minecraft:barrel", requiredCount: 2, description: "Make barrels" }
+  - { id: "bring", type: "COLLECT_ITEM", target: "minecraft:barrel", requiredCount: 2, consume: true, guide: "npc:merrowhaven:garrick", description: "Have barrels for Garrick" }
+  - { id: "garrick", type: "TALK_TO_NPC", target: "merrowhaven:garrick", description: "Bring the barrels to Garrick" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 16 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 4 }
+  # One player in four finds this in the bottom of an old barrel.
+  - { type: "ITEM", target: "minecraft:diamond", amount: 1, chance: 25 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }

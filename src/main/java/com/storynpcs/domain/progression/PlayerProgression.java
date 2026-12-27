@@ -1,6 +1,7 @@
 package com.storynpcs.domain.progression;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.storynpcs.domain.board.BoardRecord;
 import com.storynpcs.domain.common.NamespacedId;
 
 import java.util.*;
@@ -99,11 +100,53 @@ public class PlayerProgression {
     @JsonProperty
     private Set<NamespacedId> foundRegions = new HashSet<>();
 
+    /** Rewards that wait for this player to pick one, the oldest first. */
+    @JsonProperty
+    private List<RewardChoice> rewardChoices = new ArrayList<>();
+
+    /** More than this only gather when somebody never picks; then the oldest goes. */
+    public static final int MAX_REWARD_CHOICES = 100;
+
     /** All experience this player ever earned, or {@link #EARNED_UNKNOWN} before it was first counted. */
     @JsonProperty
     private long earnedExperience = EARNED_UNKNOWN;
 
     public static final long EARNED_UNKNOWN = -1;
+
+    /** Titles this player has earned, also those that no file describes any more. */
+    @JsonProperty
+    private Set<NamespacedId> earnedTitles = new java.util.LinkedHashSet<>();
+
+    /** The title above the name; null for none. */
+    @JsonProperty
+    private NamespacedId wornTitle;
+
+    /** What this player has from each quest board. */
+    @JsonProperty
+    private Map<NamespacedId, BoardRecord> boards = new HashMap<>();
+    /** How often this player beat each NPC, alone or with others. */
+    @JsonProperty
+    private Map<NamespacedId, Integer> npcDefeats = new HashMap<>();
+
+    /** Boss -> item with its data -> how many of them this player picked up. */
+    @JsonProperty
+    private Map<NamespacedId, Map<String, Integer>> bossDrops = new HashMap<>();
+
+    /** The name this player had when they were last here, for boards that also show who is away. Blank before that. */
+    @JsonProperty
+    private String lastName = "";
+
+    /** The level this player had then; 0 before that. */
+    @JsonProperty
+    private int lastLevel;
+
+    /** Finished tasks of quest boards that made room for new ones; they still count as quests done. */
+    @JsonProperty
+    private int pastBoardTasks;
+
+    /** Whether no ranking shows this player. */
+    @JsonProperty
+    private boolean hiddenFromRankings;
 
     public PlayerProgression() {}
 
@@ -152,8 +195,78 @@ public class PlayerProgression {
         this.foundRegions = found == null ? new HashSet<>() : new HashSet<>(found);
     }
 
+    public List<RewardChoice> getRewardChoices() { return rewardChoices; }
+    public void setRewardChoices(List<RewardChoice> choices) {
+        this.rewardChoices = choices == null ? new ArrayList<>() : new ArrayList<>(choices);
+    }
+    public void addRewardChoice(RewardChoice choice) {
+        rewardChoices.add(choice);
+        while (rewardChoices.size() > MAX_REWARD_CHOICES) rewardChoices.removeFirst();
+    }
+
     public long getEarnedExperience() { return earnedExperience; }
     public void setEarnedExperience(long earned) { this.earnedExperience = Math.max(EARNED_UNKNOWN, earned); }
+
+    public Set<NamespacedId> getEarnedTitles() { return earnedTitles; }
+    public void setEarnedTitles(Set<NamespacedId> earned) {
+        this.earnedTitles = earned == null ? new java.util.LinkedHashSet<>() : new java.util.LinkedHashSet<>(earned);
+    }
+
+    public synchronized int getNpcDefeats(NamespacedId npcId) { return npcDefeats.getOrDefault(npcId, 0); }
+
+    public synchronized void setNpcDefeats(NamespacedId npcId, int times) {
+        if (times > 0) npcDefeats.put(npcId, times);
+        else npcDefeats.remove(npcId);
+    }
+
+    /** Every NPC that this player beat or that left them something. */
+    public synchronized Set<NamespacedId> beatenNpcs() {
+        Set<NamespacedId> all = new HashSet<>(npcDefeats.keySet());
+        all.addAll(bossDrops.keySet());
+        return all;
+    }
+
+    public synchronized Map<String, Integer> getBossDrops(NamespacedId npcId) {
+        return Map.copyOf(bossDrops.getOrDefault(npcId, Map.of()));
+    }
+
+    /** @return whether it is the first of its kind */
+    public synchronized boolean addBossDrop(NamespacedId npcId, String item, int amount) {
+        return bossDrops.computeIfAbsent(npcId, id -> new LinkedHashMap<>()).merge(item, amount, Integer::sum) == amount;
+    }
+
+    public synchronized void clearBossDrops(NamespacedId npcId) { bossDrops.remove(npcId); }
+
+    private static Map<NamespacedId, Map<String, Integer>> copyOfDrops(Map<NamespacedId, Map<String, Integer>> drops) {
+        Map<NamespacedId, Map<String, Integer>> copy = new HashMap<>();
+        drops.forEach((id, items) -> copy.put(id, new LinkedHashMap<>(items)));
+        return copy;
+    }
+
+    public String getLastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName == null ? "" : lastName; }
+
+    public int getPastBoardTasks() { return pastBoardTasks; }
+    public void setPastBoardTasks(int count) { this.pastBoardTasks = Math.max(0, count); }
+
+    public int getLastLevel() { return lastLevel; }
+    public void setLastLevel(int lastLevel) { this.lastLevel = Math.max(0, lastLevel); }
+
+    public boolean isHiddenFromRankings() { return hiddenFromRankings; }
+    public void setHiddenFromRankings(boolean hidden) { this.hiddenFromRankings = hidden; }
+
+    public NamespacedId getWornTitle() { return wornTitle; }
+    public void setWornTitle(NamespacedId wornTitle) { this.wornTitle = wornTitle; }
+
+    public Map<NamespacedId, BoardRecord> getBoards() { return boards; }
+    public void setBoards(Map<NamespacedId, BoardRecord> boards) {
+        this.boards = boards == null ? new HashMap<>() : new HashMap<>(boards);
+    }
+    private static Map<NamespacedId, BoardRecord> copyOfBoards(Map<NamespacedId, BoardRecord> boards) {
+        Map<NamespacedId, BoardRecord> copy = new HashMap<>();
+        boards.forEach((id, record) -> copy.put(id, record.copy()));
+        return copy;
+    }
 
     /** Shared-party membership; {@code null} means the player is in no team. */
     public UUID getTeamId() { return teamId; }
@@ -331,6 +444,16 @@ public class PlayerProgression {
         copy.teamId = teamId;
         copy.earnedExperience = earnedExperience;
         copy.foundRegions = new HashSet<>(foundRegions);
+        copy.rewardChoices = new ArrayList<>(rewardChoices);
+        copy.earnedTitles = new java.util.LinkedHashSet<>(earnedTitles);
+        copy.wornTitle = wornTitle;
+        copy.boards = copyOfBoards(boards);
+        copy.npcDefeats = new HashMap<>(npcDefeats);
+        copy.bossDrops = copyOfDrops(bossDrops);
+        copy.lastName = lastName;
+        copy.pastBoardTasks = pastBoardTasks;
+        copy.lastLevel = lastLevel;
+        copy.hiddenFromRankings = hiddenFromRankings;
         return copy;
     }
 
@@ -358,6 +481,16 @@ public class PlayerProgression {
         teamId = snapshot.teamId;
         earnedExperience = snapshot.earnedExperience;
         foundRegions = new HashSet<>(snapshot.foundRegions);
+        rewardChoices = new ArrayList<>(snapshot.rewardChoices);
+        earnedTitles = new java.util.LinkedHashSet<>(snapshot.earnedTitles);
+        wornTitle = snapshot.wornTitle;
+        boards = copyOfBoards(snapshot.boards);
+        npcDefeats = new HashMap<>(snapshot.npcDefeats);
+        bossDrops = copyOfDrops(snapshot.bossDrops);
+        lastName = snapshot.lastName;
+        pastBoardTasks = snapshot.pastBoardTasks;
+        lastLevel = snapshot.lastLevel;
+        hiddenFromRankings = snapshot.hiddenFromRankings;
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

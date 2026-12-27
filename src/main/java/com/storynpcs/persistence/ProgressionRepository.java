@@ -11,9 +11,11 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * Manages player progression persistence with atomic write safety:
@@ -154,6 +156,25 @@ public class ProgressionRepository {
         }
         playerUuids.addAll(cache.keySet());
         return playerUuids;
+    }
+
+    /** Whose records are in memory now, such as those of everybody online. */
+    public Set<UUID> loadedPlayers() { return Set.copyOf(cache.keySet()); }
+
+    /**
+     * Reads something off a record without keeping it in memory. Empty for a player without a usable one.
+     * Any thread may ask.
+     */
+    public <T> Optional<T> glance(UUID playerUuid, Function<PlayerProgression, T> reader) {
+        synchronized (progressionLock(playerUuid)) {
+            PlayerProgression progression = cache.get(playerUuid);
+            try {
+                if (progression == null) progression = store(playerUuid).read(PlayerProgression.class).value();
+            } catch (IOException unreadable) {
+                return Optional.empty(); // whoever needs the whole record hears of it
+            }
+            return Optional.ofNullable(progression).map(reader);
+        }
     }
 
     /** True when the player's durable record is present but unrecoverable; operations fail closed. */

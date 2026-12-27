@@ -16,7 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -27,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * - Right-click NPC: Captures its definition template into memory.
  * - Right-click ground: Spawns an instance of the captured template.
  */
-public class NpcClonerItem extends Item implements CreatorToolItem {
+public class NpcClonerItem extends CreatorTool {
 
     public NpcClonerItem(Properties properties) {
         super(properties);

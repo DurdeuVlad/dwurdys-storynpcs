@@ -4,7 +4,85 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.7.0+mc26.1.2] - Unreleased
+## [1.8.0+mc26.1.2] - Unreleased
+
+The server and all players need this version.
+
+### Added
+
+- **New quest steps**: make an item, fish, and use a block. These and the step to defeat something can count in one
+  region only.
+- **Escort and defend.** An NPC walks along with the player who comes to them, and enemies lie in wait on the way. Or
+  waves of enemies come for an NPC or a place, and everybody near can help. You choose who attacks, how many and how
+  often. Whoever is overwhelmed does not die, and players can try again. Times and distances are in the section `escort`
+  of the [settings](docs/CONFIGURATION.md).
+- **Quests against the clock.** A quest can have a time limit. The tracker shows the time that is left, and a quest that
+  is not done in time fails and can be started again.
+- **Rewards by chance, and rewards to pick from.** Each reward can have a chance in percent, and players can pick one of
+  several in a window. A choice waits until it is made: `/storynpcs rewards` opens it again.
+- Steps and rewards of a quest have an editor of their own, with lists to choose from and buttons that take the place
+  where you stand or the block you look at. A reward can have a wording of its own, also one that runs a command.
+- The [quest guide](docs/creator/QUESTS.md) lists every step and reward.
+- **Quest boards.** Every day each player finds other tasks on the board of your town, made by chance from the
+  templates that you write, such as "defeat 5 to 10 zombies or skeletons". They can swap a task that they do not like,
+  the first time for free, share one with their party, and open a chest after the last. A task can also be a whole
+  quest of yours.
+  - Players open a board at the new block **Quest Board**, or an NPC shows it in a conversation.
+  - New tasks come each day, each week or every few hours, and you say when a day begins.
+  - **An editor** on the page **Quest boards** of `/storynpcs hub`. New boards have four kinds of tasks and a chest. The
+    [guide](docs/creator/BOARDS.md) has a finished board to copy.
+- Command `/storynpcs board`, the permission `storynpcs.boards` and the sections `boards` and `days` in the
+  [settings](docs/CONFIGURATION.md).
+- **World events.** A raid, an invasion, a caravan or a world boss that begins at a time of the day, at a time of the real
+  week, every so often, when players come near, after another event, or by command.
+  - **Stages with a goal that everybody shares**: defeat the enemies, hold out, hold a place, gather items, or escort a
+    caravan along its route. A bar at the top of the screen says what to do and how far it is.
+  - **As strong as the players are many**, and everybody who helped is rewarded, also healers, and also those who left
+    before the end. The best can get more.
+  - **It matters who wins.** After a lost raid the enemies can hold the village, where nobody trades or talks until
+    players drive them out. Conversations, quests and NPCs can ask how an event went.
+  - **A calendar** for holidays, such as from 20 December to 6 January, and conditions for days of the year.
+  - A raid goes on where it was after a restart, and waits while nobody is online.
+  - **An editor** on the page **Events** of `/storynpcs hub`, with a button that begins the event at once.
+  - **A page in the journal** with what goes on, what comes next and the way there. The [guide](docs/creator/EVENTS.md)
+    has two finished events to copy.
+- Command `/storynpcs event`, the permission `storynpcs.events` and the section `events` in the
+  [settings](docs/CONFIGURATION.md).
+- **Titles.** Players earn titles such as "Goblinbane" and wear one of them in a line above their name. Quests,
+  conversations and commands give them, or players earn them by themselves as soon as they meet the conditions of a title.
+  The journal has a new page with the titles that a player has and those they can still earn. Titles also stand behind
+  the name in the player list and, if you turn it on, in the chat, always beside the prefixes and colors of LuckPerms,
+  teams and other mods. The [guide](docs/creator/TITLES.md) explains the rest. Conditions everywhere can ask for a title.
+- **A log of boss drops.** The page Bosses of the journal shows how often a player beat each boss, and a slot for
+  everything it drops, empty until they have it. Conditions can ask how often a player beat an NPC (`NPC_DEFEATS`) and
+  how many drops of a boss they have (`BOSS_DROPS`), so a title can need 100 goblins. Owners can hide what is not found
+  yet, show the chances, or turn the log off, and change it with `/storynpcs boss log`.
+- **Ranking boards.** A new block for the town square shows the best players: quests completed, victories over a boss
+  or any NPC, boss drops, titles, regions, level, reputation, or any scoreboard objective. It can count of all time or
+  only this month, week or day, comes in three sizes up to 5 x 5 blocks, and opens the whole list with a player's own
+  place on a click. The [guide](docs/creator/BLOCKS.md#ranking-board) has examples for time played and a race.
+- **Merrowhaven, a second place that is ready to play.** `/storynpcs zone find market_town` builds a harbour town for
+  players from about level 10: 8 quests with an escort, a fight at the gate and a boss, two quest boards, a raid, a
+  caravan and a winter feast, six titles and three ranking boards. The town is protected, and one command changes that.
+  Its files have comments, to copy from. The [guide](docs/creator/ZONES.md#merrowhaven-a-town-for-level-10-and-up) lists it all.
+- The commands `/storynpcs ranking` and `/storynpcs title`, the permission `storynpcs.titles`, the sections `titles` and `rankings` in the
+  [settings](docs/CONFIGURATION.md), and a setting for each player.
+
+### Fixed
+
+- A left click with a creator tool in creative mode broke the block that was clicked. Only the Region Wand was safe.
+- **The server could stop when every player left a boss that had called helpers**, for example when they all died or
+  used a teleport. Helpers of a boss that is left alone are now gone for good, and do not wait there next to new ones.
+- A wounded boss with a level kept its wounds after a restart. It is well again now, as other bosses are.
+- Arrows of NPCs could not be saved with the world, and the log showed an error for each of them.
+- A step to use a ranking board counted only a click on the middle of a large board.
+- The message at the start of an escort showed the id of a Quest Location, such as `old_mill`. It now reads "Old mill".
+- A setting changed by a command could fall back to its old value when another one was changed about half a second
+  earlier, for example by command blocks.
+- NPCs that spawn by themselves in the Nether appeared on top of its roof. They now stand on the lowest floor above the
+  lava.
+
+## [1.7.0+mc26.1.2] - 2026-12-27
 
 For Minecraft 26.1.2. Everything of 1.7.0 for Minecraft 1.21.1, except the connections to Lifepath, Iron's Spells 'n
 Spellbooks and Farmer's Delight: none of the three has a version for 26.1.2 yet. That also means that trainers have

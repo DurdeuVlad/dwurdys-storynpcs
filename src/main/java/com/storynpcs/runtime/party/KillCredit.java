@@ -141,6 +141,7 @@ public final class KillCredit {
 
     private void noteHelp(ServerPlayer helper, ServerPlayer helped) {
         if (helper == null || helper == helped) return;
+        mod.getWorldEvents().onHelp(helper, helped);
         long now = helped.level().getGameTime();
         for (StoryNpcEntity npc : helped.level().getEntitiesOfClass(StoryNpcEntity.class,
                 helped.getBoundingBox().inflate(HELP_BLOCKS),

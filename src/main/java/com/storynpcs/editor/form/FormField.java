@@ -3,6 +3,7 @@ package com.storynpcs.editor.form;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -21,15 +22,21 @@ public final class FormField {
     /** Where the entries of a {@link Kind#PICK} row come from. */
     public enum Source {
         DIALOGUE, FACTION, NPC, QUEST, TRANSPORT, SCRIPT, ANIMATION, SPAWNABLE, SKIN, SCHEMATIC, RECIPE_GROUP,
-        REGION,
+        EVENT, SCENE, REGION, TITLE, BOARD,
         ITEM, BLOCK, DOOR, ENTITY, SOUND, EFFECT, PARTICLE, TEXTURE, MOB, MOB_TEXTURE, DIMENSION, BIOME,
         /** An NPC, the nearest player, or nobody. */
         SOMEBODY,
         /** An NPC of this world or a kind of mob. */
-        HELPER;
+        HELPER,
+        /** Whom a quest sends players to defeat: an NPC, a kind of mob or a faction. */
+        ENEMY,
+        /** Where a quest can send players: a travel place or a region. */
+        PLACE,
+        /** Every block that can be clicked, chests and beds too. */
+        ANY_BLOCK;
 
         /** World content is sent along when the editor opens; the rest is known to every client. */
-        public boolean fromWorld() { return ordinal() <= REGION.ordinal(); }
+        public boolean fromWorld() { return ordinal() <= BOARD.ordinal(); }
     }
 
     /** Buttons that leave the form or need the game client. */
@@ -70,6 +77,7 @@ public final class FormField {
     private Runnable remove;
     private boolean listed;
     private boolean itemData;
+    private Predicate<String> accepts = value -> false;
     private final List<Side> sides = new ArrayList<>();
     private Runnable more;
     private Supplier<String> read = () -> "";
@@ -138,6 +146,9 @@ public final class FormField {
     public boolean isListed() { return listed; }
     public boolean hasItemData() { return itemData; }
     public List<Side> sides() { return List.copyOf(sides); }
+    /** What a PICK row also takes when it is typed, besides ids. */
+    public FormField accepts(Predicate<String> accepts) { this.accepts = accepts; return this; }
+    public Predicate<String> accepts() { return accepts; }
     public boolean holdsValue() {
         return kind != Kind.HEADER && kind != Kind.NOTE && kind != Kind.ACTION;
     }

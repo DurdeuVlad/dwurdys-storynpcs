@@ -29,7 +29,9 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.ServerOpListEntry;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -82,6 +84,21 @@ public final class StoryNpcsGameplayGameTests {
                 leave(player);
             });
         });
+    }
+
+    /** A chunk that is left while an arrow of an NPC still sticks in it is saved with the arrow. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100)
+    public static void whatAnNpcShootsCanBeSaved(GameTestHelper helper) {
+        var arrow = helper.spawn(StoryNpcRegistry.NPC_PROJECTILE.get(), new BlockPos(1, 1, 1));
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, arrow.registryAccess());
+        helper.assertTrue(arrow.save(saved), "it is part of the world");
+        helper.assertTrue(arrow.pickup == net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.DISALLOWED,
+                "and nobody can pick it up");
+        var again = EntityType.create(TagValueInput.create(ProblemReporter.DISCARDING, arrow.registryAccess(),
+                saved.buildResult()), helper.getLevel(), EntitySpawnReason.LOAD).orElseThrow();
+        helper.assertTrue(again instanceof com.storynpcs.entity.NpcProjectileEntity, "it comes back as what it was");
+        arrow.discard();
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 100)

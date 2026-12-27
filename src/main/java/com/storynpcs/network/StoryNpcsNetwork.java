@@ -25,7 +25,7 @@ public class StoryNpcsNetwork {
      * Client and server only connect when this is the same on both sides. Raise it with every minor
      * version of the mod: an older editor drops the settings it does not know and saves without them.
      */
-    public static final String VERSION = "1.7.0";
+    public static final String VERSION = "1.8.0";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(StoryNpcs.MOD_ID).versioned(VERSION);
@@ -311,6 +311,12 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundRegionShapesPayload.TYPE, ClientboundRegionShapesPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.region.RegionOutlines.show(payload)));
+        registrar.playToClient(ClientboundTitlePayload.TYPE, ClientboundTitlePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.title.TitlePlates.set(payload)));
+        registrar.playToClient(ClientboundRankingPayload.TYPE, ClientboundRankingPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showRanking(payload)));
         registrar.playToClient(ClientboundNpcSpeechPayload.TYPE, ClientboundNpcSpeechPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.render.NpcSpeechBubbles.show(payload)));
@@ -320,10 +326,33 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundFightMusicPayload.TYPE, ClientboundFightMusicPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.NpcMusic.play(
-                                com.storynpcs.client.NpcMusic.Slot.FIGHT, payload.sound())));
+                                payload.event() ? com.storynpcs.client.NpcMusic.Slot.EVENT
+                                        : com.storynpcs.client.NpcMusic.Slot.FIGHT, payload.sound())));
         registrar.playToClient(ClientboundQuestToastPayload.TYPE, ClientboundQuestToastPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showQuestToast(payload)));
+
+        registrar.playToClient(ClientboundRewardChoicePayload.TYPE, ClientboundRewardChoicePayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.offerRewards(payload)));
+        registrar.playToServer(ServerboundPickRewardPayload.TYPE, ServerboundPickRewardPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    var mod = StoryNpcsAccess.mod(context.player());
+                    if (mod != null && mod.getApplicationService() != null && context.player() instanceof ServerPlayer player) {
+                        mod.getQuestWorldTracker().rewardChoices().pick(player, payload.choice(), payload.index());
+                    }
+                }));
+
+        registrar.playToClient(ClientboundBoardPayload.TYPE, ClientboundBoardPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showBoard(payload)));
+        registrar.playToServer(ServerboundBoardPayload.TYPE, ServerboundBoardPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    var mod = StoryNpcsAccess.mod(context.player());
+                    if (mod != null && mod.getApplicationService() != null && context.player() instanceof ServerPlayer player) {
+                        mod.getQuestBoards().act(player, payload.action(), payload.board(), payload.task());
+                    }
+                }));
 
         // The StoryNPCs screen, with the lists that the player may use.
         registrar.playToClient(
@@ -908,10 +937,11 @@ public class StoryNpcsNetwork {
                 handleCarpentryCraft(player, mod, payload);
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG -> {
-                if (!ServerboundPanelActionPayload.ACTION_LEAD.equals(payload.action())) {
-                    return;
+                switch (payload.action()) {
+                    case ServerboundPanelActionPayload.ACTION_LEAD -> handleLead(player, mod, payload);
+                    case ServerboundPanelActionPayload.ACTION_WEAR -> handleWear(player, mod, payload.target());
+                    default -> { }
                 }
-                handleLead(player, mod, payload);
             }
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> {
                 if (!ServerboundPanelActionPayload.ACTION_LEARN.equals(payload.action())) {
@@ -938,6 +968,14 @@ public class StoryNpcsNetwork {
         String view = com.storynpcs.domain.role.RoleSerde.toJson(lessons.view(lessons.learn(lessonId)));
         PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(panel, view,
                 mod.getRuntimeSessions(player.level().getServer()).openPanelSession(player.getUUID(), panel, npc.getUUID())));
+    }
+
+    /** The player put on a title in the journal, or took it off with a blank one. */
+    private static void handleWear(ServerPlayer player, com.storynpcs.StoryNpcs mod, String title) {
+        var id = com.storynpcs.domain.common.NamespacedId.parse(title);
+        if (!com.storynpcs.config.ServerSettings.TITLES_ENABLED.get() || id.isEmpty() && !title.isBlank()) return;
+        mod.getApplicationService().wearTitle(player.getUUID(), id.orElse(null));
+        sendPlayerPanel(player, com.storynpcs.service.PlayerPanelViews.PANEL_QUEST_LOG);
     }
 
     /** The player picked something in the journal to be led to; a blank target stops that. */
@@ -1672,6 +1710,13 @@ public class StoryNpcsNetwork {
 
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
+                var boardRequest = service.consumeBoardOpenRequest(player.getUUID());
+                if (boardRequest.isPresent()) {
+                    service.closeDialogue(player.getUUID());
+                    sendCloseDialogue(player);
+                    StoryNpcsAccess.require(player.level()).getQuestBoards().open(player, boardRequest.get());
+                    return;
+                }
                 var roleRequest = service.consumeRoleOpenRequest(player.getUUID());
                 if (roleRequest.isPresent()) {
                     // "Show me your wares": the conversation hands over to the

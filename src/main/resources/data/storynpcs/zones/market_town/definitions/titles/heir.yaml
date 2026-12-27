@@ -1,0 +1,9 @@
+# A secret one: it is not in the journal until the player has it. It asks the log of boss drops.
+schemaVersion: 1
+id: "merrowhaven:heir"
+name: "Heir to the Toll"
+color: 16766720
+about: "Find everything that Vask can drop."
+hidden: true
+conditions:
+  - { type: "BOSS_DROPS", target: "merrowhaven:vask", operator: ">=", value: "5" }

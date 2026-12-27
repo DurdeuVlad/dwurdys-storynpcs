@@ -1,0 +1,36 @@
+# Stands in front of the gate. The quest "Hold the Gate" defends him against three waves; he does not die in it.
+schemaVersion: 1
+id: "merrowhaven:corin"
+display:
+  name: "Sergeant Corin"
+  title: "Gate Watch"
+  skinPainted: "merrowhaven:corin"
+stats:
+  maxHealth: 90
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 3
+  aggroRange: 12
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "GUARD"
+  attackOnSight: true
+dialogueId: "merrowhaven:corin"
+factionId: "merrowhaven:townsfolk"
+mark: { type: 1, color: 16776960, text: "!", quest: "merrowhaven:m5_the_late_wagon" }
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+    LEFT_HAND: { itemId: "minecraft:shield", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    idle:
+      - "Quiet. I do not like quiet."
+      - "Behind me is a town. In front of me is an invoice."
+    attack:
+      - "To the gate!"
+  idleSeconds: 50

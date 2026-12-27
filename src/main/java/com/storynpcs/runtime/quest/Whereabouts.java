@@ -83,7 +83,8 @@ public final class Whereabouts {
         }
         Map<String, List<Known>> found = new HashMap<>();
         for (StoryNpcEntity npc : loaded.values()) {
-            if (npc.isRemoved() || !npc.isAlive() || npc.getDefinitionId() == null) continue;
+            if (npc.isRemoved() || !npc.isAlive() || npc.getDefinitionId() == null
+                    || npc.getQuestPart() != null && npc.getQuestPart().isCopy()) continue;
             found.computeIfAbsent(npc.getDefinitionId(), id -> new ArrayList<>()).add(new Known(
                     GuideSpot.npc(dimension(npc.level()), npc.getX(), npc.getY(), npc.getZ()),
                     !npc.isHiddenDefeat()));
@@ -107,6 +108,15 @@ public final class Whereabouts {
         lookedAtTick = tick;
         return found;
     }
+
+    /** The NPCs with this definition id that are loaded now. */
+    List<StoryNpcEntity> loaded(String npcId) {
+        return loaded.values().stream().filter(npc -> npcId.equals(npc.getDefinitionId())
+                && !npc.isRemoved() && npc.isAlive()).toList();
+    }
+
+    /** Decides again which players see these NPCs. */
+    void showAgain(String npcId) { loaded(npcId).forEach(StoryNpcEntity::refreshViewers); }
 
     /** A spawner stands for its NPC while none of them is near it. */
     private void addSpawners(Map<String, List<Known>> found) {

@@ -5,9 +5,12 @@ import com.storynpcs.creator.recipe.CarpentryRecipe;
 import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
+import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.region.Region;
+import com.storynpcs.domain.worldevent.WorldEvent;
+import com.storynpcs.runtime.worldevent.EventText;
 import com.storynpcs.domain.transport.TransportLocation;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -117,9 +120,12 @@ final class WorldEntries {
         return switch (section) {
             case TRAVEL -> travel();
             case REGIONS -> regions();
+            case BOARDS -> boards();
+            case TITLES -> titles();
             case SPAWNERS -> spawners();
             case WILD -> wild();
             case SCENES -> scenes();
+            case EVENTS -> events();
             case RECIPES -> recipes();
             default -> null;
         };
@@ -159,6 +165,29 @@ final class WorldEntries {
                         region.getRules().isEmpty() ? null : text("detail.rules", region.getRules().size())),
                 WorldEntries::spotOf, region -> null, region -> false,
                 service::saveRegion, service::deleteRegion, id -> {});
+    }
+
+    private Family<QuestBoard> boards() {
+        var service = mod.getApplicationService();
+        return new Family<>("board", QuestBoard.class, mod.getRegistry().getAllBoards(),
+                QuestBoard::getId, QuestBoard::setId, QuestBoard::getName, board -> Component.literal(board.getName()),
+                board -> joined(board.isEnabled() ? null : text("detail.off"),
+                        text("detail.board_tasks", board.getTasksPerPlayer(), board.getTasks().size()),
+                        board.getConditions().isEmpty() ? null : text("detail.conditions")),
+                board -> null, board -> null, board -> false,
+                service::saveBoard, service::deleteBoard, id -> {});
+    }
+
+    private Family<com.storynpcs.domain.title.Title> titles() {
+        var service = mod.getApplicationService();
+        return new Family<>("title", com.storynpcs.domain.title.Title.class, mod.getRegistry().getAllTitles(),
+                com.storynpcs.domain.title.Title::getId, com.storynpcs.domain.title.Title::setId, com.storynpcs.domain.title.Title::getName,
+                title -> Component.literal(title.getName()).withColor(title.getColor()),
+                title -> joined(title.isEnabled() ? null : text("detail.off"),
+                        text(title.getConditions().isEmpty() ? "detail.title_given" : "detail.title_earned"),
+                        title.isHidden() ? text("detail.title_hidden") : null),
+                title -> null, title -> null, title -> false,
+                service::saveTitle, service::deleteTitle, id -> {});
     }
 
     /** The middle of the floor of its first area. */
@@ -248,6 +277,41 @@ final class WorldEntries {
                 scene -> null, scene -> null, scene -> mod.getSceneRuntime().isRunning(scene.getId()),
                 service::saveScene, service::deleteScene,
                 id -> mod.getSceneRuntime().dismiss(id, server));
+    }
+
+    private Family<WorldEvent> events() {
+        var service = mod.getApplicationService();
+        return new Family<>("event", WorldEvent.class, mod.getRegistry().getAllEvents(),
+                WorldEvent::getId, WorldEvent::setId, WorldEvent::getName, event -> Component.literal(event.getName()),
+                event -> joined(EventText.status(mod, server, event), event.getPlace().isNearPlayer() ? null : at(spotOf(event))),
+                this::spotOf, event -> null, event -> isOn(event),
+                service::saveEvent, service::deleteEvent, id -> { });
+    }
+
+    private boolean isOn(WorldEvent event) {
+        return mod.getWorldEvents().state(event.getId()).filter(state -> state.isRunning() || state.isOccupied()).isPresent();
+    }
+
+    /** An event that is not going on has no ground of its own when it is just somewhere in a region. */
+    Spot standingSpot(ServerLevel level, WorldEvent event, Spot spot) {
+        var place = event.getPlace();
+        if (isOn(event) || place.getRegion() == null || place.getAt() != null) return spot;
+        return mod.getRegistry().getRegion(place.getRegion()).map(region -> standingSpot(level, region)).orElse(spot);
+    }
+
+    /** Where it goes on right now, or where it always happens. */
+    private Spot spotOf(WorldEvent event) {
+        var now = mod.getWorldEvents().spot(event.getId());
+        if (now.isPresent()) return new Spot(now.get().dimension(), now.get().x(), now.get().y(), now.get().z(), 0);
+        var place = event.getPlace();
+        if (place.isNearPlayer()) return null;
+        if (place.getRegion() != null) {
+            Region region = mod.getRegistry().getRegion(place.getRegion()).orElse(null);
+            if (region == null || place.getAt() == null) return region == null ? null : spotOf(region);
+            return new Spot(region.getDimension().toString(), place.getAt().x(), place.getAt().y(), place.getAt().z(), 0);
+        }
+        return place.getAt() == null ? null : new Spot(place.getDimension().toString(), place.getAt().x(),
+                place.getAt().y(), place.getAt().z(), 0);
     }
 
     private Family<CarpentryRecipe> recipes() {

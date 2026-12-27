@@ -1,0 +1,8 @@
+# Counts victories over one NPC, whatever quest they were for.
+schemaVersion: 1
+id: "merrowhaven:bane_of_tollmen"
+name: "Bane of Tollmen"
+color: 14698560
+about: "Defeat 50 tollmen."
+conditions:
+  - { type: "NPC_DEFEATS", target: "merrowhaven:tollman", operator: ">=", value: "50" }

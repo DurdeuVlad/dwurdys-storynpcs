@@ -18,11 +18,16 @@ import java.util.function.Predicate;
  * {@code biome:<id or #tag>}, {@code structure:<id or #tag>},
  * {@code dimension:<id>}, or {@code place:<name>} for the quest location
  * blocks with that name, or {@code region:<region id>}.
+ *
+ * <p>Targets of steps about items and blocks: an id, a tag with {@code #} in front, or {@code *}
+ * for any. A block to use can also be {@code x,y,z}, with or without a {@code dimension@}.
  */
 public final class QuestTargets {
 
     public static final String FACTION_PREFIX = "faction:";
     public static final String PLACE_PREFIX = "place:";
+    /** Any item or block. */
+    public static final String ANY = "*";
     /** As the guide of an objective: no arrow leads there. */
     public static final String NO_GUIDE = "none";
     /** As the guide of an objective: the arrow leads to this NPC. */
@@ -44,6 +49,30 @@ public final class QuestTargets {
         String id = namespaced(t);
         return id.equals(entityTypeId) || id.equals(npcDefinitionId);
     }
+
+    /** Whether an item or block is what an id, a tag or {@link #ANY} means. */
+    public static boolean matchesThing(String target, String id, Predicate<String> hasTag) {
+        if (target == null || target.isBlank()) return false;
+        String t = target.trim();
+        if (t.equals(ANY)) return true;
+        return t.startsWith("#") ? hasTag.test(namespaced(t.substring(1))) : namespaced(t).equals(id);
+    }
+
+    /** Whether a step about an item can ever count. */
+    public static boolean isThing(String target) {
+        if (target == null) return false;
+        String t = target.trim();
+        return t.equals(ANY) || isId(namespaced(t.startsWith("#") ? t.substring(1) : t));
+    }
+
+    /** The one block that a step about using a block means; empty when it means a kind of block. */
+    public static Optional<Place> blockAt(String target) {
+        return target != null && target.indexOf(',') >= 0
+                ? parsePlace(target).filter(place -> place.kind() == PlaceKind.COORDINATES) : Optional.empty();
+    }
+
+    /** Whether a step about using a block can ever count. */
+    public static boolean isBlock(String target) { return blockAt(target).isPresent() || isThing(target); }
 
     /** Vanilla ids may omit the namespace, as they can in commands. */
     public static String namespaced(String id) {
@@ -98,7 +127,12 @@ public final class QuestTargets {
         if (guide == null || guide.isBlank() || guide.trim().equals(NO_GUIDE)) return true;
         String t = guide.trim();
         if (t.startsWith(NPC_PREFIX)) return isId(t.substring(NPC_PREFIX.length()).trim());
-        return parsePlace(t).filter(place -> place.kind() == PlaceKind.TRANSPORT_LOCATION
+        return isSpot(t);
+    }
+
+    /** Whether this is one place that can be found at once, unlike "any desert". */
+    public static boolean isSpot(String target) {
+        return parsePlace(target).filter(place -> place.kind() == PlaceKind.TRANSPORT_LOCATION
                 || place.kind() == PlaceKind.COORDINATES || place.kind() == PlaceKind.QUEST_LOCATION
                 || place.kind() == PlaceKind.REGION).isPresent();
     }

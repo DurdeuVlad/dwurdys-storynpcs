@@ -3,6 +3,9 @@ package com.storynpcs.service;
 import com.storynpcs.command.OpLevel;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.api.event.*;
+import com.storynpcs.domain.board.BoardBook;
+import com.storynpcs.domain.board.BoardRolls;
+import com.storynpcs.domain.board.BoardTask;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
@@ -13,11 +16,11 @@ import com.storynpcs.domain.progression.LessonRecord;
 import com.storynpcs.domain.progression.PlayerProgression;
 import com.storynpcs.domain.progression.PendingQuestCompletion;
 import com.storynpcs.domain.progression.QuestProgressState;
+import com.storynpcs.domain.progression.RewardChoice;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
-import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.integration.Integrations;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
@@ -135,7 +138,11 @@ public class StoryNpcsApplicationService {
      * Repeat-boundary policy applied at the canonical quest START gate:
      * UTC day starts and Monday week starts — deterministic across servers.
      */
-    private static final RepeatSchedule QUEST_REPEAT_SCHEDULE = RepeatSchedule.utcDefault();
+
+    /** Luck of rewards that come only sometimes. */
+    private volatile java.util.random.RandomGenerator rewardLuck = java.util.random.RandomGenerator.getDefault();
+
+    void setRewardLuck(java.util.random.RandomGenerator luck) { this.rewardLuck = luck; }
 
     void setRewardSideEffectOverride(java.util.function.BiConsumer<UUID, QuestReward> override) {
         this.rewardSideEffectOverride = override;
@@ -1099,6 +1106,7 @@ public class StoryNpcsApplicationService {
         session.setNpcDisplayName(resolveNpcDisplayName(npcEntityUuid));
         activeSessions.put(playerUuid, session);
         roleOpenRequests.remove(playerUuid);
+        boardOpenRequests.remove(playerUuid);
 
         // Self-scoped "dialogue" request is always allowed; the visit record is
         // session bookkeeping and its result is intentionally not consulted.
@@ -1156,6 +1164,13 @@ public class StoryNpcsApplicationService {
     private final Map<UUID, RoleOpenRequest> roleOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Takes the pending service request left by the player's last choice. */
+    private final Map<UUID, NamespacedId> boardOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The quest board that an answer of the player opens; asking for it uses it up. */
+    public Optional<NamespacedId> consumeBoardOpenRequest(UUID playerUuid) {
+        return Optional.ofNullable(boardOpenRequests.remove(playerUuid));
+    }
+
     public Optional<RoleOpenRequest> consumeRoleOpenRequest(UUID playerUuid) {
         return Optional.ofNullable(roleOpenRequests.remove(playerUuid));
     }
@@ -2721,6 +2736,45 @@ public class StoryNpcsApplicationService {
                 registry::getRegion, registry::removeRegion, List.of());
     }
 
+    public ValidationResult saveTitle(com.storynpcs.domain.title.Title title) {
+        return saveDefinitionFamily(title, "title", "titles", title.copy());
+    }
+
+    public CanonicalMutationResult saveTitle(MutationRequest request, com.storynpcs.domain.title.Title title) {
+        return mutateDefinitionFamily(request, title, "title", "titles", title.copy());
+    }
+
+    public CanonicalMutationResult deleteTitle(MutationRequest request) {
+        return deleteDefinitionFamily(request, "title", "titles",
+                registry::getTitle, registry::removeTitle, List.of());
+    }
+
+    public ValidationResult saveBoard(com.storynpcs.domain.board.QuestBoard board) {
+        return saveDefinitionFamily(board, "board", "boards", board.copy());
+    }
+
+    public CanonicalMutationResult saveBoard(MutationRequest request, com.storynpcs.domain.board.QuestBoard board) {
+        return mutateDefinitionFamily(request, board, "board", "boards", board.copy());
+    }
+
+    public CanonicalMutationResult deleteBoard(MutationRequest request) {
+        return deleteDefinitionFamily(request, "board", "boards",
+                registry::getBoard, registry::removeBoard, List.of());
+    }
+
+    public ValidationResult saveEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
+        return saveDefinitionFamily(event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
+    }
+
+    public CanonicalMutationResult saveEvent(MutationRequest request, com.storynpcs.domain.worldevent.WorldEvent event) {
+        return mutateDefinitionFamily(request, event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
+    }
+
+    public CanonicalMutationResult deleteEvent(MutationRequest request) {
+        return deleteDefinitionFamily(request, "event", "events",
+                registry::getEvent, registry::removeEvent, List.of());
+    }
+
     // ── P8-6 definition families ────────────────────────────────────────────
 
     public ValidationResult saveGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
@@ -2894,6 +2948,9 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getId();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
+        if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
+        if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getId();
+        if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getId();
@@ -2907,6 +2964,9 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.transform.TransformRule t) return t.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getSchemaVersion();
@@ -2921,6 +2981,9 @@ public class StoryNpcsApplicationService {
             case "transform" -> com.storynpcs.creator.transform.TransformRule.SCHEMA_VERSION;
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
+            case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
+            case "board" -> com.storynpcs.domain.board.QuestBoard.SCHEMA_VERSION;
+            case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
             case "script" -> com.storynpcs.domain.script.ScriptDefinition.SCHEMA_VERSION;
@@ -2954,6 +3017,12 @@ public class StoryNpcsApplicationService {
             t.validateDestinationContract().forEach(error -> result.addError("TRANSPORT_LOCATION_INVALID", error));
         } else if (payload instanceof com.storynpcs.domain.region.Region r) {
             result.merge(r.validate());
+        } else if (payload instanceof com.storynpcs.domain.title.Title t) {
+            result.merge(t.validate());
+        } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
+            result.merge(b.validate());
+        } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
+            result.merge(e.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
             result.merge(a.validate());
         }
@@ -3007,6 +3076,9 @@ public class StoryNpcsApplicationService {
             case "transform" -> registry.registerTransform((com.storynpcs.creator.transform.TransformRule) payload);
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
+            case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
+            case "board" -> registry.registerBoard((com.storynpcs.domain.board.QuestBoard) payload);
+            case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
             case "script" -> registry.registerScript((com.storynpcs.domain.script.ScriptDefinition) payload);
@@ -3046,6 +3118,12 @@ public class StoryNpcsApplicationService {
             if (n.getRegionId() != null) fields.add(n.getRegionId().toString());
         } else if (payload instanceof com.storynpcs.domain.region.Region r) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
+        } else if (payload instanceof com.storynpcs.domain.title.Title t) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
+        } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(b));
+        } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(e));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
             fields.addAll(canonicalGuiElementFields(g.getRoot(), "root"));
         } else if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) {
@@ -3907,6 +3985,8 @@ public class StoryNpcsApplicationService {
                 case COMPLETE_QUEST -> "Complete quest";
                 case ADJUST_FACTION -> factionHint(action);
                 case GIVE_ITEM -> "Item: " + itemName(action.getTarget());
+                case GIVE_TITLE -> registry.getTitle(NamespacedId.of(action.getTarget()))
+                        .map(title -> "Title: " + title.getName()).orElse(null);
                 // what a command does is for the author to say in the answer itself
                 case EXECUTE_COMMAND, PLAY_ANIMATION -> null;
                 case OPEN_ROLE -> switch (com.storynpcs.domain.role.NpcRoleKind.parse(action.getTarget())
@@ -3919,6 +3999,8 @@ public class StoryNpcsApplicationService {
                     case TRAINER -> "Lessons";
                     default -> null;
                 };
+                case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
+                        .map(com.storynpcs.domain.board.QuestBoard::getName).orElse(null);
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
                 case CUSTOM -> outsideHint(action);
             };
@@ -4139,6 +4221,31 @@ public class StoryNpcsApplicationService {
                     boolean found = progression.getFoundRegions().contains(NamespacedId.of(cond.getTarget()));
                     return found != "!=".equals(cond.getOperator());
                 }
+                case WORLD_EVENT -> {
+                    var mod = minecraftServer == null ? null
+                            : com.storynpcs.StoryNpcsAccess.mod(minecraftServer.overworld());
+                    return mod != null && mod.getWorldEvents().is(cond.getTarget(), cond.getValue())
+                            != "!=".equals(cond.getOperator());
+                }
+                case DATE -> {
+                    var today = com.storynpcs.runtime.worldevent.WorldEvents.now().toLocalDate();
+                    return com.storynpcs.domain.worldevent.CalendarDays.parse(cond.getTarget())
+                            .filter(days -> days.contains(today)).isPresent() != "!=".equals(cond.getOperator());
+                }
+                case TITLE -> {
+                    boolean earned = progression.getEarnedTitles().contains(NamespacedId.of(cond.getTarget()));
+                    return earned != "!=".equals(cond.getOperator());
+                }
+                case NPC_DEFEATS -> {
+                    return DialogueCondition.compare(progression.getNpcDefeats(NamespacedId.of(cond.getTarget())),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
+                case BOSS_DROPS -> {
+                    NamespacedId boss = NamespacedId.of(cond.getTarget());
+                    int found = registry.getNpc(boss).map(npc -> com.storynpcs.domain.npc.DropLog.found(
+                            com.storynpcs.domain.npc.DropLog.of(npc.getInventory()), progression.getBossDrops(boss))).orElse(0);
+                    return DialogueCondition.compare(found, cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
                 case SCOREBOARD -> {
                     var player = onlinePlayer(progression);
                     if (player == null) return false;
@@ -4299,6 +4406,7 @@ public class StoryNpcsApplicationService {
                         player.drop(stack, false);
                     }
                 }
+                case GIVE_TITLE -> earnTitle(playerUuid, NamespacedId.of(action.getTarget()));
                 case PLAY_ANIMATION -> {
                     if (minecraftServer == null || session.getNpcEntityUuid() == null) break;
                     for (var level : minecraftServer.getAllLevels()) {
@@ -4330,6 +4438,7 @@ public class StoryNpcsApplicationService {
                             cmd
                     );
                 }
+                case OPEN_BOARD -> boardOpenRequests.put(playerUuid, NamespacedId.of(action.getTarget()));
                 case OPEN_ROLE -> {
                     DialogueSession open = activeSessions.get(playerUuid);
                     if (open != null) {
@@ -5575,7 +5684,8 @@ public class StoryNpcsApplicationService {
                                          PlayerProgression progression) {
         var store = teamProgressionStore;
         UUID teamId = progression.getTeamId();
-        if (store == null || teamId == null) {
+        // The tasks of a board are gone after some hours, and would only fill the record.
+        if (store == null || teamId == null || BoardRolls.isRoll(questId)) {
             return;
         }
         try {
@@ -5673,6 +5783,9 @@ public class StoryNpcsApplicationService {
                         } else if (request.action() == QuestProgressionMutationRequest.Action.RESET) {
                             notifications.add(new com.storynpcs.api.event.QuestResetEvent(
                                     request.playerUuid(), request.questId()));
+                        } else if (request.action() == QuestProgressionMutationRequest.Action.FAIL) {
+                            notifications.add(new com.storynpcs.api.event.QuestFailedEvent(
+                                    request.playerUuid(), request.questId()));
                         } else {
                             notifications.add(new QuestObjectiveProgressEvent(request.playerUuid(), request.questId(),
                                     request.objectiveId(), execution.currentCount(), execution.requiredCount()));
@@ -5684,9 +5797,10 @@ public class StoryNpcsApplicationService {
                             result = questCompletionPending(result, progression.getQuestRevision(),
                                     "QUEST_NOT_FOUND", "Quest definition is unavailable while completion is pending");
                         } else {
-                            List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+                            RewardOutcome rewards = new RewardOutcome();
+                            List<FactionReputationChangeEvent> factionEvents = rewards.factionEvents;
                             QuestCompletionResult completion = completeQuestUnderLock(
-                                    request.playerUuid(), quest, progression, factionEvents,
+                                    request.playerUuid(), quest, progression, rewards,
                                     request.requestId(), fingerprint);
                             if (completion.outcome() == QuestCompletionResult.Outcome.COMPLETED) {
                                 notifications.addAll(factionEvents);
@@ -5698,7 +5812,7 @@ public class StoryNpcsApplicationService {
                                                     fe.factionId(), fe.newPoints() - fe.oldPoints(),
                                                     faction, notifications));
                                 }
-                                notifications.add(new QuestCompleteEvent(request.playerUuid(), request.questId()));
+                                notifications.add(rewards.event(request.playerUuid(), request.questId()));
                                 result = new CanonicalMutationResult(true, result.duplicate(),
                                         progression.getQuestRevision(), ValidationResult.valid(), result.events(),
                                         result.duplicate() ? "COMPLETION_REPLAYED" : "COMMITTED");
@@ -5716,7 +5830,8 @@ public class StoryNpcsApplicationService {
                             }
                         }
                     }
-                    if (result.newlyApplied()) {
+                    // One member's time being up says nothing about the others.
+                    if (result.newlyApplied() && request.action() != QuestProgressionMutationRequest.Action.FAIL) {
                         // P5-5: mirror the member's committed state into the
                         // shared team record (progress + completion claim).
                         propagateTeamQuestState(request.playerUuid(), request.questId(), progression);
@@ -5745,7 +5860,7 @@ public class StoryNpcsApplicationService {
                 return false;
             }
             if (state != null && state.getStatus() == QuestProgressState.Status.COMPLETED
-                    && !QUEST_REPEAT_SCHEDULE.canRepeat(quest.getRepeatType(),
+                    && !com.storynpcs.config.ServerSettings.daySchedule().canRepeat(quest.getRepeatType(),
                             Instant.ofEpochMilli(state.getLastCompletedAtEpochMillis()), Instant.now())) {
                 return false;
             }
@@ -5841,7 +5956,7 @@ public class StoryNpcsApplicationService {
                 // explicit reset clears the state, DAILY/WEEKLY reopen on the
                 // authored boundary, REPEATABLE/INSTANT reopen freely.
                 Instant lastCompleted = Instant.ofEpochMilli(current.getLastCompletedAtEpochMillis());
-                if (!QUEST_REPEAT_SCHEDULE.canRepeat(quest.getRepeatType(), lastCompleted, Instant.now())) {
+                if (!com.storynpcs.config.ServerSettings.daySchedule().canRepeat(quest.getRepeatType(), lastCompleted, Instant.now())) {
                     ValidationResult diagnostics = ValidationResult.valid();
                     diagnostics.addWarning("QUEST_ALREADY_COMPLETED", switch (quest.getRepeatType()) {
                         case DAILY -> "This daily quest is already complete - it reopens at the next day boundary";
@@ -5867,7 +5982,9 @@ public class StoryNpcsApplicationService {
                 }
             }
         } else {
-            if (current == null || current.getStatus() != QuestProgressState.Status.IN_PROGRESS) {
+            // A quest whose rewards are on their way can no longer fail.
+            boolean finished = request.action() == QuestProgressionMutationRequest.Action.FAIL && persistedPending != null;
+            if (finished || current == null || current.getStatus() != QuestProgressState.Status.IN_PROGRESS) {
                 ValidationResult diagnostics = ValidationResult.valid();
                 diagnostics.addWarning("QUEST_NOT_IN_PROGRESS", "Quest is not currently in progress");
                 CanonicalMutationResult unchanged = new CanonicalMutationResult(false, false, currentRevision,
@@ -5875,7 +5992,8 @@ public class StoryNpcsApplicationService {
                 rememberQuestMutation(request, fingerprint, unchanged);
                 return QuestMutationExecution.resultOnly(unchanged);
             }
-            boolean objectiveExists = quest.getObjectives() != null && quest.getObjectives().stream()
+            boolean objectiveExists = request.action() == QuestProgressionMutationRequest.Action.FAIL
+                    || quest.getObjectives() != null && quest.getObjectives().stream()
                     .anyMatch(objective -> objective != null && objective.getId().equals(request.objectiveId()));
             if (!objectiveExists) {
                 CanonicalMutationResult rejected = questMutationFailure(currentRevision, "OBJECTIVE_NOT_FOUND",
@@ -5898,7 +6016,8 @@ public class StoryNpcsApplicationService {
             } else {
                 QuestProgressState state = progression.getQuestState(request.questId());
                 if (request.action() == QuestProgressionMutationRequest.Action.START) {
-                    if (state.getStatus() == QuestProgressState.Status.COMPLETED) {
+                    if (state.getStatus() == QuestProgressState.Status.COMPLETED
+                            || state.getStatus() == QuestProgressState.Status.FAILED) {
                         // A re-run starts clean: stale objective counts would
                         // otherwise satisfy every objective on the first progress tick.
                         state.getObjectiveCounts().clear();
@@ -5910,6 +6029,8 @@ public class StoryNpcsApplicationService {
                             && quest.getObjectives() != null
                             && quest.getObjectives().stream().allMatch(objective -> objective != null
                                     && state.getCount(objective.getId()) >= objective.getRequiredCount());
+                } else if (request.action() == QuestProgressionMutationRequest.Action.FAIL) {
+                    state.setStatus(QuestProgressState.Status.FAILED);
                 } else {
                     state.incrementCount(request.objectiveId(), request.amount());
                     QuestObjective objective = quest.getObjectives().stream()
@@ -5942,6 +6063,7 @@ public class StoryNpcsApplicationService {
         String event = switch (request.action()) {
             case START -> "QuestStartEvent";
             case RESET -> "QuestResetEvent";
+            case FAIL -> "QuestFailedEvent";
             case PROGRESS -> "QuestObjectiveProgressEvent";
         };
         CanonicalMutationResult applied = new CanonicalMutationResult(true, false, progression.getQuestRevision(),
@@ -6104,7 +6226,8 @@ public class StoryNpcsApplicationService {
 
         String fingerprint = questCompletionFingerprint(request);
         Object requestLock = questMutationLocks[request.requestId().hashCode() & (questMutationLocks.length - 1)];
-        List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+        RewardOutcome rewards = new RewardOutcome();
+        List<FactionReputationChangeEvent> factionEvents = rewards.factionEvents;
         List<StoryNpcsEvent> notifications = new ArrayList<>();
         QuestCompletionResult result;
         boolean replayed = false;
@@ -6149,7 +6272,7 @@ public class StoryNpcsApplicationService {
                                         result = QuestCompletionResult.rejected("QUEST_NOT_FOUND");
                                     } else {
                                         result = completeQuestUnderLock(request.playerUuid(), quest, progression,
-                                                factionEvents, request.requestId(), fingerprint);
+                                                rewards, request.requestId(), fingerprint);
                                     }
                                 }
                             }
@@ -6175,7 +6298,7 @@ public class StoryNpcsApplicationService {
                                             fe.factionId(), fe.newPoints() - fe.oldPoints(),
                                             faction, notifications));
                         }
-                        notifications.add(new QuestCompleteEvent(request.playerUuid(), request.questId()));
+                        notifications.add(rewards.event(request.playerUuid(), request.questId()));
                     }
                 }
                 if (!replayed) notifications.add(0, questCompletionEvent(request, result, committedRevision[0]));
@@ -6213,9 +6336,40 @@ public class StoryNpcsApplicationService {
                 request.actorId(), request.playerUuid());
     }
 
+    /** What a finished quest gave, for the messages about it. */
+    private static final class RewardOutcome {
+        final List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+        List<QuestReward> received = List.of();
+        List<QuestReward> choices = List.of();
+
+        QuestCompleteEvent event(UUID playerUuid, NamespacedId questId) {
+            return new QuestCompleteEvent(playerUuid, questId, received, choices);
+        }
+    }
+
+    /** In the marks of delivered rewards: luck has decided; and the start of the mark of a reward it kept away. */
+    private static final String LUCK_DECIDED = "luck";
+    private static final String MISSED = "missed|";
+
+    /** Decides which rewards luck keeps away, once for each time a quest is done. @return whether it had to */
+    private boolean decideLuck(Quest quest, PlayerProgression progression) {
+        if (quest.getRewards() == null
+                || quest.getRewards().stream().allMatch(r -> r.getChance() >= QuestReward.ALWAYS)) return false;
+        Set<String> marks = progression.getDeliveredQuestRewards().computeIfAbsent(quest.getId(), key -> new HashSet<>());
+        if (!marks.add(LUCK_DECIDED)) return false;
+        for (int i = 0; i < quest.getRewards().size(); i++) {
+            if (!isLucky(quest.getRewards().get(i))) marks.add(MISSED + i);
+        }
+        return true;
+    }
+
+    private boolean isLucky(QuestReward reward) {
+        return reward.getChance() >= QuestReward.ALWAYS || rewardLuck.nextInt(QuestReward.ALWAYS) < reward.getChance();
+    }
+
     private QuestCompletionResult completeQuestUnderLock(
             UUID playerUuid, Quest quest, PlayerProgression progression,
-            List<FactionReputationChangeEvent> factionEvents,
+            RewardOutcome outcome,
             UUID requestId, String requestFingerprint) {
         NamespacedId questId = quest.getId();
         PlayerProgression snapshot = progression.copy();
@@ -6231,10 +6385,14 @@ public class StoryNpcsApplicationService {
 
         // Durable completion intent before any non-atomic side effect: a crash
         // must leave evidence that this quest's completion was in flight.
-        if (!progression.getPendingQuestCompletions().containsKey(questId)) {
+        boolean luckDecided = decideLuck(quest, progression);
+        boolean isNew = !progression.getPendingQuestCompletions().containsKey(questId);
+        if (isNew) {
             progression.getPendingQuestCompletions().put(questId, new PendingQuestCompletion(
                     requestId, questId, requestFingerprint,
                     state.getStateRevision()));
+        }
+        if (isNew || luckDecided) {
             try {
                 progressionRepository.save(playerUuid, progression);
             } catch (Exception e) {
@@ -6245,6 +6403,18 @@ public class StoryNpcsApplicationService {
             }
         }
 
+        Set<String> marks = progression.getDeliveredQuestRewards().getOrDefault(questId, Set.of());
+        List<Integer> lucky = quest.getRewards() == null ? List.of()
+                : java.util.stream.IntStream.range(0, quest.getRewards().size())
+                        .filter(i -> !marks.contains(MISSED + i)).boxed().toList();
+        List<Integer> toPick = lucky.stream().filter(i -> quest.getRewards().get(i).isPick()).toList();
+        // With only one left there is nothing to pick.
+        List<Integer> given = toPick.size() == 1 ? lucky
+                : lucky.stream().filter(i -> !quest.getRewards().get(i).isPick()).toList();
+        outcome.received = given.stream().map(i -> quest.getRewards().get(i).copy()).toList();
+        outcome.choices = toPick.size() == 1 ? List.of()
+                : toPick.stream().map(i -> quest.getRewards().get(i).copy()).toList();
+
         int rewardsApplied = 0;
         try {
             // Non-atomic rewards (XP/item grants) are marked durably BEFORE their
@@ -6252,13 +6422,13 @@ public class StoryNpcsApplicationService {
             // so each is delivered exactly once. Faction rewards ride the terminal
             // commit — they are atomic with the completed state.
             if (quest.getRewards() != null) {
-                int index = 0;
-                for (QuestReward reward : quest.getRewards()) {
-                    String rewardKey = index++ + "|" + reward.getType()
+                for (int index : given) {
+                    QuestReward reward = quest.getRewards().get(index);
+                    String rewardKey = index + "|" + reward.getType()
                             + "|" + reward.getTarget() + "|" + reward.getAmount();
                     if (reward.getType() == QuestReward.Type.CUSTOM) rewardKey += "|" + reward.getCustomType();
                     switch (reward.getType()) {
-                        case EXPERIENCE, ITEM, COMMAND, CUSTOM -> {
+                        case EXPERIENCE, ITEM, COMMAND, CUSTOM, TITLE -> {
                             Set<String> delivered = progression.getDeliveredQuestRewards().get(questId);
                             if (delivered != null && delivered.contains(rewardKey)) {
                                 break; // granted before a failed commit — never deliver twice
@@ -6287,7 +6457,7 @@ public class StoryNpcsApplicationService {
             }
 
             rewardsApplied = commitQuestCompletion(
-                    playerUuid, quest, progression, state, factionEvents, rewardsApplied);
+                    playerUuid, quest, progression, state, outcome, rewardsApplied);
         } catch (Exception e) {
             System.err.println("Failed to complete quest " + questId + " for player " + playerUuid + ": " + e.getMessage());
             return QuestCompletionResult.failed("REWARD_EXECUTION_FAILED", rewardsApplied);
@@ -6305,25 +6475,27 @@ public class StoryNpcsApplicationService {
      */
     private int commitQuestCompletion(
             UUID playerUuid, Quest quest, PlayerProgression progression,
-            QuestProgressState state, List<FactionReputationChangeEvent> factionEvents,
+            QuestProgressState state, RewardOutcome outcome,
             int rewardsApplied) throws IOException {
         NamespacedId questId = quest.getId();
         PlayerProgression commitSnapshot = progression.copy();
         try {
             boolean factionStandingChanged = false;
-            if (quest.getRewards() != null) {
-                for (QuestReward reward : quest.getRewards()) {
-                    if (reward.getType() != QuestReward.Type.FACTION_POINTS) continue;
-                    NamespacedId factionId = NamespacedId.of(reward.getTarget());
-                    Faction faction = registry.getFaction(factionId).orElseThrow();
-                    int oldPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
-                    progression.adjustFactionScore(factionId, reward.getAmount(), faction.getDefaultPoints());
-                    int newPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
-                    factionEvents.add(new FactionReputationChangeEvent(
-                            playerUuid, factionId, oldPoints, newPoints, "quest"));
-                    rewardsApplied++;
-                    factionStandingChanged = true;
-                }
+            for (QuestReward reward : outcome.received) {
+                if (reward.getType() != QuestReward.Type.FACTION_POINTS) continue;
+                NamespacedId factionId = NamespacedId.of(reward.getTarget());
+                Faction faction = registry.getFaction(factionId).orElseThrow();
+                int oldPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
+                progression.adjustFactionScore(factionId, reward.getAmount(), faction.getDefaultPoints());
+                int newPoints = progression.getFactionScore(factionId, faction.getDefaultPoints());
+                outcome.factionEvents.add(new FactionReputationChangeEvent(
+                        playerUuid, factionId, oldPoints, newPoints, "quest"));
+                rewardsApplied++;
+                factionStandingChanged = true;
+            }
+            if (!outcome.choices.isEmpty()) {
+                progression.addRewardChoice(new RewardChoice(
+                        UUID.randomUUID(), questId.toString(), quest.getTitle(), outcome.choices));
             }
             // Keep the typed faction-mutation revision consistent with this internal,
             // already-canonical (locked, revisioned quest-completion) reward commit so a
@@ -6353,6 +6525,10 @@ public class StoryNpcsApplicationService {
         var override = rewardSideEffectOverride;
         if (override != null) {
             override.accept(playerUuid, reward);
+            return;
+        }
+        if (reward.getType() == QuestReward.Type.TITLE) {
+            earnTitle(playerUuid, NamespacedId.of(reward.getTarget()));
             return;
         }
         if (minecraftServer == null) return;
@@ -6422,6 +6598,137 @@ public class StoryNpcsApplicationService {
                 }
             }
             default -> throw new IllegalStateException("unsupported reward side effect: " + reward.getType());
+        }
+    }
+
+    // ---- rewards outside of quests, and those to pick from ----
+
+    /** What a player got at once, and what they can pick one of; both can be empty. */
+    public record GivenRewards(List<QuestReward> received, List<QuestReward> choices) {}
+
+    /**
+     * Gives rewards to a player who is online, with the same luck and choice as the rewards of a
+     * quest. A reward that can't be given, such as an item of a mod that is gone, is left out and
+     * reported in the log; the others still arrive.
+     *
+     * @param source the board, event or whatever else they come from
+     * @param title  what players call that; shown when they pick one
+     */
+    public GivenRewards giveRewards(UUID playerUuid, List<QuestReward> rewards, NamespacedId source, String title) {
+        List<QuestReward> lucky = rewards.stream().filter(this::isLucky).map(QuestReward::copy).toList();
+        List<QuestReward> choices = lucky.stream().filter(QuestReward::isPick).toList();
+        if (choices.size() == 1) choices = List.of();
+        if (!choices.isEmpty()) {
+            RewardChoice choice = new RewardChoice(UUID.randomUUID(), source.toString(), title, choices);
+            if (!changeProgression(playerUuid, progression -> {
+                progression.addRewardChoice(choice);
+                return true;
+            })) choices = List.of();
+        }
+        boolean picks = !choices.isEmpty();
+        List<QuestReward> received = lucky.stream().filter(reward -> !(picks && reward.isPick()))
+                .filter(reward -> giveReward(playerUuid, reward, source)).toList();
+        return new GivenRewards(received, choices);
+    }
+
+    /** @return whether the player got it */
+    public boolean giveReward(UUID playerUuid, QuestReward reward, NamespacedId source) {
+        Quest checked = new Quest(source, "");
+        checked.setRewards(List.of(reward));
+        QuestCompletionResult problem = validateQuestRewards(playerUuid, checked);
+        try {
+            if (problem != null) throw new IllegalStateException(problem.code());
+            if (reward.getType() == QuestReward.Type.FACTION_POINTS) {
+                adjustFactionPoints(playerUuid, NamespacedId.of(reward.getTarget()), reward.getAmount());
+            } else {
+                deliverQuestReward(playerUuid, source, reward);
+            }
+            return true;
+        } catch (RuntimeException e) {
+            System.err.println("[StoryNPCs] reward " + reward.getType() + " " + reward.getTarget() + " of " + source
+                    + " could not be given to " + playerUuid + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** The choices that wait for this player, the oldest first. */
+    public List<RewardChoice> rewardChoices(UUID playerUuid) {
+        if (progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) return List.of();
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            return List.copyOf(progression.getRewardChoices());
+        }
+    }
+
+    /**
+     * Gives the player the reward they picked. The choice is gone from the file before the reward
+     * is given, so nobody can pick twice.
+     *
+     * @return what they got; empty when there is no such choice, or it can't be given and still waits
+     */
+    public Optional<QuestReward> pickReward(UUID playerUuid, UUID choiceId, int index) {
+        RewardChoice choice = rewardChoices(playerUuid).stream()
+                .filter(c -> c.id().equals(choiceId)).findFirst().orElse(null);
+        if (choice == null || index < 0 || index >= choice.rewards().size()) return Optional.empty();
+        QuestReward picked = choice.rewards().get(index);
+        NamespacedId source = NamespacedId.of(choice.source());
+        Quest checked = new Quest(source, "");
+        checked.setRewards(List.of(picked));
+        if (validateQuestRewards(playerUuid, checked) != null) return Optional.empty();
+        if (!changeProgression(playerUuid, progression ->
+                progression.getRewardChoices().removeIf(c -> c.id().equals(choiceId)))) return Optional.empty();
+        return giveReward(playerUuid, picked, source) ? Optional.of(picked) : Optional.empty();
+    }
+
+    // ---- quest boards ----
+
+    /**
+     * Lets {@code use} look at, and change, what a player has from a board. The board is brought up
+     * to date first, so that nobody can use tasks whose time is over.
+     *
+     * @return what {@code use} answered; empty when the player's data is damaged, or the change could not be saved
+     */
+    public <T> Optional<T> useBoard(UUID playerUuid, com.storynpcs.domain.board.QuestBoard board,
+                                    java.util.function.BiFunction<BoardBook, java.util.function.Predicate<BoardTask>, T> use) {
+        if (progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) return Optional.empty();
+        java.util.function.Predicate<BoardTask> allowed = task -> meetsConditions(playerUuid, task.getConditions());
+        var now = board.getReset().periodAt(Instant.now(), com.storynpcs.config.ServerSettings.daySchedule(), board.getResetHours());
+        var answer = new Object() { T given; boolean changed; };
+        boolean saved = changeProgression(playerUuid, progression -> {
+            BoardBook book = new BoardBook(progression, board);
+            book.refresh(now, allowed, task -> registry.getQuest(task).isPresent(),
+                    java.util.concurrent.ThreadLocalRandom.current().nextLong());
+            answer.given = use.apply(book, allowed);
+            answer.changed = book.isChanged();
+            return answer.changed;
+        });
+        return saved || !answer.changed ? Optional.ofNullable(answer.given) : Optional.empty();
+    }
+
+    /** The player gets new tasks from this board the next time; what they have begun of it is gone. */
+    public boolean forgetBoard(UUID playerUuid, NamespacedId board) {
+        return progressionRepository != null && !progressionRepository.isUnavailable(playerUuid)
+                && changeProgression(playerUuid, progression -> BoardBook.clear(progression, board));
+    }
+
+    /** Saves the change at once; without a change or when it can't be saved, everything stays as it was. */
+    private boolean changeProgression(UUID playerUuid, java.util.function.Predicate<PlayerProgression> change) {
+        Object playerLock = progressionMutationLocks[playerUuid.hashCode() & (progressionMutationLocks.length - 1)];
+        synchronized (playerLock) {
+            PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+            synchronized (progression) {
+                PlayerProgression before = progression.copy();
+                if (!change.test(progression)) return false;
+                try {
+                    progressionRepository.save(playerUuid, progression);
+                    return true;
+                } catch (Exception e) {
+                    progression.restoreFrom(before);
+                    System.err.println("[StoryNPCs] what " + playerUuid + " did could not be saved: "
+                            + e.getMessage());
+                    return false;
+                }
+            }
         }
     }
 
@@ -6730,6 +7037,12 @@ public class StoryNpcsApplicationService {
                             }
                         }
                     }
+                    case TITLE -> {
+                        // One that is gone now still counts, for when it comes back.
+                        if (NamespacedId.parse(reward.getTarget()).isEmpty()) {
+                            return QuestCompletionResult.rejected("INVALID_REWARD");
+                        }
+                    }
                     case CUSTOM -> {
                         if (reward.getCustomType().isBlank() || reward.getTarget() == null
                                 || reward.getTarget().isBlank() || reward.getAmount() <= 0) {
@@ -6907,6 +7220,103 @@ public class StoryNpcsApplicationService {
             if (forgotten > 0) saveProgression(playerUuid, progression);
             return forgotten;
         }
+    }
+
+    // ---- the log of defeats and boss drops ----
+
+    /**
+     * Like experience, this is saved with the world, together with the inventories that go with it.
+     */
+    public void addNpcDefeats(UUID playerUuid, NamespacedId npcId, int times) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setNpcDefeats(npcId, (int) Math.min(Integer.MAX_VALUE,
+                    (long) progression.getNpcDefeats(npcId) + times));
+        }
+    }
+
+    /** @return whether it is new in the log of the player */
+    public boolean addBossDrop(UUID playerUuid, NamespacedId npcId, String item, int amount) {
+        return progressionRepository.getOrCreate(playerUuid).addBossDrop(npcId, item, amount);
+    }
+
+    public void setNpcDefeats(UUID playerUuid, NamespacedId npcId, int times) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        progression.setNpcDefeats(npcId, times);
+        saveProgression(playerUuid, progression);
+    }
+
+    /** Forgets how often the player beat an NPC and what they got from it. */
+    public void clearBossLog(UUID playerUuid, NamespacedId npcId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setNpcDefeats(npcId, 0);
+            progression.clearBossDrops(npcId);
+        }
+        saveProgression(playerUuid, progression);
+    }
+
+    /** Whether ranking boards leave this player out. Scoreboards know them only by their name. */
+    public void hideFromRankings(UUID playerUuid, String name, boolean hidden) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            progression.setHiddenFromRankings(hidden);
+            if (progression.getLastName().isBlank()) progression.setLastName(name);
+        }
+        saveProgression(playerUuid, progression);
+    }
+
+    // ---- titles ----
+
+    private static TitleEvent titleEvent(UUID playerUuid, NamespacedId titleId, TitleEvent.Kind kind) {
+        return new TitleEvent(playerUuid, titleId, kind);
+    }
+
+    /** Gives a player a title for good; false when they had it. */
+    public boolean earnTitle(UUID playerUuid, NamespacedId titleId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (!progression.getEarnedTitles().add(titleId)) return false;
+            saveProgression(playerUuid, progression);
+        }
+        eventPublisher.publish(titleEvent(playerUuid, titleId, TitleEvent.Kind.EARNED));
+        return true;
+    }
+
+    /** Takes a title away, also when the player wears it; false when they did not have it. */
+    public boolean loseTitle(UUID playerUuid, NamespacedId titleId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        synchronized (progression) {
+            if (!progression.getEarnedTitles().remove(titleId)) return false;
+            if (titleId.equals(progression.getWornTitle())) progression.setWornTitle(null);
+            saveProgression(playerUuid, progression);
+        }
+        eventPublisher.publish(titleEvent(playerUuid, titleId, TitleEvent.Kind.LOST));
+        return true;
+    }
+
+    /**
+     * Puts a title on, in place of the one that is worn.
+     *
+     * @param titleId null to wear none
+     * @return false when the player has not earned it, or it is not in use
+     */
+    public boolean wearTitle(UUID playerUuid, NamespacedId titleId) {
+        PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
+        NamespacedId before;
+        synchronized (progression) {
+            if (titleId != null && (!progression.getEarnedTitles().contains(titleId)
+                    || registry.getTitle(titleId).filter(com.storynpcs.domain.title.Title::isEnabled).isEmpty())) {
+                return false;
+            }
+            before = progression.getWornTitle();
+            if (java.util.Objects.equals(before, titleId)) return true;
+            progression.setWornTitle(titleId);
+            saveProgression(playerUuid, progression);
+        }
+        if (before != null) eventPublisher.publish(titleEvent(playerUuid, before, TitleEvent.Kind.TAKEN_OFF));
+        if (titleId != null) eventPublisher.publish(titleEvent(playerUuid, titleId, TitleEvent.Kind.PUT_ON));
+        return true;
     }
 
     /** Lets the player have all lessons of this trainer again; false when there was none to forget. */
@@ -8361,13 +8771,13 @@ public class StoryNpcsApplicationService {
                         unresolved++; // in-flight completion can no longer be proven eligible
                         continue;
                     }
-                    List<FactionReputationChangeEvent> factionEvents = new ArrayList<>();
+                    RewardOutcome rewards = new RewardOutcome();
                     QuestCompletionResult resumed = completeQuestUnderLock(
-                            playerUuid, quest, progression, factionEvents,
+                            playerUuid, quest, progression, rewards,
                             pending.requestId(), pending.payloadFingerprint());
                     if (resumed.outcome() == QuestCompletionResult.Outcome.COMPLETED) {
-                        notifications.addAll(factionEvents);
-                        notifications.add(new QuestCompleteEvent(playerUuid, questId));
+                        notifications.addAll(rewards.factionEvents);
+                        notifications.add(rewards.event(playerUuid, questId));
                     } else if (resumed.outcome() != QuestCompletionResult.Outcome.ALREADY_COMPLETED) {
                         unresolved++;
                     }

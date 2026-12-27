@@ -257,6 +257,11 @@ public class YamlDefinitionLoader {
                 result.addError(sourceName, 1, 1, "SCHEMA_MISSING_ID", "Quest definition must declare an 'id'");
                 return null;
             }
+            if (com.storynpcs.domain.board.BoardRolls.isRoll(quest.getId())) {
+                result.addError(sourceName, 1, 1, "QUEST_ID_RESERVED", "The ids of namespace '"
+                        + com.storynpcs.domain.board.BoardRolls.NAMESPACE + "' are for the tasks of quest boards");
+                return null;
+            }
             if (registry.getQuest(quest.getId()).isPresent()) {
                 result.addError(sourceName, 1, 1, "DUPLICATE_DEFINITION_ID",
                         "Duplicate Quest ID '" + quest.getId() + "' is already defined in another file");
@@ -642,6 +647,66 @@ public class YamlDefinitionLoader {
             }
         }
         return region;
+    }
+
+    /** What players can earn and wear above their name. */
+    public com.storynpcs.domain.title.Title loadTitle(
+            String yamlContent, String sourceName, ValidationResult result) {
+        var title = loadBoundedDefinition(yamlContent, sourceName, result,
+                com.storynpcs.domain.title.Title.class, "title",
+                com.storynpcs.domain.title.Title.SCHEMA_VERSION,
+                com.storynpcs.domain.title.Title::getId,
+                com.storynpcs.domain.title.Title::getSchemaVersion,
+                registry::getTitle, registry::registerTitle);
+        if (title != null) {
+            var problems = title.validate();
+            result.merge(problems);
+            if (problems.hasErrors()) {
+                registry.removeTitle(title.getId());
+                return null;
+            }
+        }
+        return title;
+    }
+
+    /** Boards with new tasks for every player each day. */
+    public com.storynpcs.domain.board.QuestBoard loadBoard(
+            String yamlContent, String sourceName, ValidationResult result) {
+        var board = loadBoundedDefinition(yamlContent, sourceName, result,
+                com.storynpcs.domain.board.QuestBoard.class, "board",
+                com.storynpcs.domain.board.QuestBoard.SCHEMA_VERSION,
+                com.storynpcs.domain.board.QuestBoard::getId,
+                com.storynpcs.domain.board.QuestBoard::getSchemaVersion,
+                registry::getBoard, registry::registerBoard);
+        if (board != null) {
+            var problems = board.validate();
+            result.merge(problems);
+            if (problems.hasErrors()) {
+                registry.removeBoard(board.getId());
+                return null;
+            }
+        }
+        return board;
+    }
+
+    /** Raids, invasions, caravans and other things that happen in the world. */
+    public com.storynpcs.domain.worldevent.WorldEvent loadEvent(
+            String yamlContent, String sourceName, ValidationResult result) {
+        var event = loadBoundedDefinition(yamlContent, sourceName, result,
+                com.storynpcs.domain.worldevent.WorldEvent.class, "event",
+                com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION,
+                com.storynpcs.domain.worldevent.WorldEvent::getId,
+                com.storynpcs.domain.worldevent.WorldEvent::getSchemaVersion,
+                registry::getEvent, registry::registerEvent);
+        if (event != null) {
+            var problems = event.validate();
+            result.merge(problems);
+            if (problems.hasErrors()) {
+                registry.removeEvent(event.getId());
+                return null;
+            }
+        }
+        return event;
     }
 
     /** P8-6 custom-GUI family: bounded layout trees with element-path diagnostics. */
@@ -1053,6 +1118,9 @@ public class YamlDefinitionLoader {
             case "transform", "transforms" -> "transforms";
             case "naturalspawn", "naturalspawns" -> "naturalspawns";
             case "region", "regions" -> "regions";
+            case "title", "titles" -> "titles";
+            case "board", "boards" -> "boards";
+            case "event", "events" -> "events";
             case "guilayout", "guilayouts", "guis" -> "guilayouts";
             case "preset", "presets" -> "presets";
             case "script", "scripts" -> "scripts";
@@ -1151,6 +1219,9 @@ public class YamlDefinitionLoader {
             case "transforms" -> loadTransform(content, file.toString(), result);
             case "naturalspawns" -> loadNaturalSpawn(content, file.toString(), result);
             case "regions" -> loadRegion(content, file.toString(), result);
+            case "titles" -> loadTitle(content, file.toString(), result);
+            case "boards" -> loadBoard(content, file.toString(), result);
+            case "events" -> loadEvent(content, file.toString(), result);
             case "guilayouts" -> loadGuiLayout(content, file.toString(), result);
             case "presets" -> loadModelPreset(content, file.toString(), result);
             case "scripts" -> loadScript(content, file.toString(), result);
@@ -1194,7 +1265,7 @@ public class YamlDefinitionLoader {
     private static java.util.Map<String, String> familyNames() {
         var names = new java.util.LinkedHashMap<String, String>();
         for (String family : java.util.List.of("npc", "dialogue", "faction", "quest", "transport", "template",
-                "spawner", "worldtool", "recipe", "scene", "transform", "naturalspawn", "region", "guilayout", "preset",
+                "spawner", "worldtool", "recipe", "scene", "transform", "naturalspawn", "region", "title", "event", "board", "guilayout", "preset",
                 "script", "animation")) {
             names.put(family, family + "s");
         }

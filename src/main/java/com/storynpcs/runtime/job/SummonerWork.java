@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -29,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * SPAWNER job: calls NPCs and mobs to the NPC's side, never more than
@@ -76,21 +78,14 @@ public final class SummonerWork {
     private static @Nullable Mob call(StoryNpcEntity npc, ServerLevel level, Caller kind, double radius,
                                       @Nullable LivingEntity target, boolean withItsLevel) {
         Mob mob = kind.create();
-        BlockPos place = mob == null ? null : findPlace(npc, level, mob, radius);
+        BlockPos place = mob == null ? null : findPlace(level, npc.blockPosition(), mob, 0, radius);
         if (place == null) return null;
         mob.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, npc.getRandom().nextFloat() * 360.0F, 0.0F);
-        SavedTags.putUuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY, npc.getUUID());
         if (mob instanceof StoryNpcEntity helper) {
             var levels = helper.getDefinition().map(NpcDefinition::getLevel).orElse(null);
             if (levels == null ? withItsLevel : levels.getFrom() == LevelSource.CALLER) helper.takeLevelOf(npc);
-            // Not saved with the chunk: the job refills them, so an unloaded
-            // copy can never come back on top of its replacement.
-            mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
-        } else {
-            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(
-                    mob, level, level.getCurrentDifficultyAt(place), EntitySpawnReason.MOB_SUMMONED, null);
         }
-        level.addFreshEntityWithPassengers(mob);
+        enter(mob, level, place, npc.getUUID());
         NpcGestures.summon(npc, mob);
         if (target != null) sendAt(mob, target);
         return mob;
@@ -114,6 +109,40 @@ public final class SummonerWork {
         return came;
     }
 
+    /**
+     * One enemy comes to a place, for something that is no NPC. A mob that is read back from disk
+     * later is a leftover, see {@link #isLeftover}, and an NPC is never written there.
+     *
+     * @param id    an NPC of this server, or a kind of mob
+     * @param owner stamped into it, as for a summoner
+     * @param near  no closer than this many blocks
+     * @return null when there is no such thing or no room for it
+     */
+    public static @Nullable Mob callTo(ServerLevel level, BlockPos middle, NamespacedId id, UUID owner,
+                                       double near, double far) {
+        List<Caller> kinds = new ArrayList<>();
+        addNpc(kinds, level, id);
+        if (kinds.isEmpty()) addMob(kinds, level, id);
+        Mob mob = kinds.isEmpty() ? null : kinds.getFirst().create();
+        BlockPos place = mob == null ? null : findPlace(level, middle, mob, near, far);
+        if (place == null) return null;
+        mob.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
+        enter(mob, level, place, owner);
+        return mob;
+    }
+
+    private static void enter(Mob mob, ServerLevel level, BlockPos place, UUID owner) {
+        SavedTags.putUuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY, owner);
+        if (mob instanceof StoryNpcEntity) {
+            // Not saved with the chunk: an unloaded copy can never come back on top of its replacement.
+            mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
+        } else {
+            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(
+                    mob, level, level.getCurrentDifficultyAt(place), EntitySpawnReason.MOB_SUMMONED, null);
+        }
+        level.addFreshEntityWithPassengers(mob);
+    }
+
     /** Whoever this NPC called disappears, when it is set up that way. For the end of the NPC itself. */
     public static void dismissWhenDone(StoryNpcEntity npc, @Nullable JobInstance job) {
         if (job != null && job.getConfig().isSpawnsLeave()
@@ -129,12 +158,17 @@ public final class SummonerWork {
      * not come back. NPCs are never written to disk in the first place, except hired ones, who stay.
      */
     public static boolean isLeftover(net.minecraft.world.entity.Entity entity) {
-        return entity instanceof Mob mob && !(mob instanceof StoryNpcEntity) && !belongsToPlayer(mob)
+        return isCalled(entity) && !(entity instanceof StoryNpcEntity);
+    }
+
+    /** Came because somebody called it, and no player has taken it over. */
+    public static boolean isCalled(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof Mob mob && !belongsToPlayer(mob)
                 && SavedTags.uuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY).isPresent();
     }
 
     /** Hired, tamed or named: a player has taken it over, so it stays. */
-    private static boolean belongsToPlayer(Mob mob) {
+    public static boolean belongsToPlayer(Mob mob) {
         if (mob instanceof StoryNpcEntity npc) return npc.isHired();
         return mob.hasCustomName() || mob instanceof OwnableEntity pet && pet.getOwnerReference() != null;
     }
@@ -162,7 +196,8 @@ public final class SummonerWork {
         return called;
     }
 
-    private static void sendAt(Mob mob, LivingEntity target) {
+    /** Fights this target, unless it has another one already. */
+    public static void sendAt(Mob mob, LivingEntity target) {
         if (mob == target) return;
         if (mob instanceof StoryNpcEntity npc) {
             if (npc.getThreatManager().getCurrentTarget().isEmpty()) {
@@ -205,21 +240,22 @@ public final class SummonerWork {
     }
 
     /**
-     * Ground near the summoner's own height, so that a boss in a cellar is not helped by
+     * Ground near the height of the middle, so that a boss in a cellar is not helped by
      * mobs on the roof. Under the open sky the top of the next hill will do as well.
      */
-    private static @Nullable BlockPos findPlace(StoryNpcEntity npc, ServerLevel level, Mob mob, double workRadius) {
-        int radius = (int) Math.clamp(workRadius, 2.0, 32.0);
+    public static @Nullable BlockPos findPlace(ServerLevel level, BlockPos middle, Mob mob, double near, double far) {
+        int radius = (int) Math.clamp(far, 2.0, 32.0);
+        RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < PLACE_TRIES; attempt++) {
-            BlockPos column = npc.blockPosition().offset(
-                    npc.getRandom().nextInt(radius * 2 + 1) - radius, 0,
-                    npc.getRandom().nextInt(radius * 2 + 1) - radius);
+            BlockPos column = middle.offset(random.nextInt(radius * 2 + 1) - radius, 0,
+                    random.nextInt(radius * 2 + 1) - radius);
+            if (column.distSqr(middle) < near * near) continue;
             if (!level.isLoaded(column) || !level.getWorldBorder().isWithinBounds(column)) continue;
             for (int step = 0; step <= MAX_STEP; step++) {
                 if (fits(level, mob, column.above(step))) return column.above(step);
                 if (fits(level, mob, column.below(step))) return column.below(step);
             }
-            if (level.canSeeSky(npc.blockPosition())) {
+            if (level.canSeeSky(middle)) {
                 BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
                 if (fits(level, mob, top)) return top;
             }

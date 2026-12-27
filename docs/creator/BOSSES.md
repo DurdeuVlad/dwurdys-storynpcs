@@ -71,6 +71,25 @@ Only players who fight count: who hit the boss, were hit by it or healed a fight
 
 **Levels.** The level of a boss counts for these attacks too, and helpers who are NPCs without a level of their own come with the level of the boss.
 
+## The log of drops
+
+The journal has a page **Bosses**. For each boss it shows how often the player beat it, and a slot for everything it can drop: green with the item once the player has picked one up, faint until then. A boss that nobody finds now, such as one from a world event, stays in the journal of those who beat it. A **secret boss** comes into the journal with the first victory over it.
+
+- Every NPC with a boss bar or a boss fight has a log. It is made from its drops, and there is nothing to set up. When you change the drops, the log changes with them, and nobody loses what they have.
+- An item counts for whoever picks it up from the boss. Traded items and things that somebody threw away do not count.
+- A victory counts for everybody whose quests it counts for, see [who gets the drops](PARTIES.md#for-owners-who-gets-the-drops).
+- Counting starts with version 1.8.0.
+
+Two conditions use the log, in conversations, [titles](TITLES.md), regions and everywhere else. The first one works for every NPC, not only for bosses:
+
+```yaml
+conditions:
+  - {type: NPC_DEFEATS, target: "storynpcs:goblin", operator: ">=", value: "100"}
+  - {type: BOSS_DROPS, target: "storynpcs:bandit_chief", operator: ">=", value: "3"}
+```
+
+`BOSS_DROPS` counts different items, not how many of each.
+
 ## Commands
 
 | Command | What it does |
@@ -85,14 +104,18 @@ Only players who fight count: who hit the boss, were hit by it or healed a fight
 | `/storynpcs boss edit <npc> add <path> <value>` | Adds an attack (`attacks circle`, `phases.2.attacks helpers minecraft:zombie`, `attacks spell irons_spellbooks:fireball`) or a phase (`phases 50`, begins at 50 percent health). |
 | `/storynpcs boss edit <npc> remove <path>` | Takes out an attack, a phase or a value. |
 
+| `/storynpcs boss log <player>` | Every NPC the player has beaten, how often, and how many drops of each boss they have. |
+| `/storynpcs boss log <player> <npc>` | One of them with all its drops and their chances. |
+| `/storynpcs boss log <player> <npc> defeats <times>`, `found <item>`, `found all`, `clear` | Changes the log of a player, for example to make up for a lost item. |
+
 A path is made of the names in the file, and entries count from 1: `phases.2.attacks.1.radius`. The Tab key completes paths and values. All of it works from the console and command blocks.
 
 To start, reset and steer fights a player needs the permission `storynpcs.bosses`, to change them `storynpcs.npcs`.
 
 ## Settings of the server
 
-In `config/storynpcs-server.toml` or with `/storynpcs config`: turn all boss fights off, make every boss easier or harder at once (`bosses.healthPercent`, `bosses.damagePercent`, `bosses.warningPercent`), and turn off growing, starting over or the arena rule. All of them are in [settings](../CONFIGURATION.md#all-settings).
+In `config/storynpcs-server.toml` or with `/storynpcs config`: turn all boss fights off, make every boss easier or harder at once (`bosses.healthPercent`, `bosses.damagePercent`, `bosses.warningPercent`), and turn off growing, starting over or the arena rule. `bosses.dropLog` turns the log of drops off, `bosses.dropLogMissing` hides what players have not found yet behind a question mark, `bosses.dropLogChances` shows how likely each drop is, and `bosses.dropLogAnnounce` tells players in the chat about each new one. All of them are in [settings](../CONFIGURATION.md#all-settings).
 
 ## For mods
 
-`com.storynpcs.api.event.NpcBossFightEvent` tells when a fight starts, a phase begins, the boss starts over or is defeated.
+`com.storynpcs.api.event.NpcBossFightEvent` tells when a fight starts, a phase begins, the boss starts over or is defeated. `BossDropEvent` tells when a player picks up a drop of a boss, and whether it was the last one missing.

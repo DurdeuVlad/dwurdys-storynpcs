@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: "merrowhaven:osric_in_town"
+title: "Osric"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "My hero! For you everything has the special price. It is the same price, but I say it nicely."
+    options:
+      - text: "Show me what you have."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "TRADER" }
+      - text: "How is the new stall?"
+        targetNodeId: "stall"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  stall:
+    id: "stall"
+    text: "No wheels, no axles, no worries. I should have been robbed years ago."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Tell your friends! Tell strangers!"

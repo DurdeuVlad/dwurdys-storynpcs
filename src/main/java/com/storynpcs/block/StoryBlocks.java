@@ -62,6 +62,17 @@ public final class StoryBlocks {
             forAuthors("scripted_block", author(), ScriptedBlock::new);
     public static final DeferredHolder<Block, StoryDoorBlock> SCRIPTED_DOOR =
             withItem("scripted_door", author(), StoryDoorBlock::new, AuthorDoorItem::new);
+    public static final DeferredHolder<Block, RankingBoardBlock> RANKING_BOARD =
+            forAuthors("ranking_board", author().sound(SoundType.WOOD).noOcclusion(),
+                    RankingBoardBlock::new);
+
+    public static final DeferredHolder<Block, QuestBoardBlock> QUEST_BOARD =
+            forAuthors("quest_board", author().sound(SoundType.WOOD).noOcclusion(), QuestBoardBlock::new);
+
+    /** Without an item: only a ranking board places it. */
+    public static final DeferredHolder<Block, BoardPartBlock> BOARD_PART =
+            BLOCKS.register("board_part", id -> new BoardPartBlock(author().sound(SoundType.WOOD).noOcclusion()
+                    .setId(ResourceKey.create(Registries.BLOCK, id))));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BenchBlockEntity>> BENCH_ENTITY =
             entity("carpentry_bench", BenchBlockEntity::new, CARPENTRY_BENCH);
@@ -80,6 +91,10 @@ public final class StoryBlocks {
             entity("scripted_block", ScriptedBlockEntity::new, SCRIPTED_BLOCK);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY =
             entity("scripted_door", DoorBlockEntity::new, SCRIPTED_DOOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RankingBoardEntity>> RANKING_ENTITY =
+            entity("ranking_board", RankingBoardEntity::new, RANKING_BOARD);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuestBoardEntity>> QUEST_BOARD_ENTITY =
+            entity("quest_board", QuestBoardEntity::new, QUEST_BOARD);
 
     /** Needs two free blocks, and an operator like the other blocks for authors. */
     private static final class AuthorDoorItem extends DoubleHighBlockItem {

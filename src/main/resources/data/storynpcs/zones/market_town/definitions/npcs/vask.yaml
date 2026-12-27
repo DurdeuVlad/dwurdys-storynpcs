@@ -1,0 +1,86 @@
+# A boss with three phases and five drops. The journal shows on the page of the bosses which of them a player has found;
+# who has all five earns the secret title in titles/heir.yaml.
+schemaVersion: 1
+id: "merrowhaven:vask"
+display:
+  name: "Vask"
+  title: "The Toll King"
+  skinPainted: "merrowhaven:vask"
+  modelSize: 6
+  bossBarMode: 2
+  bossBarColor: "YELLOW"
+# Rank BOSS makes four times the health and one and a half times the damage of the numbers below.
+level: { from: "RANGE", min: 14, max: 14, rank: "BOSS", statsFor: 14 }
+stats:
+  maxHealth: 55
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 0
+  melee:
+    attackDelayTicks: 30
+  movementSpeed: 0.28
+  aggroRange: 12
+  respawnTimeSeconds: 300
+  xpReward: 6
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  defendAllies: false
+  returnToStart: true
+factionId: "merrowhaven:toll_gang"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+  # Everybody who fought gets drops of their own.
+  lootFor: "FIGHTERS"
+  drops:
+    - { item: { itemId: "minecraft:emerald", count: 6 }, chancePercent: 100 }
+    - { item: { itemId: "minecraft:golden_apple", count: 1 }, chancePercent: 50 }
+    - item: { itemId: "minecraft:goat_horn", count: 1, components: '{"minecraft:custom_name":"\"Horn of the Toll King\""}' }
+      chancePercent: 35
+    - item: { itemId: "minecraft:iron_axe", count: 1, components: '{"minecraft:custom_name":"\"Cartbreaker\"","minecraft:enchantments":{"minecraft:sharpness":3,"minecraft:unbreaking":2}}' }
+      chancePercent: 30
+    - item: { itemId: "minecraft:golden_helmet", count: 1, components: '{"minecraft:custom_name":"\"Crown of Small Coins\"","minecraft:enchantments":{"minecraft:protection":3,"minecraft:unbreaking":3}}' }
+      chancePercent: 20
+boss:
+  # The court. Who runs out of it is out of the fight.
+  arenaRadius: 34
+  startRadius: 9
+  resetSeconds: 10
+  healthPerPlayerPercent: 60
+  damagePerPlayerPercent: 5
+  startLine: "You are standing in my house. That is ten emeralds."
+  resetLine: "Come back with money!"
+  attacks:
+    - { type: "CIRCLE", damage: 6, radius: 4.5, warningTicks: 24 }
+  phases:
+    - name: "The bill"
+      attacks:
+        - { type: "CHARGE", damage: 7, aim: "FARTHEST" }
+    - name: "The collectors"
+      belowHealthPercent: 60
+      line: "Collectors! Somebody here does not want to pay!"
+      helper: "merrowhaven:tollman"
+      helperCount: 2
+      attacks:
+        - { type: "CONE", damage: 6 }
+        - { type: "SHIELD", whileHelpersLive: true }
+    - name: "The debt"
+      belowHealthPercent: 30
+      line: "Then I take the roof! And the walls!"
+      damagePercent: 115
+      pauseTicks: 25
+      look:
+        modelSize: 7
+        tint: 0xFFB070
+        bossBarColor: "RED"
+        movementSpeed: 0.31
+      attacks:
+        - { type: "ROCKS", damage: 5, block: "minecraft:stone_bricks" }
+        - { type: "CHARGE", damage: 7, aim: "FARTHEST" }
+voice:
+  lines:
+    kill:
+      - "Paid."
+    death:
+      - "Keep... the change..."

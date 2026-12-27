@@ -34,6 +34,12 @@ public enum Right {
     TRAVEL("travel"),
     /** To make regions, and to do what they forbid to others. */
     REGIONS("regions"),
+    /** To make world events, and to begin and end them by hand. */
+    EVENTS("events"),
+    /** To make quest boards, to open them for players and to bring new tasks. */
+    BOARDS("boards"),
+    /** To make titles, and to give and take them. */
+    TITLES("titles"),
     /** To see and change the progress, mail and vaults of other players. */
     PLAYERS("players"),
     BUILD("build"),
@@ -87,10 +93,13 @@ public enum Right {
             case QUESTS -> QUESTS;
             case FACTIONS -> FACTIONS;
             case SCENES -> SCENES;
+            case EVENTS -> EVENTS;
             case SPAWNERS, WILD -> SPAWNS;
             case RECIPES -> RECIPES;
             case TRAVEL -> TRAVEL;
             case REGIONS -> REGIONS;
+            case BOARDS -> BOARDS;
+            case TITLES -> TITLES;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;
         };

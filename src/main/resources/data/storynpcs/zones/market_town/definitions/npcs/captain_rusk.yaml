@@ -1,0 +1,41 @@
+# Leads the last stage of events/toll_day.yaml and lives nowhere else. bossBarMode 2 shows a health bar in the fight.
+schemaVersion: 1
+id: "merrowhaven:captain_rusk"
+display:
+  name: "Captain Rusk"
+  title: "Collector of the Toll King"
+  skinPainted: "merrowhaven:captain"
+  bossBarMode: 2
+  bossBarColor: "RED"
+level: { from: "RANGE", min: 13, max: 13, rank: "ELITE", statsFor: 13 }
+stats:
+  maxHealth: 60
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 1
+  melee:
+    attackDelayTicks: 22
+    knockbackStrength: 0.4
+  movementSpeed: 0.3
+  aggroRange: 16
+  xpReward: 8
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole court.
+  defendAllies: false
+factionId: "merrowhaven:toll_gang"
+inventory:
+  lootFor: "FIGHTERS"
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+  drops:
+    - { item: { itemId: "minecraft:emerald", count: 4 }, chancePercent: 100 }
+    - { item: { itemId: "minecraft:golden_apple", count: 1 }, chancePercent: 35 }
+voice:
+  lines:
+    attack:
+      - "Vask sends the bill!"
+      - "Line up. Weapons left, coins right."
+    death:
+      - "Paid... in full..."

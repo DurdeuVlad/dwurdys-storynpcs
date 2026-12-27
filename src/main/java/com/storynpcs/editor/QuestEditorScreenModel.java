@@ -5,16 +5,15 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
+import com.storynpcs.domain.quest.QuestTime;
 
-import com.storynpcs.integration.OutsideKind;
-import com.storynpcs.integration.OutsideMod;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Client-side state for {@link com.storynpcs.client.gui.QuestEditorScreen}.
- * Pure model — no Minecraft types — so the list/edit/row-edit flows are unit-testable.
+ * Pure model — no Minecraft types — so the list and edit flows are unit-testable.
  *
  * The screen owns the widget layout; every mutation lands here first so Save can
  * serialize the working copy and the dirty flag tracks unsaved changes.
@@ -22,9 +21,6 @@ import java.util.List;
 public final class QuestEditorScreenModel {
 
     public enum Mode { LIST, EDIT }
-
-    /** Which list the row-editor modal is targeting. */
-    public enum RowKind { NONE, OBJECTIVE, REWARD }
 
     private List<Quest> quests = new ArrayList<>();
     private Mode mode = Mode.LIST;
@@ -38,10 +34,6 @@ public final class QuestEditorScreenModel {
 
     private int listScroll;
     private String listFilter = "";
-
-    // Row-editor modal state
-    private RowKind rowKind = RowKind.NONE;
-    private int rowIndex = -1;
 
     // Delete two-click confirm
     private boolean deleteArmed;
@@ -122,8 +114,6 @@ public final class QuestEditorScreenModel {
     public boolean isEditingNew() { return isNew; }
     public Quest getEditing() { return editing; }
     public boolean isDirty() { return dirty; }
-    public RowKind getRowKind() { return rowKind; }
-    public int getRowIndex() { return rowIndex; }
     public boolean isDeleteArmed() { return deleteArmed; }
 
     public int getListScroll() { return listScroll; }
@@ -154,7 +144,6 @@ public final class QuestEditorScreenModel {
         this.isNew = false;
         this.dirty = false;
         this.deleteArmed = false;
-        this.rowKind = RowKind.NONE;
         this.mode = Mode.EDIT;
         setStatus("", false);
         return true;
@@ -206,7 +195,6 @@ public final class QuestEditorScreenModel {
         this.isNew = true;
         this.dirty = true;
         this.deleteArmed = false;
-        this.rowKind = RowKind.NONE;
         this.mode = Mode.EDIT;
         setStatus("", false);
         return true;
@@ -216,7 +204,6 @@ public final class QuestEditorScreenModel {
     public void backToList() {
         this.mode = Mode.LIST;
         this.editing = null;
-        this.rowKind = RowKind.NONE;
         this.deleteArmed = false;
         setStatus("", false);
     }
@@ -252,97 +239,35 @@ public final class QuestEditorScreenModel {
         return next;
     }
 
-    /** What this version does not know stays as the author wrote it. */
-    private static String customType(boolean custom, OutsideKind chosen, String before) {
-        if (chosen != null) return chosen.id();
-        return custom && OutsideMod.kind(before).isEmpty() ? before : "";
+    /** As {@link com.storynpcs.domain.quest.QuestTime}; blank is no limit. Anything else is ignored. */
+    public void setTimeLimit(String text) {
+        var seconds = text.isBlank() ? java.util.OptionalInt.of(0) : QuestTime.parse(text);
+        if (editing == null || seconds.isEmpty()) return;
+        editing.setTimeLimitSeconds(seconds.getAsInt());
+        touch();
     }
 
-    /** Opens the row-editor modal for a new or existing row. index=-1 → new row. */
-    public void beginRowEdit(RowKind kind, int index) {
+    /** Puts a step in the place of the one at {@code index}, or behind the others when there is none. */
+    public void putObjective(int index, QuestObjective step) {
         if (editing == null) return;
-        this.rowKind = kind;
-        this.rowIndex = index;
-    }
-
-    public void cancelRowEdit() {
-        this.rowKind = RowKind.NONE;
-        this.rowIndex = -1;
-    }
-
-    /**
-     * Applies the row-editor modal values. For objectives, the row id is preserved
-     * when editing and auto-generated (objective_N) when adding — matching the
-     * command-side behavior in {@code addQuestObjective}.
-     */
-    public void applyRowEdit(String typeRaw, String target, int count) {
-        applyRowEdit(typeRaw, target, count, null, null);
-    }
-
-    public void applyRowEdit(String typeRaw, String target, int count, String description, Boolean consume) {
-        applyRowEdit(typeRaw, target, count, description, consume, null);
-    }
-
-    /**
-     * {@code typeRaw} is one of the types, or the id of a kind of another mod.
-     * {@code description}, {@code consume} and {@code guide} apply to objectives; null keeps the
-     * current value.
-     */
-    public void applyRowEdit(String typeRaw, String target, int count, String description, Boolean consume,
-                             String guide) {
-        if (editing == null || rowKind == RowKind.NONE) return;
-        String t = target != null ? target.trim() : "";
-        if (t.isEmpty()) {
-            setStatus("Target must not be blank.", true);
-            return;
-        }
-        OutsideKind outside = OutsideMod.kind(typeRaw,
-                rowKind == RowKind.OBJECTIVE ? OutsideKind.Use.STEP : OutsideKind.Use.REWARD).orElse(null);
-        if (rowKind == RowKind.OBJECTIVE) {
-            QuestObjective.Type type;
-            try {
-                type = outside != null ? QuestObjective.Type.CUSTOM : QuestObjective.Type.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                setStatus("Invalid objective type '" + typeRaw + "'.", true);
-                return;
-            }
-            QuestObjective o;
-            if (rowIndex >= 0 && rowIndex < editing.getObjectives().size()) {
-                o = editing.getObjectives().get(rowIndex);
-                o.setType(type);
-                if (!t.equals(o.getTarget())) o.setItemData("");
-                o.setTarget(t);
-                o.setRequiredCount(count);
-            } else {
-                o = new QuestObjective(nextObjectiveId(), type, t, count);
-                editing.getObjectives().add(o);
-            }
-            o.setCustomType(customType(type == QuestObjective.Type.CUSTOM, outside, o.getCustomType()));
-            if (description != null) o.setDescription(description.trim());
-            if (guide != null) o.setGuide(guide);
-            if (consume != null) o.setConsume(consume && type == QuestObjective.Type.COLLECT_ITEM);
+        if (index >= 0 && index < editing.getObjectives().size()) {
+            editing.getObjectives().set(index, step);
         } else {
-            QuestReward.Type type;
-            try {
-                type = outside != null ? QuestReward.Type.CUSTOM : QuestReward.Type.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                setStatus("Invalid reward type '" + typeRaw + "'.", true);
-                return;
-            }
-            QuestReward r;
-            if (rowIndex >= 0 && rowIndex < editing.getRewards().size()) {
-                r = editing.getRewards().get(rowIndex);
-                r.setType(type);
-                if (!t.equals(r.getTarget())) r.setItemData("");
-                r.setTarget(t);
-                r.setAmount(count);
-            } else {
-                r = new QuestReward(type, t, count);
-                editing.getRewards().add(r);
-            }
-            r.setCustomType(customType(type == QuestReward.Type.CUSTOM, outside, r.getCustomType()));
+            step.setId(nextObjectiveId());
+            editing.getObjectives().add(step);
         }
-        cancelRowEdit();
+        changedRow();
+    }
+
+    /** Puts a reward in the place of the one at {@code index}, or behind the others when there is none. */
+    public void putReward(int index, QuestReward reward) {
+        if (editing == null) return;
+        if (index >= 0 && index < editing.getRewards().size()) editing.getRewards().set(index, reward);
+        else editing.getRewards().add(reward);
+        changedRow();
+    }
+
+    private void changedRow() {
         touch();
         setStatus("", false);
     }
