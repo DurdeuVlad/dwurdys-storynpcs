@@ -77,6 +77,8 @@ The server and all players need this version.
 - Arrows of NPCs could not be saved with the world, and the log showed an error for each of them.
 - A step to use a ranking board counted only a click on the middle of a large board.
 - The message at the start of an escort showed the id of a Quest Location, such as `old_mill`. It now reads "Old mill".
+- A setting changed by a command could fall back to its old value when another one was changed about half a second
+  earlier, for example by command blocks.
 
 ## [1.7.0] - 2026-12-27
 
