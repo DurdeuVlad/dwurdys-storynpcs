@@ -88,5 +88,8 @@ class SkillCheckTest {
         assertThat(copy.getBonuses().getFirst().getAmount()).isEqualTo(2);
         assertThat(copy.getBonuses().getFirst().getConditions().getFirst().getValue()).isEqualTo("3");
         assertThat(copy.diceOr(Dice.D20)).hasToString("2d6");
+        assertThat(copy.label()).isEqualTo("Charm (2d6)");
+        assertThat(SkillCheck.diceIn(copy.label())).contains(new Dice(2, 6));
+        assertThat(SkillCheck.diceIn("Charm (old)")).isEmpty();
     }
 }

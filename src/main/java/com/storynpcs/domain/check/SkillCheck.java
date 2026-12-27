@@ -7,6 +7,7 @@ import com.storynpcs.domain.common.ValidationResult;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Something players can be good at, such as "Persuasion", and what makes them good at it. Answers in
@@ -75,6 +76,15 @@ public class SkillCheck {
 
     /** The dice of this check, or those of the server. */
     public Dice diceOr(Dice normally) { return dice.isEmpty() ? normally : Dice.parse(dice).orElse(normally); }
+
+    /** For lists in the editor. Dice of its own stand behind the name, such as "Persuasion (3d6)". */
+    public String label() { return dice.isEmpty() ? name : name + " (" + dice + ")"; }
+
+    /** The dice in a {@link #label()}. */
+    public static Optional<Dice> diceIn(String label) {
+        int from = label.lastIndexOf('(');
+        return from < 0 || !label.endsWith(")") ? Optional.empty() : Dice.parse(label.substring(from + 1, label.length() - 1));
+    }
 
     public NamespacedId getId() { return id; }
     public void setId(NamespacedId id) { this.id = id; }

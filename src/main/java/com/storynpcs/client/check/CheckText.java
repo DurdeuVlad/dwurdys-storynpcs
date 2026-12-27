@@ -18,15 +18,19 @@ public final class CheckText {
     /** In front of an answer, such as "[Persuasion 65%]". */
     public static MutableComponent tag(CheckTag check, int waitSeconds) {
         MutableComponent inside = switch (check.state()) {
-            case OPEN -> check.showsChance() ? text("tag.chance", check.name(), check.chance())
-                    : check.showsDifficulty() ? text("tag.difficulty", check.name(), check.difficulty()) : text("tag.name", check.name());
+            case OPEN -> open(check);
             case PASSED -> text("tag.passed", check.name());
-            // The time is over, and the server says so once the answer is chosen.
-            case WAITING -> waitSeconds > 0 ? text("tag.waiting", check.name(), time(waitSeconds)) : text("tag.name", check.name());
+            // Once the time is over, the player can choose it while they still look at it.
+            case WAITING -> waitSeconds > 0 ? text("tag.waiting", check.name(), time(waitSeconds)) : open(check);
             case NEEDS_BETTER -> text("tag.needs_better", check.name());
             case LOST -> text("tag.lost", check.name());
         };
         return isLocked(check, waitSeconds) ? inside.withStyle(ChatFormatting.DARK_GRAY) : inside.withColor(check.color());
+    }
+
+    private static MutableComponent open(CheckTag check) {
+        return check.showsChance() ? text("tag.chance", check.name(), check.chance())
+                : check.showsDifficulty() ? text("tag.difficulty", check.name(), check.difficulty()) : text("tag.name", check.name());
     }
 
     public static boolean isLocked(CheckTag check, int waitSeconds) {
@@ -43,7 +47,8 @@ public final class CheckText {
 
     /** Everything about the check, for whoever points at the answer. */
     public static Component details(CheckTag check, int waitSeconds) {
-        MutableComponent all = check.name().copy().withColor(check.color());
+        // Nothing around it, so that the lines below keep their own colors.
+        MutableComponent all = Component.empty().append(check.name().copy().withColor(check.color()));
         if (!check.about().getString().isBlank()) all = line(all, check.about().copy().withStyle(ChatFormatting.GRAY));
         switch (check.state()) {
             case PASSED -> all = line(all, text("passed_before").withStyle(ChatFormatting.GREEN));

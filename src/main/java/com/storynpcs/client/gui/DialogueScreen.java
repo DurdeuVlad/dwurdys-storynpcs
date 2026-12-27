@@ -14,6 +14,7 @@ import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.network.ServerboundDialogueChoosePayload;
 import com.storynpcs.network.ServerboundToolSessionClosePayload;
 import com.storynpcs.service.CheckTag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -253,7 +254,8 @@ public class DialogueScreen extends UiScreen {
             label.append(model.getOptions().get(i));
             // Consequence hints render dimmed so choices are informed without visual noise
             String hint = model.getOptionHint(i);
-            if (!hint.isEmpty()) label.append(Component.literal(" §e[" + hint + "]"));
+            if (!hint.isEmpty()) label.append(Component.literal(" [" + hint + "]").withStyle(
+                    model.isLocked(i) ? ChatFormatting.DARK_GRAY : ChatFormatting.YELLOW));
             boolean isNew = !label.equals(answer.getMessage());
             answer.active = !model.isLocked(i);
             answer.visible = !isWaitingForDice();

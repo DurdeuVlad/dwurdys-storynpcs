@@ -46,8 +46,7 @@ public final class DialogueTryout {
         VisualEdge answer = choice.answer();
         List<FormText> parts = new ArrayList<>();
         if (answer.getCheck() != null) {
-            parts.add(FormText.of(choice.fails() ? "dialog.try.fails" : "dialog.try.works",
-                    DialogueWords.of(answer.getCheck(), form.catalog())));
+            parts.add(FormText.of(choice.fails() ? "dialog.try.fails" : "dialog.try.works"));
         }
         if (choice.fails()) return parts.getFirst();
         for (DialogueAction action : answer.getActions()) {

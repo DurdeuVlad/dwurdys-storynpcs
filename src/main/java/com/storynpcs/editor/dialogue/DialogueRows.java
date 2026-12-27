@@ -3,6 +3,7 @@ package com.storynpcs.editor.dialogue;
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.domain.check.Dice;
 import com.storynpcs.domain.check.DialogueCheck;
+import com.storynpcs.domain.check.SkillCheck;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
@@ -178,7 +179,8 @@ final class DialogueRows extends RowBuilder {
         if (check == null) return;
         whole(id + ".difficulty", 1, DialogueCheck.MAX_DIFFICULTY, check::getDifficulty, check::setDifficulty)
                 .label(FormText.of("dialog.check.difficulty")).hint(FormText.of("dialog.check.difficulty.hint"));
-        Dice dice = ServerSettings.checkDice();
+        Dice dice = check.getId() == null ? ServerSettings.checkDice() : form.catalog().labelOf(Source.CHECK, check.getId().toString())
+                .flatMap(SkillCheck::diceIn).orElseGet(ServerSettings::checkDice);
         if (!dice.isNone()) {
             boolean extremes = ServerSettings.CHECKS_EXTREMES_DECIDE.get();
             note("dialog.check.odds", dice.toString(), dice.percent(0, check.getDifficulty(), extremes),

@@ -41,7 +41,7 @@ nodes:
         actions:
           - type: "START_QUEST"
             target: "storynpcs:bounty_goblins"
-      - text: "Dangerous work. Surely a little of that comes up front?"
+      - text: "How about some of it up front?"
         targetNodeId: "paid_ahead"
         check:
           id: "storynpcs:persuasion"
