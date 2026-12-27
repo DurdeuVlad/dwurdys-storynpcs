@@ -70,6 +70,9 @@ players need this version. Worlds from 1.8.0 open as they are.
 - The lists of NPCs, quests and other things came in another order each time.
 - A scene without a name was called "New scene" in the hub. It now shows its id.
 - When a world moves from Minecraft 1.20.1 to a newer one, gear keeps the level that a blacksmith gave it.
+- **Dungeons that were saved on Minecraft 1.20.1 lost what makes the items of armor stands and mobs special**, such as
+  enchantments and the colors of armor, and mobs lost the health they were given. The same happened to chests that
+  stood where a zone was built, when the zone was removed after the move. All of it stays now, and so does short grass.
 
 ## [1.8.0+mc26.1.2] - Unreleased
 

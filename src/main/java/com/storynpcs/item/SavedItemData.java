@@ -15,6 +15,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Reads and writes the items StoryNPCs keeps in its own files: bank vaults and
@@ -205,9 +207,30 @@ public final class SavedItemData {
                 : (CompoundTag) update(References.BLOCK_STATE, saved.copy(), version);
     }
 
-    /** The version that wrote a file. Files of StoryNPCs for 1.21.1 that do not name one are from there. */
+    /**
+     * The version that wrote a file. StoryNPCs for 1.21.1 and 1.20.1 did not name it in every file:
+     * one from 1.20.1 shows it by the items and mobs in it, every other one is from 1.21.1.
+     */
     public static int versionOf(CompoundTag file) {
-        return NbtUtils.getDataVersion(file, DATA_VERSION_1_21_1);
+        return NbtUtils.getDataVersion(file, looksLike1201(file) ? DATA_VERSION_1_20_1 : DATA_VERSION_1_21_1);
+    }
+
+    /** The same for the names of blocks, which do not show it. A name of 1.21.1 comes through both conversions. */
+    public static int versionOfBlocks(CompoundTag file) {
+        return NbtUtils.getDataVersion(file, DATA_VERSION_1_20_1);
+    }
+
+    private static boolean looksLike1201(CompoundTag file) {
+        return contains(file, tag -> tag.contains("Count") && tag.contains("id") || tag.contains("Attributes"))
+                && !contains(file, tag -> tag.contains("count") && tag.contains("id") || tag.contains("attributes"));
+    }
+
+    private static boolean contains(Tag data, Predicate<CompoundTag> wanted) {
+        return switch (data) {
+            case ListTag list -> list.stream().anyMatch(one -> contains(one, wanted));
+            case CompoundTag tag -> wanted.test(tag) || tag.values().stream().anyMatch(one -> contains(one, wanted));
+            default -> false;
+        };
     }
 
     static CompoundTag currentFormat(CompoundTag saved) {
