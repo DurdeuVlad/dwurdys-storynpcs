@@ -82,7 +82,9 @@ optional, alone or together.
 
 ### Fixed
 
-- NPCs with more than 1024 health in their file have it now. The game cut everything above.
+- NPCs with more than 1024 health in their file have it now. The game cut everything above. One that was unhurt in an
+  older version is unhurt after the update.
+- An NPC that you attack says "That is enough!" once, and not again at every hit of the fight.
 - A travel place that is paid with an item kept that item only until it was saved in the editor.
 - `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
 - An unopened chest of a ruin no longer rules a place out for a zone.

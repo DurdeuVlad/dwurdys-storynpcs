@@ -3384,6 +3384,10 @@ public class StoryNpcEntity extends PathfinderMob {
             this.loadedDataRevision = EntityDataRevision.read(compound);
             oldBuilding.load(compound, loadedDataRevision);
             leveling.load(compound);
+            if (loadedDataRevision < EntityDataRevision.MORE_HEALTH && getMaxHealth() > HealthLimit.OF_THE_GAME) {
+                // It was cut to the limit of the game, and would look badly wounded now.
+                this.setHealth(getHealth() / HealthLimit.OF_THE_GAME * getMaxHealth());
+            }
             if (compound.contains("StoryNpcActorId")) {
                 this.state.setActorId(compound.getString("StoryNpcActorId"));
             }

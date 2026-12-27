@@ -115,6 +115,7 @@ class BossFightTest {
         assertEquals(2, boss.phaseAfter(1, 5, 0));
         assertEquals(1, boss.phaseAfter(1, 100, 0), "healing does not go back");
         assertEquals(2, boss.phaseAfter(2, 1, 0));
+        assertEquals(1, boss.phaseAfter(0, 60.00001, 0), "a blow stops here, and health is no exact number");
 
         boss.phase(1).setAfterSeconds(10);
         assertEquals(0, boss.phaseAfter(0, 100, 199));

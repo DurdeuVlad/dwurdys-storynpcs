@@ -77,28 +77,33 @@ public class BossGameTests {
     public static void everyPhaseIsSeen(GameTestHelper helper) {
         BossFight fight = new BossFight();
         BossPhase second = restingPhase();
-        second.setBelowHealthPercent(50);
+        second.setBelowHealthPercent(65);
         second.setShieldSeconds(1);
         BossLook look = new BossLook();
         look.setModelSize(10);
         second.setLook(look);
         fight.setPhases(List.of(restingPhase(), second));
-        StoryNpcEntity boss = boss(helper, "phases", 40, fight);
+        // 65 percent of this is no exact number: the boss once stayed in its first phase, and nothing could hurt it.
+        double health = 1610.5263;
+        float floor = (float) (health * 0.65);
+        StoryNpcEntity boss = boss(helper, "phases", health, fight);
         ServerPlayer hero = player(helper, "Hero", 1);
         float before = boss.getBbHeight();
         helper.runAfterDelay(5, () -> {
             boss.bossBattle().begin();
-            hit(boss, hero, 1000);
-            helper.assertTrue(boss.isAlive() && boss.getHealth() == 20, "the blow stops at the phase, health " + boss.getHealth());
+            hit(boss, hero, 9000);
+            helper.assertTrue(boss.getThreatManager().getThreatTable().containsKey(hero.getUUID()),
+                    "the first blow is no accident: the boss fights back");
+            helper.assertTrue(boss.isAlive() && Math.abs(boss.getHealth() - floor) < 0.01, "the blow stops at the phase, health " + boss.getHealth());
         });
         helper.runAfterDelay(8, () -> {
             helper.assertTrue(boss.bossBattle().phaseNumber() == 2, "the second phase began");
             helper.assertTrue(boss.getBbHeight() > before * 1.5, "and the boss grew");
-            hit(boss, hero, 1000);
-            helper.assertTrue(boss.getHealth() == 20, "the shield holds");
+            hit(boss, hero, 9000);
+            helper.assertTrue(Math.abs(boss.getHealth() - floor) < 0.01, "the shield holds");
         });
         helper.runAfterDelay(35, () -> {
-            hit(boss, hero, 1000);
+            hit(boss, hero, 9000);
             helper.assertTrue(boss.isDeadOrDying(), "the last phase has no floor");
             helper.assertFalse(boss.bossBattle().isRunning(), "the fight is over");
             end(helper, boss, hero);

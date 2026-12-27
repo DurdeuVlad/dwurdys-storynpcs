@@ -121,7 +121,7 @@ final class BossCommands {
         }
         for (StoryNpcEntity npc : bosses) {
             BossBattle battle = npc.bossBattle();
-            Component state = !battle.isRunning() ? PlayerText.of(KEY + "waits")
+            Component state = npc.isHiddenDefeat() ? PlayerText.of(KEY + "defeated") : !battle.isRunning() ? PlayerText.of(KEY + "waits")
                     : PlayerText.of(KEY + "fights", battle.phaseNumber(), battle.players());
             ctx.getSource().sendSuccess(() -> PlayerText.of(KEY + "line", npc.getName(), npc.getDefinitionId(),
                     npc.getBlockX() + " " + npc.getBlockY() + " " + npc.getBlockZ(),

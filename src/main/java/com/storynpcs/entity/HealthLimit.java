@@ -11,6 +11,9 @@ public final class HealthLimit {
 
     public static final double MOST = 1_000_000;
 
+    /** What the game allows by itself. */
+    static final float OF_THE_GAME = 1024;
+
     private HealthLimit() {}
 
     /** Once, while the game starts, on the server and on every client. */

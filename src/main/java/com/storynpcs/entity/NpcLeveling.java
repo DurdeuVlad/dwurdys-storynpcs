@@ -8,7 +8,6 @@ import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.level.LevelSource;
 import com.storynpcs.domain.level.NpcLevel;
 import com.storynpcs.domain.level.NpcRank;
-import com.storynpcs.domain.npc.NpcDefinition;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -60,7 +59,7 @@ final class NpcLeveling {
     /** Now and then: the settings, the region or the players nearby may have changed. */
     void tick() {
         update(false);
-        savedHealth = -1;
+        if (npc.getDefinition().isPresent()) savedHealth = -1;
     }
 
     /** One that comes back gets a new level of its range. */
@@ -80,7 +79,9 @@ final class NpcLeveling {
     private void update(boolean now) {
         StoryNpcs mod = StoryNpcsAccess.mod(npc);
         if (mod == null || npc.level().isClientSide) return;
-        NpcLevel written = npc.getDefinition().map(NpcDefinition::getLevel).orElse(null);
+        // NPCs near the world spawn are there before their files are read: their level has to wait, not go.
+        if (npc.getDefinition().isEmpty()) return;
+        NpcLevel written = npc.getDefinition().get().getLevel();
         boolean leveled = (written != null || given) && ServerSettings.LEVELS_ENABLED.get();
         if (!leveled) {
             // Kept for the day the owner turns levels on again; a definition without one forgets it.
