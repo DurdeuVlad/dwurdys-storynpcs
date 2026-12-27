@@ -77,7 +77,7 @@ Only players who fight count: who hit the boss, were hit by it or healed a fight
 | --- | --- |
 | `/storynpcs boss list` | Bosses that are loaded, with place, health and phase. |
 | `/storynpcs boss attacks <npc>` | Its attacks with their numbers. |
-| `/storynpcs boss start <npc>`, `reset <npc>` | Begins the fight, or makes the boss start over. |
+| `/storynpcs boss start <npc>`, `reset <npc>` | Begins the fight with the nearest player whom the boss sees in its arena, up to 32 blocks away, or makes the boss start over. |
 | `/storynpcs boss phase <npc> <number>` | Goes to a phase. Good for trying out the last one without fighting through the others. |
 | `/storynpcs boss attack <npc> <number>` | Makes it do one attack now. |
 | `/storynpcs boss edit <npc> on`, `off` | Turns the fight on or off. What you set up is kept. |
