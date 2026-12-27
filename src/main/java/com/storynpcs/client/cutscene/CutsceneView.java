@@ -26,6 +26,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
@@ -127,6 +128,8 @@ public final class CutsceneView {
             if (view != null && event.getEntity().getBoundingBox().inflate(IN_THE_WAY).contains(view.eye.getEyePosition())) event.setCanceled(true);
         });
         bus.addListener((RenderHandEvent event) -> { if (isPlaying()) event.setCanceled(true); });
+        // The fire, the water and the block in front of the eyes of the player, who is somewhere else.
+        bus.addListener((RenderBlockScreenEffectEvent event) -> { if (isPlaying()) event.setCanceled(true); });
         bus.addListener((RenderGuiLayerEvent.Pre event) -> {
             if (isPlaying() && !LAYERS.contains(event.getName())) event.setCanceled(true);
         });

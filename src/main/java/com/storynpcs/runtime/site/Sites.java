@@ -228,7 +228,7 @@ public final class Sites {
      * @param look {@link Look#AUTO} to see what is meant for them again
      */
     public void tryOut(ServerPlayer player, NamespacedId site, String look) {
-        Seer seer = seers.computeIfAbsent(player.getUUID(), id -> new Seer());
+        Seer seer = seerOf(player);
         if (Look.AUTO.equals(look)) seer.tries.remove(site); else seer.tries.put(site, look);
         seer.chunk = null;
     }
@@ -265,7 +265,7 @@ public final class Sites {
         refresh(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player instanceof FakePlayer) continue;
-            Seer seer = seers.computeIfAbsent(player.getUUID(), id -> new Seer());
+            Seer seer = seerOf(player);
             if (!inUse()) {
                 show(player, seer, Map.of()); // switched off just now
             } else if (seer.changesAt > 0) {
@@ -276,6 +276,15 @@ public final class Sites {
             }
         }
         if (!inUse()) seers.clear();
+    }
+
+    /** Somebody new has been here since before the first site: they have the chunks already, as they are in the world. */
+    private Seer seerOf(ServerPlayer player) {
+        return seers.computeIfAbsent(player.getUUID(), id -> {
+            Seer seer = new Seer();
+            seer.dimension = player.level().dimension().location().toString();
+            return seer;
+        });
     }
 
     /** Before the first chunk of a world is on its way. */

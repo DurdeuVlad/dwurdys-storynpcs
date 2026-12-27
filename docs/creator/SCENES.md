@@ -3,6 +3,8 @@
 A scene is a list of things that NPCs do, each at its second. Players near them watch it like a
 short play: a guard walks to the gate, a merchant calls out, both turn to the player.
 
+The village [Sorrelwick](ZONES.md#sorrelwick-a-frozen-village-for-level-20-and-up) has two cutscenes to copy from.
+
 Put a file into `world/storynpcs/definitions/scenes/`, for example `arrest.yaml`:
 
 ```yaml
@@ -32,7 +34,7 @@ part of the world. A conversation can start a scene with the same command.
 | `SPEED` | Walking speed; 0.25 is normal |
 | `SIZE` | 1 to 30; 5 is normal |
 | `FOLLOW`, `ATTACK` | Id of an NPC, `player`, or `none` to stop |
-| `COMMAND` | A command that the NPC runs from where it stands |
+| `COMMAND` | A command that the NPC runs from where it stands. `%player%` is the player for whom the scene was started, however far away; without one, the nearest |
 | `RESET` | Nothing. The NPC is as it was before the scene |
 
 - `player` is the player who started the scene, while they are within 64 blocks; otherwise the player nearest to the NPC.

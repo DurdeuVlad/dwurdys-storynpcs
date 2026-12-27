@@ -167,8 +167,14 @@ public final class SceneGameTests {
             runtime.start(scene("guest", step(0, ACTOR, Action.LOOK, "player")), level, at(helper, 8, 1, 8),
                     level.getGameTime(), starter, null);
             helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(npc.getYRot() + 45)) < 10, "looks to the starter, not to " + npc.getYRot());
-            level.getServer().getPlayerList().remove(starter);
+            // A command of the scene finds them wherever they are.
             level.getServer().getPlayerList().remove(closer);
+            starter.moveTo(at(helper, 150, 1, 8).getBottomCenter());
+            runtime.start(scene("guest_far", step(0, ACTOR, Action.COMMAND, "tag %player% add scene_far")), level, at(helper, 8, 1, 8),
+                    level.getGameTime(), starter, null);
+            helper.assertTrue(starter.getTags().contains("scene_far"), "the command is for the starter, however far away");
+            npc.discard();
+            level.getServer().getPlayerList().remove(starter);
             helper.succeed();
         });
     }

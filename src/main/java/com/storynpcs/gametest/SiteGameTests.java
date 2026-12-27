@@ -1,5 +1,6 @@
 package com.storynpcs.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.config.ServerSettings;
@@ -15,13 +16,18 @@ import com.storynpcs.domain.site.Site;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.runtime.site.SiteWorkshop;
 import com.storynpcs.runtime.site.Sites;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +46,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 /** Places that look different to different players: what somebody sees is solid for them, and for nobody else. */
@@ -251,7 +258,75 @@ public final class SiteGameTests {
                 .thenSucceed();
     }
 
+    /** Whoever is there already when a world gets its first site has all chunks, and nothing else would send them the look. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "site_first")
+    public static void whoIsThereBeforeTheFirstSiteSeesItToo(GameTestHelper helper) {
+        BlockPos from = new BlockPos(1, 1, 1), to = new BlockPos(3, 2, 3);
+        // The places that other tests have built are set aside meanwhile.
+        var registry = mod(helper).getRegistry();
+        List<Site> others = registry.getAllSites();
+        others.forEach(other -> registry.removeSite(other.getId()));
+        helper.assertFalse(sites(helper).inUse(), "there is no site yet");
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "first-site"), false);
+        var server = helper.getLevel().getServer();
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        EmbeddedChannel sent = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.teleportTo(at(helper, 5, 1, 5).getX(), at(helper, 5, 1, 5).getY(), at(helper, 5, 1, 5).getZ());
+        helper.getLevel().getChunkSource().move(player);
+        Site site = site(helper, "first", from, to, "full");
+        site.getLooks().get(0).setConditions(List.of( // everybody sees it
+                new DialogueCondition(DialogueCondition.Type.PLAYER_LEVEL, "LEVEL", ">=", "0")));
+        helper.startSequence().thenIdle(25)
+                .thenExecute(() -> {
+                    sent.outboundMessages().clear();
+                    save(helper, site);
+                    write(helper, site, "full", look(from, to, pos -> "minecraft:gold_block"));
+                })
+                .thenWaitUntil(() -> {
+                    boolean[] told = {false};
+                    for (Object packet : sent.outboundMessages()) {
+                        if (packet instanceof ClientboundSectionBlocksUpdatePacket blocks) {
+                            blocks.runUpdates((pos, state) -> told[0] |= pos.equals(at(helper, from)) && state.is(Blocks.GOLD_BLOCK));
+                        }
+                    }
+                    helper.assertTrue(told[0], "the blocks of the look are sent");
+                })
+                .thenExecute(() -> {
+                    finish(helper, site, player);
+                    others.forEach(registry::registerSite);
+                })
+                .thenSucceed();
+    }
+
     // ---- NPCs ----
+
+    /** Two of them share a place, each for other players: neither is pushed away by somebody whom nobody sees beside it. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "site_shared")
+    public static void npcsOfDifferentLooksDoNotPushEachOther(GameTestHelper helper) {
+        WorkGameTests.ground(helper);
+        ServerPlayer witness = player(helper, new BlockPos(6, 1, 6));
+        BlockPos from = new BlockPos(0, 1, 0), to = new BlockPos(4, 3, 4), spot = new BlockPos(2, 1, 2);
+        Site site = site(helper, "shared", from, to, "ruins");
+        save(helper, site);
+        write(helper, site, "ruins", look(from, to, pos -> null));
+        StoryNpcEntity before = WorkGameTests.npc(helper, "site_before", spot, def -> {
+            NpcAvailability seen = new NpcAvailability();
+            seen.setConditions(List.of(new DialogueCondition(DialogueCondition.Type.SITE_LOOK, site.getId().toString(), "==", "ruins")));
+            def.setAvailability(seen);
+        });
+        StoryNpcEntity after = WorkGameTests.npc(helper, "site_after", spot, def -> {});
+        after.setPos(after.position().add(0.1, 0, 0)); // the game does not push what stands in the very same place
+        Vec3 one = before.position(), two = after.position();
+        helper.startSequence().thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(before.position().distanceTo(one) < 0.05 && after.position().distanceTo(two) < 0.05,
+                            "both stand where they stood, not " + before.position().subtract(one) + " and " + after.position().subtract(two));
+                    finish(helper, site, witness);
+                })
+                .thenSucceed();
+    }
 
     /** The house is only in the look, and the NPC lives in that look: it goes in by the door and stands on its floor. */
     @GameTest(template = TEMPLATE, timeoutTicks = 500, batch = "site_npc")

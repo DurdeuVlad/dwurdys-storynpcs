@@ -259,16 +259,7 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
         try {
             Schematic blocks = SchematicReader.read("look", file);
             int width = turns % 2 == 0 ? blocks.width() : blocks.length(), length = turns % 2 == 0 ? blocks.length() : blocks.width();
-            int[] cells = new int[blocks.blocks().length];
-            int at = 0;
-            for (int y = 0; y < blocks.height(); y++) {
-                for (int z = 0; z < blocks.length(); z++) {
-                    for (int x = 0; x < blocks.width(); x++, at++) {
-                        int[] there = BuildPlan.rotateOffset(x, z, blocks.width(), blocks.length(), turns);
-                        cells[(y * length + there[1]) * width + there[0]] = blocks.blocks()[at];
-                    }
-                }
-            }
+            int[] cells = turnedCells(blocks, turns);
             Rotation rotation = Rotation.values()[turns];
             List<String> palette = blocks.palette().stream().map(name -> turned(name, rotation)).toList();
             List<Schematic.BlockEntityRecord> contents = blocks.blockEntities().stream().map(one -> {
@@ -280,6 +271,21 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
         } catch (SchematicParseException e) {
             throw new IOException(e.getMessage(), e);
         }
+    }
+
+    static int[] turnedCells(Schematic blocks, int turns) {
+        int width = turns % 2 == 0 ? blocks.width() : blocks.length(), length = turns % 2 == 0 ? blocks.length() : blocks.width();
+        int[] before = blocks.blocks(), cells = new int[before.length]; // blocks() copies all of them, so ask only once
+        int at = 0;
+        for (int y = 0; y < blocks.height(); y++) {
+            for (int z = 0; z < blocks.length(); z++) {
+                for (int x = 0; x < blocks.width(); x++, at++) {
+                    int[] there = BuildPlan.rotateOffset(x, z, blocks.width(), blocks.length(), turns);
+                    cells[(y * length + there[1]) * width + there[0]] = before[at];
+                }
+            }
+        }
+        return cells;
     }
 
     private static String turned(String block, Rotation rotation) {
