@@ -139,8 +139,8 @@ public class StoryNpcsApplicationService {
      * UTC day starts and Monday week starts — deterministic across servers.
      */
 
-    /** Luck of rewards that come only sometimes. */
-    private volatile java.util.random.RandomGenerator rewardLuck = java.util.random.RandomGenerator.getDefault();
+    /** Luck of rewards that come only sometimes. The default generator of Java is missing on a Paper server. */
+    private volatile java.util.random.RandomGenerator rewardLuck = new java.util.Random();
 
     void setRewardLuck(java.util.random.RandomGenerator luck) { this.rewardLuck = luck; }
 
