@@ -17,7 +17,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -31,7 +30,7 @@ import java.util.List;
  * - Right-click block: Appends a waypoint, switches AI to PATHING, and saves YAML.
  * - Sneak + right-click air: Clears waypoints for the selected NPC.
  */
-public class NpcPathItem extends Item implements CreatorToolItem {
+public class NpcPathItem extends CreatorTool {
 
     public NpcPathItem(Properties properties) {
         super(properties);

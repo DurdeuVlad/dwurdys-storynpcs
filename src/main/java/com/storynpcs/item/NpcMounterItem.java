@@ -8,7 +8,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -25,7 +24,7 @@ import com.storynpcs.permission.Right;
  * - Right-click a block with a passenger selected: seats the passenger on a
  *   transient chair mount (#148).
  */
-public class NpcMounterItem extends Item implements CreatorToolItem {
+public class NpcMounterItem extends CreatorTool {
 
     public NpcMounterItem(Properties properties) {
         super(properties);
