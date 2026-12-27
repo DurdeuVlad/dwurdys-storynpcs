@@ -298,13 +298,23 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         super.stop();
     }
 
-    /** Path requests also run between two ticks of the NPC, when it has its authored hitbox. */
+    /** Goals of a fight let an enemy go beyond this distance. */
+    private static final float CHASE_RANGE = 32.0F;
+
+    /**
+     * Path requests also run between two ticks of the NPC, when it has its authored hitbox. In a fight a way is
+     * looked for as far as the NPC follows, not only as far as it notices enemies: the way out of a room can start
+     * farther away than that.
+     */
     @Override
     protected Path createPath(java.util.Set<BlockPos> targets, int range,
                                                                    boolean above, int accuracy, float maxDistance) {
-        return this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc
-                ? npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, maxDistance))
-                : super.createPath(targets, range, above, accuracy, maxDistance);
+        if (!(this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
+            return super.createPath(targets, range, above, accuracy, maxDistance);
+        }
+        float distance = npc.getThreatManager().getCurrentTarget().isPresent()
+                ? Math.max(maxDistance, CHASE_RANGE) : maxDistance;
+        return npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, distance));
     }
 
     @Override
