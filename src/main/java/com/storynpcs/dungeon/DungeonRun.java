@@ -35,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -699,7 +700,8 @@ final class DungeonRun {
         var source = level.getServer().createCommandSourceStack().withSource(CommandSource.NULL).withLevel(level)
                 .withPosition(new Vec3(place.x(), place.y(), place.z())).withPermission(4).withSuppressedOutput();
         for (String command : moment.getCommands()) {
-            String line = command.trim();
+            String line = command.trim().replace("%x%", "" + Mth.floor(place.x())).replace("%y%", "" + Mth.floor(place.y()))
+                    .replace("%z%", "" + Mth.floor(place.z()));
             if (!line.isBlank()) level.getServer().getCommands().performPrefixedCommand(source, line.startsWith("/") ? line.substring(1) : line);
         }
         ResourceLocation sound = moment.getSound().isBlank() ? null : ResourceLocation.tryParse(moment.getSound());

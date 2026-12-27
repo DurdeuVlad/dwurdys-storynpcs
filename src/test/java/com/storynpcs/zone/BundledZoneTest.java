@@ -163,7 +163,7 @@ abstract class BundledZoneTest {
     }
 
     @Test
-    void copyHasNothingInCommonWithTheFirst() {
+    void copyHasNothingInCommonWithTheFirst() throws IOException {
         ZoneContents copy = contents.renamed("second");
         assertThat(copy.definitions()).extracting(ZoneContents.Definition::text)
                 .noneMatch(text -> text.contains(namespace + ":")).noneMatch(text -> text.contains("\"place:" + namespace + "_"));

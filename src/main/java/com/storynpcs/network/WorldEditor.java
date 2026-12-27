@@ -519,6 +519,12 @@ public final class WorldEditor {
             player.teleportTo(player.serverLevel(), npc.getX(), npc.getY(), npc.getZ(), player.getYRot(), player.getXRot());
             return Outcome.done(WorldEntries.text("done.arrived", nameOf(npc)));
         }
+        if (section == WorldSection.DUNGEONS) {
+            Dungeon dungeon = mod.getRegistry().getDungeon(NamespacedId.of(id)).orElse(null);
+            if (dungeon == null) return Outcome.refused("error.gone");
+            return mod.getDungeons().workshop().visit(player, dungeon).map(Outcome::refused)
+                    .orElseGet(() -> Outcome.done(WorldEntries.text("done.to_building", dungeon.getName())));
+        }
         return goTo(entries.of(section), NamespacedId.of(id));
     }
 

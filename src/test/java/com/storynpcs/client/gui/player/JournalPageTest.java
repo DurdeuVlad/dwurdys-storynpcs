@@ -1,6 +1,7 @@
 package com.storynpcs.client.gui.player;
 
 import com.storynpcs.domain.panel.PlayerPanels.BossRow;
+import com.storynpcs.domain.panel.PlayerPanels.DungeonRow;
 import com.storynpcs.domain.panel.PlayerPanels.EventRow;
 import com.storynpcs.domain.panel.PlayerPanels.DropRow;
 import com.storynpcs.domain.panel.PlayerPanels.OfferRow;
@@ -36,7 +37,8 @@ class JournalPageTest {
             List.of(new TitleRow("a:hero", "Hero", 0x123456, "", true, true, false),
                     new TitleRow("a:miner", "Miner", 0x654321, "Dig", false, false, false)),
             List.of(new EventRow("a:raid", "Raid", "\"now\"", true, new QuestDetails("", List.of(), List.of(), HERE)),
-                    new EventRow("a:feast", "Feast", "\"in 2 h\"", false, QuestDetails.EMPTY)), List.of(), "");
+                    new EventRow("a:feast", "Feast", "\"in 2 h\"", false, QuestDetails.EMPTY)),
+            List.of(new DungeonRow("a:crypt", "Crypt", 5, 0, false, QuestDetails.EMPTY)), "");
 
     @Test
     void questsAreGroupedAndEachIsListedOnce() {

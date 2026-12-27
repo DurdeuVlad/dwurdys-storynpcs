@@ -83,7 +83,7 @@ class StoryNpcsCommandsTest {
                 if (child.getRequirement().test(null)) forEverybody.add(child.getName());
             } catch (NullPointerException asksForARight) { }
         }
-        assertEquals(java.util.Set.of("beta", "board", "coins", "feedback", "follower", "help", "level", "mail", "me", "panel",
+        assertEquals(java.util.Set.of("beta", "board", "coins", "dungeon", "feedback", "follower", "help", "level", "mail", "me", "panel",
                 "party", "playerdata", "report", "rewards", "team",
                 "title", "transport"), forEverybody);
 

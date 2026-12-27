@@ -27,6 +27,7 @@ In the editor, click **+ add objective** and choose what the player must do.
 | Use a block | `USE_BLOCK` | a block, a tag such as `#minecraft:beds`, one block as `x,y,z`, or `*` |
 | Visit a place | `VISIT_LOCATION` | a travel place, `region:<id>`, `x,y,z`, `biome:`, `structure:`, `dimension:` or `place:<name>` |
 | Talk to an NPC | `TALK_TO_NPC` | an NPC |
+| Finish a dungeon | `FINISH_DUNGEON` | a [dungeon](DUNGEONS.md), one at a difficulty as `<id>#hard`, or `*` for any |
 | Escort an NPC | `ESCORT_NPC` | an NPC, and a `destination`: any place as above |
 | Defend | `DEFEND` | an NPC, or a place as above except `biome:`, `structure:` and `dimension:` |
 | Counted by a dialogue | `CUSTOM` | any name. A conversation or script counts it |

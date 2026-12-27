@@ -6,6 +6,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.schematic.Schematic;
 import com.storynpcs.domain.schematic.SchematicWriter;
 import com.storynpcs.domain.transport.TransportLocation;
+import com.storynpcs.dungeon.DungeonBuildings;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.runtime.orchestration.SpawnDefinitions;
 import com.storynpcs.runtime.spawner.NpcSpawnerRuntime;
@@ -131,6 +132,7 @@ final class ZoneSaving implements ZoneJob {
                     moved.getBytes(StandardCharsets.UTF_8));
         }
         addSkins(texts.values(), files);
+        addBuildings(texts.keySet(), files);
         byte[] entities = WorldCopy.entities(level, corner, end, WorldCopy::belongsToThePlace, data -> data);
         String title = Character.toUpperCase(name.charAt(0)) + name.substring(1).replace('_', ' ');
         ZoneManifest manifest = new ZoneManifest(ZoneManifest.FORMAT_VERSION, title, "", source.getTextName(),
@@ -229,6 +231,10 @@ final class ZoneSaving implements ZoneJob {
                 String text = textOf(key, definition.get());
                 found.put(key, text);
                 next.addAll(ZoneTexts.idsIn(text));
+                if (type.equals("dungeons") && mod.getDungeons().hasBuilding(id)) {
+                    mod.getDungeons().buildings().read(id).blocks().blockEntities()
+                            .forEach(one -> next.addAll(ZoneTexts.idsIn(one.data().toString())));
+                }
             }
         }
     }
@@ -264,6 +270,21 @@ final class ZoneSaving implements ZoneJob {
     private boolean isDefined(String text) {
         NamespacedId id = NamespacedId.parse(text).orElse(null);
         return id != null && TYPES.stream().anyMatch(type -> FileRestorer.find(mod.getRegistry(), type, id).isPresent());
+    }
+
+    /** A dungeon is worth nothing without the building that the copies are made of. */
+    private void addBuildings(Iterable<Key> keys, Map<String, byte[]> files) throws IOException {
+        DungeonBuildings buildings = mod.getDungeons().buildings();
+        if (buildings == null) return;
+        for (Key key : keys) {
+            if (!key.type().equals("dungeons")) continue;
+            for (String ending : List.of(DungeonBuildings.BLOCKS, DungeonBuildings.ENTITIES)) {
+                Path file = buildings.file(key.id(), ending);
+                if (Files.isRegularFile(file)) {
+                    files.put(ZoneFile.DUNGEONS + key.id().getNamespace() + "/" + key.id().getPath() + ending, Files.readAllBytes(file));
+                }
+            }
+        }
     }
 
     private void addSkins(Iterable<String> texts, Map<String, byte[]> files) {
