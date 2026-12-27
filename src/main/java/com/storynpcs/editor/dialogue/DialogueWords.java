@@ -1,5 +1,6 @@
 package com.storynpcs.editor.dialogue;
 
+import com.storynpcs.domain.check.DialogueCheck;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.role.NpcRoleKind;
@@ -40,6 +41,11 @@ final class DialogueWords {
             case CLOSE_DIALOGUE -> FormText.of("dialog.then.end");
             case CUSTOM -> outside(action.getCustomType(), target, "+" + value, catalog);
         };
+    }
+
+    static FormText of(DialogueCheck check, EditorCatalog catalog) {
+        return FormText.of("dialog.extra.check", check.getId() == null ? "?" : name(Source.CHECK, check.getId().toString(), catalog),
+                check.getDifficulty());
     }
 
     static FormText onlyIf(List<DialogueCondition> conditions, EditorCatalog catalog) {

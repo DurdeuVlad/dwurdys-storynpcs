@@ -1,0 +1,18 @@
+# What helps players in a conversation. An answer asks for it with check: { id: "storynpcs:persuasion" }.
+schemaVersion: 1
+id: "storynpcs:persuasion"
+name: "Persuasion"
+color: 9429896
+about: "Win people over with words."
+bonuses:
+  - amount: 1
+    from: "LEVEL"
+    per: 5
+    most: 5
+  - name: "Known to the guard"
+    amount: 2
+    conditions:
+      - type: "FACTION_POINTS"
+        target: "storynpcs:town_guard"
+        operator: ">="
+        value: "1600"

@@ -24,7 +24,8 @@ public class DialogueCondition {
         NPC_DEFEATS,      // target: NPC id, operator: >=, <=, >, <, ==, value: how often the player beat it
         GEAR_LEVEL,       // target: item id, #tag or *, operator: >=, <=, >, <, ==, value: the highest level among what the player carries and wears
         DUNGEON,          // target: dungeon id, or with #difficulty for that one or harder, or *; operator, value: how often finished
-        BOSS_DROPS        // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
+        BOSS_DROPS,       // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
+        CHECK             // target: skill check id, operator: >=, <=, >, <, ==, value: the bonus of the player
     }
 
     @JsonProperty(required = true)

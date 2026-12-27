@@ -39,6 +39,8 @@ public enum Right {
     BOARDS("boards"),
     /** To make dungeons, to build in them, and to open and end them for players. */
     DUNGEONS("dungeons"),
+    /** To make skill checks, and to roll them for players or let players try them again. */
+    CHECKS("checks"),
     /** To make titles, and to give and take them. */
     TITLES("titles"),
     /** To give and take coins, and to see how many somebody has. */
@@ -105,6 +107,7 @@ public enum Right {
             case REGIONS -> REGIONS;
             case BOARDS -> BOARDS;
             case DUNGEONS -> DUNGEONS;
+            case CHECKS -> CHECKS;
             case TITLES -> TITLES;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;

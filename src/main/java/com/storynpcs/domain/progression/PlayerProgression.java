@@ -158,6 +158,13 @@ public class PlayerProgression {
     @JsonProperty
     private boolean hiddenFromRankings;
 
+    /** How skill checks of answers went, by {@code dialogueId#nodeId#checkId}; the oldest first. */
+    @JsonProperty
+    private LinkedHashMap<String, com.storynpcs.domain.check.CheckRecord> checks = new LinkedHashMap<>();
+
+    /** More than any world has; then the oldest is forgotten. */
+    public static final int MAX_CHECKS = 2000;
+
     /** The coins this player had when last seen, for rankings; the real ones are saved with the player. */
     @JsonProperty
     private int lastCoins;
@@ -495,6 +502,7 @@ public class PlayerProgression {
         copy.lastCoins = lastCoins;
         copy.waitingCoins = waitingCoins;
         copy.hiddenFromRankings = hiddenFromRankings;
+        copy.checks = new LinkedHashMap<>(checks);
         return copy;
     }
 
@@ -536,6 +544,31 @@ public class PlayerProgression {
         lastCoins = snapshot.lastCoins;
         waitingCoins = snapshot.waitingCoins;
         hiddenFromRankings = snapshot.hiddenFromRankings;
+        checks = new LinkedHashMap<>(snapshot.checks);
+    }
+
+    public synchronized Map<String, com.storynpcs.domain.check.CheckRecord> getChecks() { return new LinkedHashMap<>(checks); }
+
+    public synchronized void setChecks(Map<String, com.storynpcs.domain.check.CheckRecord> checks) {
+        this.checks = new LinkedHashMap<>();
+        if (checks != null) checks.forEach(this::putCheck);
+    }
+
+    /** How the check of one answer last went, or null. */
+    public synchronized com.storynpcs.domain.check.CheckRecord getCheck(String answer) { return checks.get(answer); }
+
+    public synchronized void putCheck(String answer, com.storynpcs.domain.check.CheckRecord record) {
+        if (answer == null || record == null) return;
+        checks.remove(answer); // so that the order says how old they are
+        checks.put(answer, record);
+        if (checks.size() > MAX_CHECKS) checks.remove(checks.keySet().iterator().next());
+    }
+
+    /** @return how many were forgotten */
+    public synchronized int forgetChecks(java.util.function.Predicate<String> answers) {
+        int before = checks.size();
+        checks.keySet().removeIf(answers);
+        return before - checks.size();
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

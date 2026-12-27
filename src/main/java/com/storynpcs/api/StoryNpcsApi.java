@@ -230,6 +230,14 @@ public final class StoryNpcsApi {
                 service::saveTitle, service::deleteTitle);
     }
 
+    public DefinitionDomain<com.storynpcs.domain.check.SkillCheck> checks() {
+        return new DefinitionDomain<>(this, "check",
+                registry::getAllChecks,
+                com.storynpcs.domain.check.SkillCheck::getId,
+                com.storynpcs.domain.check.SkillCheck::getSchemaVersion,
+                service::saveCheck, service::deleteCheck);
+    }
+
     public DefinitionDomain<com.storynpcs.domain.board.QuestBoard> boards() {
         return new DefinitionDomain<>(this, "board",
                 registry::getAllBoards,

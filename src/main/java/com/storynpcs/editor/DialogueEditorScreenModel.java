@@ -150,6 +150,7 @@ public class DialogueEditorScreenModel {
             for (VisualEdge edge : getLayout().getEdges()) {
                 if (old.equals(edge.getSourceNodeId())) edge.setSourceNodeId(id);
                 if (old.equals(edge.getTargetNodeId())) edge.setTargetNodeId(id);
+                if (old.equals(edge.failNodeId())) edge.getCheck().setFailNodeId(id);
             }
             if (Objects.equals(getLayout().getEntryNodeId(), old)) getLayout().setEntryNodeId(id);
             if (Objects.equals(editorState.getSelectedNodeId(), old)) editorState.setSelectedNodeId(id);
@@ -168,6 +169,7 @@ public class DialogueEditorScreenModel {
                     line.getSound(), line.getTextKey()));
             for (VisualEdge answer : getLayout().edgesFrom(line.getId())) {
                 text.append(' ').append(answer.getText()).append(' ').append(answer.getTextKey());
+                if (answer.getCheck() != null) text.append(' ').append(answer.getCheck().getId());
                 for (DialogueCondition c : answer.getConditions()) {
                     text.append(' ').append(c.getType()).append(' ').append(c.getTarget()).append(' ').append(c.getValue());
                 }

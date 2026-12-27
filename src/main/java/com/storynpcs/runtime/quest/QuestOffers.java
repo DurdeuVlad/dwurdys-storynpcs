@@ -104,7 +104,7 @@ public final class QuestOffers {
             for (DialogueEdge answer : node.getOptions()) {
                 if (!meets.test(answer.getConditions())) continue;
                 act(answer.getActions(), meets, quests, followed);
-                if (answer.getTargetNodeId() != null) open.add(answer.getTargetNodeId());
+                open.addAll(answer.nextLines());
             }
         }
     }

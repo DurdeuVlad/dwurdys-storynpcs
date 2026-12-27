@@ -180,6 +180,20 @@ public class CrossReferenceValidator {
                                             graph.getId(), node.getId(), targetId));
                         }
 
+                        if (edge.getCheck() != null) {
+                            String failId = edge.getCheck().getFailNodeId();
+                            if (failId == null || !graph.getNodes().containsKey(failId)) {
+                                result.addError("GRAPH_DANGLING_EDGE",
+                                        String.format("Dialogue '%s' node '%s' option points to non-existent node '%s' for a failed check",
+                                                graph.getId(), node.getId(), failId));
+                            }
+                            if (edge.getCheck().getId() != null && registry.getCheck(edge.getCheck().getId()).isEmpty()) {
+                                result.addWarning("GRAPH_CHECK_NOT_FOUND",
+                                        String.format("Dialogue '%s' node '%s' asks for the unknown skill check '%s', which nobody has a bonus for",
+                                                graph.getId(), node.getId(), edge.getCheck().getId()));
+                            }
+                        }
+
                         // Validate conditions
                         if (edge.getConditions() != null) {
                             for (DialogueCondition cond : edge.getConditions()) {
@@ -227,6 +241,21 @@ public class CrossReferenceValidator {
             // Validate rewards (VULN-35)
             QuestPartChecks.rewards(owner, quest.getRewards(), registry, result);
             QuestPartChecks.timeLimit(owner, quest.getTimeLimitSeconds(), result);
+        }
+
+        for (var check : registry.getAllChecks()) {
+            for (int i = 0; i < check.getBonuses().size(); i++) {
+                var bonus = check.getBonuses().get(i);
+                String where = "Skill check '" + check.getId() + "' bonus " + (i + 1);
+                var asked = new java.util.ArrayList<>(bonus.getConditions());
+                if (bonus.getFrom() != null) asked.add(new DialogueCondition(bonus.getFrom(), bonus.getTarget(), ">=", "1"));
+                for (DialogueCondition condition : asked) {
+                    if (!conditionTargetExists(condition, registry)) {
+                        result.addWarning("REF_CHECK_BONUS_MISSING", where + " asks for unknown '" + condition.getTarget()
+                                + "', so nobody gets it");
+                    }
+                }
+            }
         }
 
         for (var board : registry.getAllBoards()) checkBoard(board, registry, result);
@@ -351,6 +380,7 @@ public class CrossReferenceValidator {
             case FACTION_STANDING, FACTION_POINTS -> registry.getFaction(id).isPresent();
             case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
             case TITLE -> registry.getTitle(id).isPresent();
+            case CHECK -> registry.getCheck(id).isPresent();
             case NPC_DEFEATS, BOSS_DROPS -> registry.getNpc(id).isPresent();
             case DUNGEON -> registry.getDungeon(id).isPresent();
             default -> true;

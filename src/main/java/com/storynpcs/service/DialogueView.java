@@ -3,6 +3,7 @@ package com.storynpcs.service;
 import com.storynpcs.domain.common.NamespacedId;
 
 import java.util.List;
+import java.util.Optional;
 
 public record DialogueView(
         NamespacedId dialogueId,
@@ -13,7 +14,9 @@ public record DialogueView(
         boolean isTerminal,
         String npcName,
         List<String> optionHints,
-        List<String> optionTokens
+        List<String> optionTokens,
+        /** What players see of the skill check of each option; empty for one without. */
+        List<Optional<CheckTag>> optionChecks
 ) {
     public DialogueView {
         npcName = npcName != null ? npcName : "";
@@ -23,6 +26,14 @@ public record DialogueView(
         // token i of optionTokens. A view with fewer tokens than options is
         // malformed; the missing choices can never be accepted.
         optionTokens = optionTokens != null ? optionTokens : List.of();
+        optionChecks = optionChecks != null ? optionChecks : List.of();
+    }
+
+    /** Convenience constructor for views without skill checks. */
+    public DialogueView(NamespacedId dialogueId, String nodeId, String text, String sound,
+                        List<String> options, boolean isTerminal, String npcName,
+                        List<String> optionHints, List<String> optionTokens) {
+        this(dialogueId, nodeId, text, sound, options, isTerminal, npcName, optionHints, optionTokens, List.of());
     }
 
     /** Convenience constructor for views without speaker/hint/token metadata. */

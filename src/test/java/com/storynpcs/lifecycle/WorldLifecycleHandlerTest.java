@@ -483,7 +483,7 @@ class WorldLifecycleHandlerTest {
         WorldLifecycleHandler handler = new WorldLifecycleHandler(mod);
         handler.initializeWorld(worldDir);
 
-        assertEquals(12, handler.installMissingStarterDefinitions(definitions));
+        assertEquals(16, handler.installMissingStarterDefinitions(definitions));
         assertEquals(mine, Files.readString(captain), "an existing file is never replaced");
         assertEquals(0, handler.installMissingStarterDefinitions(definitions));
 
