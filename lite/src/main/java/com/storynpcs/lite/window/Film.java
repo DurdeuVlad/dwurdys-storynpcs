@@ -8,6 +8,8 @@ import com.storynpcs.network.ClientboundCutscenePayload;
 import com.storynpcs.network.ClientboundDialogueOpenPayload;
 import com.storynpcs.network.ClientboundFadePayload;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -19,12 +21,16 @@ import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Color;
@@ -32,6 +38,7 @@ import org.bukkit.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * One player sees a scene through its camera. Their game looks out of an item display that is only there for them
@@ -48,9 +55,13 @@ final class Film {
     /** How long a key is held, so that nobody skips a scene by accident. */
     private static final int TICKS_TO_SKIP = 16;
     private static final int TICKS_HINT = 100;
-    private static final int HINT_AGAIN_TICKS = 10;
+    /** The squares that fill up meanwhile. */
+    private static final int STEPS = 8;
     /** The client flies this long from one place to the next, so that a late packet does not stop the picture. */
     private static final int GLIDE_TICKS = 2;
+
+    private static final AttributeModifier NOBODY = new AttributeModifier(
+            Identifier.fromNamespaceAndPath("storynpcs", "sees_a_scene"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private static final Color BLACK = Color.fromARGB(0xFF000000);
     private static final Color SHADE = Color.fromARGB(0x90000000);
@@ -71,14 +82,17 @@ final class Film {
     private final Fades fades;
     private final Display.ItemDisplay eye;
     private final List<Pane> bars = new ArrayList<>();
-    private Pane words;
-    private String shownWords = "";
+    /** The text, and what is behind it. */
+    private final List<Pane> words = new ArrayList<>();
+    private Component shownWords = Component.empty();
     private ClientboundCutsceneLinePayload line;
     private int lineUntil;
     private int ticks;
     private int shot;
     private int held;
-    private int hint = TICKS_HINT;
+    private int hint;
+    /** Whoever comes running and jumping into a scene does not mean to skip it. */
+    private boolean isReady;
     private boolean isEnding;
     private boolean isCut;
     /** The conversation that goes on after the scene. */
@@ -100,6 +114,7 @@ final class Film {
             bars.add(Pane.rectangle(player, BLACK, 2 * BEYOND, BEYOND, 0, middle, AWAY));
             bars.add(Pane.rectangle(player, BLACK, 2 * BEYOND, BEYOND, 0, -middle, AWAY));
         }
+        this.hint = scene.skippable() ? TICKS_HINT : 0;
         begin(before);
     }
 
@@ -135,6 +150,7 @@ final class Film {
         packets.add(new ClientboundSetCameraPacket(eye));
         if (before != null) packets.add(before.removal());
         player.connection.send(new ClientboundBundlePacket(packets));
+        showOthers(false);
         if (scene.fade()) fades.start(player, BEGINNING, eye.getId(), place, riders());
     }
 
@@ -144,8 +160,7 @@ final class Film {
     }
 
     private int[] riders() {
-        IntStream own = bars.stream().mapToInt(Pane::id);
-        return (words == null ? own : IntStream.concat(own, IntStream.of(words.id()))).toArray();
+        return Stream.concat(bars.stream(), words.stream()).mapToInt(Pane::id).toArray();
     }
 
     private void sit() {
@@ -166,7 +181,11 @@ final class Film {
         packets.add(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
         packets.add(removal());
         player.connection.send(new ClientboundBundlePacket(packets));
-        player.getBukkitEntity().sendActionBar(Component.empty());
+        showOthers(true);
+        // Keys that were held when it began have moved the player, but only in their own game.
+        if (player.isAlive() && !player.isRemoved() && player.level() == level && !player.isPassenger()) {
+            player.connection.internalTeleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        }
     }
 
     ClientboundDialogueOpenPayload talk() { return talk; }
@@ -192,8 +211,8 @@ final class Film {
         }
         if (ticks >= scene.length()) return false;
         fly();
-        write();
         if (scene.skippable()) listen(skip);
+        write();
         return true;
     }
 
@@ -212,38 +231,59 @@ final class Film {
                 new PositionMoveRotation(new Vec3(at.x(), at.y(), at.z()), Vec3.ZERO, at.yaw(), at.pitch()), false));
     }
 
-    /** What is read above the lower bar. */
+    /** What is read above the lower bar, and over it how to skip. */
     private void write() {
         boolean isSaid = line != null && ticks < lineUntil;
         String text = isSaid ? line.text() : path.textAt(seconds());
-        String now = (isSaid ? line.name() : "") + "\n" + text;
+        List<Component> lines = new ArrayList<>();
+        if (hint > 0) lines.add(how());
+        if (!text.isBlank()) {
+            if (isSaid && !line.name().isBlank()) lines.add(Component.text(line.name(), NAME));
+            lines.add(Component.text(text));
+        }
+        Component now = Component.join(JoinConfiguration.newlines(), lines);
         if (now.equals(shownWords)) return;
         shownWords = now;
-        Pane old = words;
-        words = null;
-        if (!text.isBlank()) {
-            Component said = Component.text(text);
-            if (isSaid && !line.name().isBlank()) said = Component.text(line.name(), NAME).appendNewline().append(said);
-            words = Pane.text(player, said.color() == null ? said : Component.empty().append(said), SHADE, TEXT_SIZE, 0,
-                    -HALF * (scene.bars() ? 1 - 2 * BAR : 1) + HALF * 0.06F, AWAY * 0.97F);
-            player.connection.send(new ClientboundBundlePacket(words.appear(eye.position())));
+        if (lines.isEmpty()) {
+            int[] old = words.stream().mapToInt(Pane::id).toArray();
+            words.clear();
+            sit();
+            player.connection.send(new ClientboundRemoveEntitiesPacket(old));
+        } else if (words.isEmpty()) {
+            float y = -HALF * (scene.bars() ? 1 - 2 * BAR : 1) + HALF * 0.06F, away = AWAY * 0.95F;
+            words.add(Pane.behind(player, SHADE, TEXT_SIZE, 0, y, away));
+            words.add(Pane.text(player, TEXT_SIZE, 0, y, away));
+            words.forEach(pane -> pane.write(now));
+            words.forEach(pane -> player.connection.send(new ClientboundBundlePacket(pane.appear(eye.position()))));
+            sit();
+        } else {
+            words.forEach(pane -> player.connection.send(pane.write(now)));
         }
-        sit();
-        if (old != null) player.connection.send(new ClientboundRemoveEntitiesPacket(old.id()));
+    }
+
+    private Component how() {
+        Component how = Texts.render(player, net.minecraft.network.chat.Component.translatable("hud.storynpcs.cutscene.skip",
+                net.minecraft.network.chat.Component.keybind("key.jump")));
+        int done = Math.min(STEPS, held * STEPS / TICKS_TO_SKIP);
+        return Component.empty().color(NamedTextColor.GRAY)
+                .append(held == 0 ? how : how.append(Component.text("  " + "\u25A0".repeat(done) + "\u25A1".repeat(STEPS - done))));
     }
 
     private void listen(Runnable skip) {
         var keys = player.getLastClientInput();
-        held = keys.jump() || keys.shift() || player.isShiftKeyDown() ? held + 1 : 0;
+        boolean isDown = keys.jump() || keys.shift() || player.isShiftKeyDown();
+        if (!isDown) isReady = true;
+        held = isDown && isReady ? held + 1 : 0;
         if (held > 0) hint = TICKS_HINT;
-        if (hint > 0 && (held > 0 || hint % HINT_AGAIN_TICKS == 0)) {
-            Component how = Texts.render(player, net.minecraft.network.chat.Component.translatable("hud.storynpcs.cutscene.skip",
-                    net.minecraft.network.chat.Component.keybind("key.jump")));
-            int done = Math.min(8, held * 8 / TICKS_TO_SKIP);
-            player.getBukkitEntity().sendActionBar(held == 0 ? how
-                    : how.append(Component.text("  " + "■".repeat(done) + "□".repeat(8 - done))));
-        }
-        if (hint > 0) hint--;
+        else if (hint > 0) hint--;
         if (held == TICKS_TO_SKIP) skip.run();
+    }
+
+    /** The bar with the ways to the other players would be the only thing left of the screen. */
+    private void showOthers(boolean isShown) {
+        AttributeInstance range = player.getAttribute(Attributes.WAYPOINT_RECEIVE_RANGE);
+        if (range == null) return;
+        if (isShown) range.removeModifier(NOBODY.id());
+        else range.addOrUpdateTransientModifier(NOBODY);
     }
 }

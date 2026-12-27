@@ -59,13 +59,17 @@ public final class Screens {
 
     private void film(ServerPlayer player, ClientboundCutscenePayload scene) {
         if (scene.shots().isEmpty()) endFilm(player);
-        else films.put(player.getUUID(), new Film(player, scene, fades, films.get(player.getUUID())));
+        else {
+            films.put(player.getUUID(), new Film(player, scene, fades, films.get(player.getUUID())));
+            tracker.setAway(player, true);
+        }
     }
 
     private void endFilm(ServerPlayer player) {
         Film film = films.remove(player.getUUID());
         if (film == null) return;
         film.end();
+        tracker.setAway(player, false);
         if (film.talk() != null && player.isAlive()) show(player, film.talk());
     }
 

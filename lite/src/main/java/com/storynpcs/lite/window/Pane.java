@@ -29,6 +29,10 @@ final class Pane {
     private static final float SPACE_LEFT = -0.4F * SPACE_WIDTH;
     private static final float LINE_HEIGHT = 0.25F;
     private static final int LINE_WIDTH = 340;
+    private static final Color CLEAR = Color.fromARGB(0);
+    private static final float FARTHER = 1.02F;
+    /** Fainter than what the game still draws, but not so faint that it takes it for a mistake and draws all of it. */
+    private static final byte UNSEEN = 12;
 
     private final Display.TextDisplay display;
     private final TextDisplay side;
@@ -54,12 +58,27 @@ final class Pane {
     }
 
     /** @param y where the lowest line ends */
-    static Pane text(ServerPlayer player, Component text, Color behind, float size, float x, float y, float away) {
+    static Pane text(ServerPlayer player, float size, float x, float y, float away) {
         Pane pane = new Pane(player, away);
-        pane.side.text(text);
-        pane.side.setBackgroundColor(behind);
+        pane.side.setBackgroundColor(CLEAR);
         pane.place(size, size, x, y, away);
         return pane;
+    }
+
+    /**
+     * What is behind such a text, a little farther away: letters this small flicker on a ground of their own. It has
+     * the same text, which nobody sees, so it is always as large.
+     */
+    static Pane behind(ServerPlayer player, Color color, float size, float x, float y, float away) {
+        Pane pane = text(player, size * FARTHER, x * FARTHER, y * FARTHER, away * FARTHER);
+        pane.side.setBackgroundColor(color);
+        pane.side.setTextOpacity(UNSEEN);
+        return pane;
+    }
+
+    ClientboundSetEntityDataPacket write(Component text) {
+        side.text(text);
+        return new ClientboundSetEntityDataPacket(id(), all());
     }
 
     private void place(float wide, float high, float x, float y, float away) {

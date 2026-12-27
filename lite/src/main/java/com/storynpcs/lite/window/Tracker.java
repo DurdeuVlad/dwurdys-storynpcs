@@ -43,6 +43,8 @@ final class Tracker {
         private List<Member> party = List.of();
         /** What the client shows now. */
         private List<Component> shown = List.of();
+        /** While a scene plays, only its picture is there. */
+        private boolean isAway;
     }
 
     private final Map<ServerPlayer, Side> sides = new WeakHashMap<>();
@@ -69,6 +71,11 @@ final class Tracker {
         if (side != null && tick % LOOK_TICKS == 0 && !side.guide.arrows().isEmpty()) draw(player);
     }
 
+    void setAway(ServerPlayer player, boolean isAway) {
+        of(player).isAway = isAway;
+        draw(player);
+    }
+
     /** @return whether the player sees it from now on */
     boolean toggle(ServerPlayer player) {
         boolean hide = !isHidden(player);
@@ -82,7 +89,7 @@ final class Tracker {
     private void draw(ServerPlayer player) {
         Side side = of(player);
         List<Component> next = new ArrayList<>();
-        if (!isHidden(player)) {
+        if (!isHidden(player) && !side.isAway) {
             for (Component line : text(player, side)) next.add(Texts.vanilla(player, line));
         }
         List<Component> before = side.shown;
