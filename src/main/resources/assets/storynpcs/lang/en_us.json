@@ -3392,7 +3392,7 @@
   "gui.storynpcs.npc_form.world.dungeon.person.line": "%1$s at %2$s %3$s %4$s",
   "gui.storynpcs.npc_form.world.dungeon.person.hint": "An NPC in the building. To move it or take it away, go into the building and save.",
   "gui.storynpcs.npc_form.world.dungeon.person.counts": "   Has to be beaten",
-  "gui.storynpcs.npc_form.world.dungeon.person.counts.hint": "In rooms where all enemies have to be beaten.",
+  "gui.storynpcs.npc_form.world.dungeon.person.counts.hint": "In rooms where all enemies have to be beaten. \"If hostile\" also counts every boss.",
   "gui.storynpcs.npc_form.world.dungeon.person.from": "   From difficulty",
   "gui.storynpcs.npc_form.world.dungeon.person.from.hint": "1 is the first, so it is always there. With 2 it only stands there from the second difficulty on.",
   "gui.storynpcs.npc_form.world.dungeon.header.rooms": "Rooms, one after the other",

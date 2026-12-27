@@ -73,8 +73,10 @@ public class WorldFormScreen extends FormScreen implements ChildScreen {
     @Override
     public Component getTitle() {
         String title = name.isEmpty() ? session.form().title() : name;
-        return title.isEmpty() ? Component.translatable("gui.storynpcs.world.new." + session.section().key())
-                : Component.literal(title);
+        if (title.isEmpty() && session.isNew()) {
+            return Component.translatable("gui.storynpcs.world.new." + session.section().key());
+        }
+        return Component.literal(title.isEmpty() ? session.id() : title);
     }
 
     // ---- layout ----

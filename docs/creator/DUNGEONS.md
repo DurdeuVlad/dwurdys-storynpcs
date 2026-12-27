@@ -56,7 +56,7 @@ The journal has a page **Dungeons** with what each one is about, and the player'
 `/storynpcs dungeon build <dungeon>` brings you there, again and again. The place where you build is not one of the copies: players never see it. What you save, the next party gets. Parties that already play keep the old one.
 
 - Every block stays as you build it, up to 512 blocks to each side and 1,048,576 in all.
-- **NPCs and monsters** that you place stand there in every copy. Place them with the NPC Wand and with spawn eggs. Bosses with a [boss fight](BOSSES.md) work too. Whoever attacks players has to be beaten before a room with the goal `DEFEAT` is done.
+- **NPCs and monsters** that you place stand there in every copy. Place them with the NPC Wand and with spawn eggs. Bosses with a [boss fight](BOSSES.md) work too. Whoever attacks players, and every boss, has to be beaten before a room with the goal `DEFEAT` is done.
 - **Chests and barrels** are full again in every copy. Give one a loot table, and every party finds something else.
 - Command blocks, buttons and redstone work as everywhere.
 - Players can use doors and chests, but they neither build nor hurt each other. Change that under `rules`, with the same words as for [regions](REGIONS.md).

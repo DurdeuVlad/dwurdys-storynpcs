@@ -9,6 +9,7 @@ import com.storynpcs.domain.transport.TransportLocation;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
@@ -16,28 +17,29 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  */
 public class DefinitionRegistry {
     private final ReentrantReadWriteLock rwLock = new ReentrantReadWriteLock();
-    private final Map<NamespacedId, NpcDefinition> npcs = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, DialogueGraph> dialogues = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, Faction> factions = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, Quest> quests = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, TransportLocation> transportLocations = new ConcurrentHashMap<>();
+    // Sorted by id, so that every list of them looks the same after each restart.
+    private final Map<NamespacedId, NpcDefinition> npcs = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, DialogueGraph> dialogues = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, Faction> factions = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, Quest> quests = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, TransportLocation> transportLocations = new ConcurrentSkipListMap<>();
     private final com.storynpcs.creator.template.TemplateLibrary templates =
             new com.storynpcs.creator.template.TemplateLibrary();
     private final Map<NamespacedId, com.storynpcs.creator.recipe.CarpentryRecipe> recipes =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.scene.SceneDefinition> scenes =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.transform.TransformRule> transforms =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.spawn.NaturalSpawnRule> naturalSpawns =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private final Map<NamespacedId, com.storynpcs.domain.region.Region> regions = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, com.storynpcs.domain.worldevent.WorldEvent> events = new ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.region.Region> regions = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.worldevent.WorldEvent> events = new ConcurrentSkipListMap<>();
     private final java.util.concurrent.atomic.AtomicLong regionChanges =
             new java.util.concurrent.atomic.AtomicLong();
-    private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, com.storynpcs.domain.board.QuestBoard> boards = new ConcurrentHashMap<>();
-    private final Map<NamespacedId, com.storynpcs.domain.dungeon.Dungeon> dungeons = new ConcurrentHashMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.board.QuestBoard> boards = new ConcurrentSkipListMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.dungeon.Dungeon> dungeons = new ConcurrentSkipListMap<>();
     /** Tasks of boards that were asked for, until any file changes. */
     private volatile BoardQuests boardQuests = new BoardQuests(-1, Map.of());
 
@@ -45,18 +47,18 @@ public class DefinitionRegistry {
     private final Map<NamespacedId, com.storynpcs.creator.world.WorldToolDefinition> worldTools =
             new LinkedHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.template.SpawnerRule> spawners =
-            new ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.script.ScriptDefinition> scripts =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.animation.NpcAnimation> animations =
-            new ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     /** Goes up with every change of an animation, so that players are sent the new ones. */
     private final java.util.concurrent.atomic.AtomicLong animationChanges =
             new java.util.concurrent.atomic.AtomicLong();
     private final Map<NamespacedId, com.storynpcs.creator.gui.CustomGuiLayout> guiLayouts =
-            new ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.gui.ModelPreset> modelPresets =
-            new ConcurrentHashMap<>();
+            new ConcurrentSkipListMap<>();
     /**
      * Monotonic registry revision — bumped on every register/remove. Authoring
      * patch plans capture it as their baseRevision so staleness is detectable.

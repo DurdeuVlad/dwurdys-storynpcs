@@ -139,7 +139,7 @@ public class StoryNpcsApplicationService {
      */
 
     /** Luck of rewards that come only sometimes. */
-    private volatile java.util.random.RandomGenerator rewardLuck = java.util.random.RandomGenerator.getDefault();
+    private volatile java.util.random.RandomGenerator rewardLuck = new java.util.Random();
 
     void setRewardLuck(java.util.random.RandomGenerator luck) { this.rewardLuck = luck; }
 
