@@ -166,18 +166,19 @@ public final class Ground implements Listener {
     private static void feel(ServerPlayer player, SiteView view) {
         ServerLevel level = player.level();
         InsideBlockEffectApplier.StepBasedCollector effects = new InsideBlockEffectApplier.StepBasedCollector();
-        boolean isTouched = false;
+        int touched = 0;
         for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox().deflate(1.0E-5))) {
             BlockState seen = view.at(pos);
             if (seen == null) continue;
             if (!seen.getFluidState().isEmpty() || seen.is(BlockTags.CLIMBABLE)) player.resetFallDistance();
             BlockState felt = SiteSight.hurts(seen) ? seen : seen.getFluidState().createLegacyBlock();
             if (!(felt.getBlock() instanceof LiquidBlock) && !SiteSight.hurts(felt)) continue;
+            // Paper asks where it was, and fails without an answer.
+            effects.advanceStep(touched++, pos.immutable());
             felt.entityInside(level, pos.immutable(), player, effects, true);
             felt.getFluidState().entityInside(level, pos.immutable(), player, effects);
-            isTouched = true;
         }
-        if (isTouched) effects.applyAndClear(player);
+        if (touched > 0) effects.applyAndClear(player);
     }
 
     // ---- clicks ----
