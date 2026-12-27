@@ -4,6 +4,7 @@ import com.storynpcs.compat.ItemData;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +36,11 @@ public final class SavedItemData {
     /** A stack of {@code item} with this data; blank data makes a plain one. */
     public static ItemStack stack(HolderLookup.Provider registries, Item item, int count, String data) {
         return ItemData.stack(item, count, data);
+    }
+
+    /** The name that the data gives an item, for a line of text; empty when it keeps its own. */
+    public static Optional<Component> name(String data) {
+        return data == null || data.isBlank() ? Optional.empty() : Optional.ofNullable(ItemData.name(data));
     }
 
     /** Whether {@code stack} is the item, with exactly this data unless it is blank. */

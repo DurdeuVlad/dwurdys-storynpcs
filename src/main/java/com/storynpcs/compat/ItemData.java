@@ -42,6 +42,16 @@ public final class ItemData {
         }
     }
 
+    /** The name in the data, or null when there is none or the text is not readable data. */
+    public static Component name(String text) {
+        try {
+            String name = toTag(TagParser.parseTag(text)).getCompound("display").getString("Name");
+            return name.isBlank() ? null : Component.Serializer.fromJson(name);
+        } catch (CommandSyntaxException | RuntimeException unreadable) {
+            return null;
+        }
+    }
+
     /** A stack of {@code item} with this data; blank data makes a plain one. */
     public static ItemStack stack(Item item, int count, String data) {
         ItemStack stack = new ItemStack(item, count);
@@ -112,6 +122,10 @@ public final class ItemData {
     private static void component(CompoundTag out, String name, Tag value) throws CommandSyntaxException {
         switch (name) {
             case "custom_name" -> child(out, "display").put("Name", value);
+            case "item_name" -> { // what a datapack calls the item; the name from an anvil comes before it
+                CompoundTag display = child(out, "display");
+                if (!display.contains("Name")) display.put("Name", value);
+            }
             case "lore" -> child(out, "display").put("Lore", value);
             case "dyed_color" -> child(out, "display").putInt("color",
                     number(value instanceof CompoundTag c ? c.get("rgb") : value));
