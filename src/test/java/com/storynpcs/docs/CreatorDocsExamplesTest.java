@@ -65,6 +65,21 @@ class CreatorDocsExamplesTest {
     }
 
     @Test
+    void eventExamplesAreValid() throws Exception {
+        var registry = new com.storynpcs.yaml.DefinitionRegistry();
+        var loader = new YamlDefinitionLoader(registry);
+        ValidationResult result = new ValidationResult();
+        for (String file : java.util.List.of("village_raid.yaml", "winter_caravan.yaml")) {
+            registry.registerEvent(loader.loadEvent(read(file), file, result));
+        }
+        assertThat(result.getDiagnostics()).isEmpty();
+        registry.registerNpc(new com.storynpcs.domain.npc.NpcDefinition(
+                com.storynpcs.domain.common.NamespacedId.of("storynpcs:caravan_leader"), "Leader"));
+        assertThat(com.storynpcs.yaml.CrossReferenceValidator.validate(registry).getDiagnostics()).isEmpty();
+        assertThat(registry.getAllEvents()).allMatch(event -> !event.validate().hasErrors());
+    }
+
+    @Test
     void dailyQuestExampleParses() throws Exception {
         var loader = new YamlDefinitionLoader(new com.storynpcs.yaml.DefinitionRegistry());
         ValidationResult result = new ValidationResult();
