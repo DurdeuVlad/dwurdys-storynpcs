@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
@@ -148,6 +149,27 @@ public final class DoorGameTests {
         SummonerWork.sendAt(npc, enemy);
         helper.succeedWhen(() -> {
             helper.assertTrue(npc.distanceTo(enemy) < 3, "it gets there, is at " + where(helper, npc));
+            enemy.discard();
+            fence(helper, Blocks.AIR);
+        });
+    }
+
+    /** It follows its enemy much farther than it sees one: whoever sees little would run against the wall for good. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "doors_fight")
+    public static void fighterWhoSeesLittleFindsTheDoor(GameTestHelper helper) {
+        house(helper, false);
+        fence(helper, Blocks.BARRIER);
+        // The short side is closed.
+        for (BlockPos pos : List.of(new BlockPos(6, 1, 5), new BlockPos(7, 1, 5))) wall(helper, pos);
+        StoryNpcEntity npc = npc(helper, "short_sighted", INSIDE, ai -> {});
+        npc.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(3);
+        LivingEntity enemy = helper.spawn(EntityType.ARMOR_STAND, BlockPos.ZERO);
+        enemy.snapTo(Vec3.atBottomCenterOf(at(helper, BEHIND)));
+        npc.getThreatManager().addThreat(enemy.getUUID(), 1000);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(npc.distanceTo(enemy) < 2 || !enemy.isAlive(), "it comes round the house, is at " + where(helper, npc));
+            helper.assertFalse(isInside(helper, npc), "through the door");
+            helper.assertTrue(npc.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue() == 3, "and still sees as little");
             enemy.discard();
             fence(helper, Blocks.AIR);
         });
