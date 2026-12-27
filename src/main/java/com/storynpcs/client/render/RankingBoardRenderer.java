@@ -43,7 +43,9 @@ final class RankingBoardRenderer implements BlockEntityRenderer<RankingBoardEnti
     private static final int LINE = 10;
     private static final float TITLE_SIZE = 1.25F;
     private static final int GAP = 3;
-    private static final float NARROWEST_NAME = 0.6F;
+    /** How much a long name is pressed together. */
+    private static final float NARROWEST_NAME = 0.7F;
+    private static final float SMALLEST_ROW = 0.5F;
     private static final int VALUE_COLOR = 0xFFFFFF;
     private static final int QUIET_COLOR = 0xA89F90;
 
@@ -100,23 +102,37 @@ final class RankingBoardRenderer implements BlockEntityRenderer<RankingBoardEnti
             centered(instead, y, Math.min(1, 2 * half / font.width(instead)), QUIET_COLOR, pose, buffers, light);
             return;
         }
+        // Names are what a board is for, so all rows get smaller before one of them is cut.
+        float widest = 0;
         for (RankingSheet.Line line : sheet.lines()) {
-            int color = RankingText.color(line.place());
-            String place = line.place() + ". ";
-            float valueWidth = font.width(line.value());
-            text(Component.literal(place), -half, y, 1, 1, color, pose, buffers, light);
-            text(Component.literal(line.value()), half - valueWidth, y, 1, 1, VALUE_COLOR, pose, buffers, light);
-            float room = 2 * half - font.width(place) - valueWidth - GAP;
-            String name = line.name();
-            float narrow = Math.min(1, room / font.width(name));
-            if (narrow < NARROWEST_NAME) {
-                narrow = NARROWEST_NAME;
-                name = font.substrByWidth(FormattedText.of(name),
-                        Math.max(0, (int) (room / narrow) - font.width("..."))).getString() + "...";
-            }
-            text(Component.literal(name), -half + font.width(place), y, narrow, 1, color, pose, buffers, light);
+            widest = Math.max(widest, font.width(place(line)) + NARROWEST_NAME * font.width(line.name())
+                    + GAP + font.width(line.value()));
+        }
+        float size = Math.max(SMALLEST_ROW, Math.min(1, 2 * half / widest));
+        for (RankingSheet.Line line : sheet.lines()) {
+            row(line, half, y + (1 - size) * LINE / 2, size, pose, buffers, light);
             y += LINE;
         }
+    }
+
+    private static String place(RankingSheet.Line line) { return line.place() + ". "; }
+
+    private void row(RankingSheet.Line line, float half, float y, float size, PoseStack pose,
+                     MultiBufferSource buffers, int light) {
+        int color = RankingText.color(line.place());
+        float placeWidth = font.width(place(line)) * size;
+        float valueWidth = font.width(line.value()) * size;
+        float room = 2 * half - placeWidth - valueWidth - GAP * size;
+        String name = line.name();
+        float narrow = Math.min(size, room / font.width(name));
+        if (narrow < NARROWEST_NAME * size - 0.001F) {
+            narrow = NARROWEST_NAME * size;
+            name = font.substrByWidth(FormattedText.of(name),
+                    Math.max(0, (int) (room / narrow) - font.width("..."))).getString() + "...";
+        }
+        text(Component.literal(place(line)), -half, y, size, size, color, pose, buffers, light);
+        text(Component.literal(name), -half + placeWidth, y, narrow, size, color, pose, buffers, light);
+        text(Component.literal(line.value()), half - valueWidth, y, size, size, VALUE_COLOR, pose, buffers, light);
     }
 
     private void centered(Component text, float y, float size, int color, PoseStack pose, MultiBufferSource buffers,
