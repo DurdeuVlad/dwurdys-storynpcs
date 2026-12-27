@@ -94,6 +94,8 @@ public class StoryNpcs {
             new com.storynpcs.runtime.region.RegionShapes(this);
     private final com.storynpcs.runtime.title.PlayerTitles playerTitles =
             new com.storynpcs.runtime.title.PlayerTitles(this);
+    private final com.storynpcs.runtime.ranking.Rankings rankings =
+            new com.storynpcs.runtime.ranking.Rankings(this);
     /** Client side: the level of this player. */
     private final com.storynpcs.runtime.level.LevelHudState levelHud =
             new com.storynpcs.runtime.level.LevelHudState();
@@ -326,6 +328,7 @@ public class StoryNpcs {
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
         playerTitles.onServerTick(server);
+        rankings.onServerTick(server);
         partyFrames.onServerTick(server);
         animationSync.tick(server);
         var appService = getApplicationService();
@@ -444,6 +447,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.boss.BossLog getBossLog() { return bossLog; }
 
     public com.storynpcs.runtime.title.PlayerTitles getPlayerTitles() { return playerTitles; }
+
+    public com.storynpcs.runtime.ranking.Rankings getRankings() { return rankings; }
 
     public com.storynpcs.runtime.level.LevelHudState getLevelHud() { return levelHud; }
 
@@ -656,6 +661,7 @@ public class StoryNpcs {
         regionShapes.clear();
         worldEvents.clear();
         playerTitles.clear();
+        rankings.clear();
         squadCoordinators.clear();
         tunableSettings = null;
         runtimeTunables.resetToDefaults();

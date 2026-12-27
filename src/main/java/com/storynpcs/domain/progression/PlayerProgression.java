@@ -128,6 +128,18 @@ public class PlayerProgression {
     @JsonProperty
     private Map<NamespacedId, Map<String, Integer>> bossDrops = new HashMap<>();
 
+    /** The name this player had when they were last here, for boards that also show who is away. Blank before that. */
+    @JsonProperty
+    private String lastName = "";
+
+    /** The level this player had then; 0 before that. */
+    @JsonProperty
+    private int lastLevel;
+
+    /** Whether no ranking shows this player. */
+    @JsonProperty
+    private boolean hiddenFromRankings;
+
     public PlayerProgression() {}
 
     public PlayerProgression(UUID playerUuid) {
@@ -222,6 +234,15 @@ public class PlayerProgression {
         drops.forEach((id, items) -> copy.put(id, new LinkedHashMap<>(items)));
         return copy;
     }
+
+    public String getLastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName == null ? "" : lastName; }
+
+    public int getLastLevel() { return lastLevel; }
+    public void setLastLevel(int lastLevel) { this.lastLevel = Math.max(0, lastLevel); }
+
+    public boolean isHiddenFromRankings() { return hiddenFromRankings; }
+    public void setHiddenFromRankings(boolean hidden) { this.hiddenFromRankings = hidden; }
 
     public NamespacedId getWornTitle() { return wornTitle; }
     public void setWornTitle(NamespacedId wornTitle) { this.wornTitle = wornTitle; }
@@ -407,6 +428,9 @@ public class PlayerProgression {
         copy.wornTitle = wornTitle;
         copy.npcDefeats = new HashMap<>(npcDefeats);
         copy.bossDrops = copyOfDrops(bossDrops);
+        copy.lastName = lastName;
+        copy.lastLevel = lastLevel;
+        copy.hiddenFromRankings = hiddenFromRankings;
         return copy;
     }
 
@@ -439,6 +463,9 @@ public class PlayerProgression {
         wornTitle = snapshot.wornTitle;
         npcDefeats = new HashMap<>(snapshot.npcDefeats);
         bossDrops = copyOfDrops(snapshot.bossDrops);
+        lastName = snapshot.lastName;
+        lastLevel = snapshot.lastLevel;
+        hiddenFromRankings = snapshot.hiddenFromRankings;
     }
 
     public QuestProgressState getQuestState(NamespacedId questId) {

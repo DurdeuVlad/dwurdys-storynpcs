@@ -45,6 +45,7 @@ public class StoryBlockRenderer<E extends StoryBlockEntity<?>> implements BlockE
         event.registerBlockEntityRenderer(StoryBlocks.BUILDER_ENTITY.get(), StoryBlockRenderer::new);
         event.registerBlockEntityRenderer(StoryBlocks.SCRIPTED_ENTITY.get(), LookRenderer::new);
         event.registerBlockEntityRenderer(StoryBlocks.DOOR_ENTITY.get(), LookRenderer::new);
+        event.registerBlockEntityRenderer(StoryBlocks.RANKING_ENTITY.get(), RankingBoardRenderer::new);
     }
 
     private static boolean isAuthor(LocalPlayer player) { return player != null && player.hasPermissions(2); }
