@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -78,6 +79,8 @@ public final class CutsceneView {
     @Nullable private DialogueScreen talk;
     @Nullable private ClientboundCutsceneLinePayload line;
     private int lineUntil;
+    private Vec3 told;
+    private boolean toldOnGround;
 
     /**
      * What the game looks out of. It is only here, not on the server, and has the eye height of the player,
@@ -111,6 +114,11 @@ public final class CutsceneView {
         this.eye = new Eye(mc.level, mc.player.getEyeHeight());
         this.typeBefore = typeBefore;
         this.ticks = scene.passed();
+        this.told = player.position();
+        // The game asks no keys while it looks out of something else, and would let whoever was running run on.
+        player.xxa = 0;
+        player.zza = 0;
+        player.setJumping(false);
     }
 
     public static void register(IEventBus bus) {
@@ -229,6 +237,7 @@ public final class CutsceneView {
             return;
         }
         if (mc.isPaused()) return;
+        tellPlace();
         // Something else, such as the death of an entity it looked at, may have taken the camera away.
         if (mc.getCameraEntity() != eye) mc.setCameraEntity(eye);
         if (mc.options.getCameraType() != CameraType.FIRST_PERSON) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -246,6 +255,18 @@ public final class CutsceneView {
         held = scene.skippable() && mc.screen instanceof CutsceneScreen && isDown(mc, skipKey(mc)) ? held + 1 : 0;
         if (held > 0) hint = TICKS_HINT;
         if (held == TICKS_TO_SKIP) ClientPacketDistributor.sendToServer(new ServerboundSkipCutscenePayload(false));
+    }
+
+    /**
+     * The game tells the server where the player is only while it looks out of their eyes. Without this, somebody
+     * who was in the middle of a jump would hang in the air for everybody else until the end, and a server that
+     * does not allow flying would throw them out after four seconds.
+     */
+    private void tellPlace() {
+        if (player.isPassenger() || player.position().equals(told) && player.onGround() == toldOnGround) return;
+        told = player.position();
+        toldOnGround = player.onGround();
+        player.connection.send(new ServerboundMovePlayerPacket.Pos(told, toldOnGround, player.horizontalCollision));
     }
 
     private void place(float partialTick) {
