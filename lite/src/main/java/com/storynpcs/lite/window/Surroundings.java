@@ -19,6 +19,8 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.TrailParticleOption;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.Identifier;
@@ -26,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -39,16 +42,27 @@ import java.util.WeakHashMap;
  * edges of regions, the name of a region and the music. Dust stands for what the mod paints.
  */
 final class Surroundings {
-    private static final int MARK_TICKS = 4;
+    /** What wanders is sent in pieces of this length, so that a boss who is defeated leaves none behind for long. */
+    private static final int WAY_TICKS = 10;
+    private static final int EDGE_TICKS = 5;
     private static final double MARK_STEP = 0.6;
     private static final double ROCK_HEIGHT = 7;
     private static final int OUTLINE_TICKS = 10;
     private static final int OUTLINE_REACH = 24;
     private static final int WAND_COLOR = 0xFFFFFF;
+    private static final int DISC_PAUSE_TICKS = 20;
 
     private record Point(double x, double y, double z) {}
 
-    private record Warning(List<Point> edge, List<Point> middles, int color, ClientboundBossWarningPayload attack, long until) {}
+    /** Where the edge of a mark is, in blocks from its middle. */
+    private record Edge(BossShape mark, double dx, double dz) {
+        /** @param part 0 is the middle of the mark, 1 its edge */
+        Point at(Level level, double part) { return onGround(level, mark, dx * part, dz * part); }
+    }
+
+    private record Warning(List<Edge> edges, ClientboundBossWarningPayload attack, long since) {
+        double part(long now) { return Math.clamp((now - since) / (double) Math.max(1, attack.ticks()), 0, 1); }
+    }
 
     private static final class Seen {
         /** By boss: it has one attack at a time. */
@@ -56,6 +70,7 @@ final class Surroundings {
         List<Shape> regions = List.of();
         final Map<NpcMusic.Slot, String> music = new EnumMap<>(NpcMusic.Slot.class);
         String playing = "";
+        long playsAgain = Long.MAX_VALUE;
     }
 
     private final Map<ServerPlayer, Seen> players = new WeakHashMap<>();
@@ -66,19 +81,12 @@ final class Surroundings {
         Seen seen = players.get(player);
         if (seen == null) return;
         long now = player.level().getGameTime();
-        seen.warnings.values().removeIf(warning -> warning.until() <= now);
-        if (tick % MARK_TICKS == 0) {
-            for (Warning warning : seen.warnings.values()) {
-                var dust = new DustParticleOptions(warning.color(), 1.5F);
-                for (Point point : warning.edge()) show(player, dust, point);
-                if (warning.attack().rock().isAir()) continue;
-                var rock = new BlockParticleOption(ParticleTypes.FALLING_DUST, warning.attack().rock());
-                for (Point point : warning.middles()) {
-                    show(player, rock, new Point(point.x(), point.y() + ROCK_HEIGHT, point.z()));
-                }
-            }
+        seen.warnings.values().removeIf(warning -> warning.part(now) >= 1);
+        for (Warning warning : seen.warnings.values()) {
+            if (now > warning.since()) mark(player, warning, now);
         }
         if (tick % OUTLINE_TICKS == 0) outlines(player, seen);
+        if (now >= seen.playsAgain) play(player, seen, seen.playing);
     }
 
     private static void show(ServerPlayer player, ParticleOptions what, Point where) {
@@ -92,25 +100,63 @@ final class Surroundings {
             seen(player).warnings.remove(attack.bossId());
             return;
         }
-        List<Point> edge = new ArrayList<>();
-        List<Point> middles = new ArrayList<>();
+        List<Edge> edges = new ArrayList<>();
         for (BossShape mark : attack.marks()) {
-            middles.add(onGround(player.level(), mark, 0, 0));
             for (double[] polygon : MarkGeometry.polygons(mark)) {
                 for (int i = 0; i < polygon.length; i += 2) {
                     int next = (i + 2) % polygon.length;
                     double dx = polygon[next] - polygon[i];
                     double dz = polygon[next + 1] - polygon[i + 1];
+                    if (isSeam(mark, polygon, i, next)) continue;
                     int steps = Math.max(1, (int) Math.ceil(Math.hypot(dx, dz) / MARK_STEP));
                     for (int step = 0; step < steps; step++) {
-                        edge.add(onGround(player.level(), mark, polygon[i] + dx * step / steps,
-                                polygon[i + 1] + dz * step / steps));
+                        edges.add(new Edge(mark, polygon[i] + dx * step / steps, polygon[i + 1] + dz * step / steps));
                     }
                 }
             }
         }
-        seen(player).warnings.put(attack.bossId(), new Warning(edge, middles, attack.color() & 0xFFFFFF, attack,
-                player.level().getGameTime() + Math.max(1, attack.ticks())));
+        long now = player.level().getGameTime();
+        Warning warning = new Warning(edges, attack, now);
+        seen(player).warnings.put(attack.bossId(), warning);
+        mark(player, warning, now);
+    }
+
+    /** The line in the middle of a cone, where its two halves meet. */
+    private static boolean isSeam(BossShape mark, double[] polygon, int from, int to) {
+        if (mark.kind() != BossShape.Kind.CONE || mark.spread() >= 360) return false;
+        double yaw = Math.toRadians(mark.yaw());
+        for (int point : new int[] {from, to}) {
+            double across = polygon[point] * Math.cos(yaw) + polygon[point + 1] * Math.sin(yaw);
+            if (Math.abs(across) > 0.01) return false;
+        }
+        return true;
+    }
+
+    /** The edge in dust, and points that wander from the middle to it and are there when the blow lands. */
+    private static void mark(ServerPlayer player, Warning warning, long now) {
+        long passed = now - warning.since();
+        var level = player.level();
+        int color = warning.attack().color() & 0xFFFFFF;
+        if (passed % EDGE_TICKS == 0) {
+            var dust = new DustParticleOptions(color, 1.5F);
+            for (Edge edge : warning.edges()) show(player, dust, edge.at(level, 1));
+        }
+        if (passed % WAY_TICKS != 0) return;
+        int ticks = (int) Math.min(WAY_TICKS, warning.attack().ticks() - passed);
+        if (ticks <= 0) return;
+        for (Edge edge : warning.edges()) {
+            trail(player, edge.at(level, warning.part(now)), edge.at(level, warning.part(now + ticks)), color, ticks);
+        }
+        if (warning.attack().rock().isAir()) return;
+        var rock = new BlockParticleOption(ParticleTypes.FALLING_DUST, warning.attack().rock());
+        for (BossShape mark : warning.attack().marks()) {
+            Point ground = onGround(level, mark, 0, 0);
+            show(player, rock, new Point(ground.x(), ground.y() + ROCK_HEIGHT, ground.z()));
+        }
+    }
+
+    private static void trail(ServerPlayer player, Point from, Point to, int color, int ticks) {
+        show(player, new TrailParticleOption(new Vec3(to.x(), to.y(), to.z()), color, ticks), from);
     }
 
     /** On top of the ground there, so that the edge can be seen on slopes and stairs. */
@@ -177,7 +223,10 @@ final class Surroundings {
 
     // ---- music ----
 
-    /** The music of a fight goes before that of the region. A track plays once: only a client knows when it ends. */
+    /**
+     * The music of a fight goes before that of the region. Music discs start again when they are over.
+     * Everything else plays once, because only a client knows when it ends.
+     */
     void music(ServerPlayer player, NpcMusic.Slot slot, String sound) {
         Seen seen = seen(player);
         seen.music.put(slot, sound == null ? "" : sound);
@@ -189,9 +238,25 @@ final class Surroundings {
         if (!seen.playing.isBlank() && before != null) {
             player.connection.send(new ClientboundStopSoundPacket(before, SoundSource.RECORDS));
         }
+        play(player, seen, wanted);
+    }
+
+    /** A client drops all sounds when its player comes back from death or goes to another world, which has a time of its own. */
+    void startsAnew(ServerPlayer player) {
+        Seen seen = players.get(player);
+        if (seen == null) return;
+        seen.warnings.clear();
+        if (!seen.playing.isBlank()) play(player, seen, seen.playing);
+    }
+
+    private static void play(ServerPlayer player, Seen seen, String wanted) {
         seen.playing = wanted;
+        seen.playsAgain = Long.MAX_VALUE;
         Identifier next = Identifier.tryParse(wanted);
         if (wanted.isBlank() || next == null) return;
+        player.registryAccess().lookupOrThrow(Registries.JUKEBOX_SONG).listElements().map(Holder::value)
+                .filter(song -> song.soundEvent().value().location().equals(next)).findFirst()
+                .ifPresent(song -> seen.playsAgain = player.level().getGameTime() + song.lengthInTicks() + DISC_PAUSE_TICKS);
         player.connection.send(new ClientboundStopSoundPacket(null, SoundSource.MUSIC));
         player.connection.send(new ClientboundSoundEntityPacket(Holder.direct(SoundEvent.createVariableRangeEvent(next)),
                 SoundSource.RECORDS, player, 1, 1, player.getRandom().nextLong()));

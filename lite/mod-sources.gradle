@@ -88,6 +88,8 @@ $0'''],
 
 $0'''],
 
+        [/(?m)^(        )(ALL\.put\(name, setting\);)/, '$1if (!ModConfigSpec.isOnlyInTheMod(name)) $2'],
+
         // Blocks of the mod and its animator need the mod in the player's game.
         [/\s*\.then\(BlockListCommand\.create\(\)\)/, ''],
         [/PacketDistributor\.sendToPlayer\(player, new ClientboundAnimationEditorPayload\([^;]*;\s*return 1;/,

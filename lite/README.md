@@ -48,9 +48,10 @@ game is left out, and the lists below say what that is.
 | Speech bubbles and quest marks | Floating text that each player sees for themselves |
 | Conversation map | An outline of the conversation |
 | Skins | A small resource pack that the server offers when players join, see below |
-| Marks of boss attacks, outlines of regions | Lines of colored dust |
+| Marks of boss attacks | An edge of colored dust. Inside it, sparks run from the middle to the edge and reach it when the blow lands |
+| Outlines of regions | Lines of colored dust |
 | Name of a region | A title |
-| Music of regions and bosses | Plays once, not again and again |
+| Music of regions and bosses | Music discs start again when they end. Every other sound plays once |
 | Level beside the name, in a color for each player | Beside the name, in one color |
 | 10 emotes and 29 ready animations | Sitting, lying, crawling, sneaking, bowing, nodding, waving, pointing, raising an arm and dancing with what Minecraft can move. `think`, `cry` and `somersault` are not shown |
 | Quest Location block | Coordinates in the quest, or a travel place. Places of a zone from the mod work, and stay in it when you save it again |
@@ -119,11 +120,11 @@ A player who says no still sees every NPC, only without its skin.
 ## Load
 
 20 bot players who fight, read the journal and do quests among about 140 NPCs: 14 ms per tick on average,
-of the 50 ms a server has, on 4 cores.
+of the 50 ms a server has, on 4 cores. 20 bot players against one boss: 7 ms.
 
 ## Not tried yet
 
-A group of real people, Folia, forks of Paper, boss fights and regions with players, bosses in the journal, and the import from CustomNPCs.
+More than two real game clients at once, Folia, forks of Paper, and the import from CustomNPCs.
 
 ## Building
 

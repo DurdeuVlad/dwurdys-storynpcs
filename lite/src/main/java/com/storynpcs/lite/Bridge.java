@@ -112,11 +112,11 @@ final class Bridge implements Listener {
     }
 
     @EventHandler public void on(PlayerChangedWorldEvent event) {
-        screens.entitiesForgotten(((CraftPlayer) event.getPlayer()).getHandle());
+        screens.startsAnew(((CraftPlayer) event.getPlayer()).getHandle());
     }
 
     @EventHandler public void on(PlayerPostRespawnEvent event) {
-        screens.entitiesForgotten(((CraftPlayer) event.getPlayer()).getHandle());
+        screens.startsAnew(((CraftPlayer) event.getPlayer()).getHandle());
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(((CraftPlayer) event.getPlayer()).getHandle()));
     }
 
