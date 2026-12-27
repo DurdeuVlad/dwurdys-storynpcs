@@ -153,7 +153,6 @@ public final class NpcRoutine {
             goHome(now);
             return;
         }
-        if (step == null && spot != null) stop(); // it was on its way home
         if (isFighting()) {
             pauseUntil = now + (step != null && step.getActivity() == Activity.SLEEP ? WIDE_AWAKE : CALM_DOWN);
             getUp();
@@ -167,6 +166,11 @@ public final class NpcRoutine {
             return;
         }
         RoutineStep due = routine.stepAt(npc.level().getDayTime() - delay(), npc.level().isRaining());
+        if (due == null) { // for example a routine for rain alone, and the sun shines
+            goHome(now);
+            return;
+        }
+        if (step == null && spot != null) stop(); // it was on its way home
         if (due != step) begin(due);
         if (step == null || !settled && now < pauseUntil) return;
         if (step.movement(plain()) == NpcAi.MovementType.PATHING) {
@@ -207,24 +211,24 @@ public final class NpcRoutine {
         return most == 0 ? 0 : Math.floorMod(npc.getUUID().hashCode(), most + 1);
     }
 
-    private void begin(@Nullable RoutineStep next) {
+    private void begin(RoutineStep next) {
         // After a change of the file the same part of the day comes again as another object.
-        boolean goesOn = step != null && next != null && step.getAt().equals(next.getAt()) && step.getActivity() == next.getActivity();
+        boolean goesOn = step != null && step.getAt().equals(next.getAt()) && step.getActivity() == next.getActivity();
         boolean isFirst = step == null;
-        if (next != null && step == null && !npc.getPersistentData().contains(HOME_KEY)) rememberHome();
+        if (step == null && !npc.getPersistentData().contains(HOME_KEY)) rememberHome();
         getUp();
         walk.forget();
         leaveSpot();
-        if (!isFirst && !goesOn || next == null || next.getActivity() != Activity.WORK) {
+        if (!isFirst && !goesOn || next.getActivity() != Activity.WORK) {
             npc.getPersistentData().remove(NpcWorker.POST_KEY);
         }
-        if (npc.isSleeping() && (next == null || next.getActivity() != Activity.SLEEP)) npc.stopSleeping(); // loaded in the morning
+        if (npc.isSleeping() && next.getActivity() != Activity.SLEEP) npc.stopSleeping(); // loaded in the morning
         npc.forgetFightPost();
         step = next;
         ways = 0;
         if (!goesOn) pauseUntil = 0;
         show();
-        if (step != null && !goesOn && !isFirst && step.getSay() != null && !step.getSay().isBlank()) {
+        if (!goesOn && !isFirst && step.getSay() != null && !step.getSay().isBlank()) {
             npc.getSpeaker().announce(step.getSay().replace("@npc", npc.getName().getString()));
         }
     }
@@ -249,7 +253,7 @@ public final class NpcRoutine {
         show();
     }
 
-    /** Its routine is gone: back to where it stood before that. */
+    /** Nothing of its routine counts now: back to where it stood before that. */
     private void goHome(long now) {
         if (step != null) stop();
         CompoundTag home = npc.getPersistentData().getCompound(HOME_KEY);

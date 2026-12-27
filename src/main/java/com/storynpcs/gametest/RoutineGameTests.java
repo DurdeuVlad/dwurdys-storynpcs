@@ -186,6 +186,34 @@ public final class RoutineGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 700, batch = "routine_rain")
+    public static void aRoutineForRainAloneEndsWithTheRain(GameTestHelper helper) {
+        ground(helper);
+        clock(helper, "12:00");
+        ServerPlayer player = onlooker(helper);
+        chair(helper, TAVERN, Direction.NORTH);
+        var level = helper.getLevel();
+        StoryNpcEntity npc = npc(helper, "rain", HOME, def -> {
+            RoutineStep inside = sit(helper);
+            inside.setAt("08:00");
+            inside.setWeather(RoutineStep.Weather.RAIN);
+            def.setRoutine(day(inside));
+        });
+        Vec3 home = npc.position();
+        helper.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    helper.assertTrue(npc.position().distanceTo(home) < 0.05, "in the sun it stands at its place");
+                    level.setWeatherParameters(0, 6000, true, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(npc.getRoutine().isResting(), "it sits inside"))
+                .thenExecute(() -> level.setWeatherParameters(6000, 0, false, false))
+                .thenWaitUntil(() -> helper.assertTrue(npc.position().distanceTo(home) < 0.05 && !isSitting(npc),
+                        "it is back at its place, is at " + npc.position()))
+                .thenExecute(() -> leave(helper, player))
+                .thenSucceed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "routine_unseen")
     public static void nobodyLooksSoItIsThereAtOnce(GameTestHelper helper) {
         ground(helper);
