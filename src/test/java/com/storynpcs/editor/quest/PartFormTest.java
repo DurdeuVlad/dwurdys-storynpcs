@@ -128,6 +128,13 @@ class PartFormTest {
         assertThat(form.result().getTarget()).isEqualTo("xp");
         set(form, "reward.type", "ITEM");
         assertThat(form.result().getTarget()).isEqualTo("minecraft:diamond");
+        set(form, "reward.amount", "5");
+        set(form, "reward.type", "TITLE");
+        assertThat(problem(form)).isEqualTo("reward.target");
+        set(form, "reward.target", "storynpcs:goblinbane");
+        assertThat(problem(form)).isNull();
+        assertThat(has(form, "reward.amount")).as("one title is enough").isFalse();
+        assertThat(form.result().getAmount()).isEqualTo(1);
     }
 
     @Test

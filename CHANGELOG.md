@@ -19,6 +19,17 @@ The server and all players need this version.
 - Steps and rewards of a quest have an editor of their own, with lists to choose from and buttons that take the place
   where you stand or the block you look at. A reward can have a wording of its own, also one that runs a command.
 - The [quest guide](docs/creator/QUESTS.md) lists every step and reward.
+- **Titles.** Players earn titles such as "Goblinbane" and wear one of them in a line above their name. Quests,
+  conversations and commands give them, or players earn them by themselves as soon as they meet the conditions of a title.
+  The journal has a new page with the titles that a player has and those they can still earn. Titles also stand behind
+  the name in the player list and, if you turn it on, in the chat, always beside the prefixes and colors of LuckPerms,
+  teams and other mods. The [guide](docs/creator/TITLES.md) explains the rest. Conditions everywhere can ask for a title.
+- The command `/storynpcs title`, the permission `storynpcs.titles`, the section `titles` in the
+  [settings](docs/CONFIGURATION.md), and a setting for each player.
+
+### Fixed
+
+- A left click with a creator tool in creative mode broke the block that was clicked. Only the Region Wand was safe.
 
 ## [1.7.0] - 2026-12-27
 

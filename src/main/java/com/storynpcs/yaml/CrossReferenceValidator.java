@@ -296,6 +296,7 @@ public class CrossReferenceValidator {
             case QUEST_STATUS -> registry.getQuest(id).isPresent();
             case FACTION_STANDING, FACTION_POINTS -> registry.getFaction(id).isPresent();
             case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
+            case TITLE -> registry.getTitle(id).isPresent();
             default -> true;
         };
     }
@@ -388,6 +389,11 @@ public class CrossReferenceValidator {
                 result.addWarning("GRAPH_ACTION_ANIMATION_NOT_FOUND",
                         String.format("Dialogue '%s' plays unknown animation '%s', so nothing moves",
                                 graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.GIVE_TITLE) {
+            if (NamespacedId.parse(action.getTarget()).flatMap(registry::getTitle).isEmpty()) {
+                result.addWarning("GRAPH_ACTION_TITLE_NOT_FOUND",
+                        String.format("Dialogue '%s' gives unknown title '%s'", graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
             try {

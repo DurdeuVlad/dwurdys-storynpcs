@@ -88,6 +88,7 @@ public final class RewardChoices {
             case FACTION_POINTS -> { return new ItemStack(Items.WHITE_BANNER); }
             case COMMAND -> { return new ItemStack(Items.NETHER_STAR); }
             case CUSTOM -> { return new ItemStack(Items.ENCHANTED_BOOK); }
+            case TITLE -> { return new ItemStack(Items.NAME_TAG); }
             case ITEM -> { }
         }
         var id = ResourceLocation.tryParse(reward.getTarget().trim());

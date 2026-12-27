@@ -115,6 +115,15 @@ final class QuestPartChecks {
                 result.addError("QUEST_REWARD_AMOUNT_INVALID", String.format("%s reward '%s' needs an amount above 0",
                         owner, reward.getCustomType()));
             }
+        } else if (reward.getType() == QuestReward.Type.TITLE) {
+            NamespacedId title = NamespacedId.parse(reward.getTarget()).orElse(null);
+            if (title == null) {
+                result.addError("QUEST_REWARD_INVALID_ID", String.format("%s reward has invalid target id '%s'",
+                        owner, reward.getTarget()));
+            } else if (registry.getTitle(title).isEmpty()) {
+                result.addWarning("QUEST_REWARD_TITLE_NOT_FOUND", String.format("%s reward names unknown title '%s'",
+                        owner, title));
+            }
         } else if (reward.getType() == QuestReward.Type.FACTION_POINTS) {
             try {
                 NamespacedId factionId = NamespacedId.of(reward.getTarget());

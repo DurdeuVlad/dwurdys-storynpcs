@@ -33,6 +33,8 @@ public enum Right {
     TRAVEL("travel"),
     /** To make regions, and to do what they forbid to others. */
     REGIONS("regions"),
+    /** To make titles, and to give and take them. */
+    TITLES("titles"),
     /** To see and change the progress, mail and vaults of other players. */
     PLAYERS("players"),
     BUILD("build"),
@@ -90,6 +92,7 @@ public enum Right {
             case RECIPES -> RECIPES;
             case TRAVEL -> TRAVEL;
             case REGIONS -> REGIONS;
+            case TITLES -> TITLES;
             case PLAYERS -> PLAYERS;
             case HISTORY -> ADMIN;
         };

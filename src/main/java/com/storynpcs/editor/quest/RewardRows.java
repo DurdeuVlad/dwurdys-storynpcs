@@ -43,7 +43,8 @@ public final class RewardRows extends RowBuilder {
         target();
         OutsideKind outside = OutsideMod.kind(reward.getCustomType())
                 .filter(kind -> reward.getType() == QuestReward.Type.CUSTOM).orElse(null);
-        if (reward.getType() != QuestReward.Type.COMMAND && (outside == null || outside.hasAmount())) {
+        boolean isCounted = reward.getType() != QuestReward.Type.COMMAND && reward.getType() != QuestReward.Type.TITLE;
+        if (isCounted && (outside == null || outside.hasAmount())) {
             boolean canTake = reward.getType() == QuestReward.Type.FACTION_POINTS;
             whole(id + ".amount", canTake ? -100_000 : 1, 100_000, reward::getAmount, reward::setAmount)
                     .label(outside == null ? FormText.of("reward.amount") : FormText.of(outside.formText() + ".value"));
@@ -72,7 +73,7 @@ public final class RewardRows extends RowBuilder {
         reward.setType(outside ? QuestReward.Type.CUSTOM : QuestReward.Type.valueOf(value));
         reward.setCustomType(outside ? value : "");
         choose(reward.getType() == QuestReward.Type.EXPERIENCE ? EXPERIENCE : targets.getOrDefault(value, ""));
-        if (reward.getAmount() < 1) reward.setAmount(1);
+        if (reward.getAmount() < 1 || reward.getType() == QuestReward.Type.TITLE) reward.setAmount(1);
         form.forget(id + ".target");
         form.forget(id + ".amount");
     }
@@ -93,6 +94,8 @@ public final class RewardRows extends RowBuilder {
                     .maxLength(ItemKind.MAX_LENGTH).label(FormText.of("reward.item"));
             case FACTION_POINTS -> pick(row, Source.FACTION, reward::getTarget, this::choose).required()
                     .label(FormText.of("reward.faction"));
+            case TITLE -> pick(row, Source.TITLE, reward::getTarget, this::choose).required()
+                    .label(FormText.of("reward.title"));
             case COMMAND -> text(row, 1024, reward::getTarget, this::choose).required()
                     .label(FormText.of("reward.command")).hint(FormText.of("reward.command.hint"));
             case EXPERIENCE -> { }

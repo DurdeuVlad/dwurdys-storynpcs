@@ -56,19 +56,28 @@ public final class PlayerPanels {
      */
     public record QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision,
                                List<OfferRow> offers, List<BossRow> bosses, List<PlaceRow> places,
-                               String following) {
+                               List<TitleRow> titles, String following) {
 
         public QuestLogView {
             offers = offers == null ? List.of() : offers;
             bosses = bosses == null ? List.of() : bosses;
             places = places == null ? List.of() : places;
+            titles = titles == null ? List.of() : titles;
             following = following == null ? "" : following;
         }
 
         public QuestLogView(List<QuestRow> quests, List<PendingQuestRow> pending, long revision) {
-            this(quests, pending, revision, null, null, null, null);
+            this(quests, pending, revision, null, null, null, null, null);
         }
     }
+
+    /**
+     * A title that the player has, or can still earn.
+     *
+     * @param about how to earn it, as its author wrote it
+     */
+    public record TitleRow(String titleId, String name, int color, String about, boolean earned, boolean worn,
+                           boolean hidden) {}
 
     /** Faction standing row: authored thresholds classify the player's points. */
     public record FactionRow(String factionId, String name, int points,

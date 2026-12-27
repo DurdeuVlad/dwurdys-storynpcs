@@ -52,6 +52,7 @@ class FileRestorerTest {
         EVERY_KIND.put("scenes", "name: Before\nparticipantTemplateIds: [storynpcs:before]\n");
         EVERY_KIND.put("transforms", "targetTemplateId: storynpcs:made\n");
         EVERY_KIND.put("regions", "name: Before\nwholeDimension: true\n");
+        EVERY_KIND.put("titles", "name: Before\n");
         EVERY_KIND.put("events", "name: Before\nplace: {nearPlayer: true}\nstages:\n  - {enemies: [{id: minecraft:zombie}]}\n");
         EVERY_KIND.put("naturalspawns", "templateId: storynpcs:before\ndimensionId: minecraft:overworld\n");
         EVERY_KIND.put("guilayouts", "root: {name: root, type: panel, width: 100, height: 50}\n");

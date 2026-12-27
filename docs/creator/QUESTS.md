@@ -67,6 +67,7 @@ In a party, everyone has their own clock.
 | Item | `ITEM` | an item | how many |
 | Experience | `EXPERIENCE` | `xp` | points |
 | Standing with a faction | `FACTION_POINTS` | a faction | points, also below 0 |
+| Title | `TITLE` | a [title](TITLES.md) | |
 | A command is run | `COMMAND` | the command without the slash; `%player%` is the player's name | |
 
 Players are not told about commands. Give the command an **Own wording** (`description`), and they read that.
