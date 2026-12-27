@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.domain.region.RegionArea;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -159,6 +160,15 @@ public final class ZoneTexts {
                 movePoint(values, "anchorX", "anchorY", "anchorZ", move, true, edits);
                 put(edits, values.get("dimension"), '"' + dimension + '"');
             }
+            case "regions" -> {
+                if (path.isEmpty() && values.containsKey("dimension")) {
+                    put(edits, values.get("dimension"), '"' + dimension + '"');
+                } else if (path.isEmpty() && values.containsKey("name")) {
+                    int behind = values.get("name").end();
+                    edits.add(new Edit(behind, behind, (flow ? ", " : "\n") + "dimension: \"" + dimension + '"'));
+                }
+                if (path.endsWith("/areas/*")) moveArea(values, move, edits);
+            }
             case "quests" -> {
                 if (!path.endsWith("/objectives/*")) return;
                 Value kind = values.get("type");
@@ -183,6 +193,18 @@ public final class ZoneTexts {
         put(edits, values.get(x), text(to.x - middle));
         put(edits, values.get(y), text(to.y));
         put(edits, values.get(z), text(to.z - middle));
+    }
+
+    /** An area from bottom to top stays one. */
+    private static void moveArea(Map<String, Value> values, Move move, List<Edit> edits) {
+        for (String corner : List.of("1", "2")) {
+            Value height = values.get("y" + corner);
+            boolean isEnd = height != null && (number(height).intValue() <= RegionArea.LOWEST
+                    || number(height).intValue() >= RegionArea.HIGHEST);
+            List<Edit> moved = new ArrayList<>();
+            movePoint(values, "x" + corner, "y" + corner, "z" + corner, move, true, moved);
+            moved.stream().filter(edit -> !isEnd || edit.start() != height.start()).forEach(edits::add);
+        }
     }
 
     /** "x,y,z" or "dimension@x,y,z,radius"; places with a name need no change. */

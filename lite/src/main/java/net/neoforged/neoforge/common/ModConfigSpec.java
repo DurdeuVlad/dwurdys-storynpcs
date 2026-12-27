@@ -140,6 +140,10 @@ public final class ModConfigSpec {
             return add(name, normally, comment, found -> found instanceof Boolean known ? known : null);
         }
 
+        public ConfigValue<String> define(String name, String normally, Predicate<Object> possible) {
+            return add(name, normally, comment, found -> possible.test(found) ? (String) found : null);
+        }
+
         public ConfigValue<String> defineText(String name) {
             return add(name, "", comment, found -> found instanceof String text ? text : null);
         }

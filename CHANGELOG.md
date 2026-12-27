@@ -4,6 +4,75 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.7.0+mc26.1.2] - Unreleased
+
+For Minecraft 26.1.2. Everything of 1.7.0 for Minecraft 1.21.1, except the connections to Lifepath, Iron's Spells 'n
+Spellbooks and Farmer's Delight: none of the three has a version for 26.1.2 yet. That also means that trainers have
+nothing to teach and cooks have no pot here. Worlds and files that use these mods open, and what is written in them stays
+as it is. The server and all players need this version. Worlds from 1.6.1 open as they are.
+
+On 26.1.2 only:
+
+- The list of mods shows the picture of StoryNPCs.
+
+### Added
+
+- **Levels.** An NPC can have a level and a rank: normal, elite or boss. Its health, damage and experience grow with
+  the level, drops can depend on it, and players see it beside the name in a color that says how strong the NPC is for
+  them. The level can be the NPC's own, that of its region, that of the players nearby, or that of the summoner who
+  called it. What the level of a player is, is a setting: all experience ever earned, the experience level or a
+  scoreboard. The [guide](docs/creator/LEVELS.md) has the numbers. NPCs without a level stay as they are.
+- **Regions.** Named parts of the world: players see the name when they come in, find each region once, and hear its
+  music. A region can have levels for its NPCs, a level or conditions to enter, and rules for building, chests, doors,
+  fights between players, explosions, mobs and monsters. The new Region Wand marks them in the world, and the
+  [guide](docs/creator/REGIONS.md) explains the rest. Quests, conversations and wild NPCs can ask for a region.
+- Party frames show the level of each member.
+- Commands `/storynpcs region` and `/storynpcs level`, the permission `storynpcs.regions`, and the sections `levels` and
+  `regions` in the [settings](docs/CONFIGURATION.md).
+- **Boss fights.** An NPC can fight as a real boss, set up on the new Boss page of the NPC editor, in its file or with
+  `/storynpcs boss`. The [guide](docs/creator/BOSSES.md) builds one step by step.
+  - **Attacks that players see coming.** A mark on the ground shows where the blow lands, the boss gets ready, and who
+    steps out is safe: a circle, a cone, a charge and falling rocks. A boss can also call helpers and raise a shield.
+  - **Phases** begin at a share of its health or after a time, with other attacks, another look, size and weapon, a line,
+    music and helpers.
+  - **A fair fight.** The boss grows with the number of fighters and starts over when all of them are gone or defeated.
+    Nobody can shoot it from outside its arena, and who only watches is spared.
+  - A new NPC can start as a **Boss** with three phases, and server owners get their own settings and the permission
+    `storynpcs.bosses`.
+- Eight animations for bosses, which every NPC can use: `slam_ready`, `slam`, `roar_ready`, `roar`, `charge_ready`,
+  `charge`, `call_down` and `guard_up`.
+- Block tags for data packs, so that farmers can look after plants of more mods: `storynpcs:farmer_grows`,
+  `storynpcs:farmer_picks` and `storynpcs:worker_storage`.
+- A new way to fight, "Staying back": the NPC keeps its distance. It suits archers.
+- Every special ability can wait until the NPC has lost health: `belowHealthPercent` in files, `below_health_percent`
+  in `/storynpcs npc ability set`.
+- Lists of items in the editors have potions and enchanted books in all their versions, by name.
+- `/storynpcs integrations` shows which mods StoryNPCs works together with here.
+- A condition for an installed mod, `storynpcs:mod`, so that a pack can offer content only where it works.
+
+### Changed
+
+- In the quest editor, the type of a step or reward, NPCs and factions are chosen from a list.
+- The way to fight that was called "Keeping away" is now "Fleeing if hurt", because that is what it does.
+- The key for the party window is now **I**. It was **O**, which other mods use. Players who had
+  1.6.0 or 1.6.1 keep **O** until they change it under Options > Controls.
+- A farmer sows again with the seed of the crop. For crops of other mods whose seed is another item than the crop, it
+  took nothing back before.
+
+### Fixed
+
+- NPCs with more than 1024 health in their file have it now. The game cut everything above. One that was unhurt in an
+  older version is unhurt after the update.
+- An NPC that you attack says "That is enough!" once, and not again at every hit of the fight.
+- A travel place that is paid with an item kept that item only until it was saved in the editor.
+- `/storynpcs zone find` could offer land that was then refused as too hilly. It now looks for flatter land.
+- An unopened chest of a ruin no longer rules a place out for a zone.
+- Animals that stood where a zone was built could end up on its roofs and towers. They now come to its arrival place.
+- An NPC that circled its enemy slid on for up to 15 blocks when the fight was over. It now stands still.
+- The check of a conversation file says which answer has no `targetNodeId`, or leads to a missing node. It only
+  spoke of a formatting problem.
+- "You bought" names the potion or the enchanted book, not only the kind of item.
+
 ## [1.6.1+mc26.1.2] - 2026-12-26
 
 For Minecraft 26.1.2. Everything of 1.6.0 and 1.6.1 for Minecraft 1.21.1. The server and all players need this

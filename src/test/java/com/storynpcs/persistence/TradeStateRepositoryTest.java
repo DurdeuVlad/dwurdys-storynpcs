@@ -31,6 +31,18 @@ class TradeStateRepositoryTest {
     }
 
     @Test
+    @DisplayName("What an NPC made again can be sold again, but never more than was sold")
+    void givesBack(@TempDir Path tempDir) throws IOException {
+        TradeStateRepository repository = new TradeStateRepository(tempDir);
+        for (int sold = 0; sold < 3; sold++) repository.reserveUse("storynpcs:inn", "soup", sold, 8);
+        assertEquals(2, repository.giveBack("storynpcs:inn", "soup", 2));
+        assertEquals(1, new TradeStateRepository(tempDir).getUses("storynpcs:inn", "soup"));
+        assertEquals(1, repository.giveBack("storynpcs:inn", "soup", 5));
+        assertEquals(0, repository.giveBack("storynpcs:inn", "soup", 5));
+        assertEquals(0, repository.getUses("storynpcs:inn", "soup"));
+    }
+
+    @Test
     @DisplayName("Listing use reservation enforces max uses and rejects invalid keys")
     void testBounds(@TempDir Path tempDir) throws IOException {
         TradeStateRepository repository = new TradeStateRepository(tempDir.resolve("trade"));

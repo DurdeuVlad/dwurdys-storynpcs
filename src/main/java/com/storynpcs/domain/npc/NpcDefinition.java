@@ -48,6 +48,11 @@ public class NpcDefinition {
 
     private List<com.storynpcs.domain.ability.NpcAbility> abilities = new ArrayList<>();
 
+    /** Phases, attacks with a warning and what else makes a boss; null for an NPC that is none. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.boss.BossFight boss;
+
     @JsonProperty
     private com.storynpcs.domain.role.trader.TraderRole trader;
 
@@ -74,6 +79,16 @@ public class NpcDefinition {
     /** Transporter role: fast-travel destinations offered by this NPC (#72). */
     @JsonProperty
     private com.storynpcs.domain.role.transporter.TransporterRole transporter;
+
+    /** What this NPC teaches; null when it is no trainer. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.role.trainer.TrainerRole trainer;
+
+    /** Its level and rank; null when it has none. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.level.NpcLevel level;
 
     /**
      * Scripts bound to this NPC (P9-2): entity hooks — init, tick, interact,
@@ -186,6 +201,9 @@ public class NpcDefinition {
         this.abilities = abilities != null ? abilities : new ArrayList<>();
     }
 
+    public com.storynpcs.domain.boss.BossFight getBoss() { return boss; }
+    public void setBoss(com.storynpcs.domain.boss.BossFight boss) { this.boss = boss; }
+
     public com.storynpcs.domain.role.trader.TraderRole getTrader() { return trader; }
     public void setTrader(com.storynpcs.domain.role.trader.TraderRole trader) { this.trader = trader; }
 
@@ -206,6 +224,12 @@ public class NpcDefinition {
 
     public com.storynpcs.domain.role.social.PostmanRole getPostman() { return postman; }
     public void setPostman(com.storynpcs.domain.role.social.PostmanRole postman) { this.postman = postman; }
+
+    public com.storynpcs.domain.role.trainer.TrainerRole getTrainer() { return trainer; }
+    public void setTrainer(com.storynpcs.domain.role.trainer.TrainerRole trainer) { this.trainer = trainer; }
+
+    public com.storynpcs.domain.level.NpcLevel getLevel() { return level; }
+    public void setLevel(com.storynpcs.domain.level.NpcLevel level) { this.level = level; }
 
     public com.storynpcs.domain.role.transporter.TransporterRole getTransporter() { return transporter; }
     public void setTransporter(com.storynpcs.domain.role.transporter.TransporterRole transporter) { this.transporter = transporter; }

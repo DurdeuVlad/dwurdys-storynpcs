@@ -80,6 +80,13 @@ public final class NpcGestures {
         sound(npc, SoundEvents.ITEM_PICKUP, 0.4F, 1.4F);
     }
 
+    /** A trainer shows how it is done. */
+    public static void teach(StoryNpcEntity npc, LivingEntity pupil) {
+        npc.gesture(pupil);
+        around(pupil, ParticleTypes.HAPPY_VILLAGER, 6);
+        sound(npc, SoundEvents.PLAYER_LEVELUP, 0.5F, 1.4F);
+    }
+
     /** A postman hands over letters. */
     public static void deliver(StoryNpcEntity npc, LivingEntity to) {
         npc.gesture(to);

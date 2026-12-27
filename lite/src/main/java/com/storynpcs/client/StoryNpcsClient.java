@@ -67,4 +67,6 @@ public final class StoryNpcsClient {
     public static void updateQuestGuide(Object... payload) {}
 
     public static void updateParty(Object... payload) {}
+
+    public static void updateLevel(Object... payload) {}
 }

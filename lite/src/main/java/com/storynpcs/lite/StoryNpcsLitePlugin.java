@@ -21,6 +21,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
@@ -60,15 +61,16 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
             return;
         }
         ModData.open(getFile().toPath());
-        ModList.get().add(StoryNpcs.MOD_ID, getPluginMeta().getVersion());
+        var container = new ModContainer(StoryNpcs.MOD_ID, "StoryNPCs Lite", getPluginMeta().getVersion());
+        ModList.get().add(container);
         FMLPaths.setConfig(getDataFolder().toPath());
         Texts.register(this);
 
         IEventBus setup = new IEventBus();
-        var container = new ModContainer(getPluginMeta().getVersion());
         mod = new StoryNpcs(setup, container);
         openSettings(setup, container.settings());
         StoryNpcsAccess.set(mod);
+        setup.post(new FMLCommonSetupEvent());
         var messages = setup.post(new RegisterPayloadHandlersEvent());
         screens = new Screens(this, messages.registrar(StoryNpcs.MOD_ID));
         PacketDistributor.setScreen(screens::show);

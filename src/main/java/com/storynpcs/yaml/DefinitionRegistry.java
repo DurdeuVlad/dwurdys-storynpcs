@@ -31,6 +31,9 @@ public class DefinitionRegistry {
             new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.spawn.NaturalSpawnRule> naturalSpawns =
             new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.region.Region> regions = new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicLong regionChanges =
+            new java.util.concurrent.atomic.AtomicLong();
     private final Map<NamespacedId, com.storynpcs.creator.world.WorldToolDefinition> worldTools =
             new LinkedHashMap<>();
     private final Map<NamespacedId, com.storynpcs.creator.template.SpawnerRule> spawners =
@@ -599,6 +602,57 @@ public class DefinitionRegistry {
         }
     }
 
+    public void registerRegion(com.storynpcs.domain.region.Region region) {
+        if (region != null && region.getId() != null) {
+            rwLock.writeLock().lock();
+            try {
+                if (regions.put(region.getId(), region) != region) {
+                    regionChanges.incrementAndGet();
+                    revision.incrementAndGet();
+                }
+            } finally {
+                rwLock.writeLock().unlock();
+            }
+        }
+    }
+
+    public Optional<com.storynpcs.domain.region.Region> getRegion(NamespacedId id) {
+        rwLock.readLock().lock();
+        try {
+            return Optional.ofNullable(regions.get(id));
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public java.util.List<com.storynpcs.domain.region.Region> getAllRegions() {
+        rwLock.readLock().lock();
+        try {
+            return regions.values().stream()
+                    .sorted(java.util.Comparator.comparing(one -> one.getId().toString()))
+                    .toList();
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public boolean removeRegion(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (regions.remove(id) != null) {
+                regionChanges.incrementAndGet();
+                revision.incrementAndGet();
+                return true;
+            }
+            return false;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    /** Goes up with every change of a region, so that whoever keeps them sorted sorts them again. */
+    public long regionChanges() { return regionChanges.get(); }
+
     public void registerGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
         if (layout != null && layout.getId() != null) {
             rwLock.writeLock().lock();
@@ -842,6 +896,9 @@ public class DefinitionRegistry {
             transforms.putAll(other.transforms);
             naturalSpawns.clear();
             naturalSpawns.putAll(other.naturalSpawns);
+            regions.clear();
+            regions.putAll(other.regions);
+            regionChanges.incrementAndGet();
             guiLayouts.clear();
             guiLayouts.putAll(other.guiLayouts);
             scripts.clear();
@@ -877,6 +934,8 @@ public class DefinitionRegistry {
             recipes.clear();
             scenes.clear();
             transforms.clear();
+            regions.clear();
+            regionChanges.incrementAndGet();
             naturalSpawns.clear();
             guiLayouts.clear();
             scripts.clear();

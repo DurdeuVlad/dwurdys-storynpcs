@@ -93,7 +93,10 @@ public class StoryNpcEntity extends PathfinderMob {
     private Optional<NpcDefinition> clientView = Optional.empty();
     private final com.storynpcs.ai.combat.ThreatManager threatManager = new com.storynpcs.ai.combat.ThreatManager();
     private final com.storynpcs.ai.combat.NpcAbilityController abilityController =
-            new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble);
+            new com.storynpcs.ai.combat.NpcAbilityController(this.random::nextDouble, () -> spellcasting().isFree());
+    private final com.storynpcs.ai.combat.NpcSpellcasting spellcasting =
+            new com.storynpcs.ai.combat.NpcSpellcasting(this);
+    private final com.storynpcs.runtime.boss.BossBattle bossBattle = new com.storynpcs.runtime.boss.BossBattle(this);
     private final com.storynpcs.runtime.interaction.NpcSpeaker speaker =
             new com.storynpcs.runtime.interaction.NpcSpeaker(this);
     /** Per player, whether the availability conditions held at the last check; filled on demand. */
@@ -132,6 +135,13 @@ public class StoryNpcEntity extends PathfinderMob {
     public static final String TRANSIENT_KEY = "StoryNpcTransient";
     /** Persistent-data flag for ambient NPCs that despawn far from players, like vanilla mobs. */
     public static final String NATURAL_KEY = "StoryNpcNatural";
+    private static final EntityDataAccessor<Boolean> SHIELDED =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> SHOWN_LEVEL =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SHOWN_RANK =
+            SynchedEntityData.defineId(StoryNpcEntity.class, EntityDataSerializers.INT);
+    private final NpcLeveling leveling = new NpcLeveling(this);
     private FollowerRole followerRole;
     private boolean loadingSavedData;
     /**
@@ -535,13 +545,20 @@ public class StoryNpcEntity extends PathfinderMob {
             this.threatManager.tick(5, elapsed);
         }
 
+        bossBattle.tick();
+        if (bossBar != null && bossBattle.isRunning() && this.tickCount % 4 == 0) {
+            bossBar.setProgress(this.getHealth() / this.getMaxHealth());
+        }
+
         // #147: authored combat abilities — UPDATE trigger. The controller
         // enforces its own per-entity minimum update period plus per-ability
         // cooldowns, so the per-tick cost is a map lookup when nothing is due.
         tickAbilities(now);
+        spellcasting.tick();
 
         tickEmployment(now);
         if (this.tickCount % 20 == 0) {
+            leveling.tick();
             // Also far away, or somebody who walks off keeps the bar for good.
             updateBossBar();
             tickCompanionWages(now);
@@ -571,7 +588,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     private void tickAbilities(long now) {
         var abilities = getDefinition().map(NpcDefinition::getAbilities).orElse(java.util.List.of());
-        if (abilities.isEmpty()) {
+        if (abilities.isEmpty() || bossBattle.holdsStill()) {
             return;
         }
         // Same tier budget as melee/ranged combat — a DORMANT NPC must not
@@ -590,6 +607,24 @@ public class StoryNpcEntity extends PathfinderMob {
         applyAbilityOutcomes(
                 this.abilityController.onUpdate(abilities, abilityEventInput(victim, 0, now)),
                 victim);
+    }
+
+    /** The spell of another mod that this NPC is casting. */
+    public com.storynpcs.ai.combat.NpcSpellcasting spellcasting() { return spellcasting; }
+
+    /** For NPCs with spells, so that these help friends and never hurt them. Some spells ask the caster, some the other one. */
+    @Override
+    protected boolean considersEntityAsAlly(net.minecraft.world.entity.Entity other) {
+        if (super.considersEntityAsAlly(other)) return true;
+        if (this.level().isClientSide() || !(other instanceof LivingEntity living)) return false;
+        return this.hasSpells() && com.storynpcs.ai.combat.Sides.isFriend(this, living)
+                || other instanceof StoryNpcEntity caster && caster.hasSpells()
+                && com.storynpcs.ai.combat.Sides.isFriend(caster, this);
+    }
+
+    public boolean hasSpells() {
+        return getDefinition().filter(npc -> npc.getAbilities().stream().anyMatch(ability ->
+                ability.getType() == com.storynpcs.domain.ability.AbilityType.SPELL)).isPresent();
     }
 
     /**
@@ -691,6 +726,11 @@ public class StoryNpcEntity extends PathfinderMob {
                 case TARGET_SLOWNESS -> victim.addEffect(new MobEffectInstance(
                         MobEffects.SLOWNESS, outcome.durationTicks(), outcome.amplifier()),
                         this);
+                case CAST_SPELL -> {
+                    if (!spellcasting.start(outcome.spell(), victim)) {
+                        abilityController.spellFailed(outcome.spell(), this.level().getGameTime());
+                    }
+                }
                 case SELF_TELEPORT -> teleportTo(outcome.dx(), outcome.dy(), outcome.dz());
                 case BONUS_DAMAGE -> {
                     // This runs immediately after the triggering hit landed,
@@ -745,19 +785,19 @@ public class StoryNpcEntity extends PathfinderMob {
             return;
         }
         lastCompanionEffectSignature = signature;
-        applyCompanionModifier(COMPANION_STAGE_DAMAGE_MOD, Attributes.ATTACK_DAMAGE,
+        applyModifier(COMPANION_STAGE_DAMAGE_MOD, Attributes.ATTACK_DAMAGE,
                 projection.stageMultiplier() - 1.0,
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        applyCompanionModifier(COMPANION_STAGE_HEALTH_MOD, Attributes.MAX_HEALTH,
+        applyModifier(COMPANION_STAGE_HEALTH_MOD, Attributes.MAX_HEALTH,
                 projection.stageMultiplier() - 1.0,
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        applyCompanionModifier(COMPANION_TALENT_DAMAGE_MOD, Attributes.ATTACK_DAMAGE,
+        applyModifier(COMPANION_TALENT_DAMAGE_MOD, Attributes.ATTACK_DAMAGE,
                 projection.damageBonus(),
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
-        applyCompanionModifier(COMPANION_TALENT_ARMOR_MOD, Attributes.ARMOR,
+        applyModifier(COMPANION_TALENT_ARMOR_MOD, Attributes.ARMOR,
                 projection.armorBonus(),
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE);
-        applyCompanionModifier(COMPANION_TALENT_SPEED_MOD, Attributes.MOVEMENT_SPEED,
+        applyModifier(COMPANION_TALENT_SPEED_MOD, Attributes.MOVEMENT_SPEED,
                 projection.speedBonusFraction(),
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         if (this.getHealth() > this.getMaxHealth()) {
@@ -776,7 +816,7 @@ public class StoryNpcEntity extends PathfinderMob {
     private static final net.minecraft.resources.Identifier COMPANION_TALENT_SPEED_MOD =
             net.minecraft.resources.Identifier.parse("storynpcs:companion_talent_speed");
 
-    private void applyCompanionModifier(net.minecraft.resources.Identifier id,
+    void applyModifier(net.minecraft.resources.Identifier id,
             net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
             double amount,
             net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation) {
@@ -1005,6 +1045,65 @@ public class StoryNpcEntity extends PathfinderMob {
         builder.define(ANIMATION_START, 0L);
         builder.define(ANIMATION_PLAYBACK, 0);
         builder.define(TALKING, false);
+        builder.define(SHIELDED, false);
+        builder.define(SHOWN_LEVEL, 0);
+        builder.define(SHOWN_RANK, com.storynpcs.domain.level.NpcRank.NORMAL.ordinal());
+    }
+
+    // ---- level ----
+
+    /** The level of this NPC, 0 when it has none. On a client, 0 also when the server does not show it. */
+    public int getNpcLevel() {
+        return this.level().isClientSide() ? this.entityData.get(SHOWN_LEVEL) : leveling.level();
+    }
+
+    public com.storynpcs.domain.level.NpcRank getNpcRank() {
+        if (!this.level().isClientSide()) return leveling.rank();
+        var ranks = com.storynpcs.domain.level.NpcRank.values();
+        return ranks[net.minecraft.util.Mth.clamp(this.entityData.get(SHOWN_RANK), 0, ranks.length - 1)];
+    }
+
+    /** Damage from the definition as it counts at the level of this NPC. Server only. */
+    public double levelDamage(double written) {
+        return leveling.damage(written);
+    }
+
+    /** Gives this NPC the level of the one who called it, for good. Its rank stays its own. */
+    public void takeLevelOf(StoryNpcEntity caller) {
+        if (caller.getNpcLevel() > 0) leveling.give(caller.getNpcLevel(), null);
+    }
+
+    /**
+     * Gives this NPC a level that its definition does not say; 0 goes back to the definition.
+     * @param rank null for the rank of the definition
+     */
+    public void giveLevel(int level, @org.jetbrains.annotations.Nullable com.storynpcs.domain.level.NpcRank rank) {
+        leveling.give(level, rank);
+    }
+
+    void showLevel(int level, com.storynpcs.domain.level.NpcRank rank) {
+        this.entityData.set(SHOWN_LEVEL, level);
+        this.entityData.set(SHOWN_RANK, rank.ordinal());
+    }
+
+    /** The place that decides in which region this NPC is at home, also while it wanders. */
+    BlockPos homeOrPlace() {
+        return startPosition == null ? this.blockPosition() : startPosition;
+    }
+
+    /** Vanilla adds experience for equipment; a level counts for all of it. */
+    @Override
+    protected int getBaseExperienceReward(net.minecraft.server.level.ServerLevel level) {
+        return (int) Math.round(super.getBaseExperienceReward(level) * leveling.experienceFactor());
+    }
+
+    /** The experience that this player gets for an amount this NPC gives. */
+    private int experienceFor(int amount, @org.jetbrains.annotations.Nullable ServerPlayer player) {
+        var mod = StoryNpcsAccess.mod(this);
+        if (player == null || mod == null || leveling.level() == 0) return amount;
+        return (int) Math.round(amount * com.storynpcs.domain.level.LevelGrowth.shareForPlayer(leveling.level(),
+                mod.getPlayerLevels().of(player),
+                com.storynpcs.config.ServerSettings.LEVELS_FULL_XP_LEVELS_BELOW.get().intValue()));
     }
 
     /**
@@ -1086,6 +1185,10 @@ public class StoryNpcEntity extends PathfinderMob {
 
     /** Whether a player is talking to the NPC or has its shop open. */
     public boolean isTalking() { return this.entityData.get(TALKING); }
+
+    /** Whether players see a shield around it, as in a boss fight. */
+    public boolean showsShield() { return this.entityData.get(SHIELDED); }
+    public void setShowsShield(boolean shielded) { this.entityData.set(SHIELDED, shielded); }
 
     public void setTalking(boolean talking) { this.entityData.set(TALKING, talking); }
 
@@ -1595,9 +1698,6 @@ public class StoryNpcEntity extends PathfinderMob {
             // authored drops and events.
             if (maxHealthAttr != null && stats.getMaxHealth() > 0) {
                 maxHealthAttr.setBaseValue(stats.getMaxHealth());
-                if (!deathDropsResolved && !loadedFromDisk) {
-                    this.setHealth((float) stats.getMaxHealth());
-                }
             }
             var speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
             if (speedAttr != null && stats.getMovementSpeed() > 0) {
@@ -1619,6 +1719,10 @@ public class StoryNpcEntity extends PathfinderMob {
             // reward, not leave the stale value armed on the live entity.
             this.xpReward = Math.max(0, stats.getXpReward());
         });
+        leveling.refresh();
+        if (!deathDropsResolved && !loadedFromDisk) {
+            this.setHealth(this.getMaxHealth());
+        }
 
         state.resolveDefinition(mod.getRegistry()).ifPresent(def -> {
             if (def.getAi() != null) {
@@ -1766,6 +1870,24 @@ public class StoryNpcEntity extends PathfinderMob {
         this.setYRot(yaw);
         this.yBodyRot = yaw;
         this.setYHeadRot(yaw);
+    }
+
+    /** The fight of this NPC as a boss; it asks for nothing while the NPC is none. */
+    public com.storynpcs.runtime.boss.BossBattle bossBattle() { return bossBattle; }
+
+    /** After a phase of a boss fight changed how the NPC looks. */
+    public void refreshLook() {
+        showPart();
+        var mod = StoryNpcsAccess.mod(this);
+        if (mod != null && !isHiddenDefeat()) {
+            state.getDisplayName(mod.getRegistry()).ifPresent(name -> this.setCustomName(Component.literal(name)));
+        }
+        if (bossBar != null) {
+            // Its color and name are chosen when it appears.
+            bossBar.removeAllPlayers();
+            bossBar = null;
+            updateBossBar();
+        }
     }
 
     private void showPart() {
@@ -1992,10 +2114,10 @@ public class StoryNpcEntity extends PathfinderMob {
                 color = net.minecraft.world.BossEvent.BossBarColor.PINK;
             }
             bossBar = new net.minecraft.server.level.ServerBossEvent(java.util.UUID.randomUUID(),
-                    net.minecraft.network.chat.Component.literal(
-                            projection.name() != null ? projection.name() : "StoryNPC"),
+                    bossBarTitle(projection.name()),
                     color, net.minecraft.world.BossEvent.BossBarOverlay.PROGRESS);
         }
+        bossBar.setName(bossBarTitle(projection.name()));
         bossBar.setProgress(this.getMaxHealth() > 0 ? this.getHealth() / this.getMaxHealth() : 0.0f);
         if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             for (var p : serverLevel.players()) {
@@ -2006,6 +2128,12 @@ public class StoryNpcEntity extends PathfinderMob {
                 }
             }
         }
+    }
+
+    private Component bossBarTitle(String name) {
+        Component plain = Component.literal(name != null ? name : "StoryNPC");
+        int shown = this.entityData.get(SHOWN_LEVEL);
+        return shown < 1 ? plain : LevelText.of(shown, leveling.rank()).append(" ").append(plain);
     }
 
     /** Defeat resolution honors the authored mode contract (P3-2, issue #59). */
@@ -2042,6 +2170,7 @@ public class StoryNpcEntity extends PathfinderMob {
             dispatchScriptHook(com.storynpcs.script.ScriptHook.KILLED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
             com.storynpcs.runtime.job.SummonerWork.dismissWhenDone(this, jobInstance);
+            bossBattle.won();
             // One that comes back starts afresh: what it was in the middle of is over.
             scriptMemory.clear();
             var mod = StoryNpcsAccess.mod(this);
@@ -2099,6 +2228,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * re-application.
      */
     private void transformInto(NamespacedId definitionId) {
+        bossBattle.forget();
         this.deathDropsResolved = false;
         this.threatManager.clearAll();
         this.setTarget(null);
@@ -2201,7 +2331,14 @@ public class StoryNpcEntity extends PathfinderMob {
     protected void dropExperience(net.minecraft.server.level.ServerLevel level,
                                   @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity killer) {
         if (lootOwners.isEmpty()) {
-            super.dropExperience(level, killer);
+            if (getLastHurtByPlayer() instanceof ServerPlayer hunter) {
+                int all = this.xpReward;
+                this.xpReward = experienceFor(all, hunter);
+                super.dropExperience(level, killer);
+                this.xpReward = all;
+            } else {
+                super.dropExperience(level, killer);
+            }
             return;
         }
         if (wasExperienceConsumed() || !shouldDropExperience()
@@ -2210,7 +2347,7 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         for (ServerPlayer owner : lootOwners) {
             int reward = net.neoforged.neoforge.event.EventHooks.getExperienceDrop(
-                    this, owner, getExperienceReward(level, killer));
+                    this, owner, experienceFor(getExperienceReward(level, killer), owner));
             net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), reward);
         }
     }
@@ -2233,7 +2370,7 @@ public class StoryNpcEntity extends PathfinderMob {
         }
         // Seeded off the world RNG — the roller itself stays headless and
         // fixed-seed fixtures exercise identical semantics in JUnit.
-        var roll = com.storynpcs.domain.npc.NpcDropRoll.roll(inventory,
+        var roll = com.storynpcs.domain.npc.NpcDropRoll.roll(inventory, leveling.level(),
                 new java.util.Random(this.getRandom().nextLong()));
         // VERIFIED_TARGET_SOURCE: the target resolves tameable/pet kills to
         // the owner (NoppesUtilServer.GetDamageSourcee) — a wolf kill is the
@@ -2291,7 +2428,9 @@ public class StoryNpcEntity extends PathfinderMob {
             dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
                     rolled.item().itemId(), rolledCount, rolled.item().components()));
         }
-        int exp = roll.experience();
+        int experience = experienceFor((int) Math.round(roll.experience() * leveling.experienceFactor()),
+                com.storynpcs.runtime.party.KillCredit.playerBehind(source.getEntity()));
+        int exp = experience;
         while (exp > 0) {
             int value = net.minecraft.world.entity.ExperienceOrb.getExperienceValue(exp);
             exp -= value;
@@ -2300,20 +2439,20 @@ public class StoryNpcEntity extends PathfinderMob {
                     level, orbPos.getX(), orbPos.getY(), orbPos.getZ(), value));
         }
         if (mod != null && mod.getEventPublisher() != null
-                && (!dropped.isEmpty() || roll.experience() > 0)) {
+                && (!dropped.isEmpty() || experience > 0)) {
             NamespacedId definitionId = state.resolveDefinition(mod.getRegistry())
                     .map(NpcDefinition::getId).orElse(null);
             mod.getEventPublisher().publish(new com.storynpcs.api.event.NpcLootDroppedEvent(
                     definitionId, this.getUUID(),
                     killer != null ? killer.getUUID() : null,
-                    java.util.List.copyOf(dropped), roll.experience()));
+                    java.util.List.copyOf(dropped), experience));
         }
     }
 
     /** One roll that only this player can pick up. */
     private void dropOwnLoot(net.minecraft.server.level.ServerLevel level, StoryNpcs mod,
                              com.storynpcs.domain.npc.NpcInventory inventory, ServerPlayer owner) {
-        var roll = com.storynpcs.domain.npc.NpcDropRoll.roll(inventory,
+        var roll = com.storynpcs.domain.npc.NpcDropRoll.roll(inventory, leveling.level(),
                 new java.util.Random(this.getRandom().nextLong()));
         boolean pickUp = owner.isAlive() && inventory.getLootMode()
                 == com.storynpcs.domain.npc.NpcInventory.LootMode.AUTO_PICKUP;
@@ -2338,13 +2477,14 @@ public class StoryNpcEntity extends PathfinderMob {
                         stack, owner.getUUID()));
             }
         }
-        if (roll.experience() > 0) {
-            net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), roll.experience());
+        int experience = experienceFor((int) Math.round(roll.experience() * leveling.experienceFactor()), owner);
+        if (experience > 0) {
+            net.minecraft.world.entity.ExperienceOrb.award(level, owner.position(), experience);
         }
-        if (mod.getEventPublisher() != null && (!dropped.isEmpty() || roll.experience() > 0)) {
+        if (mod.getEventPublisher() != null && (!dropped.isEmpty() || experience > 0)) {
             mod.getEventPublisher().publish(new com.storynpcs.api.event.NpcLootDroppedEvent(
                     state.resolveDefinition(mod.getRegistry()).map(NpcDefinition::getId).orElse(null),
-                    this.getUUID(), owner.getUUID(), java.util.List.copyOf(dropped), roll.experience()));
+                    this.getUUID(), owner.getUUID(), java.util.List.copyOf(dropped), experience));
         }
     }
 
@@ -2402,6 +2542,7 @@ public class StoryNpcEntity extends PathfinderMob {
      * removal (authored respawn time <= 0).
      */
     private void enterHiddenDefeat(int ticks) {
+        bossBattle.forget();
         this.hiddenDefeatTicksLeft = ticks;
         this.setHealth(Math.min(1.0f, this.getMaxHealth()));
         this.threatManager.clearAll();
@@ -2440,6 +2581,7 @@ public class StoryNpcEntity extends PathfinderMob {
      */
     private void fleeDefeat(com.storynpcs.domain.npc.DefeatResolution.Decision decision,
                             net.minecraft.world.damagesource.DamageSource source) {
+        bossBattle.forget();
         this.setHealth(Math.max(1.0f, this.getMaxHealth() * decision.healthAfterFraction()));
         this.threatManager.clearAll();
         this.setTarget(null);
@@ -2473,6 +2615,7 @@ public class StoryNpcEntity extends PathfinderMob {
             this.teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
         }
         this.fallDistance = 0.0F;
+        leveling.onReturn();
         this.setHealth(this.getMaxHealth());
         // Restore the *authored* visibility flag — an authored visibility=1
         // NPC must stay invisible after the hide/respawn cycle.
@@ -3106,6 +3249,10 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
+        if (!this.level().isClientSide()) {
+            bossBattle.stop();
+            spellcasting.stop();
+        }
         if (bossBar == null) return;
         bossBar.removeAllPlayers();
         bossBar = null;
@@ -3173,6 +3320,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // format changes distinguish pre-change saves during migration.
         EntityDataRevision.write(compound);
         oldBuilding.save(compound);
+        leveling.save(compound);
         compound.putString("StoryNpcDefinitionId", getDefinitionId());
         // Never persist a blank actor ID — an entity loaded before the actor
         // runtime existed would otherwise carry StoryNpcActorId:"" forever,
@@ -3237,6 +3385,11 @@ public class StoryNpcEntity extends PathfinderMob {
         try {
             this.loadedDataRevision = EntityDataRevision.read(compound);
             oldBuilding.load(compound, loadedDataRevision);
+            leveling.load(compound);
+            if (loadedDataRevision < EntityDataRevision.MORE_HEALTH && getMaxHealth() > HealthLimit.OF_THE_GAME) {
+                // It was cut to the limit of the game, and would look badly wounded now.
+                this.setHealth(getHealth() / HealthLimit.OF_THE_GAME * getMaxHealth());
+            }
             if (compound.contains("StoryNpcActorId")) {
                 this.state.setActorId(compound.getStringOr("StoryNpcActorId", ""));
             }

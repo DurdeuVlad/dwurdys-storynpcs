@@ -32,6 +32,8 @@ public class NpcRenderState extends HumanoidRenderState {
     AnimationStance stance = AnimationStance.NORMAL;
     NpcEmote emote = NpcEmote.NONE;
     float emoteProgress;
+    /** A boss that nothing hurts now. */
+    boolean shielded;
     /** Sitting on the spot, not on a vehicle. */
     boolean sitsDown;
     @Nullable AnimationFrame animation;

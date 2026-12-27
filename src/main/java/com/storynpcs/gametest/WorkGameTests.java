@@ -184,6 +184,31 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
+    /** Up to 1.6 the game cut the health of NPCs to 1024, whatever their file said. */
+    @GameTest(template = TEMPLATE)
+    public static void giantFromAnOlderVersionIsNotWounded(GameTestHelper helper) {
+        var mod = com.storynpcs.StoryNpcsAccess.mod(helper.getLevel());
+        NamespacedId id = NamespacedId.of("storynpcs:test/old_giant");
+        var definition = new com.storynpcs.domain.npc.NpcDefinition(id, "Giant");
+        definition.getStats().setMaxHealth(3000);
+        mod.getApplicationService().deleteNpc(id);
+        mod.getApplicationService().createNpc(definition);
+        StoryNpcEntity npc = helper.spawn(com.storynpcs.entity.StoryNpcRegistry.STORY_NPC.get(), new BlockPos(1, 1, 1));
+        npc.setDefinitionId(id.toString());
+        CompoundTag saved = saved(npc);
+        saved.putInt(com.storynpcs.entity.EntityDataRevision.KEY, 2);
+        for (float[] health : new float[][] {{1024, 3000}, {512, 1500}}) {
+            saved.putFloat("Health", health[0]);
+            load(npc, saved);
+            helper.assertTrue(Math.abs(npc.getHealth() - health[1]) < 0.5, "expected " + health[1] + ", got " + npc.getHealth());
+        }
+        load(npc, saved(npc));
+        helper.assertTrue(Math.abs(npc.getHealth() - 1500) < 0.5, "only once, got " + npc.getHealth());
+        npc.discard();
+        mod.getApplicationService().deleteNpc(id);
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_all_buildings")
     public static void everyBuildingOfTheModStandsAsDesigned(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -677,6 +702,37 @@ public final class WorkGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "work_circling")
+    public static void anNpcThatCirclesItsEnemyStandsStillAfterTheFight(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity mage = npc(helper, "circler", new BlockPos(8, 1, 2), def -> {
+            def.getAi().setReturnToStart(false);
+            def.getAi().setTacticalBehavior(com.storynpcs.domain.npc.NpcAi.TacticalBehavior.KEEP_DISTANCE);
+            def.getAi().setTacticalRadius(8);
+        });
+        var enemy = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        enemy.setNoAi(true);
+        enemy.snapTo(Vec3.atBottomCenterOf(at(helper, new BlockPos(8, 1, 8))));
+        helper.getLevel().addFreshEntity(enemy);
+        Vec3 start = mage.position();
+        Vec3[] end = new Vec3[1];
+        mage.getThreatManager().addThreat(enemy.getUUID(), 100_000);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(Math.abs(mage.getX() - start.x) > 1.5, "it circles"))
+                .thenExecute(() -> {
+                    enemy.discard();
+                    mage.getThreatManager().clearAll();
+                })
+                .thenExecuteAfter(5, () -> end[0] = mage.position())
+                .thenExecuteAfter(40, () -> {
+                    double slid = mage.position().distanceTo(end[0]);
+                    helper.assertTrue(slid < 0.3, "it stands still, but moved another " + slid);
+                    leave(player);
+                })
+                .thenSucceed();
+    }
+
     /** Whether it is back from work: the mark of its post is gone then. */
     private static void assertRests(GameTestHelper helper, StoryNpcEntity npc) {
         helper.assertFalse(npc.getPersistentData().contains("storynpcs:work_post"),
@@ -713,13 +769,13 @@ public final class WorkGameTests {
         return loaded;
     }
 
-    private static CompoundTag saved(StoryNpcEntity npc) {
+    static CompoundTag saved(StoryNpcEntity npc) {
         TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, npc.registryAccess());
         npc.saveWithoutId(saved);
         return saved.buildResult();
     }
 
-    private static void load(StoryNpcEntity npc, CompoundTag saved) {
+    static void load(StoryNpcEntity npc, CompoundTag saved) {
         npc.load(TagValueInput.create(ProblemReporter.DISCARDING, npc.registryAccess(), saved));
     }
 }

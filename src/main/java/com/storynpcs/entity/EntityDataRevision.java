@@ -12,9 +12,11 @@ import net.minecraft.nbt.CompoundTag;
 public final class EntityDataRevision {
 
     public static final String KEY = "StoryNpcsRev";
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 3;
     /** Since then the mod comes with its own buildings; what builders put up before looks different. */
     public static final int OWN_BUILDINGS = 2;
+    /** Since then an NPC can have more than {@link HealthLimit#OF_THE_GAME} health. */
+    public static final int MORE_HEALTH = 3;
     /** Revision carried by saves written before the marker existed. */
     public static final int PRE_MARKER = 0;
 
