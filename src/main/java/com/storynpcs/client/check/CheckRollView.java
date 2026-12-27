@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Draws the dice of a skill check. A conversation takes the roll over and waits for it; when none goes on,
@@ -26,7 +27,7 @@ public final class CheckRollView {
     private static final float IN_FRONT = 400.0F;
     private static final int UNTAKEN_MS = 1_000;
 
-    private static CheckRollView current;
+    private static final AtomicReference<CheckRollView> CURRENT = new AtomicReference<>();
 
     private final RollTimeline time;
     private final long startedAt = Util.getMillis();
@@ -37,12 +38,11 @@ public final class CheckRollView {
         time = new RollTimeline(roll, startedAt, StoryNpcsClientConfig.ROLL_DICE.get());
     }
 
-    public static void start(CheckRoll roll) { current = new CheckRollView(roll); }
+    public static void start(CheckRoll roll) { CURRENT.set(new CheckRollView(roll)); }
 
     /** The roll that belongs to the line that comes now, or null. It is no longer drawn by itself then. */
     public static CheckRollView take() {
-        CheckRollView view = current;
-        current = null;
+        CheckRollView view = CURRENT.getAndSet(null);
         return view != null && Util.getMillis() - view.startedAt < UNTAKEN_MS ? view : null;
     }
 
@@ -54,9 +54,10 @@ public final class CheckRollView {
 
     /** For a roll that no conversation took over. */
     public static void drawAlone(GuiGraphics graphics) {
+        CheckRollView current = CURRENT.get();
         if (current == null) return;
         if (!current.time.isShown(Util.getMillis())) {
-            current = null;
+            CURRENT.set(null);
             return;
         }
         Font font = Minecraft.getInstance().font;
