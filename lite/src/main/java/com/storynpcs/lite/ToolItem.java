@@ -27,6 +27,9 @@ public abstract class ToolItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> lines, TooltipFlag flag) {}
 
+    /** What it is called; the name that is written on it already, when nothing else is known. */
+    public Component getName(ItemStack stack) { return stack.getItemName(); }
+
     protected ToolItem(Properties properties) {}
 
     public InteractionResult use(Level level, Player player, InteractionHand hand) { return InteractionResult.PASS; }

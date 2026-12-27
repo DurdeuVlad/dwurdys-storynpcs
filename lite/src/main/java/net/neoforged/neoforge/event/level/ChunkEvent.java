@@ -17,7 +17,7 @@ public abstract class ChunkEvent extends Event {
 
     public LevelAccessor getLevel() { return level; }
 
-    /** Nothing sends this: only dungeons ask for it, which Lite does not have. */
+    /** Nobody is near the chunk any more. */
     public static final class Unload extends ChunkEvent {
         public Unload(ChunkAccess chunk, LevelAccessor level) { super(chunk, level); }
     }

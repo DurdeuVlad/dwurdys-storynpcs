@@ -24,6 +24,10 @@ public class PlayerEvent extends Event {
         public PlayerRespawnEvent(Player player) { super(player); }
     }
 
+    public static class PlayerChangedDimensionEvent extends PlayerEvent {
+        public PlayerChangedDimensionEvent(Player player) { super(player); }
+    }
+
     /** From now on a player sees an entity. */
     public static class StartTracking extends PlayerEvent {
         private final Entity target;

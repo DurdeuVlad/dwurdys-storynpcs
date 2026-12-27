@@ -4,6 +4,7 @@ import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.role.banker.BankVault;
 import com.storynpcs.item.Payment;
 import com.storynpcs.item.SavedItemData;
+import com.storynpcs.lite.Money;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +26,7 @@ public final class Items {
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
             return new ItemStack(net.minecraft.world.item.Items.BARRIER);
         }
-        ItemStack stack = new ItemStack(item, Math.max(1, count));
+        ItemStack stack = Money.orCoins(id, new ItemStack(item, Math.max(1, count)));
         if (data != null && !data.isBlank()) {
             try {
                 SavedItemData.apply(player.registryAccess(), stack, data);

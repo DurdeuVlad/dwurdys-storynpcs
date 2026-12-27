@@ -11,6 +11,7 @@ import com.storynpcs.editor.form.FormText;
 import com.storynpcs.entity.MobBody;
 import com.storynpcs.item.Payment;
 import com.storynpcs.item.SavedItemData;
+import com.storynpcs.lite.Money;
 import com.storynpcs.lite.Tool;
 import com.storynpcs.network.WorldNames;
 import net.minecraft.core.component.DataComponentPatch;
@@ -65,7 +66,8 @@ final class Lists {
                     catalog.of(Source.SPAWNABLE).stream()).toList();
         }
         Stream<Identifier> ids = switch (source) {
-            case ITEM -> BuiltInRegistries.ITEM.keySet().stream().filter(id -> !id.getPath().equals("air"));
+            case ITEM -> Stream.concat(Stream.of(Identifier.parse(ItemKind.COIN.itemId().toString())),
+                    BuiltInRegistries.ITEM.keySet().stream().filter(id -> !id.getPath().equals("air")));
             case BLOCK -> BuiltInRegistries.BLOCK.keySet().stream().filter(id ->
                     BuiltInRegistries.BLOCK.getValue(id).defaultBlockState().getRenderShape() == RenderShape.MODEL);
             case DOOR -> BuiltInRegistries.BLOCK.keySet().stream()
@@ -119,7 +121,8 @@ final class Lists {
         Identifier key = Identifier.tryParse(id);
         if (key == null) return id;
         return switch (source) {
-            case ITEM -> SavedItemData.item(key).map(i -> Component.translatable(i.getDescriptionId()).getString()).orElse(id);
+            case ITEM -> SavedItemData.item(key)
+                    .map(i -> Money.orCoins(id, new ItemStack(i)).getItemName().getString()).orElse(id);
             case BLOCK, DOOR -> BuiltInRegistries.BLOCK.getOptional(key).map(b -> b.getName().getString()).orElse(id);
             case ENTITY, MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(key)
                     .map(type -> type.getDescription().getString()).orElse(id);
@@ -164,12 +167,12 @@ final class Lists {
     }
 
     static NamespacedId idOf(ItemStack stack) {
-        return NamespacedId.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        return NamespacedId.of(Money.idOf(stack).orElseGet(() -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
     }
 
     /** Name, enchantments and so on as text; blank for a plain item, empty when it cannot be written down. */
     static Optional<String> data(ServerPlayer player, ItemStack stack) {
-        if (stack.getComponentsPatch().isEmpty()) return Optional.of("");
+        if (stack.getComponentsPatch().isEmpty() || Money.isMoney(stack)) return Optional.of("");
         return DataComponentPatch.CODEC.encodeStart(player.registryAccess().createSerializationContext(JsonOps.INSTANCE),
                         stack.getComponentsPatch()).result().map(Object::toString)
                 .filter(data -> data.length() <= NpcItemStack.MAX_COMPONENTS_LENGTH);

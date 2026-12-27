@@ -155,6 +155,7 @@ final class WorldHub {
                 window.button(Component.translatable(TEXT + "npc.follow"), () -> chooseLeader(row));
             }
             case TRAVEL, SPAWNERS -> does(window, "go_there", Action.GO_THERE, row);
+            case DUNGEONS -> does(window, "build", Action.GO_THERE, row);
             case SCENES -> does(window, row.active() ? "stop" : "play", row.active() ? Action.STOP : Action.PLAY, row);
             case EVENTS -> does(window, row.active() ? "stop" : "start", row.active() ? Action.STOP : Action.PLAY, row);
             default -> {}

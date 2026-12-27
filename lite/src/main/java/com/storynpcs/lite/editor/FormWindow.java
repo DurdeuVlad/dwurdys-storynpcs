@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A form of the mod as one of Minecraft's dialogs. What can be typed or switched is an input of the
@@ -32,6 +34,7 @@ abstract class FormWindow {
     /** More options than this are easier to read in a list than to step through. */
     private static final int MAX_STEPPED_OPTIONS = 5;
     private static final int LONGEST_BUTTON = 60;
+    private static final Pattern LIST_PART = Pattern.compile("\\.\\d+\\.");
 
     final Desk desk;
     private Component status;
@@ -180,7 +183,8 @@ abstract class FormWindow {
             } else if (label.getString().startsWith(" ") && !above.isEmpty()) {
                 name = new Name(above + ": " + own, above);
             } else if (row.holdsValue()) {
-                above = own;
+                // "Step 2: to level" is named "Step 2" by the rows below it.
+                above = own.split(": ")[0];
                 more = 1;
             }
             names.add(name);
@@ -191,10 +195,22 @@ abstract class FormWindow {
         for (int i = 0; i < names.size(); i++) {
             String full = names.get(i).full();
             if (uses.getOrDefault(full, 0) < 2 || rows.get(i).kind() == FormField.Kind.HEADER) continue;
-            String place = !headers.get(i).isEmpty() ? headers.get(i) : i > 0 ? names.get(i - 1).full() : "";
+            String place = part(rows, names, i);
+            if (place.isEmpty()) place = !headers.get(i).isEmpty() ? headers.get(i) : i > 0 ? names.get(i - 1).full() : "";
             if (!place.isEmpty()) names.set(i, new Name(place + ": " + full, place + ": " + names.get(i).owner()));
         }
         return names;
+    }
+
+    /** The numbered part of a list that a row belongs to: "Step 2" for "role.smith_step.1.if.0.value", or nothing. */
+    private static String part(List<FormField> rows, List<Name> names, int row) {
+        Matcher number = LIST_PART.matcher(rows.get(row).id());
+        if (!number.find()) return "";
+        String part = rows.get(row).id().substring(0, number.end());
+        int first = 0;
+        while (!rows.get(first).id().startsWith(part)) first++;
+        String place = names.get(first).owner().split(": ")[0];
+        return names.get(row).full().startsWith(place) ? "" : place;
     }
 
     /** The opened line that a row belongs to: a dialog has no indents. */
@@ -206,7 +222,10 @@ abstract class FormWindow {
         String value = input().value(field);
         String key = "f" + asked.size();
         switch (field.kind()) {
-            case NOTE -> window.say(Component.literal(name).withStyle(ChatFormatting.GRAY));
+            case NOTE -> {
+                // Texts stand above everything else here, so one that leads over to the rows below it leads nowhere.
+                if (!name.endsWith(":")) window.say(Component.literal(name).withStyle(ChatFormatting.GRAY));
+            }
             case TEXT, NUMBER, COLOR -> {
                 String shown = cut(value, field.maxLength());
                 window.line(key, label(field, name, value), shown, field.maxLength());

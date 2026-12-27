@@ -101,13 +101,33 @@ $0'''],
         [/PacketDistributor\.sendToPlayer\(player, new ClientboundAnimationEditorPayload\([^;]*;\s*return 1;/,
          'ctx.getSource().sendFailure(Component.translatable("command.storynpcs.lite.no_animator"));\n        return 0;'],
 
-        // Coins, auctioneers, blacksmiths and dungeons: Lite does not have them yet.
-        [/\s*\.then\((?:Coin|Auction|Dungeon)Commands\.create\(\)\)/, ''],
-        [/\s*\.then\(SmithCommands\.gear\(\)\)/, ''],
-        [/\s*\.then\((?:Smith|Auction)Commands\.(?:create|npc)\(NPC_IDS\)\)/, ''],
-        [/player\.setData\(StoryNpcsAttachments\.WALLET, coins\);/, ''],
+        // Coins are a vanilla item with a mark, and the wallet is a number in the data of the player.
+        [/class CoinItem extends Item /, 'class CoinItem extends com.storynpcs.lite.ToolItem '],
+        [/new ItemStack\(StoryNpcsItems\.COIN(_POUCH)?\.get\(\)\)/, 'StoryNpcsItems.COIN$1.toStack()'],
+        [/(\w+(?:\.get\(i\))?)\.is\(StoryNpcsItems\.COIN(_POUCH)?\.get\(\)\)/, 'StoryNpcsItems.COIN$2.is($1)'],
+        [/CustomData\.update\(DataComponents\.CUSTOM_DATA, pouch, [^;]*;/, '$0\n        StoryNpcsItems.COIN_POUCH.describe(pouch);'],
+        [/player\.getExistingData\(StoryNpcsAttachments\.WALLET\)\.orElse\(0\)/, 'com.storynpcs.lite.Money.wallet(player)'],
+        [/player\.setData\(StoryNpcsAttachments\.WALLET, /, 'com.storynpcs.lite.Money.setWallet(player, '],
+        [/player\.hasData\(StoryNpcsAttachments\.WALLET\)/, 'com.storynpcs.lite.Money.hasWallet(player)'],
+        [/Optional<Item> item = (BuiltInRegistries\.ITEM\.getOptional\(id\));/, 'Optional<Item> item = com.storynpcs.lite.Money.item(id).or(() -> $1);'],
+        // Wherever the name of an item in a file becomes an item, that of the coin has to become one of ours.
+        [/return (new ItemStack\(thing\));/, 'return com.storynpcs.lite.Money.orCoins(id, $1);'],
+        [/(new ItemStack\(item\))\.getHoverName\(\)/, 'com.storynpcs.lite.Money.orCoins(id, $1).getHoverName()'],
+        [/SavedItemData\.stack\(player\.registryAccess\(\), item, 1, reward\.getItemData\(\)\)/, 'com.storynpcs.lite.Money.orCoins(id, $0)'],
+        [/com\.storynpcs\.item\.SavedItemData\.stack\(player\.registryAccess\(\), item, 1, listing\.getOfferItemData\(\)\)/, 'com.storynpcs.lite.Money.orCoins(id, $0)'],
+        [/SavedItemData\.stack\(registries, item, count, kind\.data\(\)\)/, 'com.storynpcs.lite.Money.orCoins(kind.itemId(), $0)'],
+        [/new net\.minecraft\.world\.item\.ItemStack\(item, mailItem\.count\(\)\)/, 'com.storynpcs.lite.Money.orCoins(rl, $0)'],
+        [/new net\.minecraft\.world\.item\.ItemStack\(item,\s*Math\.min\(authored\.count\(\), item\.getDefaultMaxStackSize\(\)\)\)/, 'com.storynpcs.lite.Money.orCoins(rl, $0)'],
+        [/stack\.getItem\(\) != item\) \{/, 'stack.getItem() != item || com.storynpcs.lite.Money.isMoney(stack)) {'],
+        [/Component\.translatable\(item\.getDescriptionId\(\)\)/, 'com.storynpcs.lite.Money.orCoins(key, new net.minecraft.world.item.ItemStack(item)).getHoverName()'],
+
+        // The level of an item is custom data here, and what it is worth stands on the item itself.
         [/GearUpgrade\.TYPE\.getId\(\)\.toString\(\)/, 'GearUpgrade.ID'],
-        [/(\w+)\.getAttributeModifiers\(\)/, '$1.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)'],
+        [/, String text\) \{(\s*)DataComponentPatch patch;/, ', String written) {$1String text = GearUpgrade.without(written);$1DataComponentPatch patch;'],
+        [/(?<![\w.])stack\.applyComponents\(patch\);/, '$0\n        GearUpgrade.in(written).putOn(stack);'],
+        [/currentFormat\(saved\)\)/, 'currentFormat(GearUpgrade.asData(saved)))'],
+        [/Component name = stack\.getHoverName\(\);(\s*Item item = stack\.getItem\(\);)/, 'Component name = UpgradeBonus.plainName(stack);$1'],
+        [/(\w+)\.getAttributeModifiers\(\)/, 'com.storynpcs.runtime.smith.UpgradeBonus.modifiers($1)'],
         [/return entry\.attribute\(\)\.value\(\)\.toValueComponent\([^;]*;/, 'return Component.literal(ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(amount));'],
 
         // A quest's place is a block in the mod, and only a note here.
@@ -152,7 +172,6 @@ tasks.register('modSources') {
             include '**/*.java'
             // Blocks of its own are what a player without the mod cannot see.
             exclude 'com/storynpcs/block/CarpentryBenchBlock.java', 'com/storynpcs/block/BenchMenu.java'
-            exclude 'com/storynpcs/item/CoinItem.java', 'com/storynpcs/command/CoinCommands.java'
             exclude '**/client/**', '**/gametest/**', '**/mixin/**', '**/package-info.java'
         }.visit { f ->
             if (f.directory || new File(own, f.path).exists()) return

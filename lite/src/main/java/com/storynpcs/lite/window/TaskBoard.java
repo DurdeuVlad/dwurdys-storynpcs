@@ -182,18 +182,4 @@ final class TaskBoard extends Chest {
     // ---- words ----
 
     private static MutableComponent text(String key, Object... with) { return Component.translatable(KEY + key, with); }
-
-    /** "Click: Take". */
-    private static Component does(String button, Component what) {
-        return Component.translatable(CLICK + button, what.copy().withStyle(style -> style.applyTo(
-                net.minecraft.network.chat.Style.EMPTY.withColor(ChatFormatting.YELLOW)))).withStyle(ChatFormatting.GRAY);
-    }
-
-    /** "2 h 5 min", "45 s": the two largest parts. */
-    private static Component time(int seconds) {
-        int days = seconds / 86_400, hours = seconds / 3600 % 24, minutes = seconds / 60 % 60;
-        if (days > 0) return text("time.days", days, hours);
-        if (hours > 0) return text("time.hours", hours, minutes);
-        return minutes > 0 ? text("time.minutes", minutes) : text("time.seconds", seconds);
-    }
 }
