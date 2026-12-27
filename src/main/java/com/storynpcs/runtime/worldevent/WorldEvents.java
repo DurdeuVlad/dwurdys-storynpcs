@@ -17,6 +17,7 @@ import com.storynpcs.domain.worldevent.EventState;
 import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.persistence.WorldEventStore;
+import com.storynpcs.runtime.OpenGround;
 import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.party.KillCredit;
 import net.minecraft.ChatFormatting;
@@ -33,12 +34,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -126,6 +127,7 @@ public final class WorldEvents {
     public void register(IEventBus bus) {
         bus.addListener(this::onJoin);
         bus.addListener(this::onLeave);
+        bus.addListener(this::onTravel);
         bus.addListener(this::onLevelSave);
         bus.addListener(this::onIncomingDamage);
         bus.addListener(this::onDamage);
@@ -421,8 +423,7 @@ public final class WorldEvents {
         if (!area.isWholeHeight()) return Optional.of(new Spot(level, new EventPoint(x, area.y1() + 1, z), false));
         EventPoint middle = new EventPoint(x, level.getSeaLevel(), z);
         if (!EventGround.isLoaded(level, middle)) return Optional.of(new Spot(level, middle, true));
-        return Optional.of(new Spot(level, new EventPoint(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                Mth.floor(x), Mth.floor(z)), z), false));
+        return Optional.of(new Spot(level, new EventPoint(x, OpenGround.at(level, Mth.floor(x), Mth.floor(z)).getY(), z), false));
     }
 
     private @Nullable Spot spotNearPlayer(MinecraftServer server, WorldEvent event) {
@@ -618,6 +619,12 @@ public final class WorldEvents {
                 && mob.getPersistentData().contains(EventForce.EVENT_KEY) && !EventForce.belongsToPlayer(mob)) {
             event.setCanceled(true);
         }
+    }
+
+    /** On the other side of a portal nobody would count it, lead it or send it away. */
+    private void onTravel(EntityTravelToDimensionEvent event) {
+        if (event.getEntity() instanceof Mob mob && mob.getPersistentData().contains(EventForce.EVENT_KEY)
+                && !EventForce.belongsToPlayer(mob)) event.setCanceled(true);
     }
 
     /** A creeper that blows up does not die, but it is gone. */

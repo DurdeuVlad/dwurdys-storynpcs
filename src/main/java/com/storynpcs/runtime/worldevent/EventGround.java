@@ -1,11 +1,11 @@
 package com.storynpcs.runtime.worldevent;
 
 import com.storynpcs.domain.worldevent.EventPoint;
+import com.storynpcs.runtime.OpenGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,20 +27,24 @@ final class EventGround {
     static EventPoint point(Vec3 at) { return new EventPoint(at.x, at.y, at.z); }
 
     /**
-     * Somewhere between two distances around a spot.
+     * Somewhere between two distances around a spot, at about its height if there is such a place: who appears
+     * on a ledge far above, as in the Nether, finds no way down.
      *
      * @param who null when only the ground counts
      * @return null when there is no room
      */
     static @Nullable Vec3 around(ServerLevel level, EventPoint middle, double from, double to, @Nullable Entity who) {
+        Vec3 best = null;
         for (int i = 0; i < TRIES; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2;
             double distance = from + level.random.nextDouble() * (to - from);
             Vec3 found = at(level, middle.x() + Math.cos(angle) * distance, middle.y(),
                     middle.z() + Math.sin(angle) * distance, who);
-            if (found != null) return found;
+            if (found == null) continue;
+            if (found.y >= middle.y() - DOWN - 1 && found.y <= middle.y() + UP + 1) return found;
+            if (best == null || Math.abs(found.y - middle.y()) < Math.abs(best.y - middle.y())) best = found;
         }
-        return null;
+        return best;
     }
 
     /** The floor close to that height, as in a cave or a house, or else the surface. */
@@ -51,17 +55,14 @@ final class EventGround {
             if (fits(level, column.below(step), who)) return Vec3.atBottomCenterOf(column.below(step));
             if (step <= UP && fits(level, column.above(step), who)) return Vec3.atBottomCenterOf(column.above(step));
         }
-        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        BlockPos top = OpenGround.at(level, column.getX(), column.getZ());
         return fits(level, top, who) ? Vec3.atBottomCenterOf(top) : null;
     }
 
     private static boolean fits(ServerLevel level, BlockPos pos, @Nullable Entity who) {
+        if (who == null) return OpenGround.isRoom(level, pos);
         if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
                 || !level.getFluidState(pos).isEmpty()) return false;
-        if (who == null) {
-            return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
-                    && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
-        }
         return level.noCollision(who, who.getDimensions(who.getPose())
                 .makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
     }

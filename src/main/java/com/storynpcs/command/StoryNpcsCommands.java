@@ -5493,7 +5493,7 @@ public final class StoryNpcsCommands {
             questLines.add(sb.toString());
         }
         final int fActive = active;
-        final int fCompleted = completed;
+        final int fCompleted = completed + prog.getPastBoardTasks(); // done tasks a board has dropped since
         source.sendSuccess(() -> Component.translatableEscape("command.storynpcs.quests_active_completed", fActive, fCompleted), false);
         for (String line : questLines) {
             source.sendSuccess(() -> Component.literal(line), false);
@@ -5603,7 +5603,7 @@ public final class StoryNpcsCommands {
                 PlayerProgression prog = repo.getOrCreate(player.getUUID());
                 long active = prog.getQuests().values().stream()
                         .filter(q -> q.getStatus() == QuestProgressState.Status.IN_PROGRESS).count();
-                long completed = prog.getQuests().values().stream()
+                long completed = prog.getPastBoardTasks() + prog.getQuests().values().stream()
                         .filter(q -> q.getStatus() == QuestProgressState.Status.COMPLETED).count();
                 playerContext.add("quests: " + active + " active, " + completed + " completed");
             }

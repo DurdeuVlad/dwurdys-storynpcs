@@ -153,7 +153,7 @@ The **place** is one of these:
 
 | | |
 |---|---|
-| `at` | a spot, with `dimension` when it is not the overworld |
+| `at` | a spot. When it is not in the overworld, write `dimension` below `at`, not in its brackets |
 | `region` | a [region](REGIONS.md). Everybody inside takes part. `at` can say where its middle is |
 | `nearPlayer: true` | each time near another player, `distance` blocks away. With `region`, only near players who are in it |
 
