@@ -185,6 +185,7 @@ public final class FileRestorer {
             case "naturalspawns" -> registry.getNaturalSpawn(id);
             case "regions" -> registry.getRegion(id);
             case "titles" -> registry.getTitle(id);
+            case "events" -> registry.getEvent(id);
             case "guilayouts" -> registry.getGuiLayout(id);
             case "presets" -> registry.getModelPreset(id);
             case "scripts" -> registry.getScript(id);
@@ -217,6 +218,7 @@ public final class FileRestorer {
             case "transforms" -> service.saveTransform(request, (com.storynpcs.creator.transform.TransformRule) definition);
             case "regions" -> service.saveRegion(request, (com.storynpcs.domain.region.Region) definition);
             case "titles" -> service.saveTitle(request, (com.storynpcs.domain.title.Title) definition);
+            case "events" -> service.saveEvent(request, (com.storynpcs.domain.worldevent.WorldEvent) definition);
             case "naturalspawns" -> service.saveNaturalSpawn(request, (com.storynpcs.creator.spawn.NaturalSpawnRule) definition);
             case "guilayouts" -> service.saveGuiLayout(request, (com.storynpcs.creator.gui.CustomGuiLayout) definition);
             case "presets" -> service.saveModelPreset(request, (com.storynpcs.creator.gui.ModelPreset) definition);

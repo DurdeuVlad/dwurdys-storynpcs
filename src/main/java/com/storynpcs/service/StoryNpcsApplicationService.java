@@ -2733,6 +2733,19 @@ public class StoryNpcsApplicationService {
                 registry::getTitle, registry::removeTitle, List.of());
     }
 
+    public ValidationResult saveEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
+        return saveDefinitionFamily(event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
+    }
+
+    public CanonicalMutationResult saveEvent(MutationRequest request, com.storynpcs.domain.worldevent.WorldEvent event) {
+        return mutateDefinitionFamily(request, event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
+    }
+
+    public CanonicalMutationResult deleteEvent(MutationRequest request) {
+        return deleteDefinitionFamily(request, "event", "events",
+                registry::getEvent, registry::removeEvent, List.of());
+    }
+
     // ── P8-6 definition families ────────────────────────────────────────────
 
     public ValidationResult saveGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
@@ -2907,6 +2920,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
+        if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getId();
@@ -2921,6 +2935,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.script.ScriptDefinition s) return s.getSchemaVersion();
@@ -2936,6 +2951,7 @@ public class StoryNpcsApplicationService {
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
+            case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
             case "script" -> com.storynpcs.domain.script.ScriptDefinition.SCHEMA_VERSION;
@@ -2971,6 +2987,8 @@ public class StoryNpcsApplicationService {
             result.merge(r.validate());
         } else if (payload instanceof com.storynpcs.domain.title.Title t) {
             result.merge(t.validate());
+        } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
+            result.merge(e.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
             result.merge(a.validate());
         }
@@ -3025,6 +3043,7 @@ public class StoryNpcsApplicationService {
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
+            case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
             case "script" -> registry.registerScript((com.storynpcs.domain.script.ScriptDefinition) payload);
@@ -3066,6 +3085,8 @@ public class StoryNpcsApplicationService {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
         } else if (payload instanceof com.storynpcs.domain.title.Title t) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
+        } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(e));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
             fields.addAll(canonicalGuiElementFields(g.getRoot(), "root"));
         } else if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) {

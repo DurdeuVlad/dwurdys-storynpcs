@@ -32,6 +32,7 @@ public class DefinitionRegistry {
     private final Map<NamespacedId, com.storynpcs.creator.spawn.NaturalSpawnRule> naturalSpawns =
             new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.region.Region> regions = new ConcurrentHashMap<>();
+    private final Map<NamespacedId, com.storynpcs.domain.worldevent.WorldEvent> events = new ConcurrentHashMap<>();
     private final java.util.concurrent.atomic.AtomicLong regionChanges =
             new java.util.concurrent.atomic.AtomicLong();
     private final Map<NamespacedId, com.storynpcs.domain.title.Title> titles = new ConcurrentHashMap<>();
@@ -651,6 +652,52 @@ public class DefinitionRegistry {
         }
     }
 
+    public void registerEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
+        if (event != null && event.getId() != null) {
+            rwLock.writeLock().lock();
+            try {
+                if (events.put(event.getId(), event) != event) {
+                    revision.incrementAndGet();
+                }
+            } finally {
+                rwLock.writeLock().unlock();
+            }
+        }
+    }
+
+    public Optional<com.storynpcs.domain.worldevent.WorldEvent> getEvent(NamespacedId id) {
+        rwLock.readLock().lock();
+        try {
+            return Optional.ofNullable(events.get(id));
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public java.util.List<com.storynpcs.domain.worldevent.WorldEvent> getAllEvents() {
+        rwLock.readLock().lock();
+        try {
+            return events.values().stream()
+                    .sorted(java.util.Comparator.comparing(one -> one.getId().toString()))
+                    .toList();
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    public boolean removeEvent(NamespacedId id) {
+        rwLock.writeLock().lock();
+        try {
+            if (events.remove(id) != null) {
+                revision.incrementAndGet();
+                return true;
+            }
+            return false;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
     /** Goes up with every change of a region, so that whoever keeps them sorted sorts them again. */
     public long regionChanges() { return regionChanges.get(); }
 
@@ -943,6 +990,8 @@ public class DefinitionRegistry {
             regionChanges.incrementAndGet();
             titles.clear();
             titles.putAll(other.titles);
+            events.clear();
+            events.putAll(other.events);
             guiLayouts.clear();
             guiLayouts.putAll(other.guiLayouts);
             scripts.clear();
@@ -981,6 +1030,7 @@ public class DefinitionRegistry {
             regions.clear();
             regionChanges.incrementAndGet();
             titles.clear();
+            events.clear();
             naturalSpawns.clear();
             guiLayouts.clear();
             scripts.clear();
