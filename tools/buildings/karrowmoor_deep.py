@@ -94,6 +94,12 @@ class Deep(Village):
                         and sum((x + a, floor + 1, z + b) in self.cells for a, b in STEP.values()):
                     self.set(x, floor, z, kinds[dice(x, z, seed + 1, len(kinds))])
 
+    def glow(self, y, z0, z1, level, every=7):
+        """Invisible lights in the open, or nobody sees what they fight. The lamps alone leave the middle of a room dark."""
+        for (x, yy, z) in self.hollow:
+            if yy == y and z0 <= z <= z1 and x % every == every // 2 and z % every == every // 2 and (x, y, z) not in self.cells:
+                self.set(x, y, z, 'light', level=level, waterlogged=False)
+
     def store(self, x, y, z, facing, items):
         """A barrel with something in it. The game reads ids and counts of all versions from these two spellings."""
         self.set(x, y, z, 'barrel', facing=facing, open=False)
@@ -214,6 +220,8 @@ def old_shaft():
     v.set(8, f, 21, 'spruce_fence')
     v.set(8, f + 1, 21, 'lantern', hanging=False)
     v.rubble(f, 4, 4, 76, 60, 3, GRIT, free=((9, 22), (10, 22), (13, 24)))
+    v.glow(f + 3, 0, 33, 10)
+    v.glow(f + 3, 34, 62, 9)
     return v
 
 
@@ -309,6 +317,7 @@ def ember_vault():
     v.set(m + 5, f + 2, 88, 'polished_blackstone_brick_slab', type='bottom')
 
     # -- The bellows: a round stand between two channels of fire, and two bellows as high as houses.
+    # The wood of the Nether does not burn, and there is lava below it.
     y = f - 1
     tiles(v, m - 18, 64, m + 18, 84, y)
     for x in range(m - 18, m + 19):
@@ -322,10 +331,10 @@ def ember_vault():
         cx = m + sx * 16
         for z in range(70, 79):
             wide = 1 if z in (70, 78) else 2
-            v.fill(cx - wide, f + 1, z, cx + wide, f + 1, z, 'dark_oak_planks')
+            v.fill(cx - wide, f + 1, z, cx + wide, f + 1, z, 'crimson_planks')
             for i, what in enumerate(('brown_terracotta', 'orange_terracotta', 'brown_terracotta', 'orange_terracotta')):
                 v.fill(cx - wide + i % 2, f + 2 + i, z, cx + wide - i % 2, f + 2 + i, z, what)
-            v.fill(cx - wide, f + 6, z, cx + wide, f + 6, z, 'dark_oak_planks')
+            v.fill(cx - wide, f + 6, z, cx + wide, f + 6, z, 'crimson_planks')
         v.fill(cx, f - 1, 70, cx, f, 70, 'polished_blackstone')
         v.fill(cx, f - 1, 78, cx, f, 78, 'polished_blackstone')
         v.fill(cx, f + 7, 74, cx, f + 12, 74, 'iron_bars')
@@ -404,6 +413,9 @@ def ember_vault():
             v.set(x, f, z, 'cobblestone_wall')
             v.set(x, f + 1, z, 'lantern', hanging=False)
     v.rubble(f, m - 30, 88, m + 30, 134, 9, ('cobbled_deepslate_slab', 'polished_deepslate_slab'))
+    v.glow(f + 3, 0, 40, 15, 5)
+    v.glow(f + 5, 41, 61, 12)
+    v.glow(f + 3, 62, 140, 14, 5)
     return v
 
 
