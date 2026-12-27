@@ -28,7 +28,7 @@ public final class Screens {
 
     private final JavaPlugin plugin;
     private final Answers answers;
-    private final Rolls rolls = new Rolls();
+    private final Rolls rolls = new Rolls(this::say);
     private final Tracker tracker = new Tracker();
     private final Overheads overheads = new Overheads();
     private final Surroundings surroundings = new Surroundings();
@@ -55,9 +55,16 @@ public final class Screens {
         Film film = films.get(player.getUUID());
         if (film != null && !film.tick(() -> answers.send(player, new ServerboundSkipCutscenePayload(false)))) endFilm(player);
         fades.tick(player);
+        rolls.tick(player);
+    }
+
+    /** @param roll the dice that led to this line, or null */
+    private void say(ServerPlayer player, ClientboundDialogueOpenPayload talk, com.storynpcs.service.CheckRoll roll) {
+        Talk.show(player, answers, talk, roll);
     }
 
     private void film(ServerPlayer player, ClientboundCutscenePayload scene) {
+        rolls.breakOff(player);
         if (scene.shots().isEmpty()) endFilm(player);
         else {
             films.put(player.getUUID(), new Film(player, scene, fades, films.get(player.getUUID())));
@@ -120,9 +127,14 @@ public final class Screens {
             // What an NPC says now is not a window over the picture.
             case ClientboundDialogueOpenPayload talk when film != null -> film.keep(talk);
             case ClientboundDialogueClosePayload end when film != null -> film.keep(null);
-            case ClientboundDialogueOpenPayload talk -> Talk.show(player, answers, talk, rolls.take(player));
-            case ClientboundCheckRollPayload check -> rolls.show(player, check.roll());
-            case ClientboundDialogueClosePayload end -> Window.close(player);
+            case ClientboundDialogueOpenPayload talk -> {
+                if (!rolls.holdBack(player, talk)) say(player, talk, null);
+            }
+            case ClientboundCheckRollPayload check -> rolls.start(player, check.roll());
+            case ClientboundDialogueClosePayload end -> {
+                rolls.breakOff(player);
+                Window.close(player);
+            }
             case ClientboundTradeOpenPayload shop -> Shop.show(player, answers, shop);
             case ClientboundBankOpenPayload bank -> Bank.show(player, answers, bank);
             case ClientboundPlayerPanelPayload panel -> Panels.show(player, answers, panel);

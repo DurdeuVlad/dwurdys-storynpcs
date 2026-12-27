@@ -21,20 +21,27 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 /**
  * One of Minecraft's own dialogs with the texts of the mod in it. It stays open after a click, so
  * what a button does has to open the next window or {@link #close} this one.
  */
 public final class Window {
+    /** All buttons get the same width, and that is known only once all of them are there. */
+    private record Button(net.kyori.adventure.text.Component label, IntFunction<ActionButton> make) {}
+
     private static final int WIDTH = 300;
+    /** As wide as a button may get for a long text. Every usual window of the game has room for it. */
+    private static final int WIDEST = 400;
+    private static final int PADDING = 12;
     private static final Duration ANSWERED_FOR = Duration.ofHours(1);
 
     private final ServerPlayer player;
     private final Component title;
     private final List<DialogBody> body = new ArrayList<>();
     private final List<DialogInput> inputs = new ArrayList<>();
-    private final List<ActionButton> buttons = new ArrayList<>();
+    private final List<Button> buttons = new ArrayList<>();
     private ActionButton exit;
     private int columns = 1;
 
@@ -59,11 +66,15 @@ public final class Window {
 
     /** @param hint shown while the mouse is on the button, or null */
     public Window button(Component label, Component hint, Consumer<DialogResponseView> action) {
-        buttons.add(make(label, hint, action, buttonWidth()));
+        buttons.add(new Button(text(label), width -> make(label, hint, action, width)));
         return this;
     }
 
-    private int buttonWidth() { return columns == 1 ? WIDTH : (WIDTH - 2 * (columns - 1)) / columns; }
+    private int buttonWidth() {
+        if (columns > 1) return (WIDTH - 2 * (columns - 1)) / columns;
+        int needed = buttons.stream().mapToInt(button -> TextWidth.of(button.label) + PADDING).max().orElse(0);
+        return Math.clamp(needed, WIDTH, WIDEST);
+    }
 
     /** The button at the bottom, which is also what the escape key does. */
     public Window exit(Component label, Runnable action) { return exit(label, answer -> action.run()); }
@@ -76,8 +87,8 @@ public final class Window {
 
     /** Copies a text for the player to paste outside the game. */
     public Window copy(Component label, String text) {
-        buttons.add(ActionButton.builder(text(label)).width(buttonWidth())
-                .action(DialogAction.staticAction(ClickEvent.copyToClipboard(text))).build());
+        buttons.add(new Button(text(label), width -> ActionButton.builder(text(label)).width(width)
+                .action(DialogAction.staticAction(ClickEvent.copyToClipboard(text))).build()));
         return this;
     }
 
@@ -125,8 +136,9 @@ public final class Window {
                 // Escape would leave without what was typed.
                 .canCloseWithEscape(inputs.isEmpty())
                 .afterAction(DialogBase.DialogAfterAction.NONE).body(body).inputs(inputs).build();
+        int width = buttonWidth();
         var type = buttons.isEmpty() ? DialogType.notice(exit)
-                : DialogType.multiAction(buttons).exitAction(exit).columns(columns).build();
+                : DialogType.multiAction(buttons.stream().map(button -> button.make.apply(width)).toList()).exitAction(exit).columns(columns).build();
         player.getBukkitEntity().showDialog(Dialog.create(made -> made.empty().base(base).type(type)));
     }
 

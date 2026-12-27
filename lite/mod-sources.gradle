@@ -197,8 +197,9 @@ tasks.register('modSources') {
             // Blocks of its own are what a player without the mod cannot see.
             exclude 'com/storynpcs/block/CarpentryBenchBlock.java', 'com/storynpcs/block/BenchMenu.java'
             exclude 'com/storynpcs/runtime/site/SeesSitesHere.java'
-            // The words about skill checks are the only thing of the player's game that is asked for here.
-            exclude { !it.directory && it.path.contains('/client/') && !it.path.endsWith('/client/check/CheckText.java') }
+            // The words about skill checks and how long their dice roll are the only things of the player's game that are asked for here.
+            exclude { !it.directory && it.path.contains('/client/') && !it.path.endsWith('/client/check/CheckText.java')
+                    && !it.path.endsWith('/client/check/RollTimeline.java') }
             exclude '**/gametest/**', '**/mixin/**', '**/package-info.java'
         }.visit { f ->
             if (f.directory || new File(own, f.path).exists()) return
