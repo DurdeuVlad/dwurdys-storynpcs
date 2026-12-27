@@ -224,6 +224,14 @@ public final class StoryNpcsApi {
                 service::saveRegion, service::deleteRegion);
     }
 
+    public DefinitionDomain<com.storynpcs.domain.worldevent.WorldEvent> events() {
+        return new DefinitionDomain<>(this, "event",
+                registry::getAllEvents,
+                com.storynpcs.domain.worldevent.WorldEvent::getId,
+                com.storynpcs.domain.worldevent.WorldEvent::getSchemaVersion,
+                service::saveEvent, service::deleteEvent);
+    }
+
     /** Custom GUI layouts — canonical save/delete. */
     public DefinitionDomain<com.storynpcs.creator.gui.CustomGuiLayout> guiLayouts() {
         return new DefinitionDomain<>(this, "guilayout",
