@@ -49,11 +49,12 @@ public final class PlayerPanelViews {
 
     /** Opens only at a trainer. */
     public static final String PANEL_TRAINER = "trainer";
+    public static final String PANEL_BLACKSMITH = "blacksmith";
 
     public static final Set<String> PANEL_IDS =
             Set.of(PANEL_QUEST_LOG, PANEL_FACTIONS, PANEL_MAIL, PANEL_TRANSPORT,
                     PANEL_PARTY, PANEL_COMPANIONS, PANEL_FOLLOWER_HIRE, PANEL_ACHIEVEMENTS, PANEL_CARPENTRY,
-                    PANEL_TRAINER);
+                    PANEL_TRAINER, PANEL_BLACKSMITH);
 
     /**
      * Quest log (GuiQuestLog parity): every quest the player has state for,

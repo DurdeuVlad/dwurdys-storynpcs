@@ -163,7 +163,7 @@ public final class StepRows extends RowBuilder {
             case COLLECT_ITEM -> pick(row, Source.ITEM, this::chosen, this::choose).required().itemData()
                     .maxLength(ItemKind.MAX_LENGTH).label(FormText.of(name)).hint(FormText.of("step.tag.hint"))
                     .accepts(typed -> typed.startsWith("#") && QuestTargets.isThing(typed));
-            case CRAFT_ITEM, FISH_ITEM -> any(row, Source.ITEM).label(FormText.of(name))
+            case CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM -> any(row, Source.ITEM).label(FormText.of(name))
                     .whenEmpty(FormText.of("step.any_item"));
             case USE_BLOCK -> any(row, Source.ANY_BLOCK).label(FormText.of(name)).whenEmpty(FormText.of("step.any_block"))
                     .accepts(QuestTargets::isBlock).hint(FormText.of("step.block.hint"))
@@ -183,7 +183,7 @@ public final class StepRows extends RowBuilder {
 
     private boolean canBeAny() {
         return step.getType() == QuestObjective.Type.CRAFT_ITEM || step.getType() == QuestObjective.Type.FISH_ITEM
-                || step.getType() == QuestObjective.Type.USE_BLOCK;
+                || step.getType() == QuestObjective.Type.USE_BLOCK || step.getType() == QuestObjective.Type.UPGRADE_ITEM;
     }
 
     /** Left empty, everything counts. */

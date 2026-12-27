@@ -85,6 +85,11 @@ public class NpcDefinition {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private com.storynpcs.domain.role.trainer.TrainerRole trainer;
 
+    /** How this NPC upgrades gear; null when it is no blacksmith. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.role.smith.BlacksmithRole blacksmith;
+
     /** Its level and rank; null when it has none. */
     @JsonProperty
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -227,6 +232,9 @@ public class NpcDefinition {
 
     public com.storynpcs.domain.role.trainer.TrainerRole getTrainer() { return trainer; }
     public void setTrainer(com.storynpcs.domain.role.trainer.TrainerRole trainer) { this.trainer = trainer; }
+
+    public com.storynpcs.domain.role.smith.BlacksmithRole getBlacksmith() { return blacksmith; }
+    public void setBlacksmith(com.storynpcs.domain.role.smith.BlacksmithRole blacksmith) { this.blacksmith = blacksmith; }
 
     public com.storynpcs.domain.level.NpcLevel getLevel() { return level; }
     public void setLevel(com.storynpcs.domain.level.NpcLevel level) { this.level = level; }

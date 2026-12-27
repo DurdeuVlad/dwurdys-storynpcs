@@ -57,6 +57,7 @@ public final class QuestText {
             case CRAFT_ITEM -> Component.translatable(KEY + "craft", thing(target));
             case FISH_ITEM -> target.equals(QuestTargets.ANY) ? Component.translatable(KEY + "fish.any")
                     : Component.translatable(KEY + "fish", item(target));
+            case UPGRADE_ITEM -> Component.translatable(KEY + "upgrade", thing(target));
             case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? Component.translatable(KEY + "use.place")
                     : Component.translatable(KEY + "use", block(target));
             case ESCORT_NPC -> Component.translatable(KEY + "escort", npc(target, registry),

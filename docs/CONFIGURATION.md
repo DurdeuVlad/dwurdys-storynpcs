@@ -170,6 +170,12 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `travel.noticeBlocks` | `10` | 1 to 64 | How near a player must come to discover the place of an NPC that offers travel. |
 | `companions.hiring` | `true` | true or false | Whether players can hire companions. Those already hired stay with their player. |
 | `trainers.enabled` | `true` | true or false | Whether players can take lessons from trainers. |
+| `blacksmiths.enabled` | `true` | true or false | Whether players can have gear upgraded. The levels that gear already has stay and keep working. |
+| `blacksmiths.percentPerLevel` | `5` | 0 to 100 | How much stronger each level makes an item: 5 means that a sword +4 deals 20 percent more damage. 0 turns the effect off. |
+| `blacksmiths.attributes` | `[minecraft:generic.attack_damage, minecraft:generic.armor, minecraft:generic.armor_toughness]` | ids, or modid:* for all of a mod | Which numbers of weapons, armor and other worn items grow with the level. Attributes of other mods work too, such as irons_spellbooks:spell_power. |
+| `blacksmiths.rangedDamage` | `true` | true or false | Whether shots from upgraded bows, crossbows and tridents deal more damage. |
+| `blacksmiths.miningSpeed` | `true` | true or false | Whether upgraded tools dig faster. |
+| `blacksmiths.announceFrom` | `9` | 0 to 99 | The whole server is told when a player gets an item to this level or a higher one. 0 = never. |
 | `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
 | `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
 | `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |

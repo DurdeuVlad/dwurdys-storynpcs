@@ -203,4 +203,28 @@ public final class PlayerPanels {
 
     /** @param answer what came of the last click, as a component in JSON; blank when the window opens */
     public record TrainerView(String trainer, String answer, List<LessonRow> lessons) {}
+
+    /** A part of a price, and how much of it the player has. */
+    public record CostRow(ItemKind item, int count, int held) {}
+
+    /**
+     * One item that a blacksmith could upgrade. Texts are components as JSON.
+     *
+     * @param slot       of the player's inventory
+     * @param offer      sent back to have it done, so that the player gets what they saw; blank when
+     *                   this blacksmith can't make the item better
+     * @param risk       what a failed try does, the name of an {@code UpgradeStep.OnFail}; blank when it can't fail
+     * @param protection what keeps the item from harm, or null when there is no such thing here
+     * @param canProtect whether the player has that too, beside the price
+     * @param changes    what the next level makes better
+     * @param locked     why the player can't have it now; blank when they can
+     */
+    public record GearRow(int slot, String offer, int level, int chance, String risk, List<CostRow> costs,
+                          CostRow protection, boolean canProtect, List<String> changes, String locked) {}
+
+    /**
+     * @param answer    as in {@link TrainerView}
+     * @param failBonus percent by which each failed try makes the next one likelier
+     */
+    public record SmithView(String smith, String answer, int failBonus, List<GearRow> gear) {}
 }

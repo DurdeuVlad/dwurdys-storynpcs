@@ -56,7 +56,7 @@ final class QuestPartChecks {
                                     + " with the name of a quest location block to track it", where, target));
                 }
             }
-            case CRAFT_ITEM, FISH_ITEM -> {
+            case CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM -> {
                 if (!QuestTargets.isThing(target)) {
                     result.addError("QUEST_OBJ_ITEM_INVALID", String.format(
                             "%s target '%s' must be an item id, a tag such as #minecraft:fishes, or * for any item",
