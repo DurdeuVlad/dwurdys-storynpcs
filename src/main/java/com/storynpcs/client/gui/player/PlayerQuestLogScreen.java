@@ -8,18 +8,26 @@ import com.storynpcs.client.ui.widgets.FlatButton;
 import com.storynpcs.client.ui.widgets.ScrollState;
 import com.storynpcs.client.ui.widgets.SelectableList;
 import com.storynpcs.client.ui.widgets.SelectionModel;
+import com.storynpcs.domain.common.ItemKind;
+import com.storynpcs.domain.panel.PlayerPanels.BossRow;
+import com.storynpcs.domain.panel.PlayerPanels.DropRow;
 import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
 import com.storynpcs.domain.panel.PlayerPanels.TitleRow;
 import com.storynpcs.domain.quest.GuideSpot;
+import com.storynpcs.item.Payment;
 import com.storynpcs.network.ServerboundPanelActionPayload;
+import com.storynpcs.runtime.quest.QuestGuide;
 import com.storynpcs.runtime.quest.QuestHudState;
 import com.storynpcs.service.PlayerPanelViews;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,6 +40,10 @@ public class PlayerQuestLogScreen extends UiScreen {
 
     private static final String KEY = "gui.storynpcs.quest_log.";
     private static final int LINE_H = 10;
+    private static final int SLOT = 22;
+    private static final int SLOT_FILL = 0xFF10141A;
+    /** Over an item that the player does not have yet. */
+    private static final int FAINT = 0x9010141A;
 
     private QuestLogView view;
     private UUID sessionId;
@@ -42,6 +54,9 @@ public class PlayerQuestLogScreen extends UiScreen {
     private final Map<JournalPage, ScrollState> scrolls = new EnumMap<>(JournalPage.class);
     private final ScrollState detailScroll = new ScrollState();
     private String detailOf = "";
+    private final Map<String, ItemStack> stacks = new HashMap<>();
+    /** What to say about the slot under the mouse, or null. */
+    private List<Component> hovered;
 
     public PlayerQuestLogScreen(QuestLogView view, UUID sessionId) {
         super(Component.translatable(KEY + "title"));
@@ -129,6 +144,11 @@ public class PlayerQuestLogScreen extends UiScreen {
                 : view.titles().stream().filter(title -> title.titleId().equals(row.key())).findFirst().orElse(null);
     }
 
+    private BossRow bossOf(JournalPage.Row row) {
+        return page != JournalPage.BOSSES ? null : view.bosses().stream()
+                .filter(boss -> (QuestGuide.NPC + boss.npcId()).equals(row.key())).findFirst().orElse(null);
+    }
+
     /** What the first button does. */
     private void act() {
         if (page != JournalPage.TITLES) {
@@ -159,6 +179,12 @@ public class PlayerQuestLogScreen extends UiScreen {
                 .append(Component.literal(row.title()).withColor(row.color()));
         if (row.note() != null) {
             text.append("  ").append(Component.translatable(KEY + "note." + row.note()).withColor(UiTheme.TEXT_MUTED));
+        }
+        BossRow boss = bossOf(row);
+        if (boss != null && !boss.drops().isEmpty()) {
+            int found = found(boss);
+            text.append("  ").append(Component.literal(found + "/" + boss.drops().size())
+                    .withColor(found == boss.drops().size() ? UiTheme.SUCCESS : UiTheme.TEXT_MUTED));
         }
         if (row.where() != null) {
             text.append("  ").append(eyes().text(row.where()).copy().withColor(UiTheme.TEXT_MUTED));
@@ -193,7 +219,10 @@ public class PlayerQuestLogScreen extends UiScreen {
         }
         graphics.enableScissor(contentLeft(), top, contentRight(), contentBottom());
         int start = top - detailScroll.offset() * LINE_H;
+        hovered = null;
         int end = drawDetails(graphics, row, start);
+        BossRow boss = bossOf(row);
+        if (boss != null) end = drawLog(graphics, boss, end, mouseX, mouseY);
         graphics.disableScissor();
         detailScroll.setViewportSize((contentBottom() - top) / LINE_H);
         detailScroll.setContentSize((end - start + LINE_H - 1) / LINE_H);
@@ -204,6 +233,83 @@ public class PlayerQuestLogScreen extends UiScreen {
                     / Math.max(1, detailScroll.contentSize() - detailScroll.viewportSize());
             graphics.fill(contentRight() - 2, at, contentRight(), at + thumb, UiTheme.ACCENT);
         }
+        if (hovered != null) graphics.renderComponentTooltip(this.font, hovered, mouseX, mouseY);
+    }
+
+    // ---- the log of a boss ----
+
+    private static int found(BossRow boss) {
+        return (int) boss.drops().stream().filter(drop -> drop.found() > 0).count();
+    }
+
+    private ItemStack stackOf(DropRow drop) {
+        if (drop.item().isEmpty()) return ItemStack.EMPTY;
+        return stacks.computeIfAbsent(drop.item(), item -> {
+            try {
+                return Payment.stack(this.minecraft.level.registryAccess(), ItemKind.of(item), 1).orElse(ItemStack.EMPTY);
+            } catch (IllegalArgumentException unreadable) {
+                return ItemStack.EMPTY;
+            }
+        });
+    }
+
+    /** How often the player beat it, and a slot for everything it drops: empty until they have it. */
+    private int drawLog(GuiGraphics graphics, BossRow boss, int y, int mouseX, int mouseY) {
+        if (boss.defeats() > 0) {
+            y = drawWrapped(graphics, Component.translatable(KEY + "defeats", boss.defeats()), y, 0, UiTheme.TEXT);
+        }
+        if (boss.drops().isEmpty()) return y;
+        if (boss.defeats() == 0 && found(boss) == 0) {
+            y = drawWrapped(graphics, Component.translatable(KEY + "never_beaten"), y, 0, UiTheme.TEXT_MUTED);
+        }
+        y = drawWrapped(graphics, Component.translatable(KEY + "drops", found(boss), boss.drops().size()), y, 0,
+                found(boss) == boss.drops().size() ? UiTheme.SUCCESS : UiTheme.TEXT) + UiTheme.PAD_S;
+        int perRow = Math.max(1, (contentWidth() - UiTheme.PAD_S) / SLOT);
+        for (int i = 0; i < boss.drops().size(); i++) {
+            DropRow drop = boss.drops().get(i);
+            int x = contentLeft() + i % perRow * SLOT;
+            int top = y + i / perRow * SLOT;
+            drawSlot(graphics, drop, x, top);
+            if (mouseX >= x && mouseX < x + SLOT - 2 && mouseY >= Math.max(top, detailTop())
+                    && mouseY < Math.min(top + SLOT - 2, contentBottom())) hovered = tooltip(drop);
+        }
+        return y + (boss.drops().size() + perRow - 1) / perRow * SLOT;
+    }
+
+    private void drawSlot(GuiGraphics graphics, DropRow drop, int x, int y) {
+        boolean has = drop.found() > 0;
+        graphics.fill(x, y, x + SLOT - 2, y + SLOT - 2, has ? UiTheme.SUCCESS : UiTheme.BORDER);
+        graphics.fill(x + 1, y + 1, x + SLOT - 3, y + SLOT - 3, SLOT_FILL);
+        ItemStack stack = stackOf(drop);
+        if (stack.isEmpty()) {
+            graphics.drawCenteredString(this.font, "?", x + SLOT / 2 - 1, y + SLOT / 2 - 5, UiTheme.TEXT_MUTED);
+            return;
+        }
+        graphics.renderFakeItem(stack, x + 2, y + 2);
+        if (has) {
+            if (drop.found() > 1) {
+                graphics.renderItemDecorations(this.font, stack, x + 2, y + 2,
+                        drop.found() > 999 ? "999+" : String.valueOf(drop.found()));
+            }
+            return;
+        }
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 200); // items are drawn far in front of the page
+        graphics.fill(x + 1, y + 1, x + SLOT - 3, y + SLOT - 3, FAINT);
+        graphics.pose().popPose();
+    }
+
+    private List<Component> tooltip(DropRow drop) {
+        List<Component> lines = new ArrayList<>();
+        ItemStack stack = stackOf(drop);
+        lines.add(stack.isEmpty() ? Component.translatable(KEY + "drop.unknown")
+                : Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().getStyleModifier()));
+        lines.add((drop.found() > 0 ? Component.translatable(KEY + "drop.found", drop.found())
+                : Component.translatable(KEY + "drop.missing")).withColor(drop.found() > 0 ? UiTheme.SUCCESS : UiTheme.TEXT_MUTED));
+        if (drop.chancePercent() > 0) {
+            lines.add(Component.translatable(KEY + "drop.chance", drop.chancePercent()).withColor(UiTheme.TEXT_MUTED));
+        }
+        return lines;
     }
 
     private int drawDetails(GuiGraphics graphics, JournalPage.Row row, int y) {

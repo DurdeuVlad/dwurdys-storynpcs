@@ -20,7 +20,9 @@ public class DialogueCondition {
         DATE,             // target: days of the year such as 12-24 or 12-20..01-06, operator: == or !=
         SCOREBOARD,       // target: objective name, operator: >=, <=, >, <, ==, value: score
         CUSTOM,           // customType: what another mod knows, the rest depends on it
-        TITLE             // target: title id, operator: == (the player has earned it) or !=
+        TITLE,            // target: title id, operator: == (the player has earned it) or !=
+        NPC_DEFEATS,      // target: NPC id, operator: >=, <=, >, <, ==, value: how often the player beat it
+        BOSS_DROPS        // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
     }
 
     @JsonProperty(required = true)

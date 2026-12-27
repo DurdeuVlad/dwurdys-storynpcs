@@ -121,7 +121,10 @@ public final class QuestWorldTracker {
     public void onDefeated(LivingEntity victim, DamageSource source) {
         List<ServerPlayer> credited = mod.getKillCredit().creditedFor(victim, source).stream()
                 .filter(player -> player != victim).toList();
-        for (ServerPlayer player : credited) countKill(player, victim);
+        for (ServerPlayer player : credited) {
+            mod.getBossLog().onDefeated(player, victim);
+            countKill(player, victim);
+        }
         mod.getWorldEvents().onDefeated(victim, credited);
         encounters.onDefeated(victim);
     }

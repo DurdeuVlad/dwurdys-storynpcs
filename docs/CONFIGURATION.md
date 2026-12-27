@@ -98,6 +98,10 @@ The server runs the commands inside quests, conversations, scenes and world even
 | `bosses.warningPercent` | `100` | 50 to 500 | How long bosses warn before an attack lands, in percent of what their files say. More is easier. |
 | `bosses.startOver` | `true` | true or false | Whether a boss heals and starts over when no fighter is left, as its file says. |
 | `bosses.hurtOnlyFromArena` | `true` | true or false | Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them. |
+| `bosses.dropLog` | `true` | true or false | Whether the journal shows how often a player beat each boss, what it can drop, and what of that they have. When it is off, everything is still counted. |
+| `bosses.dropLogMissing` | `ITEM` | ITEM, UNKNOWN | How the log shows a drop that the player has not got yet: the faint ITEM with its name, or UNKNOWN, a question mark. |
+| `bosses.dropLogChances` | `false` | true or false | Whether the log tells how likely each drop is. |
+| `bosses.dropLogAnnounce` | `true` | true or false | Whether players read in the chat when a drop is new in their log. |
 | `levels.enabled` | `true` | true or false | Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there. |
 | `levels.maxLevel` | `100` | 1 to 1000 | The highest level of NPCs and players. |
 | `levels.showOnNpcs` | `true` | true or false | Whether players see the level of an NPC next to its name. |
