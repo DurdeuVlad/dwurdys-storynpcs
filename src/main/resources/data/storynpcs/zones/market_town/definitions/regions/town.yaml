@@ -1,0 +1,17 @@
+# The name on the screen, a reward for finding the town, and its protection. Operators can always build.
+# To let everybody build here:  /storynpcs region rule merrowhaven:town BUILD default
+schemaVersion: 1
+id: "merrowhaven:town"
+name: "Merrowhaven"
+subtitle: "Harbour and market"
+color: 8376831
+dimension: "minecraft:overworld"
+areas:
+  - { x1: 0, y1: -2032, z1: 0, x2: 121, y2: 2031, z2: 103 }
+foundXp: 10
+rules:
+  BUILD: DENY
+  PVP: DENY
+  EXPLOSIONS: DENY
+  MOB_GRIEFING: DENY
+  MONSTERS: DENY

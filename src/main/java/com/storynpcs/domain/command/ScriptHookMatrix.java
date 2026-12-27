@@ -62,7 +62,7 @@ public final class ScriptHookMatrix {
                     CommandParityStatus.SUPPORTED,
                     "Global dispatch to scripts declaring 'dialog'; dialogueId, line, chosen answer, playerUuid and the speaking NPC ride the context."),
             new Entry("hook.quest", "IScriptHandler quest",
-                    "QuestStartEvent / QuestCompleteEvent → QUEST (global)",
+                    "QuestStartEvent / QuestCompleteEvent / QuestFailedEvent → QUEST (global)",
                     CommandParityStatus.SUPPORTED,
                     "Global dispatch on quest lifecycle events; questId, playerUuid and the NPC the player is talking to ride the context."),
             new Entry("hook.timer", "IScriptHandler timer",

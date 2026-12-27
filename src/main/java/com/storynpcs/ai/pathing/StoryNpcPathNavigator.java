@@ -298,13 +298,33 @@ public class StoryNpcPathNavigator extends GroundPathNavigation {
         super.stop();
     }
 
-    /** Path requests also run between two ticks of the NPC, when it has its authored hitbox. */
+    /** Goals of a fight let an enemy go beyond this distance. */
+    private static final float CHASE_RANGE = 32.0F;
+
+    private float farthestWay;
+
+    /** From now on ways are looked for at least this far, however little the NPC notices of enemies. */
+    @Override
+    public void setRequiredPathLength(float blocks) {
+        if (blocks <= this.farthestWay) return;
+        this.farthestWay = blocks;
+        super.setRequiredPathLength(blocks);
+    }
+
+    /**
+     * Path requests also run between two ticks of the NPC, when it has its authored hitbox. In a fight a way is
+     * looked for as far as the NPC follows, not only as far as it notices enemies: the way out of a room and round
+     * the house can be longer than that.
+     */
     @Override
     protected Path createPath(java.util.Set<BlockPos> targets, int range,
                                                                    boolean above, int accuracy, float maxDistance) {
-        return this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc
-                ? npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, maxDistance))
-                : super.createPath(targets, range, above, accuracy, maxDistance);
+        if (!(this.mob instanceof com.storynpcs.entity.StoryNpcEntity npc)) {
+            return super.createPath(targets, range, above, accuracy, maxDistance);
+        }
+        if (npc.getThreatManager().getCurrentTarget().isPresent()) setRequiredPathLength(CHASE_RANGE);
+        float distance = Math.max(maxDistance, this.farthestWay);
+        return npc.withWalkingBody(() -> super.createPath(targets, range, above, accuracy, distance));
     }
 
     @Override

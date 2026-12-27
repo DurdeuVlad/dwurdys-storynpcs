@@ -1,0 +1,26 @@
+# Teaches: escorting somebody. A copy of Osric walks with the player; the real one waits for the next.
+schemaVersion: 1
+id: "merrowhaven:m5_the_late_wagon"
+title: "The Late Wagon"
+description: "Osric the peddler should have been here for the market. Sergeant Corin saw smoke south of the road. Find the wagon and bring Osric to the square, past whoever broke it."
+completionText: "The wagon is lost, the peddler is not. Osric has a stall on the square now."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m1_market_day"
+objectives:
+  - id: "osric"
+    type: "ESCORT_NPC"
+    target: "merrowhaven:osric"
+    # An invisible Quest Location block on the square has this name.
+    destination: "place:merrowhaven_market"
+    enemies: ["merrowhaven:tollman"]
+    enemyCount: 2
+    ambushes: 2
+    description: "Bring Osric from the broken wagon to the market"
+  - { id: "corin", type: "TALK_TO_NPC", target: "merrowhaven:corin", description: "Tell Sergeant Corin who did it" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 28 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 6 }
+  - { type: "ITEM", target: "minecraft:shield", amount: 1 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }

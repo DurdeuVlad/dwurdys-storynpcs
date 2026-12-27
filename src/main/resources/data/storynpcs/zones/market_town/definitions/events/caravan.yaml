@@ -1,0 +1,35 @@
+# A caravan that players walk with. When it arrives, Zahra opens her stall on the square: see npcs/zahra.yaml.
+schemaVersion: 1
+id: "merrowhaven:caravan"
+name: "The Caravan from the East"
+about: "Zahra comes with goods that nobody here can make. The gang knows it. Walk with her from the end of the eastern road to the market."
+color: "YELLOW"
+place:
+  at: { x: 128.5, y: 7, z: 52.5 }
+  radius: 72
+starts:
+  - { when: "EVERY", minutes: 60 }
+minutes: 12
+lostWhenNobodyCame: false
+stages:
+  - goal: "ESCORT"
+    name: "On the road"
+    text: "Bring Zahra to the market"
+    caravan: ["merrowhaven:zahra_on_the_road", "minecraft:llama", "minecraft:llama"]
+    route:
+      - { x: 170.5, y: 7, z: 52.5 }
+      - { x: 146.5, y: 7, z: 52.5 }
+      - { x: 122.5, y: 7, z: 52.5 }
+      - { x: 98.5, y: 7, z: 52.5 }
+      - { x: 84.5, y: 7, z: 57.5 }
+    waitBlocks: 20
+    enemies:
+      - { id: "merrowhaven:tollman", count: 2, atPoint: 2 }
+      - { id: "merrowhaven:toll_archer", count: 1, atPoint: 2 }
+      - { id: "merrowhaven:tollman", count: 2, atPoint: 3 }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 15 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 4 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 10 }
+won: { text: "The caravan is here! Zahra opens her stall on the square." }
+lost: { text: "The caravan has turned back. Zahra's stall stays closed." }

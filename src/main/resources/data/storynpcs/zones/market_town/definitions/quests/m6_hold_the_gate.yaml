@@ -1,0 +1,19 @@
+# Teaches: defending somebody against waves.
+schemaVersion: 1
+id: "merrowhaven:m6_hold_the_gate"
+title: "Hold the Gate"
+description: "The gang wants its peddler back. Stand with Sergeant Corin in front of the gate until they have had enough."
+completionText: "The gate holds. Now they know what the toll is here."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m5_the_late_wagon"
+objectives:
+  # requiredCount is the number of waves.
+  - { id: "gate", type: "DEFEND", target: "merrowhaven:corin", requiredCount: 3, enemies: ["merrowhaven:tollman", "merrowhaven:toll_archer"], enemyCount: 3, description: "Hold the gate with Sergeant Corin" }
+  - { id: "corin", type: "TALK_TO_NPC", target: "merrowhaven:corin", description: "Hear what the sergeant says" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 30 }
+  - { type: "ITEM", target: "minecraft:golden_apple", amount: 2 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 4 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }

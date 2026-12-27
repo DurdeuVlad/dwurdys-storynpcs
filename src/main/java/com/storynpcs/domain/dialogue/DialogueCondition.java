@@ -16,8 +16,13 @@ public class DialogueCondition {
         LEVEL,            // operator: >=, <=, >, <, ==, value: the level that NPCs are compared with, see levels.playerLevelFrom
         REGION,           // target: region id, operator: == (the player is there) or !=
         REGION_FOUND,     // target: region id, operator: == or !=
+        WORLD_EVENT,      // target: event id, operator: == or !=, value: RUNNING, OCCUPIED, or WON or LOST for the last time
+        DATE,             // target: days of the year such as 12-24 or 12-20..01-06, operator: == or !=
         SCOREBOARD,       // target: objective name, operator: >=, <=, >, <, ==, value: score
-        CUSTOM            // customType: what another mod knows, the rest depends on it
+        CUSTOM,           // customType: what another mod knows, the rest depends on it
+        TITLE,            // target: title id, operator: == (the player has earned it) or !=
+        NPC_DEFEATS,      // target: NPC id, operator: >=, <=, >, <, ==, value: how often the player beat it
+        BOSS_DROPS        // target: NPC id, operator: >=, <=, >, <, ==, value: how many different items of its log the player has
     }
 
     @JsonProperty(required = true)

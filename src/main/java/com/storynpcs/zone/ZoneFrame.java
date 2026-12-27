@@ -2,6 +2,7 @@ package com.storynpcs.zone;
 
 import com.storynpcs.domain.schematic.BuildPlan;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -28,6 +29,14 @@ public record ZoneFrame(BlockPos corner, int turns, int width, int height, int l
 
     ZoneFrame withFloor(int y) {
         return new ZoneFrame(new BlockPos(corner.getX(), y, corner.getZ()), turns, width, height, length);
+    }
+
+    /**
+     * Its ground is level with the land. In a flat world the land is only four blocks thick: there a deeper
+     * zone stands higher, on a low hill, and the bedrock stays.
+     */
+    ZoneFrame onGround(LevelHeightAccessor level, int land, int ground) {
+        return withFloor(Math.max(land - ground, level.getMinY() + 1));
     }
 
     public int sizeX() { return turns % 2 == 0 ? width : length; }

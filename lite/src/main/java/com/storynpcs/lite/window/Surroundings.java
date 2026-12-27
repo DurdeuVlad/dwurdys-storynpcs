@@ -230,9 +230,9 @@ final class Surroundings {
     void music(ServerPlayer player, NpcMusic.Slot slot, String sound) {
         Seen seen = seen(player);
         seen.music.put(slot, sound == null ? "" : sound);
-        String region = seen.music.getOrDefault(NpcMusic.Slot.REGION, "");
-        String wanted = seen.music.getOrDefault(NpcMusic.Slot.FIGHT, "");
-        if (wanted.isBlank()) wanted = region;
+        String wanted = "";
+        // In the order of the slots: a fight goes before an event, and both before the region.
+        for (String one : seen.music.values()) if (!one.isBlank()) wanted = one;
         if (wanted.equals(seen.playing)) return;
         Identifier before = Identifier.tryParse(seen.playing);
         if (!seen.playing.isBlank() && before != null) {

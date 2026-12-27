@@ -105,6 +105,9 @@ public final class PlayerPanelViews {
             if (status == null || status == QuestProgressState.Status.NOT_STARTED) {
                 continue;
             }
+            // A task of a quest board that its owner has taken away has no name any more.
+            if (registry != null && com.storynpcs.domain.board.BoardRolls.isRoll(e.getKey())
+                    && registry.getQuest(e.getKey()).isEmpty()) continue;
             String title = registry != null
                     ? registry.getQuest(e.getKey()).map(q -> q.getTitle()).orElse(e.getKey().toString())
                     : e.getKey().toString();

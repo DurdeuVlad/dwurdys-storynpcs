@@ -1,0 +1,17 @@
+# Teaches: titles and ranking boards. The end of the story, and the beginning of the race for the first place.
+schemaVersion: 1
+id: "merrowhaven:m8_a_name_on_the_board"
+title: "A Name on the Board"
+description: "Whoever does something worth telling ends up on the boards of Piers the chronicler. Have a look at yours."
+completionText: "There you are, in ink. Now stay there."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m7_the_toll_king"
+objectives:
+  - { id: "board", type: "USE_BLOCK", target: "storynpcs:ranking_board", guide: "npc:merrowhaven:piers", description: "Look at one of the ranking boards" }
+  - { id: "piers", type: "TALK_TO_NPC", target: "merrowhaven:piers", description: "Tell Piers what it says" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 24 }
+  - { type: "ITEM", target: "minecraft:name_tag", amount: 1 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }

@@ -16,7 +16,9 @@ public enum BlockKind {
     COPY_BLOCK(CopySettings.class, CopySettings::new),
     BUILDER_BLOCK(BuilderSettings.class, BuilderSettings::new),
     SCRIPTED_BLOCK(ScriptedSettings.class, ScriptedSettings::new),
-    SCRIPTED_DOOR(DoorSettings.class, DoorSettings::new);
+    SCRIPTED_DOOR(DoorSettings.class, DoorSettings::new),
+    RANKING_BOARD(RankingSettings.class, RankingSettings::new),
+    QUEST_BOARD(BoardSettings.class, BoardSettings::new);
 
     // Settings of a newer version may hold more than this one knows.
     private static final ObjectMapper JSON = new ObjectMapper()

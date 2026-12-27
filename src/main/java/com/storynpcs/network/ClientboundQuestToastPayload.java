@@ -9,15 +9,17 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** Server → client: a quest was started or completed. */
-public record ClientboundQuestToastPayload(boolean completed, Component title) implements CustomPacketPayload {
+/** Server → client: a quest was started, completed or failed. */
+public record ClientboundQuestToastPayload(Kind kind, Component title) implements CustomPacketPayload {
+
+    public enum Kind { STARTED, COMPLETED, FAILED }
 
     public static final Type<ClientboundQuestToastPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(StoryNpcs.MOD_ID, "quest_toast"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundQuestToastPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.BOOL, ClientboundQuestToastPayload::completed,
+                    ByteBufCodecs.idMapper(i -> Kind.values()[i], Kind::ordinal), ClientboundQuestToastPayload::kind,
                     ComponentSerialization.TRUSTED_STREAM_CODEC, ClientboundQuestToastPayload::title,
                     ClientboundQuestToastPayload::new);
 

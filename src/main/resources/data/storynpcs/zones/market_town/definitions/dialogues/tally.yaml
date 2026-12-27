@@ -1,0 +1,51 @@
+# OPEN_BOARD opens a quest board instead of going on with the conversation.
+schemaVersion: 1
+id: "merrowhaven:tally"
+title: "Tally"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Notes, notes, notes. Three for you today, and three others tomorrow."
+    options:
+      - text: "Isolde sends me."
+        targetNodeId: "how"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "IN_PROGRESS" }
+      - text: "Show me the board."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", operator: "!=", value: "IN_PROGRESS" }
+        actions:
+          - { type: "OPEN_BOARD", target: "merrowhaven:town_work" }
+      - text: "How does it work?"
+        targetNodeId: "how"
+      - text: "Is there harder work?"
+        targetNodeId: "harder"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  how:
+    id: "how"
+    text: "Go on, click it. Take what you like, and swap what you do not: the first swap of the day is free. When all three are done, the chest opens, and you may choose what is in it. Nobody checks whether you smiled."
+    options:
+      - text: "Show me the board."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", operator: "!=", value: "IN_PROGRESS" }
+        actions:
+          - { type: "OPEN_BOARD", target: "merrowhaven:town_work" }
+      - text: "What is on the other board?"
+        targetNodeId: "harder"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  harder:
+    id: "harder"
+    text: "Bounties, inside the gate. They change once a week and are the same for everybody, so bring friends. The sergeant pays in diamonds, and I do not ask where they come from."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Next, please. There is no next? Lovely."

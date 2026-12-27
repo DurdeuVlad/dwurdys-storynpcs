@@ -85,6 +85,8 @@ public final class WorldScreen extends UiScreen {
             WorldSection one = sections.get(i);
             FlatButton button = FlatButton.of(PickLists.text(one.label()), contentLeft(), contentTop() + i * pitch,
                     SIDEBAR_W, () -> openSection(one)).leftAligned().chosen(one == section);
+            // Small windows have less room than all sections need.
+            button.setHeight(Math.min(UiTheme.BUTTON_H, pitch - 1));
             button.setTooltip(Tooltip.create(about(one)));
             addRenderableWidget(button);
         }
@@ -133,52 +135,38 @@ public final class WorldScreen extends UiScreen {
 
     private record Command(String label, boolean onSelected, Runnable run) {}
 
+    /** Every section needs buttons. A new one without them does not compile. */
+    private List<Command> commands() {
+        Command create = new Command("new", false, this::create);
+        Command createHere = new Command("new_here", false, this::create);
+        Command edit = new Command("edit", true, this::openSelected);
+        Command goThere = new Command("go_there", true, () -> send(Action.GO_THERE, selectedId()));
+        Command versions = new Command("versions", true, () -> send(Action.VERSIONS, selectedId()));
+        Command delete = new Command("delete", true, this::delete);
+        return switch (section) {
+            case NPCS -> List.of(createHere, edit, goThere, new Command("more", true, this::moreForNpc),
+                    new Command("remove", true, this::delete));
+            case PLAYERS, HISTORY -> List.of(new Command("open", true, this::openSelected));
+            case REGIONS, TRAVEL, SPAWNERS -> List.of(createHere, edit, goThere, versions, delete);
+            case SCENES -> List.of(create, edit, new Command("play", true, this::playOrStop), versions, delete);
+            case EVENTS -> List.of(createHere, edit, new Command("start", true, this::playOrStop), goThere, versions, delete);
+            case WILD, RECIPES, BOARDS, TITLES -> List.of(create, edit, versions, delete);
+            case DIALOGUES, QUESTS, FACTIONS -> List.of(create, edit, versions);
+        };
+    }
+
     private void addButtons(int left, int width) {
-        List<Command> commands = new ArrayList<>();
-        switch (section) {
-            case NPCS -> {
-                commands.add(new Command("new_here", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
-                commands.add(new Command("more", true, this::moreForNpc));
-                commands.add(new Command("remove", true, this::delete));
-            }
-            case PLAYERS, HISTORY -> commands.add(new Command("open", true, this::openSelected));
-            case REGIONS, TRAVEL, SPAWNERS -> {
-                commands.add(new Command("new_here", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case SCENES -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("play", true, this::playOrStop));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case WILD, RECIPES -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-                commands.add(new Command("delete", true, this::delete));
-            }
-            case DIALOGUES, QUESTS, FACTIONS -> {
-                commands.add(new Command("new", false, this::create));
-                commands.add(new Command("edit", true, this::openSelected));
-                commands.add(new Command("versions", true, () -> send(Action.VERSIONS, selectedId())));
-            }
-        }
+        List<Command> commands = commands();
         needSelection.clear();
         freezeOrPlay = null;
-        int each = Math.min(80, (width - UiTheme.PAD_S * (commands.size() - 1)) / commands.size());
+        int gap = commands.size() > 5 ? UiTheme.PAD_XS : UiTheme.PAD_S;
+        int each = Math.min(80, (width - gap * (commands.size() - 1)) / commands.size());
         for (int i = 0; i < commands.size(); i++) {
             Command command = commands.get(i);
             FlatButton button = FlatButton.of(Component.translatable("gui.storynpcs.world." + command.label()),
-                    left + i * (each + UiTheme.PAD_S), buttonsY(), each, command.run());
+                    left + i * (each + gap), buttonsY(), each, command.run());
             if (command.onSelected()) needSelection.add(button);
-            if (command.label().equals("play")) freezeOrPlay = button;
+            if (command.label().equals("play") || command.label().equals("start")) freezeOrPlay = button;
             addRenderableWidget(button);
         }
     }
@@ -208,7 +196,7 @@ public final class WorldScreen extends UiScreen {
         for (FlatButton button : needSelection) button.active = row != null;
         if (freezeOrPlay != null) {
             freezeOrPlay.setMessage(Component.translatable("gui.storynpcs.world."
-                    + (row != null && row.active() ? "stop" : "play")));
+                    + (row != null && row.active() ? "stop" : section == WorldSection.EVENTS ? "start" : "play")));
         }
     }
 

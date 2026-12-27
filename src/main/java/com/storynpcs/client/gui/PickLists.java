@@ -4,6 +4,7 @@ import com.storynpcs.client.StoryNpcsClient;
 import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField.Source;
 import com.storynpcs.editor.form.FormText;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
@@ -39,6 +41,7 @@ import java.util.stream.Stream;
 /** What a pick row can choose from: the world's own content, or a registry this client knows. */
 final class PickLists {
 
+    private static final String REGION_PREFIX = "region:";
     private static final String TEXTURES = "textures/entity";
     /** Skins that ship with the mod and have a proper name. */
     private static final List<String> SHIPPED_SKINS = List.of("default", "captain", "merchant", "mercenary", "goblin");
@@ -89,6 +92,9 @@ final class PickLists {
             case DIMENSION -> Minecraft.getInstance().getConnection().levels().stream().map(ResourceKey::identifier);
             case BIOME -> Minecraft.getInstance().getConnection().registryAccess()
                     .lookupOrThrow(Registries.BIOME).keySet().stream();
+            case ANY_BLOCK -> BuiltInRegistries.BLOCK.entrySet().stream()
+                    .filter(block -> !block.getValue().defaultBlockState().isAir()
+                            && !(block.getValue() instanceof LiquidBlock)).map(block -> block.getKey().identifier());
             default -> null;
         };
         if (source == Source.SOMEBODY) {
@@ -97,6 +103,17 @@ final class PickLists {
                     catalog.of(Source.SPAWNABLE).stream()).toList();
         }
         if (source == Source.HELPER) return Stream.concat(catalog.of(Source.SPAWNABLE).stream(), mobs().stream()).toList();
+        if (source == Source.ENEMY) {
+            return Stream.of(catalog.of(Source.NPC), mobs(), catalog.of(Source.FACTION).stream()
+                    .map(faction -> new EditorCatalog.Entry(QuestTargets.FACTION_PREFIX + faction.id(),
+                            label(source, QuestTargets.FACTION_PREFIX + faction.id(), catalog))).toList())
+                    .flatMap(List::stream).toList();
+        }
+        if (source == Source.PLACE) {
+            return Stream.concat(catalog.of(Source.TRANSPORT).stream(), catalog.of(Source.REGION).stream()
+                    .map(region -> new EditorCatalog.Entry(REGION_PREFIX + region.id(),
+                            label(source, REGION_PREFIX + region.id(), catalog)))).toList();
+        }
         if (ids == null) return catalog.of(source);
         return ids.map(Identifier::toString)
                 .map(id -> new EditorCatalog.Entry(id, label(source, id, catalog)))
@@ -149,6 +166,14 @@ final class PickLists {
 
     /** A readable name for a chosen id; the id itself when it has none. */
     static String label(Source source, String id, EditorCatalog catalog) {
+        if (source == Source.ENEMY && id.startsWith(QuestTargets.FACTION_PREFIX)) {
+            return Component.translatable("gui.storynpcs.npc_form.picker.faction", label(Source.FACTION,
+                    id.substring(QuestTargets.FACTION_PREFIX.length()), catalog)).getString();
+        }
+        if (source == Source.PLACE && id.startsWith(REGION_PREFIX)) {
+            return Component.translatable("gui.storynpcs.npc_form.picker.region", label(Source.REGION,
+                    id.substring(REGION_PREFIX.length()), catalog)).getString();
+        }
         if (source == Source.SOMEBODY && (id.equals(SceneStep.PLAYER) || id.equals(SceneStep.NOTHING))) {
             return Component.translatable("gui.storynpcs.npc_form.world.scene."
                     + (id.equals(SceneStep.PLAYER) ? "player" : "nobody")).getString();
@@ -158,7 +183,9 @@ final class PickLists {
         if (key == null) return id;
         return switch (source) {
             case ITEM -> SavedItemData.item(key).map(i -> Component.translatable(i.getDescriptionId()).getString()).orElse(id);
-            case BLOCK, DOOR -> BuiltInRegistries.BLOCK.getOptional(key).map(b -> b.getName().getString()).orElse(id);
+            case ENEMY -> catalog.labelOf(Source.NPC, id).orElseGet(() -> label(Source.ENTITY, id, catalog));
+            case PLACE -> catalog.labelOf(Source.TRANSPORT, id).orElse(id);
+            case BLOCK, DOOR, ANY_BLOCK -> BuiltInRegistries.BLOCK.getOptional(key).map(b -> b.getName().getString()).orElse(id);
             case ENTITY -> BuiltInRegistries.ENTITY_TYPE.getOptional(key)
                     .map(type -> type.getDescription().getString()).orElse(id);
             case EFFECT -> BuiltInRegistries.MOB_EFFECT.getOptional(key)

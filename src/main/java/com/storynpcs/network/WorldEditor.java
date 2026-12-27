@@ -2,6 +2,7 @@ package com.storynpcs.network;
 
 import com.storynpcs.api.event.RemoteAdminAuditEvent;
 import com.storynpcs.creator.scene.SceneDefinition;
+import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -9,6 +10,8 @@ import com.storynpcs.editor.world.PlayerForm;
 import com.storynpcs.editor.world.Spot;
 import com.storynpcs.editor.world.WorldSection;
 import com.storynpcs.domain.region.Region;
+import com.storynpcs.domain.worldevent.EventState;
+import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.item.RegionWandItem;
 import com.storynpcs.network.ClientboundWorldListPayload.Row;
@@ -16,6 +19,7 @@ import com.storynpcs.network.ServerboundWorldPayload.Action;
 import com.storynpcs.permission.ContentCommands;
 import com.storynpcs.permission.Right;
 import com.storynpcs.runtime.actor.NpcRemote;
+import com.storynpcs.runtime.worldevent.EventText;
 import com.storynpcs.service.AuthorizedActionResult;
 import com.storynpcs.service.CanonicalMutationResult;
 import com.storynpcs.service.MutationRequest;
@@ -39,8 +43,10 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 /** Answers the StoryNPCs screen: lists what there is, opens it, and does what an operator asks for. */
@@ -121,7 +127,7 @@ public final class WorldEditor {
         return switch (payload.action()) {
             case LIST, OPEN, CREATE, SAVE, DELETE, GO_THERE -> Right.of(payload.section());
             case BRING, FREEZE, RESET, FOLLOW -> Right.NPCS;
-            case PLAY, STOP -> Right.SCENES;
+            case PLAY, STOP -> payload.section() == WorldSection.EVENTS ? Right.EVENTS : Right.SCENES;
             case VERSIONS, COMPARE, RESTORE -> Right.ADMIN;
         };
     }
@@ -143,7 +149,9 @@ public final class WorldEditor {
             case VERSIONS -> versions(section, payload.id());
             case COMPARE -> compare(payload.id(), Integer.parseInt(payload.text()));
             case RESTORE -> restore(payload.id(), Integer.parseInt(payload.text()));
-            case PLAY, STOP -> playScene(payload.action() == Action.PLAY, NamespacedId.of(payload.id()));
+            case PLAY, STOP -> section == WorldSection.EVENTS
+                    ? runEvent(payload.action() == Action.PLAY, NamespacedId.of(payload.id()))
+                    : playScene(payload.action() == Action.PLAY, NamespacedId.of(payload.id()));
         };
     }
 
@@ -306,6 +314,27 @@ public final class WorldEditor {
         byItself(player, mod).open(WorldSection.REGIONS, id.toString());
     }
 
+    /** @param id null for a new one */
+    public static void openTitle(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.TITLES, "", "", "", 0);
+        else editor.open(WorldSection.TITLES, id.toString());
+    }
+
+    /** @param id null for a new one */
+    public static void openEvent(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.EVENTS, "", "", "", 0);
+        else editor.open(WorldSection.EVENTS, id.toString());
+    }
+
+    /** @param id null for a new one */
+    public static void openBoard(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.BOARDS, "", "", "", 0);
+        else editor.open(WorldSection.BOARDS, id.toString());
+    }
+
     /** For commands: the form opens without the StoryNPCs screen behind it. */
     private static WorldEditor byItself(ServerPlayer player, StoryNpcs mod) {
         WorldEditor editor = new WorldEditor(player, mod);
@@ -337,14 +366,14 @@ public final class WorldEditor {
 
     private Outcome save(ServerboundWorldPayload payload) {
         if (payload.section() == WorldSection.PLAYERS) return savePlayer(payload);
-        if (payload.section() == WorldSection.SCENES && !Right.ADMIN.has(player)) {
-            var before = payload.id().isEmpty() ? null
-                    : mod.getRegistry().getScene(NamespacedId.of(payload.id())).orElse(null);
-            var after = DefinitionForm.read(SceneDefinition.class, payload.text());
-            if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
-                return Outcome.refused("error.permission", Right.ADMIN.nodeName());
-            }
-        }
+        var registry = mod.getRegistry();
+        boolean addsCommands = switch (payload.section()) {
+            case SCENES -> adds(payload, SceneDefinition.class, registry::getScene, ContentCommands::addsAny);
+            case EVENTS -> adds(payload, WorldEvent.class, registry::getEvent, ContentCommands::addsAny);
+            case BOARDS -> adds(payload, QuestBoard.class, registry::getBoard, ContentCommands::addsAny);
+            default -> false;
+        };
+        if (addsCommands && !Right.ADMIN.has(player)) return Outcome.refused("error.permission", Right.ADMIN.nodeName());
         var family = entries.of(payload.section());
         var saved = family.save(mod, player.getUUID(), payload.id(), payload.text(), payload.revision(),
                 payload.requestId()).orElse(null);
@@ -354,6 +383,13 @@ public final class WorldEditor {
         }
         if (payload.section() == WorldSection.REGIONS && payload.id().isEmpty()) RegionWandItem.done(player);
         return new Outcome(true, WorldEntries.text("done.saved"), saved.id().toString(), saved.result().revision());
+    }
+
+    /** Whether an entry has commands that it did not have before. */
+    private static <T> boolean adds(ServerboundWorldPayload payload, Class<T> type,
+                                    Function<NamespacedId, Optional<T>> find, BiPredicate<T, T> addsAny) {
+        T before = payload.id().isEmpty() ? null : find.apply(NamespacedId.of(payload.id())).orElse(null);
+        return DefinitionForm.read(type, payload.text()).filter(after -> addsAny.test(before, after)).isPresent();
     }
 
     private Outcome savePlayer(ServerboundWorldPayload payload) {
@@ -482,6 +518,7 @@ public final class WorldEditor {
         for (ServerLevel level : player.level().getServer().getAllLevels()) {
             if (level.dimension().identifier().toString().equals(spot.dimension())) {
                 if (entry instanceof Region region) spot = WorldEntries.standingSpot(level, region);
+                if (entry instanceof WorldEvent event) spot = entries.standingSpot(level, event, spot);
                 player.teleportTo(level, spot.x(), spot.y(), spot.z(), Set.of(), spot.yaw(), player.getXRot(), true);
                 return Outcome.done(WorldEntries.text("done.arrived", family.label().apply(entry)));
             }
@@ -541,6 +578,21 @@ public final class WorldEditor {
             if (free) return spot;
         }
         return player.blockPosition();
+    }
+
+    private Outcome runEvent(boolean start, NamespacedId id) {
+        var events = mod.getWorldEvents();
+        WorldEvent event = mod.getRegistry().getEvent(id).orElse(null);
+        if (event == null) return Outcome.refused("error.gone");
+        if (!start) {
+            boolean ended = events.end(player.level().getServer(), id, EventState.Result.NONE)
+                    || events.free(player.level().getServer(), id);
+            return ended ? Outcome.done(WorldEntries.text("done.event_stopped"))
+                    : Outcome.refused("error.event_not_running");
+        }
+        var attempt = events.start(player.level().getServer(), id);
+        return attempt.isStarted() ? Outcome.done(WorldEntries.text("done.event_started"))
+                : Outcome.refused(EventText.refusal(event, attempt));
     }
 
     private Outcome playScene(boolean play, NamespacedId id) {

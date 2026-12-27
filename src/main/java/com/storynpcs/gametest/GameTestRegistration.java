@@ -35,7 +35,9 @@ public final class GameTestRegistration {
             AnimationGameTests.class, BlockGameTests.class, JobGameTests.class, SceneGameTests.class,
             ScriptGameTests.class, WorldEditorGameTests.class, PartyGameTests.class,
             QuestGuideGameTests.class, PatrolGameTests.class, ZoneGameTests.class, RegionGameTests.class,
-            BossGameTests.class, CookGameTests.class, IntegrationGameTests.class);
+            BossGameTests.class, CookGameTests.class, IntegrationGameTests.class,
+            QuestStepGameTests.class, EncounterGameTests.class, BoardGameTests.class, EventGameTests.class,
+            TitleGameTests.class, BossLogGameTests.class, RankingGameTests.class);
 
     private GameTestRegistration() {}
 

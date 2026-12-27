@@ -1,0 +1,17 @@
+# Teaches: the quest board. The other quests in town need only this one.
+schemaVersion: 1
+id: "merrowhaven:m1_market_day"
+title: "Market Day"
+description: "Merrowhaven has more work than hands. Reeve Isolde Marr sends you to Tally, who keeps the board beside the town hall."
+completionText: "New notes go up every day, and Merrowhaven knows your name now."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+objectives:
+  - { id: "tally", type: "TALK_TO_NPC", target: "merrowhaven:tally", description: "Talk to Tally, beside the town hall" }
+  - { id: "board", type: "USE_BLOCK", target: "storynpcs:quest_board", guide: "npc:merrowhaven:tally", description: "Read a quest board" }
+  - { id: "isolde", type: "TALK_TO_NPC", target: "merrowhaven:isolde", description: "Tell Isolde what you think of it" }
+rewards:
+  # All eight quests together lead from level 10 to level 16.
+  - { type: "EXPERIENCE", target: "xp", amount: 18 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 3 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }

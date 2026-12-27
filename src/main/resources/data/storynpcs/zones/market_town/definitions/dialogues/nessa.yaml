@@ -1,0 +1,61 @@
+# The answer that takes the quest also gives a fishing rod: an answer can do several things.
+schemaVersion: 1
+id: "merrowhaven:nessa"
+title: "Nessa"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Quietly. The big one is right below you."
+    options:
+      - text: "Can I help?"
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m1_market_day", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m2_something_for_the_pan", value: "NOT_STARTED" }
+      - text: "I am still fishing."
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m2_something_for_the_pan", value: "IN_PROGRESS" }
+      - text: "Where do I get a rod?"
+        targetNodeId: "rod"
+      - text: "Anything biting?"
+        targetNodeId: "biting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "I promised Wenna a full pan by noon. I have a full boot. Catch three, any kind, right here from the pier, and take them to her at the inn. Well, take the news to her. Keep the fish."
+    options:
+      - text: "Three fish. All right."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m2_something_for_the_pan" }
+          - { type: "GIVE_ITEM", target: "minecraft:fishing_rod", value: "1" }
+      - text: "Not today."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Here, take my old rod. Throw it far, wait for the splash, and do not talk to it."
+  remind:
+    id: "remind"
+    text: "Three fish, then Wenna at the inn, at the southern end of the quay."
+  rod:
+    id: "rod"
+    text: "Three sticks and two pieces of string. Spiders have string. Ask nicely."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  biting:
+    id: "biting"
+    text: "Cod in the morning, salmon when it rains, and boots whenever I tell somebody that I am good at this."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Shh."

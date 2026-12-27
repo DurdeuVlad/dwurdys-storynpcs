@@ -1,0 +1,75 @@
+# Answers with a TITLE condition ask whether a player has earned a title. They need not wear it.
+schemaVersion: 1
+id: "merrowhaven:piers"
+title: "Piers the Chronicler"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Ah! Are you a story yet, or still a visitor?"
+    options:
+      - text: "Isolde says you have ink for me."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "merrowhaven:m7_the_toll_king", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "merrowhaven:m8_a_name_on_the_board", value: "NOT_STARTED" }
+      - text: "What do the boards show?"
+        targetNodeId: "boards"
+      - text: "What is a title?"
+        targetNodeId: "titles"
+      - text: "Is there a title that nobody talks about?"
+        targetNodeId: "secret"
+        conditions:
+          - { type: "TITLE", target: "merrowhaven:heir", operator: "!=" }
+      - text: "I found everything that Vask had."
+        targetNodeId: "heir"
+        conditions:
+          - { type: "TITLE", target: "merrowhaven:heir", operator: "==" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Vask! With the sword or with the rocks? No, do not tell me, tell the boards. You are on them now. Go and look."
+    options:
+      - text: "Let me see."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "merrowhaven:m8_a_name_on_the_board" }
+  accept:
+    id: "accept"
+    text: "Click one of them. It shows the whole list, your own place, and how much is missing to the next."
+  boards:
+    id: "boards"
+    text: "The blue one: who finished the most quests this week. On Monday everybody starts at nothing. The golden one: who beat Vask the most, since the first day. The green one: who has earned the most titles. Click one for the whole list."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  titles:
+    id: "titles"
+    text: "What people call you when you are not there. Now they can read it over your head when you are. You find them in your journal, and you wear the one you like. Friends of the town have one, so do those who stood with us on Toll Day, and in winter there is one more."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  secret:
+    id: "secret"
+    text: "I do not talk about it either. But if I did, I would talk about a man in a big chair who never drops everything at once."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  heir:
+    id: "heir"
+    text: "The horn, the axe and the crown? Then you own more of his kingdom than he does."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "I will write that down. Shortened."

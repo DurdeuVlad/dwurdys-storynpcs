@@ -8,6 +8,8 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.transport.TransportLocation;
+import com.storynpcs.runtime.worldevent.EventNews;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,10 +36,11 @@ public final class QuestGuide {
 
     private static final int SUGGEST_PERIOD_TICKS = 60;
 
-    /** What a player follows, as {@code quest:}, {@code npc:} or {@code place:} and an id. */
+    /** What a player follows, as {@code quest:}, {@code npc:}, {@code place:} or {@code event:} and an id. */
     public static final String QUEST = "quest:";
     public static final String NPC = QuestTargets.NPC_PREFIX;
     public static final String PLACE = "place:";
+    public static final String EVENT = "event:";
     private static final String FOLLOWS = "StoryNpcsFollows";
 
     /** The objective to do next, and where. */
@@ -98,22 +101,33 @@ public final class QuestGuide {
                     ? npcSpot(player, guide.substring(QuestTargets.NPC_PREFIX.length()).trim())
                     : placeSpot(player, guide);
         }
+        // Where it does not count, an enemy or a lake nearby is no help.
+        if (objective.getType().canBeInRegion() && !mod.getRegions().counts(player.level(), player.blockPosition(),
+                objective.getRegion())) return mod.getRegions().spotOf(player, objective.getRegion());
         String target = objective.getTarget() == null ? "" : objective.getTarget().trim();
         return switch (objective.getType()) {
             case TALK_TO_NPC -> npcSpot(player, target);
             case VISIT_LOCATION -> placeSpot(player, target);
-            case KILL_ENTITY -> preySpot(player, target);
-            case COLLECT_ITEM, CUSTOM -> Optional.empty();
+            case KILL_ENTITY -> preySpot(player, target, objective.getRegion());
+            case USE_BLOCK -> QuestTargets.blockAt(target).isPresent() ? placeSpot(player, target) : Optional.empty();
+            case ESCORT_NPC -> mod.getQuestWorldTracker().encounters().escortOf(player, objective)
+                    .map(escort -> escort.takesPart(player) ? placeSpot(player, objective.getDestination())
+                            : Optional.of(escort.spot())).orElseGet(() -> npcSpot(player, target));
+            case DEFEND -> isNpc(target) ? npcSpot(player, target) : placeSpot(player, target);
+            case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM -> Optional.empty();
         };
     }
 
-    private Optional<GuideSpot> npcSpot(ServerPlayer player, String npcId) {
+    /** Whether this is the id of an NPC of this server. */
+    boolean isNpc(String id) { return definition(id).isPresent(); }
+
+    Optional<GuideSpot> npcSpot(ServerPlayer player, String npcId) {
         return isThereFor(player, npcId) ? nearest(player, known(player, npcId)).map(Whereabouts.Known::spot)
                 : Optional.empty();
     }
 
     /** Enemies that are NPCs. Where the other monsters of the world are is for the player to find out. */
-    private Optional<GuideSpot> preySpot(ServerPlayer player, String target) {
+    private Optional<GuideSpot> preySpot(ServerPlayer player, String target, String region) {
         List<Whereabouts.Known> prey = new ArrayList<>();
         whereabouts.npcs(player.level().getServer()).forEach((npcId, known) -> {
             String faction = definition(npcId).map(NpcDefinition::getFactionId).map(NamespacedId::toString)
@@ -122,10 +136,15 @@ public final class QuestGuide {
                 prey.addAll(known);
             }
         });
+        if (!region.isBlank()) {
+            String here = Whereabouts.dimension(player.level());
+            prey.removeIf(known -> !known.spot().isIn(here) || !mod.getRegions().counts(player.level(),
+                    BlockPos.containing(known.spot().x(), known.spot().y(), known.spot().z()), region));
+        }
         return nearest(player, prey).map(Whereabouts.Known::spot);
     }
 
-    private Optional<GuideSpot> placeSpot(ServerPlayer player, String target) {
+    Optional<GuideSpot> placeSpot(ServerPlayer player, String target) {
         var place = QuestTargets.parsePlace(target).orElse(null);
         if (place == null) return Optional.empty();
         return switch (place.kind()) {
@@ -241,6 +260,11 @@ public final class QuestGuide {
                 .sorted(closestFirst(player, QuestGuide::spotOf)).toList();
     }
 
+    /** What goes on in the world, and what comes next. */
+    public List<EventNews> events(ServerPlayer player) {
+        return rules().events() ? EventNews.of(mod, player.level().getServer()) : List.of();
+    }
+
     public static GuideSpot spotOf(TransportLocation location) {
         return spotOf(location, QuestTargets.DEFAULT_RADIUS);
     }
@@ -288,11 +312,18 @@ public final class QuestGuide {
         }
         if (!rules().arrows()) return false;
         if (what.startsWith(NPC)) return boss(player, what).isPresent();
+        if (what.startsWith(EVENT)) return event(player, what).isPresent();
         return what.startsWith(PLACE) && place(player, what).isPresent();
     }
 
     private Optional<Boss> boss(ServerPlayer player, String what) {
         return bosses(player).stream().filter(b -> what.equals(NPC + b.npc().getId())).findFirst();
+    }
+
+    /** Only one that has a place. */
+    private Optional<EventNews> event(ServerPlayer player, String what) {
+        return events(player).stream().filter(news -> news.where() != null
+                && what.equals(EVENT + news.event().getId())).findFirst();
     }
 
     private Optional<TransportLocation> place(ServerPlayer player, String what) {
@@ -323,19 +354,29 @@ public final class QuestGuide {
         } else if (what.startsWith(PLACE)) {
             TransportLocation place = place(player, what).orElse(null);
             if (place != null) {
-                GuideSpot spot = spotOf(place);
-                if (spot.isIn(Whereabouts.dimension(player.level()))
-                        && spot.isReached(player.getX(), player.getY(), player.getZ())) {
-                    player.sendSystemMessage(Component.translatable("quest.storynpcs.guide.arrived", place.getName())
-                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
-                } else {
-                    found = Optional.of(new Destination(entry(Component.literal(place.getName()),
-                            Component.translatable("quest.storynpcs.guide.place")), spot));
-                }
+                found = unlessThere(player, place.getName(), Component.translatable("quest.storynpcs.guide.place"),
+                        spotOf(place));
+            }
+        } else if (what.startsWith(EVENT)) {
+            EventNews news = event(player, what).orElse(null);
+            if (news != null) {
+                found = unlessThere(player, news.event().getName(), news.isNow() && news.task() != null ? news.task()
+                        : Component.translatable("quest.storynpcs.guide.event", news.when()), news.where());
             }
         }
         if (found.isEmpty()) follow(player, "");
         return found;
+    }
+
+    /** Who has arrived is told so, and sees no arrow any more. */
+    private static Optional<Destination> unlessThere(ServerPlayer player, String name, Component line, GuideSpot spot) {
+        if (!spot.isIn(Whereabouts.dimension(player.level()))
+                || !spot.isReached(player.getX(), player.getY(), player.getZ())) {
+            return Optional.of(new Destination(entry(Component.literal(name), line), spot));
+        }
+        player.sendSystemMessage(Component.translatable("quest.storynpcs.guide.arrived", name)
+                .withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        return Optional.empty();
     }
 
     /** "Wolf Trouble: Talk to Bram". */

@@ -7,6 +7,7 @@
     "WorldUpgradeSchemaMixin"
   ],
   "client": [
+    "AvatarNameMixin",
     "MusicVolumeMixin"
   ],
   "injectors": {

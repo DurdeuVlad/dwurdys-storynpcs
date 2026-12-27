@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Chooses one entry of a list by searching for it. Text that matches no entry
@@ -41,6 +42,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     private final boolean acceptsTyped;
     private final boolean plays;
     private FormText none;
+    private Predicate<String> alsoAccepts = typed -> false;
     private final Consumer<String> onPick;
     private final SelectionModel<String> selection = new SelectionModel<>();
     private final ScrollState scroll = new ScrollState();
@@ -75,6 +77,12 @@ final class PickerScreen extends UiScreen implements ChildScreen {
     /** What choosing nothing is called; null for "None". */
     PickerScreen noneCalled(FormText none) {
         this.none = none;
+        return this;
+    }
+
+    /** Text that can be used besides ids, such as the tag {@code #minecraft:logs}. */
+    PickerScreen alsoAccepting(Predicate<String> accepts) {
+        this.alsoAccepts = accepts;
         return this;
     }
 
@@ -166,7 +174,7 @@ final class PickerScreen extends UiScreen implements ChildScreen {
                     ? new EditorCatalog.Entry(entry.id(), entry.id().substring(entry.id().indexOf(':') + 1)) : entry);
         }
         String typed = search.trim();
-        if (acceptsTyped && typed.contains(":") && Identifier.tryParse(typed) != null
+        if (acceptsTyped && (typed.contains(":") && Identifier.tryParse(typed) != null || alsoAccepts.test(typed))
                 && all.stream().noneMatch(entry -> entry.id().equals(typed))) {
             found.add(new EditorCatalog.Entry(typed,
                     Component.translatable("gui.storynpcs.npc_form.picker.use_typed").getString()));

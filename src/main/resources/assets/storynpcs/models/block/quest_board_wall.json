@@ -1,0 +1,6 @@
+{
+  "parent": "storynpcs:block/board_wall",
+  "textures": {
+    "front": "storynpcs:block/quest_board_front"
+  }
+}

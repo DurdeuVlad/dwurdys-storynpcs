@@ -9,6 +9,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class NpcMusic {
 
     /** Later ones win. */
-    public enum Slot { REGION, FIGHT }
+    public enum Slot { REGION, EVENT, FIGHT }
 
     private static final Map<Slot, Music> SLOTS = new EnumMap<>(Slot.class);
     /** What was chosen last, to stop it when nothing takes its place. */
@@ -55,7 +56,7 @@ public final class NpcMusic {
     public static boolean isChosen() { return next() != null; }
 
     private static Music next() {
-        return StoryNpcsClientConfig.PLAY_MUSIC.get() ? SLOTS.getOrDefault(Slot.FIGHT, SLOTS.get(Slot.REGION)) : null;
+        return SLOTS.isEmpty() || !StoryNpcsClientConfig.PLAY_MUSIC.get() ? null : SLOTS.get(Collections.max(SLOTS.keySet()));
     }
 
     private static void onSelect(SelectMusicEvent event) {

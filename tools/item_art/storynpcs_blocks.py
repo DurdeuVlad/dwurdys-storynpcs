@@ -144,8 +144,87 @@ def mailbox_flag():
         for x in range(16): s.c(x, y, ('red', 4 if y == 0 else 3 if x < 8 else 2))
     return s.render(outline=False)
 
+# ---- boards: a front 16 wide and 14 high, on a wall or on two legs ----
+
+@tile
+def board_panel():
+    s = S()                                   # dark boards that letters stand out on
+    s.rect(0, 0, 15, 15, 'dwood')
+    for y in range(16):
+        for x in range(16): s.c(x, y, ('dwood', 0 if y % 5 == 4 else 1))
+    return s.render(outline=False)
+
+@tile
+def board_frame():
+    s = S()
+    s.rect(0, 0, 15, 15, 'wood')
+    for y in range(16):
+        for x in range(16): s.c(x, y, ('wood', 3 if (x // 5 + y) % 4 == 0 else 1 if (x // 3 + y * 3) % 7 == 0 else 2))
+    return s.render(outline=False)
+
+@tile
+def ranking_board_front():
+    s = S()                                   # rows 1 to 14 are the front, the text comes from the game
+    s.rect(0, 0, 15, 15, 'dwood')
+    for y in range(16):
+        for x in range(16):
+            if y <= 1 or y >= 14 or x in (0, 15): s.c(x, y, ('wood', 4 if y <= 1 or x == 0 else 2))
+            else: s.c(x, y, ('dwood', 0 if y % 5 == 1 else 1))
+    for (x, y) in ((0, 1), (15, 1), (0, 14), (15, 14)): s.c(x, y, ('brass', 4))
+    return s.render(outline=False)
+
+def note(s, x0, y0, x1, y1, ragged, pin):
+    """A sheet of paper with lines of writing, held by a pin."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1): s.c(x, y, ('paper', 1 if y == y1 else 3 if x < x1 else 2))
+    for y in range(y0 + 2, y1, 2):
+        for x in range(x0 + 1, x1 - (y // 2 + ragged) % 2): s.c(x, y, ('wood', 3))
+    s.c((x0 + x1) // 2, y0, pin)
+
+@tile
+def quest_board_front():
+    s = S()                                   # rows 1 to 14 are the front, five notes on it
+    s.rect(0, 0, 15, 15, 'dwood')
+    for y in range(16):
+        for x in range(16):
+            if y <= 1 or y >= 14 or x in (0, 15): s.c(x, y, ('wood', 4 if y <= 1 or x == 0 else 2))
+            else: s.c(x, y, ('dwood', 0 if y % 5 == 1 else 1))
+    for (x, y) in ((0, 1), (15, 1), (0, 14), (15, 14)): s.c(x, y, ('brass', 4))
+    note(s, 2, 3, 5, 8, 0, ('red', 4))
+    note(s, 7, 2, 10, 6, 1, ('gold', 4))
+    note(s, 11, 4, 14, 9, 0, ('red', 4))
+    note(s, 6, 8, 10, 12, 0, ('cyan', 3))
+    note(s, 2, 10, 4, 13, 1, ('gold', 4))
+    return s.render(outline=False)
+
 ITEMS = {}
 def item(f): ITEMS[f.__name__] = f; return f
+
+@item
+def ranking_board():
+    s = S()                                   # a board with a podium
+    s.rect(1, 1, 14, 13, 'wood')
+    s.rect(2, 2, 13, 12, 'dwood')
+    for x in range(1, 15): s.c(x, 1, ('wood', 4))
+    for (x, y) in ((3, 14), (3, 15), (12, 14), (12, 15)): s.c(x, y, ('wood', 1))
+    for x0, top, mat in ((3, 8, 'steel'), (6, 5, 'gold'), (10, 9, 'brass')):
+        for x in range(x0, x0 + (4 if mat == 'gold' else 3)):
+            for y in range(top, 12): s.c(x, y, (mat, 4 if y == top else 3 if x == x0 else 2))
+    for x in (7, 8): s.c(x, 3, ('gold', 4))
+    return s.render()
+
+@item
+def quest_board():
+    s = S()                                   # a board with notes and a mark that stands out
+    s.rect(1, 1, 14, 13, 'wood')
+    s.rect(2, 2, 13, 12, 'dwood')
+    for x in range(1, 15): s.c(x, 1, ('wood', 4))
+    for (x, y) in ((3, 14), (3, 15), (12, 14), (12, 15)): s.c(x, y, ('wood', 1))
+    s.rect(3, 3, 7, 11, 'paper')
+    for x in range(3, 8): s.c(x, 11, ('paper', 1))
+    for y in (4, 5, 6, 7, 9): s.c(5, y, ('red', 3))
+    note(s, 9, 4, 12, 9, 0, ('cyan', 3))
+    return s.render()
 
 @item
 def scripted_door():
@@ -197,6 +276,27 @@ def models():
         'post': 'minecraft:block/stripped_spruce_log'},
         'elements': [box([6, 0, 6], [10, 8, 10], {'*': 'post'}), body,
                      box([12, 11, 9], [13, 16, 10], {'*': 'flag'}), box([12, 14, 5], [13, 16, 9], {'*': 'flag'})]}
+    # Shared by all boards, which bring their "front".
+    def board(name, back, extra):
+        y0 = 2 if extra else 1
+        full = {'north': [0, 1, 16, 15], 'south': [0, 1, 16, 15], 'east': [0, 1, 2, 15], 'west': [0, 1, 2, 15],
+                'up': [0, 0, 16, 2], 'down': [0, 0, 16, 2]}
+        m[name] = {'parent': 'minecraft:block/block', 'textures': {
+            'particle': 'storynpcs:block/board_frame', 'wood': 'storynpcs:block/board_frame',
+            'front': 'storynpcs:block/board_panel'},
+            'elements': [box([0, y0, back - 2], [16, y0 + 14, back], {'*': 'wood', 'north': 'front'}, full)] + extra}
+    leg = {f: [0, 0, 2, 2] for f in ('north', 'south', 'east', 'west', 'up', 'down')}
+    board('board_wall', 16, [])
+    board('board_standing', 9, [box([x, 0, 7], [x + 2, 2, 9], {'*': 'wood'}, leg) for x in (1, 13)])
+    m['board_part'] = {'textures': {'particle': 'storynpcs:block/board_frame'}}   # the board draws itself
+    states['board_part'] = {'variants': {'': {'model': 'storynpcs:block/board_part'}}}
+    for name in ('ranking_board', 'quest_board'):
+        for way in ('wall', 'standing'):
+            m[name + '_' + way] = {'parent': 'storynpcs:block/board_' + way,
+                                   'textures': {'front': 'storynpcs:block/' + name + '_front'}}
+        items[name] = {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'storynpcs:item/' + name}}
+        states[name] = {'variants': {'facing=' + f + ',standing=' + s: {'model': 'storynpcs:block/' + name + '_' + way} | turn
+                                     for f, turn in FACINGS.items() for s, way in (('true', 'standing'), ('false', 'wall'))}}
     for name in ('carpentry_bench', 'mailbox'):
         items[name] = {'parent': 'storynpcs:block/' + name}
         states[name] = {'variants': {'facing=' + f: {'model': 'storynpcs:block/' + name} | turn

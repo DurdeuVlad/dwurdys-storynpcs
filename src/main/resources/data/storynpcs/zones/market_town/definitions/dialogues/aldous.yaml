@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: "merrowhaven:aldous"
+title: "Brother Aldous"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Stand near me for a while, friend. It closes the wounds and costs nothing."
+    options:
+      - text: "Why do you stay here?"
+        targetNodeId: "why"
+      - text: "Did the gang hurt many?"
+        targetNodeId: "gang"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  why:
+    id: "why"
+    text: "People fall over in towns. In the hills they only fall."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  gang:
+    id: "gang"
+    text: "Fewer than the wagon wheels. But I would like to be bored again."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Walk slowly."

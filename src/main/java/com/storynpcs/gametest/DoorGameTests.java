@@ -6,10 +6,17 @@ import com.storynpcs.domain.npc.NpcAi;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.Footway;
+import com.storynpcs.runtime.job.SummonerWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -33,6 +40,7 @@ public final class DoorGameTests {
     private static final BlockPos DOOR = new BlockPos(3, 1, 5);
     private static final BlockPos INSIDE = new BlockPos(3, 1, 8);
     private static final BlockPos OUTSIDE = new BlockPos(3, 1, 1);
+    private static final BlockPos BEHIND = new BlockPos(7, 1, 10);
 
     private DoorGameTests() {}
 
@@ -123,6 +131,75 @@ public final class DoorGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "doors_attacker")
+    public static void anAttackerFindsTheWayOutOfAHouse(GameTestHelper helper) {
+        house(helper, false);
+        fence(helper, Blocks.BARRIER);
+        // The short side is closed, and there is a bend on the long one.
+        for (BlockPos pos : List.of(new BlockPos(6, 1, 5), new BlockPos(7, 1, 5))) wall(helper, pos);
+        BlockPos.betweenClosed(new BlockPos(0, 1, 1), new BlockPos(1, 1, 4)).forEach(pos -> wall(helper, pos));
+        StoryNpcEntity npc = npc(helper, "attacker", INSIDE, ai -> {});
+        npc.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(8);
+        Mob enemy = helper.spawnWithNoFreeWill(EntityType.HUSK, BlockPos.ZERO);
+        enemy.snapTo(Vec3.atBottomCenterOf(at(helper, BEHIND)));
+        enemy.setInvulnerable(true);
+        npc.setOnGround(true);
+        var way = npc.getNavigation().createPath(enemy.blockPosition(), 2);
+        helper.assertTrue(way == null || !way.canReach(), "the way through the door is longer than it sees");
+        helper.assertTrue(Footway.leads(npc, at(helper, INSIDE), enemy.blockPosition()), "but there is one");
+        SummonerWork.sendAt(npc, enemy);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(npc.distanceTo(enemy) < 3, "it gets there, is at " + where(helper, npc));
+            enemy.discard();
+            fence(helper, Blocks.AIR);
+        });
+    }
+
+    /** It follows its enemy much farther than it sees one: whoever sees little would run against the wall for good. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "doors_fight")
+    public static void fighterWhoSeesLittleFindsTheDoor(GameTestHelper helper) {
+        house(helper, false);
+        fence(helper, Blocks.BARRIER);
+        // The short side is closed.
+        for (BlockPos pos : List.of(new BlockPos(6, 1, 5), new BlockPos(7, 1, 5))) wall(helper, pos);
+        StoryNpcEntity npc = npc(helper, "short_sighted", INSIDE, ai -> {});
+        npc.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(3);
+        LivingEntity enemy = helper.spawn(EntityType.ARMOR_STAND, BlockPos.ZERO);
+        enemy.snapTo(Vec3.atBottomCenterOf(at(helper, BEHIND)));
+        npc.getThreatManager().addThreat(enemy.getUUID(), 1000);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(npc.distanceTo(enemy) < 2 || !enemy.isAlive(), "it comes round the house, is at " + where(helper, npc));
+            helper.assertFalse(isInside(helper, npc), "through the door");
+            helper.assertTrue(npc.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue() == 3, "and still sees as little");
+            enemy.discard();
+            fence(helper, Blocks.AIR);
+        });
+    }
+
+    /** Creatures of the game look for a way little farther than they see. */
+    @GameTest(template = TEMPLATE, batch = "doors_attacker_mob")
+    public static void anAttackingMobFindsTheWayOutOfAHouse(GameTestHelper helper) {
+        house(helper, true);
+        fence(helper, Blocks.BARRIER);
+        for (BlockPos pos : List.of(new BlockPos(6, 1, 5), new BlockPos(7, 1, 5))) wall(helper, pos);
+        BlockPos players = at(helper, BEHIND);
+        Mob husk = EntityType.HUSK.create(helper.getLevel(), EntitySpawnReason.EVENT);
+        husk.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(6);
+        husk.snapTo(Vec3.atBottomCenterOf(at(helper, INSIDE)));
+        husk.setOnGround(true);
+        helper.assertFalse(finds(husk, players), "it finds no way by itself");
+        helper.assertTrue(Footway.leads(husk, players), "but there is one, through the door");
+        helper.assertTrue(finds(husk, players), "now it finds it");
+        helper.assertTrue(husk.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue() == 6, "nothing is saved with it");
+        fence(helper, Blocks.AIR);
+        helper.succeed();
+    }
+
+    private static boolean finds(Mob mob, BlockPos to) {
+        var path = mob.getNavigation().createPath(to, 1);
+        return path != null && path.canReach();
+    }
+
     // ---- fixtures ----
 
     /**
@@ -174,6 +251,12 @@ public final class DoorGameTests {
             if (pos.getX() == -2 || pos.getX() == 8 || pos.getZ() == -3 || pos.getZ() == 11) {
                 helper.getLevel().setBlockAndUpdate(at(helper, pos), block.defaultBlockState());
             }
+        }
+    }
+
+    private static void wall(GameTestHelper helper, BlockPos foot) {
+        for (int y = 0; y < 2; y++) {
+            helper.getLevel().setBlockAndUpdate(at(helper, foot.above(y)), Blocks.BARRIER.defaultBlockState());
         }
     }
 

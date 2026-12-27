@@ -1,0 +1,19 @@
+# Teaches: a time limit, and using blocks. Each bell counts once, and only those in the town.
+schemaVersion: 1
+id: "merrowhaven:m4_before_the_fog"
+title: "Before the Fog"
+description: "Fog is coming in over the lake. Ring the bell at the harbour, the one at the lighthouse and the one at the gate before it swallows the boats. You have ninety seconds."
+completionText: "Every boat found its way home."
+category: "Merrowhaven"
+repeatType: "NORMAL"
+prerequisites:
+  - "merrowhaven:m1_market_day"
+# Who is too late fails and can begin again at once.
+timeLimitSeconds: 90
+objectives:
+  - { id: "bells", type: "USE_BLOCK", target: "minecraft:bell", requiredCount: 3, region: "merrowhaven:town", description: "Ring the bells of the harbour, the lighthouse and the gate" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 20 }
+  - { type: "ITEM", target: "minecraft:spyglass", amount: 1 }
+  - { type: "ITEM", target: "minecraft:emerald", amount: 2 }
+  - { type: "FACTION_POINTS", target: "merrowhaven:townsfolk", amount: 50 }

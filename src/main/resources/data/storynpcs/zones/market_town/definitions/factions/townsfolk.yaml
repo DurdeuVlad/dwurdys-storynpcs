@@ -1,0 +1,9 @@
+# Every quest and every task of the boards makes the town like the player a little more.
+schemaVersion: 1
+id: "merrowhaven:townsfolk"
+name: "Merrowhaven"
+defaultPoints: 0
+hostileThreshold: -500
+friendlyThreshold: 250
+relationships:
+  "merrowhaven:toll_gang": "HOSTILE"

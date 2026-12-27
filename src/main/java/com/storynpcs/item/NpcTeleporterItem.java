@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -22,7 +21,7 @@ import net.minecraft.world.level.Level;
  * server sessions, the move is audited, and a stale/despawned selection
  * recovers cleanly instead of targeting nothing.
  */
-public class NpcTeleporterItem extends Item implements CreatorToolItem {
+public class NpcTeleporterItem extends CreatorTool {
 
     public NpcTeleporterItem(Properties properties) {
         super(properties);

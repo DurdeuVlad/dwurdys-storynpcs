@@ -2,8 +2,10 @@ package com.storynpcs.item;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Dynamic;
@@ -18,6 +20,8 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
@@ -25,6 +29,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -48,6 +54,10 @@ public final class SavedItemData {
 
     /** Components that hold chat text. Up to 1.21.4 that text was JSON inside a string. */
     private static final Set<String> TEXT_COMPONENTS = Set.of("custom_name", "item_name", "lore", "pages");
+
+    /** What an anvil writes comes before what a datapack calls the item. */
+    private static final List<String> NAMES = List.of("minecraft:custom_name", "custom_name",
+            "minecraft:item_name", "item_name");
 
     private SavedItemData() {}
 
@@ -91,6 +101,24 @@ public final class SavedItemData {
             apply(registries, stack, data);
         }
         return stack;
+    }
+
+    /** The name that the data gives an item, for a line of text; empty when it keeps its own. */
+    public static Optional<Component> name(String data) {
+        if (data == null || data.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            JsonElement name = looksLikeOldTag(data)
+                    ? new JsonPrimitive(TagParser.parseCompoundFully(data).getCompoundOrEmpty("display").getStringOr("Name", ""))
+                    : NAMES.stream().map(JsonParser.parseString(data).getAsJsonObject()::get).filter(Objects::nonNull)
+                            .findFirst().orElse(JsonNull.INSTANCE);
+            if (holdsQuotedText(name, true)) name = JsonParser.parseString(name.getAsString());
+            return ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, name).result()
+                    .filter(text -> !text.getString().isBlank());
+        } catch (CommandSyntaxException | RuntimeException unreadable) {
+            return Optional.empty();
+        }
     }
 
     /** Whether {@code stack} is the item, with exactly this data unless it is blank. */

@@ -56,7 +56,10 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.recipes` | Recipes of the carpentry bench. |
 | `storynpcs.travel` | Travel places. They can also travel without the NPC that sells the trip. |
 | `storynpcs.regions` | Regions. They can also enter every region and do what it forbids, see `regions.staffBypass`. |
-| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players. This includes the lists of all quests, conversations and factions. |
+| `storynpcs.events` | World events: to make and change them, and to begin and end them by hand. |
+| `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
+| `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
+| `storynpcs.players` | To see and change quests, faction standing, mail and bank vaults of other players, and to leave players out of ranking boards. This includes the lists of all quests, conversations and factions. |
 | `storynpcs.build` | `/storynpcs schema`, and changing StoryNPCs blocks. Placing such a block also needs operator level 2, as for command blocks. |
 | `storynpcs.zones` | To place, take away and save whole zones with `/storynpcs zone`. A zone brings its own NPCs, quests and scripts, so give this only to people you trust with all of them. |
 | `storynpcs.bosses` | To run boss fights by hand with `/storynpcs boss`: start one, choose the phase or the attack, make the boss start over. To change a fight they also need `storynpcs.npcs`. |
@@ -64,7 +67,7 @@ somebody only a part of it, or take a part away from an operator:
 For example, `/lp group builder permission set storynpcs.npcs true` lets builders work on NPCs without
 making them operators.
 
-The server runs the commands inside quests, conversations and scenes with rights of its own. Only
+The server runs the commands inside quests, conversations, scenes and world events with rights of its own. Only
 `storynpcs.admin` can add such commands, so that nobody makes themselves an operator with a quest.
 
 ## All settings
@@ -77,8 +80,13 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `guide.journalQuests` | `true` | true or false | Whether the journal lists quests that the player can start. |
 | `guide.journalBosses` | `true` | true or false | Whether the journal lists bosses. |
 | `guide.journalPlaces` | `true` | true or false | Whether the journal lists travel places. |
+| `guide.journalEvents` | `true` | true or false | Whether the journal lists the world events that go on and when the next ones come. |
 | `guide.trackerQuests` | `3` | 0 to 10 | The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves. |
 | `guide.trackerSteps` | `5` | 1 to 16 | How many steps of each quest are shown there. Open steps come first. |
+| `escort.keepUpBlocks` | `32` | 8 to 128 | How far players can walk ahead of somebody they escort before that one stops and waits. |
+| `escort.waitSeconds` | `60` | 5 to 3600 | How long somebody waits for the players who escort them. Then the step begins anew. |
+| `escort.readySeconds` | `10` | 0 to 300 | How long players have to get ready before the first wave comes. |
+| `escort.breakSeconds` | `5` | 0 to 300 | The pause between two waves. |
 | `party.enabled` | `true` | true or false | Whether there are parties, also those of FTB Teams. Parties that exist are kept until you turn them on again. |
 | `party.rangeBlocks` | `64` | 8 to 512 | How near members share kills, visits and talks. |
 | `party.maxMembers` | `8` | 2 to 40 | The largest party made in StoryNPCs. |
@@ -92,6 +100,10 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `bosses.warningPercent` | `100` | 50 to 500 | How long bosses warn before an attack lands, in percent of what their files say. More is easier. |
 | `bosses.startOver` | `true` | true or false | Whether a boss heals and starts over when no fighter is left, as its file says. |
 | `bosses.hurtOnlyFromArena` | `true` | true or false | Whether only players inside the arena can hurt a boss, so that nobody shoots it from where it can't reach them. |
+| `bosses.dropLog` | `true` | true or false | Whether the journal shows how often a player beat each boss, what it can drop, and what of that they have. When it is off, everything is still counted. |
+| `bosses.dropLogMissing` | `ITEM` | ITEM, UNKNOWN | How the log shows a drop that the player has not got yet: the faint ITEM with its name, or UNKNOWN, a question mark. |
+| `bosses.dropLogChances` | `false` | true or false | Whether the log tells how likely each drop is. |
+| `bosses.dropLogAnnounce` | `true` | true or false | Whether players read in the chat when a drop is new in their log. |
 | `levels.enabled` | `true` | true or false | Whether NPCs have the levels of their files. Without them each NPC has exactly the health, damage and drops that are written there. |
 | `levels.maxLevel` | `100` | 1 to 1000 | The highest level of NPCs and players. |
 | `levels.showOnNpcs` | `true` | true or false | Whether players see the level of an NPC next to its name. |
@@ -119,6 +131,38 @@ The server runs the commands inside quests, conversations and scenes with rights
 | `regions.enterLimits` | `true` | true or false | Whether regions can turn away players who have too low a level or do not meet the conditions. |
 | `regions.rules` | `true` | true or false | Whether regions can forbid building, opening containers, fights between players and more. |
 | `regions.staffBypass` | `true` | true or false | Whether players with the permission storynpcs.regions may enter every region and do everything there. |
+| `events.enabled` | `true` | true or false | Whether there are world events. Turning them off ends those that run, without a result, and frees occupied places. |
+| `events.startByThemselves` | `true` | true or false | Whether events begin at the times of their files and when players come near. Otherwise only commands begin them. |
+| `events.maxRunning` | `5` | 1 to 100 | The most events at the same time. Occupied places do not count. |
+| `events.maxEnemies` | `100` | 1 to 1000 | The most enemies of all events in the world at the same time. The others wait until there is room. |
+| `events.growWithPlayers` | `true` | true or false | Whether events get stronger with each player who takes part, as their files say. |
+| `events.healthPercent` | `100` | 10 to 1000 | Health of the enemies in events, in percent. NPCs with a boss fight go by bosses.healthPercent. |
+| `events.damagePercent` | `100` | 0 to 1000 | Damage that the enemies in events do, in percent. NPCs with a boss fight go by bosses.damagePercent. |
+| `events.rewards` | `true` | true or false | Whether events give the rewards of their files. Those already earned are still given. |
+| `events.occupation` | `true` | true or false | Whether the enemies hold the place after a lost event, as its file says. Off, they leave every place they hold. |
+| `events.announce` | `true` | true or false | Whether the chat tells players who are not there that an event begins and how it ends. |
+| `events.showBar` | `true` | true or false | Whether those who take part see a bar with the goal at the top of the screen. |
+| `events.showTitles` | `true` | true or false | Whether those who take part see the start of each stage and the result in the middle of the screen. |
+| `events.glowLastEnemies` | `3` | 0 to 100 | When only so many enemies are left, they can be seen through walls. 0 is never. |
+| `events.pauseWhenNobodyIsOnline` | `true` | true or false | Whether running events wait while no player is on the server, so that nobody loses a village overnight. |
+| `events.timeZone` | `server` | server, or a time zone such as Europe/Bucharest | The clock for the times and days of events, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
+| `titles.enabled` | `true` | true or false | Whether players earn and wear titles. When it is off, nobody loses what they have. |
+| `titles.overHead` | `true` | true or false | Whether the title is shown above the name over the head. |
+| `titles.inTabList` | `true` | true or false | Whether the title is shown behind the name in the list of players. Prefixes and colors of other mods stay. |
+| `titles.inChat` | `false` | true or false | Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay. |
+| `titles.announce` | `PLAYER` | NOBODY, PLAYER, EVERYBODY | Who reads in the chat that a player earned a title. |
+| `boards.enabled` | `true` | true or false | Whether players can use quest boards. Off, they can still finish the tasks they have begun. |
+| `boards.swaps` | `true` | true or false | Whether players can swap a task for another one, as the files of the boards say. |
+| `boards.chests` | `true` | true or false | Whether players can open the chest of a board. Those they have earned wait until it is on again. |
+| `boards.sharing` | `true` | true or false | Whether a player can share a task from a board with the members of their party who are near. |
+| `days.timeZone` | `UTC` | server, or a time zone such as Europe/Bucharest | The clock that days go by, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
+| `days.startHour` | `0` | 0 to 23 | The hour at which a new day begins. With 4, players who are up late still finish the day before. |
+| `days.weekStart` | `MONDAY` | MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY | The day on which a new week begins. |
+| `rankings.enabled` | `true` | true or false | Whether ranking boards show anybody. When it is off, everything is still counted. |
+| `rankings.refreshSeconds` | `60` | 5 to 3600 | How often boards bring their numbers up to date. |
+| `rankings.hideOperators` | `false` | true or false | Whether operators are left out, so that tests and gifts of the staff take nobody's place. |
+| `rankings.hideBanned` | `true` | true or false | Whether banned players are left out. |
+| `rankings.listPlayers` | `100` | 10 to 500 | How many players the list has that opens with a click on a board. |
 | `shops.enabled` | `true` | true or false | Whether players can trade with NPCs. An NPC with another service offers that one instead. |
 | `banks.enabled` | `true` | true or false | Whether players can open banks. What is inside stays there until you turn them on again. |
 | `travel.enabled` | `true` | true or false | Whether players can travel to travel places. |
