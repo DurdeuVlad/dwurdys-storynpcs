@@ -136,6 +136,16 @@ public final class StoryNpcsClient {
         else if (payload.opens()) mc.setScreen(new com.storynpcs.client.gui.player.BoardScreen(view));
     }
 
+    public static void showAuction(com.storynpcs.network.ClientboundAuctionPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (payload.rules().isPresent()) {
+            if (mc.screen instanceof com.storynpcs.client.gui.player.AuctionScreen old) old.isReplaced();
+            mc.setScreen(new com.storynpcs.client.gui.player.AuctionScreen(payload.rules().get(), payload.entries()));
+        } else if (mc.screen instanceof com.storynpcs.client.gui.player.AuctionScreen open) {
+            open.update(payload.entries(), payload.gone());
+        }
+    }
+
     /** A choice that came while another window was open waits until that one is closed. */
     private static void openRewardChoice() {
         Minecraft mc = Minecraft.getInstance();

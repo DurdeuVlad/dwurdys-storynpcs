@@ -305,7 +305,7 @@ public class BoardScreen extends UiScreen {
     }
 
     /** "2 h 5 min", "45 s": the two largest parts. */
-    private static Component time(int seconds) {
+    static Component time(int seconds) {
         int days = seconds / 86_400, hours = seconds / 3600 % 24, minutes = seconds / 60 % 60;
         if (days > 0) return Component.translatable(KEY + "time.days", days, hours);
         if (hours > 0) return Component.translatable(KEY + "time.hours", hours, minutes);

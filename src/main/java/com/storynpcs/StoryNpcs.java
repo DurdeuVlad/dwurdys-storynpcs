@@ -133,6 +133,7 @@ public class StoryNpcs {
     private final com.storynpcs.service.SchematicBuildService schematicBuildService;
     private final com.storynpcs.runtime.board.QuestBoards questBoards =
             new com.storynpcs.runtime.board.QuestBoards(this);
+    private final com.storynpcs.runtime.auction.Auctions auctions = new com.storynpcs.runtime.auction.Auctions(this);
     private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
             new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
@@ -270,6 +271,8 @@ public class StoryNpcs {
         NeoForge.EVENT_BUS.addListener(questWorldTracker::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
                 questBoards.forget(event.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
+                auctions.forget(event.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onStat);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onFished);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, questWorldTracker::onUseBlock);
@@ -332,6 +335,7 @@ public class StoryNpcs {
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
+        auctions.onServerTick(server);
         playerTitles.onServerTick(server);
         rankings.onServerTick(server);
         partyFrames.onServerTick(server);
@@ -432,6 +436,8 @@ public class StoryNpcs {
     public com.storynpcs.runtime.quest.QuestWorldTracker getQuestWorldTracker() {
         return questWorldTracker;
     }
+
+    public com.storynpcs.runtime.auction.Auctions getAuctions() { return auctions; }
 
     public com.storynpcs.runtime.worldevent.WorldEvents getWorldEvents() {
         return worldEvents;
@@ -669,6 +675,7 @@ public class StoryNpcs {
         regionShapes.clear();
         worldEvents.clear();
         questBoards.clear();
+        auctions.clear();
         playerTitles.clear();
         rankings.clear();
         squadCoordinators.clear();

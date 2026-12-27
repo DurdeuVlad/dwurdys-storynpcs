@@ -481,6 +481,7 @@ public class WorldLifecycleHandler {
             LOGGER.error("Error loading definitions from {}: {}", definitionsDir, e.getMessage(), e);
         }
         if (server != null) mod.getWorldEvents().open(storyNpcsDir.resolve("world_events"));
+        if (server != null) mod.getAuctions().open(storyNpcsDir.resolve("auctions"));
     }
 
     /** Every file that the history of the world watches for changes made by hand. */
@@ -750,6 +751,7 @@ public class WorldLifecycleHandler {
             if (event.getEntity() instanceof ServerPlayer joined) mod.getAnimationSync().sendTo(joined);
             if (event.getEntity() instanceof ServerPlayer joined) mod.getZones().welcome(joined);
             if (event.getEntity() instanceof ServerPlayer joined) mod.getWallets().onJoin(joined);
+            if (event.getEntity() instanceof ServerPlayer joined) mod.getAuctions().onJoin(joined);
             int waiting = mod.getApplicationService() == null ? 0
                     : mod.getApplicationService().countQuestMail(event.getEntity().getUUID());
             if (waiting > 0) {

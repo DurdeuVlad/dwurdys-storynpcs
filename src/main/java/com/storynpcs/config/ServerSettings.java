@@ -163,6 +163,17 @@ public final class ServerSettings {
 
     public static final Setting<Boolean> TRAINERS_ENABLED;
 
+    public static final Setting<Boolean> AUCTIONS_ENABLED;
+    public static final Setting<Long> AUCTIONS_SALE_FEE_PERCENT;
+    public static final Setting<Long> AUCTIONS_LISTING_FEE_PERCENT;
+    public static final Setting<Long> AUCTIONS_LISTINGS_PER_PLAYER;
+    public static final Setting<Long> AUCTIONS_MOST_LISTINGS;
+    public static final Setting<Long> AUCTIONS_DEFAULT_HOURS;
+    public static final Setting<Long> AUCTIONS_MAX_HOURS;
+    public static final Setting<Long> AUCTIONS_MIN_PRICE;
+    public static final Setting<Long> AUCTIONS_MAX_PRICE;
+    public static final IdListSetting AUCTIONS_BLOCKED_ITEMS;
+
     public static final Setting<Boolean> COINS_WALLET;
     public static final Setting<String> COINS_NAME;
     public static final Setting<String> COINS_NAME_ONE;
@@ -461,6 +472,28 @@ public final class ServerSettings {
         TRAINERS_ENABLED = toggle("trainers.enabled", true,
                 "Whether players can take lessons from trainers.");
 
+        section("auctions", "NPCs where players sell to each other.");
+        AUCTIONS_ENABLED = toggle("auctions.enabled", true,
+                "Whether players can buy and sell at auctioneers. Without it they can still collect what is theirs.");
+        AUCTIONS_SALE_FEE_PERCENT = whole("auctions.saleFeePercent", 5, 0, 100,
+                "How much of the price the auctioneer keeps when something is sold, in percent. An NPC can have a fee of its own.");
+        AUCTIONS_LISTING_FEE_PERCENT = whole("auctions.listingFeePercent", 0, 0, 100,
+                "What a player pays to offer something, in percent of the price. Nobody gets it back. An NPC can have a fee of its own.");
+        AUCTIONS_LISTINGS_PER_PLAYER = whole("auctions.listingsPerPlayer", 10, 1, 200,
+                "How many things a player can offer at the same time. Things that came back count until they are collected.");
+        AUCTIONS_MOST_LISTINGS = whole("auctions.mostListings", 2_000, 10, 10_000,
+                "The most things on sale on the whole server.");
+        AUCTIONS_DEFAULT_HOURS = whole("auctions.defaultHours", 24, 1, 720,
+                "How many hours something is on sale when the player does not choose. The time also passes while the server is off.");
+        AUCTIONS_MAX_HOURS = whole("auctions.maxHours", 72, 1, 720,
+                "The most hours that a player can choose.");
+        AUCTIONS_MIN_PRICE = whole("auctions.minPrice", 1, 1, ItemKind.MOST_COINS,
+                "The lowest price.");
+        AUCTIONS_MAX_PRICE = whole("auctions.maxPrice", ItemKind.MOST_COINS, 1, ItemKind.MOST_COINS,
+                "The highest price.");
+        AUCTIONS_BLOCKED_ITEMS = items("auctions.blockedItems",
+                "Items that nobody can sell to other players, also not inside of a box.", "minecraft:elytra", "#minecraft:swords", "othermod:*");
+
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
                 "Whether players can write to each other. Letters from quests and scripts always arrive.");
@@ -650,13 +683,18 @@ public final class ServerSettings {
     }
 
     /** A list that is empty at first. */
+    private static IdListSetting ids(String name, String about, String... examples) { return ids(name, about, false, examples); }
+
+    /** Ids and tags of items. */
+    private static IdListSetting items(String name, String about, String... examples) { return ids(name, about, true, examples); }
+
     @SuppressWarnings("unchecked") // the entries are checked to be strings
-    private static IdListSetting ids(String name, String about, String... examples) {
+    private static IdListSetting ids(String name, String about, boolean items, String... examples) {
         var value = (ModConfigSpec.ConfigValue<List<String>>) (ModConfigSpec.ConfigValue<?>)
                 file(name, about, " For example: [\"" + String.join("\", \"", examples) + "\"]")
                         .defineListAllowEmpty(name, List.of(), () -> examples[0],
-                                entry -> entry instanceof String id && IdListSetting.isEntry(id));
-        IdListSetting setting = new IdListSetting(name, about, value);
+                                entry -> entry instanceof String id && IdListSetting.isEntry(id, items));
+        IdListSetting setting = new IdListSetting(name, about, items, value);
         ALL.put(name, setting);
         return setting;
     }

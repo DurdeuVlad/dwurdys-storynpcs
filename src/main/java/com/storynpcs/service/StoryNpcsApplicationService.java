@@ -3996,6 +3996,7 @@ public class StoryNpcsApplicationService {
                     case COMPANION -> "Hire";
                     case POSTMAN -> "Mail";
                     case TRAINER -> "Lessons";
+                    case AUCTIONEER -> "Auctions";
                     default -> null;
                 };
                 case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
