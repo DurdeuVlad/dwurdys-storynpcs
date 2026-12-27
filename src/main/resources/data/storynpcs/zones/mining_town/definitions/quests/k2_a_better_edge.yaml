@@ -1,0 +1,18 @@
+# Teaches: the blacksmith.
+schemaVersion: 1
+id: "karrowmoor:k2_a_better_edge"
+title: "A Better Edge"
+description: "Ulla says that nobody goes below with a sword from the market. Bring any weapon, tool or armor of yours to +1 at her anvil: 15 coins and two iron ingots."
+completionText: "The same sword. Only more so."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k1_paid_in_coin"
+objectives:
+  - { id: "upgrade", type: "UPGRADE_ITEM", target: "*", guide: "npc:karrowmoor:ulla", description: "Bring something to its next level at a smith" }
+  - { id: "ulla", type: "TALK_TO_NPC", target: "karrowmoor:ulla", description: "Show Ulla how it sits in your hand" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 18 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 30 }
+  - { type: "ITEM", target: "minecraft:iron_ingot", amount: 6 }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

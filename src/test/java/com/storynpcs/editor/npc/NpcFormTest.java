@@ -20,6 +20,8 @@ import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
+import com.storynpcs.domain.role.smith.BlacksmithRole;
+import com.storynpcs.domain.role.smith.UpgradeCost;
 import com.storynpcs.domain.role.trainer.Lesson;
 import com.storynpcs.domain.role.trainer.TrainerRole;
 import com.storynpcs.editor.form.FormTexts;
@@ -98,6 +100,12 @@ class NpcFormTest {
         lesson.setConditions(List.of(DialogueCondition.outside("lifepath:skill_level", "lifepath:mining", ">=", "20")));
         npc.setTrainer(new TrainerRole());
         npc.getTrainer().setLessons(List.of(lesson));
+        npc.setBlacksmith(new BlacksmithRole());
+        npc.getBlacksmith().setTakes(BlacksmithRole.Takes.CHOSEN);
+        npc.getBlacksmith().setItems(List.of("#minecraft:swords"));
+        npc.getBlacksmith().setProtection(UpgradeCost.of("minecraft:nether_star", 1));
+        npc.getBlacksmith().getSteps().get(0).setConditions(
+                List.of(new DialogueCondition(DialogueCondition.Type.GEAR_LEVEL, "*", ">=", "1")));
         npc.setAvailability(new NpcAvailability());
         npc.getAvailability().setOtherwise(NpcAvailability.Otherwise.REFUSE);
         return npc;
@@ -455,6 +463,48 @@ class NpcFormTest {
         assertThat(npc.getTrainer().getLessons()).extracting(Lesson::getId).doesNotHaveDuplicates().hasSize(2);
         row(form, "role.lesson.0.type").remove().run();
         assertThat(npc.getTrainer().getLessons()).hasSize(1).doesNotContain(lesson);
+    }
+
+    @Test
+    @DisplayName("A blacksmith is set up without a file")
+    void blacksmith() {
+        NpcForm form = new NpcForm(npc, EditorCatalog.EMPTY);
+        form.set(row(form, "role.smith"), "true");
+        assertThat(form.problems()).isEmpty();
+        form.set(row(form, "role.smith_takes"), "CHOSEN");
+        assertEquals("role.smith_item.0", form.problems().get(0).field().id());
+        assertTrue(form.set(row(form, "role.smith_item.0"), "#minecraft:swords"));
+        assertTrue(form.set(row(form, "role.smith_item.1"), "minecraft:bow"));
+        row(form, "role.smith_item.0").remove().run();
+        form.set(row(form, "role.smith_max"), "12");
+        assertNull(row(form, "role.smith_step.0.fail"), "what always works needs no answer to that");
+        row(form, "role.smith_step_add").run().run();
+        form.set(row(form, "role.smith_step.3.from"), "10");
+        form.set(row(form, "role.smith_step.3.chance"), "20");
+        form.set(row(form, "role.smith_step.3.fail"), "BREAKS");
+        form.set(row(form, "role.smith_step.3.price"), "0");
+        row(form, "role.smith_step.3.material_add").run().run();
+        row(form, "role.smith_step.3.material_add").run().run();
+        form.set(row(form, "role.smith_step.3.material.1"), "minecraft:diamond");
+        form.set(row(form, "role.smith_step.3.material.1.count"), "3");
+        row(form, "role.smith_step.3.material.0").remove().run();
+        assertNull(row(form, "role.smith_protection_count"));
+        form.set(row(form, "role.smith_protection"), "minecraft:nether_star");
+        form.set(row(form, "role.smith_protection_count"), "2");
+        assertThat(form.problems()).isEmpty();
+
+        BlacksmithRole smith = npc.getBlacksmith();
+        assertThat(smith.getItems()).containsExactly("minecraft:bow");
+        assertEquals(UpgradeCost.of("minecraft:nether_star", 2), smith.getProtection());
+        var step = smith.stepTo(12).orElseThrow();
+        assertEquals("10 20 BREAKS", step.getFrom() + " " + step.getChance() + " " + step.getOnFail());
+        assertThat(smith.costs(step, false)).containsExactly(UpgradeCost.of("minecraft:diamond", 3));
+        row(form, "role.smith_step.0.from").remove().run();
+        assertThat(smith.stepTo(1)).isEmpty();
+        form.set(row(form, "role.smith_protection"), "");
+        assertNull(smith.getProtection());
+        form.set(row(form, "role.smith"), "false");
+        assertNull(npc.getBlacksmith());
     }
 
     @Test

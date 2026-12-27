@@ -3,14 +3,15 @@ package com.storynpcs.domain.role.trader;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.common.NamespacedId;
 
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 
 public class TradeListing {
 
@@ -138,8 +139,10 @@ public class TradeListing {
 
     public int getSecondaryPriceCount() { return secondaryPriceCount; }
     public void setSecondaryPriceCount(int secondaryPriceCount) {
-        if (secondaryPriceCount < 0 || secondaryPriceCount > 64) {
-            throw new IllegalArgumentException("secondaryPriceCount must be in [0,64]");
+        // Without the id, which may come later in a file, validate() says whether it is too many.
+        int most = secondaryPriceItemId == null ? ItemKind.MOST_COINS : mostOf(secondaryPriceItemId);
+        if (secondaryPriceCount < 0 || secondaryPriceCount > most) {
+            throw new IllegalArgumentException("secondaryPriceCount must be in [0," + most + "]");
         }
         this.secondaryPriceCount = secondaryPriceCount;
     }
@@ -164,20 +167,23 @@ public class TradeListing {
         this.restockIntervalTicks = restockIntervalTicks;
     }
 
+    /** The most of an item that one trade can ask for or give: a stack, or any number of coins. */
+    public static int mostOf(String itemId) { return ItemKind.isCoins(itemId) ? ItemKind.MOST_COINS : 64; }
+
     /**
      * Pre-commit validation — both input slots and the output must be coherent
      * before a transaction may begin.
      */
     public void validate() {
-        if (offerItemId == null || offerItemId.isBlank() || offerCount < 1 || offerCount > 64) {
-            throw new IllegalStateException("output slot requires item id and count in [1,64]");
+        if (offerItemId == null || offerItemId.isBlank() || offerCount < 1 || offerCount > mostOf(offerItemId)) {
+            throw new IllegalStateException("output slot requires item id and count in [1,64], or more for coins");
         }
-        if (priceItemId == null || priceItemId.isBlank() || priceCount < 1 || priceCount > 64) {
-            throw new IllegalStateException("primary input requires item id and count in [1,64]");
+        if (priceItemId == null || priceItemId.isBlank() || priceCount < 1 || priceCount > mostOf(priceItemId)) {
+            throw new IllegalStateException("primary input requires item id and count in [1,64], or more for coins");
         }
         if (secondaryPriceItemId != null && !secondaryPriceItemId.isBlank()
-                && (secondaryPriceCount < 1 || secondaryPriceCount > 64)) {
-            throw new IllegalStateException("secondary input with an item id requires count in [1,64]");
+                && (secondaryPriceCount < 1 || secondaryPriceCount > mostOf(secondaryPriceItemId))) {
+            throw new IllegalStateException("secondary input with an item id requires count in [1,64], or more for coins");
         }
         if (secondaryPriceItemId == null || secondaryPriceItemId.isBlank()) {
             if (secondaryPriceCount != 0) {

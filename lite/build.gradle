@@ -10,7 +10,7 @@ plugins {
 }
 
 group = 'com.storynpcs'
-version = '0.6.0'
+version = '0.7.0'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -43,6 +43,8 @@ processResources {
     filesMatching('plugin.yml') { expand(props) }
     from('../src/main/resources') {
         include 'data/storynpcs/**', 'assets/storynpcs/lang/**', 'assets/storynpcs/textures/entity/**'
+        // Karrowmoor lives from coins, smiths and dungeons, which are not here yet.
+        exclude 'data/storynpcs/zones/mining_town/**', 'data/storynpcs/dimension*/**', 'data/storynpcs/timeline/**'
     }
 }
 

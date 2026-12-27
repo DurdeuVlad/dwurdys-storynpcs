@@ -21,9 +21,13 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
@@ -38,7 +42,8 @@ public class RankingGameTests {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "ranking")
     public static void whoIsAwayKeepsTheirPlace(GameTestHelper helper) {
-        NamespacedId prey = NamespacedId.of("storynpcs:test/ranked_prey");
+        // A new one in each run, since the world remembers who has beaten it.
+        NamespacedId prey = NamespacedId.of("storynpcs:test/ranked_prey_" + UUID.randomUUID());
         Question question = new Question(RankingBy.NPC_DEFEATS, prey.toString(), RankingPeriod.ALL_TIME, false);
         ServerPlayer first = player(helper, "RankFirst");
         ServerPlayer second = player(helper, "RankSecond");
@@ -149,12 +154,21 @@ public class RankingGameTests {
         return mod.getRankings().ask(server, question).places().stream().map(Ranking.Place::name).toList();
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+    static ServerPlayer player(GameTestHelper helper, String name) { return player(helper, name, UUID.randomUUID()); }
+
+    /** Joins like a real player, with everything that is saved about them. */
+    static ServerPlayer player(GameTestHelper helper, String name, UUID id) {
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
         var server = helper.getLevel().getServer();
-        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        // The game reads what is saved about a player before it lets them in.
+        var saved = server.getPlayerList().loadPlayerData(new NameAndId(cookie.gameProfile()))
+                .map(tag -> TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag));
+        ServerLevel level = saved.flatMap(input -> input.read(ServerPlayer.SavedPosition.MAP_CODEC))
+                .flatMap(ServerPlayer.SavedPosition::dimension).map(server::getLevel).orElse(helper.getLevel());
+        ServerPlayer player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
+        saved.ifPresent(player::load);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         return player;
     }

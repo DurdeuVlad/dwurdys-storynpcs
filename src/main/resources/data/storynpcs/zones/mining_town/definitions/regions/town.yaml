@@ -1,0 +1,17 @@
+# The name on the screen, a reward for finding the town, and its protection. Operators can always build.
+# To let everybody build here:  /storynpcs region rule karrowmoor:town BUILD default
+schemaVersion: 1
+id: "karrowmoor:town"
+name: "Karrowmoor"
+subtitle: "Coal, iron and coin"
+color: 16750170
+dimension: "minecraft:overworld"
+areas:
+  - { x1: 0, y1: -2032, z1: 0, x2: 143, y2: 2031, z2: 127 }
+foundXp: 10
+rules:
+  BUILD: DENY
+  PVP: DENY
+  EXPLOSIONS: DENY
+  MOB_GRIEFING: DENY
+  MONSTERS: DENY

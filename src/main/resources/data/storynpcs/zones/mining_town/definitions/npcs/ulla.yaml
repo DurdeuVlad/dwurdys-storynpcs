@@ -1,0 +1,34 @@
+# The first of two smiths. She makes +1 to +3 and nothing beyond: steps can be spread over many smiths, so that a
+# better one is a reason to go somewhere.
+schemaVersion: 1
+id: "karrowmoor:ulla"
+display:
+  name: "Ulla Renn"
+  title: "Smith"
+  skinPainted: "karrowmoor:ulla"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:ulla"
+factionId: "karrowmoor:miners"
+mark: { type: 1, color: 16776960, text: "!", quest: "karrowmoor:k2_a_better_edge" }
+blacksmith:
+  maxLevel: 3
+  takes: "EVERYTHING"
+  steps:
+    # Always works.
+    - from: 1
+      chance: 100
+      priceItem: "storynpcs:coin"
+      price: 15
+      materials:
+        - { item: "minecraft:iron_ingot", count: 2 }
+voice:
+  lines:
+    idle:
+      - "Hammer, tongs, supper."
+      - "If it bends, I did it. If it breaks, you did it."
+  idleSeconds: 45

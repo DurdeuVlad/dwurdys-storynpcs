@@ -50,10 +50,10 @@ class PartFormTest {
     }
 
     @Test
-    @DisplayName("Nothing chosen means any item to make or catch and any block to use")
+    @DisplayName("Nothing chosen means any item to make, catch or upgrade and any block to use")
     void anything() {
         var form = step(null);
-        for (String type : new String[]{"CRAFT_ITEM", "FISH_ITEM", "USE_BLOCK"}) {
+        for (String type : new String[]{"CRAFT_ITEM", "FISH_ITEM", "USE_BLOCK", "UPGRADE_ITEM"}) {
             set(form, "step.type", type);
             assertThat(form.result().getTarget()).as(type).isEqualTo("*");
             set(form, "step.target", "minecraft:bell");

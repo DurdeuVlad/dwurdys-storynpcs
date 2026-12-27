@@ -1,6 +1,7 @@
 package com.storynpcs.config;
 
 import com.storynpcs.admin.RuntimeTunables;
+import com.storynpcs.domain.common.ItemKind;
 import com.storynpcs.domain.level.LevelGrowth;
 import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.level.PartyLevel;
@@ -11,6 +12,7 @@ import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.time.DateTimeException;
 import java.time.DayOfWeek;
@@ -54,6 +56,7 @@ public final class ServerSettings {
     public static final Setting<Boolean> GUIDE_JOURNAL_BOSSES;
     public static final Setting<Boolean> GUIDE_JOURNAL_PLACES;
     public static final Setting<Boolean> GUIDE_JOURNAL_EVENTS;
+    public static final Setting<Boolean> GUIDE_JOURNAL_DUNGEONS;
     public static final Setting<Long> GUIDE_TRACKER_QUESTS;
     public static final Setting<Long> GUIDE_TRACKER_STEPS;
 
@@ -126,6 +129,8 @@ public final class ServerSettings {
     public static final Setting<Long> EVENTS_GLOW_LAST;
     public static final Setting<Boolean> EVENTS_PAUSE_WHEN_EMPTY;
     public static final Setting<String> EVENTS_TIME_ZONE;
+    /** The longest word that a server can set for its coins. */
+    private static final int WORDS_LIMIT = 32;
     /** Means the clock of the machine that the server runs on. */
     private static final String SERVER_ZONE = "server";
     public static final Setting<Boolean> TITLES_ENABLED;
@@ -139,6 +144,17 @@ public final class ServerSettings {
     public static final Setting<Boolean> BOARDS_CHESTS;
     public static final Setting<Boolean> BOARDS_SHARING;
 
+    public static final Setting<Boolean> DUNGEONS_ENABLED;
+    public static final Setting<Long> DUNGEONS_MAX_COPIES;
+    public static final Setting<Boolean> DUNGEONS_OPEN_ANYWHERE;
+    public static final Setting<Boolean> DUNGEONS_RANDOM;
+    public static final Setting<Long> DUNGEONS_READY_SECONDS;
+    public static final Setting<Long> DUNGEONS_SAFE_SECONDS;
+    public static final Setting<Long> DUNGEONS_LEAVE_SECONDS;
+    public static final Setting<Long> DUNGEONS_EMPTY_SECONDS;
+    public static final Setting<Boolean> DUNGEONS_SHOW_BAR;
+    public static final Setting<Boolean> DUNGEONS_SHOW_TITLES;
+    public static final Setting<Long> DUNGEONS_BUILD_MILLISECONDS;
     public static final Setting<String> DAYS_TIME_ZONE;
     public static final Setting<Long> DAYS_START_HOUR;
     public static final Setting<DayOfWeek> DAYS_WEEK_START;
@@ -159,6 +175,33 @@ public final class ServerSettings {
     public static final Setting<Boolean> COMPANIONS_HIRING;
 
     public static final Setting<Boolean> TRAINERS_ENABLED;
+
+    public static final Setting<Boolean> BLACKSMITHS_ENABLED;
+    public static final Setting<Long> BLACKSMITHS_PERCENT_PER_LEVEL;
+    public static final IdListSetting BLACKSMITHS_ATTRIBUTES;
+    public static final Setting<Boolean> BLACKSMITHS_RANGED_DAMAGE;
+    public static final Setting<Boolean> BLACKSMITHS_MINING_SPEED;
+    public static final Setting<Long> BLACKSMITHS_ANNOUNCE_FROM;
+
+    public static final Setting<Boolean> AUCTIONS_ENABLED;
+    public static final Setting<Long> AUCTIONS_SALE_FEE_PERCENT;
+    public static final Setting<Long> AUCTIONS_LISTING_FEE_PERCENT;
+    public static final Setting<Long> AUCTIONS_LISTINGS_PER_PLAYER;
+    public static final Setting<Long> AUCTIONS_MOST_LISTINGS;
+    public static final Setting<Long> AUCTIONS_DEFAULT_HOURS;
+    public static final Setting<Long> AUCTIONS_MAX_HOURS;
+    public static final Setting<Long> AUCTIONS_MIN_PRICE;
+    public static final Setting<Long> AUCTIONS_MAX_PRICE;
+    public static final IdListSetting AUCTIONS_BLOCKED_ITEMS;
+
+    public static final Setting<Boolean> COINS_WALLET;
+    public static final Setting<String> COINS_NAME;
+    public static final Setting<String> COINS_NAME_ONE;
+    public static final Setting<Long> COINS_STARTING;
+    public static final Setting<Long> COINS_MOST;
+    public static final Setting<Boolean> COINS_PAYING;
+    public static final Setting<Boolean> COINS_WITHDRAWING;
+    public static final Setting<Long> COINS_DEATH_LOSS_PERCENT;
 
     public static final Setting<Boolean> MAIL_BETWEEN_PLAYERS;
     public static final Setting<Long> MAIL_MAX_LETTER_LENGTH;
@@ -222,6 +265,8 @@ public final class ServerSettings {
                 "Whether the journal lists travel places.");
         GUIDE_JOURNAL_EVENTS = toggle("guide.journalEvents", true,
                 "Whether the journal lists the world events that go on and when the next ones come.");
+        GUIDE_JOURNAL_DUNGEONS = toggle("guide.journalDungeons", true,
+                "Whether the journal of players lists the dungeons of this world, with their times.");
         GUIDE_TRACKER_QUESTS = whole("guide.trackerQuests", 3, 0, 10,
                 "The most quests that a player sees at the edge of the screen. Players can choose fewer for themselves.");
         GUIDE_TRACKER_STEPS = whole("guide.trackerSteps", 5, 1, 16,
@@ -389,7 +434,31 @@ public final class ServerSettings {
         BOARDS_SHARING = toggle("boards.sharing", true,
                 "Whether a player can share a task from a board with the members of their party who are near.");
 
-        section("days", "When a new day begins for daily and weekly quests, quest boards and ranking boards.");
+        section("dungeons", "Dungeons that every party gets its own copy of. Without dungeon files nothing here does anything.");
+        DUNGEONS_ENABLED = toggle("dungeons.enabled", true,
+                "Whether players can go into dungeons. Turning them off ends those that run and brings everybody back.");
+        DUNGEONS_MAX_COPIES = whole("dungeons.maxCopies", 10, 1, 1000,
+                "How many copies of dungeons there can be at the same time. Other parties wait in line. Each file can set a lower number for its dungeon.");
+        DUNGEONS_OPEN_ANYWHERE = toggle("dungeons.openAnywhere", false,
+                "Whether players can go into every dungeon from their journal, wherever they are. Otherwise somebody has to open it for them, such as an NPC or a command block.");
+        DUNGEONS_RANDOM = toggle("dungeons.random", true,
+                "Whether players can let the server choose a dungeon, for a bonus once a day.");
+        DUNGEONS_READY_SECONDS = whole("dungeons.readySeconds", 45, 10, 600,
+                "How long the members of a party have to say that they come along. Who does not answer stays where they are.");
+        DUNGEONS_SAFE_SECONDS = whole("dungeons.safeSeconds", 4, 0, 60,
+                "How long nobody can hurt players after they went into a dungeon or came back to a checkpoint. Slow computers still load the place then.");
+        DUNGEONS_LEAVE_SECONDS = whole("dungeons.leaveSeconds", 60, 5, 3600,
+                "How long players can stay in a dungeon after they have won, to open the chest and look around.");
+        DUNGEONS_EMPTY_SECONDS = whole("dungeons.emptySeconds", 300, 10, 7200,
+                "How long a dungeon waits for players who left or lost their connection when nobody is in it any more.");
+        DUNGEONS_SHOW_BAR = toggle("dungeons.showBar", true,
+                "Whether players see a bar with the goal, the time and the lives at the top of the screen.");
+        DUNGEONS_SHOW_TITLES = toggle("dungeons.showTitles", true,
+                "Whether players see the start of each room and the result in the middle of the screen.");
+        DUNGEONS_BUILD_MILLISECONDS = whole("dungeons.buildMilliseconds", 8, 1, 40,
+                "How much of each tick of 50 milliseconds goes into building copies. More is faster, but slows a busy server down.");
+
+        section("days", "When a new day begins for daily and weekly quests, quest boards, dungeons and ranking boards.");
         DAYS_TIME_ZONE = zone("days.timeZone", "UTC",
                 "The clock that days go by, such as Europe/Bucharest or America/New_York. \"server\" is the clock of the machine.");
         DAYS_START_HOUR = whole("days.startHour", 0, 0, 23,
@@ -407,6 +476,24 @@ public final class ServerSettings {
                 "Whether banned players are left out.");
         RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
                 "How many players the list has that opens with a click on a board.");
+
+        section("coins", "Coins, which anything can cost and any quest, chest or NPC can give.");
+        COINS_WALLET = toggle("coins.wallet", true,
+                "Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again.");
+        COINS_NAME = words("coins.name",
+                "What your server calls coins, such as Gold or Crowns. Empty is the usual word.");
+        COINS_NAME_ONE = words("coins.nameOne",
+                "The same word for a single one, such as Crown. Empty is the same as coins.name.");
+        COINS_STARTING = whole("coins.starting", 0, 0, ItemKind.MOST_COINS,
+                "How many coins every player finds in the wallet on the first visit.");
+        COINS_MOST = whole("coins.mostInWallet", ItemKind.MOST_COINS, 1, ItemKind.MOST_COINS,
+                "The most coins a wallet holds. What is more comes as items.");
+        COINS_PAYING = toggle("coins.paying", true,
+                "Whether players can send each other coins with /storynpcs coins pay.");
+        COINS_WITHDRAWING = toggle("coins.withdrawing", true,
+                "Whether players can take coins out of the wallet as an item with /storynpcs coins withdraw.");
+        COINS_DEATH_LOSS_PERCENT = whole("coins.deathLossPercent", 0, 0, 100,
+                "How much of the wallet a player drops when they die, in percent. Nothing with the game rule keepInventory.");
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,
@@ -430,6 +517,43 @@ public final class ServerSettings {
         section("trainers", "NPCs that give lessons.");
         TRAINERS_ENABLED = toggle("trainers.enabled", true,
                 "Whether players can take lessons from trainers.");
+
+        section("blacksmiths", "NPCs that upgrade gear, and what the levels of gear are worth.");
+        BLACKSMITHS_ENABLED = toggle("blacksmiths.enabled", true,
+                "Whether players can have gear upgraded. The levels that gear already has stay and keep working.");
+        BLACKSMITHS_PERCENT_PER_LEVEL = whole("blacksmiths.percentPerLevel", 5, 0, 100,
+                "How much stronger each level makes an item: 5 means that a sword +4 deals 20 percent more damage. 0 turns the effect off.");
+        BLACKSMITHS_ATTRIBUTES = ids("blacksmiths.attributes",
+                "Which numbers of weapons, armor and other worn items grow with the level. Attributes of other mods work too, such as irons_spellbooks:spell_power.",
+                List.of("minecraft:attack_damage", "minecraft:armor", "minecraft:armor_toughness"));
+        BLACKSMITHS_RANGED_DAMAGE = toggle("blacksmiths.rangedDamage", true,
+                "Whether shots from upgraded bows, crossbows and tridents deal more damage.");
+        BLACKSMITHS_MINING_SPEED = toggle("blacksmiths.miningSpeed", true,
+                "Whether upgraded tools dig faster.");
+        BLACKSMITHS_ANNOUNCE_FROM = whole("blacksmiths.announceFrom", 9, 0, 99,
+                "The whole server is told when a player gets an item to this level or a higher one. 0 = never.");
+
+        section("auctions", "NPCs where players sell to each other.");
+        AUCTIONS_ENABLED = toggle("auctions.enabled", true,
+                "Whether players can buy and sell at auctioneers. Without it they can still collect what is theirs.");
+        AUCTIONS_SALE_FEE_PERCENT = whole("auctions.saleFeePercent", 5, 0, 100,
+                "How much of the price the auctioneer keeps when something is sold, in percent. An NPC can have a fee of its own.");
+        AUCTIONS_LISTING_FEE_PERCENT = whole("auctions.listingFeePercent", 0, 0, 100,
+                "What a player pays to offer something, in percent of the price. Nobody gets it back. An NPC can have a fee of its own.");
+        AUCTIONS_LISTINGS_PER_PLAYER = whole("auctions.listingsPerPlayer", 10, 1, 200,
+                "How many things a player can offer at the same time. Things that came back count until they are collected.");
+        AUCTIONS_MOST_LISTINGS = whole("auctions.mostListings", 2_000, 10, 10_000,
+                "The most things on sale on the whole server.");
+        AUCTIONS_DEFAULT_HOURS = whole("auctions.defaultHours", 24, 1, 720,
+                "How many hours something is on sale when the player does not choose. The time also passes while the server is off.");
+        AUCTIONS_MAX_HOURS = whole("auctions.maxHours", 72, 1, 720,
+                "The most hours that a player can choose.");
+        AUCTIONS_MIN_PRICE = whole("auctions.minPrice", 1, 1, ItemKind.MOST_COINS,
+                "The lowest price.");
+        AUCTIONS_MAX_PRICE = whole("auctions.maxPrice", ItemKind.MOST_COINS, 1, ItemKind.MOST_COINS,
+                "The highest price.");
+        AUCTIONS_BLOCKED_ITEMS = items("auctions.blockedItems",
+                "Items that nobody can sell to other players, also not inside of a box.", "minecraft:elytra", "#minecraft:swords", "othermod:*");
 
         section("mail", "Letters.");
         MAIL_BETWEEN_PLAYERS = toggle("mail.betweenPlayers", true,
@@ -571,6 +695,18 @@ public final class ServerSettings {
                 text -> Optional.of(text).filter(value -> word.matcher(value).matches()));
     }
 
+    /** A name that players read; empty at first, which stands for the usual text. */
+    private static Setting<String> words(String name, String about) {
+        return add(name, about, "up to " + WORDS_LIMIT + " characters", List.of(),
+                file(name, about).define(name, "", value -> value instanceof String text && isWords(text)),
+                text -> Optional.of(text).filter(ServerSettings::isWords));
+    }
+
+    private static boolean isWords(String text) {
+        return text.length() <= WORDS_LIMIT && text.equals(text.strip())
+                && text.chars().noneMatch(letter -> Character.isISOControl(letter) || letter == '\u00a7');
+    }
+
     private static Setting<String> zone(String name, String normally, String about) {
         return add(name, about, "server, or a time zone such as Europe/Bucharest", List.of(SERVER_ZONE),
                 file(name, about, " Default: " + normally).define(name, normally,
@@ -591,7 +727,7 @@ public final class ServerSettings {
         return isLoaded() ? zone(EVENTS_TIME_ZONE.get()).orElseGet(ZoneId::systemDefault) : ZoneId.systemDefault();
     }
 
-    /** When days and weeks begin for quests, quest boards and ranking boards. */
+    /** When days and weeks begin for quests, quest boards, dungeons and ranking boards. */
     public static RepeatSchedule daySchedule() {
         if (!isLoaded()) return RepeatSchedule.utcDefault();
         return new RepeatSchedule(zone(DAYS_TIME_ZONE.get()).orElse(ZoneOffset.UTC),
@@ -608,13 +744,29 @@ public final class ServerSettings {
     }
 
     /** A list that is empty at first. */
+    private static IdListSetting ids(String name, String about, String... examples) { return ids(name, about, false, examples); }
+
+    /** Ids and tags of items. */
+    private static IdListSetting items(String name, String about, String... examples) { return ids(name, about, true, examples); }
+
+    private static IdListSetting ids(String name, String about, boolean items, String... examples) {
+        return ids(name, about, items, examples.length == 0 ? "" : " For example: " + inFile(List.of(examples)), List.of(),
+                examples.length == 0 ? "othermod:*" : examples[0]);
+    }
+
+    private static IdListSetting ids(String name, String about, List<String> normally) {
+        return ids(name, about, false, " Default: " + inFile(normally), normally, normally.getFirst());
+    }
+
+    private static String inFile(List<String> ids) { return "[\"" + String.join("\", \"", ids) + "\"]"; }
+
     @SuppressWarnings("unchecked") // the entries are checked to be strings
-    private static IdListSetting ids(String name, String about, String... examples) {
+    private static IdListSetting ids(String name, String about, boolean items, String comment, List<String> normally, String example) {
         var value = (ModConfigSpec.ConfigValue<List<String>>) (ModConfigSpec.ConfigValue<?>)
-                file(name, about, " For example: [\"" + String.join("\", \"", examples) + "\"]")
-                        .defineListAllowEmpty(name, List.of(), () -> examples[0],
-                                entry -> entry instanceof String id && IdListSetting.isEntry(id));
-        IdListSetting setting = new IdListSetting(name, about, value);
+                file(name, about, comment)
+                        .defineListAllowEmpty(name, normally, () -> example,
+                                entry -> entry instanceof String id && IdListSetting.isEntry(id, items));
+        IdListSetting setting = new IdListSetting(name, about, items, value);
         ALL.put(name, setting);
         return setting;
     }
@@ -671,6 +823,14 @@ public final class ServerSettings {
         boolean lost = false;
         for (Setting<?> setting : ALL.values()) lost |= setting.keepRecentChange(nanoTime);
         return lost;
+    }
+
+    /**
+     * In the game of a player: takes over what the server changed since they joined. Nothing is written to a file.
+     * In single player both share the same settings already.
+     */
+    public static <T> void followServer(Setting<T> setting, T value) {
+        if (isLoaded() && ServerLifecycleHooks.getCurrentServer() == null && !setting.get().equals(value)) setting.put(value);
     }
 
     /** Writes the file. The game then reports a changed config, as after a change on the disk. */

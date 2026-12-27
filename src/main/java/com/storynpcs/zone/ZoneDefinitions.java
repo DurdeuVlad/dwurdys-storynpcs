@@ -9,6 +9,7 @@ import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.skin.SkinPng;
 import com.storynpcs.domain.skin.SkinStore;
+import com.storynpcs.dungeon.DungeonBuildings;
 import com.storynpcs.history.FileHistory;
 import com.storynpcs.yaml.DefinitionRegistry;
 import com.storynpcs.yaml.DefinitionSchema;
@@ -37,7 +38,8 @@ final class ZoneDefinitions {
 
     /** @param root the definitions of the world */
     ZoneDefinitions(Path root, YamlDefinitionLoader loader, SkinStore skins, FileHistory history) {
-        this.root = root;
+        // The world folder of a server begins with a dot, buildings of dungeons and earlier versions have full paths.
+        this.root = root.toAbsolutePath().normalize();
         this.loader = loader;
         this.skins = skins;
         this.history = history;
@@ -58,10 +60,18 @@ final class ZoneDefinitions {
                 files.put(root.resolve("skins").resolve(id.getNamespace()).resolve(id.getPath() + ".png"), skin.getValue());
             }
         }
+        for (var building : contents.buildings().entrySet()) {
+            Path file = fileOf(building.getKey());
+            if (!Files.exists(file) && building.getValue().length > 0) files.put(file, building.getValue());
+        }
         for (Path file : files.keySet()) {
             if (!file.normalize().startsWith(root.normalize())) throw new IOException("not a file name: " + file);
         }
         return files;
+    }
+
+    private Path fileOf(ZoneContents.BuildingFile building) {
+        return new DungeonBuildings(root, null).file(building.dungeon(), building.ending());
     }
 
     /** Whether the world has something else under one of the names in the zone. */
@@ -78,7 +88,18 @@ final class ZoneDefinitions {
                 return true;
             }
         }
+        for (var building : contents.buildings().entrySet()) {
+            if (isAnother(fileOf(building.getKey()), building.getValue())) return true;
+        }
         return false;
+    }
+
+    private static boolean isAnother(Path file, byte[] content) {
+        try {
+            return Files.exists(file) && !Arrays.equals(Files.readAllBytes(file), content);
+        } catch (IOException unreadable) {
+            return true;
+        }
     }
 
     /** Comments and the order of the lines make no difference. */

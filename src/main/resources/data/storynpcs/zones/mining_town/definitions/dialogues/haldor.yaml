@@ -1,0 +1,128 @@
+# His window opens only after his quest. The steps in npcs/haldor.yaml ask for it as well, so there is no way around it.
+schemaVersion: 1
+id: "karrowmoor:haldor"
+title: "Haldor"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "You are in my light."
+    options:
+      - text: "Ulla says that you can do better than +3."
+        targetNodeId: "cold"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "NOT_STARTED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", operator: "!=", value: "COMPLETED" }
+      - text: "Ulla says that you can do better than +3."
+        targetNodeId: "steel"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k2_a_better_edge", operator: "!=", value: "COMPLETED" }
+      - text: "I have been in the Old Shaft."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k2_a_better_edge", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "NOT_STARTED" }
+      - text: "How many are left?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "IN_PROGRESS" }
+      - text: "Light your fire for me."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "COMPLETED" }
+        actions:
+          - { type: "OPEN_ROLE", target: "BLACKSMITH" }
+      - text: "What can go wrong?"
+        targetNodeId: "risk"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "COMPLETED" }
+      - text: "What is in the vault?"
+        targetNodeId: "vault_offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "NOT_STARTED" }
+      - text: "I am still looking for a way in."
+        targetNodeId: "vault_remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "IN_PROGRESS" }
+      - text: "It is over."
+        targetNodeId: "vault_done"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "COMPLETED" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  cold:
+    id: "cold"
+    text: "I could. That fire has been cold since they closed the vault. Bring me a reason to light it. Go and look at the Old Shaft first, and let Ulla see your steel."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  steel:
+    id: "steel"
+    text: "I could. But not on that. Let Ulla put one level on something of yours first. I want to see what the girl has learned."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Then you have seen them. The Hollow. I knew every one of those men by name, and they still go to work. Put five of them to rest, and I will light my fire again for you."
+    options:
+      - text: "They will sleep."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k6_the_masters_price" }
+      - text: "That is a hard thing to ask."
+        targetNodeId: "bye"
+  accept:
+    id: "accept"
+    text: "Quickly, if you can. They were good men."
+  remind:
+    id: "remind"
+    text: "Five. In the Old Shaft or in the vault, it is all the same to them. Ebba lets you in as often as you like, and they come back every time. That is the worst of it."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  risk:
+    id: "risk"
+    text: "Up to +6, only your coins. From +7 on the steel can lose a level. If you have an Everhot Ember, give it to me with the piece, and nothing happens to it. You find them below, and nowhere else."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  vault_offer:
+    id: "vault_offer"
+    text: "Orrin Karrow. My master. He wanted to make a blade that never cools, and he needed a fire that never goes out. He found one. Then he found out what it burns. Will you go?"
+    options:
+      - text: "I will end it."
+        targetNodeId: "vault_accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k7_the_last_smith" }
+      - text: "Not yet."
+        targetNodeId: "bye"
+  vault_accept:
+    id: "vault_accept"
+    text: "When he lifts the hammer, step out of the mark. When he calls for the bellows, stay on your feet. And do not listen to him. He was always good at talking."
+  vault_remind:
+    id: "vault_remind"
+    text: "Ebba has the gate. The Overseer has the key. The Last Smith has everything else."
+    options:
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  vault_done:
+    id: "vault_done"
+    text: "I heard it stop. I was holding a cup, and I heard it stop. Thank you, @player. Now give me that blade, it is a disgrace."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Shut the door. There is no door. Shut it anyway."

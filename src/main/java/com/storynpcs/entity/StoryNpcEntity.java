@@ -1333,8 +1333,8 @@ public class StoryNpcEntity extends PathfinderMob {
     private static final String FIGHT_POST_KEY = "storynpcs:fight_post";
 
     /**
-     * An NPC that stands somewhere notes the spot when a fight begins and goes back to it
-     * afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
+     * An NPC that stands somewhere notes the spot when a fight begins, a hit lands or a player pushes it,
+     * and goes back to it afterwards. It is the spot itself, not {@link #getStartPosition()}: owners also move
      * NPCs with commands, and those belong where they were put last.
      */
     private void rememberFightPost() {
@@ -1356,7 +1356,7 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
-    /** Where it stood before the fight, or null when it has nowhere to go back to. */
+    /** Where it stood before the fight or the push, or null when it has nowhere to go back to. */
     @org.jetbrains.annotations.Nullable
     public net.minecraft.world.phys.Vec3 fightPost() {
         if (!getPersistentData().contains(FIGHT_POST_KEY)) return null;
@@ -1364,9 +1364,16 @@ public class StoryNpcEntity extends PathfinderMob {
         return new net.minecraft.world.phys.Vec3(post.getDoubleOr("x", 0.0), post.getDoubleOr("y", 0.0), post.getDoubleOr("z", 0.0));
     }
 
-    /** It is back at its post, and looks the way it did before the fight. */
+    /** It is back at its post, and looks the way it did before. */
     public void takeFightPost() {
         if (getPersistentData().contains(FIGHT_POST_KEY)) {
+            net.minecraft.world.phys.Vec3 post = fightPost();
+            // The last step too, or many small pushes would move it away little by little.
+            if (position().distanceToSqr(post) < 1) {
+                setPos(post);
+                setDeltaMovement(0, getDeltaMovement().y, 0);
+                getMoveControl().setWantedPosition(post.x, post.y, post.z, 0);
+            }
             face(getPersistentData().getCompoundOrEmpty(FIGHT_POST_KEY).getFloatOr("yaw", 0.0F));
             forgetFightPost();
         }
@@ -1646,8 +1653,18 @@ public class StoryNpcEntity extends PathfinderMob {
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
         if (authoredHitbox == null || withWalkingBody(this::getBoundingBox).intersects(other.getBoundingBox())) {
+            if (other instanceof Player && !level().isClientSide()) rememberFightPost();
             super.push(other);
         }
+    }
+
+    /** The command: whoever brings the NPC to another place wants it to stay there. */
+    @Override
+    public boolean teleportTo(net.minecraft.server.level.ServerLevel level, double x, double y, double z,
+                              java.util.Set<net.minecraft.world.entity.Relative> relative, float yaw, float pitch,
+                              boolean resetCamera) {
+        forgetFightPost();
+        return super.teleportTo(level, x, y, z, relative, yaw, pitch, resetCamera);
     }
 
     /** Vanilla moves a mob that grows to a free spot; an NPC stays where it was put. */
@@ -2417,7 +2434,7 @@ public class StoryNpcEntity extends PathfinderMob {
             if (stack == null || stack.isEmpty()) continue;
             // Counted before the item enters the world: other mods may merge or
             // collect it there at once, which empties this stack.
-            int rolledCount = Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT);
+            int rolledCount = countOf(stack);
             if (autoPickup && killer instanceof Player player) {
                 // Faithful port of the target's AUTO_PICKUP branch: the item
                 // entity exists in the world with a short pickup delay, the
@@ -2433,7 +2450,8 @@ public class StoryNpcEntity extends PathfinderMob {
                 level.addFreshEntity(entity);
                 net.minecraft.world.item.Item pickedItem = stack.getItem();
                 int before = stack.getCount();
-                player.getInventory().add(stack);
+                if (player instanceof ServerPlayer winner) com.storynpcs.item.Coins.absorb(winner, stack);
+                if (!stack.isEmpty()) player.getInventory().add(stack);
                 int absorbed = before - stack.getCount();
                 if (absorbed > 0) {
                     player.take(entity, absorbed);
@@ -2456,6 +2474,13 @@ public class StoryNpcEntity extends PathfinderMob {
             dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(
                     rolled.item().itemId(), rolledCount, rolled.item().components()));
         }
+        int coins = coinsOf(roll);
+        if (coins > 0) {
+            dropped.add(droppedCoins(coins));
+            if (autoPickup && killer instanceof ServerPlayer winner) com.storynpcs.item.Coins.give(winner, coins);
+            else scatter(new net.minecraft.world.entity.item.ItemEntity(level, this.getX(),
+                    this.getY() - 0.3F + this.getEyeHeight(), this.getZ(), com.storynpcs.item.Coins.stack(coins)));
+        }
         int experience = experienceFor((int) Math.round(roll.experience() * leveling.experienceFactor()),
                 com.storynpcs.runtime.party.KillCredit.playerBehind(source.getEntity()));
         int exp = experience;
@@ -2477,6 +2502,21 @@ public class StoryNpcEntity extends PathfinderMob {
         }
     }
 
+    /** How many it was before the inventory or another mod took some of it. */
+    private static int countOf(net.minecraft.world.item.ItemStack stack) {
+        int coins = com.storynpcs.item.Coins.in(stack);
+        return coins > 0 ? coins : Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT);
+    }
+
+    private int coinsOf(com.storynpcs.domain.npc.NpcDropRoll.Result roll) {
+        return (int) Math.min(Math.round(roll.coins() * leveling.experienceFactor()),
+                com.storynpcs.domain.common.ItemKind.MOST_COINS);
+    }
+
+    private static com.storynpcs.domain.npc.NpcItemStack droppedCoins(int amount) {
+        return com.storynpcs.domain.npc.NpcItemStack.of(com.storynpcs.domain.common.ItemKind.COIN.itemId(), amount, "");
+    }
+
     /** One roll that only this player can pick up. */
     private void dropOwnLoot(net.minecraft.server.level.ServerLevel level, StoryNpcs mod,
                              com.storynpcs.domain.npc.NpcInventory inventory, ServerPlayer owner) {
@@ -2491,8 +2531,7 @@ public class StoryNpcEntity extends PathfinderMob {
         for (var rolled : roll.drops()) {
             var stack = resolveDropStack(rolled.item());
             if (stack == null || stack.isEmpty()) continue;
-            dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(rolled.item().itemId(),
-                    Math.min(stack.getCount(), com.storynpcs.domain.npc.NpcItemStack.MAX_COUNT),
+            dropped.add(com.storynpcs.domain.npc.NpcItemStack.of(rolled.item().itemId(), countOf(stack),
                     rolled.item().components()));
             if (atFeet) {
                 var item = new OwnedLoot(level, owner.getX(), owner.getY() + 0.3, owner.getZ(), stack, owner.getUUID());
@@ -2506,6 +2545,17 @@ public class StoryNpcEntity extends PathfinderMob {
                         stack, owner.getUUID());
                 mod.getBossLog().mark(item, this, rolled.item());
                 scatter(item);
+            }
+        }
+        int coins = coinsOf(roll);
+        if (coins > 0) {
+            dropped.add(droppedCoins(coins));
+            if (pickUp) {
+                com.storynpcs.item.Coins.give(owner, coins);
+            } else {
+                var from = atFeet ? owner : this;
+                scatter(new OwnedLoot(level, from.getX(), from.getY() + (atFeet ? 0.3 : this.getEyeHeight() - 0.3),
+                        from.getZ(), com.storynpcs.item.Coins.stack(coins), owner.getUUID()));
             }
         }
         int experience = experienceFor((int) Math.round(roll.experience() * leveling.experienceFactor()), owner);
@@ -2522,7 +2572,8 @@ public class StoryNpcEntity extends PathfinderMob {
     /** Resolves an authored drop to a live {@code ItemStack}, or null when the item is unknown. */
     private net.minecraft.world.item.ItemStack resolveDropStack(
             com.storynpcs.domain.npc.NpcItemStack authored) {
-        return resolveAuthoredStack(authored, "drop");
+        return com.storynpcs.domain.common.ItemKind.isCoins(authored.itemId().toString())
+                ? com.storynpcs.item.Coins.stack(authored.count()) : resolveAuthoredStack(authored, "drop");
     }
 
     /** World-drop spawn — VERIFIED_TARGET_SOURCE geometry: eye-level, 40-tick delay, random scatter. */
@@ -3196,6 +3247,7 @@ public class StoryNpcEntity extends PathfinderMob {
         // P9-2: damaged hook — budgeted; runs before threat/ability outcomes so
         // a scripted reaction observes the pre-mitigation hit.
         if (!this.level().isClientSide()) {
+            rememberFightPost(); // the hit may throw it back, also when it does not fight about it
             dispatchScriptHook(com.storynpcs.script.ScriptHook.DAMAGED,
                     source.getEntity() instanceof ServerPlayer sp ? sp : null);
         }

@@ -7,6 +7,11 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.storynpcs.domain.block.BlockKind;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.schematic.Schematic;
+import com.storynpcs.domain.schematic.SchematicParseException;
+import com.storynpcs.domain.schematic.SchematicReader;
+import com.storynpcs.domain.schematic.SchematicWriter;
+import com.storynpcs.dungeon.DungeonBuildings;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -17,14 +22,23 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
-/** What a zone brings along besides its plain blocks, ready to be renamed and moved. */
-public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[]> skins,
+/**
+ * What a zone brings along besides its plain blocks, ready to be renamed and moved.
+ *
+ * @param buildings those of its dungeons
+ */
+public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[]> skins, Map<BuildingFile, byte[]> buildings,
                            List<ZoneManifest.Person> people, List<Schematic.BlockEntityRecord> blockEntities) {
+
+    /** @param ending which of its two files, see {@link DungeonBuildings} */
+    public record BuildingFile(NamespacedId dungeon, String ending) {}
 
     /** @param type the folder it belongs to, such as npcs */
     public record Definition(String type, NamespacedId id, String text) {}
@@ -37,14 +51,19 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
     static ZoneContents of(ZoneFile zone) throws IOException {
         List<Definition> definitions = new ArrayList<>();
         Map<NamespacedId, byte[]> skins = new TreeMap<>();
+        Map<BuildingFile, byte[]> buildings = new LinkedHashMap<>();
         for (var file : zone.files().entrySet()) {
             String path = file.getKey();
             try {
                 if (path.startsWith(ZoneFile.SKINS)) {
-                    String name = path.substring(ZoneFile.SKINS.length(), path.length() - ".png".length());
-                    int slash = name.indexOf('/');
-                    skins.put(slash < 0 ? NamespacedId.of(NamespacedId.DEFAULT_NAMESPACE, name)
-                            : NamespacedId.of(name.substring(0, slash), name.substring(slash + 1)), file.getValue());
+                    skins.put(idOf(path.substring(ZoneFile.SKINS.length(), path.length() - ".png".length())), file.getValue());
+                    continue;
+                }
+                if (ZoneFile.Parts.isBuilding(path)) {
+                    String ending = path.substring(path.lastIndexOf('.'));
+                    if (ending.equals(DungeonBuildings.BLOCKS)) SchematicReader.read(path, file.getValue());
+                    buildings.put(new BuildingFile(idOf(path.substring(ZoneFile.DUNGEONS.length(),
+                            path.length() - ending.length())), ending), file.getValue());
                     continue;
                 }
                 int slash = path.indexOf('/', ZoneFile.DEFINITIONS.length());
@@ -54,11 +73,29 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
                 if (!id.isTextual()) throw new IOException("it has no id");
                 definitions.add(new Definition(path.substring(ZoneFile.DEFINITIONS.length(), slash),
                         NamespacedId.of(id.asText()), text));
-            } catch (IOException | IllegalArgumentException e) {
+            } catch (IOException | IllegalArgumentException | SchematicParseException e) {
                 throw new IOException(path + ": " + ZoneFile.firstLine(e), e);
             }
         }
-        return new ZoneContents(List.copyOf(definitions), skins, zone.manifest().people(), zone.blocks().blockEntities());
+        return new ZoneContents(List.copyOf(definitions), skins, buildings, zone.manifest().people(), zone.blocks().blockEntities());
+    }
+
+    /** What the dungeons are built of. */
+    Stream<Schematic> buildingBlocks() {
+        return buildings.entrySet().stream().filter(file -> file.getKey().ending().equals(DungeonBuildings.BLOCKS)).map(file -> {
+            try {
+                return SchematicReader.read(file.getKey().dungeon().toString(), file.getValue());
+            } catch (SchematicParseException e) {
+                throw new IllegalStateException(e); // it was read once before
+            }
+        });
+    }
+
+    /** A file is in the folder of its namespace. */
+    private static NamespacedId idOf(String name) {
+        int slash = name.indexOf('/');
+        return slash < 0 ? NamespacedId.of(NamespacedId.DEFAULT_NAMESPACE, name)
+                : NamespacedId.of(name.substring(0, slash), name.substring(slash + 1));
     }
 
     /**
@@ -66,7 +103,7 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
      *
      * @param namespace what everything that the zone brings along belongs to from now on
      */
-    ZoneContents renamed(String namespace) {
+    ZoneContents renamed(String namespace) throws IOException {
         Map<String, String> names = new HashMap<>();
         Set<String> taken = new HashSet<>();
         definitions.forEach(one -> names.computeIfAbsent(one.id().toString(), id -> newName(namespace, one.id(), taken)));
@@ -91,7 +128,29 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
             }
             return new Schematic.BlockEntityRecord(one.x(), one.y(), one.z(), one.id(), data);
         }).toList();
-        return new ZoneContents(newDefinitions, newSkins, newPeople, newEntities);
+        Map<BuildingFile, byte[]> newBuildings = new LinkedHashMap<>();
+        for (var file : buildings.entrySet()) {
+            BuildingFile old = file.getKey();
+            NamespacedId dungeon = NamespacedId.of(names.getOrDefault(old.dungeon().toString(), newName(namespace, old.dungeon(), taken)));
+            newBuildings.put(new BuildingFile(dungeon, old.ending()),
+                    old.ending().equals(DungeonBuildings.BLOCKS) ? renamedBlocks(file.getValue(), names) : file.getValue());
+        }
+        return new ZoneContents(newDefinitions, newSkins, newBuildings, newPeople, newEntities);
+    }
+
+    /** The building of a dungeon, whose blocks can name an NPC or a quest as those of the zone do. */
+    private static byte[] renamedBlocks(byte[] file, Map<String, String> names) throws IOException {
+        try {
+            Schematic blocks = SchematicReader.read("dungeon", file);
+            if (blocks.blockEntities().isEmpty()) return file;
+            return SchematicWriter.toBytes(new Schematic(blocks.name(), blocks.width(), blocks.height(), blocks.length(),
+                    blocks.palette(), blocks.blocks(), blocks.blockEntities().stream().map(one ->
+                            new Schematic.BlockEntityRecord(one.x(), one.y(), one.z(), one.id(),
+                                    (CompoundTag) renamed(one.data(), names))).toList(), blocks.diagnostics()),
+                    SharedConstants.getCurrentVersion().dataVersion().version());
+        } catch (SchematicParseException e) {
+            throw new IOException(e.getMessage(), e);
+        }
     }
 
     private static String newName(String namespace, NamespacedId old, Set<String> taken) {
@@ -155,7 +214,7 @@ public record ZoneContents(List<Definition> definitions, Map<NamespacedId, byte[
         }
         List<Schematic.BlockEntityRecord> turned = blockEntities.stream()
                 .map(one -> turned(one, frame.turns(), sizes)).toList();
-        return new ZoneContents(List.copyOf(newDefinitions), skins, people, turned);
+        return new ZoneContents(List.copyOf(newDefinitions), skins, buildings, people, turned);
     }
 
     /** Knows how large the buildings are that Building Sites put up: from west to east, from north to south; null if unknown. */

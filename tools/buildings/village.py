@@ -1,5 +1,5 @@
 """What the villages that come with StoryNPCs are made with: land, ways, trees, fields, lamps and the zone's two files."""
-import gzip, math, os, re, struct
+import gzip, json, math, os, re, struct
 from blocks import Building, EAST, RIGHT, SOUTH, WEST, circle, compound, string, tag, text
 
 PLANTS = {'dandelion', 'poppy', 'cornflower', 'oxeye_daisy', 'azure_bluet', 'fern'}
@@ -181,6 +181,11 @@ class Village(Building):
         self.set(x, y, z, 'storynpcs:quest_location')
         self.hold[x, y, z] = 'storynpcs:quest_location', [string('Settings', '{"name":"%s","range":%d}' % (name, reach))]
 
+    def holding(self, x, y, z, kind, facing, settings):
+        """A board that stands on the ground; the front looks to facing."""
+        self.set(x, y, z, 'storynpcs:' + kind, facing=facing, standing=True)
+        self.hold[x, y, z] = 'storynpcs:' + kind, [string('Settings', json.dumps(settings, separators=(',', ':')))]
+
     def to_bytes(self, title):
         raw = gzip.decompress(super().to_bytes(title))
         # The blocks of the mod are not Minecraft's. Their names get shorter, so their lengths have to follow.
@@ -289,7 +294,8 @@ def herd_file(herd):
 def save(v, title, herd, folder):
     """Writes blocks.schem and entities.nbt, once it is sure that no animal stands in a wall."""
     v.finish()
-    solid = [p for p in v.stands if v.name(*p) not in ('air', *PLANTS) or v.name(p[0], p[1] + 1, p[2]) != 'air']
+    solid = [p for p in v.stands if v.name(*p) not in ('air', *PLANTS)
+             or v.name(p[0], p[1] + 1, p[2]) not in ('air', 'light')]
     assert not solid, [(p, v.name(*p)) for p in solid]
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, 'blocks.schem'), 'wb') as file:

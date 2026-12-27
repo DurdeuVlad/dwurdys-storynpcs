@@ -35,6 +35,7 @@ public final class WorldScreen extends UiScreen {
 
     private static final int SIDEBAR_W = 88;
     private static final int SIDEBAR_ROW_H = 18;
+    private static final int SCROLLBAR_W = 3;
     private static final int ENTRY_H = 22;
     private static final int CLICK_AGAIN_MS = 5000;
 
@@ -50,6 +51,8 @@ public final class WorldScreen extends UiScreen {
     private final Map<WorldSection, Place> places = new EnumMap<>(WorldSection.class);
     private final List<FlatButton> needSelection = new ArrayList<>();
     private final List<WorldSection> sections;
+    private final List<FlatButton> sectionButtons = new ArrayList<>();
+    private final ScrollState sectionScroll = new ScrollState();
     private WorldSection section;
     private SelectableList<Row, String> list;
     private FlatButton freezeOrPlay;
@@ -80,16 +83,7 @@ public final class WorldScreen extends UiScreen {
 
     @Override
     protected void initContent() {
-        int pitch = Math.min(SIDEBAR_ROW_H, (contentBottom() - contentTop() + UiTheme.PAD_S) / sections.size());
-        for (int i = 0; i < sections.size(); i++) {
-            WorldSection one = sections.get(i);
-            FlatButton button = FlatButton.of(PickLists.text(one.label()), contentLeft(), contentTop() + i * pitch,
-                    SIDEBAR_W, () -> openSection(one)).leftAligned().chosen(one == section);
-            // Small windows have less room than all sections need.
-            button.setHeight(Math.min(UiTheme.BUTTON_H, pitch - 1));
-            button.setTooltip(Tooltip.create(about(one)));
-            addRenderableWidget(button);
-        }
+        addSections();
         int left = listLeft();
         int width = contentRight() - left;
         EditBox search = new EditBox(this.font, left, contentTop(), width, UiTheme.BUTTON_H,
@@ -117,6 +111,38 @@ public final class WorldScreen extends UiScreen {
             arrivedMessage = null;
         }
         send(Action.LIST, "");
+    }
+
+    /** Small windows have less room than all sections need; the mouse wheel shows the others. */
+    private void addSections() {
+        sectionButtons.clear();
+        sectionScroll.setContentSize(sections.size());
+        sectionScroll.setViewportSize(Math.max(1, (contentBottom() - contentTop() + UiTheme.PAD_S) / SIDEBAR_ROW_H));
+        int width = SIDEBAR_W - (sectionScroll.scrollable() ? SCROLLBAR_W + 1 : 0);
+        for (WorldSection one : sections) {
+            FlatButton button = FlatButton.of(PickLists.text(one.label()), contentLeft(), contentTop(), width,
+                    () -> openSection(one)).leftAligned().chosen(one == section);
+            button.setTooltip(Tooltip.create(about(one)));
+            sectionButtons.add(addRenderableWidget(button));
+        }
+        placeSections();
+    }
+
+    private void placeSections() {
+        for (int i = 0; i < sectionButtons.size(); i++) {
+            int row = i - sectionScroll.offset();
+            sectionButtons.get(i).visible = row >= 0 && row < sectionScroll.viewportSize();
+            sectionButtons.get(i).setY(contentTop() + row * SIDEBAR_ROW_H);
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX < listLeft() - UiTheme.PAD_S && sectionScroll.wheel(scrollY)) {
+            placeSections();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     private static Component about(WorldSection section) {
@@ -150,6 +176,7 @@ public final class WorldScreen extends UiScreen {
             case REGIONS, TRAVEL, SPAWNERS -> List.of(createHere, edit, goThere, versions, delete);
             case SCENES -> List.of(create, edit, new Command("play", true, this::playOrStop), versions, delete);
             case EVENTS -> List.of(createHere, edit, new Command("start", true, this::playOrStop), goThere, versions, delete);
+            case DUNGEONS -> List.of(create, edit, new Command("build", true, () -> send(Action.GO_THERE, selectedId())), versions, delete);
             case WILD, RECIPES, BOARDS, TITLES -> List.of(create, edit, versions, delete);
             case DIALOGUES, QUESTS, FACTIONS -> List.of(create, edit, versions);
         };
@@ -290,6 +317,12 @@ public final class WorldScreen extends UiScreen {
     protected void renderContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int divider = listLeft() - UiTheme.PAD_S;
         graphics.fill(divider, contentTop(), divider + 1, contentBottom(), UiTheme.BORDER);
+        if (sectionScroll.scrollable()) {
+            int track = contentBottom() - contentTop(), thumb = track * sectionScroll.viewportSize() / sectionScroll.contentSize();
+            int x = contentLeft() + SIDEBAR_W - SCROLLBAR_W;
+            int y = contentTop() + (track - thumb) * sectionScroll.offset() / sectionScroll.maxOffset();
+            graphics.fill(x, y, x + SCROLLBAR_W, y + thumb, UiTheme.BORDER);
+        }
         if (!shown.isEmpty()) return;
         Component message = place().rows == null ? Component.translatable("gui.storynpcs.world.loading")
                 : place().rows.isEmpty() ? Component.translatable("gui.storynpcs.world.none." + section.key())

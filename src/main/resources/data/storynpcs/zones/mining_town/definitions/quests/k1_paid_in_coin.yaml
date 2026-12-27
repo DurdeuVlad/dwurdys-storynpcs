@@ -1,0 +1,18 @@
+# Teaches: coins and the wallet. The other quests in town need only this one.
+schemaVersion: 1
+id: "karrowmoor:k1_paid_in_coin"
+title: "Paid in Coin"
+description: "Karrowmoor pays in coins, not in emeralds. Steward Hedda Vane sends you to the counting house, so that you have somewhere to put them."
+completionText: "Forty coins, and not one of them takes a place in your pack."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+objectives:
+  - { id: "quill", type: "TALK_TO_NPC", target: "karrowmoor:quill", description: "Talk to Paymaster Quill in the counting house" }
+  - { id: "hedda", type: "TALK_TO_NPC", target: "karrowmoor:hedda", description: "Tell Hedda that you are on the list" }
+rewards:
+  # All eight quests together lead from level 16 to level 20.
+  - { type: "EXPERIENCE", target: "xp", amount: 14 }
+  # A reward in coins goes into the wallet. It can be any amount.
+  - { type: "ITEM", target: "storynpcs:coin", amount: 40 }
+  - { type: "ITEM", target: "minecraft:iron_ingot", amount: 4 }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

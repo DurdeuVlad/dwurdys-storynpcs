@@ -1,0 +1,9 @@
+# Every quest and every task on the board makes the town like the player a little more.
+schemaVersion: 1
+id: "karrowmoor:miners"
+name: "Karrowmoor"
+defaultPoints: 0
+hostileThreshold: -500
+friendlyThreshold: 250
+relationships:
+  "karrowmoor:hollow": "HOSTILE"

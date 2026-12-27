@@ -664,6 +664,57 @@ public final class WorkGameTests {
         return pos.z < 0 ? "north" : pos.z > 5 ? "south" : pos.x < 0 ? "west" : pos.x > 5 ? "east" : "inside";
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_pushed")
+    public static void whoWasPushedAwayGoesBackToItsPlace(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity keeper = npc(helper, "pushed_keeper", new BlockPos(3, 1, 3), def -> { });
+        StoryNpcEntity moved = npc(helper, "pushed_moved", new BlockPos(12, 1, 3), def -> { });
+        Vec3 home = keeper.position();
+        for (int i = 0; i < 60; i++) {
+            helper.runAfterDelay(5 + i, () -> {
+                for (StoryNpcEntity one : List.of(keeper, moved)) {
+                    player.snapTo(one.getX(), one.getY(), one.getZ() - 0.3);
+                    one.push(player);
+                }
+            });
+        }
+        BlockPos other = at(helper, new BlockPos(12, 1, 12));
+        helper.runAfterDelay(66, () -> {
+            helper.assertTrue(keeper.position().distanceTo(home) > 1.5, "it was pushed away, is at " + where(helper, keeper));
+            player.snapTo(home.x - 2, home.y, home.z);
+            moved.teleportTo(helper.getLevel(), other.getX() + 0.5, other.getY(), other.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+        });
+        helper.runAfterDelay(260, () -> {
+            helper.assertTrue(keeper.position().distanceTo(home) < 0.05, "it is back, and exactly there: " + where(helper, keeper));
+            helper.assertTrue(moved.position().distanceTo(Vec3.atBottomCenterOf(other)) < 0.5,
+                    "one that was brought to another place stays there: " + where(helper, moved));
+            leave(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_hit")
+    public static void whoWasKnockedBackByOneHitGoesBackToItsPlace(GameTestHelper helper) {
+        ground(helper);
+        ServerPlayer player = onlooker(helper);
+        StoryNpcEntity keeper = npc(helper, "hit_keeper", new BlockPos(5, 1, 5), def -> { });
+        Vec3 home = keeper.position();
+        player.snapTo(home.x, home.y, home.z - 2);
+        double[] farthest = {0};
+        helper.runAfterDelay(5, () -> {
+            keeper.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 1);
+            keeper.knockback(1, player.getX() - keeper.getX(), player.getZ() - keeper.getZ());
+        });
+        helper.onEachTick(() -> farthest[0] = Math.max(farthest[0], keeper.position().distanceTo(home)));
+        helper.runAfterDelay(30, () -> helper.assertTrue(farthest[0] > 1, "the hit threw it back, only " + farthest[0]));
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(keeper.position().distanceTo(home) < 0.05, "it is back, and exactly there: " + where(helper, keeper));
+            leave(player);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "work_fight_post")
     public static void aGuardThatStandsGoesBackToItsPostAfterAFight(GameTestHelper helper) {
         ground(helper);

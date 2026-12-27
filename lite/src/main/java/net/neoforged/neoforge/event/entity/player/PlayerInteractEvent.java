@@ -47,5 +47,8 @@ public abstract class PlayerInteractEvent extends Event {
         public InteractionHand getHand() { return hand; }
 
         public BlockPos getPos() { return pos; }
+
+        /** The hand swings on the client anyway. */
+        public void setCancellationResult(InteractionResult result) {}
     }
 }

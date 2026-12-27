@@ -1,0 +1,18 @@
+# Teaches: the auctioneer. Looking at the offers is enough, because on a new server there may be nothing to buy yet.
+schemaVersion: 1
+id: "karrowmoor:k3_going_once"
+title: "Going Once"
+description: "Whatever you find below and cannot use, somebody else can. Silas Crane sells it for you while you are away."
+completionText: "Now you know where the good things go."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k1_paid_in_coin"
+objectives:
+  # Moves on when an answer in the conversation of Silas has the action ADVANCE_QUEST.
+  - { id: "look", type: "CUSTOM", target: "auctions", guide: "npc:karrowmoor:silas", description: "Let Silas show you what is on sale" }
+  - { id: "jonas", type: "TALK_TO_NPC", target: "karrowmoor:jonas", description: "Ask Jonas what sells best" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 12 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 25 }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

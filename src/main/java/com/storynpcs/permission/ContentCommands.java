@@ -5,6 +5,7 @@ import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueGraph;
+import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.worldevent.WorldEvent;
@@ -17,7 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The server commands inside quests, quest boards, conversations, scenes and world events. The server runs them with rights of
+ * The server commands inside quests, quest boards, conversations, scenes, dungeons and world events. The server runs them with rights of
  * its own, so somebody who may only write quests could make themselves an operator with one. New
  * commands therefore need {@link Right#ADMIN}; those that are already there may stay.
  */
@@ -44,6 +45,12 @@ public final class ContentCommands {
     public static boolean addsAny(@Nullable QuestBoard before, QuestBoard after) {
         return !(before == null ? Set.<String>of() : of(before)).containsAll(of(after));
     }
+
+    public static boolean addsAny(@Nullable Dungeon before, Dungeon after) {
+        return !(before == null ? Set.<String>of() : of(before)).containsAll(of(after));
+    }
+
+    private static Set<String> of(Dungeon dungeon) { return dungeon.getAllCommands().collect(Collectors.toSet()); }
 
     private static Set<String> of(QuestBoard board) {
         return Stream.concat(Stream.of(board.getChest()), board.getTasks().stream().map(task -> task.getRewards()))

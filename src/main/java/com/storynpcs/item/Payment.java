@@ -13,7 +13,10 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
 
-/** Wages and fees, paid from a player's inventory in whatever item their NPC asks for. */
+/**
+ * Wages and fees, paid from a player's inventory in whatever item their NPC asks for. Coins come
+ * from and go to the wallet, see {@link Coins}.
+ */
 public final class Payment {
 
     private Payment() {}
@@ -38,13 +41,15 @@ public final class Payment {
                 .orElseGet(() -> Component.literal(kind.itemId().toString()));
     }
 
-    /** "3 x Gold Ingot". */
+    /** "3 x Gold Ingot", or "3 Coins". */
     public static Component amount(HolderLookup.Provider registries, ItemKind kind, int count) {
+        if (kind.isCoins()) return Coins.amount(count);
         return Component.translatable("gui.storynpcs.price", count, name(registries, kind));
     }
 
     /** How many of the item the player carries; none when it does not exist here. */
     public static int held(Player player, ItemKind kind) {
+        if (kind.isCoins()) return Coins.held(player);
         if (stack(player.registryAccess(), kind, 1).isEmpty()) return 0;
         Item item = item(kind).orElseThrow();
         return player.getInventory().getNonEquipmentItems().stream()
@@ -55,6 +60,9 @@ public final class Payment {
     /** "You need 5 x Gold Ingot. You have 2."; empty when the player has enough or no such item exists here. */
     public static Optional<MutableComponent> missing(Player player, ItemKind kind, int needed) {
         int held = held(player, kind);
+        if (held < needed && kind.isCoins()) {
+            return Optional.of(PlayerText.of("message.storynpcs.coins.needs", Coins.amount(needed), Coins.amount(held)));
+        }
         if (held >= needed || stack(player.registryAccess(), kind, 1).isEmpty()) return Optional.empty();
         return Optional.of(PlayerText.of("message.storynpcs.trade.needs", needed,
                 name(player.registryAccess(), kind), held));
@@ -62,6 +70,10 @@ public final class Payment {
 
     /** Takes the items. The caller has checked {@link #held}. */
     public static void take(ServerPlayer player, ItemKind kind, int count) {
+        if (kind.isCoins()) {
+            Coins.take(player, count);
+            return;
+        }
         Item item = item(kind).orElseThrow(() -> new IllegalStateException("no such item: " + kind.itemId()));
         int left = count;
         for (ItemStack slot : player.getInventory().getNonEquipmentItems()) {
@@ -76,6 +88,10 @@ public final class Payment {
 
     /** Hands items over, or back after a payment; what does not fit is dropped. */
     public static void give(ServerPlayer player, ItemKind kind, int count) {
+        if (kind.isCoins()) {
+            Coins.give(player, count);
+            return;
+        }
         ItemStack one = stack(player.registryAccess(), kind, 1)
                 .orElseThrow(() -> new IllegalStateException("no such item: " + kind.itemId()));
         for (int left = count; left > 0; left -= one.getMaxStackSize()) {

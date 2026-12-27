@@ -14,6 +14,7 @@ import com.storynpcs.domain.panel.PlayerPanels.DropRow;
 import com.storynpcs.domain.panel.PlayerPanels.QuestLogView;
 import com.storynpcs.domain.panel.PlayerPanels.TitleRow;
 import com.storynpcs.item.Payment;
+import com.storynpcs.network.ServerboundDungeonPayload;
 import com.storynpcs.network.ServerboundPanelActionPayload;
 import com.storynpcs.runtime.quest.QuestGuide;
 import com.storynpcs.runtime.quest.QuestHudState;
@@ -86,6 +87,9 @@ public class PlayerQuestLogScreen extends UiScreen {
     private int detailTop() { return listTop() + listHeight() + UiTheme.PAD_M; }
 
     @Override
+    protected Component headerNote() { return PriceText.coinsIfAny(); }
+
+    @Override
     protected void initContent() {
         List<JournalPage> pages = JournalPage.of(view);
         if (!pages.contains(page)) page = JournalPage.QUESTS;
@@ -129,6 +133,10 @@ public class PlayerQuestLogScreen extends UiScreen {
             return;
         }
         wayButton.active = row != null && row.canFollow();
+        if (page == JournalPage.DUNGEONS) {
+            wayButton.setMessage(Component.translatable(KEY + "enter"));
+            return;
+        }
         wayButton.setMessage(Component.translatable(KEY
                 + (row != null && isFollowed(row) ? "stop" : row != null && row.where() == null ? "on_top" : "show_way")));
     }
@@ -150,6 +158,13 @@ public class PlayerQuestLogScreen extends UiScreen {
 
     /** What the first button does. */
     private void act() {
+        if (page == JournalPage.DUNGEONS) {
+            JournalPage.Row row = list.selectedRow();
+            if (row != null && row.canFollow()) {
+                ClientPacketDistributor.sendToServer(new ServerboundDungeonPayload(ServerboundDungeonPayload.Action.OPEN, row.key(), ""));
+            }
+            return;
+        }
         if (page != JournalPage.TITLES) {
             showTheWay();
             return;

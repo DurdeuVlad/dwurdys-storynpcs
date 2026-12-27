@@ -10,6 +10,9 @@ import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.worldevent.WorldEvent;
+import com.storynpcs.domain.quest.QuestTargets;
+import com.storynpcs.domain.role.smith.BlacksmithRole;
+import com.storynpcs.domain.role.smith.UpgradeStep;
 import com.storynpcs.domain.role.trainer.Lesson;
 import com.storynpcs.integration.OutsideKind;
 
@@ -65,6 +68,7 @@ public class CrossReferenceValidator {
                     "NPC '%s' shares the shop of '%s', which has none, so nothing is for sale", npc.getId(), shop));
         }
         checkLessons(npc, registry, result);
+        checkSmith(npc, registry, result);
         var job = npc.getJob();
         if (job == null) return;
         if (job.getType() == JobType.SPAWNER) {
@@ -226,6 +230,12 @@ public class CrossReferenceValidator {
         }
 
         for (var board : registry.getAllBoards()) checkBoard(board, registry, result);
+        for (var dungeon : registry.getAllDungeons()) {
+            String owner = "Dungeon '" + dungeon.getId() + "'";
+            QuestPartChecks.rewards(owner, dungeon.getRewards(), registry, result);
+            QuestPartChecks.rewards(owner, dungeon.getRandomRewards(), registry, result);
+            dungeon.getDifficulties().forEach(one -> QuestPartChecks.rewards(owner, one.getRewards(), registry, result));
+        }
         for (WorldEvent event : registry.getAllEvents()) {
             String owner = "Event '" + event.getId() + "'";
             QuestPartChecks.rewards(owner, event.getRewards(), registry, result);
@@ -290,12 +300,49 @@ public class CrossReferenceValidator {
         }
     }
 
+    private static void checkSmith(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        BlacksmithRole smith = npc.getBlacksmith();
+        if (smith == null) return;
+        String who = "NPC '" + npc.getId() + "'";
+        if (smith.getTakes() == BlacksmithRole.Takes.CHOSEN && smith.getItems().isEmpty()) {
+            result.addWarning("NPC_IDLE_SMITH", who + " upgrades only chosen items, but none are chosen");
+        }
+        for (String item : smith.getItems()) {
+            if (!QuestTargets.isThing(item)) {
+                result.addError("NPC_BAD_SMITH", who + " upgrades '" + item
+                        + "', which must be an item id or a tag such as #minecraft:swords");
+            }
+        }
+        if (smith.stepTo(smith.getMaxLevel()).isEmpty()) {
+            result.addWarning("NPC_IDLE_SMITH", who + " has no upgrade step up to level " + smith.getMaxLevel()
+                    + ", so it can't upgrade anything");
+        }
+        Set<Integer> levels = new HashSet<>();
+        for (UpgradeStep step : smith.getSteps()) {
+            String where = who + " upgrade step from +" + step.getFrom();
+            if (!levels.add(step.getFrom())) {
+                result.addWarning("NPC_IDLE_SMITH", where + " is there twice, only the first one counts");
+            }
+            for (DialogueCondition condition : step.getConditions()) {
+                DialogueGraphValidator.checkCondition(result, where + " condition", condition, "NPC_BAD_SMITH");
+                if (!conditionTargetExists(condition, registry)) {
+                    result.addWarning("REF_NPC_CONDITION_MISSING", where + " asks for unknown '"
+                            + condition.getTarget() + "', so nobody gets it");
+                }
+            }
+        }
+    }
+
     /** False when the condition names a quest, faction or dialogue that does not exist. */
     private static boolean conditionTargetExists(DialogueCondition condition, DefinitionRegistry registry) {
         if (condition == null || condition.getType() == null || condition.getTarget() == null) return true;
         NamespacedId id;
         try {
-            id = NamespacedId.of(condition.getTarget());
+            id = condition.getType() == DialogueCondition.Type.DUNGEON
+                    ? com.storynpcs.domain.dungeon.DungeonAim.parse(condition.getTarget())
+                            .map(com.storynpcs.domain.dungeon.DungeonAim::dungeon).orElse(null)
+                    : NamespacedId.of(condition.getTarget());
+            if (id == null) return true;
         } catch (IllegalArgumentException malformed) {
             return true; // reported by the field check
         }
@@ -305,6 +352,7 @@ public class CrossReferenceValidator {
             case DIALOGUE_SEEN -> registry.getDialogue(id).isPresent();
             case TITLE -> registry.getTitle(id).isPresent();
             case NPC_DEFEATS, BOSS_DROPS -> registry.getNpc(id).isPresent();
+            case DUNGEON -> registry.getDungeon(id).isPresent();
             default -> true;
         };
     }
@@ -407,6 +455,12 @@ public class CrossReferenceValidator {
             if (NamespacedId.parse(action.getTarget()).flatMap(registry::getBoard).isEmpty()) {
                 result.addWarning("GRAPH_ACTION_BOARD_NOT_FOUND",
                         String.format("Dialogue '%s' opens unknown board '%s'", graphId, action.getTarget()));
+            }
+        } else if (action.getType() == DialogueAction.Type.OPEN_DUNGEON) {
+            if (!action.getTarget().trim().equals("random")
+                    && NamespacedId.parse(action.getTarget()).flatMap(registry::getDungeon).isEmpty()) {
+                result.addWarning("GRAPH_ACTION_DUNGEON_NOT_FOUND",
+                        String.format("Dialogue '%s' opens unknown dungeon '%s'", graphId, action.getTarget()));
             }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
             try {

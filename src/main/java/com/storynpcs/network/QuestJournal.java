@@ -63,6 +63,7 @@ final class QuestJournal {
         return new QuestLogView(own.quests(), own.pending(), own.revision(), offers, bosses, places,
                 mod.getPlayerTitles().rowsFor(player),
                 guide.events(player).stream().limit(MAX_ROWS).map(news -> row(mod, player, news, arrows)).toList(),
+                mod.getDungeons().journal(player).stream().limit(MAX_ROWS).toList(),
                 guide.followed(player));
     }
 

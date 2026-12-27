@@ -2,6 +2,7 @@ package com.storynpcs.runtime.quest;
 
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dungeon.DungeonAim;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.quest.GuideSpot;
 import com.storynpcs.domain.quest.Quest;
@@ -94,6 +95,7 @@ public final class QuestGuide {
 
     /** Where to go for an objective; empty when nobody can tell, as for "collect ten logs". */
     public Optional<GuideSpot> spotOf(ServerPlayer player, QuestObjective objective) {
+        if (isInsideItsDungeon(player, objective)) return Optional.empty();
         String guide = objective.getGuide();
         if (!guide.isBlank()) {
             if (guide.equals(QuestTargets.NO_GUIDE)) return Optional.empty();
@@ -114,8 +116,16 @@ public final class QuestGuide {
                     .map(escort -> escort.takesPart(player) ? placeSpot(player, objective.getDestination())
                             : Optional.of(escort.spot())).orElseGet(() -> npcSpot(player, target));
             case DEFEND -> isNpc(target) ? npcSpot(player, target) : placeSpot(player, target);
-            case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM -> Optional.empty();
+            case COLLECT_ITEM, CUSTOM, CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM, FINISH_DUNGEON -> Optional.empty();
         };
+    }
+
+    /** Who has gone in is where the quest wants them: no arrow back to the door. */
+    private boolean isInsideItsDungeon(ServerPlayer player, QuestObjective objective) {
+        if (objective.getType() != QuestObjective.Type.FINISH_DUNGEON) return false;
+        NamespacedId here = mod.getDungeons().dungeonOf(player).orElse(null);
+        return here != null && DungeonAim.parse(objective.getTarget())
+                .filter(aim -> aim.dungeon() == null || aim.dungeon().equals(here)).isPresent();
     }
 
     /** Whether this is the id of an NPC of this server. */
