@@ -134,13 +134,26 @@ public final class PayloadChannel {
         entry.handle(message, new PayloadRegistrar.Context() {
             @Override
             public Player player() {
-                return context.getSender();
+                return toServer ? context.getSender() : ClientPlayer.get();
             }
 
             @Override
             public void enqueueWork(Runnable work) {
-                context.enqueueWork(work);
+                context.enqueueWork(() -> {
+                    try {
+                        work.run();
+                    } catch (RuntimeException e) {
+                        // Forge keeps it to itself, and only the missing effect would be seen.
+                        StoryNpcs.LOGGER.error("The packet {} could not be handled", id, e);
+                        throw e;
+                    }
+                });
             }
         });
+    }
+
+    /** Loaded only in the game of a player. */
+    private static final class ClientPlayer {
+        static Player get() { return net.minecraft.client.Minecraft.getInstance().player; }
     }
 }

@@ -10,7 +10,7 @@ public final class PayloadRegistrar {
 
     /** Who sent the packet, and how to continue on the game thread. */
     public interface Context {
-        /** The sending player on the server; null on the client. */
+        /** The sending player on the server; whoever plays on the client. Ask on the game thread there. */
         Player player();
 
         void enqueueWork(Runnable work);
