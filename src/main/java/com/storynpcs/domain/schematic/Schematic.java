@@ -11,6 +11,9 @@ import java.util.List;
  * ({@code "minecraft:oak_stairs[facing=east]"}); legacy numeric ids are already
  * resolved by the reader through {@link LegacyBlockTable}. {@code "minecraft:air"}
  * and {@code "minecraft:structure_void"} entries are placement no-ops.
+ *
+ * @param dataVersion the Minecraft that wrote the file, 0 if unknown. Blocks and what they hold are
+ *                    in the format of this Minecraft already, only files beside it may not be.
  */
 public record Schematic(
         String name,
@@ -20,8 +23,15 @@ public record Schematic(
         List<String> palette,
         int[] blocks,
         List<BlockEntityRecord> blockEntities,
-        List<String> diagnostics
+        List<String> diagnostics,
+        int dataVersion
 ) {
+
+    /** Blocks that were not read from a file. */
+    public Schematic(String name, int width, int height, int length, List<String> palette, int[] blocks,
+                     List<BlockEntityRecord> blockEntities, List<String> diagnostics) {
+        this(name, width, height, length, palette, blocks, blockEntities, diagnostics, 0);
+    }
 
     /** Carried block-entity payload (chest contents, sign text, ...). */
     public record BlockEntityRecord(int x, int y, int z, String id, net.minecraft.nbt.CompoundTag data) {}
