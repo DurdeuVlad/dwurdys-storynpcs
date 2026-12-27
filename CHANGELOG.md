@@ -85,6 +85,7 @@ The server and all players need this version.
   the fight never ended. They now come where a way leads to the players, and one that is stuck comes again elsewhere.
 - A place with deep ground, such as a harbour, could not be built in a flat world.
 - A reward or an item to bring that has a name of its own was shown by its plain name, such as "Fishing Rod".
+- A click on "You can pick a reward" in the chat opened the window only after the chat was closed.
 - The message at the start of an event tells the name of the region, when there is one, instead of coordinates.
 
 ## [1.7.0] - 2026-12-27
