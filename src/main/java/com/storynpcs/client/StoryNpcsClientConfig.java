@@ -7,6 +7,17 @@ public final class StoryNpcsClientConfig {
 
     public enum Side { LEFT, RIGHT }
 
+    /** Of the marks that warn of boss attacks: as the attack is made, or one color that the player sees well. */
+    public enum MarkColor {
+        AS_MADE(-1), RED(0xFF2A1A), ORANGE(0xFF9A1F), YELLOW(0xFFE635), BLUE(0x2F9BFF), PINK(0xFF4FC3), WHITE(0xFFFFFF);
+
+        private final int color;
+
+        MarkColor(int color) { this.color = color; }
+
+        public int or(int made) { return color < 0 ? made : color; }
+    }
+
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue SHOW_TRACKER;
     public static final ModConfigSpec.EnumValue<Side> TRACKER_SIDE;
@@ -22,7 +33,13 @@ public final class StoryNpcsClientConfig {
     public static final ModConfigSpec.DoubleValue PARTY_HEIGHT;
     public static final ModConfigSpec.DoubleValue PARTY_SCALE;
 
+    public static final ModConfigSpec.EnumValue<MarkColor> WARNING_COLOR;
+    public static final ModConfigSpec.DoubleValue WARNING_STRENGTH;
+
     public static final ModConfigSpec.BooleanValue DOWNLOAD_SKINS;
+
+    public static final ModConfigSpec.BooleanValue PLAY_MUSIC;
+    public static final ModConfigSpec.BooleanValue SHOW_REGION_NAMES;
 
     /** Set by the "Show" button of the NPC editor. */
     public static final ModConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
@@ -57,10 +74,21 @@ public final class StoryNpcsClientConfig {
         PARTY_SCALE = b.comment("Size of the party.")
                 .translation("storynpcs.configuration.partyScale").defineInRange("partyScale", 1.0, 0.5, 2.0);
         b.pop();
+        b.translation("storynpcs.configuration.bosses").push("bosses");
+        WARNING_COLOR = b.comment("Color of the marks on the ground that show where an attack of a boss lands.",
+                        "AS_MADE is what the maker of the boss chose. Pick another one if you can't see that well.")
+                .translation("storynpcs.configuration.warningColor").defineEnum("warningColor", MarkColor.AS_MADE);
+        WARNING_STRENGTH = b.comment("How strong these marks are.")
+                .translation("storynpcs.configuration.warningStrength").defineInRange("warningStrength", 1.0, 0.4, 2.0);
+        b.pop();
         b.translation("storynpcs.configuration.npcs").push("npcs");
         DOWNLOAD_SKINS = b.comment("Download NPC skins that a server or map links from the web.",
                         "Turn off to show the default skin instead and contact no other sites.")
                 .translation("storynpcs.configuration.downloadSkins").define("downloadSkins", true);
+        PLAY_MUSIC = b.comment("Play the music of regions and fights in place of that of the game.")
+                .translation("storynpcs.configuration.playMusic").define("playMusic", true);
+        SHOW_REGION_NAMES = b.comment("Show the name of a region when you enter it.")
+                .translation("storynpcs.configuration.showRegionNames").define("showRegionNames", true);
         EDITOR_SHOWS_ALL = b.comment("Show every option in the NPC editor instead of the common ones.")
                 .translation("storynpcs.configuration.editorShowsAll").define("editorShowsAll", false);
         b.pop();

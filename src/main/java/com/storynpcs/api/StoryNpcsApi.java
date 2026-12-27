@@ -214,6 +214,14 @@ public final class StoryNpcsApi {
                 service::saveNaturalSpawn, service::deleteNaturalSpawn);
     }
 
+    public DefinitionDomain<com.storynpcs.domain.region.Region> regions() {
+        return new DefinitionDomain<>(this, "region",
+                registry::getAllRegions,
+                com.storynpcs.domain.region.Region::getId,
+                com.storynpcs.domain.region.Region::getSchemaVersion,
+                service::saveRegion, service::deleteRegion);
+    }
+
     /** Custom GUI layouts — canonical save/delete. */
     public DefinitionDomain<com.storynpcs.creator.gui.CustomGuiLayout> guiLayouts() {
         return new DefinitionDomain<>(this, "guilayout",

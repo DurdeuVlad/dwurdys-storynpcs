@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /** The entries of the NPC editor's sidebar, in order. */
 public enum FormSection {
-    LOOK, TALK, FIGHT, MOVEMENT, ROLE, ITEMS, AVAILABILITY, RULES;
+    LOOK, TALK, FIGHT, BOSS, MOVEMENT, ROLE, ITEMS, AVAILABILITY, RULES;
 
     public FormText label() {
         return FormText.of("section." + name().toLowerCase(Locale.ROOT));

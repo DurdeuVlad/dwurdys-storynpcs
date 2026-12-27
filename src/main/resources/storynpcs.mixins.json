@@ -6,6 +6,9 @@
   "mixins": [
     "WorldUpgradeSchemaMixin"
   ],
+  "client": [
+    "MusicVolumeMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

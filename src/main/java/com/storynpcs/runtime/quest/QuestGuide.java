@@ -136,6 +136,7 @@ public final class QuestGuide {
                     place.x(), place.y(), place.z(), place.radius()));
             case QUEST_LOCATION -> nearest(player, whereabouts.locations(player.level().getServer(), place.id()).stream()
                     .map(spot -> new Whereabouts.Known(spot, true)).toList()).map(Whereabouts.Known::spot);
+            case REGION -> mod.getRegions().spotOf(player, place.id());
             case BIOME, STRUCTURE, DIMENSION -> Optional.empty(); // finding one can stop the server for seconds
         };
     }

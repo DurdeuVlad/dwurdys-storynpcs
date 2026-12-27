@@ -23,7 +23,7 @@ import java.util.List;
  */
 final class Gestures {
     /** SIT is up to the windows: somebody who sits needs a seat, which each client gets by itself. */
-    enum Gesture { NONE, WAVE, CHEER, CLAP, HAMMER, STIR, POINT, AIM, NOD, SHAKE_HEAD, BOW, CRAWL, LIE, SIT, DANCE }
+    enum Gesture { NONE, WAVE, CHEER, CLAP, HAMMER, STIR, POINT, AIM, NOD, SHAKE_HEAD, BOW, CRAWL, LIE, SIT, DANCE, RAISE, GUARD }
 
     private static final String SIT = "sit_on_ground";
     private static final int POSE = 6;
@@ -68,6 +68,8 @@ final class Gestures {
             case STIR -> arm.hold(up ? ItemUseAnimation.BRUSH : ItemUseAnimation.BLOCK);
             case POINT -> arm.hold(ItemUseAnimation.TOOT_HORN);
             case AIM -> arm.hold(ItemUseAnimation.BOW);
+            case RAISE -> arm.hold(ItemUseAnimation.TRIDENT);
+            case GUARD -> arm.hold(ItemUseAnimation.BLOCK);
             case NOD -> look(0, wave * 25);
             case SHAKE_HEAD -> look(wave * 32, npc.getXRot());
             case BOW -> {
@@ -116,15 +118,17 @@ final class Gestures {
     static Gesture like(String animation) {
         return switch (animation) {
             case "wave" -> Gesture.WAVE;
-            case "cheer" -> Gesture.CHEER;
+            case "cheer", "roar" -> Gesture.CHEER;
             case "clap" -> Gesture.CLAP;
-            case "hammer" -> Gesture.HAMMER;
+            case "hammer", "slam" -> Gesture.HAMMER;
             case "sweep", "stir" -> Gesture.STIR;
-            case "point", "drink" -> Gesture.POINT;
+            case "point", "drink", "charge" -> Gesture.POINT;
             case "hug", "aim" -> Gesture.AIM;
             case "yes" -> Gesture.NOD;
             case "no", "look_around" -> Gesture.SHAKE_HEAD;
-            case "bow" -> Gesture.BOW;
+            case "bow", "charge_ready" -> Gesture.BOW;
+            case "slam_ready", "roar_ready", "call_down" -> Gesture.RAISE;
+            case "guard_up" -> Gesture.GUARD;
             case "crawl" -> Gesture.CRAWL;
             case "lie_down" -> Gesture.LIE;
             case SIT -> Gesture.SIT;

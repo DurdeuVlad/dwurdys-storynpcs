@@ -27,9 +27,11 @@ def rules = [
         [/new net\.minecraft\.server\.level\.ServerBossEvent\(java\.util\.UUID\.randomUUID\(\),/, 'new net.minecraft.server.level.ServerBossEvent('],
 
         // The tools are vanilla items with a mark.
-        [/class (Npc\w+Item|NbtBookItem) extends Item implements/, 'class $1 extends com.storynpcs.lite.ToolItem implements'],
+        [/class (Npc\w+Item|NbtBookItem|RegionWandItem) extends Item implements/, 'class $1 extends com.storynpcs.lite.ToolItem implements'],
         [/[\w.]*CreatorToolItem\.isCreatorTool\((player\.\w+\(\w*\))\.getItem\(\)\)/, 'com.storynpcs.lite.Tool.isTool($1)'],
         [/stack\.getItem\(\) instanceof NpcWandItem/, 'com.storynpcs.item.StoryNpcsItems.NPC_WAND.is(stack)'],
+        [/([\w.]+(?:\(\))?)\.getItem\(\) instanceof RegionWandItem/, 'com.storynpcs.item.StoryNpcsItems.REGION_WAND.is($1)'],
+        [/new ItemStack\(StoryNpcsItems\.REGION_WAND\.get\(\)\)/, 'StoryNpcsItems.REGION_WAND.toStack()'],
         [/s\.is\(wand\.get\(\)\)/, 'wand.is(s)'],
         [/new ItemStack\(wand\.get\(\)\)/, 'wand.toStack()'],
         [/stack\.set\(DataComponents\.CUSTOM_DATA, CustomData\.of\(tag\)\)/, 'CustomData.update(DataComponents.CUSTOM_DATA, stack, all -> all.merge(tag))'],
@@ -37,7 +39,7 @@ def rules = [
         // Names that changed between Minecraft 1.21.11 and 26.1.
         [/(?<![\w.])(player|p|event\.getEntity\(\))\.sendSystemMessage\(/, 'com.storynpcs.lite.Paper.chat($1).sendSystemMessage('],
         [/\.getOverworldClockTime\(\)/, '.getDayTime()'],
-        [/net\.minecraft\.world\.item\.ItemStackTemplate\.fromNonEmptyStack\((\w+)\)/, '$1'],
+        [/net\.minecraft\.world\.item\.ItemStackTemplate\.fromNonEmptyStack\((\w+(?:\.get\(\w+\))?)\)/, '$1'],
         [/\.entityTags\(\)/, '.getTags()'],
         [/victim\.is\(/, 'victim.getType().is('],
         [/BlockTags\.SUBSTRATE_OVERWORLD/, 'BlockTags.DIRT'],
@@ -103,7 +105,7 @@ $0'''],
 
         // Questions to NeoForge.
         [/player\.isAddedToLevel\(\) && /, ''],
-        [/net\.neoforged\.neoforge\.event\.EventHooks\.getExperienceDrop\(\s*this, owner, (getExperienceReward\(level, killer\))\)/, '$1'],
+        [/net\.neoforged\.neoforge\.event\.EventHooks\.getExperienceDrop\(\s*this, owner, (experienceFor\(getExperienceReward\(level, killer\), owner\))\)/, '$1'],
         [/net\.neoforged\.neoforge\.common\.CommonHooks\.canEntityDestroy\(/, 'com.storynpcs.lite.Paper.mayBreak('],
         [/net\.neoforged\.neoforge\.event\.EventHooks\.finalizeMobSpawn\(\s*mob, /, 'mob.finalizeSpawn('],
         [/(?s)for \(var node : net\.neoforged[\w.]+PermissionAPI\.getRegisteredNodes\(\)\) \{.*?return false; \/\/ unregistered node[^\n]*/, 'return player.getBukkitEntity().hasPermission(permTarget);'],

@@ -144,7 +144,7 @@ public final class WorldScreen extends UiScreen {
                 commands.add(new Command("remove", true, this::delete));
             }
             case PLAYERS, HISTORY -> commands.add(new Command("open", true, this::openSelected));
-            case TRAVEL, SPAWNERS -> {
+            case REGIONS, TRAVEL, SPAWNERS -> {
                 commands.add(new Command("new_here", false, this::create));
                 commands.add(new Command("edit", true, this::openSelected));
                 commands.add(new Command("go_there", true, () -> send(Action.GO_THERE, selectedId())));

@@ -1,0 +1,71 @@
+# A boss with three phases. Copy it to world/storynpcs/definitions/npcs/ and run /storynpcs reload,
+# then place it with /storynpcs npc spawn storynpcs:bandit_chief. It needs nothing else.
+# In the game, the same boss is the starting point "Boss" of a new NPC.
+id: "storynpcs:bandit_chief"
+display:
+  name: "Gorm"
+  title: "Bandit chief"
+  skinTexture: "storynpcs:textures/entity/mercenary.png"
+  modelSize: 6              # 5 is a normal person
+  bossBarMode: 2            # its health shows on the screen during a fight
+stats:
+  maxHealth: 300
+  attackDamage: 1           # its weapon adds 5: plain blows hurt less than the attacks below
+  xpReward: 100
+ai:
+  tacticalStance: "AGGRESSIVE"
+  returnToStart: true
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+  lootFor: "FIGHTERS"       # everybody who fought gets drops of their own
+  drops:
+    - item: { itemId: "minecraft:emerald", count: 8 }
+      chancePercent: 100
+    - item: { itemId: "minecraft:diamond", count: 1 }
+      chancePercent: 50
+
+boss:
+  arenaRadius: 24           # who leaves is out of the fight and can't hurt it from there
+  startRadius: 10           # the fight begins when a player comes this near
+  resetSeconds: 8           # so long after the last fighter is gone it has full health again
+  healthPerPlayerPercent: 50
+  damagePerPlayerPercent: 5
+  startLine: "Another hero? My men were getting bored."
+  resetLine: "Run and tell the others!"
+
+  attacks:                  # in every phase
+    - type: "CIRCLE"
+      damage: 10
+      warningTicks: 20      # 20 ticks are one second: time to step out
+
+  phases:
+    - name: "Alone"         # the first phase begins with the fight
+      attacks:
+        - { type: "CHARGE", aim: "FARTHEST" }
+
+    - name: "With his men"
+      belowHealthPercent: 65
+      line: "To me, lads! Cut them down!"
+      helper: "minecraft:pillager"      # or an NPC of yours
+      helperCount: 2
+      attacks:
+        - { type: "CONE" }
+        - { type: "SHIELD", whileHelpersLive: true }
+
+    - name: "Furious"
+      belowHealthPercent: 30
+      line: "Enough! Now you see what I am!"
+      damagePercent: 120
+      pauseTicks: 20        # half the usual rest between attacks
+      look:
+        modelSize: 8
+        tint: 0xFF9080
+        bossBarColor: "RED"
+        movementSpeed: 0.32
+        equipment:
+          RIGHT_HAND: { itemId: "minecraft:netherite_sword", count: 1 }
+      attacks:
+        - { type: "ROCKS" }
+        - { type: "CHARGE", aim: "FARTHEST" }
+        - { type: "CONE" }

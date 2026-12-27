@@ -140,11 +140,12 @@ final class QuestEditor extends FormWindow {
     @Override void buttons(Window window, Buttons add) {
         Quest quest = model.getEditing();
         var world = StoryNpcsAccess.require(desk.player).getRegistry();
+        var others = StoryNpcsAccess.require(desk.player).getIntegrations();
         List<QuestObjective> objectives = quest.getObjectives();
         for (int i = 0; i < objectives.size(); i++) {
             int index = i;
             add.add(Component.translatable("gui.storynpcs.lite.objective", QuestText
-                    .objective(objectives.get(i), world), objectives.get(i).getRequiredCount()), null, () -> edit(RowKind.OBJECTIVE, index));
+                    .objective(objectives.get(i), world, others), objectives.get(i).getRequiredCount()), null, () -> edit(RowKind.OBJECTIVE, index));
         }
         add.add(Component.translatable("gui.storynpcs.lite.add_objective").withStyle(ChatFormatting.GREEN), null,
                 () -> edit(RowKind.OBJECTIVE, -1));
@@ -152,7 +153,7 @@ final class QuestEditor extends FormWindow {
         for (int i = 0; i < rewards.size(); i++) {
             int index = i;
             add.add(Component.translatable("gui.storynpcs.lite.reward", QuestText
-                    .reward(rewards.get(i), world)), null, () -> edit(RowKind.REWARD, index));
+                    .reward(rewards.get(i), world, others)), null, () -> edit(RowKind.REWARD, index));
         }
         add.add(Component.translatable("gui.storynpcs.lite.add_reward").withStyle(ChatFormatting.GREEN), null,
                 () -> edit(RowKind.REWARD, -1));

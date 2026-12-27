@@ -44,6 +44,14 @@ public class NaturalSpawnRule {
     @JsonProperty
     private boolean enabled = true;
 
+    /** Only in this region; null is anywhere. */
+    @com.fasterxml.jackson.annotation.JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.common.NamespacedId regionId;
+
+    public com.storynpcs.domain.common.NamespacedId getRegionId() { return regionId; }
+    public void setRegionId(com.storynpcs.domain.common.NamespacedId regionId) { this.regionId = regionId; }
+
     public NaturalSpawnRule() {}
 
     public int getSchemaVersion() { return schemaVersion; }

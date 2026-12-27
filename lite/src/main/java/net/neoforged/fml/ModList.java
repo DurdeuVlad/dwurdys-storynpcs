@@ -1,6 +1,9 @@
 package net.neoforged.fml;
 
+import net.neoforged.neoforgespi.language.IModInfo;
+
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -13,7 +16,9 @@ public final class ModList {
 
     public static ModList get() { return LIST; }
 
-    public void add(String id, String version) { mods.put(id, new ModContainer(version)); }
+    public void add(ModContainer mod) { mods.put(mod.getModInfo().getModId(), mod); }
+
+    public List<IModInfo> getMods() { return mods.values().stream().map(ModContainer::getModInfo).toList(); }
 
     public boolean isLoaded(String id) { return mods.containsKey(id); }
 

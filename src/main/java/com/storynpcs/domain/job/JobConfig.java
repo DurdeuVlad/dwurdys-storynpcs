@@ -34,11 +34,18 @@ public class JobConfig {
 
     public enum SpawnWhen { ALWAYS, FIGHTING }
 
+    /**
+     * Where a cook has its ingredients from. With its own it cooks for show, uses nothing up and leaves no
+     * meal behind; otherwise it takes them out of chests nearby and puts the meals back there.
+     */
+    public enum CookSupplies { OWN, CHEST }
+
     public static final int MAX_GIFTS = 18;
     public static final int MAX_GIFT_CONDITIONS = 8;
     public static final int MAX_EFFECTS = 8;
     public static final int MAX_SPAWN_KINDS = 16;
     public static final int MAX_GUARD_MOBS = 128;
+    public static final int MAX_MEALS = 16;
 
     @JsonProperty(required = true)
     private JobType type;
@@ -79,7 +86,7 @@ public class JobConfig {
     @JsonProperty
     private boolean spawnsLeave;
 
-    /** FARMER/BUILDER: work radius in blocks. */
+    /** FARMER/BUILDER/COOK: work radius in blocks. */
     @JsonProperty
     private double workRadiusBlocks = 8.0;
 
@@ -152,7 +159,7 @@ public class JobConfig {
     private boolean buildMaintain = true;
 
     /**
-     * FARMER/BUILDER: the NPC walks to its work and does it by hand. When off,
+     * FARMER/BUILDER/COOK: the NPC walks to its work and does it by hand. When off,
      * it stands still and the work happens around it.
      */
     @JsonProperty
@@ -165,6 +172,21 @@ public class JobConfig {
     /** FARMER: also cuts ripe crops, sows them again and brings the harvest to a chest nearby. */
     @JsonProperty
     private boolean farmHarvest;
+
+    /**
+     * COOK: the meals it cooks, one after the other. While the list is empty, a cook for a shop cooks what
+     * the shop sells, and any other cook everything it can.
+     */
+    @JsonProperty
+    private List<NamespacedId> cookMeals = new ArrayList<>();
+    @JsonProperty
+    private CookSupplies cookSupplies = CookSupplies.OWN;
+    /** COOK: a cooked meal fills up what the NPC's own shop has sold of it. */
+    @JsonProperty
+    private boolean cookForShop;
+    /** COOK: rest between two dishes. */
+    @JsonProperty
+    private int cookPauseTicks = 200;
 
     public JobConfig() {}
 
@@ -273,6 +295,27 @@ public class JobConfig {
 
     public boolean isFarmHarvest() { return farmHarvest; }
     public void setFarmHarvest(boolean farmHarvest) { this.farmHarvest = farmHarvest; }
+
+    public List<NamespacedId> getCookMeals() { return List.copyOf(cookMeals); }
+    public void setCookMeals(Collection<NamespacedId> cookMeals) {
+        this.cookMeals = bounded(distinct(cookMeals), MAX_MEALS, "cookMeals");
+    }
+
+    public CookSupplies getCookSupplies() { return cookSupplies; }
+    public void setCookSupplies(CookSupplies cookSupplies) {
+        this.cookSupplies = cookSupplies == null ? CookSupplies.OWN : cookSupplies;
+    }
+
+    public boolean isCookForShop() { return cookForShop; }
+    public void setCookForShop(boolean cookForShop) { this.cookForShop = cookForShop; }
+
+    public int getCookPauseTicks() { return cookPauseTicks; }
+    public void setCookPauseTicks(int cookPauseTicks) {
+        if (cookPauseTicks < 0 || cookPauseTicks > 72_000) {
+            throw new IllegalArgumentException("cookPauseTicks must be in [0,72000]");
+        }
+        this.cookPauseTicks = cookPauseTicks;
+    }
 
     /** What an ITEM_GIVER gives, also when the file still names a single item. */
     public List<NpcItemStack> effectiveGifts() {

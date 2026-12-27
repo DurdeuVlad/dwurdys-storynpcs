@@ -16,6 +16,7 @@ public final class StoryNpcsItems {
     public static final Tool NPC_TELEPORTER = new Tool("npc_teleporter", NpcTeleporterItem::new);
     public static final Tool NPC_REMOVER = new Tool("npc_remover", NpcRemoverItem::new);
     public static final Tool NPC_SOULSTONE = new Tool("npc_soulstone", NpcSoulStoneItem::new);
+    public static final Tool REGION_WAND = new Tool("region_wand", RegionWandItem::new);
 
     public static void register(IEventBus modEventBus) {}
 }

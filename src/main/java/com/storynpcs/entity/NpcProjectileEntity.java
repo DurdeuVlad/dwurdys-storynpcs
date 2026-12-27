@@ -64,7 +64,8 @@ public class NpcProjectileEntity extends AbstractArrow {
     /** Applies the authored ranged contract; call before {@link #shoot}. */
     public void configure(NpcStats.Ranged ranged, LivingEntity owner) {
         setOwner(owner);
-        this.authoredDamage = ranged.getDamage();
+        this.authoredDamage = owner instanceof StoryNpcEntity npc
+                ? npc.levelDamage(ranged.getDamage()) : ranged.getDamage();
         setBaseDamage(this.authoredDamage);
         this.areaDamageRadius = ranged.getAreaDamage();
         this.trailParticleId = ranged.hasTrail() ? ranged.getTrailParticleId() : "";

@@ -305,4 +305,55 @@ class NpcAbilityControllerTest {
         assertThat(matches).hasSize(1);
         return matches.get(0);
     }
+
+    // ---- spells ----
+
+    private static NpcAbility spell(String name, long cooldown) {
+        var a = ability(AbilityType.SPELL, AbilityTrigger.UPDATE);
+        a.setSpell("irons_spellbooks:" + name);
+        a.setCooldownTicks(cooldown);
+        return a;
+    }
+
+    private static List<String> cast(NpcAbilityController controller, List<NpcAbility> all, long tick) {
+        return controller.onUpdate(all, input(8, 64, 0, 0, tick)).stream().map(out -> out.spell().getSpell().substring(17)).toList();
+    }
+
+    @Test
+    void castsOneSpellAtATimeAndEachInTurn() {
+        var all = List.of(spell("a", 0), spell("b", 0), spell("c", 100));
+        var controller = alwaysFire();
+        assertThat(cast(controller, all, 100)).containsExactly("a");
+        assertThat(cast(controller, all, 110)).containsExactly("b");
+        assertThat(cast(controller, all, 120)).containsExactly("c");
+        assertThat(cast(controller, all, 130)).containsExactly("a");
+        assertThat(cast(controller, all, 140)).containsExactly("b");
+        assertThat(cast(controller, all, 150)).as("c still pauses").containsExactly("a");
+    }
+
+    @Test
+    void aSpellWaitsWhileAnotherRunsAndOneThatFailedComesBackSoon() {
+        var free = new java.util.concurrent.atomic.AtomicBoolean();
+        var controller = new NpcAbilityController(() -> 0.0, free::get);
+        var heal = spell("heal", 600);
+        assertThat(cast(controller, List.of(heal), 100)).isEmpty();
+        free.set(true);
+        assertThat(cast(controller, List.of(heal), 110)).containsExactly("heal");
+        controller.spellFailed(heal, 110);
+        assertThat(cast(controller, List.of(heal), 120)).isEmpty();
+        assertThat(cast(controller, List.of(heal), 130)).as("not 600 ticks later").containsExactly("heal");
+        assertThat(cast(controller, List.of(heal), 160)).isEmpty();
+    }
+
+    @Test
+    void aSpellForAHurtNpcWaitsForThatAndAFarTargetForItsRange() {
+        var heal = spell("heal", 0);
+        heal.setBelowHealthPercent(50);
+        assertThat(cast(alwaysFire(), List.of(heal), 100)).isEmpty();
+        heal.setBelowHealthPercent(100);
+        heal.setRange(7.0);
+        assertThat(cast(alwaysFire(), List.of(heal), 100)).isEmpty();
+        heal.setRange(9.0);
+        assertThat(cast(alwaysFire(), List.of(heal), 100)).containsExactly("heal");
+    }
 }

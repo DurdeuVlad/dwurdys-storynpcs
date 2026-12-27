@@ -3,8 +3,10 @@ package com.storynpcs.runtime.job;
 import com.storynpcs.entity.SavedTags;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.job.JobConfig;
 import com.storynpcs.domain.job.JobInstance;
+import com.storynpcs.domain.level.LevelSource;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
 import com.storynpcs.runtime.NpcGestures;
@@ -66,24 +68,50 @@ public final class SummonerWork {
         for (int i = 0; i < wanted && !kinds.isEmpty(); i++) {
             int turn = config.getSpawnOrder() == JobConfig.SpawnOrder.RANDOM
                     ? npc.getRandom().nextInt(kinds.size()) : job.nextTurn(kinds.size());
-            Mob mob = kinds.get(turn).create();
-            BlockPos place = mob == null ? null : findPlace(npc, level, mob, config.getWorkRadiusBlocks());
-            if (place == null) continue;
-            mob.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, npc.getRandom().nextFloat() * 360.0F, 0.0F);
-            SavedTags.putUuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY, npc.getUUID());
-            if (mob instanceof StoryNpcEntity) {
-                // Not saved with the chunk: the job refills them, so an unloaded
-                // copy can never come back on top of its replacement.
-                mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
-            } else {
-                net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(
-                        mob, level, level.getCurrentDifficultyAt(place), EntitySpawnReason.MOB_SUMMONED, null);
-            }
-            level.addFreshEntityWithPassengers(mob);
-            job.setCalled(true);
-            NpcGestures.summon(npc, mob);
-            if (target != null) sendAt(mob, target);
+            if (call(npc, level, kinds.get(turn), config.getWorkRadiusBlocks(), target, false) != null) job.setCalled(true);
         }
+    }
+
+    /** One of a kind comes to the NPC's side, or null when there is no room for it. */
+    private static @Nullable Mob call(StoryNpcEntity npc, ServerLevel level, Caller kind, double radius,
+                                      @Nullable LivingEntity target, boolean withItsLevel) {
+        Mob mob = kind.create();
+        BlockPos place = mob == null ? null : findPlace(npc, level, mob, radius);
+        if (place == null) return null;
+        mob.snapTo(place.getX() + 0.5, place.getY(), place.getZ() + 0.5, npc.getRandom().nextFloat() * 360.0F, 0.0F);
+        SavedTags.putUuid(mob.getPersistentData(), NpcJobRuntime.JOB_SPAWNER_KEY, npc.getUUID());
+        if (mob instanceof StoryNpcEntity helper) {
+            var levels = helper.getDefinition().map(NpcDefinition::getLevel).orElse(null);
+            if (levels == null ? withItsLevel : levels.getFrom() == LevelSource.CALLER) helper.takeLevelOf(npc);
+            // Not saved with the chunk: the job refills them, so an unloaded
+            // copy can never come back on top of its replacement.
+            mob.getPersistentData().putBoolean(StoryNpcEntity.TRANSIENT_KEY, true);
+        } else {
+            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(
+                    mob, level, level.getCurrentDifficultyAt(place), EntitySpawnReason.MOB_SUMMONED, null);
+        }
+        level.addFreshEntityWithPassengers(mob);
+        NpcGestures.summon(npc, mob);
+        if (target != null) sendAt(mob, target);
+        return mob;
+    }
+
+    /**
+     * Calls helpers without a job, for a boss. NPCs without a level of their own get that of the boss.
+     *
+     * @param id an NPC of this server, or a kind of mob
+     */
+    public static List<Mob> callHelpers(StoryNpcEntity npc, ServerLevel level, NamespacedId id, int count,
+                                        double radius, @Nullable LivingEntity target) {
+        List<Caller> kinds = new ArrayList<>();
+        addNpc(kinds, level, id);
+        if (kinds.isEmpty()) addMob(kinds, level, id);
+        List<Mob> came = new ArrayList<>();
+        for (int i = 0; i < count && !kinds.isEmpty(); i++) {
+            Mob mob = call(npc, level, kinds.get(0), radius, target, true);
+            if (mob != null) came.add(mob);
+        }
+        return came;
     }
 
     /** Whoever this NPC called disappears, when it is set up that way. For the end of the NPC itself. */
@@ -112,11 +140,14 @@ public final class SummonerWork {
     }
 
     private static void dismiss(StoryNpcEntity npc, ServerLevel level) {
-        for (Mob mob : calledBy(npc, level)) {
-            if (belongsToPlayer(mob)) continue;
-            level.sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
-            mob.discard();
-        }
+        for (Mob mob : calledBy(npc, level)) sendAway(mob, level);
+    }
+
+    /** It disappears, unless a player has taken it over. */
+    public static void sendAway(Mob mob, ServerLevel level) {
+        if (belongsToPlayer(mob)) return;
+        level.sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+        mob.discard();
     }
 
     /** Counted in the whole level: those that wandered off still use a place. */
@@ -148,26 +179,29 @@ public final class SummonerWork {
     /** What can be called here and now: only NPCs and mobs that exist, and no monsters on Peaceful. */
     private static List<Caller> kinds(StoryNpcEntity npc, ServerLevel level, JobConfig config) {
         List<Caller> kinds = new ArrayList<>();
-        var mod = StoryNpcsAccess.mod(level);
-        for (NamespacedId id : config.effectiveSpawns()) {
-            if (mod != null && mod.getRegistry().getNpc(id).isPresent()) {
-                kinds.add(() -> {
-                    var called = StoryNpcRegistry.STORY_NPC.get().create(level, EntitySpawnReason.MOB_SUMMONED);
-                    if (called != null) called.setDefinitionId(id.toString());
-                    return called;
-                });
-            }
-        }
-        for (NamespacedId id : config.getSpawnMobs()) {
-            BuiltInRegistries.ENTITY_TYPE
-                    .getOptional(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath()))
-                    .filter(type -> type != StoryNpcRegistry.STORY_NPC.get()
-                            && (level.getDifficulty() != Difficulty.PEACEFUL || type.getCategory().isFriendly()))
-                    // The dragon needs its own fight around it, and a boat fights nobody.
-                    .ifPresent(type -> kinds.add(() ->
-                            type.create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob && !(mob instanceof EnderDragon) ? mob : null));
-        }
+        for (NamespacedId id : config.effectiveSpawns()) addNpc(kinds, level, id);
+        for (NamespacedId id : config.getSpawnMobs()) addMob(kinds, level, id);
         return kinds;
+    }
+
+    private static void addNpc(List<Caller> kinds, ServerLevel level, NamespacedId id) {
+        var mod = StoryNpcsAccess.mod(level);
+        if (mod == null || mod.getRegistry().getNpc(id).isEmpty()) return;
+        kinds.add(() -> {
+            var called = StoryNpcRegistry.STORY_NPC.get().create(level, EntitySpawnReason.MOB_SUMMONED);
+            if (called != null) called.setDefinitionId(id.toString());
+            return called;
+        });
+    }
+
+    private static void addMob(List<Caller> kinds, ServerLevel level, NamespacedId id) {
+        BuiltInRegistries.ENTITY_TYPE
+                .getOptional(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath()))
+                .filter(type -> type != StoryNpcRegistry.STORY_NPC.get()
+                        && (level.getDifficulty() != Difficulty.PEACEFUL || type.getCategory().isFriendly()))
+                // The dragon needs its own fight around it, and a boat fights nobody.
+                .ifPresent(type -> kinds.add(() ->
+                        type.create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob mob && !(mob instanceof EnderDragon) ? mob : null));
     }
 
     /**

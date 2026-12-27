@@ -87,7 +87,7 @@ public final class KillCredit {
     }
 
     /** The player, or the one whose companion, pet, arrow or potion did it. */
-    static ServerPlayer playerBehind(Entity entity) {
+    public static ServerPlayer playerBehind(Entity entity) {
         if (entity instanceof FakePlayer) return null;
         if (entity instanceof ServerPlayer player) return player;
         if (entity == null || entity.level().getServer() == null) return null;

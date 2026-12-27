@@ -60,6 +60,7 @@ public final class PartyFrames {
                 .limit(ClientboundPartyPayload.MAX_MEMBERS)
                 .map(member -> new Member(member.getUUID(), member.getGameProfile().name(),
                         member.getUUID().equals(party.leader()),
+                        mod.getPlayerLevels().shownTo(member),
                         Mth.ceil(member.getHealth()), Mth.ceil(member.getMaxHealth()), reach(player, member),
                         Optional.ofNullable(mod.getQuestWorldTracker().sharedStep(player, member))))
                 .toList();

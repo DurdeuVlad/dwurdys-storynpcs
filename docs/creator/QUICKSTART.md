@@ -15,6 +15,7 @@ Authoring is YAML-first. Each definition is one YAML document with a
 | `dialogues/` | `DialogueGraph` — nodes + option edges |
 | `quests/` | `Quest` — objectives, rewards, repeat policy |
 | `factions/` | `Faction` — standings and relationships |
+| `regions/` | `Region`: named areas with levels, music and rules, see [regions](REGIONS.md) |
 | `animations/` | `NpcAnimation`: poses an NPC moves through |
 
 ## 2. A multi-role NPC
@@ -322,7 +323,8 @@ display:
 
 These come with the mod: `wave`, `bow`, `yes`, `no`, `point`, `cheer`, `clap`, `hug`,
 `dance`, `hammer`, `sweep`, `stir`, `drink`, `look_around`, `think`, `cry`, `aim`,
-`sit_on_ground`, `lie_down`, `crawl` and `somersault`, all with `storynpcs:` in front.
+`sit_on_ground`, `lie_down`, `crawl`, `somersault`, and for bosses `slam_ready`, `slam`, `roar_ready`, `roar`,
+`charge_ready`, `charge`, `call_down` and `guard_up`, all with `storynpcs:` in front.
 A file with the same id replaces one of them.
 
 - In a conversation, an answer can have the action `PLAY_ANIMATION` with the id as `target`.

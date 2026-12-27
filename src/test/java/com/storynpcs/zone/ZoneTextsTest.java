@@ -66,6 +66,32 @@ class ZoneTextsTest {
     }
 
     @Test
+    void regionsMoveAndStayFromBottomToTop() throws IOException {
+        assertThat(ZoneTexts.move("regions", """
+                name: Mill
+                areas:
+                - x1: 1
+                  y1: -2032
+                  z1: 2
+                  x2: 3
+                  y2: 2031
+                  z2: 4
+                - {x1: 1, y1: 0, z1: 2, x2: 3, y2: 5, z2: 4}
+                """, TURNED, HERE)).isEqualTo("""
+                name: Mill
+                dimension: "minecraft:the_nether"
+                areas:
+                - x1: 117
+                  y1: -2032
+                  z1: 201
+                  x2: 115
+                  y2: 2031
+                  z2: 203
+                - {x1: 117, y1: 64, z1: 201, x2: 115, y2: 69, z2: 203}
+                """);
+    }
+
+    @Test
     void questTargetsMoveOnlyWhereTheyArePlaces() throws IOException {
         assertThat(ZoneTexts.move("quests", """
                 objectives:

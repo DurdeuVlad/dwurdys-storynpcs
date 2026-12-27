@@ -1,6 +1,7 @@
 package com.storynpcs.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.storynpcs.client.boss.BossShield;
 import com.storynpcs.domain.animation.AnimatedPart;
 import com.storynpcs.domain.animation.FigurePose;
 import com.storynpcs.domain.npc.DisplayProjection;
@@ -101,6 +102,7 @@ public class StoryNpcRenderer
         }
         MobBody mob = entity.mobBody();
         state.mob = mob == null ? null : MobBodyRenderer.extract(mob, entity, state, partialTick);
+        state.shielded = entity.showsShield();
         extractPlate(entity, state, partialTick);
     }
 
@@ -129,6 +131,7 @@ public class StoryNpcRenderer
         this.model = state.slim ? slimModel : wideModel;
         super.submit(state, poseStack, collector, camera);
         if (state.mob != null) MobBodyRenderer.submit(state.mob, state, poseStack, collector, camera);
+        if (state.shielded) BossShield.submit(state, poseStack, collector);
     }
 
     /** The human body is left out while a mob's own renderer does the work. */
@@ -350,6 +353,18 @@ public class StoryNpcRenderer
         return Optional.of(Component.literal(name).withStyle(s -> rgb == 0xFFFFFF ? s : s.withColor(rgb)));
     }
 
+    /** The level in front of the name, in the color that tells this player how hard the NPC is. */
+    private static Component withLevel(Component name, StoryNpcEntity entity) {
+        int level = entity.getNpcLevel();
+        if (level < 1) return name;
+        var mod = com.storynpcs.StoryNpcsAccess.mod(entity);
+        int own = mod == null ? 0 : mod.getLevelHud().level();
+        int color = own < 1 ? 0xFFFFFF : com.storynpcs.domain.level.LevelGap.of(level, own).color();
+        return Component.empty()
+                .append(com.storynpcs.entity.LevelText.of(level, entity.getNpcRank()).withColor(color))
+                .append(" ").append(name);
+    }
+
     /** The title, shown on its own smaller line below the name. */
     public static Optional<Component> formatTitle(Optional<NpcDefinition> defOpt) {
         return defOpt.map(NpcDefinition::getDisplay).map(NpcDisplay::getTitle)
@@ -401,7 +416,8 @@ public class StoryNpcRenderer
         if (!ClientHooks.isNameplateInRenderDistance(entity, state.distanceToCameraSq)) return;
         state.plateAnchor = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG,
                 0, entity.getYRot(partialTick));
-        state.nameLine = formatNameTag(definition, entity.isAggressive()).orElse(null);
+        state.nameLine = formatNameTag(definition, entity.isAggressive())
+                .map(plain -> withLevel(plain, entity)).orElse(null);
         state.titleLine = state.nameLine == null ? null : formatTitle(definition).orElse(null);
         // A speech bubble takes the place of the mark.
         state.markLine = NpcSpeechBubbles.isTalking(entity) ? null

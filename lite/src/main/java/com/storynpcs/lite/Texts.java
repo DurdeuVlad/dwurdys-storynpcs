@@ -80,7 +80,7 @@ public final class Texts implements Translator {
     }
 
     /** For what is kept, such as the name of an item: the client fills in nothing there. */
-    static net.minecraft.network.chat.Component written(net.minecraft.network.chat.Component text) {
+    public static net.minecraft.network.chat.Component written(net.minecraft.network.chat.Component text) {
         return PaperAdventure.asVanilla(GlobalTranslator.render(PaperAdventure.asAdventure(text), Locale.US));
     }
 

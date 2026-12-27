@@ -8,7 +8,9 @@ public class QuestReward {
         EXPERIENCE,
         ITEM,
         FACTION_POINTS,
-        COMMAND
+        COMMAND,
+        /** What another mod gives, see {@link QuestReward#getCustomType}. */
+        CUSTOM
     }
 
     @JsonProperty(required = true)
@@ -24,6 +26,11 @@ public class QuestReward {
     @JsonProperty
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private String itemData = "";
+
+    /** CUSTOM only: what is meant, such as {@code lifepath:skill_xp}; see {@link com.storynpcs.integration.OutsideKind}. */
+    @JsonProperty
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private String customType = "";
 
     public QuestReward() {}
 
@@ -41,6 +48,9 @@ public class QuestReward {
 
     public String getItemData() { return itemData; }
     public void setItemData(String itemData) { this.itemData = itemData == null ? "" : itemData; }
+
+    public String getCustomType() { return customType; }
+    public void setCustomType(String customType) { this.customType = customType == null ? "" : customType.trim(); }
 
     public int getAmount() { return amount; }
     public void setAmount(int amount) { this.amount = amount; }

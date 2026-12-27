@@ -29,6 +29,17 @@ public class StoryNpcState {
     public com.storynpcs.domain.npc.NpcPart getPart() { return part; }
     public void setPart(com.storynpcs.domain.npc.NpcPart part) { this.part = part; }
 
+    /** How the current phase of a boss fight makes it look, or {@code null}. Not saved: a restart ends the fight. */
+    private com.storynpcs.domain.boss.BossLook look;
+    private NpcDefinition dressed;
+    private NpcDefinition dressedFrom;
+
+    public com.storynpcs.domain.boss.BossLook getLook() { return look; }
+    public void setLook(com.storynpcs.domain.boss.BossLook look) {
+        this.look = look;
+        dressed = dressedFrom = null;
+    }
+
     public StoryNpcState() {
         this.definitionId = "";
         this.actorId = "";
@@ -81,12 +92,26 @@ public class StoryNpcState {
     }
 
     public Optional<NpcDefinition> resolveDefinition(DefinitionRegistry registry) {
+        Optional<NpcDefinition> npc = resolvePlainDefinition(registry);
+        return look == null ? npc : npc.map(this::dressed);
+    }
+
+    /** The definition without the look of a boss phase, so that its fight is the same object all along. */
+    public Optional<NpcDefinition> resolvePlainDefinition(DefinitionRegistry registry) {
         if (registry == null) {
             return Optional.empty();
         }
         NamespacedId id = parsedDefinitionId();
         Optional<NpcDefinition> npc = id == null ? Optional.empty() : registry.getNpc(id);
         return part == null ? npc : npc.map(part::playedBy);
+    }
+
+    private NpcDefinition dressed(NpcDefinition npc) {
+        if (dressed == null || dressedFrom != npc) {
+            dressed = look.wornBy(npc);
+            dressedFrom = npc;
+        }
+        return dressed;
     }
 
     /** Looked up several times per tick, so the id is only parsed when it changes. */
