@@ -3,6 +3,7 @@ package com.storynpcs.lite.window;
 import com.storynpcs.client.NpcMusic;
 import com.storynpcs.lite.Texts;
 import com.storynpcs.lite.editor.Editors;
+import com.storynpcs.lite.site.SiteLights;
 import com.storynpcs.network.*;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
@@ -11,8 +12,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.logging.Level;
 
 /** Shows with what Minecraft has what the mod would open in its own screens. */
@@ -20,8 +24,7 @@ public final class Screens {
     /** Pictures and movements that a client without the mod cannot show. */
     private static final Set<CustomPacketPayload.Type<?>> NOT_SHOWN =
             Set.of(ClientboundAnimationsPayload.TYPE, ClientboundSkinPayload.TYPE,
-                    ClientboundPlayerLevelPayload.TYPE, ClientboundWalletPayload.TYPE, ClientboundUpgradeRulesPayload.TYPE,
-                    ClientboundCutscenePayload.TYPE, ClientboundCutsceneLinePayload.TYPE, ClientboundFadePayload.TYPE);
+                    ClientboundPlayerLevelPayload.TYPE, ClientboundWalletPayload.TYPE, ClientboundUpgradeRulesPayload.TYPE);
 
     private final JavaPlugin plugin;
     private final Answers answers;
@@ -30,6 +33,9 @@ public final class Screens {
     private final Overheads overheads = new Overheads();
     private final Surroundings surroundings = new Surroundings();
     private final Editors editors;
+    private final Fades fades = new Fades();
+    /** Who sees a scene through its camera now. */
+    private final Map<UUID, Film> films = new HashMap<>();
 
     public Screens(JavaPlugin plugin, PayloadRegistrar mod) {
         this.plugin = plugin;
@@ -46,12 +52,33 @@ public final class Screens {
         surroundings.tick(player, tick);
         TaskBoard.tick(player, tick);
         AuctionHouse.tick(player, tick);
+        Film film = films.get(player.getUUID());
+        if (film != null && !film.tick(() -> answers.send(player, new ServerboundSkipCutscenePayload(false)))) endFilm(player);
+        fades.tick(player);
+    }
+
+    private void film(ServerPlayer player, ClientboundCutscenePayload scene) {
+        if (scene.shots().isEmpty()) endFilm(player);
+        else films.put(player.getUUID(), new Film(player, scene, fades, films.get(player.getUUID())));
+    }
+
+    private void endFilm(ServerPlayer player) {
+        Film film = films.remove(player.getUUID());
+        if (film == null) return;
+        film.end();
+        if (film.talk() != null && player.isAlive()) show(player, film.talk());
+    }
+
+    private void fade(ServerPlayer player, ClientboundFadePayload fade) {
+        if (!films.containsKey(player.getUUID())) fades.start(player, fade, player.getId(), player.position());
     }
 
     /** The client starts anew, after a death or in another world. */
     public void startsAnew(ServerPlayer player) {
         overheads.forget(player);
         surroundings.startsAnew(player);
+        fades.forget(player);
+        endFilm(player);
     }
 
     /** @param other whom this player no longer sees */
@@ -60,6 +87,8 @@ public final class Screens {
     public void left(ServerPlayer player) {
         editors.forget(player.getUUID());
         rolls.forget(player);
+        fades.forget(player);
+        films.remove(player.getUUID());
         AuctionHouse.forget(player);
     }
 
@@ -76,7 +105,17 @@ public final class Screens {
     }
 
     private void open(ServerPlayer player, CustomPacketPayload payload) {
+        Film film = films.get(player.getUUID());
         switch (payload) {
+            case ClientboundCutscenePayload scene -> film(player, scene);
+            case ClientboundCutsceneLinePayload line -> {
+                if (film != null) film.say(line);
+            }
+            case ClientboundFadePayload fade -> fade(player, fade);
+            case ClientboundSiteLightPayload box -> SiteLights.ask(player, box);
+            // What an NPC says now is not a window over the picture.
+            case ClientboundDialogueOpenPayload talk when film != null -> film.keep(talk);
+            case ClientboundDialogueClosePayload end when film != null -> film.keep(null);
             case ClientboundDialogueOpenPayload talk -> Talk.show(player, answers, talk, rolls.take(player));
             case ClientboundCheckRollPayload check -> rolls.show(player, check.roll());
             case ClientboundDialogueClosePayload end -> Window.close(player);

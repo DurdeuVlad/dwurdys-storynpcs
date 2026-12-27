@@ -2,6 +2,9 @@ package com.storynpcs.lite.entity;
 
 import com.mojang.datafixers.util.Pair;
 import com.storynpcs.entity.StoryNpcEntity;
+import com.storynpcs.runtime.site.SitePackets;
+import com.storynpcs.runtime.site.SiteSight;
+import com.storynpcs.runtime.site.SiteView;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
@@ -11,9 +14,11 @@ import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
@@ -28,12 +33,16 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
@@ -43,7 +52,24 @@ public final class Viewers {
     private static final String HANDLER = "storynpcs-lite";
     private static final Map<Integer, Disguise.Wearer> SEEN = new ConcurrentHashMap<>();
 
+    /** On their way to somebody who sees another block there, and right all the same. */
+    private static final Set<Packet<?>> PAST = Collections.newSetFromMap(Collections.synchronizedMap(new IdentityHashMap<>()));
+
     private Viewers() {}
+
+    /** Sends what belongs to a look, which would be held back or changed if it came from the world. */
+    public static void sendPast(ServerPlayer player, Packet<?> packet) {
+        if (!player.connection.connection.channel.isActive()) return;
+        PAST.add(packet);
+        player.connection.connection.send(packet);
+    }
+
+    /** The same for packets that a client takes over in one go. */
+    public static void sendPast(ServerPlayer player, List<Packet<? super ClientGamePacketListener>> packets) {
+        if (packets.isEmpty() || !player.connection.connection.channel.isActive()) return;
+        PAST.addAll(packets);
+        player.connection.connection.send(new ClientboundBundlePacket(packets));
+    }
 
     static <E extends Entity & Disguise.Wearer> Packet<ClientGamePacketListener> add(E entity, ServerEntity tracker) {
         SEEN.put(entity.getId(), entity);
@@ -187,11 +213,26 @@ public final class Viewers {
                         equipment.getSlots().forEach(slot -> now.wears(slot.getFirst(), slot.getSecond()));
                 case ClientboundRemoveEntitiesPacket gone -> gone.getEntityIds().forEach((int id) -> shown.remove(id));
                 case ClientboundRespawnPacket elsewhere -> shown.clear();
-                default -> {}
+                default -> {
+                    SiteView view = SiteSight.ofPlayer(player);
+                    if (PAST.remove(packet) || view == null) break;
+                    Packet<?> seen = SitePackets.seenBy(view, packet);
+                    if (seen != null) out.add((Packet<? super ClientGamePacketListener>) seen);
+                    if (packet instanceof ClientboundSectionBlocksUpdatePacket many) putBack(view, many, out);
+                    return seen != packet || out.size() > 1;
+                }
             }
             out.add((Packet<? super ClientGamePacketListener>) packet);
             return false;
         }
+    }
+
+    /** Many blocks of the world changed at once: those which the player sees otherwise become again what they were. */
+    private static void putBack(SiteView view, ClientboundSectionBlocksUpdatePacket changed, List<Packet<? super ClientGamePacketListener>> out) {
+        changed.runUpdates((pos, state) -> {
+            BlockState seen = view.at(pos);
+            if (seen != null && seen != state) out.add(new ClientboundBlockUpdatePacket(pos.immutable(), seen));
+        });
     }
 
     /**

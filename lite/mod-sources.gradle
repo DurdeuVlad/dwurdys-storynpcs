@@ -148,16 +148,29 @@ $0'''],
         [/if \(inChat != null\) player\.getSuffixes\(\)[^;]*;/, 'com.storynpcs.lite.NameTitles.inChat(player, inChat);'],
         [/if \(inTabList \|\| [^;]*player\.refreshTabListName\(\);/, 'com.storynpcs.lite.NameTitles.inTabList(player, inTabList ? behindName(worn) : null);'],
 
-        // Places that look different for each player need the mod, see runtime/site/Sites.java.
-        [/\s*\.then\(SiteCommands\.create\(\)\)/, ''],
-        [/com\.storynpcs\.command\.SiteCommands\.marked\(player\)\.map\(DefinitionForm::write\)\.orElse\(""\)/, '""'],
-        [/if \(payload\.section\(\) == WorldSection\.SITES\) com\.storynpcs\.command\.SiteCommands\.offer\([^;]*;/, ''],
-        [/if \(Right\.SITES\.has\(player\)\) text\.append[^;]*;/, ''],
-        // So does the camera of a scene. A scene that has one keeps it in its file and plays without it, and nobody is held or kept safe for a film they do not see.
-        [/if \(player instanceof FakePlayer \|\| player\.level\(\) != level/, 'if (!com.storynpcs.lite.Paper.shows(ClientboundCutscenePayload.TYPE) || player.level() != level'],
+        // What an NPC sees is asked of the NPC, what a player sees of a list, see runtime/site/SiteSight.java.
+        [/SeesSitesHere eyes = \(SeesSitesHere\) player;/, 'SiteSight.Eyes eyes = SiteSight.eyes(player);'],
+        [/\(\(SeesSitesHere\) player\)\.storynpcs.siteView\(\)/, 'SiteSight.of(player)'],
+        [/return player\.level\(\)\.getBlockCollisions\(player, body\)\.iterator\(\)\.hasNext\(\);/, 'return SiteSight.collides(player, body);'],
+        [/player\.connection\.getConnection\(\)\.send\(packet\);/, 'com.storynpcs.lite.entity.Viewers.sendPast(player, packet);'],
+        [/player\.pick\(player\.blockInteractionRange\(\), 1\.0F, true\)/, 'SiteSight.pick(player)'],
+        [/player\.sendOverlayMessage\(/, 'com.storynpcs.lite.Paper.chat(player).sendOverlayMessage('],
+        // Paper has its own way to know which chunks a player has.
+        [/player\.getChunkTrackingView\(\)\.contains\(/, 'com.storynpcs.lite.Paper.hasChunk(player, '],
+        // Paper asks for blocks in two ways more.
+        [/(?s)(implements BlockGetter \{)(?=.{0,200}view\.at\(pos\))/, '''$1
+        @Override public BlockState getBlockStateIfLoaded(BlockPos pos) {
+            BlockState seen = view.at(pos);
+            return seen == null ? world.getBlockStateIfLoaded(pos) : seen;
+        }
 
-        [/\s*\.then\(SceneCameraCommands\.create\([^)]*\)\)/, ''],
-        [/include\(camera\.build\(\)\);/, ''],
+        @Override public FluidState getFluidIfLoaded(BlockPos pos) {
+            BlockState seen = view.at(pos);
+            return seen == null ? world.getFluidIfLoaded(pos) : seen.getFluidState();
+        }
+'''],
+        // Packets are looked at beside the server thread, while somebody opens a door of the look.
+        [/this\.palette = new ArrayList<>\(states\.length\);/, 'this.palette = new java.util.concurrent.CopyOnWriteArrayList<>();'],
 
         // Questions to NeoForge.
         [/event\.getUseBlock\(\)\.isFalse\(\) \|\| /, ''],
@@ -183,8 +196,7 @@ tasks.register('modSources') {
             include '**/*.java'
             // Blocks of its own are what a player without the mod cannot see.
             exclude 'com/storynpcs/block/CarpentryBenchBlock.java', 'com/storynpcs/block/BenchMenu.java'
-            exclude 'com/storynpcs/runtime/site/SiteWorkshop.java', 'com/storynpcs/runtime/site/SiteJob.java',
-                    'com/storynpcs/runtime/site/SitePackets.java', 'com/storynpcs/command/SiteCommands.java'
+            exclude 'com/storynpcs/runtime/site/SeesSitesHere.java'
             // The words about skill checks are the only thing of the player's game that is asked for here.
             exclude { !it.directory && it.path.contains('/client/') && !it.path.endsWith('/client/check/CheckText.java') }
             exclude '**/gametest/**', '**/mixin/**', '**/package-info.java'

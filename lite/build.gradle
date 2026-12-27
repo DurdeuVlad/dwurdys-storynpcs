@@ -47,8 +47,6 @@ processResources {
         include 'data/storynpcs/**', 'assets/storynpcs/lang/**', 'assets/storynpcs/textures/entity/**'
         // The worlds of the dungeons are in dungeon_worlds, a data pack for this version of Minecraft.
         exclude 'data/storynpcs/dimension*/**', 'data/storynpcs/timeline/**'
-        // Sorrelwick is a winter that ends for each player on their own, which needs the mod.
-        exclude 'data/storynpcs/zones/frozen_village/**'
     }
 }
 
