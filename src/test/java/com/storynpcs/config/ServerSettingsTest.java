@@ -68,6 +68,27 @@ class ServerSettingsTest {
     }
 
     @Test
+    void aChangeSurvivesThatTheGameReadsAnOlderFile() throws IOException {
+        ServerSettings.NATURAL_SPAWN_ENABLED.set(false);
+        file.edit(ServerSettings.NATURAL_SPAWN_ENABLED.name(), true);
+
+        assertThat(ServerSettings.keepRecentChanges()).isTrue();
+        assertThat(ServerSettings.NATURAL_SPAWN_ENABLED.get()).isFalse();
+        ServerSettings.save();
+        assertThat(file.read().<Boolean>get(ServerSettings.NATURAL_SPAWN_ENABLED.name())).isFalse();
+        assertThat(ServerSettings.keepRecentChanges()).as("nothing is lost any more").isFalse();
+    }
+
+    @Test
+    void whoEditsTheFileLaterWins() {
+        ServerSettings.NATURAL_SPAWN_ENABLED.set(false);
+        file.edit(ServerSettings.NATURAL_SPAWN_ENABLED.name(), true);
+
+        assertThat(ServerSettings.keepRecentChanges(System.nanoTime() + 2 * ServerSettings.RECENT_NANOS)).isFalse();
+        assertThat(ServerSettings.NATURAL_SPAWN_ENABLED.get()).isTrue();
+    }
+
+    @Test
     void settingsHaveTheirDefaultWhileNoWorldIsOpen() {
         ServerSettings.NATURAL_SPAWN_ENABLED.set(false);
         file.close();

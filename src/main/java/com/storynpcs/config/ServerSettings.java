@@ -14,6 +14,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.time.DateTimeException;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Collection;
@@ -654,6 +655,24 @@ public final class ServerSettings {
     /** Only while a world is open. */
     public static boolean isLoaded() { return SPEC.isLoaded(); }
 
+    /** NeoForge reads a changed file after half a second; the rest is for a busy machine. */
+    static final long RECENT_NANOS = Duration.ofSeconds(2).toNanos();
+
+    /**
+     * Call this after the game read the file again. It reads on a thread of its own, so a setting changed in just that
+     * moment falls back to the old value, and the next change would write the old value to the file for good.
+     *
+     * @return whether a change was lost and is back; then {@link #save} writes it, on the thread of the server
+     */
+    public static boolean keepRecentChanges() { return keepRecentChanges(System.nanoTime()); }
+
+    static boolean keepRecentChanges(long nanoTime) {
+        if (!isLoaded()) return false;
+        boolean lost = false;
+        for (Setting<?> setting : ALL.values()) lost |= setting.keepRecentChange(nanoTime);
+        return lost;
+    }
+
     /** Writes the file. The game then reports a changed config, as after a change on the disk. */
-    static void save() { SPEC.save(); }
+    public static void save() { SPEC.save(); }
 }

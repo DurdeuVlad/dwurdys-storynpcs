@@ -67,6 +67,8 @@ The server and all players need this version.
 ### Fixed
 
 - A left click with a creator tool in creative mode broke the block that was clicked. Only the Region Wand was safe.
+- A setting changed by a command could fall back to its old value when another one was changed about half a second
+  earlier, for example by command blocks.
 
 ## [1.7.0] - 2026-12-27
 
