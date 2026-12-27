@@ -16,7 +16,13 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 legacyForge {
-    version = "${minecraft_version}-${forge_version}"
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        // On GitHub (CI=true) the plugin would not recompile Minecraft. The parameters of its classes are then all called
+        // "o", and javac refuses anonymous subclasses ("variable o is already defined") as soon as an annotation
+        // processor runs, such as the one of Mixin.
+        disableRecompilation = false
+    }
 
     runs {
         client {
