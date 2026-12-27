@@ -51,9 +51,15 @@ public final class NpcMusic {
 
     public static void stop(Slot slot) { SLOTS.remove(slot); }
 
+    /** Whether the player hears music of StoryNPCs now, or is about to. */
+    public static boolean isChosen() { return next() != null; }
+
+    private static Music next() {
+        return StoryNpcsClientConfig.PLAY_MUSIC.get() ? SLOTS.getOrDefault(Slot.FIGHT, SLOTS.get(Slot.REGION)) : null;
+    }
+
     private static void onSelect(SelectMusicEvent event) {
-        Music next = SLOTS.getOrDefault(Slot.FIGHT, SLOTS.get(Slot.REGION));
-        if (!StoryNpcsClientConfig.PLAY_MUSIC.get()) next = null;
+        Music next = next();
         Music before = CHOSEN.getAndSet(next);
         if (next == null && before != null) Minecraft.getInstance().getMusicManager().stopPlaying(before);
         if (next != null) event.setMusic(next);

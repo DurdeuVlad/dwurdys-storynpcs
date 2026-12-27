@@ -14,6 +14,7 @@ as it is. The server and all players need this version. Worlds from 1.6.1 open a
 On 26.1.2 only:
 
 - The list of mods shows the picture of StoryNPCs.
+- The music of a boss fight or a region also plays in the Pale Garden, where Minecraft turns all music off.
 
 ### Added
 
