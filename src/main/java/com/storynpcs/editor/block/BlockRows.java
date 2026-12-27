@@ -2,6 +2,7 @@ package com.storynpcs.editor.block;
 
 import com.storynpcs.domain.block.BenchSettings;
 import com.storynpcs.domain.block.BlockSettings;
+import com.storynpcs.domain.block.BoardSettings;
 import com.storynpcs.domain.block.BorderSettings;
 import com.storynpcs.domain.block.BuilderSettings;
 import com.storynpcs.domain.block.CopySettings;
@@ -48,6 +49,8 @@ final class BlockRows extends RowBuilder {
             case ScriptedSettings settings -> scripted(settings);
             case DoorSettings settings -> door(settings);
             case RankingSettings settings -> ranking(settings);
+            case BoardSettings settings -> hinted(pick("block.quest_board.board", Source.BOARD, settings::getBoard,
+                    settings::setBoard)).required();
             default -> throw new IllegalStateException("no rows for " + form.kind());
         }
         return rows();

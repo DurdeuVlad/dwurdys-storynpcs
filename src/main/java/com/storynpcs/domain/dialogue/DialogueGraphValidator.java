@@ -277,6 +277,8 @@ public final class DialogueGraphValidator {
             }
             case GIVE_TITLE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "title");
+            case OPEN_BOARD -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
+                    target, "board");
             case PLAY_ANIMATION -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",
                     target, "animation");
             case OPEN_ROLE -> {

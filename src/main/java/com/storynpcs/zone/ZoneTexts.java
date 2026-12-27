@@ -123,9 +123,13 @@ public final class ZoneTexts {
                     }
                     default -> {
                         if (!objects.isEmpty()) {
-                            objects.getLast().put(field, new Value(parser.getText(),
+                            Value value = new Value(parser.getText(),
                                     offset(text, parser.currentTokenLocation().getCharOffset()),
-                                    offset(text, parser.currentLocation().getCharOffset())));
+                                    offset(text, parser.currentLocation().getCharOffset()));
+                            objects.getLast().put(field, value);
+                            if (type.equals("boards") && path.getLast().equals("otherTargets")) {
+                                moveTarget(value, move, dimension, edits);
+                            }
                         }
                     }
                 }
@@ -184,18 +188,21 @@ public final class ZoneTexts {
                 if (path.endsWith("/at") || path.endsWith("/route/*")) movePoint(values, "x", "y", "z", move, false, edits);
             }
             case "quests" -> {
-                if (!path.endsWith("/objectives/*")) return;
-                Value kind = values.get("type");
-                if (kind != null && kind.text().equals("VISIT_LOCATION")) {
-                    moveTarget(values.get("target"), move, dimension, edits);
-                }
-                moveTarget(values.get("guide"), move, dimension, edits);
+                if (path.endsWith("/objectives/*")) moveQuestStep(values, move, dimension, edits);
+            }
+            case "boards" -> {
+                if (path.endsWith("/tasks/*/step")) moveQuestStep(values, move, dimension, edits);
             }
             case "scenes" -> {
                 if (path.endsWith("/steps/*")) moveStep(values.get("do"), values.get("value"), move, edits);
             }
             default -> { }
         }
+    }
+
+    /** Only places have commas, so nothing else is mistaken for one. */
+    private static void moveQuestStep(Map<String, Value> values, Move move, String dimension, List<Edit> edits) {
+        for (String place : List.of("target", "destination", "guide")) moveTarget(values.get(place), move, dimension, edits);
     }
 
     /** An event that says nothing about its dimension means the overworld, also when it is moved to another one. */

@@ -2,6 +2,7 @@ package com.storynpcs.permission;
 
 import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.scene.SceneStep;
+import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.dialogue.DialogueAction;
 import com.storynpcs.domain.dialogue.DialogueGraph;
 import com.storynpcs.domain.quest.Quest;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The server commands inside quests, conversations, scenes and world events. The server runs them with rights of
+ * The server commands inside quests, quest boards, conversations, scenes and world events. The server runs them with rights of
  * its own, so somebody who may only write quests could make themselves an operator with one. New
  * commands therefore need {@link Right#ADMIN}; those that are already there may stay.
  */
@@ -40,6 +41,15 @@ public final class ContentCommands {
         return !(before == null ? Set.<String>of() : of(before)).containsAll(of(after));
     }
 
+    public static boolean addsAny(@Nullable QuestBoard before, QuestBoard after) {
+        return !(before == null ? Set.<String>of() : of(before)).containsAll(of(after));
+    }
+
+    private static Set<String> of(QuestBoard board) {
+        return Stream.concat(Stream.of(board.getChest()), board.getTasks().stream().map(task -> task.getRewards()))
+                .flatMap(rewards -> commandsIn(rewards)).collect(Collectors.toSet());
+    }
+
     private static Set<String> of(WorldEvent event) { return event.getAllCommands().collect(Collectors.toSet()); }
 
     private static Set<String> of(DialogueGraph dialogue) {
@@ -53,9 +63,12 @@ public final class ContentCommands {
     }
 
     private static Set<String> of(Quest quest) {
-        return orNone(quest.getRewards()).stream()
-                .filter(reward -> reward != null && reward.getType() == QuestReward.Type.COMMAND)
-                .map(reward -> String.valueOf(reward.getTarget())).collect(Collectors.toSet());
+        return commandsIn(orNone(quest.getRewards())).collect(Collectors.toSet());
+    }
+
+    private static Stream<String> commandsIn(List<QuestReward> rewards) {
+        return rewards.stream().filter(reward -> reward != null && reward.getType() == QuestReward.Type.COMMAND)
+                .map(reward -> String.valueOf(reward.getTarget()));
     }
 
     private static Set<String> of(SceneDefinition scene) {

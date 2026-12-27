@@ -23,6 +23,16 @@ The server and all players need this version.
 - Steps and rewards of a quest have an editor of their own, with lists to choose from and buttons that take the place
   where you stand or the block you look at. A reward can have a wording of its own, also one that runs a command.
 - The [quest guide](docs/creator/QUESTS.md) lists every step and reward.
+- **Quest boards.** Every day each player finds other tasks on the board of your town, made by chance from the
+  templates that you write, such as "defeat 5 to 10 zombies or skeletons". They can swap a task that they do not like,
+  the first time for free, share one with their party, and open a chest after the last. A task can also be a whole
+  quest of yours.
+  - Players open a board at the new block **Quest Board**, or an NPC shows it in a conversation.
+  - New tasks come each day, each week or every few hours, and you say when a day begins.
+  - **An editor** on the page **Quest boards** of `/storynpcs hub`. New boards have four kinds of tasks and a chest. The
+    [guide](docs/creator/BOARDS.md) has a finished board to copy.
+- Command `/storynpcs board`, the permission `storynpcs.boards` and the sections `boards` and `days` in the
+  [settings](docs/CONFIGURATION.md).
 - **World events.** A raid, an invasion, a caravan or a world boss that begins at a time of the day, at a time of the real
   week, every so often, when players come near, after another event, or by command.
   - **Stages with a goal that everybody shares**: defeat the enemies, hold out, hold a place, gather items, or escort a

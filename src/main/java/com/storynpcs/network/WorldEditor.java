@@ -5,6 +5,7 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.api.event.RemoteAdminAuditEvent;
 import com.storynpcs.creator.scene.SceneDefinition;
+import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.editor.world.DefinitionForm;
 import com.storynpcs.editor.world.EntryIds;
@@ -42,8 +43,10 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 
 /** Answers the StoryNPCs screen: lists what there is, opens it, and does what an operator asks for. */
@@ -326,6 +329,13 @@ public final class WorldEditor {
         else editor.open(WorldSection.EVENTS, id.toString());
     }
 
+    /** @param id null for a new one */
+    public static void openBoard(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.BOARDS, "", "", "", 0);
+        else editor.open(WorldSection.BOARDS, id.toString());
+    }
+
     /** For commands: the form opens without the StoryNPCs screen behind it. */
     private static WorldEditor byItself(ServerPlayer player, StoryNpcs mod) {
         WorldEditor editor = new WorldEditor(player, mod);
@@ -357,22 +367,14 @@ public final class WorldEditor {
 
     private Outcome save(ServerboundWorldPayload payload) {
         if (payload.section() == WorldSection.PLAYERS) return savePlayer(payload);
-        if (payload.section() == WorldSection.SCENES && !Right.ADMIN.has(player)) {
-            var before = payload.id().isEmpty() ? null
-                    : mod.getRegistry().getScene(NamespacedId.of(payload.id())).orElse(null);
-            var after = DefinitionForm.read(SceneDefinition.class, payload.text());
-            if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
-                return Outcome.refused("error.permission", Right.ADMIN.nodeName());
-            }
-        }
-        if (payload.section() == WorldSection.EVENTS && !Right.ADMIN.has(player)) {
-            var before = payload.id().isEmpty() ? null
-                    : mod.getRegistry().getEvent(NamespacedId.of(payload.id())).orElse(null);
-            var after = DefinitionForm.read(WorldEvent.class, payload.text());
-            if (after.isPresent() && ContentCommands.addsAny(before, after.get())) {
-                return Outcome.refused("error.permission", Right.ADMIN.nodeName());
-            }
-        }
+        var registry = mod.getRegistry();
+        boolean addsCommands = switch (payload.section()) {
+            case SCENES -> adds(payload, SceneDefinition.class, registry::getScene, ContentCommands::addsAny);
+            case EVENTS -> adds(payload, WorldEvent.class, registry::getEvent, ContentCommands::addsAny);
+            case BOARDS -> adds(payload, QuestBoard.class, registry::getBoard, ContentCommands::addsAny);
+            default -> false;
+        };
+        if (addsCommands && !Right.ADMIN.has(player)) return Outcome.refused("error.permission", Right.ADMIN.nodeName());
         var family = entries.of(payload.section());
         var saved = family.save(mod, player.getUUID(), payload.id(), payload.text(), payload.revision(),
                 payload.requestId()).orElse(null);
@@ -382,6 +384,13 @@ public final class WorldEditor {
         }
         if (payload.section() == WorldSection.REGIONS && payload.id().isEmpty()) RegionWandItem.done(player);
         return new Outcome(true, WorldEntries.text("done.saved"), saved.id().toString(), saved.result().revision());
+    }
+
+    /** Whether an entry has commands that it did not have before. */
+    private static <T> boolean adds(ServerboundWorldPayload payload, Class<T> type,
+                                    Function<NamespacedId, Optional<T>> find, BiPredicate<T, T> addsAny) {
+        T before = payload.id().isEmpty() ? null : find.apply(NamespacedId.of(payload.id())).orElse(null);
+        return DefinitionForm.read(type, payload.text()).filter(after -> addsAny.test(before, after)).isPresent();
     }
 
     private Outcome savePlayer(ServerboundWorldPayload payload) {

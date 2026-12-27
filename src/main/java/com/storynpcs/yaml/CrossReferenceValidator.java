@@ -8,7 +8,6 @@ import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
-import com.storynpcs.domain.progression.QuestProgressState;
 import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.worldevent.WorldEvent;
 import com.storynpcs.domain.role.trainer.Lesson;
@@ -180,7 +179,7 @@ public class CrossReferenceValidator {
                         // Validate conditions
                         if (edge.getConditions() != null) {
                             for (DialogueCondition cond : edge.getConditions()) {
-                                validateCondition(graph.getId(), cond, registry, result);
+                                validateCondition("Dialogue '" + graph.getId() + "'", cond, registry, result);
                             }
                         }
 
@@ -223,13 +222,10 @@ public class CrossReferenceValidator {
 
             // Validate rewards (VULN-35)
             QuestPartChecks.rewards(owner, quest.getRewards(), registry, result);
-            if (quest.getTimeLimitSeconds() < 0 || quest.getTimeLimitSeconds() > Quest.MAX_TIME_LIMIT_SECONDS) {
-                result.addError("QUEST_TIME_LIMIT_INVALID", String.format(
-                        "%s timeLimitSeconds must be between 0 (no limit) and %d (found %d)", owner,
-                        Quest.MAX_TIME_LIMIT_SECONDS, quest.getTimeLimitSeconds()));
-            }
+            QuestPartChecks.timeLimit(owner, quest.getTimeLimitSeconds(), result);
         }
 
+        for (var board : registry.getAllBoards()) checkBoard(board, registry, result);
         for (WorldEvent event : registry.getAllEvents()) {
             String owner = "Event '" + event.getId() + "'";
             QuestPartChecks.rewards(owner, event.getRewards(), registry, result);
@@ -313,50 +309,50 @@ public class CrossReferenceValidator {
         };
     }
 
-    private static void validateCondition(NamespacedId graphId, DialogueCondition cond,
+    private static void validateCondition(String owner, DialogueCondition cond,
                                           DefinitionRegistry registry, ValidationResult result) {
         if (cond.getType() == DialogueCondition.Type.QUEST_STATUS) {
             try {
                 NamespacedId qid = NamespacedId.of(cond.getTarget());
                 if (registry.getQuest(qid).isEmpty()) {
                     result.addWarning("GRAPH_COND_QUEST_NOT_FOUND",
-                            String.format("Dialogue '%s' condition targets unknown quest '%s'", graphId, qid));
+                            String.format("%s condition targets unknown quest '%s'", owner, qid));
                 }
             } catch (Exception e) {
                 result.addError("GRAPH_COND_INVALID_ID",
-                        String.format("Dialogue '%s' condition has invalid target quest id '%s'", graphId, cond.getTarget()));
+                        String.format("%s condition has invalid target quest id '%s'", owner, cond.getTarget()));
             }
         } else if (cond.getType() == DialogueCondition.Type.FACTION_STANDING) {
             try {
                 NamespacedId fid = NamespacedId.of(cond.getTarget());
                 if (registry.getFaction(fid).isEmpty()) {
                     result.addError("GRAPH_COND_FACTION_NOT_FOUND",
-                            String.format("Dialogue '%s' condition targets unknown faction '%s'", graphId, fid));
+                            String.format("%s condition targets unknown faction '%s'", owner, fid));
                 }
             } catch (Exception e) {
                 result.addError("GRAPH_COND_INVALID_ID",
-                        String.format("Dialogue '%s' condition has invalid target faction id '%s'", graphId, cond.getTarget()));
+                        String.format("%s condition has invalid target faction id '%s'", owner, cond.getTarget()));
             }
         } else if (cond.getType() == DialogueCondition.Type.FACTION_POINTS) {
             try {
                 NamespacedId fid = NamespacedId.of(cond.getTarget());
                 if (registry.getFaction(fid).isEmpty()) {
                     result.addError("GRAPH_COND_FACTION_NOT_FOUND",
-                            String.format("Dialogue '%s' condition targets unknown faction '%s'", graphId, fid));
+                            String.format("%s condition targets unknown faction '%s'", owner, fid));
                 }
             } catch (Exception e) {
                 result.addError("GRAPH_COND_INVALID_ID",
-                        String.format("Dialogue '%s' condition has invalid target faction id '%s'", graphId, cond.getTarget()));
+                        String.format("%s condition has invalid target faction id '%s'", owner, cond.getTarget()));
             }
             if (cond.getValue() == null || cond.getValue().isBlank()) {
                 result.addError("GRAPH_COND_FACTION_POINTS_MISSING",
-                        String.format("Dialogue '%s' FACTION_POINTS condition is missing value", graphId));
+                        String.format("Dialogue '%s' FACTION_POINTS condition is missing value", owner));
             } else {
                 try {
                     Integer.parseInt(cond.getValue().trim());
                 } catch (NumberFormatException e) {
                     result.addError("GRAPH_COND_FACTION_POINTS_INVALID",
-                            String.format("Dialogue '%s' FACTION_POINTS condition has non-integer value '%s'", graphId, cond.getValue()));
+                            String.format("Dialogue '%s' FACTION_POINTS condition has non-integer value '%s'", owner, cond.getValue()));
                 }
             }
         }
@@ -407,6 +403,11 @@ public class CrossReferenceValidator {
                 result.addWarning("GRAPH_ACTION_TITLE_NOT_FOUND",
                         String.format("Dialogue '%s' gives unknown title '%s'", graphId, action.getTarget()));
             }
+        } else if (action.getType() == DialogueAction.Type.OPEN_BOARD) {
+            if (NamespacedId.parse(action.getTarget()).flatMap(registry::getBoard).isEmpty()) {
+                result.addWarning("GRAPH_ACTION_BOARD_NOT_FOUND",
+                        String.format("Dialogue '%s' opens unknown board '%s'", graphId, action.getTarget()));
+            }
         } else if (action.getType() == DialogueAction.Type.ADJUST_FACTION) {
             try {
                 NamespacedId fid = NamespacedId.of(action.getTarget());
@@ -429,6 +430,33 @@ public class CrossReferenceValidator {
                             String.format("Dialogue '%s' ADJUST_FACTION action has non-integer value '%s'", graphId, action.getValue()));
                 }
             }
+        }
+    }
+
+    /** Every target a task can get is checked like the target of a quest. */
+    private static void checkBoard(com.storynpcs.domain.board.QuestBoard board, DefinitionRegistry registry,
+                                   ValidationResult result) {
+        String owner = "Board '" + board.getId() + "'";
+        QuestPartChecks.rewards(owner + " chest", board.getChest(), registry, result);
+        for (DialogueCondition condition : board.getConditions()) validateCondition(owner, condition, registry, result);
+        for (var task : board.getTasks()) {
+            String where = owner + " task '" + task.getKey() + "'";
+            for (DialogueCondition condition : task.getConditions()) validateCondition(where, condition, registry, result);
+            if (task.getQuest() != null) {
+                if (com.storynpcs.domain.board.BoardRolls.isRoll(task.getQuest())
+                        || registry.getQuest(task.getQuest()).isEmpty()) {
+                    result.addError("BOARD_QUEST_MISSING", where + " is the quest '" + task.getQuest() + "', which does not exist");
+                }
+                continue;
+            }
+            for (String target : task.targets()) {
+                var step = task.getStep().copy();
+                step.setId(com.storynpcs.domain.board.BoardRolls.STEP);
+                step.setTarget(target);
+                QuestPartChecks.step(where, step, registry, result);
+            }
+            QuestPartChecks.rewards(where, task.getRewards(), registry, result);
+            QuestPartChecks.timeLimit(where, task.getTimeLimitSeconds(), result);
         }
     }
 

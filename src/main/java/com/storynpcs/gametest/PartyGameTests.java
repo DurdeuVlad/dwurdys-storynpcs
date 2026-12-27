@@ -286,7 +286,7 @@ public class PartyGameTests {
         return npc;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, String name) {
+    static ServerPlayer player(GameTestHelper helper, String name) {
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
                 new com.mojang.authlib.GameProfile(UUID.randomUUID(), name), false);
         var server = helper.getLevel().getServer();
@@ -300,7 +300,7 @@ public class PartyGameTests {
         return player;
     }
 
-    private static void leave(ServerPlayer... players) {
+    static void leave(ServerPlayer... players) {
         for (ServerPlayer player : players) player.getServer().getPlayerList().remove(player);
     }
 

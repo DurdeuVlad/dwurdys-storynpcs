@@ -61,7 +61,7 @@ final class ZoneSaving implements ZoneJob {
 
     /** Every kind of definition, by its folder. */
     private static final List<String> TYPES = List.of("npcs", "dialogues", "quests", "factions", "transports",
-            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "titles", "events", "guilayouts",
+            "templates", "spawners", "worldtools", "recipes", "scenes", "transforms", "naturalspawns", "regions", "titles", "events", "boards", "guilayouts",
             "presets", "scripts", "animations");
     /** Kinds that no NPC names, but that make NPCs do something. */
     private static final List<String> ABOUT_NPCS = List.of("scenes", "transforms");

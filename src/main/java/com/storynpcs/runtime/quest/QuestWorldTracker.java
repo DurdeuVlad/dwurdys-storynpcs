@@ -607,6 +607,7 @@ public final class QuestWorldTracker {
                         .replace("@player", player.getName().getString())));
             }
             rewardChoices.tell(player, done.received(), done.choices());
+            mod.getQuestBoards().onCompleted(player, questId);
             return;
         }
         order.add(questId);

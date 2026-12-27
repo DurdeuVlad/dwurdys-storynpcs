@@ -21,11 +21,13 @@ public class DialogueAction {
         /** Gives what another mod can give: customType names it, target which one, value how much. */
         CUSTOM,
         /** The player earns the title named by target. */
-        GIVE_TITLE;
+        GIVE_TITLE,
+        /** Opens the quest board named by target instead of going on with the conversation. */
+        OPEN_BOARD;
 
         /** Whether a line can do this by itself: it must not lead away from the line that is being said. */
         public boolean worksOnLine() {
-            return this != OPEN_ROLE && this != OPEN_DIALOGUE && this != CLOSE_DIALOGUE;
+            return this != OPEN_ROLE && this != OPEN_BOARD && this != OPEN_DIALOGUE && this != CLOSE_DIALOGUE;
         }
     }
 

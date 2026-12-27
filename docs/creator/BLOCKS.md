@@ -21,6 +21,7 @@ the Carpentry Bench are normal wooden blocks that players can take down, so prot
 | [Scripted Block](#scripted-block-and-story-door) | looks like any block and runs your scripts |
 | [Story Door](#scripted-block-and-story-door) | a door that opens only for the right players |
 | [Ranking Board](#ranking-board) | shows the best players of the server |
+| [Quest Board](#quest-board) | players pick up their tasks of the day |
 
 **Invisible blocks.** The Border and the Quest Location are invisible, and players walk through them.
 You see them while you hold the wand or the block itself. Blue lines show the space that a block has to
@@ -169,3 +170,9 @@ since 1.8.0.
 | `/storynpcs ranking refresh` | brings all boards up to date now |
 
 The commands need operator level 2 or the permission `storynpcs.players`.
+
+## Quest Board
+
+Players click it and see their tasks of the day. The only setting is which board it shows. Make one first:
+`/storynpcs hub`, **Quest boards**, **New**. More than one block can show the same board. See
+[quest boards](BOARDS.md).

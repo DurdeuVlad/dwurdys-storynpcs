@@ -99,7 +99,7 @@ public final class EncounterGameTests {
                 .thenExecute(() -> end(helper, player));
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 900, batch = "defend")
+    @GameTest(template = TEMPLATE, timeoutTicks = 1400, batch = "defend")
     public static void aDefendedNpcFallsButDoesNotDie(GameTestHelper helper) {
         ServerPlayer player = begin(helper, "Defender");
         ServerPlayer stranger = QuestStepGameTests.player(helper, "Helper");

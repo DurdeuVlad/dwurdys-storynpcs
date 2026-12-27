@@ -7,12 +7,15 @@ import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
+import com.storynpcs.domain.board.BoardTask;
+import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.level.LevelRange;
 import com.storynpcs.domain.progression.PlayerDataRecord;
 import com.storynpcs.domain.progression.PlayerDataRecord.Change;
 import com.storynpcs.domain.progression.PlayerDataRecord.Kind;
 import com.storynpcs.domain.progression.QuestProgressState.Status;
+import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.region.Region;
 import com.storynpcs.domain.region.RegionArea;
@@ -377,6 +380,106 @@ class WorldFormTest {
         assertEquals(Status.IN_PROGRESS, form.player().quests().get(NamespacedId.of("storynpcs", "other")));
     }
 
+    // ---- quest boards ----
+
+    private static QuestBoard savedBoard(BoardForm form) {
+        assertEquals(List.of(), form.problems().stream().map(WorldForm.Problem::text).toList());
+        QuestBoard board = DefinitionForm.read(QuestBoard.class, form.toJson()).orElseThrow();
+        board.setId(NamespacedId.of("storynpcs", "town"));
+        assertFalse(board.validate().hasErrors(), () -> board.validate().formatReport(5));
+        return board;
+    }
+
+    private static final String TASK = "world.board.task.4";
+
+    /** A board with a new task that is open. */
+    private BoardForm boardWithTask() {
+        BoardForm form = new BoardForm("", CATALOG, () -> here);
+        set(form, "world.board.name", "Town");
+        form.run(row(form, "world.board.task.add").run());
+        return form;
+    }
+
+    @Test
+    @DisplayName("A new board has tasks that work and only lacks a name")
+    void newBoard() {
+        BoardForm form = new BoardForm("", CATALOG, () -> here);
+        assertEquals(List.of("world.board.name"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, "world.board.name", " Town ");
+        assertEquals("Town", savedBoard(form).getName());
+        assertEquals(4, savedBoard(form).getTasks().size());
+    }
+
+    @Test
+    @DisplayName("A task is one step with targets and an amount by chance, or a whole quest")
+    void boardTasks() {
+        BoardForm form = boardWithTask();
+        assertEquals(List.of(TASK + ".step.target"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, TASK + ".step.target", "storynpcs:goblin");
+        set(form, TASK + ".most", "12");
+        set(form, TASK + ".other.0", "minecraft:wolf");
+        set(form, TASK + ".other.1", "minecraft:fox");
+        form.run(row(form, TASK + ".other.0").remove());
+        form.run(row(form, TASK + ".rewards.add").run());
+        set(form, TASK + ".grow", "true");
+        BoardTask task = savedBoard(form).getTasks().get(4);
+        assertEquals(List.of("storynpcs:goblin", "minecraft:fox"), task.targets());
+        assertEquals(5, task.leastCount());
+        assertEquals(12, task.highestCount());
+        assertTrue(task.isRewardsGrow());
+
+        set(form, TASK + ".most", "3");
+        assertEquals(1, form.problems().size(), "less than the smallest amount");
+        set(form, TASK + ".most", "");
+        assertEquals(5, savedBoard(form).getTasks().get(4).highestCount());
+
+        set(form, TASK + ".made", "QUEST");
+        assertEquals(TASK + ".quest", form.problems().getFirst().field().id());
+        form.run(row(form, TASK).run());
+        assertNull(form.problems().getFirst().field(), "a closed line is named");
+        form.run(row(form, TASK).run());
+        set(form, TASK + ".quest", QUEST.toString());
+        assertEquals(QUEST, savedBoard(form).getTasks().get(4).getQuest());
+        set(form, TASK + ".made", "STEP");
+        assertNull(savedBoard(form).getTasks().get(4).getQuest());
+        assertEquals("storynpcs:goblin", savedBoard(form).getTasks().get(4).getStep().getTarget(), "nothing is lost");
+    }
+
+    @Test
+    @DisplayName("The chest never needs more tasks than a player gets, and a board from a file comes back as it was")
+    void boardChest() {
+        BoardForm form = new BoardForm("", CATALOG, () -> here);
+        set(form, "world.board.name", "Town");
+        set(form, "world.board.for_chest", "5");
+        assertEquals(1, form.problems().size());
+        set(form, "world.board.for_chest", "2");
+        set(form, "world.board.swap.item", "minecraft:gold_ingot");
+        set(form, "world.board.reset", "HOURS");
+        set(form, "world.board.hours", "6");
+        savedBoard(form);
+        assertEquals(form.toJson(), new BoardForm(form.toJson(), CATALOG, () -> here).toJson());
+        set(form, "world.board.swap.most", "0");
+        assertTrue(form.fields(true).stream().noneMatch(field -> field.id().equals("world.board.swap.price")));
+    }
+
+    private List<WorldForm> openBoards() {
+        List<WorldForm> forms = new ArrayList<>();
+        for (QuestObjective.Type type : QuestObjective.Type.values()) {
+            BoardForm form = boardWithTask();
+            if (type != QuestObjective.Type.KILL_ENTITY) set(form, TASK + ".step.type", type.name());
+            if (type == QuestObjective.Type.KILL_ENTITY) set(form, TASK + ".step.target", "minecraft:wolf");
+            if (type != QuestObjective.Type.ESCORT_NPC) set(form, TASK + ".most", "50");
+            form.run(row(form, TASK + ".rewards.add").run());
+            set(form, "world.board.reset", "HOURS");
+            form.run(row(form, "world.board.condition.add").run());
+            forms.add(form);
+        }
+        BoardForm quest = boardWithTask();
+        set(quest, TASK + ".made", "QUEST");
+        forms.add(quest);
+        return forms;
+    }
+
     // ---- events ----
 
     private WorldEvent saved(EventForm form) {
@@ -590,12 +693,15 @@ class WorldFormTest {
                 new PlayerForm(PlayerForm.write(record()), CATALOG)));
         forms.addAll(scenes);
         forms.addAll(openEvents());
+        forms.addAll(openBoards());
         for (String error : List.of("no_stage", "defeat", "survive", "gather", "escort", "enemies", "start", "escort_anywhere",
-                "occupation", "reward", "time", "no_day", "days")) texts.exists(FormText.of("world.event.error." + error));
+                "occupation", "time", "no_day", "days")) texts.exists(FormText.of("world.event.error." + error));
         for (String line : List.of("start.line.real_time_day", "start.line.real_time_days", "start.line.chance",
-                "squad.line.later", "squad.line.point", "stage.line", "stage.line.enemies", "reward.line.other")) {
+                "squad.line.later", "squad.line.point", "stage.line", "stage.line.enemies")) {
             texts.exists(FormText.of("world.event." + line));
         }
+        for (String text : List.of("reward.line.other", "error.reward", "board.error.task", "board.error.amount",
+                "board.error.chest", "board.task.line.new", "board.task.line.quest")) texts.exists(FormText.of("world." + text));
         for (WorldForm form : forms) {
             var ids = new HashSet<String>();
             for (FormField field : form.fields(true)) {

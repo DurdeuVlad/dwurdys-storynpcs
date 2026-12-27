@@ -2,6 +2,9 @@ package com.storynpcs.service;
 
 import com.storynpcs.config.ServerSettings;
 import com.storynpcs.api.event.*;
+import com.storynpcs.domain.board.BoardBook;
+import com.storynpcs.domain.board.BoardRolls;
+import com.storynpcs.domain.board.BoardTask;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.domain.dialogue.*;
@@ -17,7 +20,6 @@ import com.storynpcs.domain.quest.Quest;
 import com.storynpcs.domain.quest.QuestObjective;
 import com.storynpcs.domain.quest.QuestReward;
 import com.storynpcs.domain.quest.QuestSerde;
-import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.integration.Integrations;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
@@ -135,7 +137,6 @@ public class StoryNpcsApplicationService {
      * Repeat-boundary policy applied at the canonical quest START gate:
      * UTC day starts and Monday week starts — deterministic across servers.
      */
-    private static final RepeatSchedule QUEST_REPEAT_SCHEDULE = RepeatSchedule.utcDefault();
 
     /** Luck of rewards that come only sometimes. */
     private volatile java.util.random.RandomGenerator rewardLuck = java.util.random.RandomGenerator.getDefault();
@@ -1104,6 +1105,7 @@ public class StoryNpcsApplicationService {
         session.setNpcDisplayName(resolveNpcDisplayName(npcEntityUuid));
         activeSessions.put(playerUuid, session);
         roleOpenRequests.remove(playerUuid);
+        boardOpenRequests.remove(playerUuid);
 
         // Self-scoped "dialogue" request is always allowed; the visit record is
         // session bookkeeping and its result is intentionally not consulted.
@@ -1161,6 +1163,13 @@ public class StoryNpcsApplicationService {
     private final Map<UUID, RoleOpenRequest> roleOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Takes the pending service request left by the player's last choice. */
+    private final Map<UUID, NamespacedId> boardOpenRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The quest board that an answer of the player opens; asking for it uses it up. */
+    public Optional<NamespacedId> consumeBoardOpenRequest(UUID playerUuid) {
+        return Optional.ofNullable(boardOpenRequests.remove(playerUuid));
+    }
+
     public Optional<RoleOpenRequest> consumeRoleOpenRequest(UUID playerUuid) {
         return Optional.ofNullable(roleOpenRequests.remove(playerUuid));
     }
@@ -2739,6 +2748,19 @@ public class StoryNpcsApplicationService {
                 registry::getTitle, registry::removeTitle, List.of());
     }
 
+    public ValidationResult saveBoard(com.storynpcs.domain.board.QuestBoard board) {
+        return saveDefinitionFamily(board, "board", "boards", board.copy());
+    }
+
+    public CanonicalMutationResult saveBoard(MutationRequest request, com.storynpcs.domain.board.QuestBoard board) {
+        return mutateDefinitionFamily(request, board, "board", "boards", board.copy());
+    }
+
+    public CanonicalMutationResult deleteBoard(MutationRequest request) {
+        return deleteDefinitionFamily(request, "board", "boards",
+                registry::getBoard, registry::removeBoard, List.of());
+    }
+
     public ValidationResult saveEvent(com.storynpcs.domain.worldevent.WorldEvent event) {
         return saveDefinitionFamily(event, "event", "events", com.storynpcs.domain.worldevent.WorldEventSerde.copy(event));
     }
@@ -2926,6 +2948,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getId();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getId();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getId();
+        if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getId();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getId();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getId();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getId();
@@ -2941,6 +2964,7 @@ public class StoryNpcsApplicationService {
         if (payload instanceof com.storynpcs.creator.spawn.NaturalSpawnRule n) return n.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.region.Region r) return r.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.title.Title t) return t.getSchemaVersion();
+        if (payload instanceof com.storynpcs.domain.board.QuestBoard b) return b.getSchemaVersion();
         if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) return e.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) return g.getSchemaVersion();
         if (payload instanceof com.storynpcs.creator.gui.ModelPreset p) return p.getSchemaVersion();
@@ -2957,6 +2981,7 @@ public class StoryNpcsApplicationService {
             case "naturalspawn" -> com.storynpcs.creator.spawn.NaturalSpawnRule.SCHEMA_VERSION;
             case "region" -> com.storynpcs.domain.region.Region.SCHEMA_VERSION;
             case "title" -> com.storynpcs.domain.title.Title.SCHEMA_VERSION;
+            case "board" -> com.storynpcs.domain.board.QuestBoard.SCHEMA_VERSION;
             case "event" -> com.storynpcs.domain.worldevent.WorldEvent.SCHEMA_VERSION;
             case "guilayout" -> com.storynpcs.creator.gui.CustomGuiLayout.SCHEMA_VERSION;
             case "modelpreset" -> com.storynpcs.creator.gui.ModelPreset.SCHEMA_VERSION;
@@ -2993,6 +3018,8 @@ public class StoryNpcsApplicationService {
             result.merge(r.validate());
         } else if (payload instanceof com.storynpcs.domain.title.Title t) {
             result.merge(t.validate());
+        } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
+            result.merge(b.validate());
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             result.merge(e.validate());
         } else if (payload instanceof com.storynpcs.domain.animation.NpcAnimation a) {
@@ -3049,6 +3076,7 @@ public class StoryNpcsApplicationService {
             case "naturalspawn" -> registry.registerNaturalSpawn((com.storynpcs.creator.spawn.NaturalSpawnRule) payload);
             case "region" -> registry.registerRegion((com.storynpcs.domain.region.Region) payload);
             case "title" -> registry.registerTitle((com.storynpcs.domain.title.Title) payload);
+            case "board" -> registry.registerBoard((com.storynpcs.domain.board.QuestBoard) payload);
             case "event" -> registry.registerEvent((com.storynpcs.domain.worldevent.WorldEvent) payload);
             case "guilayout" -> registry.registerGuiLayout((com.storynpcs.creator.gui.CustomGuiLayout) payload);
             case "modelpreset" -> registry.registerModelPreset((com.storynpcs.creator.gui.ModelPreset) payload);
@@ -3091,6 +3119,8 @@ public class StoryNpcsApplicationService {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(r));
         } else if (payload instanceof com.storynpcs.domain.title.Title t) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(t));
+        } else if (payload instanceof com.storynpcs.domain.board.QuestBoard b) {
+            fields.add(com.storynpcs.domain.role.RoleSerde.toJson(b));
         } else if (payload instanceof com.storynpcs.domain.worldevent.WorldEvent e) {
             fields.add(com.storynpcs.domain.role.RoleSerde.toJson(e));
         } else if (payload instanceof com.storynpcs.creator.gui.CustomGuiLayout g) {
@@ -3968,6 +3998,8 @@ public class StoryNpcsApplicationService {
                     case TRAINER -> "Lessons";
                     default -> null;
                 };
+                case OPEN_BOARD -> registry.getBoard(NamespacedId.of(action.getTarget()))
+                        .map(com.storynpcs.domain.board.QuestBoard::getName).orElse(null);
                 case OPEN_DIALOGUE, CLOSE_DIALOGUE -> null;
                 case CUSTOM -> outsideHint(action);
             };
@@ -4405,6 +4437,7 @@ public class StoryNpcsApplicationService {
                             cmd
                     );
                 }
+                case OPEN_BOARD -> boardOpenRequests.put(playerUuid, NamespacedId.of(action.getTarget()));
                 case OPEN_ROLE -> {
                     DialogueSession open = activeSessions.get(playerUuid);
                     if (open != null) {
@@ -5650,7 +5683,8 @@ public class StoryNpcsApplicationService {
                                          PlayerProgression progression) {
         var store = teamProgressionStore;
         UUID teamId = progression.getTeamId();
-        if (store == null || teamId == null) {
+        // The tasks of a board are gone after some hours, and would only fill the record.
+        if (store == null || teamId == null || BoardRolls.isRoll(questId)) {
             return;
         }
         try {
@@ -5825,7 +5859,7 @@ public class StoryNpcsApplicationService {
                 return false;
             }
             if (state != null && state.getStatus() == QuestProgressState.Status.COMPLETED
-                    && !QUEST_REPEAT_SCHEDULE.canRepeat(quest.getRepeatType(),
+                    && !com.storynpcs.config.ServerSettings.daySchedule().canRepeat(quest.getRepeatType(),
                             Instant.ofEpochMilli(state.getLastCompletedAtEpochMillis()), Instant.now())) {
                 return false;
             }
@@ -5921,7 +5955,7 @@ public class StoryNpcsApplicationService {
                 // explicit reset clears the state, DAILY/WEEKLY reopen on the
                 // authored boundary, REPEATABLE/INSTANT reopen freely.
                 Instant lastCompleted = Instant.ofEpochMilli(current.getLastCompletedAtEpochMillis());
-                if (!QUEST_REPEAT_SCHEDULE.canRepeat(quest.getRepeatType(), lastCompleted, Instant.now())) {
+                if (!com.storynpcs.config.ServerSettings.daySchedule().canRepeat(quest.getRepeatType(), lastCompleted, Instant.now())) {
                     ValidationResult diagnostics = ValidationResult.valid();
                     diagnostics.addWarning("QUEST_ALREADY_COMPLETED", switch (quest.getRepeatType()) {
                         case DAILY -> "This daily quest is already complete - it reopens at the next day boundary";
@@ -6585,7 +6619,7 @@ public class StoryNpcsApplicationService {
         if (choices.size() == 1) choices = List.of();
         if (!choices.isEmpty()) {
             RewardChoice choice = new RewardChoice(UUID.randomUUID(), source.toString(), title, choices);
-            if (!changeChoices(playerUuid, progression -> {
+            if (!changeProgression(playerUuid, progression -> {
                 progression.addRewardChoice(choice);
                 return true;
             })) choices = List.of();
@@ -6640,13 +6674,44 @@ public class StoryNpcsApplicationService {
         Quest checked = new Quest(source, "");
         checked.setRewards(List.of(picked));
         if (validateQuestRewards(playerUuid, checked) != null) return Optional.empty();
-        if (!changeChoices(playerUuid, progression ->
+        if (!changeProgression(playerUuid, progression ->
                 progression.getRewardChoices().removeIf(c -> c.id().equals(choiceId)))) return Optional.empty();
         return giveReward(playerUuid, picked, source) ? Optional.of(picked) : Optional.empty();
     }
 
+    // ---- quest boards ----
+
+    /**
+     * Lets {@code use} look at, and change, what a player has from a board. The board is brought up
+     * to date first, so that nobody can use tasks whose time is over.
+     *
+     * @return what {@code use} answered; empty when the player's data is damaged, or the change could not be saved
+     */
+    public <T> Optional<T> useBoard(UUID playerUuid, com.storynpcs.domain.board.QuestBoard board,
+                                    java.util.function.BiFunction<BoardBook, java.util.function.Predicate<BoardTask>, T> use) {
+        if (progressionRepository == null || progressionRepository.isUnavailable(playerUuid)) return Optional.empty();
+        java.util.function.Predicate<BoardTask> allowed = task -> meetsConditions(playerUuid, task.getConditions());
+        var now = board.getReset().periodAt(Instant.now(), com.storynpcs.config.ServerSettings.daySchedule(), board.getResetHours());
+        var answer = new Object() { T given; boolean changed; };
+        boolean saved = changeProgression(playerUuid, progression -> {
+            BoardBook book = new BoardBook(progression, board);
+            book.refresh(now, allowed, task -> registry.getQuest(task).isPresent(),
+                    java.util.concurrent.ThreadLocalRandom.current().nextLong());
+            answer.given = use.apply(book, allowed);
+            answer.changed = book.isChanged();
+            return answer.changed;
+        });
+        return saved || !answer.changed ? Optional.ofNullable(answer.given) : Optional.empty();
+    }
+
+    /** The player gets new tasks from this board the next time; what they have begun of it is gone. */
+    public boolean forgetBoard(UUID playerUuid, NamespacedId board) {
+        return progressionRepository != null && !progressionRepository.isUnavailable(playerUuid)
+                && changeProgression(playerUuid, progression -> BoardBook.clear(progression, board));
+    }
+
     /** Saves the change at once; without a change or when it can't be saved, everything stays as it was. */
-    private boolean changeChoices(UUID playerUuid, java.util.function.Predicate<PlayerProgression> change) {
+    private boolean changeProgression(UUID playerUuid, java.util.function.Predicate<PlayerProgression> change) {
         Object playerLock = progressionMutationLocks[playerUuid.hashCode() & (progressionMutationLocks.length - 1)];
         synchronized (playerLock) {
             PlayerProgression progression = progressionRepository.getOrCreate(playerUuid);
@@ -6658,7 +6723,7 @@ public class StoryNpcsApplicationService {
                     return true;
                 } catch (Exception e) {
                     progression.restoreFrom(before);
-                    System.err.println("[StoryNPCs] reward choice of " + playerUuid + " could not be saved: "
+                    System.err.println("[StoryNPCs] what " + playerUuid + " did could not be saved: "
                             + e.getMessage());
                     return false;
                 }
