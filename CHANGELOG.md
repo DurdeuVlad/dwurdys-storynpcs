@@ -41,6 +41,19 @@ The server and all players need this version.
     near a player must be to see an NPC walk.
   - The [guide](docs/creator/ROUTINES.md) has a grocer to copy.
 - The condition **Time of day** takes times of the clock, such as `18:00..22:00`.
+- **Skill checks.** An answer in a conversation can need a roll of the dice, helped by what the player is good at, with
+  one line for success and one for failure. The answer shows the chance, such as `[Persuasion 60%]`, and what helps. The
+  dice roll on the screen, and a click skips that.
+  - You make the skills in the hub under **Skill checks**: what they are called, and what helps, such as +1 for every 5
+    levels, +2 for friends of the guard, or +1 for every 10 levels of Scholarship in Lifepath.
+  - For each answer you choose the difficulty and when somebody who failed may try again: after some time, when they got
+    better, never, or at once.
+  - Without the editor: `/storynpcs check`, with the permission `storynpcs.checks`. `roll` makes a player roll outside
+    of a conversation, for traps and locked chests.
+  - Settings for the dice, what players see, and the wait. See the section `checks` of the
+    [settings](docs/CONFIGURATION.md). Off, these answers always work.
+  - New condition **Skill in talks**, and `DialogueCheckEvent` for other mods. The [guide](docs/creator/CHECKS.md)
+    explains all of it.
 
 ### Changed
 

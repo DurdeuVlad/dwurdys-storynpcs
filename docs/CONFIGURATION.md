@@ -60,6 +60,7 @@ somebody only a part of it, or take a part away from an operator:
 | `storynpcs.boards` | Making quest boards, opening them for players and giving players new tasks. Everybody can use a board without it. |
 | `storynpcs.dungeons` | Dungeons: to build and change them, to open them for players, and to end them by hand. Everybody can go into one that is opened for them without it. |
 | `storynpcs.sites` | Changing places: to make them, build their looks and show looks to players. |
+| `storynpcs.checks` | Skill checks: making the skills and their bonuses, rolling for players, and letting them try again. Putting a check on an answer needs `storynpcs.dialogues`. Everybody can see their own bonuses without it. |
 | `storynpcs.titles` | Making titles, and giving them to players and taking them. Everybody can wear their own without it. |
 | `storynpcs.coins` | Giving, taking and setting coins of players, and seeing how many somebody has. Everybody can see and send their own without it. |
 | `storynpcs.auctions` | Seeing what everybody sells at auctioneers, taking it off the market, and opening the auctions for players anywhere. Everybody can buy and sell at an auctioneer without it. |
@@ -174,6 +175,12 @@ The server runs the commands inside quests, conversations, scenes, world events 
 | `sites.enabled` | `true` | true or false | Whether players see the looks of sites. When it is off, everybody sees the world as it is. |
 | `sites.fade` | `true` | true or false | Whether the screen goes black for a moment when a place changes around a player. Each site can turn it off for itself. |
 | `sites.messages` | `true` | true or false | Whether players read and hear what a look says when a place changes to it. |
+| `checks.enabled` | `true` | true or false | Whether answers with a skill check are rolled. Off, they all work without a roll, as if the player had succeeded. |
+| `checks.dice` | `1d20` | none, or dice such as 1d20, 2d6 or 1d100 | What is rolled, unless the file of a skill check names its own dice. With none there is no luck: the bonus of the player has to reach the difficulty. |
+| `checks.extremesDecide` | `true` | true or false | Whether the best roll always succeeds and the worst one always fails, such as a 20 and a 1 on 1d20. |
+| `checks.show` | `CHANCE` | CHANCE, DIFFICULTY, NOTHING | What players see on an answer before they choose it. CHANCE: how likely it works, with what helps them. DIFFICULTY: the number they need, with what helps them. NOTHING: only the name of the skill. |
+| `checks.showLocked` | `true` | true or false | Whether players still see an answer that they can't try again yet, in gray and with the reason. Off, it is gone until then. |
+| `checks.retryMinutes` | `20` | 0 to 525600 | How many minutes of real time players wait before they can try a failed check again, unless the answer says something else. |
 | `days.timeZone` | `UTC` | server, or a time zone such as Europe/Bucharest | The clock that days go by, such as Europe/Bucharest or America/New_York. "server" is the clock of the machine. |
 | `days.startHour` | `0` | 0 to 23 | The hour at which a new day begins. With 4, players who are up late still finish the day before. |
 | `days.weekStart` | `MONDAY` | MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY | The day on which a new week begins. |

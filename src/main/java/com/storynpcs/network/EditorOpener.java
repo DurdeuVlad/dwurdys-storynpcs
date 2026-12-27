@@ -147,6 +147,7 @@ public final class EditorOpener {
         entries.put(Source.SITE, entries(registry.getAllSites(), limit, s -> s.getId(), s -> s.getName()));
         entries.put(Source.DUNGEON, entries(registry.getAllDungeons(), limit, d -> d.getId(), d -> d.getName()));
         entries.put(Source.TITLE, entries(registry.getAllTitles(), limit, t -> t.getId(), t -> t.getName()));
+        entries.put(Source.CHECK, entries(registry.getAllChecks(), limit, t -> t.getId(), t -> t.label()));
         List<NpcAnimation> animations = new ArrayList<>(ReadyAnimations.list());
         animations.removeIf(ready -> registry.getAnimation(ready.getId()).isPresent());
         animations.addAll(registry.getAllAnimations());

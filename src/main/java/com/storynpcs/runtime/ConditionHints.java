@@ -39,6 +39,10 @@ public final class ConditionHints {
             case TITLE -> operator.equals("!=") ? null
                     : NamespacedId.parse(target).flatMap(mod.getRegistry()::getTitle)
                             .map(title -> PlayerText.of(KEY + "needs_title", title.getName())).orElse(null);
+            case CHECK -> operator.equals(">=")
+                    ? NamespacedId.parse(target).flatMap(mod.getRegistry()::getCheck)
+                            .map(check -> PlayerText.of(KEY + "needs_check", check.getName(), condition.getValue())).orElse(null)
+                    : null;
             case GEAR_LEVEL -> !operator.equals(">=") ? null : target.equals(QuestTargets.ANY)
                     ? PlayerText.of(KEY + "needs_gear", condition.getValue())
                     : PlayerText.of(KEY + "needs_gear_of", QuestText.item(target), condition.getValue());

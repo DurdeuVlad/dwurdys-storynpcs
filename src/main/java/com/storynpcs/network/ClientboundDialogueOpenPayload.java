@@ -7,7 +7,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
+import com.storynpcs.service.CheckTag;
+
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public record ClientboundDialogueOpenPayload(
@@ -20,7 +23,8 @@ public record ClientboundDialogueOpenPayload(
         String npcName,
         List<String> optionHints,
         UUID sessionId,
-        List<String> optionTokens
+        List<String> optionTokens,
+        List<Optional<CheckTag>> optionChecks
 ) implements CustomPacketPayload {
     public ClientboundDialogueOpenPayload {
         dialogueId = dialogueId != null ? dialogueId : "";
@@ -34,6 +38,15 @@ public record ClientboundDialogueOpenPayload(
         // Opaque single-use server-issued choice tokens (P5-2), parallel to options.
         optionTokens = optionTokens != null
                 ? optionTokens.stream().map(s -> s != null ? s : "").toList() : List.of();
+        // What to show of the skill check of each option, parallel to options.
+        optionChecks = optionChecks != null ? List.copyOf(optionChecks) : List.of();
+    }
+
+    public ClientboundDialogueOpenPayload(String dialogueId, String nodeId, String text, String sound,
+                                          List<String> options, boolean isTerminal, String npcName,
+                                          List<String> optionHints, UUID sessionId, List<String> optionTokens) {
+        this(dialogueId, nodeId, text, sound, options, isTerminal, npcName, optionHints,
+                sessionId, optionTokens, List.of());
     }
 
     public ClientboundDialogueOpenPayload(String dialogueId, String nodeId, String text, String sound,
@@ -52,7 +65,7 @@ public record ClientboundDialogueOpenPayload(
     public static final Type<ClientboundDialogueOpenPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(StoryNpcs.MOD_ID, "dialogue_open"));
 
-    // composite() maxes out at 6 fields — explicit codec for the 10-field payload
+    // composite() maxes out at 6 fields — explicit codec for the 11-field payload
     private static final StreamCodec<ByteBuf, List<String>> STRING_LIST = MutationProtocolCodecs.STRING_LIST_CODEC;
 
     public static final StreamCodec<ByteBuf, ClientboundDialogueOpenPayload> STREAM_CODEC =
@@ -68,6 +81,7 @@ public record ClientboundDialogueOpenPayload(
                         STRING_LIST.encode(buf, p.optionHints());
                         MutationProtocolCodecs.UUID_CODEC.encode(buf, p.sessionId());
                         STRING_LIST.encode(buf, p.optionTokens());
+                        CheckCodecs.TAGS.encode(buf, p.optionChecks());
                     },
                     buf -> new ClientboundDialogueOpenPayload(
                             MutationProtocolCodecs.ID_CODEC.decode(buf),
@@ -79,7 +93,8 @@ public record ClientboundDialogueOpenPayload(
                             MutationProtocolCodecs.TEXT_CODEC.decode(buf),
                             STRING_LIST.decode(buf),
                             MutationProtocolCodecs.UUID_CODEC.decode(buf),
-                            STRING_LIST.decode(buf)
+                            STRING_LIST.decode(buf),
+                            CheckCodecs.TAGS.decode(buf)
                     )
             ));
 

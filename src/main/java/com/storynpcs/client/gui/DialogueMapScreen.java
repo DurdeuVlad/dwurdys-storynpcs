@@ -30,6 +30,8 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
     private static final int CARD_BG = 0xFF1A1D24;
     private static final int CARD_CHOSEN = 0xFF243242;
     private static final int ARROW = 0xFF64748B;
+    /** Where an answer leads when its skill check fails. */
+    private static final int ARROW_FAIL = 0xFF8B4A4A;
     private static final int BAR_H = 20;
     private static final int GRID = 40;
     private static final int DOUBLE_CLICK_MS = 300;
@@ -267,7 +269,7 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
                     answer == null ? UiTheme.TEXT_DISABLED : answer.getText().isBlank() ? UiTheme.WARNING
                             : answerChosen ? UiTheme.ACCENT : UiTheme.TEXT_MUTED, false);
             int dotY = rowY + DialogueMap.ROW_H / 2;
-            int color = answer == null ? UiTheme.TEXT_DISABLED : answer.endsConversation() ? UiTheme.DANGER
+            int color = answer == null ? UiTheme.TEXT_DISABLED : answer.getCheck() != null ? UiTheme.WARNING : answer.endsConversation() ? UiTheme.DANGER
                     : UiTheme.ACCENT;
             graphics.fill(x + w - 3, dotY - 2, x + w + 3, dotY + 4, color);
         }
@@ -294,14 +296,20 @@ final class DialogueMapScreen extends Screen implements ChildScreen {
 
     private void drawArrow(GuiGraphics graphics, VisualEdge answer) {
         VisualNode from = layout().getNodes().get(answer.getSourceNodeId());
-        VisualNode to = layout().getNodes().get(answer.getTargetNodeId());
-        if (from == null || to == null || answer.endsConversation()) return;
+        if (!answer.endsConversation()) drawArrow(graphics, answer, from, answer.getTargetNodeId(), ARROW, 0);
+        // A little lower, so that both ways of a skill check can be seen.
+        if (answer.getCheck() != null) drawArrow(graphics, answer, from, answer.failNodeId(), ARROW_FAIL, 3);
+    }
+
+    private void drawArrow(GuiGraphics graphics, VisualEdge answer, VisualNode from, String target, int usual, int lower) {
+        VisualNode to = layout().getNodes().get(target);
+        if (from == null || to == null) return;
         boolean near = from.getId().equals(view.getSelectedNodeId()) || to.getId().equals(view.getSelectedNodeId())
                 || answer == view.getSelectedEdge();
-        int color = near ? UiTheme.ACCENT : ARROW;
+        int color = !near ? usual : lower > 0 ? UiTheme.DANGER : UiTheme.ACCENT;
         int tipX = (int) to.getX();
-        int tipY = (int) to.getY() + 10;
-        drawPath(graphics, right(from), (int) DialogueMap.dotY(layout(), new DialogueMap.Dot(from, answer)),
+        int tipY = (int) to.getY() + 10 + 2 * lower;
+        drawPath(graphics, right(from), (int) DialogueMap.dotY(layout(), new DialogueMap.Dot(from, answer)) + lower,
                 tipX, tipY, color);
         for (int i = 0; i < 5; i++) graphics.fill(tipX - 1 - i, tipY - i, tipX - i, tipY + i + 1, color);
     }

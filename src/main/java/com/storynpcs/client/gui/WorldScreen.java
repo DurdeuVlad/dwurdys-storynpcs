@@ -177,7 +177,7 @@ public final class WorldScreen extends UiScreen {
             case SCENES -> List.of(create, edit, new Command("play", true, this::playOrStop), versions, delete);
             case EVENTS -> List.of(createHere, edit, new Command("start", true, this::playOrStop), goThere, versions, delete);
             case DUNGEONS -> List.of(create, edit, new Command("build", true, () -> send(Action.GO_THERE, selectedId())), versions, delete);
-            case WILD, RECIPES, BOARDS, TITLES -> List.of(create, edit, versions, delete);
+            case WILD, RECIPES, BOARDS, CHECKS, TITLES -> List.of(create, edit, versions, delete);
             case DIALOGUES, QUESTS, FACTIONS -> List.of(create, edit, versions);
         };
     }

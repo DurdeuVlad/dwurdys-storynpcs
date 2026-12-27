@@ -294,6 +294,7 @@ public final class StoryNpcsCommands {
                 .then(DungeonCommands.create())
                 .then(SiteCommands.create())
                 .then(TitleCommands.create())
+                .then(CheckCommands.create(DIALOGUE_IDS))
                 .then(SmithCommands.gear())
                 .then(CoinCommands.create())
                 .then(AuctionCommands.create())
@@ -5592,6 +5593,7 @@ public final class StoryNpcsCommands {
             counts.put("transport_locations", reg.getAllTransportLocations().size());
             counts.put("regions", reg.getAllRegions().size());
             counts.put("titles", reg.getAllTitles().size());
+            counts.put("checks", reg.getAllChecks().size());
             counts.put("boards", reg.getAllBoards().size());
             counts.put("dungeons", reg.getAllDungeons().size());
             counts.put("sites", reg.getAllSites().size());
@@ -6905,6 +6907,7 @@ public final class StoryNpcsCommands {
                     case "recipes", "recipe" -> "recipe";
                     case "regions", "region" -> "region";
                     case "titles", "title" -> "title";
+                    case "checks", "check" -> "check";
                     case "boards", "board" -> "board";
                     case "dungeons", "dungeon" -> "dungeon";
                     case "sites", "site" -> "site";

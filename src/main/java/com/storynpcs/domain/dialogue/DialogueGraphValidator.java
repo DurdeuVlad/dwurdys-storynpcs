@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
+import com.storynpcs.domain.check.DialogueCheck;
 import com.storynpcs.domain.common.ValidationResult;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
@@ -85,6 +86,7 @@ public final class DialogueGraphValidator {
                 } else if (!graph.getNodes().containsKey(target)) {
                     result.addError("DIALOGUE_DANGLING_EDGE", where + " leads to the missing node '" + target + "'");
                 }
+                if (edge.getCheck() != null) checkSkillCheck(result, where, edge, graph);
                 if (edge.getConditions() != null) {
                     for (DialogueCondition condition : edge.getConditions()) {
                         checkCondition(result, where + " condition", condition,
@@ -229,7 +231,10 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
                 }
             }
-            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, GEAR_LEVEL, DUNGEON -> {
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, GEAR_LEVEL, DUNGEON, CHECK -> {
+                if (condition.getType() == DialogueCondition.Type.CHECK) {
+                    requireNamespacedTarget(result, where, code, condition.getTarget(), "skill check");
+                }
                 if (condition.getType() == DialogueCondition.Type.DUNGEON
                         && com.storynpcs.domain.dungeon.DungeonAim.parse(condition.getTarget()).isEmpty()) {
                     result.addError(code, where + " has the target '" + condition.getTarget()
@@ -252,6 +257,30 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has non-numeric value '" + value + "'");
                 }
             }
+        }
+    }
+
+    /** What an answer gives away that a player could come back for again and again. */
+    private static final Set<DialogueAction.Type> GIFTS = java.util.EnumSet.of(DialogueAction.Type.GIVE_ITEM,
+            DialogueAction.Type.ADJUST_FACTION, DialogueAction.Type.CUSTOM);
+
+    private static void checkSkillCheck(ValidationResult result, String where, DialogueEdge edge, DialogueGraph graph) {
+        DialogueCheck check = edge.getCheck();
+        String code = "DIALOGUE_BAD_CHECK";
+        if (check.getId() == null) result.addError(code, where + " has a skill check without id");
+        String fail = check.getFailNodeId();
+        if (fail == null || fail.isBlank()) {
+            result.addError(code, where + " has a skill check without failNodeId, the line that follows when it fails");
+        } else if (!graph.getNodes().containsKey(fail)) {
+            result.addError("DIALOGUE_DANGLING_EDGE", where + " leads to the missing node '" + fail + "' when its check fails");
+        }
+        if (check.getWaitMinutes() != null && check.getAfterFail() != DialogueCheck.AfterFail.WAIT) {
+            result.addWarning(code, where + " has waitMinutes, which only count with afterFail WAIT");
+        }
+        if (check.getAfterPass() != DialogueCheck.AfterPass.HIDE && !edge.isOnceOnly() && edge.getConditions().isEmpty()
+                && edge.getActions().stream().anyMatch(action -> action != null && GIFTS.contains(action.getType()))) {
+            result.addWarning(code, where + " gives something each time that a player comes back after a passed check;"
+                    + " afterPass HIDE gives it once");
         }
     }
 
@@ -388,9 +417,7 @@ public final class DialogueGraphValidator {
                 DialogueNode node = graph.getNodes().get(id);
                 if (node != null && node.getOptions() != null) {
                     for (DialogueEdge edge : node.getOptions()) {
-                        if (edge.getTargetNodeId() != null && graph.getNodes().containsKey(edge.getTargetNodeId())) {
-                            queue.add(edge.getTargetNodeId());
-                        }
+                        edge.nextLines().stream().filter(graph.getNodes()::containsKey).forEach(queue::add);
                     }
                 }
             }
@@ -421,16 +448,18 @@ public final class DialogueGraphValidator {
             DialogueNode node = graph.getNodes().get(current);
             if (node != null && node.getOptions() != null) {
                 for (DialogueEdge edge : node.getOptions()) {
-                    String next = edge.getTargetNodeId();
-                    if (next == null || !graph.getNodes().containsKey(next) || closes(edge)) {
-                        continue;
-                    }
-                    if (grey.contains(next)) {
-                        cycleNodes.add(next);
-                        cycleNodes.add(current);
-                    } else if (white.contains(next)) {
-                        stack.push(next);
-                        pushedChild = true;
+                    for (String next : edge.nextLines()) {
+                        if (!graph.getNodes().containsKey(next)
+                                || closes(edge) && next.equals(edge.getTargetNodeId())) {
+                            continue;
+                        }
+                        if (grey.contains(next)) {
+                            cycleNodes.add(next);
+                            cycleNodes.add(current);
+                        } else if (white.contains(next)) {
+                            stack.push(next);
+                            pushedChild = true;
+                        }
                     }
                 }
             }

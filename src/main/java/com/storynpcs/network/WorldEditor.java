@@ -326,6 +326,13 @@ public final class WorldEditor {
     }
 
     /** @param id null for a new one */
+    public static void openCheck(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
+        WorldEditor editor = byItself(player, mod);
+        if (id == null) editor.send(WorldSection.CHECKS, "", "", "", 0);
+        else editor.open(WorldSection.CHECKS, id.toString());
+    }
+
+    /** @param id null for a new one */
     public static void openEvent(ServerPlayer player, StoryNpcs mod, NamespacedId id) {
         WorldEditor editor = byItself(player, mod);
         if (id == null) editor.send(WorldSection.EVENTS, "", "", "", 0);

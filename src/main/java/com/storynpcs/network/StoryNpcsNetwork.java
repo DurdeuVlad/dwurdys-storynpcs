@@ -58,6 +58,10 @@ public class StoryNpcsNetwork {
                 }
         );
 
+        registrar.playToClient(ClientboundCheckRollPayload.TYPE, ClientboundCheckRollPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.showCheckRoll(payload.roll())));
+
         // VULN-49: register editor-open payload so /storynpcs dialogue edit actually opens the GUI
         registrar.playToClient(
                 ClientboundDialogueEditorOpenPayload.TYPE,
@@ -1796,6 +1800,7 @@ public class StoryNpcsNetwork {
 
                 // Choice is authorized by the opaque single-use token (P5-2), never by index
                 DialogueView view = service.chooseDialogueOption(player.getUUID(), payload.choiceToken());
+                service.consumeCheckRoll(player.getUUID()).ifPresent(roll -> sendCheckRoll(player, roll));
                 var boardRequest = service.consumeBoardOpenRequest(player.getUUID());
                 if (boardRequest.isPresent()) {
                     service.closeDialogue(player.getUUID());
@@ -1879,9 +1884,16 @@ public class StoryNpcsNetwork {
                         StoryNpcsAccess.require(player).getApplicationService().getActiveSession(player.getUUID())
                                 .map(com.storynpcs.domain.dialogue.DialogueSession::getSessionId)
                                 .orElse(new java.util.UUID(0L, 0L)),
-                        view.optionTokens() != null ? view.optionTokens() : java.util.List.of()
+                        view.optionTokens() != null ? view.optionTokens() : java.util.List.of(),
+                        view.optionChecks()
                 )
         );
+    }
+
+    /** Shows the player their dice. A stand-in for a player has nobody to see them. */
+    public static void sendCheckRoll(ServerPlayer player, com.storynpcs.service.CheckRoll roll) {
+        if (!player.connection.hasChannel(ClientboundCheckRollPayload.TYPE)) return;
+        PacketDistributor.sendToPlayer(player, new ClientboundCheckRollPayload(roll));
     }
 
     public static void sendCloseDialogue(ServerPlayer player) {

@@ -43,6 +43,8 @@ public final class StoryNpcsClientConfig {
     public static final ModConfigSpec.BooleanValue SHOW_TITLES;
     public static final ModConfigSpec.BooleanValue PLAY_CUTSCENES;
 
+    public static final ModConfigSpec.BooleanValue ROLL_DICE;
+
     /** Set by the "Show" button of the NPC editor. */
     public static final ModConfigSpec.BooleanValue EDITOR_SHOWS_ALL;
 
@@ -96,6 +98,8 @@ public final class StoryNpcsClientConfig {
         PLAY_CUTSCENES = b.comment("See scenes that have a camera as cutscenes.",
                         "Turn off if a moving camera makes you feel sick: you then see every scene with your own eyes.")
                 .translation("storynpcs.configuration.playCutscenes").define("playCutscenes", true);
+        ROLL_DICE = b.comment("Show the dice rolling for a skill check in a conversation. Off, you see the result at once.")
+                .translation("storynpcs.configuration.rollDice").define("rollDice", true);
         EDITOR_SHOWS_ALL = b.comment("Show every option in the NPC editor instead of the common ones.")
                 .translation("storynpcs.configuration.editorShowsAll").define("editorShowsAll", false);
         b.pop();

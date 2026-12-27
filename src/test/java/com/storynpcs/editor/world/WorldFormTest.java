@@ -7,9 +7,11 @@ import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.scene.SceneStep;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
+import com.storynpcs.domain.check.SkillCheck;
 import com.storynpcs.domain.board.BoardTask;
 import com.storynpcs.domain.board.QuestBoard;
 import com.storynpcs.domain.common.NamespacedId;
+import com.storynpcs.domain.dialogue.DialogueCondition;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.dungeon.DungeonDifficulty;
 import com.storynpcs.domain.dungeon.DungeonPerson;
@@ -775,6 +777,48 @@ class WorldFormTest {
         assertEquals(form.toJson(), new DungeonForm(form.toJson(), CATALOG, inBuilding).toJson());
     }
 
+    /** One for each thing that a bonus can grow with. */
+    private List<WorldForm> openChecks() {
+        List<WorldForm> all = new ArrayList<>();
+        CheckForm first = new CheckForm("", CATALOG);
+        row(first, "world.check.bonus.add").run().run();
+        for (FormField.Option from : row(first, "world.check.bonus.0.from").options()) {
+            CheckForm form = new CheckForm("", CATALOG);
+            row(form, "world.check.bonus.add").run().run();
+            set(form, "world.check.bonus.0.from", from.value());
+            row(form, "world.check.bonus.0.condition.add").run().run();
+            all.add(form);
+        }
+        return all;
+    }
+
+    @Test
+    @DisplayName("A skill only needs a name, and its bonuses are made in the form")
+    void newCheck() {
+        CheckForm form = new CheckForm("", CATALOG);
+        assertEquals(List.of("world.check.name"), form.problems().stream().map(p -> p.field().id()).toList());
+        set(form, "world.check.name", "Charm");
+        set(form, "world.check.dice", "2d6");
+        row(form, "world.check.bonus.add").run().run();
+        set(form, "world.check.bonus.0.from", "FACTION_POINTS");
+        assertFalse(form.problems().isEmpty(), "it needs a faction");
+        set(form, "world.check.bonus.0.target", GUILD.toString());
+        set(form, "world.check.bonus.0.per", "500");
+        row(form, "world.check.bonus.add").run().run();
+        set(form, "world.check.bonus.1.from", "FIXED");
+        set(form, "world.check.bonus.1.amount", "-2");
+        assertEquals(List.of(), form.problems().stream().map(WorldForm.Problem::text).toList());
+        SkillCheck saved = DefinitionForm.read(SkillCheck.class, form.toJson()).orElseThrow();
+        assertFalse(saved.validate().hasErrors(), () -> saved.validate().formatReport(5));
+        assertEquals("2d6", saved.getDice());
+        assertEquals(DialogueCondition.Type.FACTION_POINTS, saved.getBonuses().get(0).getFrom());
+        assertNull(saved.getBonuses().get(1).getFrom());
+        assertEquals(-2, saved.getBonuses().get(1).getAmount());
+        assertEquals(form.toJson(), new CheckForm(form.toJson(), CATALOG).toJson());
+        form.run(row(form, "world.check.bonus.0").remove());
+        assertEquals(1, form.definition().getBonuses().size());
+    }
+
     /** One form with everything open that can be open, for each goal and each reward. */
     private List<WorldForm> openDungeons() {
         List<WorldForm> all = new ArrayList<>();
@@ -884,6 +928,9 @@ class WorldFormTest {
         forms.addAll(openEvents());
         forms.addAll(openBoards());
         forms.addAll(openDungeons());
+        forms.addAll(openChecks());
+        texts.exists(FormText.of("world.check.error.target"));
+        texts.exists(FormText.of("world.check.line.of"));
         for (String error : List.of("enemies", "defeat", "reach", "use", "hold", "no_difficulty", "same_key", "players", "key",
                 "not_in_building", "no_block")) texts.exists(FormText.of("world.dungeon.error." + error));
         for (String line : List.of("room.line", "room.line.enemies", "no_room")) texts.exists(FormText.of("world.dungeon." + line));

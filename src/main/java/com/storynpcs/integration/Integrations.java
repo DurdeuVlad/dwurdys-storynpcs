@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -103,6 +104,17 @@ public final class Integrations implements OutsideNames {
             return DialogueCondition.compare(now, condition.getOperator(), Integer.parseInt(condition.getValue().trim()));
         }
         return now > 0 != "!=".equals(condition.getOperator());
+    }
+
+    /**
+     * A number that another mod knows about a player. Empty without that mod, and then the log stays quiet:
+     * content may well make use of a mod that this server does not have.
+     */
+    public OptionalInt number(ServerPlayer player, String kindId, String target) {
+        OutsideKind kind = OutsideMod.kind(kindId, Use.CONDITION).orElse(null);
+        if (kind == null || kind.measure() != Measure.NUMBER || !works(kind)) return OptionalInt.empty();
+        Integer now = measure(player, kind, target);
+        return now == null ? OptionalInt.empty() : OptionalInt.of(now);
     }
 
     /** Whether skill levels of players can be asked. */

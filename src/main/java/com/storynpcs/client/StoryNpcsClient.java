@@ -61,6 +61,15 @@ public final class StoryNpcsClient {
                         new com.storynpcs.client.cutscene.CutsceneLayer()));
         com.storynpcs.client.cutscene.CutsceneView.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         com.storynpcs.client.site.SiteLight.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) ->
+                event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.storynpcs.StoryNpcs.MOD_ID, "check_roll"),
+                        (graphics, delta) -> {
+                            if (Minecraft.getInstance().screen == null) com.storynpcs.client.check.CheckRollView.drawAlone(graphics);
+                        }));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event) ->
+                        com.storynpcs.client.check.CheckRollView.drawAlone(event.getGuiGraphics()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.region.RegionOutlines::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
@@ -269,6 +278,11 @@ public final class StoryNpcsClient {
         });
     }
 
+    /** Goes through the same queue as the line that comes after it, so that this one finds the dice. */
+    public static void showCheckRoll(com.storynpcs.service.CheckRoll roll) {
+        Minecraft.getInstance().tell(() -> com.storynpcs.client.check.CheckRollView.start(roll));
+    }
+
     public static void openDialogue(ClientboundDialogueOpenPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         mc.tell(() -> {
@@ -282,7 +296,9 @@ public final class StoryNpcsClient {
                     payload.npcName(),
                     payload.optionHints(),
                     payload.sessionId(),
-                    payload.optionTokens()
+                    payload.optionTokens(),
+                    payload.optionChecks(),
+                    com.storynpcs.client.check.CheckRollView.take()
             );
             mc.setScreen(screen);
         });

@@ -50,6 +50,8 @@ public class DialogueGraphLayout {
     public void removeNode(String nodeId) {
         nodes.remove(nodeId);
         edges.removeIf(e -> e.getSourceNodeId().equals(nodeId) || e.getTargetNodeId().equals(nodeId));
+        // The answer still works when its check succeeds; only the line for the failure is to be chosen again.
+        for (VisualEdge edge : edges) if (nodeId.equals(edge.failNodeId())) edge.getCheck().setFailNodeId("");
         if (Objects.equals(entryNodeId, nodeId)) {
             entryNodeId = nodes.keySet().stream().findFirst().orElse(null);
         }
@@ -137,6 +139,7 @@ public class DialogueGraphLayout {
             }
             e.setConditions(copiedConditions);
             e.setActions(copyActions(edge.getActions()));
+            e.setCheck(edge.getCheck() == null ? null : edge.getCheck().copy());
             copy.edges.add(e);
         }
         copy.recalculateCycles();
@@ -180,10 +183,8 @@ public class DialogueGraphLayout {
                         return; // null options are legal YAML (terminal node)
                     }
                     for (DialogueEdge edge : node.getOptions()) {
-                        String target = edge.getTargetNodeId();
-                        if (target != null && !levels.containsKey(target)) {
-                            levels.put(target, currentLevel + 1);
-                            queue.add(target);
+                        for (String target : edge.nextLines()) {
+                            if (levels.putIfAbsent(target, currentLevel + 1) == null) queue.add(target);
                         }
                     }
                 });
@@ -221,6 +222,7 @@ public class DialogueGraphLayout {
                 vEdge.setActions(domainEdge.getActions() != null
                         ? new java.util.ArrayList<>(domainEdge.getActions())
                         : new java.util.ArrayList<>());
+                vEdge.setCheck(domainEdge.getCheck() == null ? null : domainEdge.getCheck().copy());
                 layout.edges.add(vEdge);
             }
         }
@@ -256,6 +258,7 @@ public class DialogueGraphLayout {
                 edge.setActions(vEdge.getActions() != null
                         ? new java.util.ArrayList<>(vEdge.getActions())
                         : new java.util.ArrayList<>());
+                edge.setCheck(vEdge.getCheck() == null ? null : vEdge.getCheck().copy());
                 sourceNode.addOption(edge);
             });
         }
@@ -288,11 +291,12 @@ public class DialogueGraphLayout {
 
         for (VisualEdge edge : edges) {
             if (edge.getSourceNodeId().equals(current)) {
-                String target = edge.getTargetNodeId();
-                if (stack.contains(target)) {
-                    edge.setCyclic(true);
-                } else if (!visited.contains(target)) {
-                    dfsCycle(target, visited, stack);
+                for (String target : edge.nextLines()) {
+                    if (stack.contains(target)) {
+                        edge.setCyclic(true);
+                    } else if (!visited.contains(target)) {
+                        dfsCycle(target, visited, stack);
+                    }
                 }
             }
         }

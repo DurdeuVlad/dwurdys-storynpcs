@@ -6,6 +6,8 @@ import com.storynpcs.creator.scene.SceneDefinition;
 import com.storynpcs.creator.spawn.NaturalSpawnRule;
 import com.storynpcs.creator.template.SpawnerRule;
 import com.storynpcs.domain.board.QuestBoard;
+import com.storynpcs.domain.check.Dice;
+import com.storynpcs.domain.check.SkillCheck;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dungeon.Dungeon;
 import com.storynpcs.domain.npc.NpcDefinition;
@@ -126,6 +128,7 @@ final class WorldEntries {
             case BOARDS -> boards();
             case TITLES -> titles();
             case SITES -> sites();
+            case CHECKS -> checks();
             case SPAWNERS -> spawners();
             case WILD -> wild();
             case SCENES -> scenes();
@@ -214,6 +217,17 @@ final class WorldEntries {
                         title.isHidden() ? text("detail.title_hidden") : null),
                 title -> null, title -> null, title -> false,
                 service::saveTitle, service::deleteTitle, id -> {});
+    }
+
+    private Family<SkillCheck> checks() {
+        var service = mod.getApplicationService();
+        return new Family<>("check", SkillCheck.class, mod.getRegistry().getAllChecks(),
+                SkillCheck::getId, SkillCheck::setId, SkillCheck::getName,
+                check -> Component.literal(check.getName()).withColor(check.getColor()),
+                check -> joined(check.getDice().isEmpty() ? null : check.diceOr(Dice.D20).isNone() ? text("detail.check_no_dice")
+                        : Component.literal(check.getDice()), text("detail.check_bonuses", check.getBonuses().size())),
+                check -> null, check -> null, check -> false,
+                service::saveCheck, service::deleteCheck, id -> {});
     }
 
     /** The middle of the floor of its first area. */
