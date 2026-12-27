@@ -168,7 +168,8 @@ final class LevelCommands {
             double xp = growth.experience().factor(at, level.getRank(), level.getStatsFor());
             ctx.getSource().sendSuccess(() -> PlayerText.of(KEY + "table_row", at,
                     number(stats.getMaxHealth() * health), number(stats.getAttackDamage() * damage),
-                    experience(Math.round(inventory.getMinExp() * xp), Math.round(inventory.getMaxExp() * xp))), false);
+                    experience(Math.round(stats.getXpReward() * xp) + Math.round(inventory.getMinExp() * xp),
+                            Math.round(stats.getXpReward() * xp) + Math.round(inventory.getMaxExp() * xp))), false);
         }
         return steps.size();
     }
