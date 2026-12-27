@@ -2,6 +2,7 @@ package com.storynpcs.zone;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assumptions.assumeThat;
 
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.common.ValidationResult;
@@ -110,19 +111,14 @@ class ZoneDefinitionsTest {
         assertThat(filesLeft()).isZero();
     }
 
-    /** A server has its world at ./world/. and not at a full path. */
+    /** The world folder of a dedicated server is "./world". */
     @Test
-    void worldBesideTheServerTakesABuildingToo() throws IOException {
-        Path relative = Path.of("").toAbsolutePath().relativize(root.toAbsolutePath()).resolve(".");
-        definitions = new ZoneDefinitions(relative, loader, new SkinStore(relative), history);
-        var building = new ZoneContents.BuildingFile(NamespacedId.of("mill:crypt"), ".schem");
-        ZoneContents contents = new ZoneContents(List.of(new ZoneContents.Definition("dungeons", building.dungeon(),
-                "id: \"mill:crypt\"\nname: \"Crypt\"\ndifficulties: [{key: normal}]\n")),
-                Map.of(), Map.of(building, new byte[] {1, 2}), List.of(), List.of());
-        List<String> files = definitions.install(definitions.missing(contents), "Vera", ValidationResult.valid());
-        assertThat(files).contains("dungeons/mill/crypt.schem").hasSize(2);
-        assertThat(definitions.uninstall(files, "Vera")).isTrue();
-        assertThat(filesLeft()).isZero();
+    void buildingOfADungeonComesToAServer() throws IOException {
+        Path here = Path.of("").toAbsolutePath();
+        assumeThat(here.getRoot()).isEqualTo(root.getRoot());
+        root = Path.of(".").resolve(here.relativize(root));
+        reload();
+        buildingOfADungeonComesAndGoes();
     }
 
     @Test

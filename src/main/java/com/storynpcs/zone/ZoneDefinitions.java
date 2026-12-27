@@ -36,8 +36,9 @@ final class ZoneDefinitions {
     private final SkinStore skins;
     private final FileHistory history;
 
-    /** @param root the definitions of the world, on a server written from the folder that it runs in */
+    /** @param root the definitions of the world */
     ZoneDefinitions(Path root, YamlDefinitionLoader loader, SkinStore skins, FileHistory history) {
+        // The world folder of a server begins with a dot, buildings of dungeons and earlier versions have full paths.
         this.root = root.toAbsolutePath().normalize();
         this.loader = loader;
         this.skins = skins;
@@ -64,7 +65,7 @@ final class ZoneDefinitions {
             if (!Files.exists(file) && building.getValue().length > 0) files.put(file, building.getValue());
         }
         for (Path file : files.keySet()) {
-            if (!file.normalize().startsWith(root)) throw new IOException("not a file name: " + file);
+            if (!file.normalize().startsWith(root.normalize())) throw new IOException("not a file name: " + file);
         }
         return files;
     }
@@ -117,7 +118,7 @@ final class ZoneDefinitions {
 
     /** Folders such as npcs stay, those within them go when nothing is left in them. */
     private void deleteEmptyFolders(Path folder) throws IOException {
-        while (Files.isDirectory(folder) && folder.getNameCount() > root.getNameCount() + 1) {
+        while (Files.isDirectory(folder) && folder.getNameCount() > root.normalize().getNameCount() + 1) {
             try (var content = Files.list(folder)) {
                 if (content.findAny().isPresent()) return;
             }
@@ -173,7 +174,7 @@ final class ZoneDefinitions {
             try {
                 for (String name : files) {
                     Path file = root.resolve(name).normalize();
-                    if (!file.startsWith(root) || !Files.isRegularFile(file)) continue;
+                    if (!file.startsWith(root.normalize()) || !Files.isRegularFile(file)) continue;
                     history.before(file);
                     gone.put(file, Files.readAllBytes(file));
                     Files.delete(file);
