@@ -330,6 +330,30 @@ public class BossGameTests {
         end(helper, boss);
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "boss_called")
+    public static void aFightBegunByCommandTakesOnWhoeverIsNear(GameTestHelper helper) {
+        BossFight fight = new BossFight();
+        fight.setResetSeconds(1);
+        fight.setPhases(List.of(restingPhase()));
+        StoryNpcEntity boss = boss(helper, "called", 100, fight);
+        ServerPlayer near = player(helper, "Near", 1);
+        ServerPlayer watcher = player(helper, "Watcher", -1.6);
+        helper.runAfterDelay(10, () -> {
+            helper.assertFalse(boss.bossBattle().isRunning(), "nobody has begun it");
+            helper.assertTrue(boss.bossBattle().begin(), "a command does");
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(boss.bossBattle().isRunning(), "it does not give up beside a player");
+            helper.assertTrue(boss.bossBattle().players() == 1 && boss.bossBattle().fighters().contains(near),
+                    "it fights the nearest one and spares who only watches, fighters: " + boss.bossBattle().players());
+            near.setGameMode(GameType.SPECTATOR);
+        });
+        helper.runAfterDelay(120, () -> {
+            helper.assertFalse(boss.bossBattle().isRunning(), "it does not go on to the next one by itself");
+            end(helper, boss, near, watcher);
+        });
+    }
+
     // ---- fixtures ----
 
     /** A phase in which the boss begins no attack by itself. */

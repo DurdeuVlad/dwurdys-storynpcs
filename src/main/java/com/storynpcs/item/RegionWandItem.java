@@ -23,6 +23,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import java.util.Optional;
@@ -90,6 +91,10 @@ public class RegionWandItem extends Item implements CreatorToolItem {
     }
 
     // ---- clicks ----
+
+    /** Marking a corner must not cost a block, which one click does in creative mode. */
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) { return false; }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
