@@ -3,6 +3,7 @@ package com.storynpcs.client.cutscene;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.client.StoryNpcsClientConfig;
+import com.storynpcs.client.gui.DialogueScreen;
 import com.storynpcs.client.hud.FadeLayer;
 import com.storynpcs.creator.scene.CameraPath;
 import com.storynpcs.creator.scene.CameraShot;
@@ -13,6 +14,7 @@ import com.storynpcs.network.ServerboundSkipCutscenePayload;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -69,6 +71,8 @@ public final class CutsceneView {
     private int held;
     private int hint = TICKS_HINT;
     private boolean isEnding;
+    /** The conversation that goes on after the scene. */
+    @Nullable private DialogueScreen talk;
     @Nullable private ClientboundCutsceneLinePayload line;
     private int lineUntil;
 
@@ -148,6 +152,8 @@ public final class CutsceneView {
         }
         CutsceneView view = new CutsceneView(scene, mc, before == null ? mc.options.getCameraType() : before.typeBefore);
         PLAYING.set(view);
+        if (before != null) view.talk = before.talk;
+        view.takeTheScreen(mc);
         if (scene.fade()) FadeLayer.start(BEGINNING);
         view.place(0);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -161,6 +167,35 @@ public final class CutsceneView {
         view.lineUntil = view.ticks + 40 + said.text().length() * 3 / 2;
     }
 
+    /**
+     * What an NPC says now is not a window over the picture: it waits for the end of the scene.
+     *
+     * @return false when nothing plays
+     */
+    public static boolean keepForLater(DialogueScreen talk) {
+        CutsceneView view = PLAYING.get();
+        if (view == null) return false;
+        view.talk = talk;
+        view.takeTheScreen(Minecraft.getInstance());
+        return true;
+    }
+
+    /** The conversation is over, so it does not go on after the scene either. */
+    public static void forgetTalk() {
+        CutsceneView view = PLAYING.get();
+        if (view != null) view.talk = null;
+    }
+
+    /** Chests and conversations make room. Whoever writes in the chat or in an editor finishes that first. */
+    private void takeTheScreen(Minecraft mc) {
+        if (mc.screen instanceof DialogueScreen open) {
+            if (talk == null) talk = open;
+            mc.setScreen(new CutsceneScreen());
+        } else if (mc.screen instanceof AbstractContainerScreen<?>) {
+            player.closeContainer();
+        }
+    }
+
     /** The world of the scene is gone; the game looks after its camera itself. */
     public static void clear() {
         CutsceneView view = PLAYING.getAndSet(null);
@@ -172,7 +207,8 @@ public final class CutsceneView {
         if (fade != null) FadeLayer.start(fade);
         mc.options.setCameraType(typeBefore);
         if (mc.player != null) mc.setCameraEntity(mc.player);
-        if (mc.screen instanceof CutsceneScreen) mc.setScreen(null);
+        boolean goesOn = talk != null && mc.level == level && mc.player == player && player.isAlive();
+        if (goesOn || mc.screen instanceof CutsceneScreen) mc.setScreen(goesOn ? talk : null);
     }
 
     // ---- while it plays ----

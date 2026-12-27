@@ -23,6 +23,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -205,8 +206,12 @@ public final class NpcRoutine {
         return npc.getTarget() != null || npc.getThreatManager().getCurrentTarget().isPresent() || npc.bossBattle().isRunning();
     }
 
-    /** A few minutes of the game, always the same for one NPC, so that a village does not get up in one tick. */
+    /**
+     * A few minutes of the game, always the same for one NPC, so that a village does not get up in one tick. None
+     * while the clock stands still: with it they would wait forever for the minute at which they set out.
+     */
     private int delay() {
+        if (!npc.level().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) return 0;
         int most = GameClock.ticks(ServerSettings.ROUTINES_SPREAD_MINUTES.get().intValue());
         return most == 0 ? 0 : Math.floorMod(npc.getUUID().hashCode(), most + 1);
     }

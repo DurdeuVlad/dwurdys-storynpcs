@@ -33,6 +33,7 @@ The server and all players need this version.
   they are until you give them a routine.
   - Set one up in the NPC editor under **Daily routine**, with `/storynpcs npc routine`, or in the file. One click gives
     a usual day.
+  - Chairs, sofas and benches of Create, Another Furniture, Handcrafted and Macaw's Furniture work without setup.
   - A shop, a bank and other services can be closed out of hours, and players read when to come back.
   - Parts of the day can be for rain or for some days of the week, and have their own small talk, conversation,
     animation, skin and item in the hand.
@@ -59,6 +60,12 @@ The server and all players need this version.
 
 - `@player` in what NPCs say in a scene, and "the player" in its other steps, is now the player who started the scene
   while they are within 64 blocks. It was always the player nearest to the NPC.
+
+### Fixed
+
+- Whoever edited an NPC while it acted in a scene or was in a phase of a boss fight, and saved, wrote that look and pose
+  into its file for good. The editor now always opens the NPC as it was made.
+- NPCs stay with a player who reads the last line of a conversation, instead of walking off in the middle of it.
 
 ## [1.9.0] - Unreleased
 

@@ -414,6 +414,9 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
         attendGoal.attendTo(player);
     }
 
+    /** A player whom it attends to gives an answer: it stays until they have read what comes then. */
+    public void hear(ServerPlayer player) { attendGoal.hear(player); }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));

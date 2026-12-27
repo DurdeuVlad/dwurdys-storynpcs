@@ -22,7 +22,7 @@ NPCs without a routine do the same all day, as before.
 2. Go to the tavern, open the editor there, click the line of 18:00 and press **Here** beside **Where**. Do the same beside its bed.
 3. Save. To see it now and not in the evening, use `/time set 12000`, which is 18:00.
 
-Each part of the day lasts until the next one begins. The clock is that of the game: the sun rises at 6:00, noon is 12:00, and one hour of the game takes 50 seconds. When the server does not let time pass (`doDaylightCycle` is off), the NPC stays in the same part of the day.
+Each part of the day lasts until the next one begins. The clock is that of the game: the sun rises at 6:00, noon is 12:00, and one hour of the game takes 50 seconds. When the server does not let time pass (`doDaylightCycle` is off), the NPC stays in the same part of the day, until somebody changes the time.
 
 ## What an NPC can do
 
@@ -44,7 +44,7 @@ Every part of the day can also have its own small talk, its own conversation, an
 You name a place, and the NPC looks for a free seat or bed around it, usually within 4 blocks. So you can send five guests to the same table: each takes another chair, and nobody sits on a player.
 
 - **Chairs** are stairs with room above them. Stairs that go on up or down are a staircase and stay free. A slab counts when you name exactly its place.
-- Chairs of other mods count with the block tag `storynpcs:seats`, which a data pack can fill.
+- **Chairs of other mods**: those of Create, Another Furniture, Handcrafted and Macaw's Furniture count as they are. A data pack can add more to the block tag `storynpcs:seats`.
 - **Beds** are all beds. While an NPC sleeps in one, players cannot, and the other way round.
 - Without a free one the NPC sits or lies down on the ground at the place, or right beside it. It takes a chair or a bed as soon as one is free.
 
@@ -79,7 +79,7 @@ A place can be up to 512 blocks from where the NPC was set down, in the same dim
 - **A talk.** Nobody walks away from a player in the middle of a conversation.
 - **A fight.** A hit wakes a sleeping NPC. It goes back to bed 20 seconds after the fight.
 - **Being hired.** A companion follows its player and has no routine until it is dismissed.
-- **Scenes, quests, world events and scripts** that send the NPC somewhere.
+- **Scenes, quests, world events and scripts** that send the NPC somewhere. After a scene its day goes on once the scene has a step `RESET` for it, see [scenes](SCENES.md).
 
 When you take the routine away or turn it off, the NPC goes back to where it stood before.
 

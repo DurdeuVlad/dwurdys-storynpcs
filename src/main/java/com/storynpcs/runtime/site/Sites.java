@@ -385,16 +385,28 @@ public final class Sites {
         }
     }
 
-    /** A wall has come up where the player stands: puts them on top of it. */
+    /**
+     * A wall has come up where the player stands: puts them on top of it. Or the floor is gone, such as the upper
+     * floor of a house that burned down: puts them on the ground below, because no story should end with a fall.
+     */
     private static void free(ServerPlayer player) {
         if (player.isSpectator() || player.isPassenger() || player.noPhysics) return;
-        Level level = player.level();
         AABB body = player.getBoundingBox().deflate(1.0E-4);
-        if (!level.getBlockCollisions(player, body).iterator().hasNext()) return;
         double y = Math.floor(player.getY());
-        while (y < level.getMaxBuildHeight() && level.getBlockCollisions(player, body.move(0, y - player.getY(), 0)).iterator().hasNext()) y++;
+        if (hits(player, body)) {
+            while (y < player.level().getMaxBuildHeight() && hits(player, body.move(0, y - player.getY(), 0))) y++;
+        } else {
+            if (!player.onGround() || player.getAbilities().flying || !player.level().hasChunkAt(player.blockPosition())
+                    || hits(player, body.move(0, -1, 0))) return;
+            while (y > player.level().getMinBuildHeight() && !hits(player, body.move(0, y - 1 - player.getY(), 0))) y--;
+            if (y <= player.level().getMinBuildHeight()) return; // nothing there at all
+        }
         player.teleportTo(player.getX(), y, player.getZ());
         player.resetFallDistance();
+    }
+
+    private static boolean hits(ServerPlayer player, AABB body) {
+        return player.level().getBlockCollisions(player, body).iterator().hasNext();
     }
 
     // ---- doors ----

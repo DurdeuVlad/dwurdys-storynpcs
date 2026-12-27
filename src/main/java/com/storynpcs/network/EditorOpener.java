@@ -46,8 +46,13 @@ public final class EditorOpener {
 
     private EditorOpener() {}
 
-    /** The caller has checked that the player may edit NPCs. */
-    public static void openNpc(ServerPlayer player, StoryNpcs mod, NpcDefinition npc, boolean created) {
+    /**
+     * Always opens what is in the file: an NPC in the world may be sitting in the tavern, act in a scene or be in
+     * a phase of a fight, and saving that would make it stay so for good. The caller has checked that the player
+     * may edit NPCs.
+     */
+    public static void openNpc(ServerPlayer player, StoryNpcs mod, NpcDefinition any, boolean created) {
+        NpcDefinition npc = mod.getRegistry().getNpc(any.getId()).orElse(any);
         PacketDistributor.sendToPlayer(player, new ClientboundNpcEditorOpenPayload(
                 npc.getId().toString(), NpcDefinitionSerde.toJson(npc),
                 mod.getApplicationService().currentRevision("npc", npc.getId()),

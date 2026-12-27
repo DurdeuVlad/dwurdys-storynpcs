@@ -2999,7 +2999,7 @@ public final class StoryNpcsCommands {
         // 1. Definitions come from the bundled YAML only. A world that already had
         // its own content gets the missing starter files added next to it.
         if (QUICKSTART_CAST.stream().anyMatch(id -> !isTalkableDemo(reg, id))
-                || reg.getNpc(QUICKSTART_ENEMY).isEmpty()) {
+                || reg.getNpc(QUICKSTART_ENEMY).isEmpty() || reg.getAllChecks().isEmpty()) {
             Path definitionsDir = definitionsDir(source.getServer());
             if (mod.getLifecycleHandler().installMissingStarterDefinitions(definitionsDir) > 0) {
                 try {

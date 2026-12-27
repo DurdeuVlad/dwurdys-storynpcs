@@ -1,4 +1,15 @@
 {
   "values": [
+    { "id": "#create:seats", "required": false },
+    { "id": "#another_furniture:seats", "required": false },
+    { "id": "#handcrafted:chairs", "required": false },
+    { "id": "#handcrafted:couches", "required": false },
+    { "id": "#handcrafted:benches", "required": false },
+    { "id": "#handcrafted:dining_benches", "required": false },
+    { "id": "#mcwfurnitures:chair", "required": false },
+    { "id": "#mcwfurnitures:modern_chair", "required": false },
+    { "id": "#mcwfurnitures:stool_chair", "required": false },
+    { "id": "#mcwfurnitures:striped_chair", "required": false },
+    { "id": "#mcwfurnitures:couch", "required": false }
   ]
 }

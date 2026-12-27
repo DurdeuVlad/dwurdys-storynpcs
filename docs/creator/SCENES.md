@@ -36,7 +36,8 @@ part of the world. A conversation can start a scene with the same command.
 | `RESET` | Nothing. The NPC is as it was before the scene |
 
 - `player` is the player who started the scene, while they are within 64 blocks; otherwise the player nearest to the NPC.
-- What a scene changes stays afterwards, also after a restart.
+- What a scene changes stays afterwards, also after a restart. So an NPC with a [daily routine](ROUTINES.md) that the
+  scene sent somewhere or gave a pose stays like that. Let its last step be `RESET`, and its day goes on.
   `/storynpcs scene cancel mypack:arrest` stops the scene and undoes it.
 - `/storynpcs scene info mypack:arrest` lists the steps in order.
 - A scene can have 512 steps in up to an hour. `maxDurationTicks` ends it; 20 ticks are a second.
@@ -87,8 +88,7 @@ You do not have to write numbers. Fly to where the camera should be, look the wa
 - **Keep the camera near the players.** The game only has the blocks and NPCs around a player, so a camera farther away
   than their view distance shows nothing.
 - To start it for one player, such as from an answer in a conversation:
-  `/storynpcs scene start mypack:rebuilt for %player%`. Let that answer end the conversation, or its window covers
-  the picture. Players who come to a scene that plays already see the rest of it.
+  `/storynpcs scene start mypack:rebuilt for %player%`. The conversation waits and goes on after the scene. Players who come to a scene that plays already see the rest of it.
 - Combine it with a [changing place](SITES.md): let the answer change the place first, and start the scene after it.
 - A scene can have a camera and no steps at all, to show a place.
 
