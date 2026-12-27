@@ -158,7 +158,7 @@ public final class WorldHistory {
         Pattern title = switch (folder) {
             case "npcs" -> NAME_INSIDE;
             case "dialogues", "quests" -> TITLE;
-            case "factions", "transports", "scenes", "recipes", "animations" -> NAME;
+            case "factions", "transports", "scenes", "recipes", "animations", "regions", "titles", "boards", "events" -> NAME;
             default -> null;
         };
         if (title == null) return null;

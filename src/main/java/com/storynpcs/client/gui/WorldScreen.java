@@ -135,15 +135,15 @@ public final class WorldScreen extends UiScreen {
 
     private record Command(String label, boolean onSelected, Runnable run) {}
 
-    private void addButtons(int left, int width) {
+    /** Every section needs buttons. A new one without them does not compile. */
+    private List<Command> commands() {
+        Command create = new Command("new", false, this::create);
+        Command createHere = new Command("new_here", false, this::create);
         Command edit = new Command("edit", true, this::openSelected);
         Command goThere = new Command("go_there", true, () -> send(Action.GO_THERE, selectedId()));
         Command versions = new Command("versions", true, () -> send(Action.VERSIONS, selectedId()));
         Command delete = new Command("delete", true, this::delete);
-        Command create = new Command("new", false, this::create);
-        Command createHere = new Command("new_here", false, this::create);
-        // An expression, so that a new section without buttons does not compile.
-        List<Command> commands = switch (section) {
+        return switch (section) {
             case NPCS -> List.of(createHere, edit, goThere, new Command("more", true, this::moreForNpc),
                     new Command("remove", true, this::delete));
             case PLAYERS, HISTORY -> List.of(new Command("open", true, this::openSelected));
@@ -153,6 +153,10 @@ public final class WorldScreen extends UiScreen {
             case WILD, RECIPES, BOARDS, TITLES -> List.of(create, edit, versions, delete);
             case DIALOGUES, QUESTS, FACTIONS -> List.of(create, edit, versions);
         };
+    }
+
+    private void addButtons(int left, int width) {
+        List<Command> commands = commands();
         needSelection.clear();
         freezeOrPlay = null;
         int gap = commands.size() > 5 ? UiTheme.PAD_XS : UiTheme.PAD_S;
