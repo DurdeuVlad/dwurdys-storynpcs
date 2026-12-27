@@ -1,0 +1,8 @@
+# Looks at what the player carries and wears. Who has earned it once keeps it.
+schemaVersion: 1
+id: "karrowmoor:masterwork"
+name: "Bearer of Master Steel"
+color: 16766720
+about: "Carry something that a smith has brought to +7."
+conditions:
+  - { type: "GEAR_LEVEL", target: "*", operator: ">=", value: "7" }

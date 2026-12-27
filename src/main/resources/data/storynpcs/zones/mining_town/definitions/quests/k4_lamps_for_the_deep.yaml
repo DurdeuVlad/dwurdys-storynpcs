@@ -1,0 +1,18 @@
+# Teaches: crafting for coins.
+schemaVersion: 1
+id: "karrowmoor:k4_lamps_for_the_deep"
+title: "Lamps for the Deep"
+description: "The second shift broke four lanterns, and Jonas is out of them. A torch and eight iron nuggets make one."
+completionText: "Four lamps. Four people who come back up."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k1_paid_in_coin"
+objectives:
+  - { id: "make", type: "CRAFT_ITEM", target: "minecraft:lantern", requiredCount: 4, description: "Make lanterns" }
+  - { id: "bring", type: "COLLECT_ITEM", target: "minecraft:lantern", requiredCount: 4, consume: true, guide: "npc:karrowmoor:jonas", description: "Have lanterns for Jonas" }
+  - { id: "jonas", type: "TALK_TO_NPC", target: "karrowmoor:jonas", description: "Bring the lanterns to Jonas" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 16 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 35 }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

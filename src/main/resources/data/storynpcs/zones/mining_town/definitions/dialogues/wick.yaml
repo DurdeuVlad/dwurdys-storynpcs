@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: "karrowmoor:wick"
+title: "Brother Wick"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Stand close. It costs nothing, and it does not hurt much."
+    options:
+      - text: "Why are you here?"
+        targetNodeId: "why"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  why:
+    id: "why"
+    text: "I came to bury somebody, and there was so much to do. Stand near me when you come out of the hill, and your wounds close by themselves."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Go gently."

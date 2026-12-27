@@ -4,10 +4,10 @@ Its people, quests, boards, events and conversations are written by hand in the 
 data/storynpcs/zones/market_town. Their positions count from the north-west corner of the ground, like the
 coordinates here.
 """
-import json, math, os, sys
+import math, os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from blocks import EAST, NORTH, SOUTH, STEP, WEST, circle, string
+from blocks import EAST, NORTH, SOUTH, STEP, WEST, circle
 from homes import (bakery, guild_house, house, house_small, inn, shop, stall, stall2, stall3, tier_house1, tier_house2,
                    tier_house3)
 from village import Village, animal, dice, field, herd_file, keep, light_up, noise, save, scarecrow
@@ -47,12 +47,6 @@ class Merrowhaven(Village):
 
     def is_wild(self, x, z):
         return x > GATE + 14
-
-    def holding(self, x, y, z, kind, facing, settings):
-        """A board that stands on the ground; the front looks to facing."""
-        self.set(x, y, z, 'storynpcs:' + kind, facing=facing, standing=True)
-        self.hold[x, y, z] = 'storynpcs:' + kind, [string('Settings', json.dumps(settings, separators=(',', ':')))]
-
 
 def trail_at(z):
     """Where the trail from the road to the wagon runs."""

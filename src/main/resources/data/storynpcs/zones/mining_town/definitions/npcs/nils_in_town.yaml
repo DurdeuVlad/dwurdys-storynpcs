@@ -1,0 +1,25 @@
+# The same man as npcs/nils.yaml, back in the town. The condition shows him only to players who have finished
+# "The Missing Shift"; the others do not see him yet.
+schemaVersion: 1
+id: "karrowmoor:nils_in_town"
+display:
+  name: "Nils"
+  title: "Lampman"
+  skinPainted: "karrowmoor:nils"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:nils"
+factionId: "karrowmoor:miners"
+availability:
+  otherwise: "HIDE"
+  conditions:
+    - { type: "QUEST_STATUS", target: "karrowmoor:k5_the_missing_shift", operator: "==", value: "COMPLETED" }
+voice:
+  lines:
+    idle:
+      - "Daylight. I had forgotten how loud it is."
+  idleSeconds: 45

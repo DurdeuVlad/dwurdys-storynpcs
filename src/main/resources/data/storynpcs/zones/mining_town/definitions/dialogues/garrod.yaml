@@ -1,0 +1,31 @@
+# Hires him with the action OPEN_ROLE. He asks for his wage in coins, see npcs/garrod.yaml.
+schemaVersion: 1
+id: "karrowmoor:garrod"
+title: "Garrod"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "Twenty-five coins a day. For that I stand between you and whatever it is."
+    options:
+      - text: "Let us talk business."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "COMPANION" }
+      - text: "What have you seen below?"
+        targetNodeId: "below"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  below:
+    id: "below"
+    text: "The Overseer still writes down names. He asked me for mine. I gave him yours, no offence, whoever you are."
+    options:
+      - text: "Let us talk business."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "COMPANION" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "I will be by the big anvil."

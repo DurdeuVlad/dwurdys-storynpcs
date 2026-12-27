@@ -1,0 +1,75 @@
+schemaVersion: 1
+id: "karrowmoor:ulla"
+title: "Ulla Renn"
+entryNodeId: "greeting"
+nodes:
+  greeting:
+    id: "greeting"
+    text: "If it is iron, I can make it better. If it is wood, I can make it warm."
+    options:
+      - text: "Hedda says my sword needs work."
+        targetNodeId: "offer"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k1_paid_in_coin", value: "COMPLETED" }
+          - { type: "QUEST_STATUS", target: "karrowmoor:k2_a_better_edge", value: "NOT_STARTED" }
+      - text: "How does this work again?"
+        targetNodeId: "remind"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k2_a_better_edge", value: "IN_PROGRESS" }
+      - text: "Make something better for me."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "BLACKSMITH" }
+      - text: "Can you go beyond +3?"
+        targetNodeId: "beyond"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  offer:
+    id: "offer"
+    text: "Anything needs work. Fifteen coins and two iron ingots, and it comes back a level better. It always works, with me. Take something that you use, not something that you like."
+    options:
+      - text: "Let us begin."
+        targetNodeId: "accept"
+        actions:
+          - { type: "START_QUEST", target: "karrowmoor:k2_a_better_edge" }
+      - text: "I am out of coins."
+        targetNodeId: "poor"
+  accept:
+    id: "accept"
+    text: "Now say the word, and show me what it should be. Your pick, your boots, whatever you carry."
+    options:
+      - text: "Make something better for me."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "BLACKSMITH" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  remind:
+    id: "remind"
+    text: "Pick a piece of gear in my window. Look at the numbers. Pay. I hit it, it gets better. That is the whole craft."
+    options:
+      - text: "Make something better for me."
+        targetNodeId: "bye"
+        actions:
+          - { type: "OPEN_ROLE", target: "BLACKSMITH" }
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  poor:
+    id: "poor"
+    text: "The board beside Hedda pays the same day. Quill changes emeralds, if you have those."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  beyond:
+    id: "beyond"
+    text: "+3 is where I stop, because after that it can go wrong. Haldor can do +9. He has not lit the big fire in years. Ask him why, I never dared to."
+    options:
+      - text: "Something else."
+        targetNodeId: "greeting"
+      - text: "Goodbye."
+        targetNodeId: "bye"
+  bye:
+    id: "bye"
+    text: "Careful. That end is hot."
