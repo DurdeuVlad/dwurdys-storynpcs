@@ -19,6 +19,10 @@ public sealed class Setting<T> permits IdListSetting {
     private final ModConfigSpec.ConfigValue<T> value;
     /** Reads what somebody typed; empty if it is no such value or out of range. */
     private final Function<String, Optional<T>> parser;
+    /** The last change by a command or the code; null if there was none. */
+    private Change<T> lastChange;
+
+    private record Change<T>(T value, long nanoTime) {}
 
     Setting(String name, String about, String allowed, List<String> choices, ModConfigSpec.ConfigValue<T> value,
             Function<String, Optional<T>> parser) {
@@ -53,7 +57,22 @@ public sealed class Setting<T> permits IdListSetting {
     public Optional<T> parse(String text) { return parser.apply(text.trim()); }
 
     /** Changes the value without writing the file, see {@link ServerSettings#save}. */
-    void put(T changed) { value.set(changed); }
+    synchronized void put(T changed) {
+        lastChange = new Change<>(changed, System.nanoTime());
+        value.set(changed);
+    }
+
+    /**
+     * Puts a change of the last moments back if the game lost it, see {@link ServerSettings#keepRecentChanges}.
+     *
+     * @return whether it was lost
+     */
+    synchronized boolean keepRecentChange(long nanoTime) {
+        if (lastChange == null || nanoTime - lastChange.nanoTime() > ServerSettings.RECENT_NANOS
+                || value.get().equals(lastChange.value())) return false;
+        value.set(lastChange.value());
+        return true;
+    }
 
     /** Changes the value and writes the file. */
     public void set(T changed) {
