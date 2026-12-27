@@ -15,6 +15,7 @@ public enum PlayerService {
     /** Only hiring; those who serve somebody already stay with them. */
     HIRING("hiring", ServerSettings.COMPANIONS_HIRING),
     TRAINERS("trainers", ServerSettings.TRAINERS_ENABLED),
+    BLACKSMITHS("blacksmiths", ServerSettings.BLACKSMITHS_ENABLED),
     AUCTIONS("auctions", ServerSettings.AUCTIONS_ENABLED);
 
     private final String messageKey;

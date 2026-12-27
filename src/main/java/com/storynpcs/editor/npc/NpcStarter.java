@@ -18,6 +18,7 @@ import com.storynpcs.domain.npc.NpcItemStack;
 import com.storynpcs.domain.npc.NpcMark;
 import com.storynpcs.domain.npc.NpcVoice;
 import com.storynpcs.domain.npc.TacticalStance;
+import com.storynpcs.domain.role.smith.BlacksmithRole;
 import com.storynpcs.domain.role.trader.TradeListing;
 import com.storynpcs.domain.role.trader.TraderRole;
 import com.storynpcs.editor.form.EditorCatalog;
@@ -40,6 +41,7 @@ public enum NpcStarter {
     SHOPKEEPER(FormSection.ROLE),
     /** Offered only where there are pots to cook in, see {@link #offered}. */
     INNKEEPER(FormSection.ROLE),
+    BLACKSMITH(FormSection.ROLE),
     QUEST_GIVER(FormSection.TALK),
     GUARD(FormSection.FIGHT),
     ENEMY(FormSection.FIGHT),
@@ -115,6 +117,12 @@ public enum NpcStarter {
                 JobConfig cook = new JobConfig(JobType.COOK);
                 cook.setCookForShop(true);
                 npc.setJob(cook);
+            }
+            case BLACKSMITH -> {
+                skin(npc, "merchant");
+                ai.setTacticalStance(TacticalStance.PASSIVE);
+                npc.setBlacksmith(new BlacksmithRole());
+                equip(npc, NpcInventory.ItemSlot.RIGHT_HAND, "mace");
             }
             case QUEST_GIVER -> {
                 ai.setTacticalStance(TacticalStance.PASSIVE);

@@ -142,7 +142,7 @@ public final class QuestBoards {
         QuestObjective step = quest.getObjectives().getFirst();
         ResourceLocation id = ResourceLocation.tryParse(step.getTarget().trim());
         ItemLike thing = id == null ? null : switch (step.getType()) {
-            case COLLECT_ITEM, CRAFT_ITEM, FISH_ITEM -> BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            case COLLECT_ITEM, CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM -> BuiltInRegistries.ITEM.getOptional(id).orElse(null);
             case USE_BLOCK -> BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
             case KILL_ENTITY -> BuiltInRegistries.ENTITY_TYPE.getOptional(id).map(SpawnEggItem::byId).orElse(null);
             default -> null;
@@ -158,6 +158,7 @@ public final class QuestBoards {
             case USE_BLOCK -> Items.LEVER;
             case ESCORT_NPC -> Items.LEAD;
             case DEFEND -> Items.SHIELD;
+            case UPGRADE_ITEM -> Items.ANVIL;
             case FINISH_DUNGEON -> Items.IRON_DOOR;
             case CUSTOM -> Items.WRITABLE_BOOK;
         });

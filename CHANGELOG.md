@@ -21,6 +21,15 @@ The server and all players need this version.
   dead lose, and whether players can send them or take them out. See the section `coins` of the
   [settings](docs/CONFIGURATION.md).
 - Ranking boards can list the richest players.
+- **Blacksmiths.** An NPC upgrades weapons, tools and armor from +1 to +9 for a price and materials, and each level
+  makes them 5 percent stronger. For every level you choose the price, the chance and what a failed try does: nothing,
+  one level lost, or the item breaks. If you change nothing, no item is ever harmed. Each failed try makes the next one
+  likelier, and you can name an item that protects the gear.
+  - Set one up in the NPC editor under **Role & job**, with the new start **Blacksmith**, or with `/storynpcs npc smith`.
+  - What a level is worth is in the section `blacksmiths` of the [settings](docs/CONFIGURATION.md). Bows, tools and
+    items of other mods count too.
+  - New quest step **Upgrade items**, new condition **Gear level**, and `/storynpcs gear` to look at a level or give one.
+  - The [guide](docs/creator/BLACKSMITH.md) has a blacksmith to copy.
 - **Auctioneers.** An NPC where players sell to each other: they choose a price and how long, and the auctioneer keeps a
   part of what is paid. A search finds names, enchantments and sellers. Coins go to the seller by themselves, also to
   somebody who is away, and what nobody bought can be collected at every auctioneer. Turn it on in the editor under

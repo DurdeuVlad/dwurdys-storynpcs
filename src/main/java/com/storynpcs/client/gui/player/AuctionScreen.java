@@ -43,7 +43,7 @@ public class AuctionScreen extends UiScreen {
     private static final int SLOT = 18;
     private static final int COLUMNS = 9;
     private static final int SORT_W = 96;
-    private static final int LABEL_W = 56;
+    private static final int LABEL_W = 76;
     private static final int[] HOURS = {1, 3, 6, 12, 24, 48, 72, 120, 168, 336, 720};
     private static final int SOON = 3_600;
 
@@ -77,8 +77,11 @@ public class AuctionScreen extends UiScreen {
     private ItemStack offered = ItemStack.EMPTY;
     private String count = "";
     private String price = "";
+    /** What the price was written for: the next stack of the same keeps it, anything else starts without a price. */
+    private ItemStack priced = ItemStack.EMPTY;
     private int hours;
     private EditBox countBox;
+    private EditBox priceBox;
 
     public AuctionScreen(Rules rules, List<Entry> first) {
         super(Component.literal(rules.name()));
@@ -205,7 +208,7 @@ public class AuctionScreen extends UiScreen {
         int y = bodyTop() + LINE + UiTheme.PAD_S;
         countBox = number(x, y, width, count, 3, text -> count = text);
         y += UiTheme.BUTTON_H + UiTheme.PAD_S;
-        number(x, y, width, price, 10, text -> price = text);
+        priceBox = number(x, y, width, price, 10, text -> price = text);
         y += UiTheme.BUTTON_H + UiTheme.PAD_S;
         addRenderableWidget(FlatButton.of(duration(hours), x, y, width, () -> longer(1)).onRightClick(() -> longer(-1)));
     }
@@ -349,7 +352,12 @@ public class AuctionScreen extends UiScreen {
         this.slot = slot;
         offered = slot < 0 ? ItemStack.EMPTY : minecraft.player.getInventory().items.get(slot).copy();
         count = offered.isEmpty() ? "" : String.valueOf(offered.getCount());
+        if (!offered.isEmpty() && !ItemStack.isSameItemSameComponents(offered, priced)) {
+            priced = offered;
+            price = "";
+        }
         if (page != Page.SELL) return;
+        if (priceBox != null) priceBox.setValue(price);
         if (countBox != null) countBox.setValue(count);
         refresh();
     }

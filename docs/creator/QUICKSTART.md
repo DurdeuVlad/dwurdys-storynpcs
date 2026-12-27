@@ -129,7 +129,7 @@ the service of the NPC the player is talking to.
 ```yaml
 actions:
   - type: "OPEN_ROLE"
-    target: "TRADER" # BANKER, TRANSPORTER, COMPANION, ITEM_GIVER, POSTMAN or AUTO
+    target: "TRADER" # BANKER, TRANSPORTER, COMPANION, ITEM_GIVER, POSTMAN, TRAINER, BLACKSMITH, AUCTIONEER or AUTO
 ```
 
 **Lines and sounds** (`voice`). One line per moment is picked at random and

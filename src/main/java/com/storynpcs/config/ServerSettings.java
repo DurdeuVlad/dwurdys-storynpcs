@@ -12,6 +12,7 @@ import com.storynpcs.domain.quest.RepeatSchedule;
 import com.storynpcs.domain.title.TitleNews;
 import com.storynpcs.history.FileHistory;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.time.DateTimeException;
 import java.time.DayOfWeek;
@@ -174,6 +175,13 @@ public final class ServerSettings {
     public static final Setting<Boolean> COMPANIONS_HIRING;
 
     public static final Setting<Boolean> TRAINERS_ENABLED;
+
+    public static final Setting<Boolean> BLACKSMITHS_ENABLED;
+    public static final Setting<Long> BLACKSMITHS_PERCENT_PER_LEVEL;
+    public static final IdListSetting BLACKSMITHS_ATTRIBUTES;
+    public static final Setting<Boolean> BLACKSMITHS_RANGED_DAMAGE;
+    public static final Setting<Boolean> BLACKSMITHS_MINING_SPEED;
+    public static final Setting<Long> BLACKSMITHS_ANNOUNCE_FROM;
 
     public static final Setting<Boolean> AUCTIONS_ENABLED;
     public static final Setting<Long> AUCTIONS_SALE_FEE_PERCENT;
@@ -473,7 +481,7 @@ public final class ServerSettings {
         COINS_WALLET = toggle("coins.wallet", true,
                 "Whether players have a wallet, which coins go into by themselves. Without it coins are items like any other, and what is in the wallets stays there until you turn them on again.");
         COINS_NAME = words("coins.name",
-                "What your server calls coins, such as Gold or Crowns. Empty is the usual word. Players who are online see it on the item when they join again.");
+                "What your server calls coins, such as Gold or Crowns. Empty is the usual word.");
         COINS_NAME_ONE = words("coins.nameOne",
                 "The same word for a single one, such as Crown. Empty is the same as coins.name.");
         COINS_STARTING = whole("coins.starting", 0, 0, ItemKind.MOST_COINS,
@@ -509,6 +517,21 @@ public final class ServerSettings {
         section("trainers", "NPCs that give lessons.");
         TRAINERS_ENABLED = toggle("trainers.enabled", true,
                 "Whether players can take lessons from trainers.");
+
+        section("blacksmiths", "NPCs that upgrade gear, and what the levels of gear are worth.");
+        BLACKSMITHS_ENABLED = toggle("blacksmiths.enabled", true,
+                "Whether players can have gear upgraded. The levels that gear already has stay and keep working.");
+        BLACKSMITHS_PERCENT_PER_LEVEL = whole("blacksmiths.percentPerLevel", 5, 0, 100,
+                "How much stronger each level makes an item: 5 means that a sword +4 deals 20 percent more damage. 0 turns the effect off.");
+        BLACKSMITHS_ATTRIBUTES = ids("blacksmiths.attributes",
+                "Which numbers of weapons, armor and other worn items grow with the level. Attributes of other mods work too, such as irons_spellbooks:spell_power.",
+                List.of("minecraft:generic.attack_damage", "minecraft:generic.armor", "minecraft:generic.armor_toughness"));
+        BLACKSMITHS_RANGED_DAMAGE = toggle("blacksmiths.rangedDamage", true,
+                "Whether shots from upgraded bows, crossbows and tridents deal more damage.");
+        BLACKSMITHS_MINING_SPEED = toggle("blacksmiths.miningSpeed", true,
+                "Whether upgraded tools dig faster.");
+        BLACKSMITHS_ANNOUNCE_FROM = whole("blacksmiths.announceFrom", 9, 0, 99,
+                "The whole server is told when a player gets an item to this level or a higher one. 0 = never.");
 
         section("auctions", "NPCs where players sell to each other.");
         AUCTIONS_ENABLED = toggle("auctions.enabled", true,
@@ -726,11 +749,22 @@ public final class ServerSettings {
     /** Ids and tags of items. */
     private static IdListSetting items(String name, String about, String... examples) { return ids(name, about, true, examples); }
 
-    @SuppressWarnings("unchecked") // the entries are checked to be strings
     private static IdListSetting ids(String name, String about, boolean items, String... examples) {
+        return ids(name, about, items, examples.length == 0 ? "" : " For example: " + inFile(List.of(examples)), List.of(),
+                examples.length == 0 ? "othermod:*" : examples[0]);
+    }
+
+    private static IdListSetting ids(String name, String about, List<String> normally) {
+        return ids(name, about, false, " Default: " + inFile(normally), normally, normally.getFirst());
+    }
+
+    private static String inFile(List<String> ids) { return "[\"" + String.join("\", \"", ids) + "\"]"; }
+
+    @SuppressWarnings("unchecked") // the entries are checked to be strings
+    private static IdListSetting ids(String name, String about, boolean items, String comment, List<String> normally, String example) {
         var value = (ModConfigSpec.ConfigValue<List<String>>) (ModConfigSpec.ConfigValue<?>)
-                file(name, about, " For example: [\"" + String.join("\", \"", examples) + "\"]")
-                        .defineListAllowEmpty(name, List.of(), () -> examples[0],
+                file(name, about, comment)
+                        .defineListAllowEmpty(name, normally, () -> example,
                                 entry -> entry instanceof String id && IdListSetting.isEntry(id, items));
         IdListSetting setting = new IdListSetting(name, about, items, value);
         ALL.put(name, setting);
@@ -789,6 +823,14 @@ public final class ServerSettings {
         boolean lost = false;
         for (Setting<?> setting : ALL.values()) lost |= setting.keepRecentChange(nanoTime);
         return lost;
+    }
+
+    /**
+     * In the game of a player: takes over what the server changed since they joined. Nothing is written to a file.
+     * In single player both share the same settings already.
+     */
+    public static <T> void followServer(Setting<T> setting, T value) {
+        if (isLoaded() && ServerLifecycleHooks.getCurrentServer() == null && !setting.get().equals(value)) setting.put(value);
     }
 
     /** Writes the file. The game then reports a changed config, as after a change on the disk. */

@@ -32,7 +32,8 @@ final class BoardPath {
         /** Collected and handed over. */
         BRING(QuestObjective.Type.COLLECT_ITEM),
         CRAFT(QuestObjective.Type.CRAFT_ITEM), FISH(QuestObjective.Type.FISH_ITEM),
-        USE(QuestObjective.Type.USE_BLOCK), DUNGEON(QuestObjective.Type.FINISH_DUNGEON), TALK(QuestObjective.Type.TALK_TO_NPC);
+        UPGRADE(QuestObjective.Type.UPGRADE_ITEM), USE(QuestObjective.Type.USE_BLOCK), DUNGEON(QuestObjective.Type.FINISH_DUNGEON),
+        TALK(QuestObjective.Type.TALK_TO_NPC);
 
         private final QuestObjective.Type type;
 
@@ -66,7 +67,7 @@ final class BoardPath {
         Class<?> type = values.typeOf(path, adding);
         if (type == BoardTask.class) {
             return List.of("defeat minecraft:zombie,minecraft:skeleton 5-10", "bring minecraft:wheat 16-32",
-                    "collect minecraft:wheat 16-32", "craft minecraft:bread 4-8", "fish minecraft:cod 3-6", "use minecraft:bell", "dungeon *", "talk storynpcs:",
+                    "collect minecraft:wheat 16-32", "craft minecraft:bread 4-8", "fish minecraft:cod 3-6", "upgrade * 1-3", "use minecraft:bell", "dungeon *", "talk storynpcs:",
                     QUEST + " storynpcs:");
         }
         if (type == QuestObjective.class) return List.of("defeat minecraft:zombie 5", "collect minecraft:wheat 16");

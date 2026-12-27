@@ -183,6 +183,11 @@ public final class QuestWorldTracker {
         }
     }
 
+    /** A blacksmith made an item of the player better. */
+    public void onUpgraded(ServerPlayer player, Item item) {
+        countItem(player, QuestObjective.Type.UPGRADE_ITEM, item, 1);
+    }
+
     private static boolean isPlaying(Player player) {
         return player instanceof ServerPlayer && !(player instanceof FakePlayer);
     }

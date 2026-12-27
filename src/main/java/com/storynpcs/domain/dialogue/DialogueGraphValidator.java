@@ -220,11 +220,16 @@ public final class DialogueGraphValidator {
                     result.addError(code, where + " has no days of the year in 'target', such as 12-24 or 12-20..01-06");
                 }
             }
-            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, DUNGEON -> {
+            case PLAYER_LEVEL, LEVEL, SCOREBOARD, NPC_DEFEATS, BOSS_DROPS, GEAR_LEVEL, DUNGEON -> {
                 if (condition.getType() == DialogueCondition.Type.DUNGEON
                         && com.storynpcs.domain.dungeon.DungeonAim.parse(condition.getTarget()).isEmpty()) {
                     result.addError(code, where + " has the target '" + condition.getTarget()
                             + "', use a dungeon id, one with #difficulty behind it, or *");
+                }
+                if (condition.getType() == DialogueCondition.Type.GEAR_LEVEL
+                        && !com.storynpcs.domain.quest.QuestTargets.isThing(condition.getTarget())) {
+                    result.addError(code, where + " target '" + condition.getTarget()
+                            + "' must be an item id, a tag such as #minecraft:swords, or * for any item");
                 }
                 if (condition.getType() == DialogueCondition.Type.NPC_DEFEATS
                         || condition.getType() == DialogueCondition.Type.BOSS_DROPS) {
@@ -294,7 +299,7 @@ public final class DialogueGraphValidator {
             case OPEN_ROLE -> {
                 if (com.storynpcs.domain.role.NpcRoleKind.parse(target).isEmpty()) {
                     result.addError("DIALOGUE_BAD_EDGE_ACTION", where + " opens unknown service '" + target
-                            + "' (use trader, banker, transporter, companion, item_giver, postman, trainer, auctioneer, or leave blank)");
+                            + "' (use trader, banker, transporter, companion, item_giver, postman, trainer, blacksmith, auctioneer, or leave blank)");
                 }
             }
             case OPEN_DIALOGUE -> requireNamespacedTarget(result, where, "DIALOGUE_BAD_EDGE_ACTION",

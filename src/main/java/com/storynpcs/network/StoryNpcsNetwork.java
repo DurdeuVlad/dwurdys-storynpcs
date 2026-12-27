@@ -316,6 +316,9 @@ public class StoryNpcsNetwork {
         registrar.playToClient(ClientboundTitlePayload.TYPE, ClientboundTitlePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.title.TitlePlates.set(payload)));
+        registrar.playToClient(ClientboundUpgradeRulesPayload.TYPE, ClientboundUpgradeRulesPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(
+                        () -> com.storynpcs.client.StoryNpcsClient.updateUpgradeRules(payload)));
         registrar.playToClient(ClientboundRankingPayload.TYPE, ClientboundRankingPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(
                         () -> com.storynpcs.client.StoryNpcsClient.showRanking(payload)));
@@ -646,6 +649,7 @@ public class StoryNpcsNetwork {
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRANSPORT -> refusesTravel(player, npc != null);
             case com.storynpcs.service.PlayerPanelViews.PANEL_FOLLOWER_HIRE -> PlayerService.HIRING.refused(player);
             case com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER -> PlayerService.TRAINERS.refused(player);
+            case com.storynpcs.service.PlayerPanelViews.PANEL_BLACKSMITH -> PlayerService.BLACKSMITHS.refused(player);
             default -> false;
         }) return;
         String viewJson = switch (panel) {
@@ -698,6 +702,10 @@ public class StoryNpcsNetwork {
                     ? com.storynpcs.domain.role.RoleSerde.toJson(
                             new com.storynpcs.runtime.trainer.Lessons(mod, player, npc).view())
                     : null;
+            case com.storynpcs.service.PlayerPanelViews.PANEL_BLACKSMITH -> isBlacksmith(npc)
+                    ? com.storynpcs.domain.role.RoleSerde.toJson(
+                            new com.storynpcs.runtime.smith.Smithy(mod, player, npc).view(null))
+                    : null;
             default -> null;
         };
         if (viewJson == null) {
@@ -712,6 +720,11 @@ public class StoryNpcsNetwork {
     private static boolean isTrainer(@org.jetbrains.annotations.Nullable com.storynpcs.entity.StoryNpcEntity npc) {
         return npc != null && npc.isAlive() && npc.getDefinition()
                 .map(com.storynpcs.domain.npc.NpcDefinition::getTrainer).isPresent();
+    }
+
+    private static boolean isBlacksmith(@org.jetbrains.annotations.Nullable com.storynpcs.entity.StoryNpcEntity npc) {
+        return npc != null && npc.isAlive() && npc.getDefinition()
+                .map(com.storynpcs.domain.npc.NpcDefinition::getBlacksmith).isPresent();
     }
 
     /** Tells the player so when the server does not let them travel, or not without an NPC. */
@@ -967,6 +980,12 @@ public class StoryNpcsNetwork {
                 }
                 handleLesson(player, mod, sessions.panelNpc(player.getUUID()), payload.target());
             }
+            case com.storynpcs.service.PlayerPanelViews.PANEL_BLACKSMITH -> {
+                boolean isProtected = ServerboundPanelActionPayload.ACTION_UPGRADE_PROTECTED.equals(payload.action());
+                if (isProtected || ServerboundPanelActionPayload.ACTION_UPGRADE.equals(payload.action())) {
+                    handleUpgrade(player, mod, sessions.panelNpc(player.getUUID()), payload.target(), isProtected);
+                }
+            }
             default -> { /* unknown panel verb — fail closed */ }
         }
     }
@@ -975,16 +994,48 @@ public class StoryNpcsNetwork {
     private static void handleLesson(ServerPlayer player, com.storynpcs.StoryNpcs mod,
                                      @org.jetbrains.annotations.Nullable java.util.UUID trainer, String lessonId) {
         if (trainer == null || PlayerService.TRAINERS.refused(player)) return;
-        if (!(player.serverLevel().getEntity(trainer) instanceof com.storynpcs.entity.StoryNpcEntity npc)
-                || !isTrainer(npc) || npc.distanceToSqr(player) > 12.0 * 12.0) {
-            player.sendSystemMessage(Component.translatable("message.storynpcs.npc_too_far")
-                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+        var npc = panelNpc(player, trainer);
+        if (!isTrainer(npc)) {
+            tooFar(player);
             return;
         }
         var lessons = new com.storynpcs.runtime.trainer.Lessons(mod, player, npc);
-        String panel = com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER;
-        String view = com.storynpcs.domain.role.RoleSerde.toJson(lessons.view(lessons.learn(lessonId)));
-        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(panel, view,
+        sendPanelAgain(player, mod, com.storynpcs.service.PlayerPanelViews.PANEL_TRAINER, npc,
+                lessons.view(lessons.learn(lessonId)));
+    }
+
+    /** The blacksmith that the window was opened at must still be there. */
+    private static void handleUpgrade(ServerPlayer player, com.storynpcs.StoryNpcs mod,
+                                      @org.jetbrains.annotations.Nullable java.util.UUID smith, String offer,
+                                      boolean isProtected) {
+        if (smith == null || PlayerService.BLACKSMITHS.refused(player)) return;
+        var npc = panelNpc(player, smith);
+        if (!isBlacksmith(npc)) {
+            tooFar(player);
+            return;
+        }
+        var smithy = new com.storynpcs.runtime.smith.Smithy(mod, player, npc);
+        sendPanelAgain(player, mod, com.storynpcs.service.PlayerPanelViews.PANEL_BLACKSMITH, npc,
+                smithy.view(smithy.upgrade(offer, isProtected)));
+    }
+
+    /** The NPC of a window, as long as the player is near it. */
+    @org.jetbrains.annotations.Nullable
+    private static com.storynpcs.entity.StoryNpcEntity panelNpc(ServerPlayer player, java.util.UUID id) {
+        return player.serverLevel().getEntity(id) instanceof com.storynpcs.entity.StoryNpcEntity npc
+                && npc.distanceToSqr(player) <= 12.0 * 12.0 ? npc : null;
+    }
+
+    private static void tooFar(ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("message.storynpcs.npc_too_far")
+                .withStyle(net.minecraft.ChatFormatting.RED), true);
+    }
+
+    /** Shows what came of a click in the window of an NPC. */
+    private static void sendPanelAgain(ServerPlayer player, com.storynpcs.StoryNpcs mod, String panel,
+                                       com.storynpcs.entity.StoryNpcEntity npc, Object view) {
+        PacketDistributor.sendToPlayer(player, new ClientboundPlayerPanelPayload(panel,
+                com.storynpcs.domain.role.RoleSerde.toJson(view),
                 mod.getRuntimeSessions(player.getServer()).openPanelSession(player.getUUID(), panel, npc.getUUID())));
     }
 

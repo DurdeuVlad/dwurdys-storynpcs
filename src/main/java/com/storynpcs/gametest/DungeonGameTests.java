@@ -102,6 +102,10 @@ public class DungeonGameTests {
             helper.assertTrue(enemies(anna).size() == 3, "for two players two zombies become three, " + enemies(anna).size());
         }).thenExecute(() -> {
             helper.assertTrue(anna.getInventory().countItem(Items.EMERALD) == 0, "Anna has paid");
+            anna.setInvulnerable(false);
+            anna.hurt(anna.damageSources().mobAttack(enemies(anna).getFirst()), 5);
+            helper.assertTrue(anna.getHealth() == anna.getMaxHealth(), "nobody is hurt while the place loads");
+            anna.setInvulnerable(true);
             anna.moveTo(anna.position().add(3, 0, 0));
             kill(ben);
             helper.assertTrue(ben.isAlive(), "nobody dies in a dungeon");

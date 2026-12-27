@@ -53,6 +53,7 @@ public final class StoryNpcsClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.region.RegionOutlines::onRenderLevel);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StoryNpcsKeys::onClientTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(UpgradeNames::onTooltip);
         NpcMusic.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.storynpcs.client.render.NpcSpeechBubbles::onRenderLevel);
@@ -66,6 +67,7 @@ public final class StoryNpcsClient {
                         mod.getPartyHud().set(java.util.List.of());
                         mod.getLevelHud().set(0);
                         mod.getAnimationLibrary().clear();
+                        mod.getUpgradeBonus().received(null);
                     }
                     com.storynpcs.client.hud.RegionNameLayer.clear();
                     com.storynpcs.client.region.RegionOutlines.clear();
@@ -100,6 +102,13 @@ public final class StoryNpcsClient {
         Minecraft mc = Minecraft.getInstance();
         var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
         if (mod != null) mod.getQuestHud().setGuide(payload.guide());
+    }
+
+    /** What the levels of gear are worth now. In single player the settings themselves are at hand. */
+    public static void updateUpgradeRules(com.storynpcs.network.ClientboundUpgradeRulesPayload payload) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var mod = mc.level == null ? null : com.storynpcs.StoryNpcsAccess.mod(mc.level);
+        if (mod != null && !mc.hasSingleplayerServer()) mod.getUpgradeBonus().received(payload.rules());
     }
 
     public static void updateLevel(com.storynpcs.network.ClientboundPlayerLevelPayload payload) {
@@ -528,6 +537,13 @@ public final class StoryNpcsClient {
                                         com.storynpcs.domain.panel.PlayerPanels.TrainerView.class)
                                 .<net.minecraft.client.gui.screens.Screen>map(v ->
                                         new com.storynpcs.client.gui.player.PlayerTrainerScreen(
+                                                v, payload.sessionId(), mc.screen))
+                                .orElse(null);
+                case com.storynpcs.service.PlayerPanelViews.PANEL_BLACKSMITH ->
+                        com.storynpcs.domain.role.RoleSerde.fromJson(payload.viewJson(),
+                                        com.storynpcs.domain.panel.PlayerPanels.SmithView.class)
+                                .<net.minecraft.client.gui.screens.Screen>map(v ->
+                                        new com.storynpcs.client.gui.player.PlayerSmithScreen(
                                                 v, payload.sessionId(), mc.screen))
                                 .orElse(null);
                 case com.storynpcs.service.PlayerPanelViews.PANEL_ACHIEVEMENTS ->

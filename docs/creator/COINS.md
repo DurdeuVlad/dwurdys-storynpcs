@@ -18,7 +18,7 @@ Nothing changes by itself: NPCs that take emeralds go on taking emeralds until y
 Wherever a price can be an item, choose **Coin**. It is the first one in the list of items:
 
 - offers of a shop, as the price, as the second price, or as what the shop gives, so that a merchant can buy wheat for coins
-- a new page in a bank vault, a trip to a travel place, the wage of a companion, a lesson of a trainer
+- a new page in a bank vault, a trip to a travel place, the wage of a companion, a lesson of a trainer, an upgrade by a [blacksmith](BLACKSMITH.md)
 - new tasks and swaps on a [quest board](BOARDS.md)
 - what players sell to each other at an [auctioneer](AUCTIONS.md)
 - the postage that a mail NPC asks for a letter

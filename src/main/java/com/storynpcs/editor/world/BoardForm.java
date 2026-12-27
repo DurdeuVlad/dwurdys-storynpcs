@@ -266,7 +266,7 @@ public final class BoardForm extends LinesForm<QuestBoard> {
     private static Source sourceOf(QuestObjective.Type type) {
         return switch (type) {
             case KILL_ENTITY -> Source.ENEMY;
-            case COLLECT_ITEM, CRAFT_ITEM, FISH_ITEM -> Source.ITEM;
+            case COLLECT_ITEM, CRAFT_ITEM, FISH_ITEM, UPGRADE_ITEM -> Source.ITEM;
             case USE_BLOCK -> Source.ANY_BLOCK;
             case VISIT_LOCATION -> Source.PLACE;
             case TALK_TO_NPC, ESCORT_NPC, DEFEND -> Source.NPC;

@@ -11,6 +11,7 @@ import com.storynpcs.editor.form.FormField.Kind;
 import com.storynpcs.editor.form.FormField.Option;
 import com.storynpcs.editor.form.FormField.Source;
 
+import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.integration.OutsideKind;
 import com.storynpcs.integration.OutsideMod;
 
@@ -202,6 +203,7 @@ public abstract class RowBuilder {
             case DATE -> new DialogueCondition(type, "12-20..01-06", "==", "");
             case DUNGEON -> new DialogueCondition(type, DungeonAim.ANY, ">=", "1");
             case SCOREBOARD, NPC_DEFEATS, BOSS_DROPS -> new DialogueCondition(type, "", ">=", "1");
+            case GEAR_LEVEL -> new DialogueCondition(type, QuestTargets.ANY, ">=", "1");
             case CUSTOM -> DialogueCondition.outside("", "", "==", "");
         };
     }
@@ -325,6 +327,16 @@ public abstract class RowBuilder {
                         .hint(FormText.of("step.dungeon.hint")).accepts(typed -> DungeonAim.parse(typed).isPresent());
                 operator(id, condition, ">=", "<=", ">", "<", "==");
                 amount(id, condition, 0, 1_000_000).label(FormText.of("seen.dungeon_times"));
+            }
+            case GEAR_LEVEL -> {
+                pick(id + ".target", Source.ITEM, () -> target.get().equals(QuestTargets.ANY) ? "" : target.get(),
+                        value -> setTarget.accept(value.isBlank() ? QuestTargets.ANY : value))
+                        .label(FormText.of("seen.item")).hint(FormText.of("step.tag.hint"))
+                        .whenEmpty(FormText.of("step.any_item"))
+                        .accepts(typed -> typed.startsWith("#") && QuestTargets.isThing(typed));
+                operator(id, condition, ">=", "<=", ">", "<", "==");
+                amount(id, condition, 0, com.storynpcs.domain.role.smith.BlacksmithRole.MAX_LEVEL)
+                        .label(FormText.of("seen.level"));
             }
             case NPC_DEFEATS, BOSS_DROPS -> {
                 pick(id + ".target", Source.NPC, target, setTarget).required().label(FormText.of("seen.npc"));

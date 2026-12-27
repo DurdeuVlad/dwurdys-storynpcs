@@ -670,6 +670,8 @@ public class WorldLifecycleHandler {
         mod.getDungeons().close();
         if (mod.getProgressionRepository() != null) {
             try {
+                // Players leave only after this, when their records are closed.
+                if (stoppingServer != null) stoppingServer.getPlayerList().getPlayers().forEach(mod.getRankings()::remember);
                 mod.getProgressionRepository().saveAll();
                 LOGGER.info("All StoryNPCs player progressions saved successfully.");
             } catch (Exception e) {

@@ -22,6 +22,8 @@ public class QuestObjective {
         ESCORT_NPC,
         /** Keep an NPC alive, or hold a place, against as many waves of enemies as the count says. */
         DEFEND,
+        /** Have a blacksmith bring an item to its next level; {@code *} is any item. */
+        UPGRADE_ITEM,
         /** Finish a dungeon, see {@link com.storynpcs.domain.dungeon.DungeonAim}. */
         FINISH_DUNGEON;
 
@@ -30,7 +32,8 @@ public class QuestObjective {
 
         /** Whether a step can be limited to a region, see {@link QuestObjective#getRegion}. */
         public boolean canBeInRegion() {
-            return this == KILL_ENTITY || this == CRAFT_ITEM || this == FISH_ITEM || this == USE_BLOCK;
+            return this == KILL_ENTITY || this == CRAFT_ITEM || this == FISH_ITEM || this == USE_BLOCK
+                    || this == UPGRADE_ITEM;
         }
     }
 

@@ -4025,6 +4025,7 @@ public class StoryNpcsApplicationService {
                     case COMPANION -> "Hire";
                     case POSTMAN -> "Mail";
                     case TRAINER -> "Lessons";
+                    case BLACKSMITH -> "Upgrade";
                     case AUCTIONEER -> "Auctions";
                     default -> null;
                 };
@@ -4240,6 +4241,12 @@ public class StoryNpcsApplicationService {
                     var player = onlinePlayer(progression);
                     var mod = player == null ? null : com.storynpcs.StoryNpcsAccess.mod(player.level());
                     return mod != null && DialogueCondition.compare(mod.getPlayerLevels().of(player),
+                            cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
+                }
+                case GEAR_LEVEL -> {
+                    var player = onlinePlayer(progression);
+                    return player != null && DialogueCondition.compare(
+                            com.storynpcs.runtime.smith.Smithy.highestLevel(player, cond.getTarget()),
                             cond.getOperator(), Integer.parseInt(cond.getValue().trim()));
                 }
                 case REGION -> {

@@ -3,6 +3,7 @@ package com.storynpcs.runtime;
 import com.storynpcs.StoryNpcs;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.integration.OutsideKind.Use;
 import com.storynpcs.integration.OutsideMod;
 import com.storynpcs.runtime.quest.QuestText;
@@ -38,6 +39,9 @@ public final class ConditionHints {
             case TITLE -> operator.equals("!=") ? null
                     : NamespacedId.parse(target).flatMap(mod.getRegistry()::getTitle)
                             .map(title -> PlayerText.of(KEY + "needs_title", title.getName())).orElse(null);
+            case GEAR_LEVEL -> !operator.equals(">=") ? null : target.equals(QuestTargets.ANY)
+                    ? PlayerText.of(KEY + "needs_gear", condition.getValue())
+                    : PlayerText.of(KEY + "needs_gear_of", QuestText.item(target), condition.getValue());
             case DUNGEON -> operator.equals(">=")
                     ? PlayerText.of(KEY + "needs_dungeon", QuestText.dungeon(target, mod.getRegistry()), condition.getValue())
                     : null;
