@@ -9,10 +9,12 @@ import com.storynpcs.domain.block.BorderSettings;
 import com.storynpcs.domain.block.BuilderSettings;
 import com.storynpcs.domain.block.DoorSettings;
 import com.storynpcs.domain.block.LocationSettings;
+import com.storynpcs.domain.block.RankingSettings;
 import com.storynpcs.domain.block.RedstoneSettings;
 import com.storynpcs.domain.block.ScriptedSettings;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.dialogue.DialogueCondition;
+import com.storynpcs.domain.ranking.RankingBy;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormText;
 import com.storynpcs.editor.form.FormTexts;
@@ -60,6 +62,11 @@ class BlockFormTest {
         door.setConditions(DAY);
         door.setScripts(List.of(NamespacedId.of("storynpcs:a")));
         all.addAll(List.of(redstone, border, location, scripted, door));
+        for (var by : RankingBy.values()) {
+            var ranking = new RankingSettings();
+            ranking.setBy(by);
+            all.add(ranking);
+        }
         for (var start : BuilderSettings.Start.values()) {
             var builder = new BuilderSettings();
             builder.setStart(start);
@@ -84,13 +91,14 @@ class BlockFormTest {
             }
         }
         for (String block : List.of("mailbox", "carpentry_bench", "redstone_block", "border", "quest_location",
-                "copy_block", "builder_block", "scripted_block", "scripted_door")) {
+                "copy_block", "builder_block", "scripted_block", "scripted_door", "ranking_board", "board_part")) {
             assertThat(english).containsKey("block.storynpcs." + block);
         }
         List<String> states = new ArrayList<>(List.of("status.unread", "status.builder.for_npcs", "result.saved",
                 "result.copied", "result.building", "result.no_permission", "result.gone", "result.refused",
                 "result.copy_no_name", "result.copy_exists", "result.copy_too_large", "result.copy_outside",
                 "result.copy_not_loaded", "result.copy_failed"));
+        for (String state : List.of("incomplete", "gone", "turned_off", "nobody")) states.add("status.ranking." + state);
         for (var state : BuilderBlockEntity.State.values()) states.add("status.builder." + lower(state));
         for (var problem : BuilderBlockEntity.Problem.values()) {
             if (problem == BuilderBlockEntity.Problem.NONE) continue;
@@ -100,6 +108,25 @@ class BlockFormTest {
         states.forEach(state -> texts.exists(FormText.of("block." + state)));
         assertThat(texts.missing()).isEmpty();
         assertThat(texts.tooWide()).isEmpty();
+    }
+
+    @Test
+    void aBoardForgetsATargetThatMeansNothingToWhatItRanksByNow() {
+        var ranking = new RankingSettings();
+        ranking.setBy(RankingBy.NPC_DEFEATS);
+        ranking.setTarget("storynpcs:goblin_chief");
+        var form = form(ranking);
+        set(form, "block.ranking.by", "BOSS_DROPS");
+        assertThat(((RankingSettings) form.settings()).getTarget()).as("the same NPC").isEqualTo("storynpcs:goblin_chief");
+        set(form, "block.ranking.by", "SCORE");
+        assertThat(((RankingSettings) form.settings()).getTarget()).isEmpty();
+        assertThat(form.problems()).as("an objective has to be named").hasSize(1);
+        set(form, "block.ranking.lowest", "true");
+        assertThat(form.fields(true)).noneMatch(field -> field.id().equals("block.ranking.period"));
+    }
+
+    private static void set(BlockForm form, String row, String value) {
+        form.set(form.fields(true).stream().filter(field -> field.id().equals(row)).findFirst().orElseThrow(), value);
     }
 
     private static String lower(Enum<?> value) { return value.name().toLowerCase(Locale.ROOT); }

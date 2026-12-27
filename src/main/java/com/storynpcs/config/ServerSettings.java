@@ -124,6 +124,12 @@ public final class ServerSettings {
     public static final Setting<Boolean> TITLES_IN_CHAT;
     public static final Setting<TitleNews> TITLES_ANNOUNCE;
 
+    public static final Setting<Boolean> RANKINGS_ENABLED;
+    public static final Setting<Long> RANKINGS_REFRESH_SECONDS;
+    public static final Setting<Boolean> RANKINGS_HIDE_OPERATORS;
+    public static final Setting<Boolean> RANKINGS_HIDE_BANNED;
+    public static final Setting<Long> RANKINGS_LIST_PLAYERS;
+
     public static final Setting<Boolean> SHOPS_ENABLED;
 
     public static final Setting<Boolean> BANKS_ENABLED;
@@ -343,6 +349,18 @@ public final class ServerSettings {
                 "Whether the title is shown behind the name in chat, death messages and other messages. Prefixes and colors of other mods stay.");
         TITLES_ANNOUNCE = choice("titles.announce", TitleNews.PLAYER,
                 "Who reads in the chat that a player earned a title.", TitleNews.values());
+
+        section("rankings", "Ranking boards. Without such a block nothing here does anything.");
+        RANKINGS_ENABLED = toggle("rankings.enabled", true,
+                "Whether ranking boards show anybody. When it is off, everything is still counted.");
+        RANKINGS_REFRESH_SECONDS = whole("rankings.refreshSeconds", 60, 5, 3600,
+                "How often boards bring their numbers up to date.");
+        RANKINGS_HIDE_OPERATORS = toggle("rankings.hideOperators", false,
+                "Whether operators are left out, so that tests and gifts of the staff take nobody's place.");
+        RANKINGS_HIDE_BANNED = toggle("rankings.hideBanned", true,
+                "Whether banned players are left out.");
+        RANKINGS_LIST_PLAYERS = whole("rankings.listPlayers", 100, 10, 500,
+                "How many players the list has that opens with a click on a board.");
 
         section("shops", "NPCs that sell and buy.");
         SHOPS_ENABLED = toggle("shops.enabled", true,
