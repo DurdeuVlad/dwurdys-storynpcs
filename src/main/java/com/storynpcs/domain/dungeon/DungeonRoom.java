@@ -79,6 +79,10 @@ public class DungeonRoom {
     @JsonProperty
     private DungeonSpot checkpoint;
 
+    /** Whether players see where to go, where to stand or what to use. */
+    @JsonProperty
+    private boolean showPlace = true;
+
     /** Plays when the room begins. */
     @JsonProperty
     private NamespacedId scene;
@@ -128,6 +132,9 @@ public class DungeonRoom {
 
     public DungeonSpot getCheckpoint() { return checkpoint; }
     public void setCheckpoint(DungeonSpot checkpoint) { this.checkpoint = checkpoint; }
+
+    public boolean isShowPlace() { return showPlace; }
+    public void setShowPlace(boolean show) { this.showPlace = show; }
 
     public NamespacedId getScene() { return scene; }
     public void setScene(NamespacedId scene) { this.scene = scene; }

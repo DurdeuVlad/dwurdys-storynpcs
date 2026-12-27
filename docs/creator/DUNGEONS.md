@@ -42,9 +42,9 @@ Players go in where you let them. Choose what fits your world:
 
 1. **The window** shows the difficulties, what is in the chest, how many chests they have left, their best times, and who of their [party](PARTIES.md) can come along.
 2. **Go in together** asks the others. Each says yes or no in the window or in the chat. Who does not answer stays behind.
-3. When too many parties play, they **wait in line** and see their number. They can do something else meanwhile. When it is their turn, they are asked once more.
+3. When too many parties play, they **wait in line** and see their number. They can do something else meanwhile. When their turn comes after a longer wait, they are asked once more.
 4. Inside, a bar shows what to do, the time and the lives. The last enemies of a room glow through walls.
-5. Who is beaten keeps everything and comes back at the last checkpoint. Who loses the connection can go back in, from the chat or with `/storynpcs dungeon return`.
+5. Who is beaten keeps everything and comes back at the last checkpoint. Nobody can be hurt in the first four seconds, while the place is loading. Who loses the connection or is teleported away can go back in, from the chat or with `/storynpcs dungeon return`.
 6. After the last room they open the chest and go home, to where they came from.
 
 `/storynpcs dungeon leave` always works. Nobody can take blocks along or lose their way: outside of the building they are sent back.
@@ -80,6 +80,7 @@ Every room can also have:
 - **`enemies`**: any mob, also from other mods, or NPCs of yours. They come when the room begins, where players can get to them. `afterSeconds` lets some come later, `at` says where.
 - **`checkpoint`**: from this room on, whoever is beaten comes back here.
 - **`opens`**: the blocks in these boxes disappear when the room is done. That is how gates open.
+- **`showPlace`**: a golden line shows players where to go or to stand, and sparks show what to use. `false` when they should search for it.
 - **`scene`**: a [scene](SCENES.md) that plays when it begins. `text` says what to do in your own words.
 
 In the editor, stand in the building. **Here** takes the place where you stand, **This block** the block that you look at.

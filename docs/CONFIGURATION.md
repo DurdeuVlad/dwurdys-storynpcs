@@ -164,6 +164,7 @@ The server runs the commands inside quests, conversations, scenes, world events 
 | `dungeons.openAnywhere` | `false` | true or false | Whether players can go into every dungeon from their journal, wherever they are. Otherwise somebody has to open it for them, such as an NPC or a command block. |
 | `dungeons.random` | `true` | true or false | Whether players can let the server choose a dungeon, for a bonus once a day. |
 | `dungeons.readySeconds` | `45` | 10 to 600 | How long the members of a party have to say that they come along. Who does not answer stays where they are. |
+| `dungeons.safeSeconds` | `4` | 0 to 60 | How long nobody can hurt players after they went into a dungeon or came back to a checkpoint. Slow computers still load the place then. |
 | `dungeons.leaveSeconds` | `60` | 5 to 3600 | How long players can stay in a dungeon after they have won, to open the chest and look around. |
 | `dungeons.emptySeconds` | `300` | 10 to 7200 | How long a dungeon waits for players who left or lost their connection when nobody is in it any more. |
 | `dungeons.showBar` | `true` | true or false | Whether players see a bar with the goal, the time and the lives at the top of the screen. |

@@ -148,6 +148,7 @@ public final class ServerSettings {
     public static final Setting<Boolean> DUNGEONS_OPEN_ANYWHERE;
     public static final Setting<Boolean> DUNGEONS_RANDOM;
     public static final Setting<Long> DUNGEONS_READY_SECONDS;
+    public static final Setting<Long> DUNGEONS_SAFE_SECONDS;
     public static final Setting<Long> DUNGEONS_LEAVE_SECONDS;
     public static final Setting<Long> DUNGEONS_EMPTY_SECONDS;
     public static final Setting<Boolean> DUNGEONS_SHOW_BAR;
@@ -436,6 +437,8 @@ public final class ServerSettings {
                 "Whether players can let the server choose a dungeon, for a bonus once a day.");
         DUNGEONS_READY_SECONDS = whole("dungeons.readySeconds", 45, 10, 600,
                 "How long the members of a party have to say that they come along. Who does not answer stays where they are.");
+        DUNGEONS_SAFE_SECONDS = whole("dungeons.safeSeconds", 4, 0, 60,
+                "How long nobody can hurt players after they went into a dungeon or came back to a checkpoint. Slow computers still load the place then.");
         DUNGEONS_LEAVE_SECONDS = whole("dungeons.leaveSeconds", 60, 5, 3600,
                 "How long players can stay in a dungeon after they have won, to open the chest and look around.");
         DUNGEONS_EMPTY_SECONDS = whole("dungeons.emptySeconds", 300, 10, 7200,

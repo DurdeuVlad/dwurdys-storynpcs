@@ -23,6 +23,7 @@ import com.storynpcs.runtime.PlayerText;
 import com.storynpcs.runtime.worldevent.EventForce;
 import com.storynpcs.zone.WorldCopy;
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -110,6 +111,7 @@ final class DungeonRun {
 
     private Phase phase = Phase.BUILDING;
     private List<ServerPlayer> inside = List.of();
+    private final Map<UUID, Integer> safeUntil = new HashMap<>();
     private int strength = 1;
     private int ticks;
     private int beaten;
@@ -269,6 +271,13 @@ final class DungeonRun {
     private void toCheckpoint(ServerPlayer player) {
         DungeonSpot at = checkpoint;
         Move.to(player, level, copy.place(at.x(), at.y(), at.z()), at.yaw(), 0);
+        safeUntil.put(player.getUUID(), level.getServer().getTickCount() + (int) (ServerSettings.DUNGEONS_SAFE_SECONDS.get() * SECOND));
+    }
+
+    /** In the first moments: the game may still be loading the place. */
+    boolean isSafe(LivingEntity victim) {
+        Integer until = safeUntil.get(victim.getUUID());
+        return until != null && level.getServer().getTickCount() < until;
     }
 
     /** Brings in everybody who stands here from the beginning. */
@@ -362,7 +371,11 @@ final class DungeonRun {
             standing.keySet().removeIf(who -> !(level.getEntity(who) instanceof Mob mob) || !mob.isAlive()
                     || EventForce.belongsToPlayer(mob));
             tickRoom();
+            if (phase == Phase.GOING && room().isShowPlace()) showPlace();
         } else {
+            if (chest != null) {
+                inside.stream().filter(player -> !opened.contains(player.getUUID())).forEach(player -> PlaceMarks.on(player, chest));
+            }
             endTicks -= PERIOD;
             if (endTicks <= 0 || inside.isEmpty()) {
                 end(null);
@@ -378,7 +391,35 @@ final class DungeonRun {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(member);
             if (player != null && isHere(player)) there.add(player);
         }
+        for (ServerPlayer player : inside) {
+            // Whoever dies, or joins again, is a new player for the server.
+            if (there.stream().noneMatch(one -> one.getUUID().equals(player.getUUID()))) isGone(player.getUUID());
+        }
         inside = List.copyOf(there);
+    }
+
+    /** Somebody went home, was teleported away by another mod, or lost the connection. */
+    private void isGone(UUID who) {
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
+        if (player == null) return;
+        if (phase == Phase.WON) {
+            left(player);
+        } else if (phase == Phase.GOING && members.contains(who)) {
+            player.sendSystemMessage(PlayerText.of(RunScreen.KEY + "you_can_return", file.getName())
+                    .withStyle(style -> style.withColor(ChatFormatting.GRAY).withClickEvent(new ClickEvent(
+                            ClickEvent.Action.RUN_COMMAND, "/storynpcs dungeon return"))));
+        }
+    }
+
+    /** Where to go next, where to stand, or what to use. */
+    private void showPlace() {
+        DungeonRoom now = room();
+        boolean showArea = now.getArea() != null && (!roomOn || now.getGoal() == DungeonRoom.Goal.HOLD);
+        boolean showBlock = roomOn && now.getGoal() == DungeonRoom.Goal.USE;
+        for (ServerPlayer player : inside) {
+            if (showArea) PlaceMarks.around(player, copy.inWorld(now.getArea()));
+            if (showBlock) PlaceMarks.on(player, copy.block(now.getBlock().x(), now.getBlock().y(), now.getBlock().z()));
+        }
     }
 
     private void keepInside(ServerPlayer player) {
@@ -608,7 +649,6 @@ final class DungeonRun {
             if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) player.removeEffect(effect.getEffect());
         }
         player.getFoodData().eat(4, 0.5F);
-        player.invulnerableTime = 60;
     }
 
     // ---- the end ----
@@ -686,9 +726,9 @@ final class DungeonRun {
         copy.use = Copy.Use.FREE;
     }
 
-    /** Somebody goes home before the end. */
+    /** Somebody goes home before the end: nobody loses what they have won. */
     void left(ServerPlayer player) {
-        if (phase == Phase.WON && isHere(player) && !opened.contains(player.getUUID())) openChest(player);
+        if (phase == Phase.WON && members.contains(player.getUUID()) && !opened.contains(player.getUUID())) openChest(player);
     }
 
     // ---- what happens around it ----

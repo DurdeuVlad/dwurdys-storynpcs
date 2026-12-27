@@ -348,11 +348,6 @@ public final class Dungeons {
         DungeonRun run = runAt(player.level(), player.blockPosition());
         if (run != null) run.left(player);
         bringHome(player);
-        if (run != null && run.isGoing() && run.members.contains(player.getUUID())) {
-            player.sendSystemMessage(PlayerText.of(RunScreen.KEY + "you_can_return", run.file.getName())
-                    .withStyle(ChatFormatting.GRAY).withStyle(style -> style.withClickEvent(new net.minecraft.network.chat.ClickEvent(
-                            net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/storynpcs dungeon return"))));
-        }
         return true;
     }
 
@@ -553,6 +548,10 @@ public final class Dungeons {
         }
         DungeonRun run = runAt(victim.level(), victim.blockPosition());
         if (run == null) return;
+        if (run.isSafe(victim) && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getSource().getEntity() instanceof LivingEntity attacker && attacker != victim) {
             double factor = run.damageFactor(attacker);
             if (factor != 1) event.setAmount((float) (event.getAmount() * factor));
@@ -624,5 +623,10 @@ public final class Dungeons {
         if (event.getSpawnLevel().equals(DungeonLand.NIGHT) || event.getSpawnLevel().equals(DungeonLand.DAY)) event.setCanceled(true);
     }
 
-    private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { entrance.forget(event.getEntity().getUUID()); }
+    private void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        entrance.forget(event.getEntity().getUUID());
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        DungeonRun run = runAt(player.level(), player.blockPosition());
+        if (run != null) run.left(player);
+    }
 }

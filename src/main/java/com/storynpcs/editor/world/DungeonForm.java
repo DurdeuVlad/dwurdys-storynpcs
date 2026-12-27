@@ -238,6 +238,9 @@ public final class DungeonForm extends LinesForm<Dungeon> {
             advanced = true;
             named(text(id + ".text", Dungeon.MAX_TEXT, room::getText, room::setText), ID + "room.text")
                     .whenEmpty(FormText.of("world.event.usual"));
+            if (room.getArea() != null || room.getGoal() == Goal.USE) {
+                named(toggle(id + ".show_place", room::isShowPlace, room::setShowPlace), ID + "room.show_place");
+            }
             named(pick(id + ".scene", Source.SCENE, () -> text(room.getScene()), value -> room.setScene(id(value))), ID + "room.scene");
             if (at > 0) {
                 named(add(id + ".earlier", Kind.ACTION), ID + "room.earlier").run(() -> {
