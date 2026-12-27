@@ -10,6 +10,8 @@ Type `/storynpcs zone find starter_village` and click **Build it here**. StoryNP
 
 For players of level 10 and up, type `/storynpcs zone find market_town` for **Merrowhaven**: a walled harbour town with a market, a lake with a ship and a lighthouse, and a gang in an old toll house. It has 8 quests, a boss with three phases, a board with new tasks every day and one with bounties every week, a raid, a caravan and a winter feast, six titles to earn, and ranking boards for the best players of your server.
 
+For players of level 16 and up, type `/storynpcs zone find mining_town` for **Karrowmoor**: a mining town that pays in coins. Two dungeons lie under its hill, and every party gets its own copy of them: a short one with a boss in the webs, and one with seven rooms, a lake of fire, the last smith of the mine and three difficulties. Two blacksmiths make gear better from +1 to +9, and in the auction hall players sell to each other.
+
 Built something yourself? `/storynpcs zone save` turns your own town into one file, with its NPCs, quests, shops and skins, ready for another world or your modpack.
 
 Villagers trade and stand around. StoryNPCs is for the guard captain who hands out bounties, the farmer who needs wheat for the garrison and the banker who keeps your valuables. Players walk up, talk, pick an answer, get a quest, and the world remembers what they did.

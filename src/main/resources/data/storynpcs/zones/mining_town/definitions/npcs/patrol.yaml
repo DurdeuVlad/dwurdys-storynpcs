@@ -1,0 +1,49 @@
+# Walks from the gate of the town to the mine and back.
+schemaVersion: 1
+id: "karrowmoor:patrol"
+display:
+  name: "Pit Watch"
+  title: "Karrowmoor"
+  skinPainted: "karrowmoor:guard"
+stats:
+  maxHealth: 80
+  # The iron sword adds 5 to this, as it does for a player.
+  attackDamage: 4
+  aggroRange: 12
+  healthRegenPerSecond: 0.5
+  respawnTimeSeconds: 60
+ai:
+  movementType: "PATHING"
+  waypointPath:
+    mode: "LOOP"
+    waypoints:
+      - { x: 75.5, y: 4, z: 107.5, waitTicks: 80 }
+      - { x: 73.5, y: 4, z: 92.5, waitTicks: 0 }
+      - { x: 74.5, y: 4, z: 81.5, waitTicks: 0 }
+      - { x: 80.5, y: 4, z: 76.5, waitTicks: 60 }
+      - { x: 86.5, y: 4, z: 67.5, waitTicks: 0 }
+      - { x: 78.5, y: 4, z: 56.5, waitTicks: 0 }
+      - { x: 74.5, y: 4, z: 48.5, waitTicks: 100 }
+      - { x: 67.5, y: 4, z: 55.5, waitTicks: 0 }
+      - { x: 58.5, y: 4, z: 66.5, waitTicks: 60 }
+      - { x: 67.5, y: 4, z: 78.5, waitTicks: 0 }
+      - { x: 71.5, y: 4, z: 92.5, waitTicks: 0 }
+  tacticalStance: "GUARD"
+  attackOnSight: true
+factionId: "karrowmoor:miners"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+job:
+  type: "GUARD"
+  guardAgainst: "MONSTERS"
+  effectRadiusBlocks: 12
+voice:
+  lines:
+    interact:
+      - "New? Steward Hedda is on the way to the mine, beside the board."
+      - "We pay in coins here. Paymaster Quill changes emeralds."
+      - "Captain Ebba stands at the gate below. Bring friends."
+    attack:
+      - "Not in my town!"
+  idleSeconds: 60

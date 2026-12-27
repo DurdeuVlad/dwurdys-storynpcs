@@ -4,6 +4,7 @@ A zone is a piece of land with everything on it: the buildings, the NPCs, their 
 
 - [Place the starter village](#place-the-starter-village)
 - [Merrowhaven, a town for level 10 and up](#merrowhaven-a-town-for-level-10-and-up)
+- [Karrowmoor, a mining town for level 16 and up](#karrowmoor-a-mining-town-for-level-16-and-up)
 - [Make it yours](#make-it-yours)
 - [Save your own zone](#save-your-own-zone)
 - [Share a zone](#share-a-zone)
@@ -89,6 +90,55 @@ Events begin only when players are near. To see one now, type `/storynpcs event 
 - The gang: `minLevel` and `maxLevel` of the region `merrowhaven:toll_house`.
 - The raid: `chancePercent` in `events/toll_day.yaml`, or `/storynpcs event disable merrowhaven:toll_day`.
 
+## Karrowmoor, a mining town for level 16 and up
+
+The third place that comes with the mod is where players earn money and spend it: a mining town at the foot of a hill, with two [party dungeons](DUNGEONS.md) under it, two [blacksmiths](BLACKSMITH.md), an [auction hall](AUCTIONS.md) and prices in [coins](COINS.md). It needs 144 x 128 blocks of flat, dry land: `/storynpcs zone find mining_town`, then click **Build it here**.
+
+It works without Larkhill and Merrowhaven, and without any setup. Players should be about level 16, with iron armor and an enchanted iron sword. One player can finish everything on Normal, more players meet more enemies.
+
+| Quest | Given by | What to do |
+|---|---|---|
+| Paid in Coin | Hedda Vane, the steward | talk to the paymaster and get your first coins |
+| A Better Edge | Ulla | bring something to +1 |
+| Going Once | Silas Crane | look at the auction, then ask the outfitter what sells best |
+| Lamps for the Deep | Jonas | make four lanterns |
+| The Missing Shift | Hedda Vane | find Nils in the Old Shaft |
+| The Master's Price | Haldor | defeat five of the hollow ones below |
+| The Last Smith | Haldor | beat Orrin Karrow in the Ember Vault |
+| Deeper | Captain Ebba | finish the Ember Vault on Hard |
+
+**The two dungeons.** Captain Ebba stands at the end of the tunnel and opens both. Every party gets its own copy, and nobody dies in there: whoever is beaten goes back to the last checkpoint.
+
+| | The Old Shaft | The Ember Vault |
+|---|---|---|
+| Players | 1 to 4 | 1 to 5 |
+| Rooms | 4, about 5 minutes | 7, about 10 minutes |
+| What it shows | a lever that opens bars, a boss, somebody to find | a key and its lock, a place to hold, a bridge over lava, a wait until the gate opens, a boss with three phases |
+| Difficulties | one | Normal, Hard and Ember, each one after the one before |
+| Chests | 3 a day for each player | 3 a day for each player |
+
+**Where the money goes.** Tobias Quill changes emeralds and gold into coins and keeps a bank. Ulla brings gear up to +3, and it always works. Haldor goes on to +9 for players who have finished The Master's Price: up to +6 a failed try costs only the price, and from +7 on the piece can lose a level. An **Everhot Ember** protects it. Embers come from both dungeons and from the chest of the quest board. Garrod goes along as a companion for 25 coins a day. Jonas and Marthe sell gear and food.
+
+After the story the town goes on:
+
+| What | Where | How it works |
+|---|---|---|
+| Mine work | [quest board](BOARDS.md) beside the steward | new tasks every day, others for each player, paid in coins |
+| Wherever you need somebody | Captain Ebba | a random dungeon, with extra coins once a day |
+| Five [titles](TITLES.md) | page **Titles** of the journal | the hardest one asks for the Ember Vault on Ember |
+| Three [ranking boards](BLOCKS.md#ranking-board) | beside the way to the mine | most dungeons, most coins, most victories over Orrin Karrow |
+
+**Protection.** The town is a [region](REGIONS.md) where only operators can build and where monsters, explosions and fights between players are off. To let everybody build, type `/storynpcs region rule karrowmoor:town BUILD default`.
+
+**One market for the server.** Silas shows what players sell at every auctioneer of the market `main`. Give the auctioneers in your other towns the same market, and all of them show the same things.
+
+**Too hard, too easy, too generous?** Each of these is one line in a file, or a field in `/storynpcs hub`:
+
+- The bosses: `maxHealth` in `npcs/last_smith.yaml` and `npcs/broodmother.yaml`.
+- How strong everybody in a dungeon is: `level` and the percents of each difficulty in `dungeons/ember_vault.yaml`, `level` in `dungeons/old_shaft.yaml`.
+- What a dungeon pays: `rewards` and `chests` in the same files.
+- What an upgrade costs, and its chance: `steps` in `npcs/ulla.yaml` and `npcs/haldor.yaml`.
+
 ## Make it yours
 
 After placing, a zone is made of ordinary files in `world/storynpcs/definitions/`. Nothing about it is special:
@@ -127,7 +177,7 @@ NPCs and quests have ids such as `larkhill:maren`. If your world already has som
 
 ## What is in a zone file
 
-Unpack the `.zip`, change it with a text editor, and pack it again, or leave it as a folder of the same name in `config/storynpcs/zones/`. Larkhill and Merrowhaven are good examples to copy from: the files of [Larkhill](../../src/main/resources/data/storynpcs/zones/starter_village) and [Merrowhaven](../../src/main/resources/data/storynpcs/zones/market_town) have comments that say what each one shows.
+Unpack the `.zip`, change it with a text editor, and pack it again, or leave it as a folder of the same name in `config/storynpcs/zones/`. The places of the mod are good examples to copy from: the files of [Larkhill](../../src/main/resources/data/storynpcs/zones/starter_village), [Merrowhaven](../../src/main/resources/data/storynpcs/zones/market_town) and [Karrowmoor](../../src/main/resources/data/storynpcs/zones/mining_town) have comments that say what each one shows.
 
 | File | What it is |
 |---|---|

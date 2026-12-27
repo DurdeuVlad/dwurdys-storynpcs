@@ -1,0 +1,22 @@
+# Teaches: a longer dungeon with a boss, and a title as the reward.
+schemaVersion: 1
+id: "karrowmoor:k7_the_last_smith"
+title: "The Last Smith"
+description: "Orrin Karrow built this town, and then he built the Ember Vault below it, to forge something that would last. Haldor was his apprentice. End it. Take friends if you have some."
+completionText: "The hammering below has stopped. For the first time in thirty years Haldor can hear the birds."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k6_the_masters_price"
+objectives:
+  - { id: "vault", type: "FINISH_DUNGEON", target: "karrowmoor:ember_vault", guide: "npc:karrowmoor:ebba", description: "Defeat the Last Smith in the Ember Vault" }
+  - { id: "haldor", type: "TALK_TO_NPC", target: "karrowmoor:haldor", description: "Tell Haldor how it ended" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 36 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 90 }
+  - { type: "TITLE", target: "karrowmoor:emberbreaker" }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }
+  # The player gets one of these three, in a window.
+  - { type: "ITEM", target: "minecraft:magma_cream", amount: 2, itemData: '{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}', pick: true }
+  - { type: "ITEM", target: "minecraft:diamond", amount: 4, pick: true }
+  - { type: "ITEM", target: "minecraft:golden_apple", amount: 4, pick: true }

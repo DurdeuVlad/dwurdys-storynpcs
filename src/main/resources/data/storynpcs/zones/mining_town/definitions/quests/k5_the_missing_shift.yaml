@@ -1,0 +1,17 @@
+# Teaches: a dungeon. Each party gets a copy of its own, and a quest counts it for everybody who was there.
+schemaVersion: 1
+id: "karrowmoor:k5_the_missing_shift"
+title: "The Missing Shift"
+description: "Nils went down the Old Shaft to fetch lamps and did not come back. Captain Ebba at the gate lets you in. It is short, and it can be done alone."
+completionText: "He talks about the nest all the time. He is fine."
+category: "Karrowmoor"
+repeatType: "NORMAL"
+prerequisites:
+  - "karrowmoor:k1_paid_in_coin"
+objectives:
+  - { id: "shaft", type: "FINISH_DUNGEON", target: "karrowmoor:old_shaft", guide: "npc:karrowmoor:ebba", description: "Find Nils in the Old Shaft" }
+  - { id: "hedda", type: "TALK_TO_NPC", target: "karrowmoor:hedda", description: "Tell Hedda that Nils is alive" }
+rewards:
+  - { type: "EXPERIENCE", target: "xp", amount: 26 }
+  - { type: "ITEM", target: "storynpcs:coin", amount: 50 }
+  - { type: "FACTION_POINTS", target: "karrowmoor:miners", amount: 50 }

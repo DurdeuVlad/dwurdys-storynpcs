@@ -1,0 +1,30 @@
+# Fast and weak. "modelId" gives it the body of a wolf, "tint" the color of glowing coal.
+schemaVersion: 1
+id: "karrowmoor:cinder_hound"
+display:
+  name: "Cinder Hound"
+  modelId: "minecraft:wolf"
+  mobData: "{AngerTime:1000}"
+  modelSize: 6
+  tint: 0xFF8A50
+level: { from: "REGION", min: 16, max: 18, statsFor: 17 }
+stats:
+  maxHealth: 16
+  attackDamage: 4
+  melee:
+    attackDelayTicks: 20
+  movementSpeed: 0.36
+  aggroRange: 14
+  xpReward: 2
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 0
+  maxCoins: 2

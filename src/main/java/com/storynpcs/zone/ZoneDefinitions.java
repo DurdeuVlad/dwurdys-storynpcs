@@ -38,7 +38,8 @@ final class ZoneDefinitions {
 
     /** @param root the definitions of the world */
     ZoneDefinitions(Path root, YamlDefinitionLoader loader, SkinStore skins, FileHistory history) {
-        this.root = root;
+        // The world folder of a server begins with a dot, buildings of dungeons and earlier versions have full paths.
+        this.root = root.toAbsolutePath().normalize();
         this.loader = loader;
         this.skins = skins;
         this.history = history;

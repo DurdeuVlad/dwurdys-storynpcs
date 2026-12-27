@@ -2,6 +2,8 @@
 
 At an auctioneer players sell what they found and made to other players, for a price and a time that they choose. The auctioneer keeps a small part of the price, so money leaves your world again.
 
+The mining town [Karrowmoor](ZONES.md#karrowmoor-a-mining-town-for-level-16-and-up) has an auction hall that you can use at once.
+
 - [Make an auctioneer](#make-an-auctioneer)
 - [Sell something](#sell-something)
 - [Buy something](#buy-something)

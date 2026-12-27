@@ -1,0 +1,42 @@
+# An elite: twice the health and a third more damage. He carries the key that the room after him asks for. A spare one is
+# in a barrel in his room, so that no party can lose it.
+schemaVersion: 1
+id: "karrowmoor:overseer"
+display:
+  name: "Overseer"
+  skinPainted: "karrowmoor:overseer"
+  modelSize: 6
+  bossBarMode: 2
+  bossBarColor: "YELLOW"
+level: { from: "REGION", min: 17, max: 19, rank: "ELITE", statsFor: 17 }
+stats:
+  maxHealth: 38
+  attackDamage: 1
+  melee:
+    attackDelayTicks: 26
+  movementSpeed: 0.27
+  aggroRange: 10
+  xpReward: 6
+ai:
+  movementType: "STANDING"
+  tacticalStance: "AGGRESSIVE"
+  attackOnSight: true
+  # Each fights for itself. Without this, one shout brings the whole room.
+  defendAllies: false
+factionId: "karrowmoor:hollow"
+inventory:
+  # Everybody who fought gets drops and coins of their own.
+  lootFor: "FIGHTERS"
+  minCoins: 8
+  maxCoins: 12
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_sword", count: 1 }
+  drops:
+    - item: { itemId: "minecraft:tripwire_hook", count: 1, components: '{"minecraft:custom_name":"\"Vault Key\""}' }
+      chancePercent: 100
+    - { item: { itemId: "minecraft:iron_ingot", count: 2 }, chancePercent: 60 }
+voice:
+  lines:
+    attack:
+      - "Names! I need your names for the book!"
+      - "Nobody leaves before the end of the shift!"

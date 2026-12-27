@@ -1,0 +1,22 @@
+# Leads the story. Her conversation shows other answers in each part of it.
+schemaVersion: 1
+id: "karrowmoor:hedda"
+display:
+  name: "Hedda Vane"
+  title: "Mine Steward"
+  skinPainted: "karrowmoor:hedda"
+stats:
+  maxHealth: 40
+  respawnTimeSeconds: 30
+ai:
+  movementType: "STANDING"
+  tacticalStance: "PASSIVE"
+dialogueId: "karrowmoor:hedda"
+factionId: "karrowmoor:miners"
+mark: { type: 1, color: 16776960, text: "!", quest: "karrowmoor:k1_paid_in_coin" }
+voice:
+  lines:
+    idle:
+      - "Three shifts in, three shifts out. That is all I ask."
+      - "The hill gives. The hill takes. I write it down."
+  idleSeconds: 45

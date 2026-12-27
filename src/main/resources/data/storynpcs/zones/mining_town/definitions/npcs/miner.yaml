@@ -1,0 +1,25 @@
+# Two of them give the place some life. One file can stand in as many places as zone.yaml says.
+schemaVersion: 1
+id: "karrowmoor:miner"
+display:
+  name: "Miner"
+  skinPainted: "karrowmoor:miner"
+stats:
+  maxHealth: 40
+  movementSpeed: 0.2
+  respawnTimeSeconds: 30
+ai:
+  movementType: "WANDERING"
+  walkingRange: 5
+  tacticalStance: "PASSIVE"
+factionId: "karrowmoor:miners"
+inventory:
+  equipment:
+    RIGHT_HAND: { itemId: "minecraft:iron_pickaxe", count: 1 }
+voice:
+  lines:
+    interact:
+      - "Second shift. Or third. It is dark in there."
+      - "Do not lick the walls. Do not ask."
+      - "They say the Last Smith still hammers. I say I am deaf on that side."
+  idleSeconds: 60
