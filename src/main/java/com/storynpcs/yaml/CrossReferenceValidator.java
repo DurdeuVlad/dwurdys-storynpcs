@@ -14,6 +14,8 @@ import com.storynpcs.domain.quest.QuestTargets;
 import com.storynpcs.domain.role.smith.BlacksmithRole;
 import com.storynpcs.domain.role.smith.UpgradeStep;
 import com.storynpcs.domain.role.trainer.Lesson;
+import com.storynpcs.domain.routine.Activity;
+import com.storynpcs.domain.routine.RoutineStep;
 import com.storynpcs.integration.OutsideKind;
 
 import java.util.ArrayList;
@@ -121,6 +123,7 @@ public class CrossReferenceValidator {
                 });
             }
             if (npc.getBoss() != null) checkBoss(npc, registry, result);
+            if (npc.getRoutine() != null) checkRoutine(npc, registry, result);
             for (var mark : npc.getEffectiveMarks()) {
                 if (mark.getQuest() != null && registry.getQuest(mark.getQuest()).isEmpty()) {
                     result.addWarning("REF_NPC_MARK_QUEST_MISSING",
@@ -563,6 +566,23 @@ public class CrossReferenceValidator {
     }
 
     /** Warnings only: the fight goes on without what is missing. */
+    private static void checkRoutine(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
+        for (RoutineStep step : npc.getRoutine().getSteps()) {
+            String where = "NPC '" + npc.getId() + "' at " + step.getAt();
+            if (step.getDialogueId() != null && registry.getDialogue(step.getDialogueId()).isEmpty()) {
+                result.addError("REF_NPC_DIALOGUE_MISSING", where + " references unknown dialogue '" + step.getDialogueId() + "'");
+            }
+            if (step.getAnimation() != null && registry.findAnimation(step.getAnimation()) == null) {
+                result.addWarning("REF_NPC_ANIMATION_MISSING", where + " has unknown animation '" + step.getAnimation()
+                        + "', so it moves as usual");
+            }
+            boolean hasOwnPath = npc.getAi() != null && npc.getAi().getWaypointPath().size() > 0;
+            if (step.getActivity() == Activity.PATROL && !hasOwnPath && (step.getPath() == null || step.getPath().size() == 0)) {
+                result.addWarning("NPC_IDLE_ROUTINE", where + " walks from point to point, but there are no points, so it stands still");
+            }
+        }
+    }
+
     private static void checkBoss(NpcDefinition npc, DefinitionRegistry registry, ValidationResult result) {
         List<BossAttack> attacks = new ArrayList<>(npc.getBoss().getAttacks());
         for (BossPhase phase : npc.getBoss().getPhases()) {

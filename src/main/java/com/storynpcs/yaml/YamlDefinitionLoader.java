@@ -137,6 +137,14 @@ public class YamlDefinitionLoader {
                 }
                 if (!abilitiesValid) return null;
             }
+            if (npc.getRoutine() != null) {
+                try {
+                    npc.getRoutine().validate();
+                } catch (RuntimeException routineFailure) {
+                    result.addError(sourceName, 1, 1, "ROUTINE_INVALID", "Invalid daily routine: " + routineFailure.getMessage());
+                    return null;
+                }
+            }
             if (npc.getBoss() != null) {
                 try {
                     npc.getBoss().validate();

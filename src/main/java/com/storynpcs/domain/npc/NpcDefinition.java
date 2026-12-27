@@ -100,6 +100,11 @@ public class NpcDefinition {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private com.storynpcs.domain.level.NpcLevel level;
 
+    /** What it does when; null when it does the same all day. */
+    @JsonProperty
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.storynpcs.domain.routine.Routine routine;
+
     /**
      * Scripts bound to this NPC (P9-2): entity hooks — init, tick, interact,
      * damaged, killed, target — dispatch only to these script ids. Referenced
@@ -210,6 +215,9 @@ public class NpcDefinition {
     public void setAbilities(List<com.storynpcs.domain.ability.NpcAbility> abilities) {
         this.abilities = abilities != null ? abilities : new ArrayList<>();
     }
+
+    public com.storynpcs.domain.routine.Routine getRoutine() { return routine; }
+    public void setRoutine(com.storynpcs.domain.routine.Routine routine) { this.routine = routine; }
 
     public com.storynpcs.domain.boss.BossFight getBoss() { return boss; }
     public void setBoss(com.storynpcs.domain.boss.BossFight boss) { this.boss = boss; }

@@ -33,10 +33,11 @@ public final class NpcRoleOpener {
         if (kind != null && kind != NpcRoleKind.AUTO) {
             return openOne(player, npc, def, kind);
         }
-        // What the server has turned off comes last, so that it does not hide another service.
+        // What the server has turned off comes last, so that it does not hide another service. Hiring goes on out of hours.
         return Stream.of(NpcRoleKind.values())
                 .filter(candidate -> candidate != NpcRoleKind.AUTO)
-                .sorted(Comparator.comparing(NpcRoleOpener::isOff))
+                .sorted(Comparator.comparing(candidate -> isOff(candidate)
+                        || candidate != NpcRoleKind.COMPANION && npc.getRoutine().isClosed()))
                 .anyMatch(candidate -> openOne(player, npc, def, candidate));
     }
 
@@ -55,6 +56,10 @@ public final class NpcRoleOpener {
 
     private static boolean openOne(ServerPlayer player, StoryNpcEntity npc,
                                    NpcDefinition def, NpcRoleKind kind) {
+        if (kind != NpcRoleKind.COMPANION && npc.getRoutine().isClosed() && offers(def, kind)) {
+            npc.getRoutine().sayClosed(player);
+            return true;
+        }
         return switch (kind) {
             case AUTO -> false;
             case TRADER -> {
@@ -102,6 +107,21 @@ public final class NpcRoleOpener {
                 StoryNpcsAccess.mod(npc).getAuctions().open(player, npc.getName().getString(), def.getAuctioneer());
                 yield true;
             }
+        };
+    }
+
+    private static boolean offers(NpcDefinition def, NpcRoleKind kind) {
+        return switch (kind) {
+            case TRADER -> def.getTrader() != null;
+            case BANKER -> def.getBanker() != null;
+            case TRANSPORTER -> def.getTransporter() != null;
+            case ITEM_GIVER -> def.getJob() != null && def.getJob().getType() == JobType.ITEM_GIVER
+                    && !def.getJob().effectiveGifts().isEmpty();
+            case POSTMAN -> def.getPostman() != null;
+            case TRAINER -> def.getTrainer() != null;
+            case BLACKSMITH -> def.getBlacksmith() != null;
+            case AUCTIONEER -> def.getAuctioneer() != null;
+            case AUTO, COMPANION -> false;
         };
     }
 

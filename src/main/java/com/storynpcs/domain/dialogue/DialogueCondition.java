@@ -11,7 +11,7 @@ public class DialogueCondition {
         HAS_ITEM,         // target: itemId, value: count
         HAS_PERMISSION,   // target: permission node
         DIALOGUE_SEEN,    // target: dialogueId, value: true (default) or false
-        TIME_OF_DAY,      // target: DAY or NIGHT
+        TIME_OF_DAY,      // target: DAY, NIGHT or a span such as 18:00..22:00
         PLAYER_LEVEL,     // target: LEVEL, operator: >=, <=, >, <, ==, value: experience level
         LEVEL,            // operator: >=, <=, >, <, ==, value: the level that NPCs are compared with, see levels.playerLevelFrom
         REGION,           // target: region id, operator: == (the player is there) or !=

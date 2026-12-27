@@ -216,6 +216,10 @@ The server runs the commands inside quests, conversations, scenes, world events 
 | `auctions.minPrice` | `1` | 1 to 1000000000 | The lowest price. |
 | `auctions.maxPrice` | `1000000000` | 1 to 1000000000 | The highest price. |
 | `auctions.blockedItems` | `[]` | ids, #tags, or modid:* for all of a mod | Items that nobody can sell to other players, also not inside of a box. |
+| `routines.enabled` | `true` | true or false | Whether NPCs live by the daily routines in their files. Off, they go home and do the same all day. |
+| `routines.spreadMinutes` | `10` | 0 to 60 | Each NPC sets out up to so many minutes of the game later than its file says, so that a village does not move all at once. 0 is on the minute. |
+| `routines.catchUpBlocks` | `48` | 16 to 128 | When no player is this near to an NPC and to where it goes, it is there at once instead of walking. |
+| `routines.fetchFarNpcs` | `true` | true or false | Whether NPCs also come to players from parts of the world that are not loaded, such as a home far from the tavern. Loads their chunks for ten seconds. |
 | `mail.betweenPlayers` | `true` | true or false | Whether players can write to each other. Letters from quests and scripts always arrive. |
 | `mail.maxLetterLength` | `2048` | 16 to 2048 | The most characters in a letter that a player writes. |
 | `mail.maxFromOneSender` | `8` | 1 to 256 | How many letters of the same sender a mailbox holds. The receiver must delete some before the sender can write again. |

@@ -39,6 +39,7 @@ public class NpcEditorScreen extends FormScreen {
         super(Component.literal(session.npc().getDisplay().getName()));
         this.session = session;
         this.form = session.form();
+        form.setHere(WorldFormScreen.HERE);
     }
 
     /** Sends the session's NPC to the server; the open screen gets the answer. */

@@ -137,6 +137,7 @@ public class StoryNpcs {
             new com.storynpcs.runtime.board.QuestBoards(this);
     private final com.storynpcs.dungeon.Dungeons dungeons = new com.storynpcs.dungeon.Dungeons(this);
     private final com.storynpcs.runtime.auction.Auctions auctions = new com.storynpcs.runtime.auction.Auctions(this);
+    private final com.storynpcs.runtime.routine.Routines routines = new com.storynpcs.runtime.routine.Routines(this::getRegistry);
     private final com.storynpcs.runtime.worldevent.WorldEvents worldEvents =
             new com.storynpcs.runtime.worldevent.WorldEvents(this);
     private final com.storynpcs.zone.Zones zones = new com.storynpcs.zone.Zones(this);
@@ -341,6 +342,7 @@ public class StoryNpcs {
         regionVisits.onServerTick(server);
         regionShapes.onServerTick(server);
         worldEvents.onServerTick(server);
+        routines.onServerTick(server);
         dungeons.onServerTick(server);
         auctions.onServerTick(server);
         playerTitles.onServerTick(server);
@@ -445,6 +447,9 @@ public class StoryNpcs {
     }
 
     public com.storynpcs.runtime.auction.Auctions getAuctions() { return auctions; }
+
+    /** What the daily routines of all NPCs share. */
+    public com.storynpcs.runtime.routine.Routines getRoutines() { return routines; }
 
     public com.storynpcs.runtime.worldevent.WorldEvents getWorldEvents() {
         return worldEvents;
@@ -683,6 +688,7 @@ public class StoryNpcs {
         regionVisits.clear();
         regionShapes.clear();
         worldEvents.clear();
+        routines.clear();
         dungeons.clear();
         questBoards.clear();
         auctions.clear();
