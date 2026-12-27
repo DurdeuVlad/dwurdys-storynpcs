@@ -111,7 +111,8 @@ class Deep(Village):
 
 # ---- the Old Shaft ----
 
-MINE_ROCK = ('stone', 'stone', 'andesite', 'stone', 'cobblestone', 'stone', 'tuff', 'stone', 'gravel', 'andesite', 'stone',
+# No gravel: it would fall out of the ceiling.
+MINE_ROCK = ('stone', 'stone', 'andesite', 'stone', 'cobblestone', 'stone', 'tuff', 'stone', 'stone', 'andesite', 'stone',
              'stone', 'cobblestone', 'coal_ore', 'stone', 'andesite', 'iron_ore')
 GRIT = ('cobblestone_slab', 'cobblestone', 'andesite_slab')
 
@@ -160,7 +161,7 @@ def old_shaft():
     for z in range(30, 74):
         if z in (41, 42):
             continue  # here the bars come down on the rails
-        v.set(41, f - 1, z, 'gravel')
+        v.set(41, f - 1, z, 'coarse_dirt')
         v.set(41, f, z, 'rail', shape='north_south', waterlogged=False)
     # The lamp room: shelves of lamps that nobody took, two pillars, a table where they ate.
     for x, z in ((33, 46), (47, 53)):
@@ -220,7 +221,7 @@ def old_shaft():
     v.set(8, f, 21, 'spruce_fence')
     v.set(8, f + 1, 21, 'lantern', hanging=False)
     v.rubble(f, 4, 4, 76, 60, 3, GRIT, free=((9, 22), (10, 22), (13, 24)))
-    v.glow(f + 3, 0, 33, 10)
+    v.glow(f + 3, 0, 33, 13)
     v.glow(f + 3, 34, 62, 9)
     return v
 
@@ -349,6 +350,7 @@ def ember_vault():
     for (x, yy, z), _ in list(v.hollow.items()):
         if yy in (4, 5) and 34 <= z <= 65 and (x, yy, z) not in v.cells:
             v.set(x, yy, z, 'lava', level=0)
+    tiles(v, m - 3, 61, m + 3, 63, f - 1)
     for z in range(41, 61):
         for x in range(m - 2, m + 3):
             v.set(x, f - 1, z, 'deepslate_bricks' if abs(x - m) == 2 else TILES[dice(x, z, 62, 4)])

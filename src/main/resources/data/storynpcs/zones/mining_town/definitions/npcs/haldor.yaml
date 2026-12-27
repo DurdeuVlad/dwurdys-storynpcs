@@ -1,5 +1,5 @@
-# The second smith. He begins where Ulla ends, and only for those who have finished his quest: a step can have
-# conditions. From +7 on a failed try costs a level, unless the player adds an Everhot Ember from the dungeons.
+# The second smith. He goes on where Ulla ends, and only for those who have finished his quest: a step can have
+# conditions. The easy levels cost more with him than with her. From +7 on a failed try costs a level, unless the player adds an Everhot Ember from the dungeons.
 schemaVersion: 1
 id: "karrowmoor:haldor"
 display:
@@ -25,6 +25,14 @@ blacksmith:
     item: 'minecraft:magma_cream{"minecraft:custom_name":"{\"color\":\"gold\",\"italic\":false,\"text\":\"Everhot Ember\"}"}'
     count: 1
   steps:
+    - from: 1
+      chance: 100
+      priceItem: "storynpcs:coin"
+      price: 25
+      materials:
+        - { item: "minecraft:iron_ingot", count: 2 }
+      conditions:
+        - { type: "QUEST_STATUS", target: "karrowmoor:k6_the_masters_price", operator: "==", value: "COMPLETED" }
     - from: 4
       chance: 70
       onFail: "NOTHING"

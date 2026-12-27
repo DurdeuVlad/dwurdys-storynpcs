@@ -54,7 +54,7 @@ nodes:
         targetNodeId: "greeting"
   rich:
     id: "rich"
-    text: "South of the square there is a board with the names. I do not say that I look at it every morning."
+    text: "By the way out of town there are boards, and one of them has the names. I do not say that I look at it every morning."
     options:
       - text: "Something else."
         targetNodeId: "greeting"

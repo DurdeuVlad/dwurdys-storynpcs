@@ -36,7 +36,7 @@ nodes:
         targetNodeId: "poor"
   accept:
     id: "accept"
-    text: "Talk to me again and say that I should make something better. Your pick, your boots, whatever you carry."
+    text: "Now say the word, and show me what it should be. Your pick, your boots, whatever you carry."
     options:
       - text: "Make something better for me."
         targetNodeId: "bye"

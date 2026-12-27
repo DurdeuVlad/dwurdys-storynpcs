@@ -22,7 +22,8 @@ rooms:
     area: { x1: 257, y1: 55, z1: 241, x2: 274, y2: 63, z2: 258 }
     block: { x: 260, y: 57, z: 245 }
     enemies:
-      - { id: "minecraft:silverfish", count: 4, afterSeconds: 2 }
+      - { id: "minecraft:silverfish", count: 2, afterSeconds: 2 }
+      - { id: "karrowmoor:hollow_miner", count: 2, afterSeconds: 4 }
     opens:
       - { x1: 237, y1: 56, z1: 241, x2: 243, y2: 60, z2: 241 }
   - name: "The nest"
@@ -55,4 +56,4 @@ rewards:
 # Once a day, for who lets the server choose the dungeon.
 randomRewards:
   - { type: "ITEM", target: "storynpcs:coin", amount: 40 }
-won: { text: "You found him. The lamps are still at the bottom." }
+won: { text: "You found him. The lamps are still on their shelf." }

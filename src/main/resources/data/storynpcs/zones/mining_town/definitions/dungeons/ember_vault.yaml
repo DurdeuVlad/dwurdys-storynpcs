@@ -37,7 +37,7 @@ rooms:
     area: { x1: 239, y1: 61, z1: 269, x2: 249, y2: 68, z2: 279 }
     checkpoint: { x: 244.5, y: 62, z: 282.5, yaw: 180 }
     enemies:
-      - { id: "karrowmoor:hollow_miner", count: 3 }
+      - { id: "karrowmoor:hollow_miner", count: 2 }
       - { id: "karrowmoor:hollow_guard", count: 1, afterSeconds: 10 }
   # Two archers stand on the ledges. Whoever falls into the fire comes back at the last checkpoint.
   - name: "The bridge"
@@ -51,7 +51,7 @@ rooms:
     seconds: 30
     area: { x1: 235, y1: 61, z1: 233, x2: 253, y2: 70, z2: 239 }
     enemies:
-      - { id: "karrowmoor:cinder_hound", count: 3 }
+      - { id: "karrowmoor:cinder_hound", count: 2 }
       - { id: "karrowmoor:hollow_miner", count: 2, afterSeconds: 14 }
     opens:
       - { x1: 241, y1: 62, z1: 232, x2: 247, y2: 68, z2: 232 }

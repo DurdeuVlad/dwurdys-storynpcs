@@ -2,7 +2,7 @@
 schemaVersion: 1
 id: "karrowmoor:k6_the_masters_price"
 title: "The Master's Price"
-description: "Haldor made his last blade the day the vault was closed. He will light his fire again for somebody who puts eight of the Hollow to rest. They walk in the Old Shaft and in the Ember Vault."
+description: "Haldor made his last blade the day the vault was closed. He will light his fire again for somebody who puts five of the Hollow to rest. They walk in the Old Shaft and in the Ember Vault."
 completionText: "The big fire burns again. Haldor makes +4 and higher for you now."
 category: "Karrowmoor"
 repeatType: "NORMAL"
@@ -10,7 +10,7 @@ prerequisites:
   - "karrowmoor:k2_a_better_edge"
   - "karrowmoor:k5_the_missing_shift"
 objectives:
-  - { id: "hollow", type: "KILL_ENTITY", target: "faction:karrowmoor:hollow", requiredCount: 8, guide: "npc:karrowmoor:ebba", description: "Put the Hollow to rest" }
+  - { id: "hollow", type: "KILL_ENTITY", target: "faction:karrowmoor:hollow", requiredCount: 5, guide: "npc:karrowmoor:ebba", description: "Put the Hollow to rest" }
   - { id: "haldor", type: "TALK_TO_NPC", target: "karrowmoor:haldor", description: "Tell Haldor that they sleep" }
 rewards:
   - { type: "EXPERIENCE", target: "xp", amount: 24 }

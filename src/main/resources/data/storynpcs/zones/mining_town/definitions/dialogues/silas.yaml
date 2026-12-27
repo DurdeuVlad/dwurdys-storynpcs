@@ -1,5 +1,5 @@
 # The answer "Show me what is on sale" opens the auctions and moves the quest on: ADVANCE_QUEST has the id of the step as its
-# value. For who does not have the quest it does nothing.
+# value. Everybody who is not on that quest sees the same answer without it.
 schemaVersion: 1
 id: "karrowmoor:silas"
 title: "Silas Crane"
@@ -16,8 +16,16 @@ nodes:
           - { type: "QUEST_STATUS", target: "karrowmoor:k3_going_once", value: "NOT_STARTED" }
       - text: "Show me what is on sale."
         targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k3_going_once", value: "IN_PROGRESS" }
         actions:
           - { type: "ADVANCE_QUEST", target: "karrowmoor:k3_going_once", value: "look" }
+          - { type: "OPEN_ROLE", target: "AUCTIONEER" }
+      - text: "Show me what is on sale."
+        targetNodeId: "bye"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k3_going_once", operator: "!=", value: "IN_PROGRESS" }
+        actions:
           - { type: "OPEN_ROLE", target: "AUCTIONEER" }
       - text: "What do you keep for yourself?"
         targetNodeId: "fee"

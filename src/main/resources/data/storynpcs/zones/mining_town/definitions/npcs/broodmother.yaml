@@ -3,7 +3,7 @@
 schemaVersion: 1
 id: "karrowmoor:broodmother"
 display:
-  name: "The Broodmother"
+  name: "Broodmother"
   title: "Queen of the Nest"
   modelId: "minecraft:spider"
   modelSize: 9
@@ -12,8 +12,8 @@ display:
   bossBarColor: "PURPLE"
 level: { from: "REGION", min: 17, max: 17, rank: "ELITE", statsFor: 17 }
 stats:
-  maxHealth: 70
-  attackDamage: 5
+  maxHealth: 58
+  attackDamage: 4
   melee:
     attackDelayTicks: 28
   movementSpeed: 0.27
@@ -40,11 +40,11 @@ boss:
   resetSeconds: 8
   healthPerPlayerPercent: 55
   attacks:
-    - { type: "CIRCLE", damage: 7, radius: 4.5, warningTicks: 26 }
+    - { type: "CIRCLE", damage: 6, radius: 4.5, warningTicks: 26 }
   phases:
     - name: "The nest"
       attacks:
-        - { type: "CHARGE", damage: 7, aim: "FARTHEST" }
+        - { type: "CHARGE", damage: 6, aim: "FARTHEST" }
     - name: "The brood"
       belowHealthPercent: 50
       helper: "minecraft:cave_spider"

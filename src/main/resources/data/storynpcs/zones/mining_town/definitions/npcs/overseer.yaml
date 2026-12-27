@@ -3,7 +3,7 @@
 schemaVersion: 1
 id: "karrowmoor:overseer"
 display:
-  name: "The Overseer"
+  name: "Overseer"
   skinPainted: "karrowmoor:overseer"
   modelSize: 6
   bossBarMode: 2

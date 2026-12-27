@@ -40,11 +40,13 @@ nodes:
           - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", value: "COMPLETED" }
       - text: "What is that hammering below?"
         targetNodeId: "vault"
+        conditions:
+          - { type: "QUEST_STATUS", target: "karrowmoor:k7_the_last_smith", operator: "!=", value: "COMPLETED" }
       - text: "Goodbye."
         targetNodeId: "bye"
   offer:
     id: "offer"
-    text: "Coins first, coal later. Paymaster Quill sits in the counting house, just west of here. He writes you into his book, and from then on whatever you earn goes into your wallet."
+    text: "Coins first, coal later. Paymaster Quill sits in the counting house, right beside the way to the mine. He writes you into his book, and from then on whatever you earn goes into your wallet."
     options:
       - text: "I will see him."
         targetNodeId: "accept"
@@ -57,7 +59,7 @@ nodes:
     text: "Follow the arrow on your screen, or ask for the door with the iron bars. And come back to me."
   remind:
     id: "remind"
-    text: "Tobias Quill. The counting house, west of the way to the mine. He looks as if you owe him something. Everybody does."
+    text: "Tobias Quill. The counting house, beside the way to the mine. He looks as if you owe him something. Everybody does."
     options:
       - text: "Goodbye."
         targetNodeId: "bye"
