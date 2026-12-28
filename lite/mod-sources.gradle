@@ -169,6 +169,8 @@ $0'''],
             return seen == null ? world.getFluidIfLoaded(pos) : seen.getFluidState();
         }
 '''],
+        // Minecraft's region of a way may not be asked in that way about what somebody sees, so the way asks the look itself.
+        [/WalkNodeEvaluator\.getPathTypeFromState\(level\(\), /, 'WalkNodeEvaluator.getPathTypeFromState(((SeenRegion) level()).seen, '],
         // Packets are looked at beside the server thread, while somebody opens a door of the look.
         [/this\.palette = new ArrayList<>\(states\.length\);/, 'this.palette = new java.util.concurrent.CopyOnWriteArrayList<>();'],
 
