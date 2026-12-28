@@ -25,8 +25,7 @@ public final class ModConfigSpec {
     private final Map<String, List<String>> sections;
     private final Map<String, ConfigValue<?>> values;
     private static final List<String> ONLY_IN_THE_MOD =
-            List.of("lifepath.", "irons_spellbooks.", "farmersdelight.", "levels.lifepathSkills",
-                    "sites.", "scenes.camera", "scenes.skip", "scenes.protect");
+            List.of("lifepath.", "irons_spellbooks.", "farmersdelight.", "levels.lifepathSkills");
 
     private Path file;
     private String lastRead;

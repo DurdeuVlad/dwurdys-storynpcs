@@ -65,7 +65,9 @@ game is left out, and the lists below say what that is.
 | Quest Board and Ranking Board, two blocks | Boards of wood that stand in the world without a block. Place them with `/storynpcs tool quest_board` and `ranking_board`, change them or take them down with the NPC Wand. Those of a zone from the mod come along, and go along when you save it again |
 | Title above the name of a player | Floating text with the title, the name and the score that your server shows there. Hidden when the name is hidden, such as by sneaking. With a plugin that hides the names to draw its own, turn on `titles.inChat` instead |
 | Title in chat and in the player list | Behind the name, as your other plugins write it |
-| Dice that roll on the screen | The result above the next line and in the chat, with a sound |
+| Dice that roll on the screen | They roll as numbers in the window of the conversation. A click lets them land. The result stays above the next line and in the chat |
+| Places that look different for each player | The same, with walls, doors, ladders, water and light of their own. See [what follows the world](#places-that-look-different-for-each-player) |
+| Cutscenes with camera, black bars, words and fades | The same. Players hold the jump key or sneak to skip. The bars are made for a field of view of about 60 to 100. Boss bars and the sidebars of other plugins stay on the screen |
 | Answer that cannot be chosen after a failed check | A gray answer. It says how long to wait, and does nothing when clicked |
 | Conversation map | An outline of the conversation |
 | Skins | A small resource pack that the server offers when players join, see below |
@@ -84,8 +86,6 @@ game is left out, and the lists below say what that is.
 
 These need the mod in the player's game:
 
-- places that look different for each player, and with them the story of Sorrelwick
-- the camera, black bars and fades of cutscenes. The scene itself plays, and everybody near sees it from where they stand
 - the animator, and animations made with it
 - painting skins in the game (skins painted with the mod are shown)
 - the mod's own blocks, except the two boards
@@ -93,6 +93,22 @@ These need the mod in the player's game:
 - your own level on the screen (`/storynpcs level` tells it), and the bubble around a boss with a shield
 - the NPC's portrait in conversations, and the live preview in the editor
 - mobs and items of other mods, and links to mods such as FTB Teams
+
+## Places that look different for each player
+
+`/storynpcs site` works as in the mod, with the building place and the editor in `/storynpcs hub`. See the
+[guide](../docs/creator/SITES.md), and try it with the village that comes along: `/storynpcs zone find frozen_village`.
+
+What a player sees there stops them, carries them and burns them, and their own arrows stick in it.
+NPCs that belong to a look walk, sit and sleep in it.
+These follow the world and not what a player sees:
+
+- monsters, animals and other things that are not NPCs
+- dropped items, boats and minecarts, and thrown snowballs and potions
+- blocks that other plugins read, such as for a claim or for a check on cheats. A strict check on flying may
+  need an exception for the area
+
+Everything else that stands in a look is decoration, as in the mod: chests do not open and beds are for NPCs.
 
 ## Which players can join
 

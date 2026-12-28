@@ -7,6 +7,8 @@ import com.storynpcs.command.StoryNpcsCommands;
 import com.storynpcs.lite.board.BoardKeeper;
 import com.storynpcs.lite.entity.Loading;
 import com.storynpcs.lite.entity.NpcBody;
+import com.storynpcs.lite.site.Arrows;
+import com.storynpcs.lite.site.Ground;
 import com.storynpcs.lite.skin.Skins;
 import com.storynpcs.lite.window.Screens;
 import io.papermc.paper.command.brigadier.PaperCommands;
@@ -83,6 +85,8 @@ public final class StoryNpcsLitePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Money.Clicks(), this);
         getServer().getPluginManager().registerEvents(new Loading(this), this);
         getServer().getPluginManager().registerEvents(new NameTitles(), this);
+        getServer().getPluginManager().registerEvents(new Ground(), this);
+        getServer().getPluginManager().registerEvents(new Arrows(), this);
         boards = new BoardKeeper(mod);
         getServer().getPluginManager().registerEvents(boards, this);
         skins = new Skins(this, getFile().toPath());

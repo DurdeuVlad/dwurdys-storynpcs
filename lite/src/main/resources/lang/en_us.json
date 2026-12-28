@@ -5,6 +5,8 @@
   "gui.storynpcs.lite.standing.hostile": "hostile",
   "gui.storynpcs.lite.standing.neutral": "neutral",
   "gui.storynpcs.lite.standing.friendly": "friendly",
+  "gui.storynpcs.lite.dice.land": "Let them land",
+  "gui.storynpcs.lite.dice.go_on": "Go on",
   "gui.storynpcs.lite.previous": "Page %s of %s",
   "gui.storynpcs.lite.next": "Page %s of %s",
   "gui.storynpcs.lite.update": "Update",

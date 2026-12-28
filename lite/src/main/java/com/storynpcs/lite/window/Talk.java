@@ -38,9 +38,15 @@ final class Talk {
             if (check != null) label = Component.empty().append(CheckText.tag(check, wait)).append(" ").append(label);
             if (isLocked) label.withStyle(ChatFormatting.DARK_GRAY);
             String hint = i < talk.optionHints().size() ? talk.optionHints().get(i) : "";
-            if (!hint.isBlank()) label.append(Component.literal(" [" + hint + "]").withStyle(ChatFormatting.YELLOW));
+            Component details = check == null ? null : CheckText.details(check, wait);
+            if (!hint.isBlank()) {
+                Component does = Component.literal("[" + hint + "]").withStyle(ChatFormatting.YELLOW);
+                Component both = Component.empty().append(label).append(" ").append(does);
+                if (window.hasRoomFor(both)) label = Component.empty().append(both);
+                else details = details == null ? does : Component.empty().append(details).append("\n").append(does);
+            }
             String token = talk.optionTokens().get(i);
-            window.button(label, check == null ? null : CheckText.details(check, wait), answer -> {
+            window.button(label, details, answer -> {
                 // Minecraft has no button that cannot be pressed. The window comes again, with the time that is left.
                 if (isLocked && CheckText.isLocked(check, left(check, since))) open(player, answers, talk, roll, since);
                 else answers.send(player, new ServerboundDialogueChoosePayload(talk.sessionId(), UUID.randomUUID(), token));

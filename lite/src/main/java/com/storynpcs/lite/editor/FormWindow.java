@@ -4,6 +4,7 @@ import com.storynpcs.editor.form.EditorCatalog;
 import com.storynpcs.editor.form.FormField;
 import com.storynpcs.editor.form.FormInput;
 import com.storynpcs.editor.form.FormText;
+import com.storynpcs.lite.window.TextWidth;
 import com.storynpcs.lite.window.Window;
 import io.papermc.paper.dialog.DialogResponseView;
 import net.minecraft.ChatFormatting;
@@ -34,6 +35,8 @@ abstract class FormWindow {
     /** More options than this are easier to read in a list than to step through. */
     private static final int MAX_STEPPED_OPTIONS = 5;
     private static final int LONGEST_BUTTON = 60;
+    /** Room for the text of a button in two columns, after a sign such as the one for removing. */
+    private static final int BESIDE_A_SIGN = 126;
     private static final Pattern LIST_PART = Pattern.compile("\\.\\d+\\.");
 
     final Desk desk;
@@ -308,7 +311,7 @@ abstract class FormWindow {
                 }
             }
             case ACTION -> add.add(Component.literal(shortened(name)), hint, () -> press(field));
-            case ENTRY -> add.add(Component.literal(Boolean.parseBoolean(value) ? "▼ " : "▶ ").append(shortened(name)),
+            case ENTRY -> add.add(Component.literal(Boolean.parseBoolean(value) ? "▼ " : "▶ ").append(TextWidth.cut(name, BESIDE_A_SIGN)),
                     Component.literal(name), () -> press(field));
             default -> {}
         }
@@ -329,7 +332,9 @@ abstract class FormWindow {
                     () -> change(field.more()));
         }
         if (field.remove() != null) {
-            add.add(Component.literal("× " + shortened(name)), Component.translatable(KEY + "remove"),
+            // Cut, because a longer one moves, and the sign that says what a click does goes out of sight.
+            add.add(Component.literal("× " + TextWidth.cut(name, BESIDE_A_SIGN)).withStyle(ChatFormatting.RED),
+                    Component.translatable(KEY + "remove").append(": " + name),
                     () -> change(field.remove()));
         }
     }

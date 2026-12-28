@@ -14,7 +14,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,6 +87,8 @@ public final class Paper {
         public void sendSystemMessage(Component text) { player.displayClientMessage(text, false); }
 
         public void sendSystemMessage(Component text, boolean overHotbar) { player.displayClientMessage(text, overHotbar); }
+
+        public void sendOverlayMessage(Component text) { player.displayClientMessage(text, true); }
     }
 
     public static Chat chat(Player player) { return new Chat(player); }
@@ -94,6 +98,11 @@ public final class Paper {
         return level.getGameRules().get(GameRules.MOB_GRIEFING) && CraftEventFactory.callEntityChangeBlockEvent(
                 entity, pos, level.getFluidState(pos).createLegacyBlock());
     }
+
+    /** Whether the game of a player has a chunk, so that a change of a block in it means something there. */
+    public static boolean hasChunk(ServerPlayer player, ChunkPos chunk) { return player.getBukkitEntity().isChunkSent(chunk.toLong()); }
+
+    public static boolean hasChunk(ServerPlayer player, int x, int z) { return hasChunk(player, new ChunkPos(x, z)); }
 
     public interface BlockEntityMaker<T extends BlockEntity> {
         T create(BlockPos pos, BlockState state);
