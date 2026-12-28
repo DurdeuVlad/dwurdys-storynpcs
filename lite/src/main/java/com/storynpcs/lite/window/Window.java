@@ -70,6 +70,9 @@ public final class Window {
         return this;
     }
 
+    /** Whether a button can show all of this text. */
+    boolean hasRoomFor(Component label) { return columns == 1 && TextWidth.of(text(label)) + PADDING <= WIDEST; }
+
     private int buttonWidth() {
         if (columns > 1) return (WIDTH - 2 * (columns - 1)) / columns;
         int needed = buttons.stream().mapToInt(button -> TextWidth.of(button.label) + PADDING).max().orElse(0);

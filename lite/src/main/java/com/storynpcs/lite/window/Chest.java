@@ -30,6 +30,8 @@ import java.util.Map;
 /** A chest window whose items are pictures and buttons: nothing can be put in or taken out by hand. */
 public abstract class Chest implements InventoryHolder {
     protected static final int WIDTH = 9;
+    /** Longer ones would go on beside the window, dark on dark. */
+    private static final int TITLE_WIDTH = 162;
 
     protected final ServerPlayer player;
     private final Inventory shown;
@@ -38,7 +40,7 @@ public abstract class Chest implements InventoryHolder {
 
     protected Chest(ServerPlayer player, Component title, int rows) {
         this.player = player;
-        shown = Bukkit.createInventory(this, rows * WIDTH, Texts.render(player, title));
+        shown = Bukkit.createInventory(this, rows * WIDTH, TextWidth.cut(Texts.render(player, title), TITLE_WIDTH));
     }
 
     @Override public Inventory getInventory() { return shown; }

@@ -5,6 +5,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 /** About how wide a text is on the screen of a player. The server does not have the font of the game. */
 final class TextWidth {
+    private static final String MORE = "...";
     private static final int USUAL = 6;
     private static final int FULL = 9;
     private static final String NARROW_2 = "!',.:;i|";
@@ -17,6 +18,20 @@ final class TextWidth {
     static int of(Component text) { return of(PlainTextComponentSerializer.plainText().serialize(text)); }
 
     static int of(String text) { return text.codePoints().map(TextWidth::of).sum(); }
+
+    /** The text, or as much of it as there is room for. */
+    static Component cut(Component text, int room) {
+        if (of(text) <= room) return text;
+        String plain = PlainTextComponentSerializer.plainText().serialize(text);
+        int left = room - of(MORE), end = 0;
+        while (end < plain.length()) {
+            int letter = plain.codePointAt(end);
+            left -= of(letter);
+            if (left < 0) break;
+            end += Character.charCount(letter);
+        }
+        return Component.text(plain.substring(0, end).stripTrailing() + MORE, text.style());
+    }
 
     private static int of(int letter) {
         if (letter >= 0x2E80) return FULL; // Chinese, Japanese and Korean, and pictures
