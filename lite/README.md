@@ -96,7 +96,7 @@ These need the mod in the player's game:
 
 ## Places that look different for each player
 
-`/storynpcs site` works as in the mod, with the building place and the editor in `/storynpcs edit`. See the
+`/storynpcs site` works as in the mod, with the building place and the editor in `/storynpcs hub`. See the
 [guide](../docs/creator/SITES.md), and try it with the village that comes along: `/storynpcs zone find frozen_village`.
 
 What a player sees there stops them, carries them and burns them, and their own arrows stick in it.
