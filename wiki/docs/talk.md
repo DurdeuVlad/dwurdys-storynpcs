@@ -2,7 +2,7 @@
 title: Conversations
 keywords: [dialogue wand, branching dialogue, answers, conversation map]
 ---
-![A dialogue with Captain Valerie](shots/07.jpg)
+![A captain offers a quest to defeat a ghost](shots/07.jpg)
 
 1. Use the **Dialogue Wand** on an NPC. Choose the greeting and write the opening line.
 2. Add an answer. Give it a destination line or an action. Use **+** for a new line.

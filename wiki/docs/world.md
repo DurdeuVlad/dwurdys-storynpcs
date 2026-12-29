@@ -4,8 +4,6 @@ keywords: [hub, factions, spawners, events, travel, boards, titles]
 ---
 Run `/storynpcs hub` with a creator permission. Choose the kind of entry you want to edit. For a recurring encounter, create an NPC first and point a spawner at that definition.
 
-![Characters in a town](shots/11.jpg)
-
 ## Editor sections
 
 {{ hub() }}

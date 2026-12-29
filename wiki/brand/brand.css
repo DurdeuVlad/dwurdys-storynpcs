@@ -35,6 +35,7 @@ body .bar{border-bottom:1px solid var(--edge);padding-inline:4vw}
 .frame .side{padding-top:24px}
 body .text h2{font-size:30px}
 body .routes h2{font-size:16px;letter-spacing:.07em;color:var(--link)}
+body .text .code pre{padding-top:48px}
 body .text pre,body .text pre code{white-space:pre-wrap;overflow-wrap:anywhere}
 body:has(.text img[src$="captain.png"]) .text h2{border-top:1px solid var(--edge);padding-top:26px;color:var(--gold)}
 .text p:has(img[src$="captain.png"]),.text p:has(img[src$="merchant.png"]){display:flex;align-items:center;background:var(--panel);padding:16px;gap:8px}
@@ -42,6 +43,12 @@ body:has(.text img[src$="captain.png"]) .text h2{border-top:1px solid var(--edge
 body .text h3{font-size:21px;color:var(--link)}
 .text img[src*="items/"],.text img[src*=".png"]{width:42px;image-rendering:pixelated;vertical-align:middle;margin-right:10px}
 .text img[src*="shots/"]{width:100%;display:block;border:2px solid var(--edge)}
+/* Focus on the tracker, away from overlapping enemy names in the game. */
+.text p:has(img[src$="shots/10.jpg"]){position:relative;max-width:460px;aspect-ratio:5/2;overflow:hidden}
+.text img[src$="shots/10.jpg"]{position:absolute;width:290%;max-width:none;right:0;top:-84%;border:0}
+.text img[src$="shots/11.jpg"]{aspect-ratio:3/2;object-fit:cover;object-position:right}
+/* The gallery map starts partway through its toolbar. Frame the linked nodes. */
+.text img[src$="shots/17.jpg"]{aspect-ratio:2;object-fit:cover;object-position:bottom}
 body .text{overflow-wrap:anywhere}
 body .text table{width:100%;table-layout:fixed}
 .text td code,.text th,.text td{white-space:normal;overflow-wrap:anywhere}

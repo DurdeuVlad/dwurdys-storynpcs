@@ -2,7 +2,7 @@
 title: Shops and companions
 keywords: [hire Kestrel, merchant, shop prices, bank, companion recall]
 ---
-Talk to Old Barnaby and open his shop. Each price buys the entire stack in the first column. These are his starter offers.
+Talk to Old Barnaby and open his shop. Each price buys the whole stack. For example, one emerald buys six loaves of bread. These are his starter offers.
 
 ![Barnaby’s Cart](shots/18.jpg)
 
@@ -14,7 +14,7 @@ Open `/storynpcs panel companions` to check your followers. Try `/storynpcs foll
 
 ## Set up a shop or bank
 
-Open the [NPC editor](npc.md). For a shop, set the offer item, its count and the payment item. Test a purchase as a player. Use `maxUses` on a listing to limit trades. A bank is a separate service for storing items. Check its fees before opening a vault.
+Open the [NPC editor](npc.md). For a shop, set the offer item, its count and the payment item. Test a purchase as a player. Use `maxUses` on a listing to limit trades. A bank is a separate service for storing items. Check the price before unlocking another storage tab.
 
 ![Bank window](shots/19.jpg)
 

@@ -4,6 +4,8 @@ keywords: [JavaScript, hooks, behavior rules, timer]
 ---
 For a simple reaction use the NPC's **Rules**. Pair a trigger such as low health with an action. For a sequence involving multiple characters, open **Scenes** in the hub. Order the lines and actions, then play the scene where you stand.
 
+![A script makes the villagers dance around a fire](shots/12.jpg)
+
 ## Control a scene
 
 Use `/storynpcs scene list` to find the ID. Start with `/storynpcs scene start <scene_id>` and stop with `/storynpcs scene cancel <scene_id>`.

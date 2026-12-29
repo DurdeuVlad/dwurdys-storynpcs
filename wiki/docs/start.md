@@ -4,7 +4,7 @@ keywords: [quickstart, demo, spawn NPCs, first quest]
 ---
 Joining a world someone else made? Ask where to find the first quest giver. Right-click the character with an empty hand. Open the [journal](journal.md) to check the next step.
 
-![Captain Valerie and the demo cast](shots/10.jpg)
+![Captain Valerie and the townspeople at the gate](shots/11.jpg)
 
 ## Start a demo as an operator
 

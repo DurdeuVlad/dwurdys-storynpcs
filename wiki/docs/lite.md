@@ -23,4 +23,4 @@ The plugin version comes from [Lite's build](https://github.com/DurdeuVlad/dwurd
 
 {{ skins() }}
 
-Run `/storynpcs skins` with NPC access to offer the pack again. With ViaVersion, known clients older than 1.21.9 are skipped. If the skin is missing, check the player's resource pack choice and whether the pack URL is reachable.
+Run `/storynpcs skins` with NPC access to offer the current pack to eligible online players. If a player already received the same offer during this connection, the command skips them even if they declined. With ViaVersion, known clients older than 1.21.9 are skipped. If the skin is missing, check the player's resource pack choice and whether the pack URL is reachable.

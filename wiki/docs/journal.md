@@ -10,9 +10,9 @@ Open the journal to see what you have started. Select a quest and use **Show the
 
 Change bindings in **Options > Controls**. Assign a key to Show/hide quest tracker if you want to switch it off during play. For a permanent change see [client settings](client.md).
 
-## Invite a friend
+![Goblin Bounty progress on the quest tracker](shots/10.jpg)
 
-![Party members in the field](shots/12.jpg)
+## Invite a friend
 
 Run `/storynpcs party invite Alex`. Alex can use `/storynpcs party accept`. Open `/storynpcs party` to check membership. Use `/storynpcs party leave` to leave.
 
