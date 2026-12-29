@@ -4,21 +4,25 @@ import com.storynpcs.StoryNpcs;
 import com.storynpcs.StoryNpcsAccess;
 import com.storynpcs.domain.common.NamespacedId;
 import com.storynpcs.domain.job.JobConfig;
+import com.storynpcs.domain.job.JobInstance;
 import com.storynpcs.domain.job.JobType;
 import com.storynpcs.domain.npc.NpcDefinition;
 import com.storynpcs.domain.schematic.SchematicStore;
 import com.storynpcs.entity.StoryNpcEntity;
 import com.storynpcs.entity.StoryNpcRegistry;
+import com.storynpcs.runtime.job.NpcJobRuntime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -209,6 +213,62 @@ public final class WorkGameTests {
         npc.discard();
         mod.getApplicationService().deleteNpc(id);
         helper.succeed();
+    }
+
+    /** Until 1.9 it let go of chunks that an operator or another NPC still kept loaded. */
+    // The land is made meanwhile, and the ticks of a test server do not wait for it.
+    @GameTest(template = TEMPLATE, timeoutTicks = 6000, batch = "work_chunk_loader")
+    public static void anNpcLetsGoOnlyOfTheChunksItKeepsLoadedItself(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ChunkPos middle = new ChunkPos(helper.absolutePos(BlockPos.ZERO).offset(-900, 0, 900));
+        BlockPos inMiddle = middle.getMiddleBlockPosition(100);
+        BlockPos beside = inMiddle.offset(16, 0, 0);
+        level.setChunkForced(middle.x, middle.z, true); // what /forceload does
+        StoryNpcEntity first = chunkLoader(level, inMiddle);
+        StoryNpcEntity second = chunkLoader(level, inMiddle);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(beside), "they keep it loaded"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!level.getForcedChunks().contains(new ChunkPos(beside).toLong()),
+                            "it is not in the list of /forceload");
+                    first.discard();
+                })
+                .thenExecuteAfter(40, () -> {
+                    helper.assertTrue(level.isPositionEntityTicking(beside), "the second still keeps it loaded");
+                    second.discard();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!level.isPositionEntityTicking(beside), "nobody keeps it loaded"))
+                .thenExecuteAfter(20, () -> {
+                    helper.assertTrue(level.getForcedChunks().contains(middle.toLong()), "the operator still does");
+                    helper.assertTrue(level.isPositionEntityTicking(inMiddle), "so it still runs");
+                    level.setChunkForced(middle.x, middle.z, false);
+                })
+                .thenSucceed();
+    }
+
+    /** Keeps its own chunk and the eight around it loaded, and has begun with it. */
+    private static StoryNpcEntity chunkLoader(ServerLevel level, BlockPos pos) {
+        var service = StoryNpcsAccess.mod(level).getApplicationService();
+        NamespacedId id = NamespacedId.of("storynpcs:test/chunk_loader");
+        if (StoryNpcsAccess.mod(level).getRegistry().getNpc(id).isEmpty()) {
+            var definition = new NpcDefinition(id, "Loader");
+            var job = new JobConfig(JobType.CHUNK_LOADER);
+            job.setChunkRadius(1);
+            definition.setJob(job);
+            service.createNpc(definition);
+        }
+        level.getChunk(pos);
+        var npc = new StoryNpcEntity(StoryNpcRegistry.STORY_NPC.get(), level);
+        npc.setNoGravity(true);
+        npc.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        npc.setDefinitionId(id.toString());
+        level.addFreshEntity(npc);
+        keepLoaded(npc);
+        return npc;
+    }
+
+    private static void keepLoaded(StoryNpcEntity npc) {
+        NpcJobRuntime.run(npc, new JobInstance(npc.getUUID(), npc.getDefinition().orElseThrow().getJob()));
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "work_all_buildings")
