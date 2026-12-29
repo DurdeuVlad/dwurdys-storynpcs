@@ -79,6 +79,11 @@ players need this version. Worlds from 1.9.0 open as they are.
   into its file for good. The editor now always opens the NPC as it was made.
 - NPCs stay with a player who reads the last line of a conversation, instead of walking off in the middle of it.
 - The picture of an NPC stays in the conversation when an answer sends the NPC away.
+- **An NPC with the job of keeping chunks loaded switched off chunks that were not its own.** When it died, was removed
+  or walked on, chunks that an operator keeps loaded with `/forceload` stopped too. It now lets go only of what it
+  holds itself. Its chunks no longer appear in `/forceload query`. Chunks that it kept loaded before this version are
+  taken off that list once: if you added the same ones yourself with `/forceload`, add them again.
+- An NPC that gets another job, or whose chunk loading is turned off while the server is stopped, lets go of its chunks.
 
 ## [1.9.0+mc26.1.2] - Unreleased
 

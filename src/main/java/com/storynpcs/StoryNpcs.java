@@ -236,6 +236,7 @@ public class StoryNpcs {
         com.storynpcs.command.StoryNpcsArgumentTypes.register(modEventBus);
         StoryNpcsAttachments.register(modEventBus);
         com.storynpcs.gametest.GameTestRegistration.register(modEventBus);
+        com.storynpcs.runtime.job.ChunkTickets.register(modEventBus);
         modEventBus.addListener(StoryNpcsNetwork::register);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
                 com.storynpcs.config.ServerSettings.SPEC);
