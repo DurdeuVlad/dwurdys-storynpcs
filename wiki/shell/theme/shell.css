@@ -1,16 +1,19 @@
-/* Layout shared by all the wikis. Colours, fonts and corners come from brand.css. */
+/* Layout shared by all the wikis. Colours, fonts and corners come from brand.css, which is loaded after this file. */
 *{box-sizing:border-box;min-width:0}
 /* Sizes are in rem: on a screen wider than 1600 px everything grows with it, up to 125 % at 2560 px. */
 html{scroll-padding-top:6rem;font-size:clamp(100%,calc(100% + (100vw - 1600px)/240),125%)}
 body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.75 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased;
-  --line:color-mix(in srgb,var(--ink) 13%,transparent);              /* every hairline and frame */
-  --text:color-mix(in srgb,var(--ink) 88%,var(--bg));                /* running text, a little calmer than headings */
-  --tint:color-mix(in srgb,var(--mark) 13%,transparent);             /* the page you are on */
+  --k:var(--hs,1);                                                   /* brand.css: how much larger or smaller its heading font has to be */
   --r:var(--round,.75rem);--r-small:var(--round-small,.5rem);
   --gap:max(clamp(1.25rem,4vw,3rem),env(safe-area-inset-left,0px));   /* least space at the edge of the screen */
   --rim:max(var(--gap),calc((100% - 84rem)/2));                      /* menu, text and headings together are 84rem wide */
-  --gut:max(var(--gap),calc((100% - 76rem)/2))}                      /* a front page is 76rem wide */
+  --gut:max(var(--gap),calc((100vw - 76rem)/2))}                      /* a front page is 76rem wide */
 .wide{--rim:var(--gut)}
+/* Declared again where a brand has a dark bar, footer or code on a light page. */
+body,.bar,.foot,pre,.search{
+  --line:color-mix(in srgb,var(--ink) 13%,transparent);              /* every hairline and frame */
+  --text:color-mix(in srgb,var(--ink) 88%,var(--bg));                /* running text, a little calmer than headings */
+  --tint:color-mix(in srgb,var(--mark) 13%,transparent)}             /* the page you are on */
 
 h1,h2,h3{font-family:var(--heading);font-weight:400;line-height:1.15;margin:0;color:var(--ink);text-wrap:balance}
 a{color:var(--link);text-underline-offset:.25em;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
@@ -23,7 +26,7 @@ button,input{font:inherit;color:inherit}
 .skip:focus{left:.5rem;top:.5rem}
 
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:1.5rem;height:4.5rem;padding:0 var(--rim);background:color-mix(in srgb,var(--deep) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.home{display:flex;align-items:center;gap:.75rem;color:var(--ink);text-decoration:none;font:1.5rem/1 var(--heading);white-space:nowrap}
+.home{display:flex;align-items:center;gap:.75rem;color:var(--ink);text-decoration:none;font:calc(1.5rem*var(--k))/1 var(--heading);white-space:nowrap}
 .home b{font-weight:400}.home span{color:var(--soft)}
 .find{margin-left:auto;display:flex;align-items:center;gap:.75rem;height:2.75rem;width:min(19rem,34vw);padding:0 .625rem 0 1rem;border:1px solid var(--line);border-radius:var(--r-small);background:var(--panel);color:var(--soft);font-size:1rem;cursor:pointer;text-align:left}
 .find span{flex:1}.find:hover{border-color:var(--soft);color:var(--ink)}
@@ -52,7 +55,7 @@ main{--side:0px;padding-bottom:5rem}
 .side a{display:flex;align-items:center;gap:.75rem;padding:.4375rem .75rem;border-radius:var(--r-small);color:var(--soft);text-decoration:none}
 .side a:hover{background:var(--panel);color:var(--ink)}
 .side a[aria-current]{background:var(--tint);color:var(--ink);font-weight:600}
-.side summary{font:1.25rem/1.3 var(--heading);color:var(--ink);padding:.5rem .75rem;border-radius:var(--r-small);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.side summary{font:calc(1.25rem*var(--k))/1.3 var(--heading);color:var(--ink);padding:.5rem .75rem;border-radius:var(--r-small);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
 .side summary:hover{background:var(--panel)}
 .side summary::-webkit-details-marker{display:none}
 .side summary::after{content:"";width:.4375rem;height:.4375rem;margin-right:.125rem;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg)}
@@ -67,7 +70,7 @@ main{--side:0px;padding-bottom:5rem}
 
 .top{padding:3rem var(--side) 0}
 .top small{display:block;font:600 .9375rem/1.4 var(--body);color:var(--mark);margin-bottom:.75rem}
-.top h1{font-size:clamp(2.25rem,4.4vw,3rem)}
+.top h1{font-size:calc(clamp(2.25rem,4.4vw,3rem)*var(--k))}
 .top p{font-size:1.1875rem;line-height:1.6;color:var(--soft);margin:1rem 0 0;text-wrap:pretty}
 
 /* Running text. Gaps, small to large: list items .5, paragraphs 1.25, pictures and code 2, sections 4. */
@@ -76,8 +79,8 @@ main{--side:0px;padding-bottom:5rem}
 .text>h2:first-child{margin-top:1rem}
 .text>p,.text>ul,.text>ol{margin:1.25rem 0;text-wrap:pretty}
 .text :is(strong,th){color:var(--ink)}
-.text h2{font-size:1.875rem;margin:4rem 0 1.25rem}
-.text h3{font-size:1.375rem;margin:2.5rem 0 .75rem}
+.text h2{font-size:calc(1.875rem*var(--k));margin:4rem 0 1.25rem}
+.text h3{font-size:calc(1.375rem*var(--k));margin:2.5rem 0 .75rem}
 .text :is(ul,ol){padding-left:1.5rem}
 .text li{margin:.5rem 0;padding-left:.375rem}
 .text ol>li{margin:.75rem 0}
@@ -92,7 +95,7 @@ pre code{padding:0;border:0;background:none;overflow-wrap:normal}
 li .code,li pre{margin:1rem 0}
 .code button{position:absolute;right:.75rem;top:.75rem;border:1px solid var(--line);border-radius:var(--r-small);background:var(--panel);color:var(--soft);padding:.3125rem .75rem;font-size:.875rem;line-height:1.5;cursor:pointer}
 .code button:hover{color:var(--ink);border-color:var(--soft)}
-kbd{font:1rem/1 var(--heading);background:var(--ink);color:var(--deep);border-radius:.375rem;padding:.1875rem .5rem .25rem;box-shadow:0 .1875rem 0 var(--soft);white-space:nowrap}
+kbd{font:calc(1rem*var(--k))/1 var(--heading);background:var(--ink);color:var(--deep);border-radius:.375rem;padding:.1875rem .5rem .25rem;box-shadow:0 .1875rem 0 var(--soft);white-space:nowrap}
 td code,th code{overflow-wrap:break-word}
 .scroll{overflow-x:auto;margin:2rem 0;border:1px solid var(--line);border-radius:var(--r)}
 table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.6;font-variant-numeric:tabular-nums}
@@ -112,15 +115,15 @@ td:first-child{min-width:8em}
 .card{display:flex;gap:1rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.125rem 1.25rem;color:var(--ink);text-decoration:none;line-height:1.45;transition:border-color .15s,background .15s}
 .card:hover{background:var(--raised);border-color:var(--mark)}
 .card img{flex:none}.card span{flex:1}
-.card b{display:block;font:1.3125rem/1.25 var(--heading);margin-bottom:.25rem}
+.card b{display:block;font:calc(1.3125rem*var(--k))/1.25 var(--heading);margin-bottom:.25rem}
 .card span span{color:var(--soft);font-size:.9688rem;display:block}
 .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22.5rem),1fr));gap:1.25rem}
 .answer{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.75rem}
-.answer h3{margin-top:0;font-size:1.5rem}.answer p:last-child{margin-bottom:0}
+.answer h3{margin-top:0;font-size:calc(1.5rem*var(--k))}.answer p:last-child{margin-bottom:0}
 .ability{display:flex;gap:1.25rem;padding:1.5rem 0;border-bottom:1px solid var(--line)}
 .ability:last-child{border:0}.ability img{flex:none;margin-top:2px}
 .ability>div{flex:1}
-.ability :is(h3,h4){display:inline;font:1.3125rem/1.25 var(--heading);margin:0 .625rem 0 0}
+.ability :is(h3,h4){display:inline;font:calc(1.3125rem*var(--k))/1.25 var(--heading);margin:0 .625rem 0 0}
 .ability p{margin:.5rem 0 0}
 .tag{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:99rem;color:var(--soft);font-size:.8125rem;line-height:1.4;padding:.125rem .625rem;margin-right:.375rem;vertical-align:.125rem}
 .tag-key{background:var(--mark);border-color:var(--mark);color:var(--on-mark);font-weight:650}
@@ -135,7 +138,7 @@ td:first-child{min-width:8em}
 .shot figcaption{color:var(--soft);font-size:.9375rem;line-height:1.5;margin-top:.75rem}
 
 .next{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:5rem var(--side) 0}
-.next a{border:1px solid var(--line);border-radius:var(--r);padding:1.125rem 1.5rem;color:var(--ink);text-decoration:none;font:1.1875rem/1.35 var(--heading);transition:border-color .15s}
+.next a{border:1px solid var(--line);border-radius:var(--r);padding:1.125rem 1.5rem;color:var(--ink);text-decoration:none;font:calc(1.1875rem*var(--k))/1.35 var(--heading);transition:border-color .15s}
 .next a:hover{border-color:var(--mark)}
 .next span{display:block;font:.875rem/1.6 var(--body);color:var(--soft)}
 .next .to{text-align:right;grid-column:2}
@@ -151,7 +154,7 @@ td:first-child{min-width:8em}
 .search ol{list-style:none;margin:0;padding:0 .75rem .75rem;overflow-y:auto}
 .search li a{display:block;border-radius:var(--r-small);padding:.875rem 1rem;color:var(--ink);text-decoration:none;line-height:1.4}
 .search li a.on{background:var(--raised)}
-.search li b{font:1.375rem/1.1 var(--heading);font-size:1.1875rem}.search li small{color:var(--soft);font-size:.9062rem;margin-left:.5rem}
+.search li b{font:calc(1.375rem*var(--k))/1.1 var(--heading);font-size:calc(1.1875rem*var(--k))}.search li small{color:var(--soft);font-size:.9062rem;margin-left:.5rem}
 .search li p{margin:2px 0 0;color:var(--soft);font-size:.9375rem}
 .search mark{background:none;color:var(--mark)}
 .none{margin:0;padding:0 1.5rem 1.5rem;color:var(--soft)}.none:empty{display:none}
@@ -172,10 +175,10 @@ td:first-child{min-width:8em}
   .bar{gap:.625rem;height:4rem;padding-inline:1.25rem}.home{gap:.5rem}.home img{width:1.75rem;height:1.75rem}
   .side,.wide .side{top:4rem}.open::after{inset:4rem 0 0}
   .find{width:2.75rem;padding:0;justify-content:center}.find span,.home span{display:none}
-  .home{font-size:1.25rem}.links .get{padding-inline:.875rem;font-size:.9375rem}
+  .home{font-size:calc(1.25rem*var(--k))}.links .get{padding-inline:.875rem;font-size:.9375rem}
   .top{padding-top:2.25rem}.text{padding-top:1.5rem}
-  .text h2{font-size:1.625rem;margin:3.25rem 0 1rem}
-  .text h3{font-size:1.25rem;margin-top:2.25rem}
+  .text h2{font-size:calc(1.625rem*var(--k));margin:3.25rem 0 1rem}
+  .text h3{font-size:calc(1.25rem*var(--k));margin-top:2.25rem}
   pre,.code pre{padding:1.125rem 1.25rem}.code pre{padding-top:3.75rem}
   .next{grid-template-columns:1fr;margin-top:4rem}.next .to{grid-column:1}
   .ability{gap:.875rem}.ability img{width:2.25rem;height:2.25rem}
@@ -188,7 +191,7 @@ td:first-child{min-width:8em}
   :is(.perks table,.stack table,table:has(td>code)) td{display:block;border:0;padding:.125rem 0}
   table:has(td>code) td code{overflow-wrap:anywhere}
   .perks td:nth-child(1):not(:empty)::before{content:"Level "}
-  .perks td:nth-child(1){font:1.25rem/1.4 var(--heading);color:var(--soft)}
+  .perks td:nth-child(1){font:calc(1.25rem*var(--k))/1.4 var(--heading);color:var(--soft)}
 }
 /* shell.js sets .list on a table that is wider than its column: every row becomes a small list */
 .list thead{display:none}.list :is(table,tbody,tr,td){display:block}

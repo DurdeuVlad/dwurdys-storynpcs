@@ -31,8 +31,8 @@
 <meta name="theme-color" content="{{ brand.theme_colour }}">
 <link rel="icon" href="{{ 'logo.png'|url }}">
 <link rel="preload" href="{{ ('brand/' ~ brand.heading_font)|url }}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{ 'brand/brand.css'|url }}">
 <link rel="stylesheet" href="{{ 'shell.css'|url }}">
+<link rel="stylesheet" href="{{ 'brand/brand.css'|url }}">
 </head>
 <body class="{% block kind %}{% endblock %}"{% if page and page.meta.colour %} style="--c:{{ page.meta.colour }}"{% endif %} data-root="{{ '.'|url }}">
 <a class="skip" href="#content">Skip to the text</a>

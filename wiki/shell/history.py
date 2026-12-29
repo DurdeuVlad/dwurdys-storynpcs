@@ -194,10 +194,10 @@ STYLE = """<style>
 .history .yours{margin:0 0 4rem;padding:1.5rem 1.75rem;border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r)}
 .history .yours>p{margin:0 0 .75rem}
 .history .yours details{border-top:1px solid var(--line);margin-top:1.25rem;padding-top:1.25rem}
-.history .yours summary{font:1.1875rem/1.4 var(--heading);color:var(--ink);cursor:pointer}
+.history .yours summary{font:calc(1.1875rem*var(--k))/1.4 var(--heading);color:var(--ink);cursor:pointer}
 .history .v{padding:0 0 2.5rem;margin:0 0 2.5rem;border-bottom:1px solid var(--line)}
 .history .v:last-child{border:0}
-.history .v :is(h3,h4){font:1.75rem/1.2 var(--heading);margin:0 0 .375rem}
+.history .v :is(h3,h4){font:calc(1.75rem*var(--k))/1.2 var(--heading);margin:0 0 .375rem}
 .history .when{color:var(--soft);font-size:.9688rem;margin:0 0 1.25rem}
 .history .say,.history .need{margin:.75rem 0}.history .need{color:var(--ink);font-weight:650}
 .history .kind{font:600 1.0625rem/1.4 var(--body);margin:1.5rem 0 0;color:var(--ink)}
