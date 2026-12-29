@@ -2,18 +2,24 @@
 title: Factions and titles
 keywords: [standing, reputation, friendly, hostile, give title]
 ---
-Open `/storynpcs panel factions` to check standing. Completing the [Goblin Bounty](quests.md) earns Town Guard points. The guards' relationship with goblins is separate from their opinion of you.
+`/storynpcs panel factions` shows how each faction sees you. The [Goblin Bounty](quests.md) earns points with the Town Guard.
 
-## Set a threshold
+## Make a faction
 
-Open `/storynpcs faction gui`. Pick a starting score. A player below `hostileThreshold` is hostile. At that threshold the player becomes neutral. At or above `friendlyThreshold` the player is friendly. Test both boundaries before making a quest depend on standing.
+Run `/storynpcs faction gui` and set the starting score. A player is
+
+- hostile below `hostileThreshold`,
+- neutral from there on,
+- friendly from `friendlyThreshold` on.
+
+How factions see each other is set apart from how they see players.
 
 {{ example("factions/town_guard") }}
 
-## Award a title
+## Titles
 
-Run `/storynpcs title new`. Give the saved title to a test player with `/storynpcs title give Alex <title_id>`. For a permanent quest reward use `TITLE`. For a dialogue answer use `GIVE_TITLE`.
+- **Make one:** `/storynpcs title new`.
+- **Give it:** `/storynpcs title give Alex <title_id>`, the quest reward `TITLE` or the dialogue action `GIVE_TITLE`.
+- **Wear it:** `/storynpcs title list`, then `/storynpcs title wear <title_id>`. `/storynpcs title off` hides it.
 
-## Wear a title
-
-Use `/storynpcs title list` to see your titles. Run `/storynpcs title wear <title_id>` to choose one and `/storynpcs title off` to hide it. Check `showTitles` in [client settings](client.md) if names appear without titles.
+If you see names without titles, check `showTitles` in the [client settings](client.md).

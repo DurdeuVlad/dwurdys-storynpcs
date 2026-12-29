@@ -2,12 +2,12 @@
 title: World editor
 keywords: [hub, factions, spawners, events, travel, boards, titles]
 ---
-Run `/storynpcs hub` with a creator permission. Choose the kind of entry you want to edit. For a recurring encounter, create an NPC first and point a spawner at that definition.
-
-## Editor sections
+`/storynpcs hub` opens every editor. You need a creator right.
 
 {{ hub() }}
 
-## Connect the editors
+## How they fit together
 
-Give a character a [faction](factions.md). Use a conversation to open a [task board](boards.md). For a [raid](events.md), choose a hostile faction for the attackers and check the result against a friendly guard.
+- An NPC belongs to a [faction](factions.md).
+- A conversation can open a [quest board](boards.md).
+- A spawner and a [raid](events.md) use NPCs you made before. Attackers need a hostile faction.

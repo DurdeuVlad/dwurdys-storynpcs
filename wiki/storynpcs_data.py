@@ -156,7 +156,7 @@ class Wiki:
             java = re.search(r"LanguageVersion.of\((\d+)", self.read("build.gradle", tag))[1]
             loader = "NeoForge "+p["neo_version"] if "neo_version" in p else "Forge "+p["forge_version"]+" / NeoForge"
             rows.append((p["minecraft_version"], loader, java))
-        return table(["Minecraft", "Loader used for the build", "Java"], rows)
+        return table(["Minecraft", "Made with", "Java"], rows)
 
     def m_mods(self, link):
         rows = []
@@ -164,7 +164,7 @@ class Wiki:
             src = self.read(JAVA+"integration/OutsideMod.java", tag)
             for name, ver in re.findall(r'\w+\("\w+", "([^"]+)", "([0-9][^"]*)"', src):
                 rows.append((tag, name, ver))
-        return table(["Release", "Integration", "Version in the registry"], rows)
+        return table(["Release", "Mod", "Version"], rows)
 
     def m_quests(self, link, town=False):
         folder = (VILLAGE if town else DATA+"definitions/")+"quests/"
@@ -199,7 +199,7 @@ class Wiki:
             (str(a.get("offerCount",1))+" × "+a["offerItemId"].split(":")[1].replace("_"," "),
              a["priceCount"], a.get("maxUses","No limit set")) for a in shop["listings"]]) + (
             f"\n\n## Hire Kestrel\n\nPay {hire['wageAmount']} emeralds on hiring and every "
-            f"{hire['wageIntervalTicks']:,} ticks after that. Service pauses if you cannot pay.")
+            f"{hire['wageIntervalTicks']:,} ticks after that. If you cannot pay, the service pauses.")
 
     def m_tools(self, link):
         hints = dict(re.findall(r"^\| \[([^\]]+)\]\(.*?\) \| (.*?) \|", self.read("docs/creator/BLOCKS.md"), re.M))
@@ -310,7 +310,7 @@ class Wiki:
                 right = "Any creator right"
             rows.append(("`/storynpcs "+name+"`",right,
                          ", ".join(dict.fromkeys(names[1:])) or ""))
-        return table(["Branch", "Root right", "Words used below this branch"], sorted(rows))
+        return table(["Command", "Permission", "Words it knows"], sorted(rows))
 
 
     def m_values(self, link, path, enum=""):

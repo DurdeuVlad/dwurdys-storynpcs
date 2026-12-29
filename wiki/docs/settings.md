@@ -2,15 +2,18 @@
 title: Server settings
 keywords: [config toml, serverconfig, party size, simulation distance]
 ---
-Edit `config/storynpcs-server.toml`. A file at `<world>/serverconfig/storynpcs-server.toml` wins for that world. The server sends these settings to clients. Keep secrets out of the file. [Lite uses YAML](lite.md).
+Edit `config/storynpcs-server.toml`. A file at `<world>/serverconfig/storynpcs-server.toml` wins for that world. The server sends these settings to players, so put no secrets in it. Lite uses [its own file](lite.md#settings-and-permissions).
 
-**Minecraft 1.20.1 exception**
-Edit `<world>/serverconfig/storynpcs-server.toml` for that world. To seed new worlds put `storynpcs-server.toml` in `defaultconfigs/`. The shared `config/` server path applies to the newer mod lines.
+Or change them in the game as an admin:
 
-## Change a rule
+- `/storynpcs config get guide.arrows` shows a setting.
+- `/storynpcs config set guide.arrows false` changes it.
+- `/storynpcs config reset guide.arrows` brings the default back.
 
-Run `/storynpcs config get guide.arrows` as an admin. Use `/storynpcs config set guide.arrows false` to disable directions. Check the result with **get**. Use `/storynpcs config reset guide.arrows` to return to the default.
+In older worlds `storynpcs/admin/runtime_tunables.json` can still replace a distance. The log says so at the start.
 
-Older worlds can still have overrides in `storynpcs/admin/runtime_tunables.json`. Check the startup log if a distance differs from the file.
+## On Minecraft 1.20.1
+
+Edit `<world>/serverconfig/storynpcs-server.toml`. For new worlds, put a `storynpcs-server.toml` in `defaultconfigs/`.
 
 {{ settings() }}

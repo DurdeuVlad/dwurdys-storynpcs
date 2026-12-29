@@ -2,10 +2,10 @@
 title: Client settings
 keywords: [move quest tracker, hide party, disable music, skins, warning color]
 ---
-Edit `config/storynpcs-client.toml` in your game instance. Each heading below names a TOML section. Set `showTracker` to `false` to hide the quest list. To move it instead, change `trackerSide` to `LEFT` or `RIGHT` and adjust `trackerHeight`.
+These settings are in `config/storynpcs-client.toml` in your game folder. Each heading below is a section of the file.
 
-## Hide party frames
-
-Set `showParty` to `false` under `[party]`. This changes your display. You stay in the group.
+- **Hide the quest list:** `showTracker` to `false`.
+- **Move it:** `trackerSide` to `LEFT` or `RIGHT`, and `trackerHeight`.
+- **Hide the party:** `showParty` to `false` under `[party]`. You stay in the group.
 
 {{ client() }}

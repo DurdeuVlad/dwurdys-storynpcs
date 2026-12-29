@@ -2,9 +2,9 @@
 title: Larkhill
 keywords: [starter village, Chief Grub, bell, stolen tools, Odo]
 ---
-An operator with zone access can run `/storynpcs zone find starter_village`. Review the site before placing it. This changes terrain. [Back up the world](packs.md) first.
+Larkhill is a village with quests, ready to place. [Back up the world](packs.md) first, because it changes the terrain. An operator with the right for zones runs `/storynpcs zone find starter_village` and looks at the place before building.
 
-Start with Elder Maren. Keep the named drops from the goblin camp. Ordinary pickaxes and a plain bell do not match the quest items.
+Start with Elder Maren. Keep the named items from the goblin camp: ordinary pickaxes and a plain bell do not count.
 
 {{ picture("village", "A player brings the Bell of Larkhill back to Elder Maren.", "Beside the village well, a player holds out a golden bell to Maren.") }}
 
