@@ -9,3 +9,16 @@ For a new release, review the written examples, version exceptions and Lite sour
 Keep presentation in `brand/` and `templates/`. The two Atkinson font files are accompanied by their OFL licenses. The header uses the Dialogue Wand. The captain's face comes from the game skin.
 
 Pictures in `docs/pictures/` were made in Blender to show an idea. Place one with `{{ picture("name", "caption", "alt text") }}` and never call it a screenshot. Screenshots come from `docs/promo/gallery`.
+
+## At every release: the version history
+
+`/history/` shows players what each version has, what came later and what is broken in it. It is made from
+`versions.txt`; how to write an entry stands at the top of that file.
+
+1. Write the entry of the new version from its release notes, one per version number, and leave the date empty. It stays
+   hidden until the tag exists. A tag without an entry only gets a link to its release notes, and the build says so.
+2. If a version is only for one Minecraft version, or a line only true there, start the line with `[1.20.1]`.
+3. Go through the `?` lines at the top: a problem that is fixed now becomes a `!` line of the new version, one that was
+   found becomes a new `?` line.
+4. The Paper plugin has its own numbers and no tags: write its versions, with their date, in `versions-lite.txt` on the
+   day they are public.
