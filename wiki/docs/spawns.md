@@ -4,7 +4,7 @@ keywords: [NPC cloner, wild NPCs, spawner, abilities, patrol]
 ---
 ## Reuse a character
 
-Use the NPC Cloner on a character, then on a block to place a copy. To keep a named template from [Mina](npc.md), run these commands in order.
+Use the NPC Cloner on an NPC, then on a block to place a copy. To keep [Mina](npc.md) as a template:
 
 ```
 /storynpcs template capture storynpcs:inn storynpcs:innkeeper
@@ -14,16 +14,17 @@ Use the NPC Cloner on a character, then on a block to place a copy. To keep a na
 
 ## Fixed or wild spawns
 
-For a fixed camp, choose **Spawners** in the hub and select an enemy definition. Inspect `/storynpcs spawner list`. For encounters around players choose the wild NPC section. Check `/storynpcs naturalspawn list`, the blocked dimensions and the check interval under [naturalSpawn](settings.md#naturalspawn).
+- **At one place:** **Spawners** in the hub. `/storynpcs spawner list` shows them.
+- **Around players:** the wild NPCs in the hub. `/storynpcs naturalspawn list` shows them. Blocked dimensions and the time between checks are under [naturalSpawn](settings.md#naturalspawn).
 
 ## Patrol and combat
 
 {{ picture("spawns", "A Larkhill guard patrols the road from the gate.", "A guard in a metal helmet strides down the path with an iron sword in hand.") }}
 
-Use the path tool on an NPC and right-click blocks to add waypoints. Sneak and right-click air to clear the path. Set a stance before testing a guard against a hostile [faction](factions.md).
+Use the path tool on an NPC, then right-click blocks to add points. Sneak and right-click the air to clear the path. A guard also needs a stance and a [faction](factions.md) with enemies.
 
-{{ values("domain/npc/TacticalStance","TacticalStance") }}
+**Stances:** {{ values("domain/npc/TacticalStance","TacticalStance") }}
 
-Combat abilities have trigger restrictions. For example, use Smash on attack and Block when damaged. Spell requires the spell integration.
+Each ability works only with some triggers. Spells need [Iron's Spells](install.md).
 
 {{ abilities() }}

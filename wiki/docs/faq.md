@@ -4,20 +4,26 @@ keywords: [missing NPC, no room, goblins missing, reload error, invisible NPC]
 ---
 ## Where are the goblins?
 
-Quickstart can reuse a nearby goblin even if it is behind you. Look around before running the command again. If Barnaby or Kestrel is missing, find open ground and check the messages about space. [Demo cleanup](start.md) can affect other players' demos.
+Look behind you: quickstart uses a goblin that is already near. If Barnaby or Kestrel is missing, there was no room. Go to open ground and try again. [Removing the demo](start.md) also removes the demos of others.
 
 ## Why is the NPC invisible?
 
-Check **Who sees it** and test with and without a creator tool. Check the player's quest and faction status. A missing skin is a separate issue. On [Lite](lite.md), check the resource pack.
+Look at **Who sees it** in the editor, and at the player's quest and faction. With a creator tool in hand you see NPCs that others don't. If only the skin is missing on [Lite](lite.md), the player has not taken the resource pack.
 
 ## Why is there no quest arrow?
 
-Check `showArrows` on the [client](client.md) and `guide.enabled` and `guide.arrows` on the [server](settings.md). Check that the next step has a destination. A player can collect logs in many places.
+- `showArrows` is off in the [client settings](client.md).
+- `guide.enabled` or `guide.arrows` is off on the [server](settings.md).
+- The step has no fixed place, such as collecting logs.
 
 ## Why did my change disappear?
 
-Check the world path, the ID inside the file and the messages from `/storynpcs reload`. Compare the file with its [history](packs.md). If a command is missing, check [permissions](rights.md).
+Run `/storynpcs reload` and read its messages. Check the world folder and the ID inside the file, and compare with the [history](packs.md).
+
+## Why is a command missing?
+
+You don't have the [permission](rights.md).
 
 ## How do I report a problem?
 
-Try `/storynpcs report` if the server allows it. Record the loader, Minecraft version, command and exact error. Review the report for private information before sharing it with the server owner.
+`/storynpcs report`, if the server allows it. Add the loader, the Minecraft version, the command and the exact error. Take private things out before you send it.

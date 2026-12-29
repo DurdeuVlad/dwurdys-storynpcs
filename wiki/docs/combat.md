@@ -4,18 +4,18 @@ keywords: [boss attacks, warning color, experience, elite, drops]
 ---
 ![A giant goblin facing a player](shots/04.jpg)
 
-Run `/storynpcs level` to check your level. The server chooses its source with `levels.playerLevelFrom`. A large model alone does not set the rank. Authors can set an NPC's level and rank separately.
+`/storynpcs level` shows your level. The server chooses where it comes from with `levels.playerLevelFrom`. The size of an NPC says nothing about its level or rank.
 
 ## Read the warning
 
-Move out of the marked area before the blow lands. Change `warningColor` and `warningStrength` under [client settings](client.md) if the marks blend into the ground. On Lite, watch for particles.
+Leave the marked area before the blow lands. If you can't see the marks well, change `warningColor` and `warningStrength` in the [client settings](client.md). On Lite the marks are particles.
 
 ## Build a fight
 
-Set the NPC's health and damage before adding phases. Begin with a circle attack. Leave a path out of its radius. Add helpers or a shield in a later phase and test with a party. Use `/storynpcs boss list` to check bosses. The server can scale the fight and change warning time in [bosses](settings.md#bosses).
+Set health and damage first, then add phases. Phases can add helpers and a shield. `/storynpcs boss list` shows all bosses. The server can scale fights and change the warning time under [bosses](settings.md#bosses).
 
-Attack types in the editor model include {{ values("domain/boss/BossAttackType") }}. Spell attacks depend on [Iron's Spells](install.md).
+**Attacks:** {{ values("domain/boss/BossAttackType") }}. Spells need [Iron's Spells](install.md).
 
 ## Loot
 
-Check `loot.defaultRule` before testing with a group. Set the NPC's loot rule if this boss needs different drop access. The boss drop log has separate settings for tracking missing drops and showing chances.
+`loot.defaultRule` decides who gets the drops. A boss can have its own rule. The drop log has its own settings for counting missing drops and for showing chances.

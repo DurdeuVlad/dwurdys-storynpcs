@@ -2,12 +2,8 @@
 title: Permissions
 keywords: [operator level, LuckPerms, permission nodes, admin]
 ---
-Without a permission provider, operator level 2 has all creator rights. With a provider, check the actual nodes. Grant `storynpcs.dialogues` for conversations and `storynpcs.quests` for quest editing. Add `storynpcs.npcs` if the author needs to change the character itself.
-
-## Creator rights
+Without a permission mod, operator level 2 has all rights. With one, such as LuckPerms, give each person what they need: `storynpcs.dialogues` for conversations, `storynpcs.quests` for quests, `storynpcs.npcs` for the NPCs themselves.
 
 {{ rights() }}
 
-## Check access
-
-Test with a separate non-operator account. Check that the intended editor opens and that `/storynpcs config` stays restricted. Keep admin access limited to trusted operators. Commands embedded in content can affect other players.
+Give admin rights only to people you trust: commands inside quests and conversations can affect other players.

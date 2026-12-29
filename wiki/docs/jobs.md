@@ -4,22 +4,20 @@ keywords: [builder, farmer, schematics, jobs, cook]
 ---
 ![A builder at work](shots/08.jpg)
 
-Open **Role & job** in the [NPC editor](npc.md). A shop is a service for a visitor. A job tells the NPC what to do in the world. Give a guard a faction before testing which enemies it fights.
+Open **Role & job** in the [NPC editor](npc.md). A job is work in the world. A role is a service for visitors, such as a shop. A guard needs a faction to know whom to fight.
 
-## Job types
+{{ jobs() }}
 
-{{ jobs() }}. Cook uses [Farmer's Delight](install.md).
+Cook needs [Farmer's Delight](install.md).
 
 ## Put a builder to work
 
-Place a **Building Site**. Choose a building and check its footprint before starting. Use a builder for a staffed site. For your own design use the **Building Copier** to save a selection. Check `schematic.build.maxActive` if another build will not start.
+Place a **Building Site** and choose a building. The **Building Copier** saves your own. If a building does not start, `schematic.build.maxActive` may be reached.
 
-**Bundled schematics**
-
-{{ buildings() }}
+**Buildings in the mod:** {{ buildings() }}
 
 ## Farm work
 
 ![Farmer among wheat](shots/09.jpg)
 
-Keep the field near the farmer. The server limits work distance with `farmer.maxRadiusBlocks`. A cook uses a separate radius for cooking pots.
+The field must be near the farmer: `farmer.maxRadiusBlocks` is the limit. Cooks have their own limit for pots.
