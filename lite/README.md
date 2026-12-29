@@ -9,9 +9,13 @@ game is left out, and the lists below say what that is.
 
 **State: 0.8.0, a beta.** For Paper 1.21.11 with Java 21.
 
+Download: [CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/storynpcs-lite). The newest file there is
+0.7.0, with [its own guide](https://github.com/DurdeuVlad/dwurdys-storynpcs/blob/c8ff7cdd/lite/README.md). This page describes 0.8.0, which is not released yet: it adds places that look
+different for each player, cutscenes, rolling dice, daily routines and the village Sorrelwick.
+
 ## Start
 
-1. Put `storynpcs-lite-0.8.0.jar` in `plugins/` and restart the server.
+1. Put the jar in `plugins/` and restart the server.
 2. As an operator, on dry open ground: `/storynpcs quickstart`. You get a guard captain with a goblin
    bounty, a merchant with a shop and an errand, a sword for hire, the goblins, and the wands to edit them.
    For a whole village with 14 villagers and 8 quests: `/storynpcs zone find starter_village`. For a town with
