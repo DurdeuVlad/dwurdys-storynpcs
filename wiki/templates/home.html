@@ -2,10 +2,10 @@
 {% block kind %}wide story{% endblock %}
 {% block hero %}
 <section class="scene">
-  <div><small>Minecraft &nbsp; / &nbsp; Mod {{ data.version }}</small>
+  <div><small>Minecraft mod, version {{ data.version }}</small>
   <h1>StoryNPCs</h1>
   <p>{{ page.meta.description }}</p>
-  <a class="button" href="start/">Play the demo</a><a class="manual" href="install/">Install guide</a></div>
+  <a class="button" href="start/">Play the demo</a><a class="button quiet" href="install/">Install guide</a></div>
 </section>
 <section class="conversation">
   <div class="speaker"><img class="px" width="64" height="64" src="captain.png" alt="">
@@ -25,7 +25,7 @@
 <div class="routes">
 {% for section in nav.items if section.children %}
 <section><h2>{{ section.title }}</h2>
-{% for item in section.children %}<a href="{{ item.url|url }}"><img class="px" width="22" src="{{ data.nav_icon(item.url) }}" alt="">{{ item.title }}</a>{% endfor %}
+<div>{% for item in section.children %}<a href="{{ item.url|url }}"><img class="px" width="28" src="{{ data.nav_icon(item.url) }}" alt="">{{ item.title }}</a>{% endfor %}</div>
 </section>
 {% endfor %}
 </div>
