@@ -39,6 +39,10 @@ def rules = [
         [/new ItemStack\(wand\.get\(\)\)/, 'wand.toStack()'],
         [/stack\.set\(DataComponents\.CUSTOM_DATA, CustomData\.of\(tag\)\)/, 'CustomData.update(DataComponents.CUSTOM_DATA, stack, all -> all.merge(tag))'],
 
+        // Paper never calls the game's own remove(reason) when somebody dies or is discarded, only the one with a cause.
+        [/public void remove\(RemovalReason reason\) \{/, 'public void remove(RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {'],
+        [/super\.remove\(reason\);/, 'super.remove(reason, cause);'],
+
         // Names that changed between Minecraft 1.21.11 and 26.1.
         [/(?<![\w.])(player|p|event\.getEntity\(\))\.sendSystemMessage\(/, 'com.storynpcs.lite.Paper.chat($1).sendSystemMessage('],
         [/\.getOverworldClockTime\(\)/, '.getDayTime()'],

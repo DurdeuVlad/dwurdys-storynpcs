@@ -19,13 +19,19 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.plugin.Plugin;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Makes NPCs again out of what {@link Saved} left in a chunk. */
 public final class Loading implements Listener {
     private final Plugin plugin;
     private boolean fromDisk;
+    /** Who woke before the mod had read its definitions, in chunks that are always loaded. Null once it has. */
+    private List<NpcBody> early = new ArrayList<>();
 
     public Loading(Plugin plugin) { this.plugin = plugin; }
 
@@ -41,9 +47,20 @@ public final class Loading implements Listener {
         }
     }
 
+    /** After {@code Bridge}. The mod looks for them too, but Paper has them not in the list of the world yet. */
+    @EventHandler(priority = EventPriority.MONITOR) public void on(ServerLoadEvent event) {
+        if (early == null) return;
+        var npcs = early;
+        early = null;
+        for (NpcBody npc : npcs) {
+            if (!npc.isRemoved()) NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(npc, npc.level(), false));
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOWEST) public void on(EntityAddToWorldEvent event) {
         Entity entity = ((CraftEntity) event.getEntity()).getHandle();
         if (entity instanceof NpcBody npc) {
+            if (early != null) early.add(npc);
             if (NeoForge.EVENT_BUS.post(new EntityJoinLevelEvent(npc, npc.level(), fromDisk)).isCanceled()) {
                 plugin.getServer().getScheduler().runTask(plugin, () -> npc.discard(null));
             }

@@ -2191,7 +2191,7 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
     private boolean chunkHoldStarted;
     /** Saved by every version in which an NPC has a claim of its own on the chunks that it keeps loaded. */
     public static final String OWN_CHUNK_TICKETS = "OwnChunkTickets";
-    /** Loaded without {@link #OWN_CHUNK_TICKETS}, and its job has not run since. */
+    /** Saved without {@link #OWN_CHUNK_TICKETS}, and its job has not run since. */
     private boolean sharedChunkHold;
     /** Job types already reported as unsupported — one log line per entity per type. */
     private final java.util.Set<com.storynpcs.domain.job.JobType> unsupportedJobsLogged =
@@ -3610,7 +3610,9 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
         // a replacement projection from first registering a UUID-derived orphan actor.
         try {
             this.loadedDataRevision = EntityDataRevision.read(compound);
-            this.sharedChunkHold = !input.getBooleanOr(OWN_CHUNK_TICKETS, false);
+            // Somebody made by /summon was never saved at all.
+            this.sharedChunkHold = loadedDataRevision != EntityDataRevision.PRE_MARKER
+                    && !input.getBooleanOr(OWN_CHUNK_TICKETS, false);
             oldBuilding.load(compound, loadedDataRevision);
             leveling.load(compound);
             if (loadedDataRevision < EntityDataRevision.MORE_HEALTH && getMaxHealth() > HealthLimit.OF_THE_GAME) {
