@@ -12,11 +12,13 @@ import net.minecraft.nbt.CompoundTag;
 public final class EntityDataRevision {
 
     public static final String KEY = "StoryNpcsRev";
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
     /** Since then the mod comes with its own buildings; what builders put up before looks different. */
     public static final int OWN_BUILDINGS = 2;
     /** Since then an NPC can have more than {@link HealthLimit#OF_THE_GAME} health. */
     public static final int MORE_HEALTH = 3;
+    /** Since then an NPC that keeps chunks loaded has a claim of its own instead of using that of /forceload. */
+    public static final int OWN_CHUNK_TICKETS = 4;
     /** Revision carried by saves written before the marker existed. */
     public static final int PRE_MARKER = 0;
 

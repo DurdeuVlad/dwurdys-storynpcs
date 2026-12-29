@@ -211,6 +211,8 @@ public class DungeonGameTests {
         service.deleteNpc(keeper.getId());
         service.createNpc(keeper);
         ServerPlayer owner = player(helper, "Owner");
+        // Once a second, whoever may not build here is sent home.
+        owner.server.getPlayerList().op(owner.getGameProfile());
         Workshop workshop = dungeons(helper).workshop();
         helper.assertTrue(workshop.visit(owner, dungeon).isEmpty(), "goes to the building");
         BlockPos[] guest = new BlockPos[1];
@@ -257,6 +259,7 @@ public class DungeonGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(line(helper).contains("Done"), "then it is won: " + line(helper))).thenExecute(() -> {
             helper.assertTrue(!mod(helper).getApplicationService().meetsConditions(owner.getUUID(), List.of(new DialogueCondition(
                     DialogueCondition.Type.DUNGEON, dungeon.getId().toString(), ">=", "1"))), "but a try counts for nothing");
+            owner.server.getPlayerList().deop(owner.getGameProfile());
             end(helper, dungeon, owner);
             service.deleteNpc(keeper.getId());
         }).thenSucceed();

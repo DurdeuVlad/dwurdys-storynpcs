@@ -232,51 +232,42 @@ public final class NpcJobRuntime {
     }
 
     /**
-     * CHUNK_LOADER job: keep chunks in a bounded radius force-loaded.
-     * Forcing is re-asserted every cycle (bounded — at most (2*MAX+1)^2 calls)
-     * so a shared chunk released by a departed or moved loader is healed on the
-     * survivor's next cycle rather than left permanently un-forced.
+     * CHUNK_LOADER job: keeps the chunks in a bounded radius loaded, at most (2*MAX+1)^2 of them,
+     * and lets go of those it held somewhere else before.
      */
     private static void runChunkLoader(StoryNpcEntity npc, ServerLevel level, int chunkRadius) {
         int radius = Math.max(0, Math.min(chunkRadius, ServerSettings.CHUNK_LOADER_MAX_RADIUS.get().intValue()));
         boolean enabled = ServerSettings.CHUNK_LOADER_ENABLED.get(); // else it wants none and lets go of all
         var center = npc.chunkPosition();
-        var wanted = new java.util.HashSet<ChunkPos>();
-        for (int dx = -radius; dx <= radius && enabled; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                wanted.add(new ChunkPos(center.x + dx, center.z + dz));
-            }
+        var held = npc.jobForcedChunks();
+        if (npc.startsHoldingChunks()) {
+            // It may hold more since before a restart, when the settings were changed meanwhile.
+            held.addAll(around(center, ServerSettings.CHUNK_LOADER_RADIUS_LIMIT));
         }
-        var forced = npc.jobForcedChunks();
+        var wanted = enabled ? around(center, radius) : java.util.Set.<ChunkPos>of();
         for (var pos : wanted) {
-            forced.add(pos);
-            level.setChunkForced(pos.x, pos.z, true);
+            held.add(pos);
+            ChunkTickets.hold(npc, level, pos);
         }
-        var it = forced.iterator();
-        while (it.hasNext()) {
-            var pos = it.next();
-            if (!wanted.contains(pos)) {
-                releaseForcedChunk(npc, level, pos);
-                it.remove();
-            }
+        if (npc.takeSharedChunkHold()) {
+            // Up to 1.9 these were held in the list of /forceload, where nobody would ever let go of them.
+            for (var pos : around(center, radius)) level.setChunkForced(pos.x, pos.z, false);
         }
+        held.removeIf(pos -> {
+            if (wanted.contains(pos)) return false;
+            ChunkTickets.letGo(npc, level, pos);
+            return true;
+        });
     }
 
-    /**
-     * Un-forces a chunk only when no other loaded loader still claims it.
-     * Another loader can only want this chunk from inside the largest radius
-     * that any server allows, so a scan of that and a bit more around the
-     * position covers every possible claimant — the check is bounded, not a
-     * world-wide sweep.
-     */
-    public static void releaseForcedChunk(StoryNpcEntity owner, ServerLevel level, ChunkPos pos) {
-        double scanBlocks = (ServerSettings.CHUNK_LOADER_RADIUS_LIMIT + 2.0) * 16.0;
-        var scanBox = new AABB(pos.getMiddleBlockPosition((int) owner.getY())).inflate(scanBlocks);
-        for (var other : level.getEntitiesOfClass(StoryNpcEntity.class, scanBox,
-                e -> e != owner && e.jobForcedChunks().contains(pos))) {
-            return;
+    private static java.util.Set<ChunkPos> around(ChunkPos center, int radius) {
+        var chunks = new java.util.HashSet<ChunkPos>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                chunks.add(new ChunkPos(center.x + dx, center.z + dz));
+            }
         }
-        level.setChunkForced(pos.x, pos.z, false);
+        return chunks;
     }
 
     private static void logUnsupportedOnce(StoryNpcEntity npc, JobType type) {

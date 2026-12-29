@@ -610,6 +610,11 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
 
         if (getDefinition().isPresent()) {
             oldBuilding.recognize(jobInstance);
+            if (jobInstance == null
+                    || jobInstance.getConfig().getType() != com.storynpcs.domain.job.JobType.CHUNK_LOADER) {
+                sharedChunkHold = false;
+                releaseJobForcedChunks(); // it may have had that job until now
+            }
         }
         // P6-4: per-tick due check — each job honors its own tickPeriod budget.
         if (jobInstance != null && jobInstance.shouldRun(now)
@@ -2192,6 +2197,9 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
     /** Chunks force-loaded by a CHUNK_LOADER job — released on entity removal. */
     private final java.util.Set<net.minecraft.world.level.ChunkPos> jobForcedChunks =
             new java.util.HashSet<>();
+    private boolean chunkHoldStarted;
+    /** Saved before {@link EntityDataRevision#OWN_CHUNK_TICKETS}, and its job has not run since. */
+    private boolean sharedChunkHold;
     /** Job types already reported as unsupported — one log line per entity per type. */
     private final java.util.Set<com.storynpcs.domain.job.JobType> unsupportedJobsLogged =
             java.util.EnumSet.noneOf(com.storynpcs.domain.job.JobType.class);
@@ -3227,6 +3235,20 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
         return jobForcedChunks;
     }
 
+    /** @return true the first time after the NPC was loaded */
+    public boolean startsHoldingChunks() {
+        boolean first = !chunkHoldStarted;
+        chunkHoldStarted = true;
+        return first;
+    }
+
+    /** @return true once, when the chunks it keeps loaded are still in the list of /forceload */
+    public boolean takeSharedChunkHold() {
+        boolean shared = sharedChunkHold;
+        sharedChunkHold = false;
+        return shared;
+    }
+
     /**
      * P6-4 job lifecycle event: publishes the observed {@link
      * com.storynpcs.domain.job.JobInstance.State} transition (null previous =
@@ -3257,8 +3279,7 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
             return;
         }
         for (var pos : jobForcedChunks) {
-            // Shared chunks stay forced while another loader still claims them.
-            com.storynpcs.runtime.job.NpcJobRuntime.releaseForcedChunk(this, serverLevel, pos);
+            com.storynpcs.runtime.job.ChunkTickets.letGo(this, serverLevel, pos);
         }
         jobForcedChunks.clear();
     }
@@ -3589,6 +3610,7 @@ public class StoryNpcEntity extends PathfinderMob implements com.storynpcs.runti
         // a replacement projection from first registering a UUID-derived orphan actor.
         try {
             this.loadedDataRevision = EntityDataRevision.read(compound);
+            this.sharedChunkHold = loadedDataRevision < EntityDataRevision.OWN_CHUNK_TICKETS;
             oldBuilding.load(compound, loadedDataRevision);
             leveling.load(compound);
             if (loadedDataRevision < EntityDataRevision.MORE_HEALTH && getMaxHealth() > HealthLimit.OF_THE_GAME) {
