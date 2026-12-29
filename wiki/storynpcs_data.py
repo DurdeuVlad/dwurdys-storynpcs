@@ -116,6 +116,12 @@ class Wiki:
             out["shots/"+n+".jpg"] = encode(im.convert("RGB"), "JPEG")
         return out
 
+    def m_picture(self, link, name, caption, alt):
+        """A picture made in Blender, from docs/pictures. Never call it a screenshot."""
+        src = link(f"pictures/{name}.webp")
+        return (f'<figure class="shot"><img src="{src}" width="1280" height="720" loading="lazy" '
+                f'alt="{alt}"><figcaption>{caption}</figcaption></figure>')
+
     def m_keys(self, link):
         return table(["Control", "Default key"], [
             (self.lang["key.storynpcs."+k], "Unbound" if v == "UNKNOWN" else "`"+v+"`")

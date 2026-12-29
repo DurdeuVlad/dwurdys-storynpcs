@@ -18,6 +18,8 @@ For a fixed camp, choose **Spawners** in the hub and select an enemy definition.
 
 ## Patrol and combat
 
+{{ picture("spawns", "A Larkhill guard patrols the road from the gate.", "A guard in a metal helmet strides down the path with an iron sword in hand.") }}
+
 Use the path tool on an NPC and right-click blocks to add waypoints. Sneak and right-click air to clear the path. Set a stance before testing a guard against a hostile [faction](factions.md).
 
 {{ values("domain/npc/TacticalStance","TacticalStance") }}

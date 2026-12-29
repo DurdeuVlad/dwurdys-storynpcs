@@ -4,6 +4,8 @@ keywords: [daily tasks, swap, chest, leaderboard]
 ---
 Use a Quest Board for a personal set of tasks. Check the goals and swap cost before starting a task. Finish the set to open the chest. A Ranking Board shows scores instead.
 
+{{ picture("boards", "A player checks the Quest Board for tasks.", "A player in a green hood reaches for the notices on a wooden board in the square.") }}
+
 ## Make a quest board
 
 Run `/storynpcs board new`. Name the board, save it and inspect its templates. Each player draws tasks from eligible templates. Include spare templates if you want players to swap. Give players access through a Quest Board block or the `OPEN_BOARD` dialogue action.

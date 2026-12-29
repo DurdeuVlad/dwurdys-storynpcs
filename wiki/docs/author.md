@@ -4,6 +4,8 @@ keywords: [quest editor, quest objectives, repeatable, quest rewards]
 ---
 Run `/storynpcs quest gui`. Give the quest a unique ID and a title. Start with a delivery. Add a collection step and a conversation with the recipient. Choose an item reward.
 
+{{ picture("author", "A player brings firewood to Old Barnaby.", "A red-hooded player holds out a log to the merchant in purple beside a woodpile.") }}
+
 ## Offer it
 
 Use the [Dialogue Wand](talk.md) on the giver. Add an answer with `START_QUEST` targeting the quest ID. Set a status condition so the offer disappears after acceptance. Test with too few items, then enough, then speak to the recipient again.

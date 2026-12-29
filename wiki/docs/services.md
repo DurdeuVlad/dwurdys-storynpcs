@@ -14,6 +14,8 @@ In `/storynpcs hub` make a travel place. Enable Travel under **Role & job** on t
 
 Open `/storynpcs panel mail` to check messages. A Mailbox gives players a physical place to check mail. To limit player messages, check `mail.betweenPlayers` and `mail.maxLetterLength`. For a character that hands out an item directly, use an item giver or the dialogue action `GIVE_ITEM`.
 
+{{ picture("services", "A player checks a Mailbox by the water.", "A player in a purple hood reaches for a blue mailbox with a red flag.") }}
+
 ## Trainers
 
 Use `/storynpcs npc lesson list <npc_id>` to inspect lessons. For a new lesson choose a custom reward type, target, amount and price. Keep the lesson ID stable. The game uses it to remember previous purchases. Check `trainers.enabled` and the required [integration](install.md) before testing.

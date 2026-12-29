@@ -7,3 +7,5 @@ Use Python 3.12 and install the pinned packages with `pip install -r wiki/requir
 For a new release, review the written examples, version exceptions and Lite source links. Compare the tables with the tagged classes after changes to Java registration syntax. Confirm the settings, command and item counts. Inspect the dialogue links, controls, narrow tables and screenshots in a browser. The shared Lifepath shell checks built links and headings.
 
 Keep presentation in `brand/` and `templates/`. The two Atkinson font files are accompanied by their OFL licenses. The header uses the Dialogue Wand. The captain's face comes from the game skin.
+
+Pictures in `docs/pictures/` were made in Blender to show an idea. Place one with `{{ picture("name", "caption", "alt text") }}` and never call it a screenshot. Screenshots come from `docs/promo/gallery`.

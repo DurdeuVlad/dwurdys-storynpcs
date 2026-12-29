@@ -11,8 +11,12 @@ on:
       - ".github/workflows/wiki.yml"
   pull_request:
     paths: *wiki
-  release:
-    types: [published]
+  # After a release the numbers come from the new tag, so CI's run on the tag
+  # starts this too. (A `release` trigger runs on the tag, which may not publish
+  # to Pages.)
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -24,11 +28,11 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || startsWith(github.event.workflow_run.head_branch, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'release' && 'main' || github.ref }}
           fetch-depth: 0  # with the release tags
       - uses: actions/setup-python@v5
         with:

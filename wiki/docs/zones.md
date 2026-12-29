@@ -10,6 +10,8 @@ Run `/storynpcs zone list` and inspect `/storynpcs zone info starter_village`. U
 
 ## Protect a region
 
+{{ picture("zones", "A player aims the Region Wand at one corner of a farm.", "A red-hooded player points a purple wand at the grass beside wheat and a wooden dock.") }}
+
 Get the Region Wand with `/storynpcs region wand`. Mark opposite corners. Choose `/storynpcs region wand height whole` for the full height or `/storynpcs region wand height exact` for just the selection. Open `/storynpcs region new`. Check the result with `/storynpcs region here` as staff and test access with a regular player.
 
 Rule keys include {{ values("domain/region/RegionRule","RegionRule") }}. Check `regions.staffBypass` if staff can still build.
