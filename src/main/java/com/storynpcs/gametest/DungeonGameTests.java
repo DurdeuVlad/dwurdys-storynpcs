@@ -211,6 +211,8 @@ public class DungeonGameTests {
         service.deleteNpc(keeper.getId());
         service.createNpc(keeper);
         ServerPlayer owner = player(helper, "Owner");
+        // Whoever has no right to build is sent home once a second.
+        makeOperator(owner);
         Workshop workshop = dungeons(helper).workshop();
         helper.assertTrue(workshop.visit(owner, dungeon).isEmpty(), "goes to the building");
         BlockPos[] guest = new BlockPos[1];
@@ -257,6 +259,7 @@ public class DungeonGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(line(helper).contains("Done"), "then it is won: " + line(helper))).thenExecute(() -> {
             helper.assertTrue(!mod(helper).getApplicationService().meetsConditions(owner.getUUID(), List.of(new DialogueCondition(
                     DialogueCondition.Type.DUNGEON, dungeon.getId().toString(), ">=", "1"))), "but a try counts for nothing");
+            owner.server.getPlayerList().deop(owner.getGameProfile());
             end(helper, dungeon, owner);
             service.deleteNpc(keeper.getId());
         }).thenSucceed();
@@ -326,7 +329,7 @@ public class DungeonGameTests {
         save(helper, dungeon, Workshop.startSmall(dungeon));
         MinecraftServer server = helper.getLevel().getServer();
         ServerPlayer owner = player(helper, "Operator");
-        server.getPlayerList().op(owner.getGameProfile());
+        makeOperator(owner);
         Vec3 home = owner.position();
         ServerPlayer[] again = new ServerPlayer[1];
         helper.assertTrue(dungeons(helper).tryOut(owner, dungeon, "normal").isEmpty(), "goes in");
@@ -345,6 +348,13 @@ public class DungeonGameTests {
     // ---- helpers ----
 
     private static NamespacedId id(String name) { return NamespacedId.of("storynpcs:test/dungeon_" + name); }
+
+    /** The test server gives those it makes operators itself no rights at all. */
+    private static void makeOperator(ServerPlayer player) {
+        player.server.getPlayerList().getOps().add(
+                new net.minecraft.server.players.ServerOpListEntry(player.getGameProfile(), 4, false));
+        if (!com.storynpcs.permission.Right.DUNGEONS.has(player)) throw new IllegalStateException(player + " has no right to build dungeons");
+    }
 
     private static StoryNpcs mod(GameTestHelper helper) { return StoryNpcsAccess.require(helper.getLevel()); }
 
