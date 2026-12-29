@@ -54,6 +54,11 @@ def reward(r):
     return label + (" ("+custom_name(r)+")" if "itemData" in r else "")
 
 
+# The commit of the newest StoryNPCs Lite that is public on CurseForge. The plugin has no tags of its own.
+# Its version number is not that of the mod: change this when a new Lite is uploaded.
+LITE = "c8ff7cddc8d0863da58efe32db5d4a12a8a37f8c"
+
+
 class Wiki:
     def __init__(self, root):
         self.root = root.parent
@@ -63,7 +68,7 @@ class Wiki:
         self.paper = self.ref + "-mc26.1.2"
         self.paths = self.git("ls-tree", "-r", "--name-only", self.ref).decode().splitlines()
         self.lang = json.loads(self.read(ASSET + "lang/en_us.json"))
-        self.lite_build = self.read("lite/build.gradle", self.paper)
+        self.lite_build = self.read("lite/build.gradle", LITE)
         self.lite = re.search(r"(?m)^version = '([^']+)'", self.lite_build)[1]
         self.keys = dict(re.findall(r'key\("(\w+)", GLFW.GLFW_KEY_(\w+)', self.java("client/StoryNpcsKeys")))
         self.journal = self.keys["quest_log"]
@@ -128,9 +133,21 @@ class Wiki:
             for k, v in self.keys.items()])
 
     def m_lite(self, link):
-        plugin = yaml.safe_load(self.read("lite/src/main/resources/plugin.yml", self.paper))
+        plugin = yaml.safe_load(self.read("lite/src/main/resources/paper-plugin.yml", LITE))
         java = re.search(r"LanguageVersion.of\((\d+)", self.lite_build)[1]
         return f"**StoryNPCs Lite {self.lite}** runs on Paper **{plugin['api-version']}** with Java **{java}**."
+
+    def m_lite_version(self, link):
+        return self.lite
+
+    def m_lite_ref(self, link):
+        return LITE
+
+    def m_lite_shot(self, link, name, caption, alt):
+        """A real screenshot of the plugin, from docs/lite-shots."""
+        src = link(f"lite-shots/{name}.jpg")
+        return (f'<figure class="shot"><img src="{src}" width="1280" height="720" loading="lazy" '
+                f'alt="{alt}"><figcaption>{caption}</figcaption></figure>')
 
     def m_versions(self, link):
         rows = []
@@ -309,7 +326,7 @@ class Wiki:
         return table(["Animation","ID","Playback"],[(label,"`storynpcs:"+key+"`",mode.lower()) for key,label,mode in moves])
 
     def m_skins(self, link):
-        src = self.read("lite/mod-sources.gradle", self.paper)
+        src = self.read("lite/mod-sources.gradle", LITE)
         rows = re.findall(r'(?:toggle|text)\("(skins\.\w+)", (.*?)"([^"]+)"\);',src)
         return table(["Lite setting","Default","Effect"],[("`"+k+"`",v.strip(", ") or "Empty",d) for k,v,d in rows])
 
@@ -327,6 +344,7 @@ class Wiki:
         return table(["Ability","Triggers"],rows)
 
     def m_paper_tools(self, link):
-        src = self.read("lite/"+JAVA+"lite/Tool.java", self.paper)
+        src = self.read("lite/"+JAVA+"lite/Tool.java", LITE)
         pairs = re.findall(r'"(\w+)", Items\.(\w+)', src)
-        return table(["Tool","Looks like"], [(self.lang["item.storynpcs."+k],v.replace("_"," ").title()) for k,v in pairs])
+        names = json.loads(self.read(ASSET+"lang/en_us.json", LITE))
+        return table(["Tool","Looks like"], [(names.get("item.storynpcs."+k) or names["block.storynpcs."+k],v.replace("_"," ").title()) for k,v in pairs])

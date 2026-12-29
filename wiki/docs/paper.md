@@ -1,21 +1,25 @@
 ---
-title: Playing on Paper
-keywords: [Lite commands, vanilla, sidebar, journal command, plugin limitations]
+title: Playing on a server with Lite
+description: "Open your journal, follow a quest and use the tools without the mod."
+keywords: [Lite commands, vanilla, sidebar, journal command, tracker, plugin tools]
 ---
-## Open your journal
+You need no mod and no download. If the server asks about a resource pack, say yes: it holds the skins of the NPCs.
 
-Run `/journal` to open quests. Use `/storynpcs tracker` to toggle the sidebar. Quest directions and party details share that display. Conversations use Minecraft windows. Shops and banks use inventories.
+## Your quests
 
-## What carries over
+- **Talk:** right-click an NPC and pick an answer.
+- **`/journal`** lists your quests, bosses and places.
+- **The sidebar** shows the next step, with an arrow and the distance. In a party it also shows the health of the others. `/storynpcs tracker` hides it.
+- **`/storynpcs level`** tells you your level.
 
-Authors can edit NPCs, dialogue, quests and factions through windows. The world hub and history have plugin views. Boss warnings and region outlines use particles. Watch for text above NPCs. Use `/storynpcs level` for your own level.
+{{ lite_shot("journal", "The journal of StoryNPCs Lite, opened with /journal.", "A dialog window titled Journal with two new quests") }}
 
-## What needs the mod
+## Bosses
 
-Lite does not display the mod's custom animation library, skin painting screen or player level overlay. It can show gestures such as waving and nodding. The mod animations `think`, `cry` and `somersault` have no matching gesture. [Server skin packs](lite.md) provide appearances. Plan builds without mod blocks or integrations. Use coordinates or travel places for quest destinations.
+A ring of colored dust shows where the next blow lands. Sparks run from the middle to the edge. When they reach it, the blow lands, so get out before.
 
-## Which tool am I holding?
+## Tools for builders
 
-The plugin marks ordinary items as tools. Use `/storynpcs tool` as an operator to get them.
+The plugin marks ordinary items as tools. As an operator, get them with `/storynpcs tool`. The same item without the mark does nothing.
 
 {{ paper_tools() }}
