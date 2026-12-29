@@ -1,0 +1,64 @@
+site_name: StoryNPCs Wiki
+site_description: Play quests, create characters and run a StoryNPCs server.
+site_url: https://durdeuvlad.github.io/dwurdys-storynpcs/
+strict: true
+theme:
+  name: null
+  custom_dir: shell/theme
+  static_templates: [404.html]
+hooks: [shell/hooks.py]
+plugins: []
+extra:
+  data_module: storynpcs_data.py
+  brand:
+    name: StoryNPCs
+    theme_colour: "#161820"
+    heading_font: fonts/atkinson-next.woff2
+    picture: shots/01.jpg
+    search_hint: NPC wand, goblins, quest tracker...
+    download: https://github.com/DurdeuVlad/dwurdys-storynpcs/releases
+    source: https://github.com/DurdeuVlad/dwurdys-storynpcs
+    issues: https://github.com/DurdeuVlad/dwurdys-storynpcs/issues
+markdown_extensions:
+  - tables
+  - fenced_code
+  - toc:
+      permalink: "#"
+      toc_depth: 2-3
+validation:
+  links:
+    anchors: warn
+nav:
+  - Home: index.md
+  - Play:
+    - Getting started: start.md
+    - Journal and parties: journal.md
+    - Starter quests: quests.md
+    - Larkhill: village.md
+    - Shops and companions: trade.md
+    - Bosses and levels: combat.md
+  - Create:
+    - Make an NPC: npc.md
+    - Conversations: talk.md
+    - Write a quest: author.md
+    - Tools and blocks: tools.md
+    - Jobs and buildings: jobs.md
+    - Quest boards and rankings: boards.md
+    - Factions and titles: factions.md
+    - World events: events.md
+    - Roles and services: services.md
+    - Templates and spawns: spawns.md
+    - World editor: world.md
+    - Zones and regions: zones.md
+    - Scenes and scripts: scripts.md
+  - Run a server:
+    - Install and other mods: install.md
+    - Modpacks and backups: packs.md
+    - Commands: commands.md
+    - Permissions: rights.md
+    - Server settings: settings.md
+    - Client settings: client.md
+    - Questions and problems: faq.md
+  - StoryNPCs Lite:
+    - Paper setup: lite.md
+    - Playing on Paper: paper.md
