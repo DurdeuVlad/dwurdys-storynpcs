@@ -55,10 +55,10 @@ main{--side:0px;padding-bottom:5rem}
 .side a{display:flex;align-items:center;gap:.75rem;padding:.4375rem .75rem;border-radius:var(--r-small);color:var(--soft);text-decoration:none}
 .side a:hover{background:var(--panel);color:var(--ink)}
 .side a[aria-current]{background:var(--tint);color:var(--ink);font-weight:600}
-.side summary{font:calc(1.25rem*var(--k))/1.3 var(--heading);color:var(--ink);padding:.5rem .75rem;border-radius:var(--r-small);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.side summary{font:calc(1.25rem*var(--k))/1.3 var(--heading);color:var(--ink);padding:.5rem .75rem;border-radius:var(--r-small);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 .side summary:hover{background:var(--panel)}
 .side summary::-webkit-details-marker{display:none}
-.side summary::after{content:"";width:.4375rem;height:.4375rem;margin-right:.125rem;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.side summary::after{content:"";flex:none;width:.4375rem;height:.4375rem;margin-right:.125rem;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg)}
 .side [open]>summary::after{transform:translateY(-.125rem) rotate(45deg)}
 .side p{font-size:.875rem;color:var(--soft);margin:1.5rem .75rem 0}
 .side p a:hover{background:none}
