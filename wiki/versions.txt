@@ -1,0 +1,212 @@
+# The page "Version history" (/history/) is made from this file, newest version first.
+#
+#   = version | date | Minecraft versions        leave the date empty before the release:
+#                                                the version stays hidden until its tag exists
+#   ~ one sentence about it       & what a player has to do, such as "Server and players need it."
+#   + new     * changed     ! fixed, so the versions below can still have it
+#   ? above the first version: a problem the newest version still has
+#
+#   [1.20.1]       right after the sign: only on this Minecraft version
+#   [since 1.2.0]  versions before 1.2.0 did not have this problem
+#   | nolink       at the end of a = line: GitHub shows no release page for it
+#
+# Facts come from the release notes. Write for players, in plain words.
+
+name Dwurdy's StoryNPCs
+main 1.21.1
+skip 0.1.0 0.2.0 0.3.0 0.4.0 0.5.0 0.6.0 0.7.0 0.9.0
+before Versions before 0.10.0 were never public.
+
+= 1.10.0 | | 1.21.1 1.20.1 26.1.2
+~ Places that change with the story, and cutscenes.
+& The server and all players need 1.10.0.
++ Places that look different to a player after a quest.
++ Cutscenes with a camera.
++ A daily routine for each NPC.
++ Skill checks in conversations.
++ Sorrelwick, a ready village for level 20 (`frozen_village`).
+* The PvP rule of a region counts for operators too.
+! Editing an NPC during a scene or a boss fight saved the look it had for that moment.
+! NPCs walked away during their last line.
+! The picture of the NPC vanished in the middle of a conversation.
+
+= 1.9.0 | 2026-12-29 | 1.21.1 1.20.1 26.1.2
+~ Coins, blacksmiths, auctions and dungeons.
+& The server and all players need 1.9.0.
++ Coins and a wallet.
++ Blacksmiths who improve gear from +1 to +9.
++ Auctioneers.
++ Dungeons for a party, built in the game.
++ Karrowmoor, a ready mining town for level 16 (`mining_town`).
+! Players could push NPCs away for good.
+! NPCs got stuck at the corner of a wall one block thick.
+! Lists changed their order.
+! [1.21.1 26.1.2] Zones and buildings saved on 1.20.1 lost data of their items.
+
+= 1.8.0 | 2026-12-28 | 1.21.1 1.20.1 26.1.2
+~ Quest boards, raids and a ranking.
++ Quest boards, and quests with a time limit, with a chance for a reward, or with a reward to choose.
++ Quests to escort or defend an NPC.
++ World events and raids.
++ Titles, ranking boards, and a log of what bosses dropped.
++ Merrowhaven, a ready market town for level 10 (`market_town`).
+! [since 1.7.0] The server could stop when all players left a boss with helpers.
+! Tools for building stories broke blocks in creative mode.
+! Arrows of NPCs caused errors when the world was saved.
+! In the Nether, NPCs appeared on the roof.
+! Enemies appeared on roofs and in closed rooms.
+! A setting changed by command could go back to its old value.
+
+= 1.7.0 | 2026-12-27 | 1.21.1 1.20.1 26.1.2
+~ Levels, regions and boss fights.
++ Levels and ranks for players and NPCs.
++ Regions, drawn with a wand.
++ Boss fights with phases, and marks on the ground before an attack.
++ Trainers who teach skills.
++ [1.21.1 1.20.1] Works together with Lifepath, Iron's Spells and Farmer's Delight.
+* The key for the party is I.
+! Health above 1024 was cut off.
+! An NPC said "That is enough!" at every hit.
+! `zone find` offered hilly land.
+! An NPC that circles its enemy slid on after the fight.
+
+= 1.6.1 | 2026-12-26 | 1.21.1 1.20.1 26.1.2
+~ On Minecraft 1.20.1 and 26.1.2 this is the first version with everything from 1.6.0.
+! Deleting an NPC in the middle of a fight stopped the server.
+! [since 1.6.0] `zone find` offered land with a village on it.
+
+= 1.6.0 | 2026-12-26 | 1.21.1
+~ A ready village, zones, and a journal for quests.
+& The server and all players need the same version from here on: players with 1.5 can't join.
++ Larkhill, a ready village for beginners (`starter_village`).
++ Zones, and arrows that lead to the next step of a quest.
++ A journal, and parties.
++ Rules for loot, undo, and earlier versions of what you built.
++ A file with settings for the server, and permissions.
+! Patrols stopped at their points.
+! Guards never went back to their place after a fight.
+! The bar of a boss stayed on the screen.
+! `/storynpcs me` counted 0 items.
+! Everyone could list all content.
+! A full mailbox said that it was empty.
+
+= 1.5.1 | 2026-12-26 | 1.21.1 1.20.1 26.1.2
+! Changes with `/storynpcs config set` were forgotten at a restart.
+
+= 1.5.0 | 2026-12-26 | 1.21.1 1.20.1 26.1.2
+~ An animator, a skin painter and NPCs that look like any mob.
++ Nine blocks.
++ An animator and a skin painter in the game.
++ NPCs can look like any mob, with body proportions of their own.
++ One screen from which you reach everything.
++ Prices in any item, and scenes.
++ Whole worlds of CustomNPCs with their scripts can be imported.
++ 28 buildings for the Builder.
+! Two NPCs with scripts shared their timers.
+! Spawners only placed NPCs on the surface, and one too many after a restart.
+! Several bodies were drawn wrong, and sitting NPCs floated.
+! The window of the transporter had no way to travel.
+
+= 1.4.2 | 2026-12-26 | 1.21.1 1.20.1 26.1.2 | nolink
++ A plain editor for quests, and messages for shops.
+! Conversations made with the wand were gone after a restart.
+! Rewards that did not fit went into a mailbox nobody knew about.
+! Guards ignored slimes, phantoms and some other monsters.
+
+= 1.4.1 | 2026-12-26 | 1.21.1 1.20.1 26.1.2 | nolink
++ You see what healers, bards, summoners and shop keepers do for you: they turn to you, lift an arm, play notes.
+! `songId` did nothing.
+
+= 1.4.0 | 2026-12-26 | 1.21.1 1.20.1 26.1.2 | nolink
++ Builders and farmers really work.
+! NPCs never moved their arms.
+! NPCs walked away while you talked to them.
+
+= 1.3.4 | 2026-12-26 | 1.21.1 1.20.1 26.1.2 | nolink
+! NPCs never opened doors.
+! NPCs took a tree for a roof against the rain.
+
+= 1.3.3 | 2026-12-25 | 1.21.1 1.20.1 26.1.2 | nolink
+! Guards attacked players instead of enemies.
+! Scripts were lost after the start.
+! Companions ignored hostile NPCs.
+
+= 1.3.2 | 2026-12-25 | 1.21.1 1.20.1 26.1.2 | nolink
+! Items of other mods, or imported ones, were refused or changed when their data held numbers.
+
+= 1.3.1 | 2026-12-25 | 1.21.1 1.20.1 26.1.2 | nolink
+& The server and all players need 1.3.1 or newer.
+! Players with an older version removed settings when they edited an NPC.
+! Spawners made too many NPCs.
+
+= 1.3.0 | 2026-12-25 | 1.21.1 1.20.1 | nolink
++ `/storynpcs import customnpcs`.
++ Several conversations for one NPC.
+
+= 1.2.8 | 2026-12-25 | 26.1.2 | nolink
+! [26.1.2] A fault in saved data of spawners. Only servers and singleplayer worlds need it.
+
+= 1.2.7 | 2026-12-25 | 1.21.1 1.20.1 | nolink
+! In creative mode the soulstone lost its NPC.
+
+= 1.2.6 | 2026-12-25 | 1.21.1 26.1.2 | nolink
+~ The first version for Minecraft 26.1.2.
+! [1.21.1] [since 1.2.5] The server could hang on data from before Minecraft 1.13.
+
+= 1.2.5 | 2026-12-25 | 1.21.1 | nolink
+& Don't use this one. It can hang the server, take 1.2.6 or newer.
+! [1.21.1] Mobs near an NPC lost data of their gear after a world moved from 1.20.1.
+
+= 1.2.4 | 2026-12-25 | 1.21.1 1.20.1 | nolink
+! You had to hit a giant or tiny NPC where a normal one would stand.
+
+= 1.2.3 | 2026-12-25 | 1.21.1 1.20.1 | nolink
+! The picture of a giant or tiny NPC in conversations was wrong.
+! `/storynpcs quest progress` was refused in the console and in command blocks.
+
+= 1.2.2 | 2026-12-25 | 1.21.1 | nolink
+! [1.21.1] Items in the bank became plain items after a world moved from 1.20.1.
+
+= 1.2.1 | 2026-12-25 | 1.21.1 1.20.1 | nolink
+! When one NPC waved or sneaked, the others around it did too.
+
+= 1.2.0 | 2026-12-24 | 1.21.1 1.20.1 | nolink
+~ The first version for Minecraft 1.20.1 (25 December).
++ A new editor for conversations, with Try it and a Map.
+
+= 1.1.0 | 2026-12-23 | 1.21.1 | nolink
++ An NPC is edited on one screen, and there are ready ones to start from.
++ Speech bubbles, sounds, and who can see an NPC.
+! The Builder never built anything.
+
+= 1.0.1 | 2026-12-22 | 1.21.1 | nolink
+! Travel to another dimension stopped the server for a second.
+! Hostile NPCs only threatened and never attacked.
+
+= 1.0.0 | 2026-12-22 | 1.21.1 | nolink
++ `/storynpcs quickstart`.
++ Companions for hire, and desks for travel.
++ Quests that count by themselves.
++ A screen for equipment, and skins.
+! Dead NPCs used more and more memory and space.
+
+= 0.11.0-beta.6 | 2026-12-22 | 1.21.1 | nolink
+! The game crashed, and NPCs vanished.
+
+= 0.11.0-beta.5 | 2026-12-21 | 1.21.1 | nolink
+~ New icons.
+
+= 0.11.0-beta.4 | 2026-12-21 | 1.21.1 | nolink
+! All NPCs looked like Steve.
+
+= 0.11.0-beta.3 | 2026-12-21 | 1.21.1 | nolink
+! One broken link between two things kept everything from being saved.
+
+= 0.11.0-beta.2 | 2026-10-09 | 1.21.1 | nolink
++ Exports of CustomNPCs as text files can be imported.
+
+= 0.11.0-beta.1 | 2026-10-06 | 1.21.1 | nolink
++ The first public beta.
+
+= 0.10.0 | 2026-09-18 | 1.21.1
++ The first version on GitHub.

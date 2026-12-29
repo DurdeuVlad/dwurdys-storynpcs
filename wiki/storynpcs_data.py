@@ -21,7 +21,7 @@ ICONS = dict(services="mailbox_front", spawns="npc_cloner",
              zones="region_wand", scripts="scripted_block", install="npc_teleporter",
              packs="copy_block", commands="redstone_block", rights="border",
              settings="builder_block", client="npc_mounter", faq="npc_soulstone",
-             lite="npc_wand", paper="npc_dialogue_wand")
+             lite="npc_wand", paper="npc_dialogue_wand", history="nbt_book")
 
 
 def encode(im, fmt="PNG"):
@@ -278,18 +278,19 @@ class Wiki:
         src = self.registry
         rows = []
         for part in src.split("dispatcher.register(root)")[0].split("\n                .then(")[1:]:
-            external = re.match(r'(?:com.storynpcs.zone.)?(\w+)\.(?:create|build)\(',part)
+            external = re.match(r'(?:com.storynpcs.zone.)?(\w+)\.(\w+)\(',part)
+            external = external if external and external[1] != "Commands" else None
             if external:
                 cls = external[1]
                 path = ("zone/" if cls=="ZoneCommands" else "command/")+cls
-                part = self.java(path).split("return Commands.literal(",1)[1]
+                part = re.split(r"> "+external[2]+r"\(", self.java(path), maxsplit=1)[1].split("return Commands.literal(",1)[1]
                 part = "Commands.literal("+part.split("\n    }")[0]
             elif not part.startswith("Commands.literal"):
                 method = part.split("(")[0]
                 part = src.split(" "+method+"() {",1)[1].split("\n    }")[0]
             if external and cls == "RankingCommands":
                 part += self.java(path).split("return Commands.literal")[0].split("var show = ")[1]
-            if external and cls == "BoardCommands":
+            if external:
                 part = part.replace(".then(literal(", ".then(Commands.literal(")
             for method in re.findall(r"\.then\((npc\w+Commands)\(\)", part):
                 part += src.split(" "+method+"() {")[1].split("\n    }")[0]
