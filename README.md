@@ -6,6 +6,8 @@ Minecraft 1.21.1, NeoForge 21.1.x, Java 21. Install it on the server and on ever
 
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/storynpcs) · [Getting started](docs/getting-started.md) · [Changelog](CHANGELOG.md) · [Report a problem](docs/reporting-problems.md)
 
+**[Read the wiki](https://durdeuvlad.github.io/dwurdys-storynpcs/)**: guides for building characters, quests, shops and villages.
+
 ## Try it in a minute
 
 As an operator, on dry open ground:
