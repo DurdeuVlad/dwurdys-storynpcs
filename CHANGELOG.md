@@ -4,6 +4,13 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.10.1+mc1.20.1] - Unreleased
+
+### Fixed
+
+- Servers with many NPCs were slower since 1.10.0, also in worlds without any changing place. Every NPC asked for the
+  list of changing places at each block around it, many times per tick. The question is answered at once now.
+
 ## [1.10.0+mc1.20.1] - Unreleased
 
 The server and all players need this version.
