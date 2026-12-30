@@ -34,15 +34,23 @@ nav:
     - Getting started: start.md
     - Journal and parties: journal.md
     - Starter quests: quests.md
-    - Larkhill: village.md
+    - Ready villages: village.md
     - Shops and companions: trade.md
     - Bosses and levels: combat.md
+  - Coins and dungeons:
+    - Coins: coins.md
+    - Blacksmiths: smith.md
+    - Auctions: auctions.md
+    - Party dungeons: dungeons.md
   - Create:
     - Make an NPC: npc.md
     - Conversations: talk.md
     - Write a quest: author.md
     - Tools and blocks: tools.md
     - Jobs and buildings: jobs.md
+    - Daily routines: routines.md
+    - Skill checks: checks.md
+    - Places that change: sites.md
     - Quest boards and rankings: boards.md
     - Factions and titles: factions.md
     - World events: events.md
@@ -50,7 +58,7 @@ nav:
     - Templates and spawns: spawns.md
     - World editor: world.md
     - Zones and regions: zones.md
-    - Scenes and scripts: scripts.md
+    - Scenes, cutscenes, scripts: scripts.md
   - Run a server:
     - Install and other mods: install.md
     - Modpacks and backups: packs.md

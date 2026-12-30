@@ -1,6 +1,6 @@
 ---
-title: Scenes and scripts
-keywords: [JavaScript, hooks, behavior rules, timer]
+title: Scenes, cutscenes, scripts
+keywords: [camera, cutscene, JavaScript, hooks, behavior rules, timer]
 ---
 - **One reaction**, such as doing something at low health: **Rules** in the NPC editor.
 - **Several NPCs, line by line:** **Scenes** in `/storynpcs hub`. A scene can be played where you stand.
@@ -13,6 +13,24 @@ keywords: [JavaScript, hooks, behavior rules, timer]
 - `/storynpcs scene list`
 - `/storynpcs scene start <scene_id>`
 - `/storynpcs scene cancel <scene_id>`
+
+What a scene changes stays afterwards. Let the last step of each NPC be `RESET`, and it goes back to its place and its [routine](routines.md). `cancel` also undoes the scene.
+
+## Make a cutscene
+
+{{ shot("cutscene", "A cutscene in Sorrelwick.", "Two villagers on a small pier, with black bars and the line Spring. Seven years late.") }}
+
+1. Open the scene in the hub.
+2. Fly to where the camera should be and look the right way. Click **Add a shot from where I stand**. Do this for each shot. They are 4 seconds apart until you change it.
+3. `/storynpcs scene camera <scene_id> test` shows the camera only to you.
+
+Everybody within 32 blocks sees it. `/storynpcs scene camera <scene_id> set watchers STARTER` shows it only to the player who started it, `PARTY` also to their party.
+
+To start it from an answer, let the answer run `/storynpcs scene start <scene_id> for %player%`.
+
+- Keep the camera near the players. Beyond their view distance it shows nothing.
+- Players can hold a key to skip, and nothing hurts them meanwhile. They can turn off **Cutscenes** in their settings.
+- For the whole server: [scenes](settings.md#scenes).
 
 ## A first script
 
