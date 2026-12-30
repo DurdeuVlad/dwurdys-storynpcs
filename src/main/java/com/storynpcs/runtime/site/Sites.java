@@ -111,7 +111,8 @@ public final class Sites {
     /** Goes up when somebody may see something else than before. */
     public long revision() { return revision; }
 
-    public boolean inUse() { return ServerSettings.SITES_ENABLED.get() && !mod.getRegistry().getAllSites().isEmpty(); }
+    /** Asked for every block around every NPC, so it has to stay cheap. */
+    public boolean inUse() { return mod.getRegistry().hasSites() && ServerSettings.SITES_ENABLED.get(); }
 
     /** After a file of a look changed. */
     public void reload() { madeAt = -1; }
