@@ -4,6 +4,13 @@ All notable changes to Dwurdy's StoryNPCs are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.10.1+mc26.1.2] - Unreleased
+
+### Fixed
+
+- NPCs no longer go through the list of all changing places at every block they look at. That was needless work for the
+  server, above all in worlds without any changing place.
+
 ## [1.10.0+mc26.1.2] - Unreleased
 
 For Minecraft 26.1.2. Everything of 1.10.0 for Minecraft 1.21.1. The connections to Lifepath, Iron's Spells 'n Spellbooks

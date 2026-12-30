@@ -71,6 +71,24 @@ class SiteMutationTest {
     }
 
     @Test
+    @DisplayName("Whether there is any place at all is right after every way in which places come and go")
+    void anyPlace() {
+        assertThat(registry.hasSites()).isFalse();
+        registry.registerSite(mill());
+        assertThat(registry.hasSites()).as("after one was added").isTrue();
+        DefinitionRegistry reloaded = new DefinitionRegistry();
+        reloaded.copyFrom(registry);
+        assertThat(reloaded.hasSites()).as("after a reload with one").isTrue();
+        reloaded.copyFrom(new DefinitionRegistry());
+        assertThat(reloaded.hasSites()).as("after a reload without any").isFalse();
+        registry.removeSite(MILL);
+        assertThat(registry.hasSites()).as("after the last one was deleted").isFalse();
+        registry.registerSite(mill());
+        registry.clear();
+        assertThat(registry.hasSites()).as("after the world was closed").isFalse();
+    }
+
+    @Test
     @DisplayName("The first look whose conditions are met is seen; without one it is the world")
     void whoSeesWhat() {
         service.saveSite(mill());
