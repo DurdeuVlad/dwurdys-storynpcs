@@ -185,7 +185,7 @@ public class EventGameTests {
         });
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "event_hold")
+    @GameTest(template = TEMPLATE, timeoutTicks = 500, batch = "event_hold")
     public static void anEnemyOnThePlaceStopsTheClock(GameTestHelper helper) {
         EventStage stage = new EventStage();
         stage.setGoal(EventStage.Goal.HOLD);
@@ -199,27 +199,28 @@ public class EventGameTests {
         won.setCommands(List.of("setblock %x% %y% %z% minecraft:gold_block"));
         event.setWon(won);
         ServerPlayer hero = player(helper, "Hero", 0);
-        hero.snapTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, MIDDLE)));
         start(helper, event);
         var server = helper.getLevel().getServer();
-        // It comes from some blocks away, and how long it walks is chance.
-        helper.runAfterDelay(20, () -> events(helper).enemies(server, event.getId())
-                .forEach(enemy -> helper.assertTrue(enemy.teleport(new TeleportTransition(helper.getLevel(),
-                        hero.position().add(1.5, 0, 0), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)) != null,
-                        "a command can move it")));
-        helper.runAfterDelay(90, () -> {
+        // It looks for a free spot at random, so it can come late. Until then nobody stands on the place.
+        helper.startSequence().thenWaitUntil(() ->
+                helper.assertTrue(!events(helper).enemies(server, event.getId()).isEmpty(), "the husk comes")
+        ).thenExecute(() -> {
+            hero.snapTo(Vec3.atBottomCenterOf(WorkGameTests.at(helper, MIDDLE)));
+            events(helper).enemies(server, event.getId()).forEach(enemy ->
+                    helper.assertTrue(enemy.teleport(new TeleportTransition(helper.getLevel(),
+                            hero.position().add(1.5, 0, 0), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING)) != null,
+                            "a command can move it"));
+        }).thenExecuteAfter(70, () -> {
             EventState state = events(helper).state(event.getId()).orElseThrow();
-            helper.assertTrue(state.isRunning() && state.progress <= 1, "the husk is in the way, " + state.progress);
+            helper.assertTrue(state.isRunning() && state.progress == 0, "the husk is in the way, " + state.progress);
             events(helper).enemies(server, event.getId()).forEach(enemy -> hit(enemy, hero, 1000));
-        });
-        helper.runAfterDelay(180, () -> {
+        }).thenExecuteAfter(90, () -> {
             helper.assertTrue(events(helper).is(event.getId().toString(), "WON"), "three seconds alone are enough");
             helper.assertTrue(helper.getLevel().getBlockState(WorkGameTests.at(helper, MIDDLE))
                     .is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK), "and the world shows it");
             WorkGameTests.set(helper, MIDDLE, net.minecraft.world.level.block.Blocks.AIR);
             end(helper, event, hero);
-            helper.succeed();
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, batch = "event_nether")
