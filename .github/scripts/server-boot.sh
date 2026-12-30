@@ -18,7 +18,15 @@ else
 fi
 echo "Installer: $URL"
 curl -fsSL --retry 4 --max-time 300 -o installer.jar "$URL"
-timeout 600 java -jar installer.jar --installServer > installer.log 2>&1 || { tail -50 installer.log; exit 1; }
+# Only the installation is tried again: it downloads some 50 libraries, and Maven servers turn shared runners away now
+# and then. What is there already is kept. Whatever happens after this fails the job at once.
+for attempt in 1 2 3 4; do
+  timeout 300 java -jar installer.jar --installServer > installer.log 2>&1 && break
+  tail -50 installer.log
+  [ "$attempt" = 4 ] && exit 1
+  echo "::warning::the $LOADER installer failed (attempt $attempt of 4), retrying in 60s"
+  sleep 60
+done
 cp "$JAR" mods/
 
 echo 'eula=true' > eula.txt

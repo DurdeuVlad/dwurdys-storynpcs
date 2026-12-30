@@ -8,8 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Servers with many NPCs were slower since 1.10.0, also in worlds without any changing place. Every NPC asked for the
-  list of changing places at each block around it, many times per tick. The question is answered at once now.
+- NPCs no longer go through the list of all changing places at every block they look at. That was needless work for the
+  server, above all in worlds without any changing place.
 
 ## [1.10.0+mc1.20.1] - Unreleased
 
