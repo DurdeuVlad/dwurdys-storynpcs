@@ -29,6 +29,7 @@ before Versions before 0.10.0 were never public.
 ! Editing an NPC during a scene or a boss fight saved the look it had for that moment.
 ! NPCs walked away during their last line.
 ! The picture of the NPC vanished in the middle of a conversation.
+! NPCs that keep chunks loaded forgot them after a restart, and switched off chunks held with `/forceload`.
 
 = 1.9.0 | 2026-12-29 | 1.21.1 1.20.1 26.1.2
 ~ Coins, blacksmiths, auctions and dungeons.
