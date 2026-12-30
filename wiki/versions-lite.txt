@@ -1,0 +1,26 @@
+# The page "Version history" (/history/) is made from this file, newest version first.
+#
+#   = version | date | Minecraft versions        leave the date empty before the release:
+#                                                the version stays hidden until its tag exists
+#   ~ one sentence about it       & what a player has to do, such as "Server and players need it."
+#   + new     * changed     ! fixed, so the versions below can still have it
+#   ? above the first version: a problem the newest version still has
+#
+#   [1.20.1]       right after the sign: only on this Minecraft version
+#   [since 1.2.0]  versions before 1.2.0 did not have this problem
+#   | nolink       at the end of a = line: GitHub shows no release page for it
+#
+# Facts come from the release notes. Write for players, in plain words.
+
+name StoryNPCs Lite
+about The plugin has a smaller set of features and its own version numbers. The versions of the mod above do not apply to it. Every version so far is a beta. [Download it on CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/storynpcs-lite).
+game Paper
+id lite-
+tags no
+
+? The window of a blacksmith does not follow when your inventory changes. Close and open it again.
+? Players who join with Minecraft 1.21.8 or older do not see the skins of NPCs.
+
+= 0.7.0 | 2026-12-29 | 1.21.11
+& A world that was opened with 0.7.0 does not work with an older version of Lite.
++ The first public version: quests, conversations, three ready zones, dungeons, coins, auctions and blacksmiths, all without a mod for your players.

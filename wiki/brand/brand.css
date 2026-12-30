@@ -1,0 +1,95 @@
+@font-face{font-family:Reader;src:url(fonts/atkinson-next.woff2)}
+@font-face{font-family:Console;src:url(fonts/atkinson-mono.woff2)}
+:root{
+ --bg:#161820;--deep:#10131a;--panel:#1e232c;--raised:#262b36;
+ --ink:#e8eaf0;--soft:#b1bbcc;--link:#7dd6ff;--mark:#38bdf8;--on-mark:#10131a;
+ --gold:#fbbf24;--edge:#3a4150;
+ --heading:Reader,sans-serif;--body:Reader,sans-serif;--mono:Console,monospace;
+ --cut:inset(0 round 3px);--cut-small:inset(0 round 2px)
+}
+.bar .home b,.top h1,body .text h2,body .text h3,.scene h1,body .history .v h3,body .history .v h4{font-weight:700;letter-spacing:-.022em}
+.bar .home span,.speaker strong,.scene small{color:var(--gold)}
+body .side summary{font:650 .9375rem/1.4 var(--body)}
+body .next a,body .history .yours summary{font-weight:650}
+body .next span{font-weight:400}
+
+/* Front page: a picture from the game, a conversation as in the game, then every page as a tile. */
+.story .scene{background:linear-gradient(0deg,var(--bg),transparent 32%),linear-gradient(90deg,var(--bg) 22%,#161820ee 30%,#16182000 72%),url(../shots/01.jpg) right 22% / max(78%,60rem) auto no-repeat;min-height:max(36rem,33vw);display:grid;align-items:center;padding:4.5rem var(--gut) 8rem}
+.scene small{display:block;font:600 1rem/1.4 var(--body)}
+.scene h1{font-size:clamp(3.25rem,7vw,5.5rem);line-height:1;margin:1.25rem 0 1.5rem}
+.scene p{max-width:23em;font-size:1.375rem;line-height:1.55;color:var(--text);margin:0 0 2.5rem;text-wrap:pretty}
+.scene div>a{margin:0 .75rem .75rem 0}
+.conversation{background:var(--panel);margin:-4rem var(--gut) 0;position:relative;padding:2rem;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2.5rem;border:1px solid var(--edge);border-radius:1rem;box-shadow:0 1.5rem 3.5rem #0006}
+.speaker{display:flex;align-items:center;gap:1.5rem;padding:.5rem}
+.speaker img{flex:none;border-radius:.625rem}
+.speaker strong{font-size:1.25rem}
+.speaker p{margin:.375rem 0 0;line-height:1.55;font-size:1.125rem}
+.conversation .answers{display:grid;grid-template-columns:1fr;gap:.625rem}
+.answers a{display:flex;gap:.875rem;align-items:center;line-height:1.4;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:.5rem;padding:.8125rem 1.125rem;text-decoration:none;transition:border-color .15s,background .15s}
+.answers a:hover,.answers a:focus-visible{border-color:var(--mark);background:#253d50}
+.answers b{color:var(--link);font:.9375rem var(--mono)}
+.answers span{margin-left:auto;text-align:right;color:var(--soft);font-size:.9375rem}
+.routes section{margin-top:4.5rem}
+.routes section h2{font-size:1.625rem;margin:0 0 1.5rem}
+.routes div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:1rem}
+.routes a{display:flex;gap:1rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1rem 1.25rem;color:var(--ink);font-weight:600;line-height:1.4;text-decoration:none;transition:border-color .15s,background .15s}
+.routes a:hover{background:var(--raised);border-color:var(--mark)}
+body .text .routes img{flex:none;width:1.75rem;height:1.75rem;object-fit:contain;margin:0}
+
+.text p:has(img[src$="captain.png"]),.text p:has(img[src$="merchant.png"]){display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.25rem 1.5rem;gap:.75rem}
+.text p:has(img[src$=".png"]) img{flex:none}
+.text img[src*="items/"],.text img[src*=".png"]:not(.routes img){width:2.625rem;image-rendering:pixelated;vertical-align:middle;margin-right:.625rem}
+.text img[src*="shots/"]{width:100%;display:block;border:1px solid var(--line);border-radius:var(--r)}
+.text>p:has(>img[src*="shots/"]){margin:2rem 0}
+.text>p:has(>img[src*="shots/"]):first-child{margin-top:0}
+/* Focus on the tracker, away from overlapping enemy names in the game. */
+.text p:has(img[src$="shots/10.jpg"]){position:relative;max-width:28.75rem;aspect-ratio:5/2;overflow:hidden}
+.text img[src$="shots/10.jpg"]{position:absolute;width:290%;max-width:none;right:0;top:-84%;border:0}
+.text img[src$="shots/11.jpg"]{aspect-ratio:3/2;object-fit:cover;object-position:right}
+/* The gallery map starts partway through its toolbar. Frame the linked nodes. */
+.text img[src$="shots/17.jpg"]{aspect-ratio:2;object-fit:cover;object-position:bottom}
+body .text{overflow-wrap:anywhere}
+body .text table{width:100%;table-layout:fixed}
+.text td code,.text th,.text td{white-space:normal;overflow-wrap:anywhere}
+body .text table:has(td>code) th:first-child{width:38%}
+@media(max-width:1000px){
+ .scene p{max-width:17em}
+ .conversation{grid-template-columns:1fr;gap:1.5rem;padding:1.5rem}
+ .speaker{padding:.25rem}
+ .story .scene{background-size:auto,cover,cover;background-position:0 0,center,30% center}
+}
+.field{display:none}
+@media(max-width:650px){
+ .field{display:inline;color:var(--soft);margin-right:.5em}
+ .story .scene{background:linear-gradient(0deg,var(--bg) 0,var(--bg) calc(100% - 17rem),transparent calc(100% - 8rem)),url(../shots/01.jpg) 66% top / auto 17rem no-repeat;min-height:0;padding:14rem var(--gut) 6.5rem}
+ .scene p{max-width:none;font-size:1.1875rem;margin-bottom:2rem}
+ .scene h1{margin:.875rem 0 1.125rem}
+ .conversation{padding:1.25rem}
+ .speaker{gap:1.125rem;align-items:flex-start}
+ .speaker img{width:3.5rem;height:3.5rem}
+ .answers b,.conversation .answers span{display:none}
+ .answers a{padding:.875rem 1.125rem}
+ .routes section{margin-top:3.5rem}
+ .routes div{gap:.625rem}
+ .routes a{padding:.875rem 1.125rem}
+ body .text :is(table,tbody){display:block}
+ body .text thead{display:none}
+ body .text tr{display:block;padding:1.125rem 1.25rem}
+ body .text tr+tr{border-top:1px solid var(--line)}
+ body .text td{display:block;border:0;padding:.1875rem 0}
+ body .text td:first-child{color:var(--ink);font-weight:650;margin-bottom:.25rem}
+ body .text td:empty{display:none}
+}
+/* Settings: the name with its default and limits on one line, and below it what the setting does. */
+body .text table:has(th:nth-child(4)){display:block}
+body .text table:has(th:nth-child(4)) tbody{display:block}
+body .text table:has(th:nth-child(4)) thead{display:none}
+body .text table:has(th:nth-child(4)) tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:.375rem 1.25rem;padding:1.25rem 1.5rem}
+body .text table:has(th:nth-child(4)) tr+tr{border-top:1px solid var(--line)}
+body .text table:has(th:nth-child(4)) td{display:block;border:0;padding:0;margin:0;font-size:.9375rem;color:var(--soft)}
+body .text table:has(th:nth-child(4)) td:first-child{font-weight:650;font-size:1rem}
+body .text table:has(th:nth-child(4)) td:first-child code{color:var(--ink)}
+body .text table:has(th:nth-child(4)) td:last-child{flex:1 0 100%;font-size:1rem;color:var(--text)}
+body .text table:has(th:nth-child(4)) td:not(:last-child) .field{display:inline;margin-right:.375rem}
+body .text table:has(th:nth-child(4)) td:last-child .field{display:none}
+@media(max-width:650px){body .text table:has(th:nth-child(4)) td:first-child{flex:1 0 100%}}

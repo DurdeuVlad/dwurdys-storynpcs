@@ -84,6 +84,12 @@ The server and all players need this version.
   into its file for good. The editor now always opens the NPC as it was made.
 - NPCs stay with a player who reads the last line of a conversation, instead of walking off in the middle of it.
 - The picture of an NPC stays in the conversation when an answer sends the NPC away.
+- **An NPC with the job of keeping chunks loaded switched off chunks that were not its own.** When it died, was removed
+  or walked on, chunks that an operator keeps loaded with `/forceload` stopped too. It now lets go only of what it
+  holds itself, and its chunks no longer appear in `/forceload query`.
+- **Such an NPC forgot its chunks when the server restarted**, until a player came by, and chunks that an operator had
+  added with `/forceload` shortly before could be forgotten with them. Both stay loaded now.
+- An NPC that gets another job, or whose chunk loading is turned off while the server is stopped, lets go of its chunks.
 
 ## [1.9.0] - Unreleased
 
