@@ -43,6 +43,8 @@ public class DefinitionRegistry {
     private final Map<NamespacedId, com.storynpcs.domain.dungeon.Dungeon> dungeons = new ConcurrentSkipListMap<>();
     private final Map<NamespacedId, com.storynpcs.domain.site.Site> sites = new ConcurrentSkipListMap<>();
     private final java.util.concurrent.atomic.AtomicLong siteChanges = new java.util.concurrent.atomic.AtomicLong();
+    /** Kept beside the sites, because every NPC asks many times per tick. */
+    private volatile boolean hasSites;
     /** Tasks of boards that were asked for, until any file changes. */
     private volatile BoardQuests boardQuests = new BoardQuests(-1, Map.of());
 
@@ -914,7 +916,7 @@ public class DefinitionRegistry {
         rwLock.writeLock().lock();
         try {
             if (sites.put(site.getId(), site) != site) {
-                siteChanges.incrementAndGet();
+                sitesChanged();
                 revision.incrementAndGet();
             }
         } finally {
@@ -946,7 +948,7 @@ public class DefinitionRegistry {
         rwLock.writeLock().lock();
         try {
             if (sites.remove(id) == null) return false;
-            siteChanges.incrementAndGet();
+            sitesChanged();
             revision.incrementAndGet();
             return true;
         } finally {
@@ -956,6 +958,15 @@ public class DefinitionRegistry {
 
     /** Goes up with every change of a site. */
     public long siteChanges() { return siteChanges.get(); }
+
+    /** Whether there is any site. Takes no lock and makes no list. */
+    public boolean hasSites() { return hasSites; }
+
+    /** Call this with the write lock, after the sites have changed. */
+    private void sitesChanged() {
+        hasSites = !sites.isEmpty();
+        siteChanges.incrementAndGet();
+    }
 
     public void registerGuiLayout(com.storynpcs.creator.gui.CustomGuiLayout layout) {
         if (layout != null && layout.getId() != null) {
@@ -1213,7 +1224,7 @@ public class DefinitionRegistry {
             dungeons.putAll(other.dungeons);
             sites.clear();
             sites.putAll(other.sites);
-            siteChanges.incrementAndGet();
+            sitesChanged();
             events.clear();
             events.putAll(other.events);
             guiLayouts.clear();
@@ -1257,7 +1268,7 @@ public class DefinitionRegistry {
             checks.clear();
             boards.clear();
             sites.clear();
-            siteChanges.incrementAndGet();
+            sitesChanged();
             dungeons.clear();
             events.clear();
             naturalSpawns.clear();
