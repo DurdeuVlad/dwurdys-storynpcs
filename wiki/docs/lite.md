@@ -50,7 +50,7 @@ These guides are on GitHub, for Lite {{ lite_version() }}:
 | Tools in the creative tab | `/storynpcs tool` |
 | `storynpcs-server.toml` | `plugins/StoryNPCsLite/config.yml` |
 
-**Not in Lite:** the animator, painting skins in the game, body shapes such as dwarf and elf, the mod's other blocks, and anything from other mods.
+**Not in Lite:** the animator, painting skins in the game, body shapes such as dwarf and elf, the mod's other blocks, and anything from other mods. Lite {{ lite_version() }} also has no [daily routines](routines.md), [skill checks](checks.md), [places that change](sites.md) or cutscenes.
 
 Zones and NPC files work in both. They are in `world/storynpcs/definitions/`.
 

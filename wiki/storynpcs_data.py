@@ -21,7 +21,8 @@ ICONS = dict(services="mailbox_front", spawns="npc_cloner",
              zones="region_wand", scripts="scripted_block", install="npc_teleporter",
              packs="copy_block", commands="redstone_block", rights="border",
              settings="builder_block", client="npc_mounter", faq="npc_soulstone",
-             lite="npc_wand", paper="npc_dialogue_wand", history="nbt_book")
+             coins="coin", smith="carpentry_bench_front", auctions="coin_pouch", dungeons="scripted_door",
+             routines="npc_path", checks="nbt_book", sites="border", lite="npc_wand", paper="npc_dialogue_wand", history="nbt_book")
 
 
 def encode(im, fmt="PNG"):
@@ -137,6 +138,9 @@ class Wiki:
         java = re.search(r"LanguageVersion.of\((\d+)", self.lite_build)[1]
         return f"**StoryNPCs Lite {self.lite}** runs on Paper **{plugin['api-version']}** with Java **{java}**."
 
+    def m_ref(self, link):
+        return self.ref
+
     def m_lite_version(self, link):
         return self.lite
 
@@ -147,6 +151,12 @@ class Wiki:
         """A real screenshot of the plugin, from docs/lite-shots."""
         src = link(f"lite-shots/{name}.jpg")
         return (f'<figure class="shot"><img src="{src}" width="1280" height="720" loading="lazy" '
+                f'alt="{alt}"><figcaption>{caption}</figcaption></figure>')
+
+    def m_shot(self, link, name, caption, alt, height=720):
+        """A real screenshot of the mod, from docs/game."""
+        src = link(f"game/{name}.jpg")
+        return (f'<figure class="shot"><img src="{src}" width="1280" height="{height}" loading="lazy" '
                 f'alt="{alt}"><figcaption>{caption}</figcaption></figure>')
 
     def m_versions(self, link):
